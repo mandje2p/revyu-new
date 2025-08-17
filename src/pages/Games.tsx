@@ -248,31 +248,31 @@ export const Games = (): JSX.Element => {
   const renderWheelPreview = (game: any, gameId: number) => {
     const centerX = 60;
     const centerY = 60;
-    const radius = 50;
+    const radius = 60;
     const anglePerSegment = 360 / 6;
     const prizes = ["10%", "Coffee", "5%", "Again", "20%", "Dessert"];
     const colors = getGameColors(gameId);
 
     return (
       <div className="w-full h-full flex items-center justify-center">
-        <svg width="140" height="140" className="drop-shadow-lg">
+        <svg width="180" height="180" className="drop-shadow-lg">
         {/* Outer border */}
-        <circle cx={70} cy={70} r={radius + 8} fill="#FFD700" />
-        <circle cx={70} cy={70} r={radius + 5} fill="#FFA500" />
+        <circle cx={90} cy={90} r={radius + 10} fill="#FFD700" />
+        <circle cx={90} cy={90} r={radius + 6} fill="#FFA500" />
         
         {prizes.map((prize, index) => {
           const startAngle = (index * anglePerSegment) * (Math.PI / 180);
           const endAngle = ((index + 1) * anglePerSegment) * (Math.PI / 180);
           
-          const x1 = 70 + radius * Math.cos(startAngle);
-          const y1 = 70 + radius * Math.sin(startAngle);
-          const x2 = 70 + radius * Math.cos(endAngle);
-          const y2 = 70 + radius * Math.sin(endAngle);
+          const x1 = 90 + radius * Math.cos(startAngle);
+          const y1 = 90 + radius * Math.sin(startAngle);
+          const x2 = 90 + radius * Math.cos(endAngle);
+          const y2 = 90 + radius * Math.sin(endAngle);
           
           const largeArcFlag = anglePerSegment > 180 ? 1 : 0;
           
           const pathData = [
-            `M 70 70`,
+            `M 90 90`,
             `L ${x1} ${y1}`,
             `A ${radius} ${radius} 0 ${largeArcFlag} 1 ${x2} ${y2}`,
             'Z'
@@ -283,8 +283,8 @@ export const Games = (): JSX.Element => {
           // Calculate text position
           const textAngle = startAngle + (anglePerSegment * Math.PI / 180) / 2;
           const textRadius = radius * 0.7;
-          const textX = 70 + textRadius * Math.cos(textAngle);
-          const textY = 70 + textRadius * Math.sin(textAngle);
+          const textX = 90 + textRadius * Math.cos(textAngle);
+          const textY = 90 + textRadius * Math.sin(textAngle);
 
           return (
             <g key={index}>
@@ -301,7 +301,7 @@ export const Games = (): JSX.Element => {
                 y={textY}
                 textAnchor="middle"
                 dominantBaseline="middle"
-                fontSize="11"
+                fontSize="12"
                 fill={segmentColor === '#FFFFFF' ? '#333' : '#FFF'}
                 fontWeight="bold"
                 transform={`rotate(${(startAngle + endAngle) / 2 * 180 / Math.PI}, ${textX}, ${textY})`}
@@ -313,12 +313,12 @@ export const Games = (): JSX.Element => {
         })}
         
         {/* Center circle */}
-        <circle cx={70} cy={70} r="15" fill="#FFD700" />
-        <circle cx={70} cy={70} r="10" fill="#FFA500" />
+        <circle cx={90} cy={90} r="15" fill="#FFD700" />
+        <circle cx={90} cy={90} r="10" fill="#FFA500" />
         
         {/* Pointer */}
         <polygon
-          points={`70,${70-radius-12} 64,${70-radius+4} 76,${70-radius+4}`}
+          points={`90,${90-radius-15} 82,${90-radius+6} 98,${90-radius+6}`}
           fill="#DC2626"
           stroke="#FFD700"
           strokeWidth="2"
@@ -376,14 +376,14 @@ export const Games = (): JSX.Element => {
         {games.map((game) => (
           <div key={game.id} className="relative flex flex-col items-center">
             {/* Wheel Background */}
-            <div className="w-48 h-48 flex items-center justify-center relative z-0 mb-[-100px]">
+            <div className="w-56 h-56 flex items-center justify-center relative z-0 mb-[-120px]">
               <div className="w-full h-full flex items-center justify-center">
                 {renderWheelPreview(game, parseInt(game.id))}
               </div>
             </div>
             
             {/* White Card Content */}
-            <Card className="bg-white rounded-[20px] border-0 hover:shadow-lg transition-all duration-200 w-full pt-16 pb-3 px-3 relative z-10">
+            <Card className="bg-white rounded-[20px] border-0 hover:shadow-lg transition-all duration-200 w-full pt-12 pb-3 px-3 relative z-10">
             <CardContent className="p-0">
               <div className="flex-1 flex flex-col">
                 {/* Title with Edit Button */}
