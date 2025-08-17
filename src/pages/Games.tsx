@@ -382,7 +382,7 @@ export const Games = (): JSX.Element => {
             </div>
             
             {/* White Card Content */}
-            <Card className="bg-white rounded-[20px] border-0 hover:shadow-lg transition-all duration-200 w-full pt-4 pb-2 px-2 relative z-10 -mt-160">
+            <Card className="bg-white rounded-[20px] border-0 hover:shadow-lg transition-all duration-200 w-full pt-2 pb-2 px-2 relative z-10 -mt-192">
               <CardContent className="flex-1 flex flex-col">
                 {/* Title with Edit Button */}
                 <div className="flex items-center justify-between mb-1">
