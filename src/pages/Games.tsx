@@ -357,28 +357,25 @@ export const Games = (): JSX.Element => {
       </header>
 
       {/* Games Grid */}
-      <div className="grid grid-cols-3 gap-4 h-[calc(100vh-180px)] pb-6">
+      <div className="grid grid-cols-3 gap-8 h-[calc(100vh-180px)] pb-6">
         {games.map((game) => (
-          <Card key={game.id} className="bg-white rounded-[12px] border-0 hover:shadow-lg transition-all duration-200 h-full flex flex-col relative overflow-visible">
+          <Card key={game.id} className="bg-transparent border-0 hover:shadow-lg transition-all duration-200 h-full flex flex-col relative overflow-visible max-w-[280px] mx-auto">
             <CardContent className="p-0">
               {/* Wheel Preview - Positioned to overflow */}
-              <div className="relative flex justify-center -mt-8 mb-4 z-10">
-                <div className="transform scale-110">
+              <div className="relative flex justify-center mt-4 mb-8 z-10">
+                <div className="transform scale-110 drop-shadow-lg">
                   {renderWheelPreview(game)}
                 </div>
                 <Button
                   onClick={() => handleEditGame(game)}
-                  className="absolute top-4 right-4 bg-[#2a2a2a] hover:bg-[#1a1a1a] text-[#C4BAD9] px-4 py-1.5 rounded-[10px] text-[10px] font-medium shadow-sm transition-all duration-200 min-w-[60px]"
+                  className="absolute top-0 right-0 bg-[#2a2a2a] hover:bg-[#1a1a1a] text-[#C4BAD9] px-4 py-1.5 rounded-[10px] text-[10px] font-medium shadow-sm transition-all duration-200 min-w-[60px]"
                 >
                   Edit
                 </Button>
               </div>
 
-              {/* Reduced height background area */}
-              <div className="h-16 bg-gray-100 rounded-t-[12px] -mt-12 pt-12"></div>
-
               {/* Game Info */}
-              <div className="p-3 flex-1 flex flex-col">
+              <div className="bg-gray-100 rounded-[12px] p-4 flex-1 flex flex-col shadow-sm">
                 <h3 className="text-[#595959] text-[14px] [font-family:'Inter',Helvetica] font-semibold mb-2 line-clamp-2">
                   {game.name}
                 </h3>
