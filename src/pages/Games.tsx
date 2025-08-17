@@ -461,7 +461,7 @@ export const Games = (): JSX.Element => {
                 </button>
 
                 {/* Action Buttons */}
-                <div className="flex items-center justify-between space-x-0.5 mt-auto pt-6">
+                <div className="flex items-center justify-between space-x-0.5 mt-auto pt-2">
                   <Button 
                     variant="ghost" 
                     size="sm" 
