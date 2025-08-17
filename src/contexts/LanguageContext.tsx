@@ -76,12 +76,6 @@ const translations = {
     'games.reactivate': 'Reactivate',
     'games.edit': 'Edit',
     
-    // Games Actions
-    'games.actions.players': 'Players',
-    'games.actions.view': 'View',
-    'games.actions.flyer': 'Flyer',
-    'games.actions.analytics': 'Analytics',
-    
     // Business Page
     'business.title': 'Business Information',
     'business.subtitle': 'Manage your business details and Google My Business integration',
@@ -165,12 +159,6 @@ const translations = {
     'games.reactivate': 'Réactiver',
     'games.edit': 'Modifier',
     
-    // Games Actions
-    'games.actions.players': 'Joueurs',
-    'games.actions.view': 'Voir',
-    'games.actions.flyer': 'Flyer',
-    'games.actions.analytics': 'Analyses',
-    
     // Business Page
     'business.title': 'Informations sur l\'entreprise',
     'business.subtitle': 'Gérez les détails de votre entreprise et l\'intégration Google My Business',
@@ -253,12 +241,6 @@ const translations = {
     'games.archivedGames': 'Juegos Archivados',
     'games.reactivate': 'Reactivar',
     'games.edit': 'Editar',
-    
-    // Games Actions
-    'games.actions.players': 'Jugadores',
-    'games.actions.view': 'Ver',
-    'games.actions.flyer': 'Volante',
-    'games.actions.analytics': 'Análisis',
     
     // Business Page
     'business.title': 'Información de la Empresa',
