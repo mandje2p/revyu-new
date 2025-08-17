@@ -247,33 +247,33 @@ export const Games = (): JSX.Element => {
 
   // Function to render wheel preview
   const renderWheelPreview = (game: any, gameId: number) => {
-    const centerX = 100;
-    const centerY = 100;
-    const radius = 85;
+    const centerX = 144;
+    const centerY = 144;
+    const radius = 102;
     const anglePerSegment = 360 / 6;
     const prizes = ["10%", "Coffee", "5%", "Again", "20%", "Dessert"];
     const colors = getGameColors(gameId);
 
     return (
       <div className="w-full h-full flex items-center justify-center">
-        <svg width="240" height="240" className="drop-shadow-lg">
-        {/* Outer border */}
-        <circle cx={120} cy={120} r={radius + 15} fill="#FFD700" />
-        <circle cx={120} cy={120} r={radius + 10} fill="#FFA500" />
+        <svg width="288" height="288" className="drop-shadow-xl">
+          {/* Outer border */}
+          <circle cx={144} cy={144} r={radius + 18} fill="#FFD700" />
+          <circle cx={144} cy={144} r={radius + 12} fill="#FFA500" />
         
         {prizes.map((prize, index) => {
           const startAngle = (index * anglePerSegment) * (Math.PI / 180);
           const endAngle = ((index + 1) * anglePerSegment) * (Math.PI / 180);
           
-          const x1 = 120 + radius * Math.cos(startAngle);
-          const y1 = 120 + radius * Math.sin(startAngle);
-          const x2 = 120 + radius * Math.cos(endAngle);
-          const y2 = 120 + radius * Math.sin(endAngle);
+          const x1 = 144 + radius * Math.cos(startAngle);
+          const y1 = 144 + radius * Math.sin(startAngle);
+          const x2 = 144 + radius * Math.cos(endAngle);
+          const y2 = 144 + radius * Math.sin(endAngle);
           
           const largeArcFlag = anglePerSegment > 180 ? 1 : 0;
           
           const pathData = [
-            `M 120 120`,
+            `M 144 144`,
             `L ${x1} ${y1}`,
             `A ${radius} ${radius} 0 ${largeArcFlag} 1 ${x2} ${y2}`,
             'Z'
@@ -284,23 +284,23 @@ export const Games = (): JSX.Element => {
           // Calculate text position
           const textAngle = startAngle + (anglePerSegment * Math.PI / 180) / 2;
           const textRadius = radius * 0.65;
-          const textX = 120 + textRadius * Math.cos(textAngle);
-          const textY = 120 + textRadius * Math.sin(textAngle);
+          const textX = 144 + textRadius * Math.cos(textAngle);
+          const textY = 144 + textRadius * Math.sin(textAngle);
 
           return (
             <g key={index}>
               <path
               d={pathData}
               fill={segmentColor}
-                stroke="rgba(255,255,255,0.8)"
-                strokeWidth="2"
+                stroke="rgba(255,255,255,0.9)"
+                strokeWidth="3"
             />
               <text
                 x={textX}
                 y={textY}
                 textAnchor="middle"
                 dominantBaseline="middle"
-                fontSize="16"
+                fontSize="18"
                 fill={segmentColor === '#FFFFFF' ? '#333' : '#FFF'}
                 fontWeight="bold"
                 transform={`rotate(${(startAngle + endAngle) / 2 * 180 / Math.PI}, ${textX}, ${textY})`}
@@ -312,15 +312,15 @@ export const Games = (): JSX.Element => {
         })}
         
         {/* Center circle */}
-        <circle cx={120} cy={120} r="22" fill="#FFD700" />
-        <circle cx={120} cy={120} r="15" fill="#FFA500" />
+        <circle cx={144} cy={144} r="26" fill="#FFD700" />
+        <circle cx={144} cy={144} r="18" fill="#FFA500" />
         
         {/* Pointer */}
         <polygon
-          points={`120,${120-radius-25} 105,${120-radius+10} 135,${120-radius+10}`}
+          points={`144,${144-radius-30} 126,${144-radius+12} 162,${144-radius+12}`}
           fill="#DC2626"
           stroke="#FFD700"
-          strokeWidth="3"
+          strokeWidth="4"
         />
       </svg>
       </div>
@@ -371,18 +371,18 @@ export const Games = (): JSX.Element => {
       </header>
 
       {/* Games Grid */}
-      <div className="grid grid-cols-4 gap-4 mt-6 pb-6 px-4">
+      <div className="grid grid-cols-4 gap-4 mt-12 pb-8 px-4">
         {games.map((game) => (
           <div key={game.id} className="relative flex flex-col items-center">
             {/* Wheel Background */}
-            <div className="w-72 h-72 flex items-center justify-center relative z-0 mb-[-160px]">
+            <div className="w-80 h-80 flex items-center justify-center relative z-0 mb-[-180px]">
               <div className="w-full h-full flex items-center justify-center">
                 {renderWheelPreview(game, parseInt(game.id))}
               </div>
             </div>
             
             {/* White Card Content */}
-            <Card className="bg-white rounded-[20px] border-0 hover:shadow-lg transition-all duration-200 w-full pt-2 pb-2 px-2 relative z-10 -mt-212">
+            <Card className="bg-white rounded-[20px] border-0 hover:shadow-lg transition-all duration-200 w-full pt-3 pb-3 px-3 relative z-20 -mt-220">
               <CardContent className="flex-1 flex flex-col">
                 {/* Title with Edit Button */}
                 <div className="flex items-center justify-between mb-1">
