@@ -316,8 +316,8 @@ export const Games = (): JSX.Element => {
         <circle cx={144} cy={144} r="18" fill="#FFA500" />
         
         {/* Pointer */}
-        <div className="absolute bottom-2 left-1/2 transform -translate-x-1/2 z-10">
-          <div className="w-0 h-0 border-l-[15px] border-r-[15px] border-t-[30px] border-l-transparent border-r-transparent border-t-red-600 drop-shadow-lg"></div>
+        <polygon
+          points="144,20 154,40 134,40"
           fill="#DC2626"
           stroke="#FFD700"
           strokeWidth="4"
