@@ -1,0 +1,548 @@
+import React, { useState, useEffect } from "react";
+import { Card, CardContent } from "../ui/card";
+import { Button } from "../ui/button";
+import { X, Plus, Trash2, Settings, Save, Eye, Edit3, RotateCcw, Palette } from "lucide-react";
+
+interface Prize {
+  id: string;
+  name: string;
+  type: 'percentage' | 'fixed';
+  value: string;
+  probability: number;
+}
+
+interface GameEditorProps {
+  isOpen: boolean;
+  onClose: () => void;
+  gameData?: any;
+  isCreating?: boolean;
+}
+
+export const GameEditor: React.FC<GameEditorProps> = ({ 
+  isOpen, 
+  onClose, 
+  gameData, 
+  isCreating = false 
+}) => {
+  const [activeTab, setActiveTab] = useState('general');
+  const [gameSettings, setGameSettings] = useState({
+    name: gameData?.name || "New Wheel Game",
+    description: gameData?.description || "",
+    segments: gameData?.segments || 6,
+    wheelColor1: '#DC2626',
+    wheelColor2: '#FFFFFF',
+    prizes: gameData?.prizes || [
+      { id: '1', name: '10% Discount', type: 'percentage', value: '10', probability: 20 },
+      { id: '2', name: 'Free Coffee', type: 'fixed', value: 'Free Coffee', probability: 15 },
+      { id: '3', name: '5% Discount', type: 'percentage', value: '5', probability: 25 },
+      { id: '4', name: 'Try Again', type: 'fixed', value: 'Try Again', probability: 30 },
+      { id: '5', name: '20% Discount', type: 'percentage', value: '20', probability: 8 },
+      { id: '6', name: 'Free Dessert', type: 'fixed', value: 'Free Dessert', probability: 2 },
+    ],
+    wheelSettings: {
+      spinDuration: 3000,
+      spinSound: true,
+      winSound: true,
+      animation: 'smooth',
+    },
+    reviewPrompt: "Please leave us a Google review to claim your prize!",
+    googleReviewLink: "",
+    businessInfo: {
+      name: "Restaurant Le Gourmet",
+      googlePlaceId: "",
+    }
+  });
+
+  const segmentOptions = [2, 4, 6, 8, 10, 12];
+  const colorOptions = [
+    '#DC2626', '#4ECDC4', '#45B7D1', '#96CEB4', '#FFEAA7', '#DDA0DD',
+    '#F093FB', '#F5576C', '#4FACFE', '#00F2FE', '#43E97B', '#38F9D7'
+  ];
+
+  // Synchroniser les prizes avec le nombre de segments
+  useEffect(() => {
+    const currentPrizes = [...gameSettings.prizes];
+    
+    if (gameSettings.segments > currentPrizes.length) {
+      // Ajouter des prizes
+      for (let i = currentPrizes.length; i < gameSettings.segments; i++) {
+        currentPrizes.push({
+          id: `${i + 1}`,
+          name: `Prize ${i + 1}`,
+          type: 'fixed',
+          value: 'New Prize',
+          probability: Math.floor(100 / gameSettings.segments),
+        });
+      }
+    } else if (gameSettings.segments < currentPrizes.length) {
+      // Supprimer des prizes
+      currentPrizes.splice(gameSettings.segments);
+    }
+
+    setGameSettings(prev => ({
+      ...prev,
+      prizes: currentPrizes
+    }));
+  }, [gameSettings.segments]);
+
+  if (!isOpen) return null;
+
+  const updateSegments = (newSegmentCount: number) => {
+    setGameSettings(prev => ({
+      ...prev,
+      segments: newSegmentCount
+    }));
+  };
+
+  const updatePrize = (index: number, field: string, value: any) => {
+    const updatedPrizes = [...gameSettings.prizes];
+    updatedPrizes[index] = { ...updatedPrizes[index], [field]: value };
+    setGameSettings({ ...gameSettings, prizes: updatedPrizes });
+  };
+
+  const getTotalProbability = () => {
+    return gameSettings.prizes.reduce((sum, prize) => sum + prize.probability, 0);
+  };
+
+  const redistributeProbabilities = () => {
+    const equalProbability = Math.floor(100 / gameSettings.prizes.length);
+    const remainder = 100 - (equalProbability * gameSettings.prizes.length);
+    
+    const updatedPrizes = gameSettings.prizes.map((prize, index) => ({
+      ...prize,
+      probability: equalProbability + (index < remainder ? 1 : 0)
+    }));
+    
+    setGameSettings({ ...gameSettings, prizes: updatedPrizes });
+  };
+
+  const renderWheelPreview = () => {
+    const centerX = 120;
+    const centerY = 120;
+    const radius = 100;
+    const anglePerSegment = 360 / gameSettings.segments;
+
+    return (
+      <div className="flex justify-center">
+        <div className="relative">
+          <svg width="240" height="240">
+            {/* Outer golden ring */}
+            <circle cx={centerX} cy={centerY} r={radius + 8} fill="#FFD700" />
+            <circle cx={centerX} cy={centerY} r={radius + 5} fill="#FFA500" />
+            
+            {gameSettings.prizes.map((prize, index) => {
+              const startAngle = (index * anglePerSegment) * (Math.PI / 180);
+              const endAngle = ((index + 1) * anglePerSegment) * (Math.PI / 180);
+              
+              const x1 = centerX + radius * Math.cos(startAngle);
+              const y1 = centerY + radius * Math.sin(startAngle);
+              const x2 = centerX + radius * Math.cos(endAngle);
+              const y2 = centerY + radius * Math.sin(endAngle);
+              
+              const largeArcFlag = anglePerSegment > 180 ? 1 : 0;
+              
+              const pathData = [
+                `M ${centerX} ${centerY}`,
+                `L ${x1} ${y1}`,
+                `A ${radius} ${radius} 0 ${largeArcFlag} 1 ${x2} ${y2}`,
+                'Z'
+              ].join(' ');
+
+              const segmentColor = index % 2 === 0 ? gameSettings.wheelColor1 : gameSettings.wheelColor2;
+
+              // Calculate text position
+              const textAngle = startAngle + (anglePerSegment * Math.PI / 180) / 2;
+              const textRadius = radius * 0.7;
+              const textX = centerX + textRadius * Math.cos(textAngle);
+              const textY = centerY + textRadius * Math.sin(textAngle);
+
+              return (
+                <g key={index}>
+                  <path
+                    d={pathData}
+                    fill={segmentColor}
+                    stroke="#FFD700"
+                    strokeWidth="2"
+                  />
+                  <text
+                    x={textX}
+                    y={textY}
+                    textAnchor="middle"
+                    dominantBaseline="middle"
+                    fontSize="12"
+                    fill={segmentColor === '#FFFFFF' ? '#333' : '#FFF'}
+                    fontWeight="bold"
+                    transform={`rotate(${(startAngle + endAngle) / 2 * 180 / Math.PI}, ${textX}, ${textY})`}
+                  >
+                    {prize.name.length > 10 ? prize.name.substring(0, 10) + '...' : prize.name}
+                  </text>
+                </g>
+              );
+            })}
+            
+            {/* Center golden circle */}
+            <circle cx={centerX} cy={centerY} r="15" fill="#FFD700" />
+            <circle cx={centerX} cy={centerY} r="10" fill="#FFA500" />
+          </svg>
+          
+          {/* Pointer */}
+          <div className="absolute top-2 left-1/2 transform -translate-x-1/2 z-10">
+            <div className="w-0 h-0 border-l-[15px] border-r-[15px] border-b-[30px] border-l-transparent border-r-transparent border-b-red-600 drop-shadow-lg"></div>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+      <div className="bg-white rounded-[12px] w-full max-w-7xl h-[85vh] flex flex-col shadow-2xl">
+        {/* Header */}
+        <div className="flex items-center justify-between p-6 border-b border-gray-200">
+          <div>
+            <h2 className="text-[#2d2d2d] text-[20px] [font-family:'Inter',Helvetica] font-semibold">
+              {isCreating ? 'New game' : 'Edit game'}
+            </h2>
+            <p className="text-[#6b7280] text-[14px] [font-family:'Inter',Helvetica] font-normal mt-1">
+              {isCreating ? 'Set up the rules and options for your game' : `Editing ${gameSettings.name}`}
+            </p>
+          </div>
+          <div className="flex items-center space-x-3">
+            <Button 
+              variant="outline" 
+              onClick={onClose}
+              className="text-[#6b7280] border-gray-300 hover:bg-gray-50"
+            >
+              Discard
+            </Button>
+            <Button
+              className="bg-[#2d2d2d] hover:bg-[#1a1a1a] text-white px-6"
+              onClick={() => {
+                console.log('Saving game settings:', gameSettings);
+                onClose();
+              }}
+            >
+              {isCreating ? 'Create game' : 'Save changes'}
+            </Button>
+          </div>
+        </div>
+
+        <div className="flex flex-1 overflow-hidden">
+          {/* Sidebar Navigation */}
+          <div className="w-64 bg-gray-50 border-r border-gray-200">
+            <div className="p-4 space-y-1">
+              {[
+                { id: 'general', label: 'General Settings', icon: Settings },
+                { id: 'wheel', label: 'Wheel Configuration', icon: RotateCcw },
+                { id: 'prizes', label: 'Prizes & Rewards', icon: Plus },
+                { id: 'review', label: 'Review Settings', icon: Eye },
+              ].map((tab) => (
+                <button
+                  key={tab.id}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`w-full flex items-center space-x-3 px-3 py-2 rounded-lg text-left transition-colors text-[14px] font-medium ${
+                    activeTab === tab.id
+                      ? 'bg-[#C4BAD9] text-[#2d2d2d]'
+                      : 'text-[#6b7280] hover:bg-gray-100'
+                  }`}
+                >
+                  <tab.icon className="w-4 h-4" />
+                  <span>{tab.label}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Main Content with Live Preview */}
+          <div className="flex flex-1">
+            {/* Settings Panel */}
+            <div className="flex-1 p-6 overflow-y-auto bg-white">
+              {activeTab === 'general' && (
+                <div className="max-w-2xl">
+                  <div className="mb-6">
+                    <h3 className="text-[#2d2d2d] text-[18px] [font-family:'Inter',Helvetica] font-semibold mb-2">
+                      Game Information
+                    </h3>
+                    <p className="text-[#6b7280] text-[14px]">
+                      Basic details about your game
+                    </p>
+                  </div>
+                  
+                  <div className="space-y-6">
+                    <div>
+                      <label className="text-[#2d2d2d] text-[14px] [font-family:'Inter',Helvetica] font-medium block mb-2">
+                        Game name
+                      </label>
+                      <input
+                        type="text"
+                        value={gameSettings.name}
+                        onChange={(e) => setGameSettings({ ...gameSettings, name: e.target.value })}
+                        className="w-full p-3 border border-gray-300 rounded-lg text-[#2d2d2d] text-[14px] focus:ring-2 focus:ring-[#C0FF3C] focus:border-transparent"
+                        placeholder="Enter game name"
+                      />
+                    </div>
+                    
+                    <div>
+                      <label className="text-[#2d2d2d] text-[14px] [font-family:'Inter',Helvetica] font-medium block mb-2">
+                        Description
+                      </label>
+                      <textarea
+                        value={gameSettings.description}
+                        onChange={(e) => setGameSettings({ ...gameSettings, description: e.target.value })}
+                        rows={3}
+                        className="w-full p-3 border border-gray-300 rounded-lg text-[#2d2d2d] text-[14px] resize-none focus:ring-2 focus:ring-[#C0FF3C] focus:border-transparent"
+                        placeholder="Describe your game..."
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {activeTab === 'wheel' && (
+                <div className="max-w-2xl">
+                  <div className="mb-6">
+                    <h3 className="text-[#2d2d2d] text-[18px] [font-family:'Inter',Helvetica] font-semibold mb-2">
+                      Wheel Configuration
+                    </h3>
+                    <p className="text-[#6b7280] text-[14px]">
+                      Customize the appearance and behavior of your wheel
+                    </p>
+                  </div>
+
+                  <div className="space-y-6">
+                    <div>
+                      <label className="text-[#2d2d2d] text-[14px] [font-family:'Inter',Helvetica] font-medium block mb-3">
+                        Number of segments
+                      </label>
+                      <div className="grid grid-cols-3 gap-3">
+                        {segmentOptions.map((option) => (
+                          <button
+                            key={option}
+                            onClick={() => updateSegments(option)}
+                            className={`p-3 rounded-lg border-2 transition-colors text-[14px] font-medium ${
+                              gameSettings.segments === option
+                                ? 'border-[#C4BAD9] bg-[#C4BAD9] text-[#2d2d2d]'
+                                : 'border-gray-300 text-[#6b7280] hover:border-[#C4BAD9]'
+                            }`}
+                          >
+                            {option}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="text-[#2d2d2d] text-[14px] [font-family:'Inter',Helvetica] font-medium block mb-3">
+                        Wheel colors (alternating segments)
+                      </label>
+                      <div className="space-y-4">
+                        <div className="flex items-center space-x-4">
+                          <div className="flex items-center space-x-2">
+                            <input
+                              type="color"
+                              value={gameSettings.wheelColor1}
+                              onChange={(e) => setGameSettings({ ...gameSettings, wheelColor1: e.target.value })}
+                              className="w-12 h-12 rounded-lg border border-gray-300 cursor-pointer"
+                            />
+                            <span className="text-[#6b7280] text-[12px]">Primary</span>
+                          </div>
+                          <div className="flex flex-wrap gap-2">
+                            {colorOptions.slice(0, 6).map((color) => (
+                              <button
+                                key={color}
+                                onClick={() => setGameSettings({ ...gameSettings, wheelColor1: color })}
+                                className="w-8 h-8 rounded border-2 border-gray-300 hover:border-gray-400"
+                                style={{ backgroundColor: color }}
+                              />
+                            ))}
+                          </div>
+                        </div>
+                        <p className="text-[#6b7280] text-[12px]">
+                          White segments will alternate with your chosen color
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {activeTab === 'prizes' && (
+                <div className="max-w-3xl">
+                  <div className="flex items-center justify-between mb-6">
+                    <div>
+                      <h3 className="text-[#2d2d2d] text-[18px] [font-family:'Inter',Helvetica] font-semibold mb-2">
+                        Prize Configuration
+                      </h3>
+                      <p className="text-[#6b7280] text-[14px]">
+                        Set up prizes and their probability rates ({gameSettings.segments} segments)
+                      </p>
+                    </div>
+                    <div className="flex items-center space-x-4">
+                      <span className="text-[#6b7280] text-[14px]">
+                        Total: {getTotalProbability()}%
+                      </span>
+                      <Button
+                        onClick={redistributeProbabilities}
+                        variant="outline"
+                        className="text-[#6b7280] border-gray-300 hover:bg-gray-50"
+                      >
+                        Auto Balance
+                      </Button>
+                    </div>
+                  </div>
+
+                  <div className="space-y-4">
+                    {gameSettings.prizes.map((prize, index) => (
+                      <div key={prize.id} className="border border-gray-200 rounded-lg p-4 bg-gray-50">
+                        <div className="grid grid-cols-12 gap-4 items-center">
+                          <div className="col-span-1 text-center">
+                            <span className="text-[#6b7280] text-[12px] font-medium">#{index + 1}</span>
+                          </div>
+                          
+                          <div className="col-span-4">
+                            <label className="text-[#6b7280] text-[12px] block mb-1">Prize name</label>
+                            <input
+                              type="text"
+                              value={prize.name}
+                              onChange={(e) => updatePrize(index, 'name', e.target.value)}
+                              className="w-full p-2 border border-gray-300 rounded text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                              placeholder="Prize name"
+                            />
+                          </div>
+
+                          <div className="col-span-2">
+                            <label className="text-[#6b7280] text-[12px] block mb-1">Type</label>
+                            <select
+                              value={prize.type}
+                              onChange={(e) => updatePrize(index, 'type', e.target.value)}
+                              className="w-full p-2 border border-gray-300 rounded text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                            >
+                              <option value="percentage">% Discount</option>
+                              <option value="fixed">Fixed Prize</option>
+                            </select>
+                          </div>
+
+                          <div className="col-span-3">
+                            <label className="text-[#6b7280] text-[12px] block mb-1">Value</label>
+                            <input
+                              type="text"
+                              value={prize.value}
+                              onChange={(e) => updatePrize(index, 'value', e.target.value)}
+                              className="w-full p-2 border border-gray-300 rounded text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                              placeholder={prize.type === 'percentage' ? '10' : 'Free Coffee'}
+                            />
+                          </div>
+
+                          <div className="col-span-2">
+                            <label className="text-[#6b7280] text-[12px] block mb-1">Probability %</label>
+                            <input
+                              type="number"
+                              min="0"
+                              max="100"
+                              value={prize.probability}
+                              onChange={(e) => updatePrize(index, 'probability', parseInt(e.target.value) || 0)}
+                              className="w-full p-2 border border-gray-300 rounded text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {getTotalProbability() !== 100 && (
+                    <div className="mt-4 p-3 bg-yellow-50 border border-yellow-200 rounded-lg">
+                      <p className="text-yellow-800 text-[12px]">
+                        Total probability is {getTotalProbability()}%. It should equal 100% for accurate results.
+                      </p>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {activeTab === 'review' && (
+                <div className="max-w-2xl">
+                  <div className="mb-6">
+                    <h3 className="text-[#2d2d2d] text-[18px] [font-family:'Inter',Helvetica] font-semibold mb-2">
+                      Review Collection Settings
+                    </h3>
+                    <p className="text-[#6b7280] text-[14px]">
+                      Configure how reviews are collected from players
+                    </p>
+                  </div>
+                  
+                  <div className="space-y-6">
+                    <div>
+                      <label className="text-[#2d2d2d] text-[14px] [font-family:'Inter',Helvetica] font-medium block mb-2">
+                        Google Review Link
+                      </label>
+                      <input
+                        type="url"
+                        value={gameSettings.googleReviewLink}
+                        onChange={(e) => setGameSettings({ ...gameSettings, googleReviewLink: e.target.value })}
+                        className="w-full p-3 border border-gray-300 rounded-lg text-[#2d2d2d] text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                        placeholder="https://g.page/r/YOUR_BUSINESS_ID/review"
+                      />
+                      <p className="text-[#6b7280] text-[12px] mt-1">
+                        Direct link to your Google My Business review page
+                      </p>
+                    </div>
+                    
+                    <div>
+                      <label className="text-[#2d2d2d] text-[14px] [font-family:'Inter',Helvetica] font-medium block mb-2">
+                        Review prompt message
+                      </label>
+                      <textarea
+                        value={gameSettings.reviewPrompt}
+                        onChange={(e) => setGameSettings({ ...gameSettings, reviewPrompt: e.target.value })}
+                        rows={3}
+                        className="w-full p-3 border border-gray-300 rounded-lg text-[#2d2d2d] text-[14px] resize-none focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                        placeholder="Enter the message shown to users when they win..."
+                      />
+                    </div>
+                    
+                    <div>
+                      <label className="text-[#2d2d2d] text-[14px] [font-family:'Inter',Helvetica] font-medium block mb-2">
+                        Business name
+                      </label>
+                      <input
+                        type="text"
+                        value={gameSettings.businessInfo.name}
+                        onChange={(e) => setGameSettings({
+                          ...gameSettings,
+                          businessInfo: { ...gameSettings.businessInfo, name: e.target.value }
+                        })}
+                        className="w-full p-3 border border-gray-300 rounded-lg text-[#2d2d2d] text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                        placeholder="Your business name"
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Live Preview Panel */}
+            <div className="w-80 bg-gray-50 border-l border-gray-200 p-6">
+              <div className="sticky top-0">
+                <h4 className="text-[#2d2d2d] text-[16px] font-medium mb-4">Live Preview</h4>
+                {renderWheelPreview()}
+                
+                <div className="mt-6 space-y-2">
+                  <div className="text-[#6b7280] text-[12px] font-medium">Game Info:</div>
+                  <div className="text-[#2d2d2d] text-[14px] font-semibold">{gameSettings.name}</div>
+                  <div className="text-[#6b7280] text-[12px]">{gameSettings.segments} segments</div>
+                  <div className="text-[#6b7280] text-[12px]">{gameSettings.prizes.length} prizes configured</div>
+                  
+                  {getTotalProbability() === 100 ? (
+                    <div className="text-[#C4BAD9] text-[12px] font-medium">✓ Probabilities balanced</div>
+                  ) : (
+                    <div className="text-red-600 text-[12px] font-medium">⚠ Probabilities: {getTotalProbability()}%</div>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};

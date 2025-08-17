@@ -1,0 +1,283 @@
+import React, { createContext, useContext, useState, ReactNode } from 'react';
+
+interface LanguageContextType {
+  language: 'en' | 'fr' | 'es';
+  setLanguage: (lang: 'en' | 'fr' | 'es') => void;
+  t: (key: string) => string;
+}
+
+const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
+
+const translations = {
+  en: {
+    // Dashboard
+    'dashboard.title': 'Dashboard',
+    'dashboard.welcome': 'Hello Lingkan, welcome to task management!',
+    
+    // Metrics
+    'dashboard.metrics.activeGames': '2 Games',
+    'dashboard.metrics.totalActiveGames': 'Total active games',
+    'dashboard.metrics.endedGames': '10 Games',
+    'dashboard.metrics.totalEndedGames': 'Total ended games',
+    'dashboard.metrics.totalScans': '1250 Scans',
+    'dashboard.metrics.qrCodeScans': 'Total QR Code Scans',
+    'dashboard.metrics.totalReviews': '890 Reviews',
+    'dashboard.metrics.googleReviews': 'Google reviews generated',
+    
+    // Analytics
+    'dashboard.analytics.title': 'Game Analytics Overview',
+    'dashboard.analytics.subtitle': 'Performance metrics for the last 30 days',
+    'dashboard.analytics.totalScans': 'Total Scans',
+    'dashboard.analytics.reviews': 'Reviews',
+    'dashboard.analytics.conversion': 'Conversion',
+    'dashboard.analytics.avgRating': 'Avg Rating',
+    'dashboard.analytics.weeklyPerformance': 'Weekly Performance',
+    'dashboard.analytics.scans': 'Scans',
+    
+    // Reviews
+    'dashboard.reviews.title': 'Google Reviews Progress',
+    'dashboard.reviews.updated': 'Updated 1 day ago',
+    'dashboard.reviews.totalReviews': 'Total reviews',
+    
+    // Stats
+    'dashboard.stats.repliedVsNotReplied': 'Replied vs Not Replied',
+    'dashboard.stats.replied': 'Replied',
+    'dashboard.stats.notReplied': 'Not Replied',
+    'dashboard.stats.textVsNoText': 'Text vs No Text',
+    'dashboard.stats.text': 'Text',
+    'dashboard.stats.noText': 'No Text',
+    
+    // Articles
+    'dashboard.articles.ourArticles': 'Our Articles',
+    'dashboard.articles.readMore': 'Read More',
+    'dashboard.articles.title': 'Expertise at the service of your heritage',
+    'dashboard.articles.description': 'Many companies invest heavily in advertising, but neglect a free and powerful lever: Google reviews. Not only do they directly influence a customer\'s choice...',
+    
+    // Help
+    'dashboard.help.title': 'Need Help?',
+    'dashboard.help.description': 'Check our FAQ to find answers to your most frequently asked questions.',
+    'dashboard.help.viewFAQ': 'View FAQ',
+    
+    // Sidebar Navigation
+    'nav.dashboard': 'Dashboard',
+    'nav.games': 'Games',
+    'nav.business': 'Business',
+    'nav.faq': 'FAQ',
+    'nav.language': 'Language',
+    'nav.logout': 'Log out',
+    
+    // Games Page
+    'games.title': 'My Games',
+    'games.subtitle': 'Create and manage your spinning wheel games',
+    'games.createGame': 'Create Game',
+    'games.customizePage': 'Customize Page',
+    'games.viewArchived': 'View Archived',
+    'games.archivedGames': 'Archived Games',
+    'games.reactivate': 'Reactivate',
+    'games.edit': 'Edit',
+    
+    // Business Page
+    'business.title': 'Business Information',
+    'business.subtitle': 'Manage your business details and Google My Business integration',
+    
+    // FAQ Page
+    'faq.title': 'FAQ & Tutorials',
+    'faq.subtitle': 'Find answers to common questions and learn with our video guides',
+    
+    // Analytics Page
+    'analytics.title': 'Analytics Dashboard',
+    'analytics.subtitle': 'Track your game performance and review collection metrics',
+    
+    // Settings Page
+    'settings.title': 'Account Settings',
+    'settings.subtitle': 'Manage your account preferences and security settings',
+  },
+  fr: {
+    // Dashboard
+    'dashboard.title': 'Dashboard',
+    'dashboard.welcome': 'Bonjour Lingkan, bienvenue dans la gestion des tâches !',
+    
+    // Metrics
+    'dashboard.metrics.activeGames': '2 Jeux',
+    'dashboard.metrics.totalActiveGames': 'Total jeux actifs',
+    'dashboard.metrics.endedGames': '10 Jeux',
+    'dashboard.metrics.totalEndedGames': 'Total jeux terminés',
+    'dashboard.metrics.totalScans': '1250 Scans',
+    'dashboard.metrics.qrCodeScans': 'Total scans QR Code',
+    'dashboard.metrics.totalReviews': '890 Avis',
+    'dashboard.metrics.googleReviews': 'Avis Google générés',
+    
+    // Analytics
+    'dashboard.analytics.title': 'Aperçu des analyses de jeu',
+    'dashboard.analytics.subtitle': 'Métriques de performance des 30 derniers jours',
+    'dashboard.analytics.totalScans': 'Total Scans',
+    'dashboard.analytics.reviews': 'Avis',
+    'dashboard.analytics.conversion': 'Conversion',
+    'dashboard.analytics.avgRating': 'Note Moy.',
+    'dashboard.analytics.weeklyPerformance': 'Performance Hebdomadaire',
+    'dashboard.analytics.scans': 'Scans',
+    
+    // Reviews
+    'dashboard.reviews.title': 'Progression des avis Google',
+    'dashboard.reviews.updated': 'Mis à jour il y a 1 jour',
+    'dashboard.reviews.totalReviews': 'Total avis',
+    
+    // Stats
+    'dashboard.stats.repliedVsNotReplied': 'Répondu vs Non répondu',
+    'dashboard.stats.replied': 'Répondu',
+    'dashboard.stats.notReplied': 'Non répondu',
+    'dashboard.stats.textVsNoText': 'Texte vs Pas de texte',
+    'dashboard.stats.text': 'Texte',
+    'dashboard.stats.noText': 'Pas de texte',
+    
+    // Articles
+    'dashboard.articles.ourArticles': 'Nos articles',
+    'dashboard.articles.readMore': 'Lire plus',
+    'dashboard.articles.title': 'L\'expertise au service de votre patrimoine',
+    'dashboard.articles.description': 'Beaucoup d\'entreprises investissent massivement en publicité, mais négligent un levier gratuit et puissant : les avis Google. Non seulement ils influencent directement le choix d\'un client...',
+    
+    // Help
+    'dashboard.help.title': 'Besoin d\'aide ?',
+    'dashboard.help.description': 'Consultez notre FAQ pour trouver des réponses à vos questions les plus fréquentes.',
+    'dashboard.help.viewFAQ': 'Voir la FAQ',
+    
+    // Sidebar Navigation
+    'nav.dashboard': 'Dashboard',
+    'nav.games': 'Jeux',
+    'nav.business': 'Entreprise',
+    'nav.faq': 'FAQ',
+    'nav.language': 'Langue',
+    'nav.logout': 'Se déconnecter',
+    
+    // Games Page
+    'games.title': 'Mes jeux',
+    'games.subtitle': 'Créez et gérez vos jeux de roue tournante',
+    'games.createGame': 'Créer un jeu',
+    'games.customizePage': 'Personnaliser la page',
+    'games.viewArchived': 'Voir les archivés',
+    'games.archivedGames': 'Jeux archivés',
+    'games.reactivate': 'Réactiver',
+    'games.edit': 'Modifier',
+    
+    // Business Page
+    'business.title': 'Informations sur l\'entreprise',
+    'business.subtitle': 'Gérez les détails de votre entreprise et l\'intégration Google My Business',
+    
+    // FAQ Page
+    'faq.title': 'FAQ et Tutoriels',
+    'faq.subtitle': 'Trouvez des réponses aux questions courantes et apprenez avec nos guides vidéo',
+    
+    // Analytics Page
+    'analytics.title': 'Tableau de bord analytique',
+    'analytics.subtitle': 'Suivez les performances de vos jeux et les métriques de collecte d\'avis',
+    
+    // Settings Page
+    'settings.title': 'Paramètres du compte',
+    'settings.subtitle': 'Gérez vos préférences de compte et paramètres de sécurité',
+  },
+  es: {
+    // Dashboard
+    'dashboard.title': 'Panel de Control',
+    'dashboard.welcome': '¡Hola Lingkan, bienvenido a la gestión de tareas!',
+    
+    // Metrics
+    'dashboard.metrics.activeGames': '2 Juegos',
+    'dashboard.metrics.totalActiveGames': 'Total juegos activos',
+    'dashboard.metrics.endedGames': '10 Juegos',
+    'dashboard.metrics.totalEndedGames': 'Total juegos terminados',
+    'dashboard.metrics.totalScans': '1250 Escaneos',
+    'dashboard.metrics.qrCodeScans': 'Total escaneos código QR',
+    'dashboard.metrics.totalReviews': '890 Reseñas',
+    'dashboard.metrics.googleReviews': 'Reseñas de Google generadas',
+    
+    // Analytics
+    'dashboard.analytics.title': 'Resumen de Análisis de Juegos',
+    'dashboard.analytics.subtitle': 'Métricas de rendimiento de los últimos 30 días',
+    'dashboard.analytics.totalScans': 'Total Escaneos',
+    'dashboard.analytics.reviews': 'Reseñas',
+    'dashboard.analytics.conversion': 'Conversión',
+    'dashboard.analytics.avgRating': 'Calificación Prom.',
+    'dashboard.analytics.weeklyPerformance': 'Rendimiento Semanal',
+    'dashboard.analytics.scans': 'Escaneos',
+    
+    // Reviews
+    'dashboard.reviews.title': 'Progreso de Reseñas de Google',
+    'dashboard.reviews.updated': 'Actualizado hace 1 día',
+    'dashboard.reviews.totalReviews': 'Total reseñas',
+    
+    // Stats
+    'dashboard.stats.repliedVsNotReplied': 'Respondido vs No Respondido',
+    'dashboard.stats.replied': 'Respondido',
+    'dashboard.stats.notReplied': 'No Respondido',
+    'dashboard.stats.textVsNoText': 'Texto vs Sin Texto',
+    'dashboard.stats.text': 'Texto',
+    'dashboard.stats.noText': 'Sin Texto',
+    
+    // Articles
+    'dashboard.articles.ourArticles': 'Nuestros Artículos',
+    'dashboard.articles.readMore': 'Leer Más',
+    'dashboard.articles.title': 'Experiencia al servicio de tu patrimonio',
+    'dashboard.articles.description': 'Muchas empresas invierten mucho en publicidad, pero descuidan una palanca gratuita y poderosa: las reseñas de Google. No solo influyen directamente en la elección del cliente...',
+    
+    // Help
+    'dashboard.help.title': '¿Necesitas Ayuda?',
+    'dashboard.help.description': 'Consulta nuestras FAQ para encontrar respuestas a tus preguntas más frecuentes.',
+    'dashboard.help.viewFAQ': 'Ver FAQ',
+    
+    // Sidebar Navigation
+    'nav.dashboard': 'Panel',
+    'nav.games': 'Juegos',
+    'nav.business': 'Empresa',
+    'nav.faq': 'FAQ',
+    'nav.language': 'Idioma',
+    'nav.logout': 'Cerrar sesión',
+    
+    // Games Page
+    'games.title': 'Mis Juegos',
+    'games.subtitle': 'Crea y gestiona tus juegos de ruleta',
+    'games.createGame': 'Crear Juego',
+    'games.customizePage': 'Personalizar Página',
+    'games.viewArchived': 'Ver Archivados',
+    'games.archivedGames': 'Juegos Archivados',
+    'games.reactivate': 'Reactivar',
+    'games.edit': 'Editar',
+    
+    // Business Page
+    'business.title': 'Información de la Empresa',
+    'business.subtitle': 'Gestiona los detalles de tu empresa y la integración con Google My Business',
+    
+    // FAQ Page
+    'faq.title': 'FAQ y Tutoriales',
+    'faq.subtitle': 'Encuentra respuestas a preguntas comunes y aprende con nuestras guías de video',
+    
+    // Analytics Page
+    'analytics.title': 'Panel de Análisis',
+    'analytics.subtitle': 'Rastrea el rendimiento de tus juegos y las métricas de recolección de reseñas',
+    
+    // Settings Page
+    'settings.title': 'Configuración de Cuenta',
+    'settings.subtitle': 'Gestiona las preferencias de tu cuenta y configuración de seguridad',
+  }
+};
+
+export const LanguageProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
+  const [language, setLanguage] = useState<'en' | 'fr' | 'es'>('fr');
+
+  const t = (key: string): string => {
+    return translations[language][key] || key;
+  };
+
+  return (
+    <LanguageContext.Provider value={{ language, setLanguage, t }}>
+      {children}
+    </LanguageContext.Provider>
+  );
+};
+
+export const useLanguage = () => {
+  const context = useContext(LanguageContext);
+  if (context === undefined) {
+    throw new Error('useLanguage must be used within a LanguageProvider');
+  }
+  return context;
+};
