@@ -233,61 +233,20 @@ export const Games = (): JSX.Element => {
   };
 
   const renderWheelPreview = (game: any) => {
-    const centerX = 100;
-    const centerY = 100;
-    const radius = 80;
+    const centerX = 80;
+    const centerY = 80;
+    const radius = 60;
     const anglePerSegment = 360 / 6;
-    
-    // Différentes palettes de couleurs pour chaque jeu
-    const colorPalettes = {
-      "1": { 
-        colors: ["#DC2626", "#FFFFFF", "#DC2626", "#FFFFFF", "#DC2626", "#FFFFFF"],
-        border: "#FFD700",
-        center: "#FFD700",
-        prizes: ["10%", "Coffee", "5%", "Again", "20%", "Dessert"]
-      },
-      "2": { 
-        colors: ["#2563EB", "#E5E7EB", "#2563EB", "#E5E7EB", "#2563EB", "#E5E7EB"],
-        border: "#C0C0C0",
-        center: "#C0C0C0",
-        prizes: ["15%", "Drink", "10%", "Try", "25%", "Snack"]
-      },
-      "3": { 
-        colors: ["#059669", "#FEF3C7", "#059669", "#FEF3C7", "#059669", "#FEF3C7"],
-        border: "#CD7F32",
-        center: "#CD7F32",
-        prizes: ["20%", "Meal", "5%", "Spin", "30%", "Gift"]
-      },
-      "4": { 
-        colors: ["#7C3AED", "#FCE7F3", "#7C3AED", "#FCE7F3", "#7C3AED", "#FCE7F3"],
-        border: "#EC4899",
-        center: "#EC4899",
-        prizes: ["12%", "Tea", "8%", "Play", "18%", "Cake"]
-      },
-      "5": { 
-        colors: ["#EA580C", "#FFF7ED", "#EA580C", "#FFF7ED", "#EA580C", "#FFF7ED"],
-        border: "#F59E0B",
-        center: "#F59E0B",
-        prizes: ["25%", "Lunch", "15%", "Retry", "35%", "Treat"]
-      },
-      "6": { 
-        colors: ["#0891B2", "#F0F9FF", "#0891B2", "#F0F9FF", "#0891B2", "#F0F9FF"],
-        border: "#06B6D4",
-        center: "#06B6D4",
-        prizes: ["22%", "Dinner", "12%", "Again", "28%", "Prize"]
-      }
-    };
-    
-    const palette = colorPalettes[game.id] || colorPalettes["1"];
+    const prizes = ["10%", "Coffee", "5%", "Again", "20%", "Dessert"];
 
     return (
-      <div className="w-full h-40 flex items-center justify-center bg-gradient-to-br from-gray-50 to-gray-100 rounded-t-[16px] relative overflow-hidden">
-        <svg width="200" height="200" className="drop-shadow-xl transform hover:scale-105 transition-transform duration-300">
-          {/* Outer decorative border */}
-          <circle cx={centerX} cy={centerY} r={radius + 6} fill={palette.border} />
-          <circle cx={centerX} cy={centerY} r={radius + 3} fill={palette.center} opacity="0.8" />
+      <div className="w-full h-full flex items-center justify-center">
+        <svg width="120" height="120" className="drop-shadow-lg wheel-animation">
+        {/* Outer golden border */}
+        <circle cx={centerX} cy={centerY} r={radius + 4} fill="#FFD700" />
+        <circle cx={centerX} cy={centerY} r={radius + 2} fill="#FFA500" />
         
-          {palette.prizes.map((prize, index) => {
+        {prizes.map((prize, index) => {
           const startAngle = (index * anglePerSegment) * (Math.PI / 180);
           const endAngle = ((index + 1) * anglePerSegment) * (Math.PI / 180);
           
@@ -305,84 +264,51 @@ export const Games = (): JSX.Element => {
             'Z'
           ].join(' ');
 
-            const segmentColor = palette.colors[index];
+          const segmentColor = index % 2 === 0 ? '#DC2626' : '#FFFFFF';
 
           // Calculate text position
           const textAngle = startAngle + (anglePerSegment * Math.PI / 180) / 2;
-            const textRadius = radius * 0.65;
+          const textRadius = radius * 0.7;
           const textX = centerX + textRadius * Math.cos(textAngle);
           const textY = centerY + textRadius * Math.sin(textAngle);
 
           return (
             <g key={index}>
-                {/* Segment shadow */}
-                <path
-                  d={pathData}
-                  fill="rgba(0,0,0,0.1)"
-                  transform="translate(2,2)"
-                />
-                {/* Main segment */}
               <path
               key={index}
               d={pathData}
-                  stroke={palette.border}
-                  strokeWidth="2"
+              fill={segmentColor}
+              stroke="#FFD700"
               strokeWidth="1"
             />
-                {/* Segment highlight */}
-                <path
-                  d={pathData}
-                  fill="url(#segmentGradient)"
-                  opacity="0.3"
-                />
               <text
                 x={textX}
                 y={textY}
                 textAnchor="middle"
                 dominantBaseline="middle"
-                  fontSize="10"
-                  fill={segmentColor.includes('FFF') || segmentColor.includes('E5E') || segmentColor.includes('FEF') || segmentColor.includes('FCE') || segmentColor.includes('F0F') ? '#333' : '#FFF'}
+                fontSize="8"
+                fill={segmentColor === '#FFFFFF' ? '#333' : '#FFF'}
                 fontWeight="bold"
-                  textShadow="1px 1px 2px rgba(0,0,0,0.3)"
                 transform={`rotate(${(startAngle + endAngle) / 2 * 180 / Math.PI}, ${textX}, ${textY})`}
               >
-                  {prize}
+                {prize}
               </text>
             </g>
           );
         })}
         
-          {/* Gradient definitions */}
-          <defs>
-            <radialGradient id="segmentGradient" cx="50%" cy="30%" r="70%">
-              <stop offset="0%" stopColor="white" stopOpacity="0.6"/>
-              <stop offset="100%" stopColor="white" stopOpacity="0"/>
-            </radialGradient>
-            <radialGradient id="centerGradient" cx="30%" cy="30%" r="70%">
-              <stop offset="0%" stopColor="white" stopOpacity="0.8"/>
-              <stop offset="100%" stopColor="transparent"/>
-            </radialGradient>
-          </defs>
-          
-          {/* Center decorative circle */}
-          <circle cx={centerX} cy={centerY} r="12" fill={palette.center} />
-          <circle cx={centerX} cy={centerY} r="10" fill="url(#centerGradient)" />
-          <circle cx={centerX} cy={centerY} r="8" fill={palette.border} opacity="0.9" />
+        {/* Center golden circle */}
+        <circle cx={centerX} cy={centerY} r="8" fill="#FFD700" />
+        <circle cx={centerX} cy={centerY} r="6" fill="#FFA500" />
         
-          {/* Decorative pointer */}
-          <polygon
-            points={`${centerX},${centerY-radius-10} ${centerX-8},${centerY-radius+5} ${centerX+8},${centerY-radius+5}`}
-            fill={palette.center}
-            stroke="white"
-            strokeWidth="2"
-            filter="drop-shadow(2px 2px 4px rgba(0,0,0,0.3))"
-          />
-        </svg>
-        
-        {/* Decorative elements */}
-        <div className="absolute top-2 left-2 w-3 h-3 bg-white rounded-full opacity-60"></div>
-        <div className="absolute top-4 right-3 w-2 h-2 bg-white rounded-full opacity-40"></div>
-        <div className="absolute bottom-3 left-4 w-2 h-2 bg-white rounded-full opacity-50"></div>
+        {/* Pointer */}
+        <polygon
+          points={`${centerX},${centerY-radius-8} ${centerX-6},${centerY-radius+3} ${centerX+6},${centerY-radius+3}`}
+          fill="#DC2626"
+          stroke="#FFD700"
+          strokeWidth="1"
+        />
+      </svg>
       </div>
     );
   };
@@ -435,9 +361,11 @@ export const Games = (): JSX.Element => {
         {games.map((game) => (
           <Card key={game.id} className="bg-white rounded-[16px] border-0 hover:shadow-lg transition-all duration-200 h-fit flex flex-col">
             <CardContent className="p-0">
-              {/* Game Wheel Preview */}
-              {renderWheelPreview(game)}
-              
+              {/* Game Preview Area */}
+              <div className="h-20 rounded-t-[16px] flex items-center justify-center relative overflow-visible p-1">
+                {renderWheelPreview(game)}
+              </div>
+
               {/* Game Info */}
               <div className="p-4 flex-1 flex flex-col">
                 {/* Title with Edit Button */}
