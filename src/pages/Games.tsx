@@ -243,6 +243,10 @@ export const Games = (): JSX.Element => {
       { primary: '#DB2777', secondary: '#EC4899' }, // Pink
     ];
     return colorSchemes[(gameId - 1) % colorSchemes.length];
+  };
+
+  // Function to render wheel preview
+  const renderWheelPreview = (game: any, gameId: number) => {
     const centerX = 100;
     const centerY = 100;
     const radius = 70;
