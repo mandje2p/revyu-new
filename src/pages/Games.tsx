@@ -249,30 +249,33 @@ export const Games = (): JSX.Element => {
     const centerX = 60;
     const centerY = 60;
     const radius = 60;
+    const centerX = 100;
+    const centerY = 100;
+    const radius = 70;
     const anglePerSegment = 360 / 6;
     const prizes = ["10%", "Coffee", "5%", "Again", "20%", "Dessert"];
     const colors = getGameColors(gameId);
 
     return (
       <div className="w-full h-full flex items-center justify-center">
-        <svg width="180" height="180" className="drop-shadow-lg">
+        <svg width="200" height="200" className="drop-shadow-lg">
         {/* Outer border */}
-        <circle cx={90} cy={90} r={radius + 10} fill="#FFD700" />
-        <circle cx={90} cy={90} r={radius + 6} fill="#FFA500" />
+        <circle cx={100} cy={100} r={radius + 12} fill="#FFD700" />
+        <circle cx={100} cy={100} r={radius + 8} fill="#FFA500" />
         
         {prizes.map((prize, index) => {
           const startAngle = (index * anglePerSegment) * (Math.PI / 180);
           const endAngle = ((index + 1) * anglePerSegment) * (Math.PI / 180);
           
-          const x1 = 90 + radius * Math.cos(startAngle);
-          const y1 = 90 + radius * Math.sin(startAngle);
-          const x2 = 90 + radius * Math.cos(endAngle);
-          const y2 = 90 + radius * Math.sin(endAngle);
+          const x1 = 100 + radius * Math.cos(startAngle);
+          const y1 = 100 + radius * Math.sin(startAngle);
+          const x2 = 100 + radius * Math.cos(endAngle);
+          const y2 = 100 + radius * Math.sin(endAngle);
           
           const largeArcFlag = anglePerSegment > 180 ? 1 : 0;
           
           const pathData = [
-            `M 90 90`,
+            `M 100 100`,
             `L ${x1} ${y1}`,
             `A ${radius} ${radius} 0 ${largeArcFlag} 1 ${x2} ${y2}`,
             'Z'
@@ -283,8 +286,8 @@ export const Games = (): JSX.Element => {
           // Calculate text position
           const textAngle = startAngle + (anglePerSegment * Math.PI / 180) / 2;
           const textRadius = radius * 0.7;
-          const textX = 90 + textRadius * Math.cos(textAngle);
-          const textY = 90 + textRadius * Math.sin(textAngle);
+          const textX = 100 + textRadius * Math.cos(textAngle);
+          const textY = 100 + textRadius * Math.sin(textAngle);
 
           return (
             <g key={index}>
@@ -301,7 +304,7 @@ export const Games = (): JSX.Element => {
                 y={textY}
                 textAnchor="middle"
                 dominantBaseline="middle"
-                fontSize="12"
+                fontSize="14"
                 fill={segmentColor === '#FFFFFF' ? '#333' : '#FFF'}
                 fontWeight="bold"
                 transform={`rotate(${(startAngle + endAngle) / 2 * 180 / Math.PI}, ${textX}, ${textY})`}
@@ -313,12 +316,12 @@ export const Games = (): JSX.Element => {
         })}
         
         {/* Center circle */}
-        <circle cx={90} cy={90} r="15" fill="#FFD700" />
-        <circle cx={90} cy={90} r="10" fill="#FFA500" />
+        <circle cx={100} cy={100} r="18" fill="#FFD700" />
+        <circle cx={100} cy={100} r="12" fill="#FFA500" />
         
         {/* Pointer */}
         <polygon
-          points={`90,${90-radius-15} 82,${90-radius+6} 98,${90-radius+6}`}
+          points={`100,${100-radius-18} 90,${100-radius+8} 110,${100-radius+8}`}
           fill="#DC2626"
           stroke="#FFD700"
           strokeWidth="2"
@@ -377,6 +380,7 @@ export const Games = (): JSX.Element => {
           <div key={game.id} className="relative flex flex-col items-center">
             {/* Wheel Background */}
             <div className="w-56 h-56 flex items-center justify-center relative z-0 mb-[-120px]">
+            <div className="w-64 h-64 flex items-center justify-center relative z-0 mb-[-140px]">
               <div className="w-full h-full flex items-center justify-center">
                 {renderWheelPreview(game, parseInt(game.id))}
               </div>
@@ -384,68 +388,68 @@ export const Games = (): JSX.Element => {
             
             {/* White Card Content */}
             <Card className="bg-white rounded-[20px] border-0 hover:shadow-lg transition-all duration-200 w-full pt-12 pb-3 px-3 relative z-10">
-            <CardContent className="p-0">
+            <Card className="bg-white rounded-[20px] border-0 hover:shadow-lg transition-all duration-200 w-full pt-6 pb-2 px-2 relative z-10 -mt-140">
               <div className="flex-1 flex flex-col">
                 {/* Title with Edit Button */}
                 <div className="flex items-center justify-between mb-3">
-                  <h3 className="text-[#595959] text-[14px] [font-family:'Inter',Helvetica] font-semibold line-clamp-1 flex-1 mr-2">
+                <div className="flex items-center justify-between mb-1">
                     {game.name}
                   </h3>
                   <Button
                     onClick={() => handleEditGame(game)}
-                    className="bg-[#2a2a2a] hover:bg-[#1a1a1a] text-white px-2 py-1 rounded-[8px] text-[10px] font-medium shadow-sm transition-all duration-200 flex-shrink-0"
+                    className="bg-[#2a2a2a] hover:bg-[#1a1a1a] text-white px-2 py-0.5 rounded-[6px] text-[9px] font-medium shadow-sm transition-all duration-200 flex-shrink-0"
                   >
                     Edit
                   </Button>
                 </div>
 
                 {/* Stats */}
-                <div className="grid grid-cols-3 gap-2 mb-3">
+                <div className="grid grid-cols-3 gap-2 mb-2">
                   <div className="text-center">
-                    <div className="text-[#2d2d2d] text-[14px] [font-family:'Inter',Helvetica] font-bold">
+                    <div className="text-[#2d2d2d] text-[13px] [font-family:'Inter',Helvetica] font-bold">
                       {game.participants}
                     </div>
-                    <div className="text-[#9ca3af] text-[9px] [font-family:'Inter',Helvetica] font-normal">
+                    <div className="text-[#9ca3af] text-[8px] [font-family:'Inter',Helvetica] font-normal">
                       Participants
                     </div>
                   </div>
                   <div className="text-center">
-                    <div className="text-[#2d2d2d] text-[14px] [font-family:'Inter',Helvetica] font-bold">
+                    <div className="text-[#2d2d2d] text-[13px] [font-family:'Inter',Helvetica] font-bold">
                       {game.giftRedeemed}%
                     </div>
-                    <div className="text-[#9ca3af] text-[9px] [font-family:'Inter',Helvetica] font-normal">
+                    <div className="text-[#9ca3af] text-[8px] [font-family:'Inter',Helvetica] font-normal">
                       Gift redeemed
                     </div>
                   </div>
                   <div className="text-center">
-                    <div className="text-[#2d2d2d] text-[14px] [font-family:'Inter',Helvetica] font-bold">
+                    <div className="text-[#2d2d2d] text-[13px] [font-family:'Inter',Helvetica] font-bold">
                       {game.prizes}
                     </div>
-                    <div className="text-[#9ca3af] text-[9px] [font-family:'Inter',Helvetica] font-normal">
+                    <div className="text-[#9ca3af] text-[8px] [font-family:'Inter',Helvetica] font-normal">
                       Prizes
                     </div>
                   </div>
                 </div>
 
                 {/* Game Link */}
-                <div className="mb-3">
+                <div className="mb-2">
                   <div className="text-[#9ca3af] text-[11px] [font-family:'Inter',Helvetica] font-normal mb-1">
                     Game Link :
                   </div>
-                  <div className="flex items-center justify-between bg-[#f8f9fa] rounded-[8px] p-2">
+                  <div className="flex items-center justify-between bg-[#f8f9fa] rounded-[6px] p-1.5">
                     <span className="text-[#6b7280] text-[10px] [font-family:'Inter',Helvetica] font-normal truncate">
                       {game.gameLink}
                     </span>
                     <div className="flex items-center space-x-1 ml-1">
-                      <Button variant="ghost" size="sm" className="p-1 h-auto hover:bg-gray-200 rounded">
+                      <Button variant="ghost" size="sm" className="p-0.5 h-auto hover:bg-gray-200 rounded">
                         <CopyIcon
-                          className="w-3 h-3 text-[#6b7280]"
+                          className="w-2.5 h-2.5 text-[#6b7280]"
                           onClick={() => handleCopyLink(game.gameLink)}
                         />
                       </Button>
-                      <Button variant="ghost" size="sm" className="p-1 h-auto hover:bg-gray-200 rounded">
+                      <Button variant="ghost" size="sm" className="p-0.5 h-auto hover:bg-gray-200 rounded">
                         <QrCodeIcon
-                          className="w-3 h-3 text-[#6b7280]"
+                          className="w-2.5 h-2.5 text-[#6b7280]"
                           onClick={() => handleQRCode(game)}
                         />
                       </Button>
@@ -457,47 +461,47 @@ export const Games = (): JSX.Element => {
                 {/* Interactive Functionality: Clickable status button */}
                 <button 
                   onClick={() => handleToggleGameStatus(game.id)}
-                  className={`w-full text-center py-2 rounded-[8px] mb-3 text-[11px] [font-family:'Inter',Helvetica] font-medium transition-all duration-200 hover:opacity-80 cursor-pointer ${getStatusColor(game.status)}`}
+                  className={`w-full text-center py-1.5 rounded-[6px] mb-2 text-[10px] [font-family:'Inter',Helvetica] font-medium transition-all duration-200 hover:opacity-80 cursor-pointer ${getStatusColor(game.status)}`}
                 >
                   {getStatusText(game.status)}
                 </button>
 
                 {/* Action Buttons */}
-                <div className="flex items-center justify-between space-x-1 mt-auto pt-1">
+                <div className="flex items-center justify-between space-x-0.5 mt-auto pt-0.5">
                   <Button 
                     variant="ghost" 
                     size="sm" 
                     onClick={() => handleViewParticipants(game)}
-                    className="flex flex-col items-center space-y-1 text-[#6b7280] hover:bg-[#f8f9fa] text-[8px] px-1 py-1 flex-1 rounded-lg"
+                    className="flex flex-col items-center space-y-0.5 text-[#6b7280] hover:bg-[#f8f9fa] text-[7px] px-0.5 py-0.5 flex-1 rounded-lg"
                   >
-                    <UsersIcon className="w-4 h-4" />
+                    <UsersIcon className="w-3 h-3" />
                     <span>{t('games.players')}</span>
                   </Button>
                   <Button 
                     variant="ghost" 
                     size="sm" 
                     onClick={() => handleViewGame(game)}
-                    className="flex flex-col items-center space-y-1 text-[#6b7280] hover:bg-[#f8f9fa] text-[8px] px-1 py-1 flex-1 rounded-lg"
+                    className="flex flex-col items-center space-y-0.5 text-[#6b7280] hover:bg-[#f8f9fa] text-[7px] px-0.5 py-0.5 flex-1 rounded-lg"
                   >
-                    <EyeIcon className="w-4 h-4" />
+                    <EyeIcon className="w-3 h-3" />
                     <span>{t('games.view')}</span>
                   </Button>
                   <Button 
                     variant="ghost" 
                     size="sm" 
                     onClick={() => handleFlyerDesign(game)}
-                    className="flex flex-col items-center space-y-1 text-[#6b7280] hover:bg-[#f8f9fa] text-[8px] px-1 py-1 flex-1 rounded-lg"
+                    className="flex flex-col items-center space-y-0.5 text-[#6b7280] hover:bg-[#f8f9fa] text-[7px] px-0.5 py-0.5 flex-1 rounded-lg"
                   >
-                    <FileTextIcon className="w-4 h-4" />
+                    <FileTextIcon className="w-3 h-3" />
                     <span>{t('games.flyer')}</span>
                   </Button>
                   <Button 
                     variant="ghost" 
                     size="sm" 
                     onClick={() => handleAnalytics(game)}
-                    className="flex flex-col items-center space-y-1 text-[#6b7280] hover:bg-[#f8f9fa] text-[8px] px-1 py-1 flex-1 rounded-lg"
+                    className="flex flex-col items-center space-y-0.5 text-[#6b7280] hover:bg-[#f8f9fa] text-[7px] px-0.5 py-0.5 flex-1 rounded-lg"
                   >
-                    <BarChart3Icon className="w-4 h-4" />
+                    <BarChart3Icon className="w-3 h-3" />
                     <span>{t('games.analytics')}</span>
                   </Button>
                 </div>
