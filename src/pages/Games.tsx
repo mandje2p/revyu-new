@@ -461,12 +461,12 @@ export const Games = (): JSX.Element => {
                 </button>
 
                 {/* Action Buttons */}
-                <div className="flex items-center justify-between space-x-0.5 mt-auto pt-0.5">
+                <div className="flex items-center justify-between space-x-0.5 mt-auto pt-2">
                   <Button 
                     variant="ghost" 
                     size="sm" 
                     onClick={() => handleViewParticipants(game)}
-                    className="flex flex-col items-center space-y-0.5 text-[#6b7280] hover:bg-[#f8f9fa] text-[8px] px-0.5 py-0.5 flex-1 rounded-lg"
+                    className="flex flex-col items-center space-y-1 text-[#6b7280] hover:bg-[#f8f9fa] text-[8px] px-0.5 py-1 flex-1 rounded-lg"
                   >
                     <UsersIcon className="w-3 h-3" />
                     <span>{t('games.players')}</span>
@@ -475,7 +475,7 @@ export const Games = (): JSX.Element => {
                     variant="ghost" 
                     size="sm" 
                     onClick={() => handleViewGame(game)}
-                    className="flex flex-col items-center space-y-0.5 text-[#6b7280] hover:bg-[#f8f9fa] text-[8px] px-0.5 py-0.5 flex-1 rounded-lg"
+                    className="flex flex-col items-center space-y-1 text-[#6b7280] hover:bg-[#f8f9fa] text-[8px] px-0.5 py-1 flex-1 rounded-lg"
                   >
                     <EyeIcon className="w-3 h-3" />
                     <span>{t('games.view')}</span>
@@ -484,7 +484,7 @@ export const Games = (): JSX.Element => {
                     variant="ghost" 
                     size="sm" 
                     onClick={() => handleFlyerDesign(game)}
-                    className="flex flex-col items-center space-y-0.5 text-[#6b7280] hover:bg-[#f8f9fa] text-[8px] px-0.5 py-0.5 flex-1 rounded-lg"
+                    className="flex flex-col items-center space-y-1 text-[#6b7280] hover:bg-[#f8f9fa] text-[8px] px-0.5 py-1 flex-1 rounded-lg"
                   >
                     <FileTextIcon className="w-3 h-3" />
                     <span>{t('games.flyer')}</span>
@@ -493,7 +493,7 @@ export const Games = (): JSX.Element => {
                     variant="ghost" 
                     size="sm" 
                     onClick={() => handleAnalytics(game)}
-                    className="flex flex-col items-center space-y-0.5 text-[#6b7280] hover:bg-[#f8f9fa] text-[8px] px-0.5 py-0.5 flex-1 rounded-lg"
+                    className="flex flex-col items-center space-y-1 text-[#6b7280] hover:bg-[#f8f9fa] text-[8px] px-0.5 py-1 flex-1 rounded-lg"
                   >
                     <BarChart3Icon className="w-3 h-3" />
                     <span>{t('games.analytics')}</span>
