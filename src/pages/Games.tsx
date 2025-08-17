@@ -496,6 +496,132 @@ export const Games = (): JSX.Element => {
           </Card>
         ))}
       </div>
+                  {renderWheelPreview(game)}
+                </div>
+                <Button
+                  onClick={() => handleEditGame(game)}
+                  className="absolute top-4 right-4 bg-[#2a2a2a] hover:bg-[#1a1a1a] text-[#C4BAD9] px-4 py-1.5 rounded-[10px] text-[10px] font-medium shadow-sm transition-all duration-200 min-w-[60px]"
+                >
+                  Edit
+                </Button>
+              </div>
+
+              {/* Reduced height background area */}
+              <div className="h-16 bg-gray-100 rounded-t-[12px] -mt-12 pt-12"></div>
+
+              {/* Game Info */}
+              <div className="p-3 flex-1 flex flex-col">
+                <h3 className="text-[#595959] text-[14px] [font-family:'Inter',Helvetica] font-semibold mb-2 line-clamp-2">
+                  {game.name}
+                </h3>
+
+                {/* Stats */}
+                <div className="grid grid-cols-3 gap-2 mb-3">
+                  <div className="text-center">
+                    <div className="text-[#595959] text-[16px] [font-family:'Inter',Helvetica] font-bold">
+                      {game.participants}
+                    </div>
+                    <div className="text-[#aeafae] text-[10px] [font-family:'Inter',Helvetica] font-normal">
+                      Participants
+                    </div>
+                  </div>
+                  <div className="text-center">
+                    <div className="text-[#595959] text-[16px] [font-family:'Inter',Helvetica] font-bold">
+                      {game.giftRedeemed}%
+                    </div>
+                    <div className="text-[#aeafae] text-[10px] [font-family:'Inter',Helvetica] font-normal">
+                      Gift redeemed
+                    </div>
+                  </div>
+                  <div className="text-center">
+                    <div className="text-[#595959] text-[16px] [font-family:'Inter',Helvetica] font-bold">
+                      {game.prizes}
+                    </div>
+                    <div className="text-[#aeafae] text-[10px] [font-family:'Inter',Helvetica] font-normal">
+                      Prizes
+                    </div>
+                  </div>
+                </div>
+
+                {/* Game Link */}
+                <div className="mb-3">
+                  <div className="text-[#aeafae] text-[10px] [font-family:'Inter',Helvetica] font-normal mb-1">
+                    Game Link :
+                  </div>
+                  <div className="flex items-center justify-between bg-[#f5f5f5] rounded-[6px] p-1.5">
+                    <span className="text-[#595959] text-[10px] [font-family:'Inter',Helvetica] font-normal truncate">
+                      {game.gameLink}
+                    </span>
+                    <div className="flex items-center space-x-1 ml-1">
+                      <Button variant="ghost" size="sm" className="p-1 h-auto">
+                        <CopyIcon 
+                          className="w-3 h-3 text-[#aeafae]" 
+                          onClick={() => handleCopyLink(game.gameLink)}
+                        />
+                      </Button>
+                      <Button variant="ghost" size="sm" className="p-1 h-auto">
+                        <QrCodeIcon 
+                          className="w-3 h-3 text-[#aeafae]" 
+                          onClick={() => handleQRCode(game)}
+                        />
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Status */}
+                {/* Interactive Functionality: Clickable status button */}
+                <button 
+                  onClick={() => handleToggleGameStatus(game.id)}
+                  className={`w-full text-center py-1.5 rounded-[6px] mb-3 text-[11px] [font-family:'Inter',Helvetica] font-medium transition-all duration-200 hover:opacity-80 cursor-pointer ${getStatusColor(game.status)}`}
+                >
+                  {getStatusText(game.status)}
+                </button>
+
+                {/* Action Buttons - 4 buttons in a single row */}
+                <div className="flex items-center justify-between space-x-1 mt-auto">
+                  <Button 
+                    variant="ghost" 
+                    size="sm" 
+                    onClick={() => handleViewParticipants(game)}
+                    className="flex flex-col items-center space-y-1 text-[#595959] text-[9px] px-1 py-3 flex-1"
+                  >
+                    <UsersIcon className="w-5 h-5" />
+                    <span>{t('games.actions.players')}</span>
+                  </Button>
+                  <Button 
+                    variant="ghost" 
+                    size="sm" 
+                    onClick={() => handleViewGame(game)}
+                    className="flex flex-col items-center space-y-1 text-[#595959] text-[9px] px-1 py-3 flex-1"
+                  >
+                    <EyeIcon className="w-5 h-5" />
+                    <span>{t('games.actions.view')}</span>
+                  </Button>
+                  <Button 
+                    variant="ghost" 
+                    size="sm" 
+                    onClick={() => handleFlyerDesign(game)}
+                    className="flex flex-col items-center space-y-1 text-[#595959] text-[9px] px-1 py-3 flex-1"
+                  >
+                    <FileTextIcon className="w-5 h-5" />
+                    <span>{t('games.actions.flyer')}</span>
+                  </Button>
+                  <Button 
+                    variant="ghost" 
+                    size="sm" 
+                    onClick={() => handleAnalytics(game)}
+                    className="flex flex-col items-center space-y-1 text-[#595959] text-[9px] px-1 py-3 flex-1"
+                  >
+                    <BarChart3Icon className="w-5 h-5" />
+                    <span>{t('games.actions.analytics')}</span>
+                  </Button>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
 
       {/* Copy Message */}
       {copyMessage && (
