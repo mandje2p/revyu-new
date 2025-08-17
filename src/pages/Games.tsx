@@ -246,9 +246,6 @@ export const Games = (): JSX.Element => {
   };
 
   const renderWheelPreview = (game: any, gameId: number) => {
-    const centerX = 60;
-    const centerY = 60;
-    const radius = 60;
     const centerX = 100;
     const centerY = 100;
     const radius = 70;
@@ -292,12 +289,10 @@ export const Games = (): JSX.Element => {
           return (
             <g key={index}>
               <path
-              key={index}
               d={pathData}
               fill={segmentColor}
                 stroke="rgba(255,255,255,0.8)"
-                strokeWidth="1"
-              strokeWidth="2"
+                strokeWidth="2"
             />
               <text
                 x={textX}
@@ -379,7 +374,6 @@ export const Games = (): JSX.Element => {
         {games.map((game) => (
           <div key={game.id} className="relative flex flex-col items-center">
             {/* Wheel Background */}
-            <div className="w-56 h-56 flex items-center justify-center relative z-0 mb-[-120px]">
             <div className="w-64 h-64 flex items-center justify-center relative z-0 mb-[-140px]">
               <div className="w-full h-full flex items-center justify-center">
                 {renderWheelPreview(game, parseInt(game.id))}
@@ -387,12 +381,11 @@ export const Games = (): JSX.Element => {
             </div>
             
             {/* White Card Content */}
-            <Card className="bg-white rounded-[20px] border-0 hover:shadow-lg transition-all duration-200 w-full pt-12 pb-3 px-3 relative z-10">
             <Card className="bg-white rounded-[20px] border-0 hover:shadow-lg transition-all duration-200 w-full pt-6 pb-2 px-2 relative z-10 -mt-140">
-              <div className="flex-1 flex flex-col">
+              <CardContent className="flex-1 flex flex-col">
                 {/* Title with Edit Button */}
-                <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center justify-between mb-1">
+                  <h3 className="text-[#2d2d2d] text-[14px] [font-family:'Inter',Helvetica] font-semibold truncate">
                     {game.name}
                   </h3>
                   <Button
@@ -505,8 +498,7 @@ export const Games = (): JSX.Element => {
                     <span>{t('games.analytics')}</span>
                   </Button>
                 </div>
-              </div>
-            </CardContent>
+              </CardContent>
             </Card>
           </div>
         ))}
@@ -550,7 +542,7 @@ export const Games = (): JSX.Element => {
                       <CardContent className="p-0">
                         {/* Game Preview Area */}
                         <div className="h-32 bg-gray-200 rounded-t-[16px] flex items-center justify-center relative overflow-hidden opacity-75">
-                          {renderWheelPreview(game)}
+                          {renderWheelPreview(game, parseInt(game.id))}
                           <div className="absolute top-2 left-2 bg-gray-600 text-white px-2 py-1 rounded text-[10px] font-medium">
                             Archived
                           </div>
