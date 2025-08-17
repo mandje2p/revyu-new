@@ -359,18 +359,23 @@ export const Games = (): JSX.Element => {
       {/* Games Grid */}
       <div className="grid grid-cols-3 gap-4 h-[calc(100vh-180px)] pb-6">
         {games.map((game) => (
-          <Card key={game.id} className="bg-white rounded-[12px] border-0 hover:shadow-lg transition-all duration-200 h-full flex flex-col">
+          <Card key={game.id} className="bg-white rounded-[12px] border-0 hover:shadow-lg transition-all duration-200 h-full flex flex-col relative overflow-visible">
             <CardContent className="p-0">
-              {/* Game Preview Area with Edit Button */}
-              <div className="h-28 bg-gray-100 rounded-t-[12px] flex items-center justify-center relative overflow-hidden">
-                {renderWheelPreview(game)}
+              {/* Wheel Preview - Positioned to overflow */}
+              <div className="relative flex justify-center -mt-8 mb-4 z-10">
+                <div className="transform scale-110">
+                  {renderWheelPreview(game)}
+                </div>
                 <Button
                   onClick={() => handleEditGame(game)}
-                  className="absolute top-2 right-2 bg-[#2a2a2a] hover:bg-[#1a1a1a] text-[#C4BAD9] px-4 py-1.5 rounded-[10px] text-[10px] font-medium shadow-sm transition-all duration-200 min-w-[60px]"
+                  className="absolute top-4 right-4 bg-[#2a2a2a] hover:bg-[#1a1a1a] text-[#C4BAD9] px-4 py-1.5 rounded-[10px] text-[10px] font-medium shadow-sm transition-all duration-200 min-w-[60px]"
                 >
                   Edit
                 </Button>
               </div>
+
+              {/* Reduced height background area */}
+              <div className="h-16 bg-gray-100 rounded-t-[12px] -mt-12 pt-12"></div>
 
               {/* Game Info */}
               <div className="p-3 flex-1 flex flex-col">
@@ -447,36 +452,36 @@ export const Games = (): JSX.Element => {
                     variant="ghost" 
                     size="sm" 
                     onClick={() => handleViewParticipants(game)}
-                    className="flex flex-col items-center space-y-1 text-[#595959] hover:bg-[#f8f8f8] text-[9px] px-1 py-2 flex-1"
+                    className="flex flex-col items-center space-y-1 text-[#595959] text-[9px] px-1 py-3 flex-1"
                   >
-                    <UsersIcon className="w-4 h-4" />
+                    <UsersIcon className="w-5 h-5" />
                     <span>{t('games.actions.players')}</span>
                   </Button>
                   <Button 
                     variant="ghost" 
                     size="sm" 
                     onClick={() => handleViewGame(game)}
-                    className="flex flex-col items-center space-y-1 text-[#595959] hover:bg-[#f8f8f8] text-[9px] px-1 py-2 flex-1"
+                    className="flex flex-col items-center space-y-1 text-[#595959] text-[9px] px-1 py-3 flex-1"
                   >
-                    <EyeIcon className="w-4 h-4" />
+                    <EyeIcon className="w-5 h-5" />
                     <span>{t('games.actions.view')}</span>
                   </Button>
                   <Button 
                     variant="ghost" 
                     size="sm" 
                     onClick={() => handleFlyerDesign(game)}
-                    className="flex flex-col items-center space-y-1 text-[#595959] hover:bg-[#f8f8f8] text-[9px] px-1 py-2 flex-1"
+                    className="flex flex-col items-center space-y-1 text-[#595959] text-[9px] px-1 py-3 flex-1"
                   >
-                    <FileTextIcon className="w-4 h-4" />
+                    <FileTextIcon className="w-5 h-5" />
                     <span>{t('games.actions.flyer')}</span>
                   </Button>
                   <Button 
                     variant="ghost" 
                     size="sm" 
                     onClick={() => handleAnalytics(game)}
-                    className="flex flex-col items-center space-y-1 text-[#595959] hover:bg-[#f8f8f8] text-[9px] px-1 py-2 flex-1"
+                    className="flex flex-col items-center space-y-1 text-[#595959] text-[9px] px-1 py-3 flex-1"
                   >
-                    <BarChart3Icon className="w-4 h-4" />
+                    <BarChart3Icon className="w-5 h-5" />
                     <span>{t('games.actions.analytics')}</span>
                   </Button>
                 </div>
