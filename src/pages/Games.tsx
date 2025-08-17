@@ -258,8 +258,8 @@ export const Games = (): JSX.Element => {
       <div className="w-full h-full flex items-center justify-center">
         <svg width="240" height="240" className="drop-shadow-lg">
         {/* Outer border */}
-        <circle cx={120} cy={90} r={radius + 15} fill="#FFD700" />
-        <circle cx={120} cy={90} r={radius + 10} fill="#FFA500" />
+        <circle cx={120} cy={120} r={radius + 15} fill="#FFD700" />
+        <circle cx={120} cy={120} r={radius + 10} fill="#FFA500" />
         
         {prizes.map((prize, index) => {
           const startAngle = (index * anglePerSegment) * (Math.PI / 180);
