@@ -75,6 +75,10 @@ const translations = {
     'games.archivedGames': 'Archived Games',
     'games.reactivate': 'Reactivate',
     'games.edit': 'Edit',
+    'games.players': 'Players',
+    'games.view': 'View',
+    'games.flyer': 'Flyer',
+    'games.analytics': 'Analytics',
     
     // Business Page
     'business.title': 'Business Information',
@@ -158,6 +162,10 @@ const translations = {
     'games.archivedGames': 'Jeux archivés',
     'games.reactivate': 'Réactiver',
     'games.edit': 'Modifier',
+    'games.players': 'Joueurs',
+    'games.view': 'Voir',
+    'games.flyer': 'Flyer',
+    'games.analytics': 'Analyses',
     
     // Business Page
     'business.title': 'Informations sur l\'entreprise',
@@ -241,6 +249,10 @@ const translations = {
     'games.archivedGames': 'Juegos Archivados',
     'games.reactivate': 'Reactivar',
     'games.edit': 'Editar',
+    'games.players': 'Jugadores',
+    'games.view': 'Ver',
+    'games.flyer': 'Volante',
+    'games.analytics': 'Análisis',
     
     // Business Page
     'business.title': 'Información de la Empresa',
