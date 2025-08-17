@@ -248,17 +248,17 @@ export const Games = (): JSX.Element => {
   const renderWheelPreview = (game: any, gameId: number) => {
     const centerX = 60;
     const centerY = 60;
-    const radius = 50;
+    const radius = 45;
     const anglePerSegment = 360 / 6;
     const prizes = ["10%", "Coffee", "5%", "Again", "20%", "Dessert"];
     const colors = getGameColors(gameId);
 
     return (
       <div className="w-full h-full flex items-center justify-center">
-        <svg width="120" height="120" className="drop-shadow-lg">
+        <svg width="110" height="110" className="drop-shadow-lg">
         {/* Outer border */}
-        <circle cx={centerX} cy={centerY} r={radius + 4} fill="rgba(255,255,255,0.3)" />
-        <circle cx={centerX} cy={centerY} r={radius + 2} fill="rgba(255,255,255,0.5)" />
+        <circle cx={centerX} cy={centerY} r={radius + 6} fill="#FFD700" />
+        <circle cx={centerX} cy={centerY} r={radius + 3} fill="#FFA500" />
         
         {prizes.map((prize, index) => {
           const startAngle = (index * anglePerSegment) * (Math.PI / 180);
@@ -291,6 +291,7 @@ export const Games = (): JSX.Element => {
               <path
               key={index}
               d={pathData}
+              fill={segmentColor}
                 stroke="rgba(255,255,255,0.8)"
                 strokeWidth="1"
               strokeWidth="2"
@@ -300,7 +301,7 @@ export const Games = (): JSX.Element => {
                 y={textY}
                 textAnchor="middle"
                 dominantBaseline="middle"
-                fontSize="8"
+                fontSize="9"
                 fill={segmentColor === '#FFFFFF' ? '#333' : '#FFF'}
                 fontWeight="bold"
                 transform={`rotate(${(startAngle + endAngle) / 2 * 180 / Math.PI}, ${textX}, ${textY})`}
@@ -312,12 +313,12 @@ export const Games = (): JSX.Element => {
         })}
         
         {/* Center circle */}
-        <circle cx={centerX} cy={centerY} r="8" fill="rgba(255,255,255,0.9)" />
-        <circle cx={centerX} cy={centerY} r="5" fill={colors.secondary} />
+        <circle cx={centerX} cy={centerY} r="12" fill="#FFD700" />
+        <circle cx={centerX} cy={centerY} r="8" fill="#FFA500" />
         
         {/* Pointer */}
         <polygon
-          points={`${centerX},${centerY-radius-12} ${centerX-8},${centerY-radius+4} ${centerX+8},${centerY-radius+4}`}
+          points={`${centerX},${centerY-radius-10} ${centerX-6},${centerY-radius+3} ${centerX+6},${centerY-radius+3}`}
           fill="#DC2626"
           stroke="#FFD700"
           strokeWidth="2"
@@ -371,21 +372,21 @@ export const Games = (): JSX.Element => {
       </header>
 
       {/* Games Grid */}
-      <div className="grid grid-cols-4 gap-6 mt-8 pb-6">
+      <div className="grid grid-cols-4 gap-4 mt-6 pb-6 px-4">
         {games.map((game) => (
           <div key={game.id} className="relative flex flex-col items-center">
-            {/* Circular Background with Wheel */}
-            <div className="w-48 h-48 rounded-full flex items-center justify-center relative z-10 mb-[-60px]" 
+            {/* Wheel Background */}
+            <div className="w-40 h-40 rounded-full flex items-center justify-center relative z-0 mb-[-80px]" 
                  style={{ 
                    background: `linear-gradient(135deg, ${getGameColors(parseInt(game.id)).primary}, ${getGameColors(parseInt(game.id)).secondary})` 
                  }}>
-              <div className="w-full h-full flex items-center justify-center">
+              <div className="w-full h-full flex items-center justify-center p-2">
                 {renderWheelPreview(game, parseInt(game.id))}
               </div>
             </div>
             
             {/* White Card Content */}
-            <Card className="bg-white rounded-[20px] border-0 hover:shadow-lg transition-all duration-200 w-full pt-16 pb-4 px-4 relative z-0">
+            <Card className="bg-white rounded-[20px] border-0 hover:shadow-lg transition-all duration-200 w-full pt-20 pb-4 px-4 relative z-10">
             <CardContent className="p-0">
               <div className="flex-1 flex flex-col">
                 {/* Title with Edit Button */}
@@ -395,7 +396,7 @@ export const Games = (): JSX.Element => {
                   </h3>
                   <Button
                     onClick={() => handleEditGame(game)}
-                    className="bg-[#2a2a2a] hover:bg-[#1a1a1a] text-white px-4 py-2 rounded-[8px] text-[12px] font-medium shadow-sm transition-all duration-200 flex-shrink-0"
+                    className="bg-[#2a2a2a] hover:bg-[#1a1a1a] text-white px-3 py-1.5 rounded-[8px] text-[11px] font-medium shadow-sm transition-all duration-200 flex-shrink-0"
                   >
                     Edit
                   </Button>
@@ -404,26 +405,26 @@ export const Games = (): JSX.Element => {
                 {/* Stats */}
                 <div className="grid grid-cols-3 gap-3 mb-4">
                   <div className="text-center">
-                    <div className="text-[#2d2d2d] text-[18px] [font-family:'Inter',Helvetica] font-bold">
+                    <div className="text-[#2d2d2d] text-[16px] [font-family:'Inter',Helvetica] font-bold">
                       {game.participants}
                     </div>
-                    <div className="text-[#9ca3af] text-[11px] [font-family:'Inter',Helvetica] font-normal">
+                    <div className="text-[#9ca3af] text-[10px] [font-family:'Inter',Helvetica] font-normal">
                       Participants
                     </div>
                   </div>
                   <div className="text-center">
-                    <div className="text-[#2d2d2d] text-[18px] [font-family:'Inter',Helvetica] font-bold">
+                    <div className="text-[#2d2d2d] text-[16px] [font-family:'Inter',Helvetica] font-bold">
                       {game.giftRedeemed}%
                     </div>
-                    <div className="text-[#9ca3af] text-[11px] [font-family:'Inter',Helvetica] font-normal">
+                    <div className="text-[#9ca3af] text-[10px] [font-family:'Inter',Helvetica] font-normal">
                       Gift redeemed
                     </div>
                   </div>
                   <div className="text-center">
-                    <div className="text-[#2d2d2d] text-[18px] [font-family:'Inter',Helvetica] font-bold">
+                    <div className="text-[#2d2d2d] text-[16px] [font-family:'Inter',Helvetica] font-bold">
                       {game.prizes}
                     </div>
-                    <div className="text-[#9ca3af] text-[11px] [font-family:'Inter',Helvetica] font-normal">
+                    <div className="text-[#9ca3af] text-[10px] [font-family:'Inter',Helvetica] font-normal">
                       Prizes
                     </div>
                   </div>
