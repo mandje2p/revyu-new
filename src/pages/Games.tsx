@@ -362,7 +362,7 @@ export const Games = (): JSX.Element => {
           <Card key={game.id} className="bg-white rounded-[16px] border-0 hover:shadow-lg transition-all duration-200 h-fit flex flex-col">
             <CardContent className="p-0">
               {/* Game Preview Area */}
-              <div className="h-32 rounded-t-[16px] flex items-center justify-center relative overflow-visible p-2">
+              <div className="h-20 rounded-t-[16px] flex items-center justify-center relative overflow-visible p-1">
                 {renderWheelPreview(game)}
               </div>
 
