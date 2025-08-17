@@ -361,11 +361,6 @@ export const Games = (): JSX.Element => {
         {games.map((game) => (
           <Card key={game.id} className="bg-white rounded-[16px] border-0 hover:shadow-lg transition-all duration-200 h-fit flex flex-col">
             <CardContent className="p-0">
-              {/* Game Preview Area */}
-              <div className="h-20 rounded-t-[16px] flex items-center justify-center relative overflow-visible p-1">
-                {renderWheelPreview(game)}
-              </div>
-
               {/* Game Info */}
               <div className="p-4 flex-1 flex flex-col">
                 {/* Title with Edit Button */}
