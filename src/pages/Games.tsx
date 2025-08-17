@@ -357,13 +357,145 @@ export const Games = (): JSX.Element => {
       </header>
 
       {/* Games Grid */}
-      <div className="grid grid-cols-3 gap-4 h-[calc(100vh-180px)] pb-6">
+      <div className="grid grid-cols-4 gap-4 h-[calc(100vh-180px)] pb-6">
         {games.map((game) => (
-          <Card key={game.id} className="bg-white rounded-[12px] border-0 hover:shadow-lg transition-all duration-200 h-full flex flex-col relative overflow-visible">
+          <Card key={game.id} className="bg-white rounded-[12px] border-0 hover:shadow-lg transition-all duration-200 h-fit flex flex-col relative overflow-visible">
             <CardContent className="p-0">
-              {/* Wheel Preview - Positioned to overflow */}
-              <div className="relative flex justify-center -mt-8 mb-4 z-10">
-                <div className="transform scale-110">
+              {/* Red Circle Wheel - Positioned to overflow from top */}
+              <div className="relative flex justify-center -mt-16 mb-2 z-10">
+                <div className="w-32 h-32 bg-red-500 rounded-full flex items-center justify-center shadow-lg">
+                  {/* Optional: Add wheel content here if needed */}
+                </div>
+                {/* Edit Button positioned on the wheel */}
+                <Button
+                  onClick={() => handleEditGame(game)}
+                  className="absolute top-2 right-2 bg-[#2a2a2a] hover:bg-[#1a1a1a] text-[#C4BAD9] px-3 py-1 rounded-[8px] text-[10px] font-medium shadow-sm transition-all duration-200"
+                >
+                  Edit
+                </Button>
+              </div>
+
+              {/* Background area - reduced height */}
+              <div className="h-8 bg-gray-100 rounded-t-[12px] -mt-8 pt-8 mb-4"></div>
+
+              {/* Game Title */}
+              <div className="px-4 mb-3">
+                <h3 className="text-[#2d2d2d] text-[16px] font-semibold text-center">
+                  {game.name}
+                </h3>
+              </div>
+
+              {/* Stats Row */}
+              <div className="px-4 mb-4">
+                <div className="grid grid-cols-3 gap-4 text-center">
+                  <div>
+                    <div className="text-[#2d2d2d] text-[20px] font-bold">
+                      {game.participants}
+                    </div>
+                    <div className="text-[#9ca3af] text-[12px]">
+                      Participants
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-[#2d2d2d] text-[20px] font-bold">
+                      {game.giftRedeemed}%
+                    </div>
+                    <div className="text-[#9ca3af] text-[12px]">
+                      Gift redeemed
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-[#2d2d2d] text-[20px] font-bold">
+                      {game.prizes}
+                    </div>
+                    <div className="text-[#9ca3af] text-[12px]">
+                      Prizes
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Game Link Section */}
+              <div className="px-4 mb-4">
+                <div className="text-[#9ca3af] text-[12px] mb-2">
+                  Game Link :
+                </div>
+                <div className="flex items-center justify-between bg-[#f5f5f5] rounded-[6px] p-2">
+                  <span className="text-[#6b7280] text-[12px] truncate flex-1">
+                    {game.gameLink}
+                  </span>
+                  <div className="flex items-center space-x-2 ml-2">
+                    <Button variant="ghost" size="sm" className="p-1 h-auto">
+                      <CopyIcon 
+                        className="w-4 h-4 text-[#9ca3af]" 
+                        onClick={() => handleCopyLink(game.gameLink)}
+                      />
+                    </Button>
+                    <Button variant="ghost" size="sm" className="p-1 h-auto">
+                      <QrCodeIcon 
+                        className="w-4 h-4 text-[#9ca3af]" 
+                        onClick={() => handleQRCode(game)}
+                      />
+                    </Button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Status Button */}
+              <div className="px-4 mb-4">
+                <button 
+                  onClick={() => handleToggleGameStatus(game.id)}
+                  className="w-full text-center py-2 rounded-[6px] text-[14px] font-medium transition-all duration-200 hover:opacity-80 cursor-pointer bg-green-100 text-green-700"
+                >
+                  Active
+                </button>
+              </div>
+
+              {/* Action Buttons - 4 buttons in a row */}
+              <div className="px-4 pb-4">
+                <div className="grid grid-cols-4 gap-2">
+                  <Button 
+                    variant="ghost" 
+                    size="sm" 
+                    onClick={() => handleViewParticipants(game)}
+                    className="flex flex-col items-center space-y-1 text-[#6b7280] text-[10px] px-1 py-2"
+                  >
+                    <UsersIcon className="w-4 h-4" />
+                    <span>{t('games.actions.players')}</span>
+                  </Button>
+                  <Button 
+                    variant="ghost" 
+                    size="sm" 
+                    onClick={() => handleViewGame(game)}
+                    className="flex flex-col items-center space-y-1 text-[#6b7280] text-[10px] px-1 py-2"
+                  >
+                    <EyeIcon className="w-4 h-4" />
+                    <span>{t('games.actions.view')}</span>
+                  </Button>
+                  <Button 
+                    variant="ghost" 
+                    size="sm" 
+                    onClick={() => handleFlyerDesign(game)}
+                    className="flex flex-col items-center space-y-1 text-[#6b7280] text-[10px] px-1 py-2"
+                  >
+                    <FileTextIcon className="w-4 h-4" />
+                    <span>{t('games.actions.flyer')}</span>
+                  </Button>
+                  <Button 
+                    variant="ghost" 
+                    size="sm" 
+                    onClick={() => handleAnalytics(game)}
+                    className="flex flex-col items-center space-y-1 text-[#6b7280] text-[10px] px-1 py-2"
+                  >
+                    <BarChart3Icon className="w-4 h-4" />
+                    <span>{t('games.actions.analytics')}</span>
+                  </Button>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
                   {renderWheelPreview(game)}
                 </div>
                 <Button
