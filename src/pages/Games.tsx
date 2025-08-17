@@ -261,68 +261,68 @@ export const Games = (): JSX.Element => {
           <circle cx={144} cy={144} r={radius + 18} fill="#FFD700" />
           <circle cx={144} cy={144} r={radius + 12} fill="#FFA500" />
         
-        {prizes.map((prize, index) => {
-          const startAngle = (index * anglePerSegment) * (Math.PI / 180);
-          const endAngle = ((index + 1) * anglePerSegment) * (Math.PI / 180);
-          
-          const x1 = 144 + radius * Math.cos(startAngle);
-          const y1 = 144 + radius * Math.sin(startAngle);
-          const x2 = 144 + radius * Math.cos(endAngle);
-          const y2 = 144 + radius * Math.sin(endAngle);
-          
-          const largeArcFlag = anglePerSegment > 180 ? 1 : 0;
-          
-          const pathData = [
-            `M 144 144`,
-            `L ${x1} ${y1}`,
-            `A ${radius} ${radius} 0 ${largeArcFlag} 1 ${x2} ${y2}`,
-            'Z'
-          ].join(' ');
+          {prizes.map((prize, index) => {
+            const startAngle = (index * anglePerSegment) * (Math.PI / 180);
+            const endAngle = ((index + 1) * anglePerSegment) * (Math.PI / 180);
+            
+            const x1 = 144 + radius * Math.cos(startAngle);
+            const y1 = 144 + radius * Math.sin(startAngle);
+            const x2 = 144 + radius * Math.cos(endAngle);
+            const y2 = 144 + radius * Math.sin(endAngle);
+            
+            const largeArcFlag = anglePerSegment > 180 ? 1 : 0;
+            
+            const pathData = [
+              `M 144 144`,
+              `L ${x1} ${y1}`,
+              `A ${radius} ${radius} 0 ${largeArcFlag} 1 ${x2} ${y2}`,
+              'Z'
+            ].join(' ');
 
-          const segmentColor = index % 2 === 0 ? colors.primary : '#FFFFFF';
+            const segmentColor = index % 2 === 0 ? colors.primary : '#FFFFFF';
 
-          // Calculate text position
-          const textAngle = startAngle + (anglePerSegment * Math.PI / 180) / 2;
-          const textRadius = radius * 0.65;
-          const textX = 144 + textRadius * Math.cos(textAngle);
-          const textY = 144 + textRadius * Math.sin(textAngle);
+            // Calculate text position
+            const textAngle = startAngle + (anglePerSegment * Math.PI / 180) / 2;
+            const textRadius = radius * 0.65;
+            const textX = 144 + textRadius * Math.cos(textAngle);
+            const textY = 144 + textRadius * Math.sin(textAngle);
 
-          return (
-            <g key={index}>
-              <path
-              d={pathData}
-              fill={segmentColor}
-                stroke="rgba(255,255,255,0.9)"
-                strokeWidth="3"
-            />
-              <text
-                x={textX}
-                y={textY}
-                textAnchor="middle"
-                dominantBaseline="middle"
-                fontSize="18"
-                fill={segmentColor === '#FFFFFF' ? '#333' : '#FFF'}
-                fontWeight="bold"
-                transform={`rotate(${(startAngle + endAngle) / 2 * 180 / Math.PI}, ${textX}, ${textY})`}
-              >
-                {prize}
-              </text>
-            </g>
-          );
-        })}
-        
-        {/* Center circle */}
-        <circle cx={144} cy={144} r="26" fill="#FFD700" />
-        <circle cx={144} cy={144} r="18" fill="#FFA500" />
-        
-        {/* Pointer */}
-        <polygon
-          points="144,20 154,40 134,40"
-          fill="#DC2626"
-          stroke="#FFD700"
-          strokeWidth="4"
-        />
-      </svg>
+            return (
+              <g key={index}>
+                <path
+                d={pathData}
+                fill={segmentColor}
+                  stroke="rgba(255,255,255,0.9)"
+                  strokeWidth="3"
+              />
+                <text
+                  x={textX}
+                  y={textY}
+                  textAnchor="middle"
+                  dominantBaseline="middle"
+                  fontSize="18"
+                  fill={segmentColor === '#FFFFFF' ? '#333' : '#FFF'}
+                  fontWeight="bold"
+                  transform={`rotate(${(startAngle + endAngle) / 2 * 180 / Math.PI}, ${textX}, ${textY})`}
+                >
+                  {prize}
+                </text>
+              </g>
+            );
+          })}
+          
+          {/* Center circle */}
+          <circle cx={144} cy={144} r="26" fill="#FFD700" />
+          <circle cx={144} cy={144} r="18" fill="#FFA500" />
+          
+          {/* Pointer */}
+          <polygon
+            points="144,268 154,248 134,248"
+            fill="#DC2626"
+            stroke="#FFD700"
+            strokeWidth="4"
+          />
+        </svg>
       </div>
     );
   };
