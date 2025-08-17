@@ -235,16 +235,16 @@ export const Games = (): JSX.Element => {
   const renderWheelPreview = (game: any) => {
     const centerX = 80;
     const centerY = 80;
-    const radius = 60;
+    const radius = 70;
     const anglePerSegment = 360 / 6;
     const prizes = ["10%", "Coffee", "5%", "Again", "20%", "Dessert"];
 
     return (
       <div className="w-full h-full flex items-center justify-center">
-        <svg width="120" height="120" className="drop-shadow-lg wheel-animation">
+        <svg width="160" height="160" className="drop-shadow-lg wheel-animation">
         {/* Outer golden border */}
-        <circle cx={centerX} cy={centerY} r={radius + 4} fill="#FFD700" />
-        <circle cx={centerX} cy={centerY} r={radius + 2} fill="#FFA500" />
+        <circle cx={centerX} cy={centerY} r={radius + 6} fill="#FFD700" />
+        <circle cx={centerX} cy={centerY} r={radius + 3} fill="#FFA500" />
         
         {prizes.map((prize, index) => {
           const startAngle = (index * anglePerSegment) * (Math.PI / 180);
@@ -279,14 +279,14 @@ export const Games = (): JSX.Element => {
               d={pathData}
               fill={segmentColor}
               stroke="#FFD700"
-              strokeWidth="1"
+              strokeWidth="2"
             />
               <text
                 x={textX}
                 y={textY}
                 textAnchor="middle"
                 dominantBaseline="middle"
-                fontSize="8"
+                fontSize="10"
                 fill={segmentColor === '#FFFFFF' ? '#333' : '#FFF'}
                 fontWeight="bold"
                 transform={`rotate(${(startAngle + endAngle) / 2 * 180 / Math.PI}, ${textX}, ${textY})`}
@@ -298,15 +298,15 @@ export const Games = (): JSX.Element => {
         })}
         
         {/* Center golden circle */}
-        <circle cx={centerX} cy={centerY} r="8" fill="#FFD700" />
-        <circle cx={centerX} cy={centerY} r="6" fill="#FFA500" />
+        <circle cx={centerX} cy={centerY} r="12" fill="#FFD700" />
+        <circle cx={centerX} cy={centerY} r="8" fill="#FFA500" />
         
         {/* Pointer */}
         <polygon
-          points={`${centerX},${centerY-radius-8} ${centerX-6},${centerY-radius+3} ${centerX+6},${centerY-radius+3}`}
+          points={`${centerX},${centerY-radius-12} ${centerX-8},${centerY-radius+4} ${centerX+8},${centerY-radius+4}`}
           fill="#DC2626"
           stroke="#FFD700"
-          strokeWidth="1"
+          strokeWidth="2"
         />
       </svg>
       </div>
@@ -362,7 +362,7 @@ export const Games = (): JSX.Element => {
           <Card key={game.id} className="bg-white rounded-[16px] border-0 hover:shadow-lg transition-all duration-200 h-fit flex flex-col">
             <CardContent className="p-0">
               {/* Game Preview Area */}
-              <div className="h-20 rounded-t-[16px] flex items-center justify-center relative overflow-visible p-1">
+              <div className="h-32 rounded-t-[16px] flex items-center justify-center relative overflow-visible p-2">
                 {renderWheelPreview(game)}
               </div>
 
