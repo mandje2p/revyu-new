@@ -10,6 +10,7 @@ import { FlyerDesigner } from "../components/FlyerDesigner/FlyerDesigner";
 import { QRCodeModal } from "../components/QRCodeModal/QRCodeModal.tsx";
 import { GameAnalytics } from "../components/GameAnalytics/GameAnalytics";
 import { BusinessCustomization } from "../components/BusinessCustomization/BusinessCustomization";
+import { GameDisclaimer } from "../components/GameDisclaimer/GameDisclaimer";
 import { Palette } from "lucide-react";
 
 export const Games = (): JSX.Element => {
@@ -25,6 +26,8 @@ export const Games = (): JSX.Element => {
   const [isCustomizationOpen, setIsCustomizationOpen] = useState(false);
   const [isArchivedModalOpen, setIsArchivedModalOpen] = useState(false);
   const [copyMessage, setCopyMessage] = useState("");
+  const [isDisclaimerOpen, setIsDisclaimerOpen] = useState(false);
+  const [selectedGameForDisclaimer, setSelectedGameForDisclaimer] = useState(null);
 
   // Interactive Functionality: Game status management
   const [gameStatuses, setGameStatuses] = useState<{[key: string]: string}>({
@@ -178,8 +181,16 @@ export const Games = (): JSX.Element => {
   };
 
   const handleViewGame = (game: any) => {
-    setEditingGame(game);
-    setIsPreviewOpen(true);
+    // Show disclaimer before opening game preview
+    setSelectedGameForDisclaimer(game);
+    setIsDisclaimerOpen(true);
+  };
+
+  const handleStartGameFromDisclaimer = () => {
+    if (selectedGameForDisclaimer) {
+      setEditingGame(selectedGameForDisclaimer);
+      setIsPreviewOpen(true);
+    }
   };
 
   const handleFlyerDesign = (game: any) => {
@@ -660,6 +671,16 @@ export const Games = (): JSX.Element => {
         isOpen={isCustomizationOpen}
         onClose={() => setIsCustomizationOpen(false)}
         businessData={editingGame}
+      />
+      
+      <GameDisclaimer
+        isOpen={isDisclaimerOpen}
+        onClose={() => {
+          setIsDisclaimerOpen(false);
+          setSelectedGameForDisclaimer(null);
+        }}
+        gameData={selectedGameForDisclaimer}
+        onStartGame={handleStartGameFromDisclaimer}
       />
     </>
   );

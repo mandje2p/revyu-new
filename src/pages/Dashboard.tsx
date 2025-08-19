@@ -484,7 +484,7 @@ export const Dashboard = (): JSX.Element => {
       </div>
 
       {/* Right Sidebar */}
-      <div className="w-80 flex flex-col gap-6 h-[calc(100vh-120px)] flex-shrink-0">
+      <div className="w-80 flex flex-col gap-6 h-[calc(100vh-32px)] flex-shrink-0">
         <div className="bg-[#F4F4F4] rounded-[25px] shadow-xl p-6">
           {/* Articles Header */}
           <div className="flex items-center justify-between mb-6">
@@ -545,7 +545,7 @@ export const Dashboard = (): JSX.Element => {
         </div>
         
         {/* Preview/CTA Block */}
-        <div className="bg-[#212121] rounded-[25px] px-6 py-[82px] h-[200px] flex flex-col justify-center">
+        <div className="bg-[#212121] rounded-[25px] px-6 py-6 flex-1 flex flex-col justify-center min-h-[200px]">
           <div className="text-center space-y-4">
             {/* Preview/Overview Section */}
             <div className="space-y-2">

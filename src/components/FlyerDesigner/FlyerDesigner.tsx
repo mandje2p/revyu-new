@@ -19,6 +19,8 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
   const [selectedSize, setSelectedSize] = useState('M');
   const [quantity, setQuantity] = useState(100);
   const [step, setStep] = useState(1);
+  const [useDefaultLogo, setUseDefaultLogo] = useState(true);
+  const defaultLogoUrl = "/revyulogo.png"; // Default company logo
 
   const designs = [
     { 
@@ -91,6 +93,16 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
         case 'minimal':
           return (
             <div className="h-full flex flex-col items-center justify-center p-4 text-center">
+              {/* Logo Display */}
+              {(useDefaultLogo || customization.logoPreview) && (
+                <div className="absolute top-2 left-2">
+                  <img 
+                    src={useDefaultLogo ? defaultLogoUrl : customization.logoPreview} 
+                    alt="Logo" 
+                    className="h-8 w-auto object-contain"
+                  />
+                </div>
+              )}
               <div className="text-white font-bold text-lg mb-2">
                 {gameData?.name || "Your Game"}
               </div>
@@ -111,6 +123,16 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
               <div className="absolute top-1 left-1 text-yellow-300 text-[8px]">★</div>
               <div className="absolute top-2 right-1 text-yellow-300 text-[8px]">★</div>
               <div className="absolute bottom-1 left-2 text-yellow-300 text-[8px]">★</div>
+              {/* Logo Display */}
+              {(useDefaultLogo || customization.logoPreview) && (
+                <div className="absolute top-1 left-1/2 transform -translate-x-1/2">
+                  <img 
+                    src={useDefaultLogo ? defaultLogoUrl : customization.logoPreview} 
+                    alt="Logo" 
+                    className="h-6 w-auto object-contain"
+                  />
+                </div>
+              )}
               <div className="text-white font-bold text-xs mb-1">
                 {gameData?.name || "Your Game"}
               </div>
@@ -128,6 +150,16 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
         case 'elegant':
           return (
             <div className="h-full flex flex-col items-center justify-center p-2 text-center bg-gradient-to-b from-transparent to-black/20">
+              {/* Logo Display */}
+              {(useDefaultLogo || customization.logoPreview) && (
+                <div className="absolute top-2 left-2">
+                  <img 
+                    src={useDefaultLogo ? defaultLogoUrl : customization.logoPreview} 
+                    alt="Logo" 
+                    className="h-6 w-auto object-contain opacity-90"
+                  />
+                </div>
+              )}
               <div className="border-t border-b border-white/50 py-1 mb-2">
                 <div className="text-white font-serif text-xs">
                   {gameData?.name || "Your Game"}
@@ -148,6 +180,16 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
           return (
             <div className="h-full flex flex-col items-center justify-center p-2 text-center relative">
               <div className="absolute inset-0 bg-gradient-to-br from-transparent via-white/10 to-transparent"></div>
+              {/* Logo Display */}
+              {(useDefaultLogo || customization.logoPreview) && (
+                <div className="absolute top-1 right-1">
+                  <img 
+                    src={useDefaultLogo ? defaultLogoUrl : customization.logoPreview} 
+                    alt="Logo" 
+                    className="h-6 w-auto object-contain"
+                  />
+                </div>
+              )}
               <div className="text-white font-black text-xs mb-1 transform -rotate-2">
                 {gameData?.name || "YOUR GAME"}
               </div>
@@ -166,6 +208,16 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
           return (
             <div className="h-full flex flex-col items-center justify-center p-2 text-center relative">
               <div className="absolute inset-1 border border-dashed border-white/60 rounded"></div>
+              {/* Logo Display */}
+              {(useDefaultLogo || customization.logoPreview) && (
+                <div className="absolute top-2 left-2">
+                  <img 
+                    src={useDefaultLogo ? defaultLogoUrl : customization.logoPreview} 
+                    alt="Logo" 
+                    className="h-5 w-auto object-contain"
+                  />
+                </div>
+              )}
               <div className="text-white font-bold text-xs mb-1" style={{ fontFamily: 'serif' }}>
                 {gameData?.name || "Your Game"}
               </div>
@@ -303,6 +355,47 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                         style={{ backgroundColor: color.primary }}
                       />
                     ))}
+                  </div>
+                </div>
+                
+                {/* Logo Options */}
+                <div>
+                  <h4 className="text-[#2d2d2d] text-[16px] [font-family:'Inter',Helvetica] font-semibold mb-3">
+                    Logo
+                  </h4>
+                  <div className="space-y-3">
+                    <label className="flex items-center space-x-3 cursor-pointer">
+                      <input
+                        type="radio"
+                        name="logoOption"
+                        checked={useDefaultLogo}
+                        onChange={() => setUseDefaultLogo(true)}
+                        className="w-4 h-4 text-[#C4BAD9] border-gray-300 focus:ring-[#C4BAD9]"
+                      />
+                      <span className="text-[#2d2d2d] text-[14px]">Utiliser le logo par défaut</span>
+                    </label>
+                    <label className="flex items-center space-x-3 cursor-pointer">
+                      <input
+                        type="radio"
+                        name="logoOption"
+                        checked={!useDefaultLogo}
+                        onChange={() => setUseDefaultLogo(false)}
+                        className="w-4 h-4 text-[#C4BAD9] border-gray-300 focus:ring-[#C4BAD9]"
+                      />
+                      <span className="text-[#2d2d2d] text-[14px]">Logo personnalisé</span>
+                    </label>
+                    {useDefaultLogo && (
+                      <div className="ml-7 p-3 bg-gray-50 rounded-lg">
+                        <div className="flex items-center space-x-3">
+                          <img 
+                            src={defaultLogoUrl} 
+                            alt="Logo par défaut" 
+                            className="h-8 w-auto object-contain"
+                          />
+                          <span className="text-[#6b7280] text-[12px]">Logo de l'entreprise</span>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
