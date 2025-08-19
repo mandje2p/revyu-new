@@ -227,7 +227,7 @@ export const Dashboard = (): JSX.Element => {
         </div>
 
         {/* Game Analytics */}
-        <Card className="bg-[#F4F4F4] rounded-[22px] h-[380px] mb-6 border-0 overflow-hidden">
+        <Card className="bg-[#F4F4F4] rounded-[22px] h-[450px] mb-6 border-0 overflow-hidden">
           <CardContent className="p-6">
             <div className="flex items-center justify-between mb-6">
               <div>
