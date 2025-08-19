@@ -179,7 +179,7 @@ export const Dashboard = (): JSX.Element => {
   return (
     <div className="w-full h-full flex gap-6">
       {/* Main Content */}
-        <div className="flex-1 bg-[linear-gradient(180deg,#ECE8F3_0%,#C4BAD9_100%)] rounded-[25px] shadow-xl p-6 flex flex-col">
+        <div className="flex-1 bg-[linear-gradient(180deg,#ECE8F3_0%,#C4BAD9_100%)] rounded-[25px] shadow-xl p-6 flex flex-col justify-end">
         <header className="mb-[31px] flex items-start justify-between">
           <div>
             <h1 className="text-[#595959] text-[22px] font-montserrat font-medium tracking-[0] leading-[normal] mb-2 transition-all duration-200">
@@ -227,7 +227,7 @@ export const Dashboard = (): JSX.Element => {
         </div>
 
         {/* Game Analytics */}
-        <Card className="bg-[#F4F4F4] rounded-[22px] h-[380px] mb-6 border-0">
+        <Card className="bg-[#F4F4F4] rounded-[22px] h-[380px] mb-6 border-0 overflow-hidden">
           <CardContent className="p-6">
             <div className="flex items-center justify-between mb-6">
               <div>
@@ -306,7 +306,7 @@ export const Dashboard = (): JSX.Element => {
             </div>
             
             {/* Full Width Chart */}
-            <div className="h-48 bg-white rounded-lg p-4">
+            <div className="h-48 bg-white rounded-lg p-4 overflow-hidden">
               <div className="flex items-center justify-between mb-4">
                 <h3 className="text-[#595959] text-[14px] font-medium">
                   {selectedPeriod === 'Day' && 'Hourly Performance'}
@@ -325,7 +325,7 @@ export const Dashboard = (): JSX.Element => {
                   </div>
                 </div>
               </div>
-              <div className="h-32 flex items-end justify-between space-x-2">
+              <div className="h-32 flex items-end justify-between space-x-2 overflow-hidden">
                 {currentChartData.map((data, index) => (
                   <div key={index} className="flex flex-col items-center space-y-1 flex-1">
                     <div className="flex space-x-1 items-end">
