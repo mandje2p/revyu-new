@@ -4,7 +4,7 @@ import { LanguageProvider } from "./contexts/LanguageContext";
 import { Layout } from "./components/Layout/Layout";
 import { Dashboard } from "./pages/Dashboard";
 import { Games } from "./pages/Games";
-import { Business } from "./pages/Business";
+import Business from "./pages/Business";
 import { FAQ } from "./pages/FAQ";
 import { Settings } from "./pages/Settings";
 import { AuthLanding } from "./pages/AuthLanding";
