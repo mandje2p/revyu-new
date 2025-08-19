@@ -363,7 +363,6 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                       Logo
                     </h4>
                     <div className="space-y-3">
-                    <div className="space-y-3">
                       <label className="flex items-center space-x-3 cursor-pointer">
                         <input
                           type="radio"
