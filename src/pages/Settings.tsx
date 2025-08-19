@@ -119,21 +119,21 @@ export const Settings = (): JSX.Element => {
     <div className="w-full h-full flex gap-6">
       {/* Main Content */}
       <div className="flex-1 bg-[linear-gradient(180deg,#ECE8F3_0%,#C4BAD9_100%)] rounded-[25px] shadow-xl p-6">
-          {/* Header with Save Changes Button in Top-Right */}
-          <div className="flex items-center justify-between mb-6">
-            <div>
-              <h1 className="text-[#595959] text-[22px] font-montserrat font-medium tracking-[0] leading-[normal] mb-2 transition-all duration-200">
-                {t('settings.title')}
-              </h1>
-              <p className="text-[#aeafae] text-[13.5px] [font-family:'Inter',Helvetica] font-normal tracking-[0] leading-[normal]">
-                {t('settings.subtitle')}
-              </p>
-            </div>
-            {/* Save Changes Button - Top Right Position */}
-            <Button className="bg-[#2a2a2a] hover:bg-[#1a1a1a] text-[#C4BAD9] font-medium px-8 py-3 rounded-[12px] shadow-sm transition-all duration-200">
-              Save Changes
-            </Button>
+        {/* Header with Save Changes Button in Top-Right */}
+        <div className="flex items-center justify-between mb-6">
+          <div>
+            <h1 className="text-[#595959] text-[22px] font-montserrat font-medium tracking-[0] leading-[normal] mb-2 transition-all duration-200">
+              {t('settings.title')}
+            </h1>
+            <p className="text-[#aeafae] text-[13.5px] [font-family:'Inter',Helvetica] font-normal tracking-[0] leading-[normal]">
+              {t('settings.subtitle')}
+            </p>
           </div>
+          {/* Save Changes Button - Top Right Position */}
+          <Button className="bg-[#2a2a2a] hover:bg-[#1a1a1a] text-[#C4BAD9] font-medium px-8 py-3 rounded-[12px] shadow-sm transition-all duration-200">
+            Save Changes
+          </Button>
+        </div>
 
           {/* Main Content Grid - Two Columns */}
           <div className="grid grid-cols-2 gap-6 h-[calc(100vh-200px)] overflow-y-auto">

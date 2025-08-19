@@ -382,7 +382,7 @@ export const Games = (): JSX.Element => {
       </header>
 
       {/* Games Grid */}
-      <div className="grid grid-cols-4 gap-3 mt-8 pb-4 px-3">
+      <div className="grid grid-cols-4 gap-3 mt-8 pb-4 px-3 flex-1 content-center">
         {games.map((game) => (
           <div key={game.id} className="relative flex flex-col items-center">
             {/* Wheel Background */}
@@ -472,41 +472,41 @@ export const Games = (): JSX.Element => {
                 </button>
 
                 {/* Action Buttons */}
-                <div className="flex items-center justify-between space-x-0.5 mt-auto pt-1">
+                <div className="flex items-center justify-between space-x-0.5 mt-auto pt-3">
                   <Button 
                     variant="ghost" 
                     size="sm" 
                     onClick={() => handleViewParticipants(game)}
-                    className="flex flex-col items-center space-y-0.5 text-[#6b7280] hover:bg-[#f8f9fa] text-[8px] px-0.5 py-0.5 flex-1 rounded-lg"
+                    className="flex flex-col items-center space-y-1 text-[#6b7280] hover:bg-[#f8f9fa] text-[8px] px-0.5 py-1 flex-1 rounded-lg"
                   >
-                    <UsersIcon className="w-3 h-3" />
+                    <UsersIcon className="w-4 h-4" />
                     <span>{t('games.players')}</span>
                   </Button>
                   <Button 
                     variant="ghost" 
                     size="sm" 
                     onClick={() => handleViewGame(game)}
-                    className="flex flex-col items-center space-y-0.5 text-[#6b7280] hover:bg-[#f8f9fa] text-[8px] px-0.5 py-0.5 flex-1 rounded-lg"
+                    className="flex flex-col items-center space-y-1 text-[#6b7280] hover:bg-[#f8f9fa] text-[8px] px-0.5 py-1 flex-1 rounded-lg"
                   >
-                    <EyeIcon className="w-3 h-3" />
+                    <EyeIcon className="w-4 h-4" />
                     <span>{t('games.view')}</span>
                   </Button>
                   <Button 
                     variant="ghost" 
                     size="sm" 
                     onClick={() => handleFlyerDesign(game)}
-                    className="flex flex-col items-center space-y-0.5 text-[#6b7280] hover:bg-[#f8f9fa] text-[8px] px-0.5 py-0.5 flex-1 rounded-lg"
+                    className="flex flex-col items-center space-y-1 text-[#6b7280] hover:bg-[#f8f9fa] text-[8px] px-0.5 py-1 flex-1 rounded-lg"
                   >
-                    <FileTextIcon className="w-3 h-3" />
+                    <FileTextIcon className="w-4 h-4" />
                     <span>{t('games.flyer')}</span>
                   </Button>
                   <Button 
                     variant="ghost" 
                     size="sm" 
                     onClick={() => handleAnalytics(game)}
-                    className="flex flex-col items-center space-y-0.5 text-[#6b7280] hover:bg-[#f8f9fa] text-[8px] px-0.5 py-0.5 flex-1 rounded-lg"
+                    className="flex flex-col items-center space-y-1 text-[#6b7280] hover:bg-[#f8f9fa] text-[8px] px-0.5 py-1 flex-1 rounded-lg"
                   >
-                    <BarChart3Icon className="w-3 h-3" />
+                    <BarChart3Icon className="w-4 h-4" />
                     <span>{t('games.analytics')}</span>
                   </Button>
                 </div>
