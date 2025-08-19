@@ -181,7 +181,7 @@ export const Games = (): JSX.Element => {
   };
 
   const handleViewGame = (game: any) => {
-    // Show disclaimer before opening game preview
+    // Show 4-step disclaimer process before opening game preview
     setSelectedGameForDisclaimer(game);
     setIsDisclaimerOpen(true);
   };

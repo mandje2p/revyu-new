@@ -1,11 +1,15 @@
 import React, { useState } from 'react';
 import { useLanguage } from '../contexts/LanguageContext';
-import { Building2, Phone, Mail, Globe, MapPin, Edit3, Save, X, Check, AlertCircle } from 'lucide-react';
+import { Building2, Phone, Mail, Globe, MapPin, Edit3, Save, X, Check, AlertCircle, Upload, Link, Image } from 'lucide-react';
 
 export default function Business() {
   const { t } = useLanguage();
   const [isEditing, setIsEditing] = useState(false);
   const [isConnected, setIsConnected] = useState(false);
+  const [isConnecting, setIsConnecting] = useState(false);
+  const [logoFile, setLogoFile] = useState<File | null>(null);
+  const [logoPreview, setLogoPreview] = useState<string>('');
+  const [uploadError, setUploadError] = useState('');
   const [businessInfo, setBusinessInfo] = useState({
     name: 'Mon Entreprise',
     category: 'Restaurant',
@@ -26,14 +30,167 @@ export default function Business() {
     // Reset to original values if needed
   };
 
-  const toggleConnection = () => {
-    setIsConnected(!isConnected);
+  const handleGMBConnection = async () => {
+    setIsConnecting(true);
+    try {
+      // Simulate GMB connection process
+      await new Promise(resolve => setTimeout(resolve, 2000));
+      setIsConnected(!isConnected);
+    } catch (error) {
+      console.error('GMB connection failed:', error);
+    } finally {
+      setIsConnecting(false);
+    }
+  };
+
+  const handleLogoUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    // Validate file type
+    const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/svg+xml'];
+    if (!allowedTypes.includes(file.type)) {
+      setUploadError('Veuillez télécharger un fichier image valide (PNG, JPG, SVG)');
+      return;
+    }
+
+    // Validate file size (max 5MB)
+    if (file.size > 5 * 1024 * 1024) {
+      setUploadError('La taille du fichier doit être inférieure à 5MB');
+      return;
+    }
+
+    setUploadError('');
+    setLogoFile(file);
+
+    // Create preview
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      setLogoPreview(e.target?.result as string);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const removeLogo = () => {
+    setLogoFile(null);
+    setLogoPreview('');
+    setUploadError('');
   };
 
   return (
     <div className="p-6 space-y-6">
       <h1 className="text-2xl font-bold text-gray-800">Entreprise</h1>
       
+      {/* Header Actions */}
+      <div className="flex items-center justify-between">
+        <div>
+          <p className="text-gray-600">Gérez les informations de votre entreprise et connectez-vous à Google My Business</p>
+        </div>
+        <div className="flex items-center space-x-3">
+          <button
+            onClick={handleGMBConnection}
+            disabled={isConnecting}
+            className="bg-[#2a2a2a] hover:bg-[#1a1a1a] text-[#C4BAD9] font-medium px-6 py-3 rounded-[12px] shadow-sm disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 flex items-center space-x-2"
+          >
+            <Link className="w-4 h-4" />
+            <span>
+              {isConnecting ? 'Connexion...' : isConnected ? 'Déconnecter GMB' : 'Connecter GMB'}
+            </span>
+          </button>
+        </div>
+      </div>
+
+      {/* Company Logo Upload Section */}
+      <div className="bg-white rounded-lg shadow-md p-6">
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="text-xl font-semibold text-gray-800 flex items-center">
+            <Image className="w-5 h-5 mr-2" />
+            Logo de l'Entreprise
+          </h2>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {/* Logo Upload Area */}
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-3">
+              Télécharger le Logo
+            </label>
+            
+            {logoPreview ? (
+              <div className="space-y-3">
+                <div className="w-full h-32 bg-gray-50 border-2 border-dashed border-gray-300 rounded-lg flex items-center justify-center">
+                  <img 
+                    src={logoPreview} 
+                    alt="Logo Preview" 
+                    className="max-h-28 max-w-full object-contain"
+                  />
+                </div>
+                <div className="flex space-x-2">
+                  <label className="flex-1 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg cursor-pointer text-center transition-colors">
+                    <Upload className="w-4 h-4 inline mr-2" />
+                    Changer le Logo
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/jpg,image/svg+xml"
+                      onChange={handleLogoUpload}
+                      className="hidden"
+                    />
+                  </label>
+                  <button
+                    onClick={removeLogo}
+                    className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <label className="w-full h-32 bg-gray-50 border-2 border-dashed border-gray-300 rounded-lg flex flex-col items-center justify-center cursor-pointer hover:border-blue-400 transition-colors">
+                <Upload className="w-8 h-8 text-gray-400 mb-2" />
+                <span className="text-sm text-gray-600">Cliquez pour télécharger</span>
+                <span className="text-xs text-gray-400">PNG, JPG, SVG (max 5MB)</span>
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/jpg,image/svg+xml"
+                  onChange={handleLogoUpload}
+                  className="hidden"
+                />
+              </label>
+            )}
+            
+            {uploadError && (
+              <p className="text-red-600 text-sm mt-2 flex items-center">
+                <AlertCircle className="w-4 h-4 mr-1" />
+                {uploadError}
+              </p>
+            )}
+          </div>
+
+          {/* Logo Information */}
+          <div className="space-y-4">
+            <div className="bg-blue-50 p-4 rounded-lg border border-blue-200">
+              <h4 className="font-semibold text-blue-800 mb-2">Utilisation du Logo</h4>
+              <ul className="text-sm text-blue-700 space-y-1">
+                <li>• Affiché sur tous les flyers générés</li>
+                <li>• Utilisé dans les jeux personnalisés</li>
+                <li>• Intégré aux pages de jeu</li>
+                <li>• Synchronisé avec Google My Business</li>
+              </ul>
+            </div>
+            
+            <div className="bg-gray-50 p-4 rounded-lg">
+              <h4 className="font-semibold text-gray-800 mb-2">Recommandations</h4>
+              <ul className="text-sm text-gray-600 space-y-1">
+                <li>• Format carré recommandé (1:1)</li>
+                <li>• Résolution minimale: 200x200px</li>
+                <li>• Fond transparent pour SVG/PNG</li>
+                <li>• Contraste élevé pour lisibilité</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+
       {/* Basic Information Block */}
       <div className="bg-white rounded-lg shadow-md p-6 relative">
         <div className="flex justify-between items-center mb-4">
@@ -189,15 +346,16 @@ export default function Business() {
 
         {/* Connection Status Button */}
         <button
-          onClick={toggleConnection}
+          onClick={handleGMBConnection}
+          disabled={isConnecting}
           className={`absolute bottom-4 right-4 flex items-center gap-2 px-3 py-1 rounded-full text-xs font-medium transition-colors ${
             isConnected
               ? 'bg-green-100 text-green-800 hover:bg-green-200'
               : 'bg-orange-100 text-orange-800 hover:bg-orange-200'
-          }`}
+          } disabled:opacity-50 disabled:cursor-not-allowed`}
         >
           <div className={`w-2 h-2 rounded-full ${isConnected ? 'bg-green-500' : 'bg-orange-500'}`} />
-          {isConnected ? 'Connecté' : 'Non connecté'}
+          {isConnecting ? 'Connexion...' : isConnected ? 'Connecté' : 'Non connecté'}
         </button>
       </div>
     </div>

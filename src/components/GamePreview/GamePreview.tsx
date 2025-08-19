@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Card, CardContent } from "../ui/card";
 import { Button } from "../ui/button";
-import { X, RotateCcw, Star, ExternalLink } from "lucide-react";
+import { X, RotateCcw, Star, ExternalLink, Mail, CheckCircle } from "lucide-react";
 
 interface GamePreviewProps {
   isOpen: boolean;
@@ -21,6 +21,7 @@ export const GamePreview: React.FC<GamePreviewProps> = ({
   const [showConfetti, setShowConfetti] = useState(false);
   const [hasSpun, setHasSpun] = useState(false);
   const [showWinMessage, setShowWinMessage] = useState(false);
+  const [emailSent, setEmailSent] = useState(false);
 
   const prizes = [
     "10% Discount",
@@ -59,6 +60,10 @@ export const GamePreview: React.FC<GamePreviewProps> = ({
       // Show win message if not "Try Again"
       if (!randomPrize.includes("Try Again")) {
         setTimeout(() => setShowWinMessage(true), 2000);
+        // Simulate QR code email sending
+        setTimeout(() => {
+          setEmailSent(true);
+        }, 3000);
       }
     }, 3000);
   };
@@ -222,9 +227,67 @@ export const GamePreview: React.FC<GamePreviewProps> = ({
                   Vous avez gagné : {wonPrize}
                 </p>
                 
-                <div className="bg-green-50 border border-green-200 rounded-lg p-4 mb-6">
+                {emailSent ? (
+                  <div className="bg-green-50 border border-green-200 rounded-lg p-4 mb-6">
+                    <div className="flex items-center justify-center mb-2">
+                      <CheckCircle className="w-5 h-5 text-green-600 mr-2" />
+                      <span className="text-green-800 font-semibold text-[16px]">
+                        Code QR envoyé !
+                      </span>
+                    </div>
+                    <p className="text-green-700 text-[14px]">
+                      Votre code QR a été envoyé à votre adresse email.
+                    </p>
+                    <p className="text-green-600 text-[12px] mt-2">
+                      Présentez ce code pour récupérer votre prix dans les 30 jours.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
+                    <div className="flex items-center justify-center mb-2">
+                      <Mail className="w-5 h-5 text-blue-600 mr-2 animate-pulse" />
+                      <span className="text-blue-800 font-semibold text-[16px]">
+                        Envoi en cours...
+                      </span>
+                    </div>
+                    <p className="text-blue-700 text-[14px]">
+                      Votre code QR est en cours d'envoi par email.
+                    </p>
+                  </div>
+                )}
+                
+                <p className="text-[#6b7280] text-[14px] [font-family:'Inter',Helvetica] font-normal mb-6">
+                  Merci d'avoir participé à notre jeu !
+                </p>
+                
+                <Button
+                  onClick={onClose}
+                  className="w-full bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] px-6 py-3 rounded-lg font-semibold"
+                >
+                  Fermer
+                </Button>
+              </CardContent>
+            </Card>
+          )}
+        </div>
+
+        {/* Footer */}
+        <div className="flex items-center justify-center p-6 border-t border-gray-200">
+          {!showWinMessage && (
+            <Button
+              onClick={onClose}
+              className="bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] px-6 py-2 rounded-lg"
+            >
+              Fermer l'aperçu
+            </Button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
                   <div className="flex items-center justify-center mb-2">
-                    <Mail className="w-5 h-5 text-green-600 mr-2" />
+                    <CheckCircle className="w-5 h-5 text-green-600 mr-2" />
                     <span className="text-green-800 font-semibold text-[16px]">
                       Code QR envoyé !
                     </span>
