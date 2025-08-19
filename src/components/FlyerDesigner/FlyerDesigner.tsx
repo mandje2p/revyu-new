@@ -20,6 +20,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
   const [quantity, setQuantity] = useState(100);
   const [step, setStep] = useState(1);
   const [useDefaultLogo, setUseDefaultLogo] = useState(true);
+  const [customization, setCustomization] = useState({ logoPreview: null });
   const defaultLogoUrl = "/revyulogo.png"; // Default company logo
 
   const designs = [
@@ -301,186 +302,191 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                 {stepItem.num < 3 && <div className="w-8 h-px bg-gray-300 mx-4" />}
               </div>
             ))}
-            <div className="flex-1 overflow-y-auto p-6 grid grid-cols-2 gap-6">
-              {/* Left Column - Settings */}
-              <div className="space-y-4">
+          </div>
+        </div>
 
-                <div className="flex items-start space-x-6">
-                  <div className="flex-1">
-                    <h3 className="text-[#2d2d2d] text-[18px] [font-family:'Inter',Helvetica] font-semibold mb-3">
-                      Choose Design
-                    </h3>
-                    <div className="space-y-3">
-                      {designs.map((design, index) => (
-                        <Card 
-                          key={index}
-                          className={`cursor-pointer transition-all rounded-lg ${
-                            selectedDesign === index 
-                              ? 'border-[#C4BAD9] bg-[#C4BAD9]/10' 
-                              : 'border-gray-200 hover:border-[#C4BAD9]/50'
-                          }`}
-                          onClick={() => setSelectedDesign(index)}
-                        >
-                          <CardContent className="p-4">
-                            <div className="flex items-center space-x-2">
-                              <div className={`w-2 h-2 rounded-full transition-colors ${
-                                selectedDesign === index ? 'bg-[#C0FF3C]' : 'bg-gray-400'
-                              }`}></div>
-                              <div>
-                                <div className="text-[#2d2d2d] text-[14px] font-medium">{design.name}</div>
-                                <div className="text-[#6b7280] text-[12px]">{design.description}</div>
-                              </div>
-                            </div>
-                          </CardContent>
-                        </Card>
-                      ))}
-                    </div>
-                  </div>
+        {step === 1 && (
+          <div className="flex-1 overflow-y-auto p-6 grid grid-cols-2 gap-6">
+            {/* Left Column - Settings */}
+            <div className="space-y-4">
 
-                  {/* Color Variants - Moved to right of designs */}
-                  <div className="w-32">
-                    <h4 className="text-[#2d2d2d] text-[16px] [font-family:'Inter',Helvetica] font-semibold mb-3">
-                      Color
-                    </h4>
-                    <div className="flex flex-col space-y-3">
-                      {colorVariants.map((color, index) => (
-                        <button
-                          key={index}
-                          onClick={() => setSelectedColor(index)}
-                          className={`w-12 h-12 rounded border-2 transition-all ${
-                            selectedColor === index ? 'border-[#2d2d2d] scale-110' : 'border-gray-300 hover:border-gray-400'
-                          }`}
-                          style={{ backgroundColor: color.primary }}
-                        />
-                      ))}
-                    </div>
-                  </div>
-                </div>
-                
-                {/* Logo Options - Moved above Size */}
-                <Card className="bg-gray-50 rounded-lg border border-gray-200 h-fit">
-                  <CardContent className="p-4">
-                    <h4 className="text-[#2d2d2d] text-[16px] [font-family:'Inter',Helvetica] font-semibold mb-3">
-                      Logo
-                    </h4>
-                    <div className="space-y-3">
-                      <label className="flex items-center space-x-3 cursor-pointer">
-                        <input
-                          type="radio"
-                          name="logoOption"
-                          checked={useDefaultLogo}
-                          onChange={() => setUseDefaultLogo(true)}
-                          className="w-4 h-4 text-[#C4BAD9] border-gray-300 focus:ring-[#C4BAD9]"
-                        />
-                        <span className="text-[#2d2d2d] text-[14px]">Utiliser le logo par défaut</span>
-                      </label>
-                      <label className="flex items-center space-x-3 cursor-pointer">
-                        <input
-                          type="radio"
-                          name="logoOption"
-                          checked={!useDefaultLogo}
-                          onChange={() => setUseDefaultLogo(false)}
-                          className="w-4 h-4 text-[#C4BAD9] border-gray-300 focus:ring-[#C4BAD9]"
-                        />
-                        <span className="text-[#2d2d2d] text-[14px]">Logo personnalisé</span>
-                      </label>
-                      {useDefaultLogo && (
-                        <div className="ml-7 p-3 bg-gray-50 rounded-lg">
-                          <div className="flex items-center space-x-3">
-                            <img 
-                              src={defaultLogoUrl} 
-                              alt="Logo par défaut" 
-                              className="h-8 w-auto object-contain"
-                            />
-                            <span className="text-[#6b7280] text-[12px]">Logo de l'entreprise</span>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  </CardContent>
-                </Card>
-                
-                {/* Size and Quantity */}
-                <div>
-                  <h4 className="text-[#2d2d2d] text-[16px] [font-family:'Inter',Helvetica] font-semibold mb-3">
-                    Size
-                  </h4>
-                  <div className="grid grid-cols-2 gap-3">
-                    {sizes.map((size) => (
-                      <button
-                        key={size.size}
-                        onClick={() => setSelectedSize(size.size)}
-                        className={`p-4 rounded border-2 text-left transition-all ${
-                          selectedSize === size.size
-                            ? 'border-[#C4BAD9] bg-[#C4BAD9]/10'
-                            : 'border-gray-200 hover:border-gray-300'
+              <div className="flex items-start space-x-6">
+                <div className="flex-1">
+                  <h3 className="text-[#2d2d2d] text-[18px] [font-family:'Inter',Helvetica] font-semibold mb-3">
+                    Choose Design
+                  </h3>
+                  <div className="space-y-3">
+                    {designs.map((design, index) => (
+                      <Card 
+                        key={index}
+                        className={`cursor-pointer transition-all rounded-lg ${
+                          selectedDesign === index 
+                            ? 'border-[#C4BAD9] bg-[#C4BAD9]/10' 
+                            : 'border-gray-200 hover:border-[#C4BAD9]/50'
                         }`}
+                        onClick={() => setSelectedDesign(index)}
                       >
-                        <div className="text-[#2d2d2d] text-[14px] font-medium">{size.name}</div>
-                        <div className="text-[#6b7280] text-[12px]">{size.dimensions}</div>
-                        <div className="text-[#2d2d2d] text-[12px] font-medium">€{size.price}/unit</div>
-                      </button>
+                        <CardContent className="p-4">
+                          <div className="flex items-center space-x-2">
+                            <div className={`w-2 h-2 rounded-full transition-colors ${
+                              selectedDesign === index ? 'bg-[#C0FF3C]' : 'bg-gray-400'
+                            }`}></div>
+                            <div>
+                              <div className="text-[#2d2d2d] text-[14px] font-medium">{design.name}</div>
+                              <div className="text-[#6b7280] text-[12px]">{design.description}</div>
+                            </div>
+                          </div>
+                        </CardContent>
+                      </Card>
                     ))}
                   </div>
                 </div>
 
-                <div>
+                {/* Color Variants - Moved to right of designs */}
+                <div className="w-32">
                   <h4 className="text-[#2d2d2d] text-[16px] [font-family:'Inter',Helvetica] font-semibold mb-3">
-                    Quantity
+                    Color
                   </h4>
-                  <div className="grid grid-cols-3 gap-2">
-                    {quantities.map((qty) => (
+                  <div className="flex flex-col space-y-3">
+                    {colorVariants.map((color, index) => (
                       <button
-                        key={qty}
-                        onClick={() => setQuantity(qty)}
-                        className={`p-3 rounded border-2 text-center transition-all ${
-                          quantity === qty
-                            ? 'border-[#C4BAD9] bg-[#C4BAD9]/10 text-[#2d2d2d]'
-                            : 'border-gray-200 text-[#6b7280] hover:border-gray-300'
+                        key={index}
+                        onClick={() => setSelectedColor(index)}
+                        className={`w-12 h-12 rounded border-2 transition-all ${
+                          selectedColor === index ? 'border-[#2d2d2d] scale-110' : 'border-gray-300 hover:border-gray-400'
                         }`}
-                      >
-                        <div className="text-[14px] font-medium">{qty}</div>
-                      </button>
+                        style={{ backgroundColor: color.primary }}
+                      />
                     ))}
                   </div>
                 </div>
               </div>
-              {/* Preview */}
-              {/* Right Column - Preview */}
-              <div className="space-y-4">
-                <h3 className="text-[#2d2d2d] text-[18px] [font-family:'Inter',Helvetica] font-semibold mb-4">
-                  Preview
-                </h3>
-                {renderFlyerPreview()}
-                
-                {/* Order Summary - Moved below preview */}
-                <div className="p-4 bg-gray-50 rounded">
-                  <h4 className="text-[#2d2d2d] text-[14px] font-medium mb-3">Order Summary</h4>
-                  <div className="space-y-2 text-[12px]">
-                    <div className="flex justify-between">
-                      <span>Design: {designs[selectedDesign].name}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>Color: {colorVariants[selectedColor].name}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>Size: {sizes.find(s => s.size === selectedSize)?.name}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>Quantity: {quantity} units</span>
-                    </div>
-                    <div className="border-t pt-1 mt-2">
-                      <div className="flex justify-between font-medium">
-                        <span>Total: €{calculateTotal().total.toFixed(2)}</span>
+              
+              {/* Logo Options - Moved above Size */}
+              <Card className="bg-gray-50 rounded-lg border border-gray-200 h-fit">
+                <CardContent className="p-4">
+                  <h4 className="text-[#2d2d2d] text-[16px] [font-family:'Inter',Helvetica] font-semibold mb-3">
+                    Logo
+                  </h4>
+                  <div className="space-y-3">
+                    <label className="flex items-center space-x-3 cursor-pointer">
+                      <input
+                        type="radio"
+                        name="logoOption"
+                        checked={useDefaultLogo}
+                        onChange={() => setUseDefaultLogo(true)}
+                        className="w-4 h-4 text-[#C4BAD9] border-gray-300 focus:ring-[#C4BAD9]"
+                      />
+                      <span className="text-[#2d2d2d] text-[14px]">Utiliser le logo par défaut</span>
+                    </label>
+                    <label className="flex items-center space-x-3 cursor-pointer">
+                      <input
+                        type="radio"
+                        name="logoOption"
+                        checked={!useDefaultLogo}
+                        onChange={() => setUseDefaultLogo(false)}
+                        className="w-4 h-4 text-[#C4BAD9] border-gray-300 focus:ring-[#C4BAD9]"
+                      />
+                      <span className="text-[#2d2d2d] text-[14px]">Logo personnalisé</span>
+                    </label>
+                    {useDefaultLogo && (
+                      <div className="ml-7 p-3 bg-gray-50 rounded-lg">
+                        <div className="flex items-center space-x-3">
+                          <img 
+                            src={defaultLogoUrl} 
+                            alt="Logo par défaut" 
+                            className="h-8 w-auto object-contain"
+                          />
+                          <span className="text-[#6b7280] text-[12px]">Logo de l'entreprise</span>
+                        </div>
                       </div>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+              
+              {/* Size and Quantity */}
+              <div>
+                <h4 className="text-[#2d2d2d] text-[16px] [font-family:'Inter',Helvetica] font-semibold mb-3">
+                  Size
+                </h4>
+                <div className="grid grid-cols-2 gap-3">
+                  {sizes.map((size) => (
+                    <button
+                      key={size.size}
+                      onClick={() => setSelectedSize(size.size)}
+                      className={`p-4 rounded border-2 text-left transition-all ${
+                        selectedSize === size.size
+                          ? 'border-[#C4BAD9] bg-[#C4BAD9]/10'
+                          : 'border-gray-200 hover:border-gray-300'
+                      }`}
+                    >
+                      <div className="text-[#2d2d2d] text-[14px] font-medium">{size.name}</div>
+                      <div className="text-[#6b7280] text-[12px]">{size.dimensions}</div>
+                      <div className="text-[#2d2d2d] text-[12px] font-medium">€{size.price}/unit</div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <h4 className="text-[#2d2d2d] text-[16px] [font-family:'Inter',Helvetica] font-semibold mb-3">
+                  Quantity
+                </h4>
+                <div className="grid grid-cols-3 gap-2">
+                  {quantities.map((qty) => (
+                    <button
+                      key={qty}
+                      onClick={() => setQuantity(qty)}
+                      className={`p-3 rounded border-2 text-center transition-all ${
+                        quantity === qty
+                          ? 'border-[#C4BAD9] bg-[#C4BAD9]/10 text-[#2d2d2d]'
+                          : 'border-gray-200 text-[#6b7280] hover:border-gray-300'
+                      }`}
+                    >
+                      <div className="text-[14px] font-medium">{qty}</div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+            {/* Preview */}
+            {/* Right Column - Preview */}
+            <div className="space-y-4">
+              <h3 className="text-[#2d2d2d] text-[18px] [font-family:'Inter',Helvetica] font-semibold mb-4">
+                Preview
+              </h3>
+              {renderFlyerPreview()}
+              
+              {/* Order Summary - Moved below preview */}
+              <div className="p-4 bg-gray-50 rounded">
+                <h4 className="text-[#2d2d2d] text-[14px] font-medium mb-3">Order Summary</h4>
+                <div className="space-y-2 text-[12px]">
+                  <div className="flex justify-between">
+                    <span>Design: {designs[selectedDesign].name}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Color: {colorVariants[selectedColor].name}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Size: {sizes.find(s => s.size === selectedSize)?.name}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Quantity: {quantity} units</span>
+                  </div>
+                  <div className="border-t pt-1 mt-2">
+                    <div className="flex justify-between font-medium">
+                      <span>Total: €{calculateTotal().total.toFixed(2)}</span>
                     </div>
                   </div>
                 </div>
               </div>
             </div>
-          )}
+          </div>
+        )}
 
-          {step === 2 && (
+        {step === 2 && (
+          <div className="flex-1 overflow-y-auto p-6">
             <div className="max-w-md mx-auto">
               <h3 className="text-[#2d2d2d] text-[20px] [font-family:'Inter',Helvetica] font-semibold mb-3">
                 Delivery Information
@@ -531,9 +537,11 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                 </div>
               </div>
             </div>
-          )}
+          </div>
+        )}
 
-          {step === 3 && (
+        {step === 3 && (
+          <div className="flex-1 overflow-y-auto p-6">
             <div className="max-w-md mx-auto">
               <h3 className="text-[#2d2d2d] text-[20px] [font-family:'Inter',Helvetica] font-semibold mb-3">
                 Payment
@@ -566,8 +574,8 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                 Pay with Stripe
               </Button>
             </div>
-          )}
-        </div>
+          </div>
+        )}
 
         {/* Footer */}
         <div className="flex items-center justify-between p-6 border-t border-gray-200">
