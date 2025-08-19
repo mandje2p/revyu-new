@@ -278,42 +278,6 @@ export const GameDisclaimer: React.FC<GameDisclaimerProps> = ({
     </div>
   );
 
-  const renderStep3 = () => (
-    <div className="text-center max-w-lg mx-auto">
-      <div className="w-16 h-16 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-6">
-        <CheckCircle className="w-8 h-8 text-purple-600" />
-      </div>
-      
-      <h2 className="text-[#2d2d2d] text-[28px] font-montserrat font-semibold mb-6">
-        Prêt à Jouer !
-      </h2>
-      
-      <div className="space-y-4 text-[#6b7280] text-[16px] leading-relaxed">
-        <div className="bg-purple-50 p-4 rounded-lg border border-purple-200">
-          <h3 className="font-semibold text-[#2d2d2d] mb-3">📋 Récapitulatif :</h3>
-          <div className="text-left space-y-2 text-[14px]">
-            <p><strong>Nom :</strong> {userData.firstName} {userData.lastName}</p>
-            <p><strong>Email :</strong> {userData.email}</p>
-            <p><strong>Jeu :</strong> {gameData?.name || "Roue de la Fortune"}</p>
-          </div>
-        </div>
-        
-        <div className="bg-green-50 p-4 rounded-lg border border-green-200">
-          <h3 className="font-semibold text-[#2d2d2d] mb-2">🎁 Après le jeu :</h3>
-          <ul className="text-left space-y-1 text-[14px]">
-            <li>• Si vous gagnez, votre code QR sera envoyé par email</li>
-            <li>• Présentez le code QR pour récupérer votre prix</li>
-            <li>• Les prix sont valables 30 jours</li>
-          </ul>
-        </div>
-        
-        <p className="font-medium text-[#2d2d2d]">
-          Cliquez sur "Commencer le Jeu" pour lancer la roue !
-        </p>
-      </div>
-    </div>
-  );
-
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
       <div className="bg-white rounded-[20px] w-full max-w-2xl shadow-2xl animate-fade-in">
@@ -323,20 +287,19 @@ export const GameDisclaimer: React.FC<GameDisclaimerProps> = ({
             <h3 className="text-[#2d2d2d] text-[20px] [font-family:'Inter',Helvetica] font-semibold">
               <div className="flex items-center space-x-1">
                 {[1, 2, 3, 4].map((step) => (
-            <div className="flex items-center space-x-2">
-                    <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-medium transition-colors ${
-                <div key={step} className="flex items-center">
-                  <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium transition-colors ${
-                    currentStep >= step 
-                      ? 'bg-[#C4BAD9] text-[#2d2d2d]' 
-                      : 'bg-gray-200 text-gray-500'
-                  }`}>
-                    {step < 4 && <div className="w-4 h-px bg-gray-300 mx-1" />}
-                  </div>
-                  {step < 3 && <div className="w-6 h-px bg-gray-300 mx-2" />}
-                </div>
-              ))}
-            </div>
+                  <React.Fragment key={step}>
+                    <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium transition-colors ${
+                      currentStep >= step 
+                        ? 'bg-[#C4BAD9] text-[#2d2d2d]' 
+                        : 'bg-gray-200 text-gray-500'
+                    }`}>
+                      {step}
+                    </div>
+                    {step < 4 && <div className="w-6 h-px bg-gray-300 mx-2" />}
+                  </React.Fragment>
+                ))}
+              </div>
+            </h3>
           </div>
           <Button variant="ghost" onClick={onClose} className="p-2 hover:bg-gray-100 rounded-lg">
             <X className="w-5 h-5" />
