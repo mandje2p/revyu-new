@@ -95,6 +95,16 @@ const translations = {
     // Settings Page
     'settings.title': 'Account Settings',
     'settings.subtitle': 'Manage your account preferences and security settings',
+    
+    // Dashboard Motivational Message
+    'dashboard.motivational.message': '🎯 Only {count} more 5⭐ reviews to reach perfect 5.0 rating! Keep up the amazing work! 🚀',
+    
+    // Dashboard Analysis Period
+    'dashboard.period.label': 'Analysis Period:',
+    'dashboard.period.day': 'Day',
+    'dashboard.period.week': 'Week',
+    'dashboard.period.month': 'Month',
+    'dashboard.period.year': 'Year',
   },
   fr: {
     // Dashboard
@@ -182,6 +192,16 @@ const translations = {
     // Settings Page
     'settings.title': 'Paramètres du compte',
     'settings.subtitle': 'Gérez vos préférences de compte et paramètres de sécurité',
+    
+    // Dashboard Motivational Message
+    'dashboard.motivational.message': '🎯 Plus que {count} avis 5⭐ pour atteindre la note parfaite de 5.0 ! Continuez comme ça ! 🚀',
+    
+    // Dashboard Analysis Period
+    'dashboard.period.label': 'Période d\'analyse :',
+    'dashboard.period.day': 'Jour',
+    'dashboard.period.week': 'Semaine',
+    'dashboard.period.month': 'Mois',
+    'dashboard.period.year': 'Année',
   },
   es: {
     // Dashboard
@@ -269,6 +289,16 @@ const translations = {
     // Settings Page
     'settings.title': 'Configuración de Cuenta',
     'settings.subtitle': 'Gestiona las preferencias de tu cuenta y configuración de seguridad',
+    
+    // Dashboard Motivational Message
+    'dashboard.motivational.message': '🎯 ¡Solo {count} reseñas 5⭐ más para alcanzar la calificación perfecta de 5.0! ¡Sigue así! 🚀',
+    
+    // Dashboard Analysis Period
+    'dashboard.period.label': 'Período de Análisis:',
+    'dashboard.period.day': 'Día',
+    'dashboard.period.week': 'Semana',
+    'dashboard.period.month': 'Mes',
+    'dashboard.period.year': 'Año',
   }
 };
 

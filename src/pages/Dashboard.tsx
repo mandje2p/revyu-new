@@ -23,7 +23,7 @@ export const Dashboard = (): JSX.Element => {
       (5 - targetRating)
     );
     
-    return `🎯 Only ${reviewsNeeded} more 5⭐ reviews to reach perfect 5.0 rating! Keep up the amazing work! 🚀`;
+    return t('dashboard.motivational.message').replace('{count}', reviewsNeeded.toString());
   };
 
   // Get metrics data based on selected period
@@ -242,17 +242,17 @@ export const Dashboard = (): JSX.Element => {
               {/* Analysis Period Selector */}
               <div className="flex items-center space-x-3">
                 <label className="text-[#595959] text-[14px] [font-family:'Inter',Helvetica] font-medium">
-                  Analysis Period:
+                  {t('dashboard.period.label')}
                 </label>
                 <select
                   value={selectedPeriod}
                   onChange={(e) => setSelectedPeriod(e.target.value)}
                   className="bg-gray-100 border border-gray-300 rounded-lg px-3 py-2 text-[12px] [font-family:'Inter',Helvetica] font-medium text-[#595959] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent transition-all duration-200 hover:bg-gray-50"
                 >
-                  <option value="Day">Day</option>
-                  <option value="Week">Week</option>
-                  <option value="Month">Month</option>
-                  <option value="Year">Year</option>
+                  <option value="Day">{t('dashboard.period.day')}</option>
+                  <option value="Week">{t('dashboard.period.week')}</option>
+                  <option value="Month">{t('dashboard.period.month')}</option>
+                  <option value="Year">{t('dashboard.period.year')}</option>
                 </select>
               </div>
             </div>
