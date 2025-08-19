@@ -20,6 +20,7 @@ export const GamePreview: React.FC<GamePreviewProps> = ({
   const [rotation, setRotation] = useState(0);
   const [showConfetti, setShowConfetti] = useState(false);
   const [hasSpun, setHasSpun] = useState(false);
+  const [showWinMessage, setShowWinMessage] = useState(false);
 
   const prizes = [
     "10% Discount",
@@ -55,18 +56,13 @@ export const GamePreview: React.FC<GamePreviewProps> = ({
       setShowConfetti(true);
       setTimeout(() => setShowConfetti(false), 2000);
       
-      // Show review prompt if not "Try Again"
+      // Show win message if not "Try Again"
       if (!randomPrize.includes("Try Again")) {
-        setTimeout(() => setShowReviewPrompt(true), 2000);
+        setTimeout(() => setShowWinMessage(true), 2000);
       }
     }, 3000);
   };
 
-  const handleGoogleReview = () => {
-    // Open Google review link in new tab
-    window.open("https://www.google.com/search?q=restaurant+le+gourmet+paris+reviews", "_blank");
-    setShowReviewPrompt(false);
-  };
 
   const renderWheel = () => {
     const centerX = 150;
@@ -187,7 +183,7 @@ export const GamePreview: React.FC<GamePreviewProps> = ({
 
         {/* Game Content */}
         <div className="flex-1 p-6 flex flex-col items-center justify-center bg-gray-50">
-          {!showReviewPrompt ? (
+          {!showWinMessage ? (
             <>
               <h3 className="text-[#2d2d2d] text-[18px] [font-family:'Inter',Helvetica] font-semibold mb-6 text-center">
                 Spin the Wheel to Win Amazing Prizes!
@@ -216,37 +212,41 @@ export const GamePreview: React.FC<GamePreviewProps> = ({
               )}
             </>
           ) : (
-            <Card className="bg-white rounded-[12px] border border-gray-200 p-8 text-center max-w-md shadow-lg animate-fade-in">
+            <Card className="bg-white rounded-[12px] border border-gray-200 p-8 text-center max-w-lg shadow-lg animate-fade-in">
               <CardContent className="p-0">
                 <div className="text-6xl mb-4">🎉</div>
-                <h3 className="text-[#2d2d2d] text-[20px] [font-family:'Inter',Helvetica] font-bold mb-4">
-                  Congratulations!
+                <h3 className="text-[#2d2d2d] text-[24px] [font-family:'Inter',Helvetica] font-bold mb-4">
+                  Félicitations !
                 </h3>
-                <p className="text-[#2d2d2d] text-[16px] [font-family:'Inter',Helvetica] font-medium mb-4">
-                  You won: {wonPrize}
-                </p>
-                <p className="text-[#6b7280] text-[14px] [font-family:'Inter',Helvetica] font-normal mb-6">
-                  Please leave us a Google review to claim your prize!
+                <p className="text-[#2d2d2d] text-[18px] [font-family:'Inter',Helvetica] font-semibold mb-4">
+                  Vous avez gagné : {wonPrize}
                 </p>
                 
-                <div className="space-y-3">
-                  <Button
-                    onClick={handleGoogleReview}
-                    className="w-full bg-[#4285F4] hover:bg-[#3367D6] text-white px-6 py-3 rounded-lg"
-                  >
-                    <Star className="w-4 h-4 mr-2" />
-                    Leave Google Review
-                    <ExternalLink className="w-4 h-4 ml-2" />
-                  </Button>
-                  
-                  <Button
-                    onClick={() => setShowReviewPrompt(false)}
-                    variant="outline"
-                    className="w-full border-gray-300 text-[#6b7280] px-6 py-2 hover:bg-gray-50"
-                  >
-                    Maybe Later
-                  </Button>
+                <div className="bg-green-50 border border-green-200 rounded-lg p-4 mb-6">
+                  <div className="flex items-center justify-center mb-2">
+                    <Mail className="w-5 h-5 text-green-600 mr-2" />
+                    <span className="text-green-800 font-semibold text-[16px]">
+                      Code QR envoyé !
+                    </span>
+                  </div>
+                  <p className="text-green-700 text-[14px]">
+                    Votre code QR a été envoyé à votre adresse email.
+                  </p>
+                  <p className="text-green-600 text-[12px] mt-2">
+                    Présentez ce code pour récupérer votre prix dans les 30 jours.
+                  </p>
                 </div>
+                
+                <p className="text-[#6b7280] text-[14px] [font-family:'Inter',Helvetica] font-normal mb-6">
+                  Merci d'avoir participé à notre jeu !
+                </p>
+                
+                <Button
+                  onClick={onClose}
+                  className="w-full bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] px-6 py-3 rounded-lg font-semibold"
+                >
+                  Fermer
+                </Button>
               </CardContent>
             </Card>
           )}
@@ -254,12 +254,14 @@ export const GamePreview: React.FC<GamePreviewProps> = ({
 
         {/* Footer */}
         <div className="flex items-center justify-center p-6 border-t border-gray-200">
-          <Button
-            onClick={onClose}
-            className="bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] px-6 py-2 rounded-lg"
-          >
-            Close Preview
-          </Button>
+          {!showWinMessage && (
+            <Button
+              onClick={onClose}
+              className="bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] px-6 py-2 rounded-lg"
+            >
+              Fermer l'aperçu
+            </Button>
+          )}
         </div>
       </div>
     </div>

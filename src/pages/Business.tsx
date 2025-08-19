@@ -138,101 +138,106 @@ export const Business = (): JSX.Element => {
 
       <div className="grid grid-cols-2 gap-6 mb-8 h-[280px]">
         {/* Logo Upload Section */}
-        <Card className="bg-white rounded-[15px] border-0">
+        <Card className="bg-white rounded-[15px] border-0 col-span-2">
           <CardContent className="p-6 h-full overflow-y-auto">
             <h3 className="text-[#595959] text-[16px] [font-family:'Inter',Helvetica] font-semibold mb-4 flex items-center">
               <Upload className="w-5 h-5 mr-2" />
               Logo de l'entreprise
             </h3>
             
-            {/* Current Logo Display */}
-            <div className="mb-4">
-              <div className="w-full h-32 bg-gray-50 rounded-lg border-2 border-dashed border-gray-300 flex items-center justify-center">
-                {getCurrentLogo() ? (
-                  <img 
-                    src={getCurrentLogo()} 
-                    alt="Logo de l'entreprise" 
-                    className="max-h-24 w-auto object-contain"
-                  />
-                ) : (
-                  <div className="text-center">
-                    <Upload className="w-8 h-8 text-gray-400 mx-auto mb-2" />
-                    <p className="text-gray-500 text-[12px]">Aucun logo</p>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Upload Controls */}
-            <div className="space-y-3">
-              <div className="flex space-x-2">
-                <label className="flex-1">
-                  <input
-                    type="file"
-                    accept="image/jpeg,image/png,image/svg+xml,image/webp"
-                    onChange={handleLogoUpload}
-                    className="hidden"
-                  />
-                  <Button
-                    as="span"
-                    variant="outline"
-                    className="w-full cursor-pointer border-gray-300 hover:bg-gray-50"
-                  >
-                    <Upload className="w-4 h-4 mr-2" />
-                    {logoPreview ? 'Changer' : 'Télécharger'}
-                  </Button>
-                </label>
-                
-                {logoPreview && (
-                  <Button
-                    onClick={handleRemoveLogo}
-                    variant="outline"
-                    className="text-red-600 border-red-300 hover:bg-red-50"
-                  >
-                    <X className="w-4 h-4" />
-                  </Button>
-                )}
-              </div>
-              
-              {uploadError && (
-                <p className="text-red-600 text-[12px]">{uploadError}</p>
-              )}
-              
-              <p className="text-[#6b7280] text-[11px]">
-                Formats acceptés: JPEG, PNG, SVG, WebP (max 5MB)
-              </p>
-              
-              {gmb.connected && (
-                <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg">
-                  <div className="flex items-center space-x-2">
-                    <CheckCircle className="w-4 h-4 text-blue-600" />
-                    <span className="text-blue-800 text-[12px] font-medium">
-                      GMB connecté - Logo modifiable manuellement
-                    </span>
-                  </div>
+            <div className="grid grid-cols-2 gap-6">
+              {/* Current Logo Display */}
+              <div className="mb-4">
+                <div className="w-full h-32 bg-gray-50 rounded-lg border-2 border-dashed border-gray-300 flex items-center justify-center">
+                  {getCurrentLogo() ? (
+                    <img 
+                      src={getCurrentLogo()} 
+                      alt="Logo de l'entreprise" 
+                      className="max-h-24 w-auto object-contain"
+                    />
+                  ) : (
+                    <div className="text-center">
+                      <Upload className="w-8 h-8 text-gray-400 mx-auto mb-2" />
+                      <p className="text-gray-500 text-[12px]">Aucun logo</p>
+                    </div>
+                  )}
                 </div>
-              )}
+              </div>
+
+              {/* Upload Controls */}
+              <div className="space-y-3">
+                <div className="flex space-x-2">
+                  <label className="flex-1">
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/svg+xml,image/webp"
+                      onChange={handleLogoUpload}
+                      className="hidden"
+                    />
+                    <Button
+                      as="span"
+                      variant="outline"
+                      className="w-full cursor-pointer border-gray-300 hover:bg-gray-50"
+                    >
+                      <Upload className="w-4 h-4 mr-2" />
+                      {logoPreview ? 'Changer' : 'Télécharger'}
+                    </Button>
+                  </label>
+                  
+                  {logoPreview && (
+                    <Button
+                      onClick={handleRemoveLogo}
+                      variant="outline"
+                      className="text-red-600 border-red-300 hover:bg-red-50"
+                    >
+                      <X className="w-4 h-4" />
+                    </Button>
+                  )}
+                </div>
+                
+                {uploadError && (
+                  <p className="text-red-600 text-[12px]">{uploadError}</p>
+                )}
+                
+                <p className="text-[#6b7280] text-[11px]">
+                  Formats acceptés: JPEG, PNG, SVG, WebP (max 5MB)
+                </p>
+                
+                {gmb.connected && (
+                  <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                    <div className="flex items-center space-x-2">
+                      <CheckCircle className="w-4 h-4 text-blue-600" />
+                      <span className="text-blue-800 text-[12px] font-medium">
+                        GMB connecté - Logo modifiable manuellement
+                      </span>
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
           </CardContent>
         </Card>
+      </div>
 
-        <Card className="bg-white rounded-[15px] border-0">
-          <CardContent className="p-6 h-full overflow-y-auto">
-            <h3 className="text-[#595959] text-[16px] [font-family:'Inter',Helvetica] font-semibold mb-4 flex items-center">
-              <BuildingIcon className="w-5 h-5 mr-2" />
-              Basic Information
-            </h3>
-            
+      {/* Basic Information Block */}
+      <Card className="bg-white rounded-[15px] border-0 mb-8 relative">
+        <CardContent className="p-6 h-full overflow-y-auto">
+          <h3 className="text-[#595959] text-[16px] [font-family:'Inter',Helvetica] font-semibold mb-4 flex items-center">
+            <BuildingIcon className="w-5 h-5 mr-2" />
+            Informations de base
+          </h3>
+          
+          <div className="grid grid-cols-2 gap-6">
             <div className="space-y-4">
               <div>
                 <label className="text-[#6b7280] text-[12px] [font-family:'Inter',Helvetica] font-normal block mb-1">
-                  Business Name
+                  Nom de l'entreprise
                 </label>
                 {isEditing ? (
                   <input 
                     type="text" 
                     value={businessInfo.name}
-                    className="w-full p-3 border border-[#e0e0e0] rounded-lg text-[#595959] text-[14px] focus:ring-2 focus:ring-[#ffac00] focus:border-transparent"
+                    className="w-full p-3 border border-[#e0e0e0] rounded-lg text-[#595959] text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
                     onChange={(e) => setBusinessInfo({...businessInfo, name: e.target.value})}
                   />
                 ) : (
@@ -244,7 +249,7 @@ export const Business = (): JSX.Element => {
               
               <div>
                 <label className="text-[#6b7280] text-[12px] [font-family:'Inter',Helvetica] font-normal block mb-1">
-                  Category
+                  Catégorie
                 </label>
                 {isEditing ? (
                   <input 
@@ -262,142 +267,122 @@ export const Business = (): JSX.Element => {
               
               <div>
                 <label className="text-[#6b7280] text-[12px] [font-family:'Inter',Helvetica] font-normal block mb-1">
-                  Description
+                  Téléphone
                 </label>
                 {isEditing ? (
-                  <textarea 
-                    value={businessInfo.description}
-                    rows={3}
-                    className="w-full p-3 border border-[#e0e0e0] rounded-lg text-[#595959] text-[14px] resize-none focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
-                    onChange={(e) => setBusinessInfo({...businessInfo, description: e.target.value})}
+                  <input 
+                    type="text" 
+                    value={businessInfo.phone}
+                    className="w-full p-3 border border-[#e0e0e0] rounded-lg text-[#595959] text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                    onChange={(e) => setBusinessInfo({...businessInfo, phone: e.target.value})}
                   />
                 ) : (
-                  <div className="text-[#595959] text-[12px] [font-family:'Inter',Helvetica] font-normal">
-                    {businessInfo.description}
+                  <div className="text-[#595959] text-[14px] [font-family:'Inter',Helvetica] font-medium">
+                    {businessInfo.phone}
                   </div>
                 )}
               </div>
             </div>
-          </CardContent>
-        </Card>
-
-        <Card className="bg-white rounded-[15px] border-0 col-span-2">
-          <CardContent className="p-6 h-full overflow-y-auto">
-            <h3 className="text-[#595959] text-[16px] [font-family:'Inter',Helvetica] font-semibold mb-4 flex items-center">
-              <MapPinIcon className="w-5 h-5 mr-2" />
-              Contact Information
-            </h3>
             
-            <div className="grid grid-cols-3 gap-4">
-              <div className="flex items-center space-x-3">
-                <MapPinIcon className="w-4 h-4 text-[#aeafae]" />
+            <div className="space-y-4">
+              <div>
+                <label className="text-[#6b7280] text-[12px] [font-family:'Inter',Helvetica] font-normal block mb-1">
+                  Adresse
+                </label>
                 {isEditing ? (
-                  <input 
-                    type="text" 
+                  <textarea 
                     value={businessInfo.address}
-                    className="flex-1 p-2 border border-[#e0e0e0] rounded text-[#595959] text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                    rows={3}
+                    className="w-full p-3 border border-[#e0e0e0] rounded-lg text-[#595959] text-[14px] resize-none focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
                     onChange={(e) => setBusinessInfo({...businessInfo, address: e.target.value})}
                   />
                 ) : (
-                  <div className="text-[#595959] text-[12px] [font-family:'Inter',Helvetica] font-normal">
+                  <div className="text-[#595959] text-[14px] [font-family:'Inter',Helvetica] font-medium">
                     {businessInfo.address}
                   </div>
                 )}
               </div>
               
-              <div className="flex items-center space-x-3">
-                <PhoneIcon className="w-4 h-4 text-[#aeafae]" />
-                {isEditing ? (
-                  <input 
-                    type="text" 
-                    value={businessInfo.phone}
-                    className="flex-1 p-2 border border-[#e0e0e0] rounded text-[#595959] text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
-                    onChange={(e) => setBusinessInfo({...businessInfo, phone: e.target.value})}
-                  />
-                ) : (
-                  <div className="text-[#595959] text-[12px] [font-family:'Inter',Helvetica] font-normal">
-                    {businessInfo.phone}
-                  </div>
-                )}
-              </div>
-              
-              <div className="flex items-center space-x-3">
-                <GlobeIcon className="w-4 h-4 text-[#aeafae]" />
+              <div>
+                <label className="text-[#6b7280] text-[12px] [font-family:'Inter',Helvetica] font-normal block mb-1">
+                  Site web
+                </label>
                 {isEditing ? (
                   <input 
                     type="text" 
                     value={businessInfo.website}
-                    className="flex-1 p-2 border border-[#e0e0e0] rounded text-[#595959] text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                    className="w-full p-3 border border-[#e0e0e0] rounded-lg text-[#595959] text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
                     onChange={(e) => setBusinessInfo({...businessInfo, website: e.target.value})}
                   />
                 ) : (
-                  <div className="text-[#595959] text-[12px] [font-family:'Inter',Helvetica] font-normal">
+                  <div className="text-[#595959] text-[14px] [font-family:'Inter',Helvetica] font-medium">
                     {businessInfo.website}
                   </div>
                 )}
               </div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-      
-
-      <Card className="bg-white rounded-[22px] h-[120px] mb-8 border-0">
-        <CardContent className="p-6">
-          <h3 className="text-[#595959] text-[16px] [font-family:'Inter',Helvetica] font-semibold mb-4">
-            Google My Business Integration
-          </h3>
-          
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-[#595959] text-[14px] [font-family:'Inter',Helvetica] font-semibold mb-1">
-                Statut de connexion
-              </p>
-              <p className="text-[#6b7280] text-[12px] [font-family:'Inter',Helvetica] font-normal">
-                {isGMBConnected 
-                  ? "Connecté - Informations synchronisées automatiquement"
-                  : "Connectez-vous pour synchroniser automatiquement les informations"
-                }
-              </p>
-            </div>
-            <div className="flex items-center space-x-2">
-              <div className={`w-3 h-3 rounded-full ${isGMBConnected ? 'bg-green-500' : 'bg-orange-500'}`} />
-              <span className="text-[#595959] text-[12px] [font-family:'Inter',Helvetica] font-medium">
-                {isGMBConnected ? 'Connecté' : 'Non connecté'}
-              </span>
-              {!isGMBConnected && (
-                <Button
-                  onClick={handleGMBConnect}
-                  className="ml-4 bg-[#4285F4] hover:bg-[#3367D6] text-white px-4 py-2 rounded-lg text-[12px]"
-                >
-                  Connecter GMB
-                </Button>
-              )}
+              
+              <div>
+                <label className="text-[#6b7280] text-[12px] [font-family:'Inter',Helvetica] font-normal block mb-1">
+                  Email
+                </label>
+                {isEditing ? (
+                  <input 
+                    type="email" 
+                    value={businessInfo.email}
+                    className="w-full p-3 border border-[#e0e0e0] rounded-lg text-[#595959] text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                    onChange={(e) => setBusinessInfo({...businessInfo, email: e.target.value})}
+                  />
+                ) : (
+                  <div className="text-[#595959] text-[14px] [font-family:'Inter',Helvetica] font-medium">
+                    {businessInfo.email}
+                  </div>
+                )}
+              </div>
             </div>
           </div>
           
-          <div className="mt-4 pt-4 border-t border-[#D8BFD8]">
-            {isGMBConnected ? (
-              <div className="flex items-center justify-between">
-                <p className="text-[#6b7280] text-[12px] [font-family:'Inter',Helvetica] font-normal">
-                  ✅ Informations synchronisées avec Google My Business. Le logo peut être modifié manuellement.
-                </p>
-                <Button
-                  onClick={() => setIsGMBConnected(false)}
-                  variant="outline"
-                  className="text-red-600 border-red-300 hover:bg-red-50 text-[12px] px-3 py-1"
-                >
-                  Déconnecter
-                </Button>
-              </div>
+          <div className="mt-6">
+            <label className="text-[#6b7280] text-[12px] [font-family:'Inter',Helvetica] font-normal block mb-1">
+              Description
+            </label>
+            {isEditing ? (
+              <textarea 
+                value={businessInfo.description}
+                rows={3}
+                className="w-full p-3 border border-[#e0e0e0] rounded-lg text-[#595959] text-[14px] resize-none focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                onChange={(e) => setBusinessInfo({...businessInfo, description: e.target.value})}
+              />
             ) : (
-              <p className="text-[#6b7280] text-[12px] [font-family:'Inter',Helvetica] font-normal">
-                Cliquez sur "Connecter GMB" pour synchroniser automatiquement vos informations avec Google My Business.
-              </p>
+              <div className="text-[#595959] text-[12px] [font-family:'Inter',Helvetica] font-normal">
+                {businessInfo.description}
+              </div>
             )}
           </div>
         </CardContent>
+        
+        {/* Connection Status Button - Bottom Right */}
+        <div className="absolute bottom-4 right-4">
+          <Button
+            onClick={handleGMBConnect}
+            className={`px-4 py-2 rounded-lg text-[12px] font-medium transition-all duration-200 ${
+              isGMBConnected 
+                ? 'bg-green-100 text-green-700 hover:bg-green-200' 
+                : 'bg-orange-100 text-orange-700 hover:bg-orange-200'
+            }`}
+          >
+            <div className={`w-2 h-2 rounded-full mr-2 ${
+              isGMBConnected ? 'bg-green-500' : 'bg-orange-500'
+            }`} />
+            {isGMBConnected ? 'Connecté' : 'Non connecté'}
+          </Button>
+        </div>
       </Card>
+      </div>
+    </div>
+  );
+};
+
+          <CardContent className="p-6 h-full overflow-y-auto">
       </div>
     </div>
   );
