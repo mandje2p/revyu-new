@@ -358,10 +358,11 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                 
                 {/* Logo Options - Moved above Size */}
                 <Card className="bg-gray-50 rounded-lg border border-gray-200 h-fit">
-        <div className="flex-1 overflow-hidden p-8">
+                  <CardContent className="p-4">
                     <h4 className="text-[#2d2d2d] text-[16px] [font-family:'Inter',Helvetica] font-semibold mb-3">
                       Logo
-              <div className="space-y-4">
+                    </h4>
+                    <div className="space-y-3">
                     <div className="space-y-3">
                       <label className="flex items-center space-x-3 cursor-pointer">
                         <input
@@ -395,7 +396,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                           </div>
                         </div>
                       )}
-                    </Card>
+                    </div>
                   </CardContent>
                 </Card>
                 
