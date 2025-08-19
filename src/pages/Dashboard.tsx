@@ -8,6 +8,100 @@ import { useLanguage } from "../contexts/LanguageContext.tsx";
 export const Dashboard = (): JSX.Element => {
   const navigate = useNavigate();
   const { t } = useLanguage();
+  const [selectedPeriod, setSelectedPeriod] = useState('Week');
+
+  // Calculate motivational message
+  const calculateMotivationalMessage = () => {
+    const currentRating = 4.90;
+    const currentReviews = 293;
+    const targetRating = 5.0;
+    
+    // Calculate reviews needed to reach 5.0 rating
+    // Assuming all new reviews are 5-star
+    const reviewsNeeded = Math.ceil(
+      (targetRating * (currentReviews + 1) - currentRating * currentReviews) / 
+      (5 - targetRating)
+    );
+    
+    return `🎯 Only ${reviewsNeeded} more 5⭐ reviews to reach perfect 5.0 rating! Keep up the amazing work! 🚀`;
+  };
+
+  // Get metrics data based on selected period
+  const getMetricsData = (period: string) => {
+    const metricsMap = {
+      'Day': {
+        totalScans: 150,
+        reviews: 108,
+        conversion: 72.0,
+        avgRating: 4.9,
+        trends: { scans: '+8.2%', reviews: '+12.1%', conversion: '+3.8%', rating: '+0.1' }
+      },
+      'Week': {
+        totalScans: 1250,
+        reviews: 890,
+        conversion: 71.2,
+        avgRating: 4.8,
+        trends: { scans: '+12.5%', reviews: '+8.3%', conversion: '-2.1%', rating: '+0.2' }
+      },
+      'Month': {
+        totalScans: 2620,
+        reviews: 1890,
+        conversion: 72.1,
+        avgRating: 4.8,
+        trends: { scans: '+15.3%', reviews: '+18.7%', conversion: '+1.2%', rating: '+0.3' }
+      },
+      'Year': {
+        totalScans: 15800,
+        reviews: 11250,
+        conversion: 71.2,
+        avgRating: 4.7,
+        trends: { scans: '+22.5%', reviews: '+28.3%', conversion: '-0.8%', rating: '+0.5' }
+      }
+    };
+    return metricsMap[period] || metricsMap['Week'];
+  };
+
+  // Get chart data based on selected period
+  const getChartData = (period: string) => {
+    const chartDataMap = {
+      'Day': [
+        { label: '00h', scans: 8, reviews: 6 },
+        { label: '04h', scans: 12, reviews: 9 },
+        { label: '08h', scans: 25, reviews: 18 },
+        { label: '12h', scans: 35, reviews: 25 },
+        { label: '16h', scans: 42, reviews: 30 },
+        { label: '20h', scans: 28, reviews: 20 }
+      ],
+      'Week': [
+        { label: 'Mon', scans: 85, reviews: 65 },
+        { label: 'Tue', scans: 92, reviews: 78 },
+        { label: 'Wed', scans: 78, reviews: 82 },
+        { label: 'Thu', scans: 105, reviews: 90 },
+        { label: 'Fri', scans: 88, reviews: 75 },
+        { label: 'Sat', scans: 115, reviews: 88 },
+        { label: 'Sun', scans: 95, reviews: 95 }
+      ],
+      'Month': [
+        { label: 'W1', scans: 420, reviews: 315 },
+        { label: 'W2', scans: 380, reviews: 290 },
+        { label: 'W3', scans: 450, reviews: 340 },
+        { label: 'W4', scans: 520, reviews: 395 }
+      ],
+      'Year': [
+        { label: 'Jan', scans: 1200, reviews: 890 },
+        { label: 'Feb', scans: 1350, reviews: 980 },
+        { label: 'Mar', scans: 1180, reviews: 850 },
+        { label: 'Apr', scans: 1420, reviews: 1050 },
+        { label: 'May', scans: 1380, reviews: 1020 },
+        { label: 'Jun', scans: 1580, reviews: 1180 }
+      ]
+    };
+    return chartDataMap[period] || chartDataMap['Week'];
+  };
+
+  const currentMetrics = getMetricsData(selectedPeriod);
+  const currentChartData = getChartData(selectedPeriod);
+  const maxValue = Math.max(...currentChartData.map(d => Math.max(d.scans, d.reviews)));
 
   const metricCards = [
     {
@@ -86,13 +180,22 @@ export const Dashboard = (): JSX.Element => {
     <div className="w-full h-full flex gap-6">
       {/* Main Content */}
       <div className="flex-1 bg-[linear-gradient(180deg,#ECE8F3_0%,#C4BAD9_100%)] rounded-[25px] shadow-xl p-6">
-        <header className="mb-[31px]">
-          <h1 className="text-[#595959] text-[22px] font-montserrat font-medium tracking-[0] leading-[normal] mb-2 transition-all duration-200">
-            {t('dashboard.title')}
-          </h1>
-          <p className="text-[#aeafae] text-[13.5px] [font-family:'Inter',Helvetica] font-normal tracking-[0] leading-[normal]">
-            {t('dashboard.welcome')}
-          </p>
+        <header className="mb-[31px] flex items-start justify-between">
+          <div>
+            <h1 className="text-[#595959] text-[22px] font-montserrat font-medium tracking-[0] leading-[normal] mb-2 transition-all duration-200">
+              {t('dashboard.title')}
+            </h1>
+            <p className="text-[#aeafae] text-[13.5px] [font-family:'Inter',Helvetica] font-normal tracking-[0] leading-[normal]">
+              {t('dashboard.welcome')}
+            </p>
+          </div>
+          
+          {/* Motivational Message Component */}
+          <div className="bg-[#2a2a2a] hover:bg-[#1a1a1a] text-white font-medium px-6 py-3 rounded-[12px] shadow-sm max-w-md overflow-hidden">
+            <div className="motivational-scroll whitespace-nowrap">
+              {calculateMotivationalMessage()}
+            </div>
+          </div>
         </header>
 
         {/* Metric Cards */}
@@ -135,36 +238,82 @@ export const Dashboard = (): JSX.Element => {
                   {t('dashboard.analytics.subtitle')}
                 </p>
               </div>
+              
+              {/* Analysis Period Selector */}
+              <div className="flex items-center space-x-3">
+                <label className="text-[#595959] text-[14px] [font-family:'Inter',Helvetica] font-medium">
+                  Analysis Period:
+                </label>
+                <select
+                  value={selectedPeriod}
+                  onChange={(e) => setSelectedPeriod(e.target.value)}
+                  className="bg-gray-100 border border-gray-300 rounded-lg px-3 py-2 text-[12px] [font-family:'Inter',Helvetica] font-medium text-[#595959] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent transition-all duration-200 hover:bg-gray-50"
+                >
+                  <option value="Day">Day</option>
+                  <option value="Week">Week</option>
+                  <option value="Month">Month</option>
+                  <option value="Year">Year</option>
+                </select>
+              </div>
             </div>
             
             {/* Analytics Metrics Row */}
             <div className="grid grid-cols-4 gap-4 mb-6">
               <div className="bg-white rounded-lg p-4 text-center">
-                <div className="text-[#595959] text-[20px] font-bold">1,250</div>
+                <div className="text-[#595959] text-[20px] font-bold">
+                  {currentMetrics.totalScans.toLocaleString()}
+                </div>
                 <div className="text-[#aeafae] text-[12px]">{t('dashboard.analytics.totalScans')}</div>
-                <div className="text-green-500 text-[10px] font-medium">+12.5%</div>
+                <div className={`text-[10px] font-medium ${
+                  currentMetrics.trends.scans.startsWith('+') ? 'text-green-500' : 'text-red-500'
+                }`}>
+                  {currentMetrics.trends.scans}
+                </div>
               </div>
               <div className="bg-white rounded-lg p-4 text-center">
-                <div className="text-[#595959] text-[20px] font-bold">890</div>
+                <div className="text-[#595959] text-[20px] font-bold">
+                  {currentMetrics.reviews.toLocaleString()}
+                </div>
                 <div className="text-[#aeafae] text-[12px]">{t('dashboard.analytics.reviews')}</div>
-                <div className="text-green-500 text-[10px] font-medium">+8.3%</div>
+                <div className={`text-[10px] font-medium ${
+                  currentMetrics.trends.reviews.startsWith('+') ? 'text-green-500' : 'text-red-500'
+                }`}>
+                  {currentMetrics.trends.reviews}
+                </div>
               </div>
               <div className="bg-white rounded-lg p-4 text-center">
-                <div className="text-[#595959] text-[20px] font-bold">71.2%</div>
+                <div className="text-[#595959] text-[20px] font-bold">
+                  {currentMetrics.conversion}%
+                </div>
                 <div className="text-[#aeafae] text-[12px]">{t('dashboard.analytics.conversion')}</div>
-                <div className="text-red-500 text-[10px] font-medium">-2.1%</div>
+                <div className={`text-[10px] font-medium ${
+                  currentMetrics.trends.conversion.startsWith('+') ? 'text-green-500' : 'text-red-500'
+                }`}>
+                  {currentMetrics.trends.conversion}
+                </div>
               </div>
               <div className="bg-white rounded-lg p-4 text-center">
-                <div className="text-[#595959] text-[20px] font-bold">4.8</div>
+                <div className="text-[#595959] text-[20px] font-bold">
+                  {currentMetrics.avgRating}
+                </div>
                 <div className="text-[#aeafae] text-[12px]">{t('dashboard.analytics.avgRating')}</div>
-                <div className="text-green-500 text-[10px] font-medium">+0.2</div>
+                <div className={`text-[10px] font-medium ${
+                  currentMetrics.trends.rating.startsWith('+') ? 'text-green-500' : 'text-red-500'
+                }`}>
+                  {currentMetrics.trends.rating}
+                </div>
               </div>
             </div>
             
             {/* Full Width Chart */}
             <div className="h-48 bg-white rounded-lg p-4">
               <div className="flex items-center justify-between mb-4">
-                <h3 className="text-[#595959] text-[14px] font-medium">{t('dashboard.analytics.weeklyPerformance')}</h3>
+                <h3 className="text-[#595959] text-[14px] font-medium">
+                  {selectedPeriod === 'Day' && 'Hourly Performance'}
+                  {selectedPeriod === 'Week' && 'Weekly Performance'}
+                  {selectedPeriod === 'Month' && 'Monthly Performance'}
+                  {selectedPeriod === 'Year' && 'Yearly Performance'}
+                </h3>
                 <div className="flex items-center space-x-4">
                   <div className="flex items-center space-x-2">
                     <div className="w-3 h-3 bg-[#ffac00] rounded" />
@@ -177,35 +326,20 @@ export const Dashboard = (): JSX.Element => {
                 </div>
               </div>
               <div className="h-32 flex items-end justify-between space-x-2">
-                {[
-                  { day: 'Mon', scans: 85, reviews: 65 },
-                  { day: 'Tue', scans: 92, reviews: 78 },
-                  { day: 'Wed', scans: 78, reviews: 82 },
-                  { day: 'Thu', scans: 105, reviews: 90 },
-                  { day: 'Fri', scans: 88, reviews: 75 },
-                  { day: 'Sat', scans: 115, reviews: 88 },
-                  { day: 'Sun', scans: 95, reviews: 95 },
-                  { day: 'Mon', scans: 102, reviews: 85 },
-                  { day: 'Tue', scans: 88, reviews: 72 },
-                  { day: 'Wed', scans: 96, reviews: 89 },
-                  { day: 'Thu', scans: 110, reviews: 95 },
-                  { day: 'Fri', scans: 125, reviews: 108 },
-                  { day: 'Sat', scans: 118, reviews: 102 },
-                  { day: 'Sun', scans: 108, reviews: 98 }
-                ].map((data, index) => (
+                {currentChartData.map((data, index) => (
                   <div key={index} className="flex flex-col items-center space-y-1 flex-1">
                     <div className="flex space-x-1 items-end">
                       <div 
                         className="bg-[#ffac00] rounded-t w-2"
-                        style={{ height: `${(data.scans / 125) * 100}px` }}
+                        style={{ height: `${(data.scans / maxValue) * 100}px` }}
                       />
                       <div 
                         className="bg-[#ffac00] rounded-t w-2 opacity-60"
-                        style={{ height: `${(data.reviews / 125) * 100}px` }}
+                        style={{ height: `${(data.reviews / maxValue) * 100}px` }}
                       />
                     </div>
                     <span className="text-[#aeafae] text-[8px] [font-family:'Inter',Helvetica] font-normal">
-                      {data.day}
+                      {data.label}
                     </span>
                   </div>
                 ))}

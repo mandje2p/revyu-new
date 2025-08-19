@@ -96,6 +96,20 @@
     animation: confetti-fall 2s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
   }
   
+  /* Motivational message scrolling animation */
+  .motivational-scroll {
+    animation: scroll-horizontal 15s linear infinite;
+  }
+  
+  @keyframes scroll-horizontal {
+    0% {
+      transform: translateX(100%);
+    }
+    100% {
+      transform: translateX(-100%);
+    }
+  }
+  
   /* Enhanced fade-in animation */
   .animate-fade-in {
     animation: fadeInScale 0.3s ease-out;
