@@ -197,41 +197,6 @@ export const GameDisclaimer: React.FC<GameDisclaimerProps> = ({
     </div>
   );
 
-  const renderStep3 = () => (
-    <div className="text-center max-w-lg mx-auto">
-      <div className="w-16 h-16 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-6">
-        <CheckCircle className="w-8 h-8 text-purple-600" />
-      </div>
-      
-      <h2 className="text-[#2d2d2d] text-[28px] font-montserrat font-semibold mb-6">
-        Prêt à Jouer !
-      </h2>
-      
-      <div className="space-y-4 text-[#6b7280] text-[16px] leading-relaxed">
-        <div className="bg-purple-50 p-4 rounded-lg border border-purple-200">
-          <h3 className="font-semibold text-[#2d2d2d] mb-3">📋 Récapitulatif :</h3>
-          <div className="text-left space-y-2 text-[14px]">
-            <p><strong>Nom :</strong> {userData.firstName} {userData.lastName}</p>
-            <p><strong>Email :</strong> {userData.email}</p>
-            <p><strong>Jeu :</strong> {gameData?.name || "Roue de la Fortune"}</p>
-          </div>
-        </div>
-        
-        <div className="bg-green-50 p-4 rounded-lg border border-green-200">
-          <h3 className="font-semibold text-[#2d2d2d] mb-2">🎁 Après le jeu :</h3>
-          <ul className="text-left space-y-1 text-[14px]">
-            <li>• Si vous gagnez, votre code QR sera envoyé par email</li>
-            <li>• Présentez le code QR pour récupérer votre prix</li>
-            <li>• Les prix sont valables 30 jours</li>
-          </ul>
-        </div>
-        
-        <p className="font-medium text-[#2d2d2d]">
-          Cliquez sur "Commencer le Jeu" pour lancer la roue !
-        </p>
-      </div>
-    </div>
-  );
 
   const renderStep4 = () => (
     <div className="text-center max-w-lg mx-auto">
