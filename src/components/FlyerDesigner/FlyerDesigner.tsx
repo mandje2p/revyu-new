@@ -301,8 +301,9 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                 {stepItem.num < 3 && <div className="w-8 h-px bg-gray-300 mx-4" />}
               </div>
             ))}
-          </div>
-              <div className="space-y-4 pr-4">
+            <div className="flex-1 overflow-y-auto p-6 grid grid-cols-2 gap-6">
+              {/* Left Column - Settings */}
+              <div className="space-y-4">
 
                 <div className="flex items-start space-x-6">
                   <div className="flex-1">
@@ -444,9 +445,9 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                   </div>
                 </div>
               </div>
-
               {/* Preview */}
-              <div className="space-y-4 flex-1">
+              {/* Right Column - Preview */}
+              <div className="space-y-4">
                 <h3 className="text-[#2d2d2d] text-[18px] [font-family:'Inter',Helvetica] font-semibold mb-4">
                   Preview
                 </h3>
