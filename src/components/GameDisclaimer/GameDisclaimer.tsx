@@ -199,33 +199,36 @@ export const GameDisclaimer: React.FC<GameDisclaimerProps> = ({
 
   const renderStep3 = () => (
     <div className="text-center max-w-lg mx-auto">
-      <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-6">
-        <Star className="w-8 h-8 text-blue-600" />
+      <div className="w-16 h-16 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-6">
+        <CheckCircle className="w-8 h-8 text-purple-600" />
       </div>
       
       <h2 className="text-[#2d2d2d] text-[28px] font-montserrat font-semibold mb-6">
-        Laissez Votre Avis Google
+        Prêt à Jouer !
       </h2>
       
       <div className="space-y-4 text-[#6b7280] text-[16px] leading-relaxed">
-        <div className="bg-blue-50 p-4 rounded-lg border border-blue-200">
-          <h3 className="font-semibold text-[#2d2d2d] mb-3">📝 Étape Importante :</h3>
+        <div className="bg-purple-50 p-4 rounded-lg border border-purple-200">
+          <h3 className="font-semibold text-[#2d2d2d] mb-3">📋 Récapitulatif :</h3>
           <div className="text-left space-y-2 text-[14px]">
-            <p>• Cliquez sur "Laisser un Avis" pour ouvrir Google</p>
-            <p>• Rédigez votre avis honnête sur notre service</p>
-            <p>• Fermez la fenêtre Google après avoir publié</p>
-            <p>• Revenez ici pour jouer et gagner des prix !</p>
+            <p><strong>Nom :</strong> {userData.firstName} {userData.lastName}</p>
+            <p><strong>Email :</strong> {userData.email}</p>
+            <p><strong>Jeu :</strong> {gameData?.name || "Roue de la Fortune"}</p>
           </div>
         </div>
         
-        <div className="bg-yellow-50 p-4 rounded-lg border border-yellow-200">
-          <h3 className="font-semibold text-[#2d2d2d] mb-2">⭐ Pourquoi votre avis compte :</h3>
+        <div className="bg-green-50 p-4 rounded-lg border border-green-200">
+          <h3 className="font-semibold text-[#2d2d2d] mb-2">🎁 Après le jeu :</h3>
           <ul className="text-left space-y-1 text-[14px]">
-            <li>• Aide d'autres clients à nous découvrir</li>
-            <li>• Améliore notre service grâce à vos retours</li>
-            <li>• Soutient notre entreprise locale</li>
+            <li>• Si vous gagnez, votre code QR sera envoyé par email</li>
+            <li>• Présentez le code QR pour récupérer votre prix</li>
+            <li>• Les prix sont valables 30 jours</li>
           </ul>
         </div>
+        
+        <p className="font-medium text-[#2d2d2d]">
+          Cliquez sur "Commencer le Jeu" pour lancer la roue !
+        </p>
       </div>
     </div>
   );
@@ -287,17 +290,17 @@ export const GameDisclaimer: React.FC<GameDisclaimerProps> = ({
             <h3 className="text-[#2d2d2d] text-[20px] [font-family:'Inter',Helvetica] font-semibold">
               <div className="flex items-center space-x-1">
                 {[1, 2, 3, 4].map((step) => (
-                  <React.Fragment key={step}>
-                    <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium transition-colors ${
-                      currentStep >= step 
-                        ? 'bg-[#C4BAD9] text-[#2d2d2d]' 
-                        : 'bg-gray-200 text-gray-500'
-                    }`}>
-                      {step}
-                    </div>
-                    {step < 4 && <div className="w-6 h-px bg-gray-300 mx-2" />}
-                  </React.Fragment>
-                ))}
+                <div key={step} className="flex items-center">
+                  <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium transition-colors ${
+                    currentStep >= step 
+                      ? 'bg-[#C4BAD9] text-[#2d2d2d]' 
+                      : 'bg-gray-200 text-gray-500'
+                  }`}>
+                    {step}
+                  </div>
+                  {step < 4 && <div className="w-6 h-px bg-gray-300 mx-2" />}
+                </div>
+              ))}
               </div>
             </h3>
           </div>
@@ -327,8 +330,8 @@ export const GameDisclaimer: React.FC<GameDisclaimerProps> = ({
           >
             {currentStep === 3 ? (
               <>
-                <Star className="w-5 h-5 mr-2" />
-                Laisser un Avis Google
+                <Play className="w-5 h-5 mr-2" />
+                Commencer le Jeu !
               </>
             ) : currentStep === 4 ? (
               <>
