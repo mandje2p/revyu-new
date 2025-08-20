@@ -398,100 +398,97 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
               </div>
               
               {/* Logo Options */}
-              <Card className="bg-gray-50 rounded-lg border border-gray-200">
+              <Card className="bg-gray-50 rounded-lg border border-gray-200 mb-4">
                 <CardContent className="p-4">
                   <h4 className="text-[#2d2d2d] text-[14px] [font-family:'Inter',Helvetica] font-semibold mb-3">
                     Logo
                   </h4>
-                  <div className="space-y-3">
-                    <label className="flex items-center space-x-2 cursor-pointer">
-                      <input
-                        type="radio"
-                        name="logoOption"
-                        checked={useDefaultLogo}
-                        onChange={() => setUseDefaultLogo(true)}
-                        className="w-3 h-3 text-[#C4BAD9] border-gray-300 focus:ring-[#C4BAD9]"
-                      />
-                      <span className="text-[#2d2d2d] text-[12px]">Logo par défaut</span>
-                    </label>
-                    <label className="flex items-center space-x-2 cursor-pointer">
-                      <input
-                        type="radio"
-                        name="logoOption"
-                        checked={!useDefaultLogo}
-                        onChange={() => setUseDefaultLogo(false)}
-                        className="w-3 h-3 text-[#C4BAD9] border-gray-300 focus:ring-[#C4BAD9]"
-                      />
-                      <span className="text-[#2d2d2d] text-[12px]">Logo personnalisé</span>
-                    </label>
-                    {useDefaultLogo && (
-                      <div className="ml-5 p-2 bg-white rounded">
-                        <div className="flex items-center space-x-2">
-                          <img 
-                            src={defaultLogoUrl} 
-                            alt="Logo par défaut" 
-                            className="h-6 w-auto object-contain"
-                          />
-                          <span className="text-[#6b7280] text-[10px]">Logo entreprise</span>
+                  <div className="grid grid-cols-2 gap-4">
+                    {/* Left Column - Logo Options */}
+                    <div className="space-y-3">
+                      <label className="flex items-center space-x-2 cursor-pointer">
+                        <input
+                          type="radio"
+                          name="logoOption"
+                          checked={useDefaultLogo}
+                          onChange={() => setUseDefaultLogo(true)}
+                          className="w-3 h-3 text-[#C4BAD9] border-gray-300 focus:ring-[#C4BAD9]"
+                        />
+                        <span className="text-[#2d2d2d] text-[12px]">Logo par défaut</span>
+                      </label>
+                      <label className="flex items-center space-x-2 cursor-pointer">
+                        <input
+                          type="radio"
+                          name="logoOption"
+                          checked={!useDefaultLogo}
+                          onChange={() => setUseDefaultLogo(false)}
+                          className="w-3 h-3 text-[#C4BAD9] border-gray-300 focus:ring-[#C4BAD9]"
+                        />
+                        <span className="text-[#2d2d2d] text-[12px]">Logo personnalisé</span>
+                      </label>
+                      {useDefaultLogo && (
+                        <div className="ml-5 p-2 bg-white rounded">
+                          <div className="flex items-center space-x-2">
+                            <img 
+                              src={defaultLogoUrl} 
+                              alt="Logo par défaut" 
+                              className="h-6 w-auto object-contain"
+                            />
+                            <span className="text-[#6b7280] text-[10px]">Logo entreprise</span>
+                          </div>
                         </div>
+                      )}
+                    </div>
+                    
+                    {/* Right Column - Size and Quantity */}
+                    <div className="space-y-3">
+                      {/* Size Dropdown */}
+                      <div>
+                        <label className="text-[#2d2d2d] text-[12px] font-medium block mb-1">
+                          Taille
+                        </label>
+                        <select
+                          value={selectedSize}
+                          onChange={(e) => setSelectedSize(e.target.value)}
+                          className="w-full p-2 border border-gray-300 rounded text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                        >
+                          {sizes.map((size) => (
+                            <option key={size.size} value={size.size}>
+                              {size.name} ({size.dimensions}) - €{size.price}/unité
+                            </option>
+                          ))}
+                        </select>
                       </div>
-                    )}
+                      
+                      {/* Quantity Dropdown */}
+                      <div>
+                        <div className="flex items-center justify-between mb-1">
+                          <label className="text-[#2d2d2d] text-[12px] font-medium">
+                            Quantité
+                          </label>
+                          <span className="text-[#6b7280] text-[10px] bg-gray-100 px-2 py-1 rounded">
+                            Papier mat 300g
+                          </span>
+                        </div>
+                        <select
+                          value={quantity}
+                          onChange={(e) => setQuantity(parseInt(e.target.value))}
+                          className="w-full p-2 border border-gray-300 rounded text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                        >
+                          {quantities.map((qty) => (
+                            <option key={qty} value={qty}>
+                              {qty} unités
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
                   </div>
                 </CardContent>
               </Card>
               
-              {/* Size and Quantity */}
-              <div>
-                <h4 className="text-[#2d2d2d] text-[14px] [font-family:'Inter',Helvetica] font-semibold mb-3">
-                  Size
-                </h4>
-                <div className="grid grid-cols-2 gap-3">
-                  {sizes.map((size) => (
-                    <button
-                      key={size.size}
-                      onClick={() => setSelectedSize(size.size)}
-                      className={`p-4 rounded border-2 text-left transition-all ${
-                        selectedSize === size.size
-                          ? 'border-[#C4BAD9] bg-[#C4BAD9]/5'
-                          : 'border-gray-200 hover:border-gray-300'
-                      }`}
-                    >
-                      <div className="text-[#2d2d2d] text-[14px] font-medium">{size.name}</div>
-                      <div className="text-[#6b7280] text-[12px]">{size.dimensions}</div>
-                      <div className="text-[#2d2d2d] text-[12px] font-medium">€{size.price}/unit</div>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <div className="flex items-center justify-between mb-3">
-                  <h4 className="text-[#2d2d2d] text-[14px] [font-family:'Inter',Helvetica] font-semibold">
-                    Quantity
-                  </h4>
-                  <span className="text-[#6b7280] text-[11px] bg-gray-100 px-2 py-1 rounded">
-                    Papier mat 300g
-                  </span>
-                </div>
-                <div className="grid grid-cols-3 gap-2 mb-4">
-                  {quantities.map((qty) => (
-                    <button
-                      key={qty}
-                      onClick={() => setQuantity(qty)}
-                      className={`p-2 rounded border-2 text-center transition-all ${
-                        quantity === qty
-                          ? 'border-[#C4BAD9] bg-[#C4BAD9]/5 text-[#2d2d2d]'
-                          : 'border-gray-200 text-[#6b7280] hover:border-gray-300'
-                      }`}
-                    >
-                      <div className="text-[12px] font-medium">{qty}</div>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
               {/* Stand Option */}
-              <div>
+              <div className="mb-4">
                 <h4 className="text-[#2d2d2d] text-[14px] [font-family:'Inter',Helvetica] font-semibold mb-3">
                   Accessoires (optionnel)
                 </h4>
