@@ -221,6 +221,40 @@ export const Dashboard = (): JSX.Element => {
     setCurrentReviewIndex((prev) => (prev - 1 + recentReviews.length) % recentReviews.length);
   };
 
+  // FAQ data for the help block slider
+  const helpFaqItems = [
+    {
+      question: "Qu'est-ce que Revyu et comment ça fonctionne ?",
+      preview: "Revyu est une plateforme de gamification qui aide les entreprises à collecter des avis Google..."
+    },
+    {
+      question: "Combien coûte Revyu ?",
+      preview: "Revyu propose des plans tarifaires flexibles à partir de 29€/mois pour les petites entreprises..."
+    },
+    {
+      question: "Est-il légal d'inciter les avis de cette façon ?",
+      preview: "Oui, Revyu fonctionne dans le respect des politiques d'avis de Google..."
+    },
+    {
+      question: "Puis-je personnaliser les jeux pour ma marque ?",
+      preview: "Absolument ! Revyu permet une personnalisation complète de vos jeux..."
+    },
+    {
+      question: "Quels types d'entreprises fonctionnent le mieux ?",
+      preview: "Revyu fonctionne parfaitement pour les restaurants, magasins de détail..."
+    }
+  ];
+
+  const [currentFaqIndex, setCurrentFaqIndex] = useState(0);
+
+  const nextFaq = () => {
+    setCurrentFaqIndex((prev) => (prev + 1) % helpFaqItems.length);
+  };
+
+  const prevFaq = () => {
+    setCurrentFaqIndex((prev) => (prev - 1 + helpFaqItems.length) % helpFaqItems.length);
+  };
+
   return (
     <div className="w-full h-full flex gap-6">
       {/* Main Content */}
@@ -601,26 +635,56 @@ export const Dashboard = (): JSX.Element => {
         </div>
         
         {/* Preview/CTA Block */}
-        <div className="bg-[#212121] rounded-[25px] px-6 py-6 flex-1 flex flex-col justify-center min-h-[200px]">
-          <div className="text-center space-y-4">
-            {/* Preview/Overview Section */}
-            <div className="space-y-2">
-              <h4 className="text-white text-[16px] [font-family:'Inter',Helvetica] font-semibold">
-                {t('dashboard.help.title')}
-              </h4>
-              <p className="text-[#9C9C9B] text-[12px] [font-family:'Inter',Helvetica] font-normal leading-relaxed">
-                {t('dashboard.help.description')}
-              </p>
+        <div className="bg-[#212121] rounded-[25px] px-6 py-6 flex-1 flex flex-col min-h-[200px]">
+          {/* Header */}
+          <div className="flex items-center justify-between mb-4">
+            <h4 className="text-white text-[16px] [font-family:'Inter',Helvetica] font-semibold">
+              {t('dashboard.help.title')}
+            </h4>
+            <div className="flex items-center space-x-2">
+              <button
+                onClick={prevFaq}
+                className="w-6 h-6 bg-[#3a3a3a] hover:bg-[#4a4a4a] rounded-full flex items-center justify-center transition-colors"
+              >
+                <span className="text-white text-[12px]">‹</span>
+              </button>
+              <span className="text-[#9C9C9B] text-[10px]">
+                {currentFaqIndex + 1}/{helpFaqItems.length}
+              </span>
+              <button
+                onClick={nextFaq}
+                className="w-6 h-6 bg-[#3a3a3a] hover:bg-[#4a4a4a] rounded-full flex items-center justify-center transition-colors"
+              >
+                <span className="text-white text-[12px]">›</span>
+              </button>
             </div>
-            
-            {/* CTA Button */}
-            <Button 
-              onClick={() => navigate('/faq')}
-              className="bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] px-6 py-2 rounded-full text-[12px] font-medium w-full"
-            >
-              {t('dashboard.help.viewFAQ')}
-            </Button>
           </div>
+
+          {/* FAQ Slider Content */}
+          <div className="flex-1 mb-4">
+            <div className="bg-[#2a2a2a] rounded-lg p-4 h-full">
+              <h5 className="text-white text-[14px] [font-family:'Inter',Helvetica] font-semibold mb-2 line-clamp-2 leading-tight">
+                {helpFaqItems[currentFaqIndex].question}
+              </h5>
+              <p className="text-[#9C9C9B] text-[11px] [font-family:'Inter',Helvetica] font-normal leading-relaxed line-clamp-3 mb-3">
+                {helpFaqItems[currentFaqIndex].preview}
+              </p>
+              <button
+                onClick={() => navigate('/faq')}
+                className="text-[#C4BAD9] hover:text-[#B8A8D1] text-[10px] font-medium transition-colors"
+              >
+                Voir plus →
+              </button>
+            </div>
+          </div>
+          
+          {/* CTA Button */}
+          <Button 
+            onClick={() => navigate('/faq')}
+            className="bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] px-6 py-2 rounded-full text-[12px] font-medium w-full"
+          >
+            {t('dashboard.help.viewFAQ')}
+          </Button>
         </div>
       </div>
     </div>
