@@ -114,15 +114,6 @@ export const Dashboard = (): JSX.Element => {
       subtitleColor: "text-[#6b6b6b]",
     },
     {
-      title: t('dashboard.metrics.endedGames'),
-      subtitle: t('dashboard.metrics.totalEndedGames'),
-      icon: "🎯",
-      bgColor: "bg-white",
-      borderColor: "",
-      titleColor: "text-[#707070]",
-      subtitleColor: "text-[#bebfbe]",
-    },
-    {
       title: t('dashboard.metrics.totalScans'),
       subtitle: t('dashboard.metrics.qrCodeScans'),
       icon: "📱",
@@ -176,6 +167,60 @@ export const Dashboard = (): JSX.Element => {
     },
   ];
 
+  // Recent reviews data
+  const recentReviews = [
+    {
+      id: 1,
+      customerName: "Marie D.",
+      rating: 5,
+      comment: "Excellent service ! Le jeu était amusant et j'ai gagné un super prix. Je recommande vivement !",
+      date: "Il y a 2 heures",
+      prize: "10% de réduction"
+    },
+    {
+      id: 2,
+      customerName: "Pierre M.",
+      rating: 5,
+      comment: "Très bonne expérience, personnel accueillant et le concept du jeu est génial.",
+      date: "Il y a 5 heures",
+      prize: "Café gratuit"
+    },
+    {
+      id: 3,
+      customerName: "Sophie B.",
+      rating: 4,
+      comment: "Service rapide et efficace. Le jeu ajoute une touche ludique à l'expérience.",
+      date: "Il y a 1 jour",
+      prize: "Dessert gratuit"
+    },
+    {
+      id: 4,
+      customerName: "Lucas P.",
+      rating: 5,
+      comment: "Fantastique ! J'ai adoré le concept et la qualité du service. À refaire !",
+      date: "Il y a 1 jour",
+      prize: "20% de réduction"
+    },
+    {
+      id: 5,
+      customerName: "Emma R.",
+      rating: 5,
+      comment: "Une expérience unique ! Le personnel est très sympa et les prix sont attractifs.",
+      date: "Il y a 2 jours",
+      prize: "Café gratuit"
+    }
+  ];
+
+  const [currentReviewIndex, setCurrentReviewIndex] = useState(0);
+
+  const nextReview = () => {
+    setCurrentReviewIndex((prev) => (prev + 1) % recentReviews.length);
+  };
+
+  const prevReview = () => {
+    setCurrentReviewIndex((prev) => (prev - 1 + recentReviews.length) % recentReviews.length);
+  };
+
   return (
     <div className="w-full h-full flex gap-6">
       {/* Main Content */}
@@ -189,17 +234,10 @@ export const Dashboard = (): JSX.Element => {
               {t('dashboard.welcome')}
             </p>
           </div>
-          
-          {/* Motivational Message Component */}
-          <div className="bg-[#2a2a2a] hover:bg-[#1a1a1a] text-white font-medium px-6 py-3 rounded-[12px] shadow-sm max-w-md overflow-hidden">
-            <div className="motivational-scroll whitespace-nowrap">
-              {calculateMotivationalMessage()}
-            </div>
-          </div>
         </header>
 
         {/* Metric Cards */}
-        <div className="grid grid-cols-4 gap-4 mb-6">
+        <div className="grid grid-cols-3 gap-4 mb-6">
           {metricCards.map((card, index) => (
             <Card
               key={index}
@@ -285,7 +323,7 @@ export const Dashboard = (): JSX.Element => {
                 <div className="text-[#595959] text-[20px] font-bold">
                   {currentMetrics.conversion}%
                 </div>
-                <div className="text-[#aeafae] text-[12px]">{t('dashboard.analytics.conversion')}</div>
+                <div className="text-[#aeafae] text-[12px]">Gains récupérés</div>
                 <div className={`text-[10px] font-medium ${
                   currentMetrics.trends.conversion.startsWith('+') ? 'text-green-500' : 'text-red-500'
                 }`}>
@@ -446,31 +484,51 @@ export const Dashboard = (): JSX.Element => {
 
             <Card className="bg-[#F4F4F4] rounded-[22px] h-[130px] border-0">
               <CardContent className="p-6">
-                <h4 className="text-[#595959] text-[14px] [font-family:'Inter',Helvetica] font-semibold tracking-[0] leading-[normal] mb-3">
-                  {t('dashboard.stats.textVsNoText')}
-                </h4>
-
-                <div className="bg-[#d3dbbe] rounded-[30px] h-[12px] mb-3 relative">
-                  <div className="w-[76%] h-[12px] bg-[#ffac00] rounded-[30px]" />
+                <div className="flex items-center justify-between mb-3">
+                  <h4 className="text-[#595959] text-[14px] [font-family:'Inter',Helvetica] font-semibold tracking-[0] leading-[normal]">
+                    Avis récents
+                  </h4>
+                  <div className="flex items-center space-x-2">
+                    <button
+                      onClick={prevReview}
+                      className="w-6 h-6 bg-white rounded-full flex items-center justify-center hover:bg-gray-100 transition-colors"
+                    >
+                      <span className="text-[#595959] text-[12px]">‹</span>
+                    </button>
+                    <span className="text-[#aeafae] text-[10px]">
+                      {currentReviewIndex + 1}/{recentReviews.length}
+                    </span>
+                    <button
+                      onClick={nextReview}
+                      className="w-6 h-6 bg-white rounded-full flex items-center justify-center hover:bg-gray-100 transition-colors"
+                    >
+                      <span className="text-[#595959] text-[12px]">›</span>
+                    </button>
+                  </div>
                 </div>
 
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center space-x-2">
-                    <span className="text-[#595959] text-[12px] [font-family:'Inter',Helvetica] font-semibold tracking-[0] leading-[normal]">
-                      76%
-                    </span>
-                    <div className="w-[14px] h-[14px] bg-[#ffac00] rounded-[7px]" />
-                    <span className="text-[#aeafae] text-[10px] [font-family:'Inter',Helvetica] font-normal tracking-[0] leading-[normal]">
-                      {t('dashboard.stats.text')}
+                <div className="bg-white rounded-lg p-3 h-[70px] overflow-hidden">
+                  <div className="flex items-center justify-between mb-1">
+                    <div className="flex items-center space-x-1">
+                      <span className="text-[#595959] text-[12px] font-semibold">
+                        {recentReviews[currentReviewIndex].customerName}
+                      </span>
+                      <div className="flex items-center">
+                        {[...Array(recentReviews[currentReviewIndex].rating)].map((_, i) => (
+                          <span key={i} className="text-[#ffac00] text-[10px]">★</span>
+                        ))}
+                      </div>
+                    </div>
+                    <span className="text-[#aeafae] text-[9px]">
+                      {recentReviews[currentReviewIndex].date}
                     </span>
                   </div>
-                  <div className="flex items-center space-x-2">
-                    <span className="text-[#595959] text-[12px] [font-family:'Inter',Helvetica] font-semibold tracking-[0] leading-[normal]">
-                      24%
-                    </span>
-                    <div className="w-[14px] h-[14px] bg-[#d3dbbe] rounded-[7px]" />
-                    <span className="text-[#aeafae] text-[10px] [font-family:'Inter',Helvetica] font-normal tracking-[0] leading-[normal]">
-                      {t('dashboard.stats.noText')}
+                  <p className="text-[#6b7280] text-[10px] line-clamp-2 leading-tight">
+                    {recentReviews[currentReviewIndex].comment}
+                  </p>
+                  <div className="mt-1">
+                    <span className="text-[#C4BAD9] text-[9px] font-medium">
+                      Prix: {recentReviews[currentReviewIndex].prize}
                     </span>
                   </div>
                 </div>
