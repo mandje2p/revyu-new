@@ -620,7 +620,6 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                       onChange={(e) => setDeliveryInfo({...deliveryInfo, postalCode: e.target.value})}
                       className="w-full p-2 border border-gray-300 rounded text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
                       placeholder="Code Postal"
-                    >
                     />
                   </div>
                 </div>
@@ -661,99 +660,6 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
               <Button className="w-full bg-[#635BFF] hover:bg-[#5A52E8] text-white py-3 text-[14px] font-medium rounded">
                 <CreditCard className="w-4 h-4 mr-2" />
                 Payer avec Stripe
-              </Button>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {step === 2 && (
-          <div className="flex-1 overflow-y-auto p-6">
-            <div className="max-w-md mx-auto">
-              <h3 className="text-[#2d2d2d] text-[20px] [font-family:'Inter',Helvetica] font-semibold mb-3">
-                Delivery Information
-              </h3>
-              
-              <div className="space-y-4">
-                <div>
-                  <label className="text-[#2d2d2d] text-[12px] font-medium block mb-1">Full Name</label>
-                  <input
-                    type="text"
-                    value={deliveryInfo.name}
-                    onChange={(e) => setDeliveryInfo({...deliveryInfo, name: e.target.value})}
-                    className="w-full p-2 border border-gray-300 rounded text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
-                  />
-                </div>
-                
-                <div>
-                  <label className="text-[#2d2d2d] text-[12px] font-medium block mb-1">Address</label>
-                  <input
-                    type="text"
-                    value={deliveryInfo.address}
-                    onChange={(e) => setDeliveryInfo({...deliveryInfo, address: e.target.value})}
-                    className="w-full p-2 border border-gray-300 rounded text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
-                  />
-                </div>
-                
-                <div className="grid grid-cols-2 gap-2">
-                  <div>
-                    <label className="text-[#2d2d2d] text-[12px] font-medium block mb-1">City</label>
-                    <input
-                      type="text"
-                      value={deliveryInfo.city}
-                      onChange={(e) => setDeliveryInfo({...deliveryInfo, city: e.target.value})}
-                      className="w-full p-2 border border-gray-300 rounded text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
-                      placeholder="City"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-[#2d2d2d] text-[12px] font-medium block mb-1">Postal Code</label>
-                    <input
-                      type="text"
-                      value={deliveryInfo.postalCode}
-                      onChange={(e) => setDeliveryInfo({...deliveryInfo, postalCode: e.target.value})}
-                      className="w-full p-2 border border-gray-300 rounded text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
-                      placeholder="Postal Code"
-                    />
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {step === 3 && (
-          <div className="flex-1 overflow-y-auto p-6">
-            <div className="max-w-md mx-auto">
-              <h3 className="text-[#2d2d2d] text-[20px] [font-family:'Inter',Helvetica] font-semibold mb-3">
-                Payment
-              </h3>
-              
-              <Card className="bg-gray-50 rounded border border-gray-200 mb-4">
-                <CardContent className="p-3">
-                  <h4 className="text-[#2d2d2d] text-[12px] font-medium mb-2">Order Summary</h4>
-                  <div className="space-y-1 text-[12px]">
-                    <div className="flex justify-between">
-                      <span>Subtotal</span>
-                      <span>€{calculateTotal().subtotal.toFixed(2)}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>Shipping</span>
-                      <span>€{calculateTotal().shipping.toFixed(2)}</span>
-                    </div>
-                    <div className="border-t pt-1 mt-2">
-                      <div className="flex justify-between font-medium">
-                        <span>Total</span>
-                        <span>€{calculateTotal().total.toFixed(2)}</span>
-                      </div>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-              
-              <Button className="w-full bg-[#635BFF] hover:bg-[#5A52E8] text-white py-3 text-[14px] font-medium rounded">
-                <CreditCard className="w-4 h-4 mr-2" />
-                Pay with Stripe
               </Button>
             </div>
           </div>
