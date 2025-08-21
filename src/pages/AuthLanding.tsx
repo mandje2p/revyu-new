@@ -1,80 +1,80 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
-import { Card, CardContent } from "../components/ui/card";
-import { Button } from "../components/ui/button";
+import { SignInPage, Testimonial } from "../components/ui/sign-in";
+
+const testimonials: Testimonial[] = [
+  {
+    name: "Marie Dubois",
+    role: "Owner",
+    company: "Café de la Paix",
+    content: "Revyu has transformed how we collect reviews. Our Google rating went from 4.2 to 4.8 in just 3 months!",
+    rating: 5
+  },
+  {
+    name: "Pierre Martin",
+    role: "Manager",
+    company: "Restaurant Le Gourmet",
+    content: "The gamification approach is brilliant. Customers love the wheel game and we get authentic reviews.",
+    rating: 5
+  },
+  {
+    name: "Sophie Bernard",
+    role: "Director",
+    company: "Hotel Belle Vue",
+    content: "Easy to set up, great results. Our review volume increased by 400% and staff love using it.",
+    rating: 5
+  }
+];
 
 export const AuthLanding = (): JSX.Element => {
   const navigate = useNavigate();
 
+  const handleSignIn = async (email: string, password: string, rememberMe: boolean) => {
+    // Mock authentication - replace with your actual auth logic
+    if (email === 'demo@revyu.com' && password === 'password') {
+      // Store token based on remember me preference
+      const storage = rememberMe ? localStorage : sessionStorage;
+      storage.setItem('authToken', 'mock-token');
+      navigate('/');
+    } else {
+      throw new Error('Invalid credentials. Use demo@revyu.com / password');
+    }
+  };
+
+  const handleGoogleSignIn = async () => {
+    // Mock Google sign in - replace with your actual Google auth logic
+    sessionStorage.setItem('authToken', 'mock-google-token');
+    navigate('/');
+  };
+
+  const handleResetPassword = async (email: string) => {
+    // Mock password reset - replace with your actual reset logic
+    console.log('Password reset requested for:', email);
+    // In real implementation, you would call your API here
+  };
+
+  const handleCreateAccount = async (data: {
+    firstName: string;
+    lastName: string;
+    email: string;
+    password: string;
+    businessName: string;
+  }) => {
+    // Mock account creation - replace with your actual signup logic
+    console.log('Account creation requested:', data);
+    // In real implementation, you would call your API here
+  };
+
   return (
-    <div className="min-h-screen bg-[linear-gradient(180deg,#FFFFFF_0%,#DED7EE_100%)] flex items-center justify-center p-4">
-      <div className="w-full max-w-md">
-        {/* Logo */}
-        <div className="text-center mb-8">
-          <img
-            className="w-[180px] h-auto object-contain mx-auto"
-            alt="Revyu Logo"
-            src="/revyulogo.png"
-          />
-          <p className="text-[#6b7280] text-[16px] [font-family:'Inter',Helvetica] font-normal mt-4">
-            Welcome to Revyu
-          </p>
-          <p className="text-[#aeafae] text-[14px] [font-family:'Inter',Helvetica] font-normal">
-            Gamify your customer reviews and boost your business
-          </p>
-        </div>
-
-        {/* Authentication Options Card */}
-        <Card className="bg-white rounded-[20px] shadow-2xl border-0">
-          <CardContent className="p-8">
-            <div className="text-center mb-6">
-              <h2 className="text-[#2d2d2d] text-[24px] font-montserrat font-medium mb-2">
-                Get Started
-              </h2>
-              <p className="text-[#6b7280] text-[14px] [font-family:'Inter',Helvetica] font-normal">
-                Choose an option to continue
-              </p>
-            </div>
-
-            <div className="space-y-4">
-              {/* Login Button */}
-              <Button
-                onClick={() => navigate('/auth/login')}
-                className="w-full bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] font-semibold py-4 rounded-lg text-[16px] transition-all duration-200"
-              >
-                Sign In to Your Account
-              </Button>
-
-              {/* Sign Up Button */}
-              <Button
-                onClick={() => navigate('/auth/signup')}
-                variant="outline"
-                className="w-full border-2 border-[#C4BAD9] text-[#C4BAD9] hover:bg-[#C4BAD9] hover:text-[#2d2d2d] font-semibold py-4 rounded-lg text-[16px] transition-all duration-200"
-              >
-                Create New Account
-              </Button>
-            </div>
-
-            {/* Additional Info */}
-            <div className="text-center mt-6 pt-6 border-t border-gray-200">
-              <p className="text-[#6b7280] text-[12px] [font-family:'Inter',Helvetica] font-normal">
-                By continuing, you agree to our{' '}
-                <a href="#" className="text-[#C4BAD9] hover:underline">Terms of Service</a>
-                {' '}and{' '}
-                <a href="#" className="text-[#C4BAD9] hover:underline">Privacy Policy</a>
-              </p>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Footer */}
-        <div className="text-center mt-6">
-          <p className="text-[#6b7280] text-[12px] [font-family:'Inter',Helvetica] font-normal">
-            Need help? Contact our{' '}
-            <a href="#" className="text-[#C4BAD9] hover:underline">support team</a>
-          </p>
-        </div>
-      </div>
-    </div>
+    <SignInPage
+      title="Welcome to Revyu"
+      description="Gamify your customer reviews and boost your business with interactive games"
+      heroImageSrc="https://images.unsplash.com/photo-1557804506-669a67965ba0?ixlib=rb-4.0.3&auto=format&fit=crop&w=2074&q=80"
+      testimonials={testimonials}
+      onSignIn={handleSignIn}
+      onGoogleSignIn={handleGoogleSignIn}
+      onResetPassword={handleResetPassword}
+      onCreateAccount={handleCreateAccount}
+    />
   );
 };
