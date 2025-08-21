@@ -144,9 +144,20 @@ export const GamePreview: React.FC<GamePreviewProps> = ({
           </svg>
           
           {/* Pointer */}
-          <div className="absolute top-4 left-1/2 transform -translate-x-1/2 z-10">
-            <div className="w-0 h-0 border-l-[15px] border-r-[15px] border-b-[30px] border-l-transparent border-r-transparent border-b-red-600 drop-shadow-lg"></div>
-          </div>
+          <svg className="absolute top-4 left-1/2 transform -translate-x-1/2 z-10" width="24" height="30">
+            <g transform="translate(12, 0)">
+              <polygon
+                points="-12,0 12,0 0,20"
+                fill="#FFFFFF"
+                stroke="#B8860B"
+                strokeWidth="1"
+              />
+              <polygon
+                points="-10,2 10,2 0,16"
+                fill="#DC2626"
+              />
+            </g>
+          </svg>
           
           {/* Confetti Animation */}
           {showConfetti && (

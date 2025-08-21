@@ -2,12 +2,24 @@ import React from "react";
 import { useNavigate } from "react-router-dom";
 import { Card, CardContent } from "../components/ui/card";
 import { Button } from "../components/ui/button";
+import { BackgroundGradientAnimation } from "../components/ui/background-gradient-animation";
 
 export const AuthLanding = (): JSX.Element => {
   const navigate = useNavigate();
 
   return (
-    <div className="min-h-screen bg-[linear-gradient(180deg,#FFFFFF_0%,#DED7EE_100%)] flex items-center justify-center p-4">
+    <BackgroundGradientAnimation
+      gradientBackgroundStart="rgb(196, 186, 217)"
+      gradientBackgroundEnd="rgb(222, 215, 238)"
+      firstColor="196, 186, 217"
+      secondColor="184, 168, 209"
+      thirdColor="238, 230, 250"
+      fourthColor="200, 180, 220"
+      fifthColor="220, 200, 240"
+      pointerColor="180, 160, 200"
+      containerClassName="min-h-screen"
+    >
+      <div className="min-h-screen flex items-center justify-center p-4 relative z-10">
       <div className="w-full max-w-md">
         {/* Logo */}
         <div className="text-center mb-8">
@@ -75,6 +87,6 @@ export const AuthLanding = (): JSX.Element => {
           </p>
         </div>
       </div>
-    </div>
+    </BackgroundGradientAnimation>
   );
 };
