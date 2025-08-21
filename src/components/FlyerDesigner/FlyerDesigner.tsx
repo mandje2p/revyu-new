@@ -399,7 +399,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
               
               {/* Logo Options */}
               {/* Logo and Flyer Size Section */}
-              <div className="grid grid-cols-2 gap-4 mb-4">
+              <div className="grid grid-cols-2 gap-4 mb-4 mt-auto">
                 {/* Left - Logo Container */}
                 <Card className="bg-gray-50 rounded-lg border border-gray-200">
                   <CardContent className="p-3">
@@ -417,7 +417,8 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                         />
                         <span className="text-[#2d2d2d] text-[12px]">Logo par défaut</span>
                       </label>
-                      <label className="flex items-center space-x-2 cursor-pointer">
+                      <div className="space-y-1">
+                        <label className="flex items-center space-x-2 cursor-pointer">
                         <input
                           type="radio"
                           name="logoOption"
@@ -426,7 +427,11 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                           className="w-3 h-3 text-[#C4BAD9] border-gray-300 focus:ring-[#C4BAD9]"
                         />
                         <span className="text-[#2d2d2d] text-[12px]">Logo personnalisé</span>
-                      </label>
+                        </label>
+                        <div className="text-[#6b7280] text-[9px] ml-5">
+                          PNG recommandé, min. 200x200px
+                        </div>
+                      </div>
                       {useDefaultLogo && (
                         <div className="ml-5 p-1.5 bg-white rounded">
                           <div className="flex items-center space-x-2">
@@ -437,6 +442,58 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                             />
                             <span className="text-[#6b7280] text-[10px]">Logo entreprise</span>
                           </div>
+                        </div>
+                      )}
+                      {!useDefaultLogo && (
+                        <div className="ml-5 space-y-2">
+                          {customization.logoPreview ? (
+                            <div className="space-y-2">
+                              <div className="p-1.5 bg-white rounded border border-gray-200">
+                                <img 
+                                  src={customization.logoPreview} 
+                                  alt="Logo personnalisé" 
+                                  className="h-8 w-auto object-contain mx-auto"
+                                />
+                              </div>
+                              <div className="flex space-x-1">
+                                <Button
+                                  onClick={() => fileInputRef.current?.click()}
+                                  variant="outline"
+                                  className="flex-1 text-[10px] py-1 px-2 h-auto"
+                                >
+                                  Changer
+                                </Button>
+                                <Button
+                                  onClick={handleRemoveLogo}
+                                  variant="outline"
+                                  className="text-red-600 border-red-300 hover:bg-red-50 text-[10px] py-1 px-2 h-auto"
+                                >
+                                  Supprimer
+                                </Button>
+                              </div>
+                            </div>
+                          ) : (
+                            <Button
+                              onClick={() => fileInputRef.current?.click()}
+                              variant="outline"
+                              className="w-full text-[11px] py-2 border-dashed border-gray-300 hover:border-[#C4BAD9]"
+                            >
+                              <Upload className="w-3 h-3 mr-1" />
+                              Télécharger logo
+                            </Button>
+                          )}
+                          
+                          <input
+                            ref={fileInputRef}
+                            type="file"
+                            accept="image/png,image/jpeg,image/jpg,image/svg+xml"
+                            onChange={handleLogoUpload}
+                            className="hidden"
+                          />
+                          
+                          {uploadError && (
+                            <p className="text-red-600 text-[9px]">{uploadError}</p>
+                          )}
                         </div>
                       )}
                     </div>
