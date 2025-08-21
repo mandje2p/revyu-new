@@ -25,8 +25,7 @@ export const ParticipantsList: React.FC<ParticipantsListProps> = ({
       email: "marie.dubois@email.com",
       phone: "+33 6 12 34 56 78",
       playedAt: "2024-01-15 14:30",
-      prize: "10% Discount",
-      reviewLeft: true
+      prize: "10% Discount"
     },
     {
       id: 2,
@@ -35,8 +34,7 @@ export const ParticipantsList: React.FC<ParticipantsListProps> = ({
       email: "pierre.martin@email.com",
       phone: "+33 6 98 76 54 32",
       playedAt: "2024-01-15 16:45",
-      prize: "Free Coffee",
-      reviewLeft: false
+      prize: "Free Coffee"
     },
     {
       id: 3,
@@ -45,8 +43,7 @@ export const ParticipantsList: React.FC<ParticipantsListProps> = ({
       email: "sophie.bernard@email.com",
       phone: "+33 6 11 22 33 44",
       playedAt: "2024-01-16 10:15",
-      prize: "Free Dessert",
-      reviewLeft: true
+      prize: "Free Dessert"
     },
     {
       id: 4,
@@ -55,8 +52,7 @@ export const ParticipantsList: React.FC<ParticipantsListProps> = ({
       email: "lucas.petit@email.com",
       phone: "+33 6 55 66 77 88",
       playedAt: "2024-01-16 18:20",
-      prize: "Try Again",
-      reviewLeft: false
+      prize: "Try Again"
     },
     {
       id: 5,
@@ -65,8 +61,7 @@ export const ParticipantsList: React.FC<ParticipantsListProps> = ({
       email: "emma.roux@email.com",
       phone: "+33 6 99 88 77 66",
       playedAt: "2024-01-17 12:00",
-      prize: "20% Discount",
-      reviewLeft: true
+      prize: "20% Discount"
     }
   ];
 
@@ -77,7 +72,7 @@ export const ParticipantsList: React.FC<ParticipantsListProps> = ({
   );
 
   const exportToCSV = () => {
-    const headers = ['First Name', 'Last Name', 'Email', 'Phone', 'Prize Won', 'Review Left', 'Played At'];
+    const headers = ['First Name', 'Last Name', 'Email', 'Phone', 'Prize Won', 'Played At'];
     const csvContent = [
       headers.join(','),
       ...filteredParticipants.map(participant => [
@@ -86,7 +81,6 @@ export const ParticipantsList: React.FC<ParticipantsListProps> = ({
         participant.email,
         participant.phone,
         participant.prize,
-        participant.reviewLeft ? 'Yes' : 'No',
         participant.playedAt
       ].join(','))
     ].join('\n');

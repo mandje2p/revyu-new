@@ -560,16 +560,16 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                           <select
                             value={standQuantity}
                             onChange={(e) => setStandQuantity(parseInt(e.target.value))}
-                            className="w-full p-1.5 border border-gray-300 rounded text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                            className="w-full p-1.5 border border-gray-300 rounded-[25px] text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
                           >
                             {[...Array(11)].map((_, i) => (
                               <option key={i} value={i}>
-                                {i} {i === 0 ? 'aucun' : i === 1 ? 'unité' : 'unités'}
+                                {i === 0 ? 'Aucun' : `${i} ${i === 1 ? 'unité' : 'unités'}`}
                               </option>
                             ))}
                           </select>
                         </div>
-                        <p className="text-[#6b7280] text-[9px] ml-5 mt-0.5">Pour maintenir le flyer debout</p>
+                        <p className="text-[#6b7280] text-[9px] mt-0.5">Pour maintenir le flyer debout</p>
                       </div>
                     </div>
                   </CardContent>
@@ -632,7 +632,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                       <span>Livraison</span>
                       <span>€{calculateTotal().shipping.toFixed(2)}</span>
                     </div>
-                    <div className="border-t pt-1 mt-1">
+                          <span>Support chevalet ({standQuantity})</span>
                       <div className="flex justify-between font-medium">
                         <span>Total</span>
                         <span>€{calculateTotal().total.toFixed(2)}</span>
@@ -887,9 +887,9 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
           {step < 3 ? (
             <Button 
               onClick={() => setStep(step + 1)}
-              className="bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] px-8 py-3 rounded font-medium text-sm"
+              className="bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] px-8 py-3 rounded-[25px] font-medium text-sm"
             >
-              Continue
+              className="bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] px-8 py-3 rounded-[25px] font-medium text-sm"
             </Button>
           ) : (
             <div className="text-[#6b7280] text-[12px]">
