@@ -145,8 +145,7 @@ export default function Business() {
                         />
                       </label>
                       <button
-                        onClick={removeLogo}
-                        className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors"
+                        className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-[25px] transition-colors"
                       >
                         <X className="w-4 h-4" />
                       </button>
@@ -206,7 +205,7 @@ export default function Business() {
               {!isEditing ? (
                 <button
                   onClick={() => setIsEditing(true)}
-                  className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+                  className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-[25px] hover:bg-blue-700 transition-colors"
                 >
                   <Edit3 className="w-4 h-4" />
                   Modifier
@@ -215,14 +214,14 @@ export default function Business() {
                 <div className="flex gap-2">
                   <button
                     onClick={handleSave}
-                    className="flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors"
+                    className="flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-[25px] hover:bg-green-700 transition-colors"
                   >
                     <Save className="w-4 h-4" />
                     Sauvegarder
                   </button>
                   <button
                     onClick={handleCancel}
-                    className="flex items-center gap-2 px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors"
+                    className="flex items-center gap-2 px-4 py-2 bg-gray-600 text-white rounded-[25px] hover:bg-gray-700 transition-colors"
                   >
                     <X className="w-4 h-4" />
                     Annuler

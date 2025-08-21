@@ -133,7 +133,7 @@ export const Sidebar = ({ onCollapseChange }: { onCollapseChange: (collapsed: bo
                 isActive(item.path)
                   ? "bg-[#323231] border border-solid border-[#30302f] rounded-[19px]"
                   : ""
-              }`}
+              } hover:rounded-[19px] hover:border hover:border-solid hover:border-[#30302f]`}
               title={isCollapsed ? item.label : undefined}
             >
               <item.icon className={`w-5 h-5 ${isCollapsed ? '' : 'mr-6'} ${
