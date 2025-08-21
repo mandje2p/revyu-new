@@ -376,7 +376,7 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
             {/* Welcome Section */}
             <div className="min-h-screen flex flex-col items-center justify-start p-4 md:p-8 text-center relative z-10">
               {/* Content positioned below banner with proper spacing */}
-              <div className="mt-48 mb-6">
+              <div className="mt-32 mb-4">
                 <img 
                   src="/revyulogo.png" 
                   alt="Logo" 
@@ -505,69 +505,70 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
           </div>
 
           {/* Result Section */}
-          {gameState === 'result' && (
-            <div className="min-h-screen flex flex-col items-center justify-center p-8">
-              <Card className="bg-white rounded-[20px] shadow-xl max-w-lg w-full animate-fade-in">
-                <CardContent className="p-8 text-center">
-                  <div className="text-6xl mb-6">🎉</div>
-                  
-                  <h2 className="text-[#2d2d2d] text-[32px] font-bold mb-4">
-                    Félicitations !
-                  </h2>
-                  
-                  <p className="text-[#2d2d2d] text-[20px] font-semibold mb-6">
-                    Vous avez gagné : <span className="text-green-600">{wonPrize}</span>
-                  </p>
-                  
-                  {qrCodeGenerated ? (
-                    <div className="space-y-6">
-                      <div className="bg-green-50 border border-green-200 rounded-lg p-4">
-                        <div className="flex items-center justify-center mb-3">
-                          <CheckCircle className="w-6 h-6 text-green-600 mr-2" />
-                          <span className="text-green-800 font-semibold text-[16px]">
-                            QR Code envoyé !
-                          </span>
-                        </div>
-                        <p className="text-green-700 text-[14px] mb-4">
-                          Votre code QR a été envoyé à <strong>{formData.email}</strong>
-                        </p>
-                        
-                        <div className="flex justify-center mb-4">
-                          {generateQRCode()}
-                        </div>
-                        
-                        <p className="text-green-600 text-[12px]">
-                          Présentez ce code pour récupérer votre prix dans les 30 jours.
-                        </p>
-                      </div>
-                      
-                      <Button
-                        onClick={onClose}
-                        className="w-full px-6 py-3 text-[16px] font-semibold text-white rounded-[25px] shadow-lg"
-                        style={{ backgroundColor: buttonColor }}
-                      >
-                        Fermer
-                      </Button>
-                    </div>
-                  ) : (
-                    <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-                      <div className="flex items-center justify-center mb-2">
-                        <Mail className="w-5 h-5 text-blue-600 mr-2 animate-pulse" />
-                        <span className="text-blue-800 font-semibold text-[16px]">
-                          Génération du QR Code...
-                        </span>
-                      </div>
-                      <p className="text-blue-700 text-[14px]">
-                        Votre code QR est en cours de génération.
-                      </p>
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-            </div>
-          )}
         </div>
 
+        {/* Victory Modal - Separate overlay window */}
+        {gameState === 'result' && (
+          <div className="absolute inset-0 bg-black bg-opacity-70 flex items-center justify-center z-50">
+            <Card className="bg-white rounded-[20px] shadow-2xl max-w-lg mx-4 animate-fade-in">
+              <CardContent className="p-8 text-center">
+                <div className="text-6xl mb-6">🎉</div>
+                
+                <h2 className="text-[#2d2d2d] text-[32px] font-bold mb-4">
+                  Félicitations !
+                </h2>
+                
+                <p className="text-[#2d2d2d] text-[20px] font-semibold mb-6">
+                  Vous avez gagné : <span className="text-green-600">{wonPrize}</span>
+                </p>
+                
+                {qrCodeGenerated ? (
+                  <div className="space-y-6">
+                    <div className="bg-green-50 border border-green-200 rounded-lg p-4">
+                      <div className="flex items-center justify-center mb-3">
+                        <CheckCircle className="w-6 h-6 text-green-600 mr-2" />
+                        <span className="text-green-800 font-semibold text-[16px]">
+                          QR Code envoyé !
+                        </span>
+                      </div>
+                      <p className="text-green-700 text-[14px] mb-4">
+                        Votre code QR a été envoyé à <strong>{formData.email}</strong>
+                      </p>
+                      
+                      <div className="flex justify-center mb-4">
+                        {generateQRCode()}
+                      </div>
+                      
+                      <p className="text-green-600 text-[12px]">
+                        Présentez ce code pour récupérer votre prix dans les 30 jours.
+                      </p>
+                    </div>
+                    
+                    <Button
+                      onClick={onClose}
+                      className="w-full px-6 py-3 text-[16px] font-semibold text-white rounded-[25px] shadow-lg"
+                      style={{ backgroundColor: buttonColor }}
+                    >
+                      Fermer
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                    <div className="flex items-center justify-center mb-2">
+                      <Mail className="w-5 h-5 text-blue-600 mr-2 animate-pulse" />
+                      <span className="text-blue-800 font-semibold text-[16px]">
+                        Génération du QR Code...
+                      </span>
+                    </div>
+                    <p className="text-blue-700 text-[14px]">
+                      Votre code QR est en cours de génération.
+                    </p>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+        )}
         {/* Close button */}
         <button
           onClick={onClose}
