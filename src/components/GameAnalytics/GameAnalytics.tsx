@@ -122,37 +122,114 @@ export const GameAnalytics: React.FC<GameAnalyticsProps> = ({
                   </div>
                 </div>
                 
-                <div className="h-64 flex items-end justify-between space-x-2">
-                  {currentChartData.map((data, index) => (
-                    <div key={index} className="flex flex-col items-center space-y-2 flex-1">
-                      <div className="flex space-x-1 items-end">
-                        <div 
-                          className="bg-[#C4BAD9] rounded-t w-6"
-                          style={{ height: `${(data.plays / maxValue) * 200}px` }}
-                        />
-                        <div 
-                          className="bg-[#ffac00] rounded-t w-4"
-                          style={{ height: `${(data.reviews / maxValue) * 200}px` }}
-                        />
-                      </div>
-                      <span className="text-[#6b7280] text-[10px]">
+                <div className="h-64 relative overflow-hidden">
+                  <svg width="100%" height="100%" viewBox="0 0 400 250" className="absolute inset-0">
+                    <defs>
+                      <linearGradient id="analyticsGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+                        <stop offset="0%" stopColor="#C4BAD9" stopOpacity="0.3"/>
+                        <stop offset="100%" stopColor="#C4BAD9" stopOpacity="0.1"/>
+                      </linearGradient>
+                    </defs>
+                    
+                    {/* Generate path for line chart */}
+                    {(() => {
+                      const maxPlays = Math.max(...currentChartData.map(d => d.plays));
+                      const points = currentChartData.map((data, index) => {
+                        const x = (index / (currentChartData.length - 1)) * 350 + 25;
+                        const y = 220 - ((data.plays / maxPlays) * 180);
+                        return `${x},${y}`;
+                      }).join(' ');
+                      
+                      const areaPoints = `25,220 ${points} ${25 + (currentChartData.length - 1) * (350 / (currentChartData.length - 1))},220`;
+                      
+                      return (
+                        <>
+                          {/* Area under curve */}
+                          <polygon
+                            points={areaPoints}
+                            fill="url(#analyticsGradient)"
+                          />
+                          {/* Line */}
+                          <polyline
+                            points={points}
+                            fill="none"
+                            stroke="#C4BAD9"
+                            strokeWidth="3"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          />
+                          {/* Data points */}
+                          {currentChartData.map((data, index) => {
+                            const x = (index / (currentChartData.length - 1)) * 350 + 25;
+                            const y = 220 - ((data.plays / maxPlays) * 180);
+                            return (
+                              <circle
+                                key={index}
+                                cx={x}
+                                cy={y}
+                                r="4"
+                                fill="#C4BAD9"
+                                stroke="white"
+                                strokeWidth="2"
+                              />
+                            );
+                          })}
+                        </>
+                      );
+                    })()}
+                  </svg>
+                  
+                  {/* X-axis labels */}
+                  <div className="absolute bottom-0 left-0 right-0 flex justify-between px-6">
+                    {currentChartData.map((data, index) => (
+                      <span key={index} className="text-[#6b7280] text-[10px]">
                         {data.label}
                       </span>
-                    </div>
-                  ))}
+                    ))}
+                  </div>
                 </div>
                 <div className="flex items-center justify-center space-x-4 mt-4">
                   <div className="flex items-center space-x-2">
                     <div className="w-3 h-3 bg-[#C4BAD9] rounded" />
-                    <span className="text-[#6b7280] text-[12px]">Plays</span>
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <div className="w-3 h-3 bg-[#ffac00] rounded" />
-                    <span className="text-[#6b7280] text-[12px]">Reviews</span>
+                    <span className="text-[#6b7280] text-[12px]">Games Played</span>
                   </div>
                 </div>
               </CardContent>
             </Card>
+
+            {/* Prize Distribution */}
+            <Card className="bg-gray-50 rounded-lg border border-gray-200">
+              <CardContent className="p-6">
+                <div className="mb-6">
+                  <h3 className="text-[#2d2d2d] text-[18px] font-semibold mb-1">Prize Distribution</h3>
+                  <p className="text-[#6b7280] text-[14px]">Breakdown of prizes won by players</p>
+                </div>
+                <div className="space-y-3">
+                  {currentChartData.map((data, index) => (
+                    <div key={index} className="flex items-center justify-between">
+                      <div className="flex-1">
+                        <div className="flex items-center justify-between mb-1">
+                          <span className="text-[#2d2d2d] text-[12px] font-medium">{prize.prize}</span>
+                          <span className="text-[#6b7280] text-[11px]">{prize.won} wins</span>
+                        </div>
+                        <div className="w-full bg-gray-200 rounded-full h-3">
+                          <div 
+                            className="bg-[#ffac00] h-3 rounded-full transition-all duration-500"
+                            style={{ width: `${prize.percentage}%` }}
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
 
             {/* Prize Distribution */}
             <Card className="bg-gray-50 rounded-lg border border-gray-200">

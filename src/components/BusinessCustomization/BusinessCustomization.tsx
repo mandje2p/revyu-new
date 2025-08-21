@@ -19,17 +19,22 @@ export const BusinessCustomization: React.FC<BusinessCustomizationProps> = ({
   const [customization, setCustomization] = useState({
     logo: null as File | null,
     logoPreview: "",
+    banner: null as File | null,
+    bannerPreview: "",
     backgroundColor: "#ffffff",
     textColor: "#2d2d2d",
     buttonColor: "#C4BAD9",
   });
 
   const [uploadError, setUploadError] = useState("");
+  const [bannerUploadError, setBannerUploadError] = useState("");
   const [recentColors, setRecentColors] = useState([
     "#C4BAD9", "#ffffff", "#2d2d2d", "#4ECDC4", "#F093FB"
   ]);
 
   const defaultLogoUrl = "/revyulogo.png";
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const bannerInputRef = useRef<HTMLInputElement>(null);
 
   const handleLogoUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -62,6 +67,37 @@ export const BusinessCustomization: React.FC<BusinessCustomizationProps> = ({
     reader.readAsDataURL(file);
   };
 
+  const handleBannerUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    // Validate file type
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/jpg'];
+    if (!allowedTypes.includes(file.type)) {
+      setBannerUploadError("Veuillez télécharger un fichier image valide (PNG, JPG)");
+      return;
+    }
+
+    // Validate file size (max 5MB)
+    if (file.size > 5 * 1024 * 1024) {
+      setBannerUploadError("La taille du fichier doit être inférieure à 5MB");
+      return;
+    }
+
+    setBannerUploadError("");
+    
+    // Create preview URL
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      setCustomization(prev => ({
+        ...prev,
+        banner: file,
+        bannerPreview: e.target?.result as string
+      }));
+    };
+    reader.readAsDataURL(file);
+  };
+
   const handleRemoveLogo = () => {
     setCustomization(prev => ({
       ...prev,
@@ -73,9 +109,21 @@ export const BusinessCustomization: React.FC<BusinessCustomizationProps> = ({
     }
   };
 
+  const handleRemoveBanner = () => {
+    setCustomization(prev => ({
+      ...prev,
+      banner: null,
+      bannerPreview: ""
+    }));
+    if (bannerInputRef.current) {
+      bannerInputRef.current.value = "";
+    }
+  };
+
   const handleResetToDefault = () => {
     setUseDefaultLogo(true);
     handleRemoveLogo();
+    handleRemoveBanner();
   };
 
   const handleColorChange = (field: 'backgroundColor' | 'textColor' | 'buttonColor', color: string) => {
@@ -99,14 +147,20 @@ export const BusinessCustomization: React.FC<BusinessCustomizationProps> = ({
     setCustomization({
       logo: null,
       logoPreview: "",
+      banner: null,
+      bannerPreview: "",
       backgroundColor: "#ffffff",
       textColor: "#2d2d2d",
       buttonColor: "#C4BAD9",
     });
     setUseDefaultLogo(true);
     setUploadError("");
+    setBannerUploadError("");
     if (fileInputRef.current) {
       fileInputRef.current.value = "";
+    }
+    if (bannerInputRef.current) {
+      bannerInputRef.current.value = "";
     }
   };
 

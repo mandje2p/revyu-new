@@ -378,7 +378,7 @@ export const Dashboard = (): JSX.Element => {
             </div>
             
             {/* Full Width Chart */}
-            <div className="h-48 bg-white rounded-lg p-4 overflow-hidden">
+            <div className="h-64 bg-white rounded-lg p-4 overflow-hidden">
               <div className="flex items-center justify-between mb-4">
                 <h3 className="text-[#595959] text-[14px] font-medium">
                   {selectedPeriod === 'Day' && 'Hourly Performance'}
@@ -388,35 +388,141 @@ export const Dashboard = (): JSX.Element => {
                 </h3>
                 <div className="flex items-center space-x-4">
                   <div className="flex items-center space-x-2">
-                    <div className="w-3 h-3 bg-[#ffac00] rounded" />
-                    <span className="text-[#aeafae] text-[10px]">{t('dashboard.analytics.scans')}</span>
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <div className="w-3 h-3 bg-[#ffac00] rounded opacity-60" />
-                    <span className="text-[#aeafae] text-[10px]">{t('dashboard.analytics.reviews')}</span>
+                    <div className="w-3 h-3 bg-[#C4BAD9] rounded" />
+                    <span className="text-[#aeafae] text-[10px]">Games Played</span>
                   </div>
                 </div>
               </div>
-              <div className="h-32 flex items-end justify-between space-x-2 overflow-hidden">
+              <div className="h-48 relative overflow-hidden">
+                <svg width="100%" height="100%" viewBox="0 0 400 200" className="absolute inset-0">
+                  <defs>
+                    <linearGradient id="areaGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+                      <stop offset="0%" stopColor="#C4BAD9" stopOpacity="0.3"/>
+                      <stop offset="100%" stopColor="#C4BAD9" stopOpacity="0.1"/>
+                    </linearGradient>
+                  </defs>
+                  
+                  {/* Generate path for line chart */}
+                  {(() => {
+                    const maxPlays = Math.max(...currentChartData.map(d => d.plays));
+                    const points = currentChartData.map((data, index) => {
+                      const x = (index / (currentChartData.length - 1)) * 350 + 25;
+                      const y = 180 - ((data.plays / maxPlays) * 140);
+                      return `${x},${y}`;
+                    }).join(' ');
+                    
+                    const areaPoints = `25,180 ${points} ${25 + (currentChartData.length - 1) * (350 / (currentChartData.length - 1))},180`;
+                    
+                    return (
+                      <>
+                        {/* Area under curve */}
+                        <polygon
+                          points={areaPoints}
+                          fill="url(#areaGradient)"
+                        />
+                        {/* Line */}
+                        <polyline
+                          points={points}
+                          fill="none"
+                          stroke="#C4BAD9"
+                          strokeWidth="3"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                        {/* Data points */}
+                        {currentChartData.map((data, index) => {
+                          const x = (index / (currentChartData.length - 1)) * 350 + 25;
+                          const y = 180 - ((data.plays / maxPlays) * 140);
+                          return (
+                            <circle
+                              key={index}
+                              cx={x}
+                              cy={y}
+                              r="4"
+                              fill="#C4BAD9"
+                              stroke="white"
+                              strokeWidth="2"
+                            />
+                          );
+                        })}
+                      </>
+                    );
+                  })()}
+                </svg>
+                
+                {/* X-axis labels */}
+                <div className="absolute bottom-0 left-0 right-0 flex justify-between px-6">
+                  {currentChartData.map((data, index) => (
+                    <span key={index} className="text-[#aeafae] text-[10px]">
+                      {data.label}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Reviews and Stats Section */}
+        <div className="grid grid-cols-2 gap-6 h-[240px] flex-1">
+          {/* Google Reviews Progress */}
+          <Card className="bg-[#F4F4F4] rounded-[22px] h-[281px] border-0">
+            <CardContent className="p-4">
+              {/* En-tête avec espacement réduit */}
+              <div className="mb-3">
+                <h3 className="text-[#595959] text-[16px] [font-family:'Inter',Helvetica] font-semibold tracking-[0] leading-[normal] mb-2">
+                  {t('dashboard.reviews.title')}
+                </h3>
+                {/* Espacement réduit entre la date et le titre */}
+                <p className="text-[#aeafae] text-[12px] [font-family:'Inter',Helvetica] font-normal tracking-[0] leading-[normal] mb-1">
+                  {t('dashboard.reviews.updated')}
+                </p>
+              </div>
+
+              {/* Section note avec espacement réduit */}
+              <div className="flex items-center justify-between mb-3">
+                <div className="flex items-center">
+                  <span className="text-[#2d2d2d] text-[36px] [font-family:'Inter',Helvetica] font-semibold tracking-[-1.05px] mr-3">
+                    4.90
+                  </span>
+                  {/* Étoiles avec espacement optimisé */}
+                  <div className="flex items-center space-x-1">
+                    <span className="text-[#ffac00] text-[20px]">★</span>
+                    <span className="text-[#ffac00] text-[20px]">★</span>
+                    <span className="text-[#ffac00] text-[20px]">★</span>
+                    <span className="text-[#ffac00] text-[20px]">★</span>
+                    <span className="text-[#ffac00] text-[20px]">★</span>
+                  </div>
+                </div>
+                {/* Total avis aligné à droite */}
+                <p className="text-[#aeafae] text-[12px] [font-family:'Inter',Helvetica] font-normal tracking-[0] leading-[normal]">
+                  {t('dashboard.reviews.totalReviews')} : 293
+                </p>
+              </div>
+
+              {/* Barres de progression avec espacement réduit */}
+              <div className="space-y-1.5">
                 {currentChartData.map((data, index) => (
-                  <div key={index} className="flex flex-col items-center space-y-1 flex-1">
-                    <div className="flex space-x-1 items-end">
-                      <div 
-                        className="bg-[#ffac00] rounded-t w-2"
-                        style={{ height: `${(data.scans / maxValue) * 100}px` }}
-                      />
-                      <div 
-                        className="bg-[#ffac00] rounded-t w-2 opacity-60"
-                        style={{ height: `${(data.reviews / maxValue) * 100}px` }}
+                  <div key={index} className="flex items-center space-x-2">
+                    <span className="text-[#2d2d2d] text-[12px] [font-family:'Inter',Helvetica] font-semibold tracking-[-0.35px] w-2">
+                      {rating.stars}
+                    </span>
+                    <span className="text-[#ffac00] text-[12px]">★</span>
+                    {/* Barre de progression avec hauteur optimisée */}
+                    <div className="flex-1 bg-[#d3dbbe] rounded-[30px] h-2 relative">
+                      <div
+                        className={`${rating.progressWidth} bg-[#ffac00] h-2 rounded-[30px]`}
                       />
                     </div>
-                    <span className="text-[#aeafae] text-[8px] [font-family:'Inter',Helvetica] font-normal">
-                      {data.label}
+                    {/* Pourcentage avec largeur réduite */}
+                    <span className="text-[#2d2d2d] text-[10px] [font-family:'Inter',Helvetica] font-semibold tracking-[-0.30px] w-6 text-right">
+                      {rating.percentage}
                     </span>
                   </div>
                 ))}
               </div>
-            </div>
+            </CardContent>
+          </Card>
           </CardContent>
         </Card>
 

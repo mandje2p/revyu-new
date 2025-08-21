@@ -352,20 +352,30 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
           {/* Welcome Section */}
           {gameState === 'welcome' && (
             <div className="min-h-screen flex flex-col items-center justify-center p-8 text-center">
+              {/* Custom Banner - Placeholder for business photo */}
+              <div className="w-full h-32 mb-4 bg-gradient-to-r from-blue-400 to-purple-500 rounded-lg overflow-hidden relative">
+                <img 
+                  src="https://images.pexels.com/photos/260922/pexels-photo-260922.jpeg?auto=compress&cs=tinysrgb&w=800" 
+                  alt="Business Banner" 
+                  className="w-full h-full object-cover"
+                />
+                <div className="absolute inset-0 bg-black bg-opacity-20"></div>
+              </div>
+              
               <div className="mb-8">
                 <img 
                   src="/revyulogo.png" 
                   alt="Logo" 
-                  className="h-16 w-auto object-contain mx-auto mb-6 opacity-90"
+                  className="h-10 w-auto object-contain mx-auto mb-4 opacity-90"
                 />
                 <h1 
-                  className="text-[48px] font-bold mb-4"
+                  className="text-[32px] md:text-[48px] font-bold mb-3"
                   style={{ color: textColor }}
                 >
                   Bienvenue au Jeu !
                 </h1>
                 <p 
-                  className="text-[24px] mb-8"
+                  className="text-[18px] md:text-[24px] mb-6"
                   style={{ color: textColor }}
                 >
                   Tournez la roue et gagnez des prix incroyables !
