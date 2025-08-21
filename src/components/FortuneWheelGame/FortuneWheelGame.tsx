@@ -62,7 +62,8 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
   const handlePlayClick = () => {
     setGameState('form');
     setTimeout(() => {
-      formRef.current?.scrollIntoView({ 
+      const formSection = document.getElementById('form-section');
+      formSection?.scrollIntoView({ 
         behavior: 'smooth',
         block: 'center'
       });
@@ -108,6 +109,15 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
     
     setGameState('spinning');
     setIsSpinning(true);
+    
+    // Scroll back to wheel section
+    setTimeout(() => {
+      const wheelSection = document.getElementById('wheel-section');
+      wheelSection?.scrollIntoView({ 
+        behavior: 'smooth',
+        block: 'center'
+      });
+    }, 100);
     
     // Calculate random rotation
     const spins = 5 + Math.random() * 5;
