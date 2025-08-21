@@ -209,6 +209,7 @@ export const GameEditor: React.FC<GameEditorProps> = ({
             <div className="w-0 h-0 border-l-[12px] border-r-[12px] border-b-[25px] border-l-transparent border-r-transparent border-b-white drop-shadow-lg"></div>
             <div className="absolute top-1 left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-[10px] border-r-[10px] border-b-[20px] border-l-transparent border-r-transparent border-b-red-600"></div>
           </div>
+          </div>
         </div>
       </div>
     );
