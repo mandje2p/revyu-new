@@ -34,11 +34,11 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
   const reviews: Review[] = [
     {
       id: 1,
-      name: "Marie Dubois",
-      handle: "@mariedubois",
-      content: "Revyu a transformé notre restaurant ! Nous avons triplé nos avis Google en seulement 2 mois. Les clients adorent jouer à la roue de la fortune.",
-      avatar: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=150&h=150&fit=crop&crop=face&auto=format&q=80"
-    },
+      name: "Sarah Mitchell",
+      handle: "@sarahmitchell",
+      company: "Bloom Coffee Roasters",
+      text: "Revyu transformed our customer engagement completely. We went from 2-3 reviews per month to over 50, and our Google rating jumped from 4.1 to 4.8 stars!",
+      image: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=150&h=150&fit=crop&crop=face&auto=format&q=80"
     {
       id: 2,
       name: "Pierre Martin",
@@ -47,11 +47,11 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
       avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&h=150&fit=crop&crop=face&auto=format&q=80"
     },
     {
-      id: 3,
-      name: "Sophie Leroy",
-      handle: "@sophieboutique",
-      content: "Mes ventes ont augmenté de 40% depuis que j'utilise Revyu ! Les clients partagent leur expérience positive et recommandent ma boutique à leurs amis.",
-      avatar: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=150&h=150&fit=crop&crop=face&auto=format&q=80"
+      name: "Emily Rodriguez",
+      handle: "@emilydesigns",
+      company: "Artisan Jewelry Studio",
+      text: "I was skeptical at first, but Revyu delivered amazing results. My customers love the interactive experience, and I've seen a 40% increase in positive reviews within just two months.",
+      image: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&h=150&fit=crop&crop=face&auto=format&q=80"
     }
   ];
 
@@ -252,14 +252,6 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
           <div 
             className="absolute inset-0 bg-gradient-to-br from-purple-600 via-blue-600 to-pink-600"
             style={{
-              backgroundImage: `url('https://images.unsplash.com/photo-1557804506-669a67965ba0?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=2074&q=80')`,
-              backgroundSize: 'cover',
-              backgroundPosition: 'center',
-            }}
-          >
-            <div className="absolute inset-0 bg-gradient-to-br from-purple-600/80 via-blue-600/80 to-pink-600/80" />
-          </div>
-
           {/* Bouton de fermeture */}
           <button className="absolute top-4 right-4 text-white/80 hover:text-white transition-colors z-10">
             <X className="w-6 h-6" />
