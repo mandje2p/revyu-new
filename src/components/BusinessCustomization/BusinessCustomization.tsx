@@ -286,14 +286,14 @@ export const BusinessCustomization: React.FC<BusinessCustomizationProps> = ({
                               <Button
                                 onClick={() => fileInputRef.current?.click()}
                                 variant="outline"
-                                className="flex-1 text-[11px] py-2"
+                                className="flex-1 text-[11px] py-2 rounded-[25px]"
                               >
                                 Change Logo
                               </Button>
                               <Button
                                 onClick={handleResetToDefault}
                                 variant="outline"
-                                className="text-[#C4BAD9] border-[#C4BAD9] hover:bg-[#C4BAD9] hover:text-[#2d2d2d] text-[11px] py-2"
+                                className="text-[#C4BAD9] border-[#C4BAD9] hover:bg-[#C4BAD9] hover:text-[#2d2d2d] text-[11px] py-2 rounded-[25px]"
                               >
                                 Reset to Default
                               </Button>
@@ -310,7 +310,7 @@ export const BusinessCustomization: React.FC<BusinessCustomizationProps> = ({
                             </p>
                             <Button
                               variant="outline"
-                              className="text-[11px] py-1 px-3"
+                              className="text-[11px] py-1 px-3 rounded-[25px]"
                             >
                               Upload
                             </Button>
@@ -459,7 +459,7 @@ export const BusinessCustomization: React.FC<BusinessCustomizationProps> = ({
                       {/* Button Preview */}
                       <div className="flex items-center justify-center mt-auto">
                         <button 
-                          className="px-4 py-2 rounded text-[12px] font-medium text-white"
+                          className="px-4 py-2 rounded-[25px] text-[12px] font-medium text-white"
                           style={{ backgroundColor: customization.buttonColor }}
                         >
                           Button
@@ -513,7 +513,7 @@ export const BusinessCustomization: React.FC<BusinessCustomizationProps> = ({
                       Spin & Win Amazing Prizes!
                     </p>
                     <button 
-                      className="px-6 py-2 rounded-lg font-medium text-white shadow-lg"
+                      className="px-6 py-2 rounded-[25px] font-medium text-white shadow-lg"
                       style={{ backgroundColor: customization.buttonColor }}
                     >
                       SPIN NOW!
@@ -530,7 +530,7 @@ export const BusinessCustomization: React.FC<BusinessCustomizationProps> = ({
           <Button
             onClick={handleResetCustomization}
             variant="outline"
-            className="text-[#6b7280] border-gray-300 hover:bg-gray-50"
+           className="text-[#6b7280] border-gray-300 hover:bg-gray-50 rounded-[25px]"
           >
             <RotateCcw className="w-4 h-4 mr-2" />
             Reset to Default
@@ -540,13 +540,13 @@ export const BusinessCustomization: React.FC<BusinessCustomizationProps> = ({
             <Button
               onClick={onClose}
               variant="outline"
-              className="text-[#6b7280] border-gray-300 hover:bg-gray-50"
+              className="text-[#6b7280] border-gray-300 hover:bg-gray-50 rounded-[25px]"
             >
               Cancel
             </Button>
             <Button
               onClick={handleSaveCustomization}
-              className="bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] px-6"
+              className="bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] px-6 rounded-[25px]"
             >
               <Save className="w-4 h-4 mr-2" />
               Save Customization
