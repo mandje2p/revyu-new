@@ -483,19 +483,19 @@ export const BusinessCustomization: React.FC<BusinessCustomizationProps> = ({
                 className="flex-1 flex items-center justify-center rounded-lg border-2 border-gray-200 relative overflow-hidden"
                 style={{ backgroundColor: customization.backgroundColor }}
               >
-                {/* Logo Display */}
-                {(useDefaultLogo || customization.logoPreview) && (
-                  <div className="absolute top-4 left-4 z-10">
-                    <img 
-                      src={useDefaultLogo ? defaultLogoUrl : customization.logoPreview} 
-                      alt="Logo" 
-                      className="h-8 w-auto object-contain opacity-90"
-                    />
-                  </div>
-                )}
-                
                 {/* Centered Wheel */}
                 <div className="flex flex-col items-center">
+                 {/* Logo Display - Centered Above Wheel */}
+                 {(useDefaultLogo || customization.logoPreview) && (
+                   <div className="mb-4">
+                     <img 
+                       src={useDefaultLogo ? defaultLogoUrl : customization.logoPreview} 
+                       alt="Logo" 
+                       className="h-12 w-auto object-contain opacity-90"
+                     />
+                   </div>
+                 )}
+                 
                   {renderWheelPreview()}
                   
                   {/* Sample Game Elements */}
