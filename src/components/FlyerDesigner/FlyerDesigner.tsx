@@ -402,11 +402,11 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
               <div className="grid grid-cols-2 gap-4 mb-4">
                 {/* Left - Logo Container */}
                 <Card className="bg-gray-50 rounded-lg border border-gray-200">
-                  <CardContent className="p-4">
+                  <CardContent className="p-3">
                     <h4 className="text-[#2d2d2d] text-[14px] [font-family:'Inter',Helvetica] font-semibold mb-3">
                       Logo
                     </h4>
-                    <div className="space-y-3">
+                    <div className="space-y-2">
                       <label className="flex items-center space-x-2 cursor-pointer">
                         <input
                           type="radio"
@@ -428,12 +428,12 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                         <span className="text-[#2d2d2d] text-[12px]">Logo personnalisé</span>
                       </label>
                       {useDefaultLogo && (
-                        <div className="ml-5 p-2 bg-white rounded">
+                        <div className="ml-5 p-1.5 bg-white rounded">
                           <div className="flex items-center space-x-2">
                             <img 
                               src={defaultLogoUrl} 
                               alt="Logo par défaut" 
-                              className="h-6 w-auto object-contain"
+                              className="h-5 w-auto object-contain"
                             />
                             <span className="text-[#6b7280] text-[10px]">Logo entreprise</span>
                           </div>
@@ -443,13 +443,13 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                   </CardContent>
                 </Card>
 
-                {/* Right - Flyer Size Container */}
+                {/* Right - Caractéristiques Container */}
                 <Card className="bg-gray-50 rounded-lg border border-gray-200">
-                  <CardContent className="p-4">
+                  <CardContent className="p-3">
                     <h4 className="text-[#2d2d2d] text-[14px] [font-family:'Inter',Helvetica] font-semibold mb-3">
-                      Flyer Size
+                      Caractéristiques
                     </h4>
-                    <div className="space-y-3">
+                    <div className="space-y-2">
                       {/* Size Dropdown */}
                       <div>
                         <label className="text-[#2d2d2d] text-[12px] font-medium block mb-1">
@@ -458,7 +458,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                         <select
                           value={selectedSize}
                           onChange={(e) => setSelectedSize(e.target.value)}
-                          className="w-full p-2 border border-gray-300 rounded text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                          className="w-full p-1.5 border border-gray-300 rounded text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
                         >
                           {sizes.map((size) => (
                             <option key={size.size} value={size.size}>
@@ -481,7 +481,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                         <select
                           value={quantity}
                           onChange={(e) => setQuantity(parseInt(e.target.value))}
-                          className="w-full p-2 border border-gray-300 rounded text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                          className="w-full p-1.5 border border-gray-300 rounded text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
                         >
                           {quantities.map((qty) => (
                             <option key={qty} value={qty}>
@@ -492,7 +492,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                       </div>
 
                       {/* Support Chevalet */}
-                      <div className="pt-2 border-t border-gray-200">
+                      <div className="pt-1.5 border-t border-gray-200">
                         <label className="flex items-center justify-between cursor-pointer">
                           <div className="flex items-center space-x-2">
                             <input
@@ -505,7 +505,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                           </div>
                           <span className="text-[#2d2d2d] text-[11px] font-medium">+€2,99</span>
                         </label>
-                        <p className="text-[#6b7280] text-[10px] ml-5 mt-1">Pour maintenir le flyer debout</p>
+                        <p className="text-[#6b7280] text-[9px] ml-5 mt-0.5">Pour maintenir le flyer debout</p>
                       </div>
                     </div>
                   </CardContent>
@@ -521,25 +521,25 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
               </h3>
               
               {/* Preview */}
-              <div className="bg-gray-50 rounded-lg p-4 flex justify-center items-center" style={{ minHeight: '300px' }}>
+              <div className="bg-gray-50 rounded-lg p-3 flex justify-center items-center" style={{ minHeight: '250px' }}>
                 {renderFlyerPreview()}
               </div>
               
               {/* Combined Price Summary and Order Details */}
               <Card className="bg-gray-50 rounded-lg border border-gray-200">
-                <CardContent className="p-4">
-                  <div className="flex items-center justify-between mb-3">
+                <CardContent className="p-3">
+                  <div className="flex items-center justify-between mb-2">
                     <h4 className="text-[#2d2d2d] text-[14px] font-medium">Résumé de commande</h4>
                     <div className="text-right">
-                      <div className="text-[#2d2d2d] text-[18px] font-bold">
+                      <div className="text-[#2d2d2d] text-[16px] font-bold">
                         €{calculateTotal().total.toFixed(2)}
                       </div>
-                      <div className="text-[#6b7280] text-[10px]">
+                      <div className="text-[#6b7280] text-[9px]">
                         {calculateTotal().shipping === 0 ? 'Livraison gratuite' : `Livraison: €${calculateTotal().shipping.toFixed(2)}`}
                       </div>
                     </div>
                   </div>
-                  <div className="space-y-2 text-[12px]">
+                  <div className="space-y-1 text-[11px]">
                     <div className="flex justify-between">
                       <span>Design: {designs[selectedDesign].name}</span>
                     </div>
@@ -566,7 +566,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                       <span>Livraison</span>
                       <span>€{calculateTotal().shipping.toFixed(2)}</span>
                     </div>
-                    <div className="border-t pt-2 mt-2">
+                    <div className="border-t pt-1 mt-1">
                       <div className="flex justify-between font-medium">
                         <span>Total</span>
                         <span>€{calculateTotal().total.toFixed(2)}</span>
