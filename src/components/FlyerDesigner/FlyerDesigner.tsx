@@ -879,7 +879,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
             variant="outline"
             onClick={() => setStep(Math.max(1, step - 1))}
             disabled={step === 1}
-            className="text-[#6b7280] border-gray-300 hover:bg-gray-50 px-6 py-3 rounded text-sm"
+            className="text-[#6b7280] border-gray-300 hover:bg-gray-50 px-6 py-3 rounded-[25px] text-sm"
           >
             Back
           </Button>
@@ -887,7 +887,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
           {step < 3 ? (
             <Button 
               onClick={() => setStep(step + 1)}
-              className="bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] px-8 py-3 rounded font-medium text-sm"
+              className="bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] px-8 py-3 rounded-[25px] font-medium text-sm"
             >
               Continue
             </Button>
