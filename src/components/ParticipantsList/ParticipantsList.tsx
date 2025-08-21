@@ -25,7 +25,8 @@ export const ParticipantsList: React.FC<ParticipantsListProps> = ({
       email: "marie.dubois@email.com",
       phone: "+33 6 12 34 56 78",
       playedAt: "2024-01-15 14:30",
-      prize: "10% Discount"
+      prize: "10% Discount",
+      reviewLeft: true
     },
     {
       id: 2,
@@ -34,7 +35,8 @@ export const ParticipantsList: React.FC<ParticipantsListProps> = ({
       email: "pierre.martin@email.com",
       phone: "+33 6 98 76 54 32",
       playedAt: "2024-01-15 16:45",
-      prize: "Free Coffee"
+      prize: "Free Coffee",
+      reviewLeft: false
     },
     {
       id: 3,
@@ -43,7 +45,8 @@ export const ParticipantsList: React.FC<ParticipantsListProps> = ({
       email: "sophie.bernard@email.com",
       phone: "+33 6 11 22 33 44",
       playedAt: "2024-01-16 10:15",
-      prize: "Free Dessert"
+      prize: "Free Dessert",
+      reviewLeft: true
     },
     {
       id: 4,
@@ -52,7 +55,8 @@ export const ParticipantsList: React.FC<ParticipantsListProps> = ({
       email: "lucas.petit@email.com",
       phone: "+33 6 55 66 77 88",
       playedAt: "2024-01-16 18:20",
-      prize: "Try Again"
+      prize: "Try Again",
+      reviewLeft: false
     },
     {
       id: 5,
@@ -61,7 +65,8 @@ export const ParticipantsList: React.FC<ParticipantsListProps> = ({
       email: "emma.roux@email.com",
       phone: "+33 6 99 88 77 66",
       playedAt: "2024-01-17 12:00",
-      prize: "20% Discount"
+      prize: "20% Discount",
+      reviewLeft: true
     }
   ];
 
@@ -72,7 +77,7 @@ export const ParticipantsList: React.FC<ParticipantsListProps> = ({
   );
 
   const exportToCSV = () => {
-    const headers = ['First Name', 'Last Name', 'Email', 'Phone', 'Prize Won', 'Played At'];
+    const headers = ['First Name', 'Last Name', 'Email', 'Phone', 'Prize Won', 'Review Left', 'Played At'];
     const csvContent = [
       headers.join(','),
       ...filteredParticipants.map(participant => [
@@ -81,6 +86,7 @@ export const ParticipantsList: React.FC<ParticipantsListProps> = ({
         participant.email,
         participant.phone,
         participant.prize,
+        participant.reviewLeft ? 'Yes' : 'No',
         participant.playedAt
       ].join(','))
     ].join('\n');
@@ -114,7 +120,7 @@ export const ParticipantsList: React.FC<ParticipantsListProps> = ({
           <div className="flex items-center space-x-3">
             <Button 
               onClick={exportToCSV}
-              className="bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] font-medium px-4 py-2 rounded-[25px]"
+              className="bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] font-medium px-4 py-2 rounded-lg"
             >
               <Download className="w-4 h-4 mr-2" />
               Export CSV
@@ -189,8 +195,19 @@ export const ParticipantsList: React.FC<ParticipantsListProps> = ({
                       </div>
                     </div>
 
+                    {/* Review Status */}
+                    <div className="col-span-2">
+                      <div className={`px-2 py-1 rounded text-[10px] [font-family:'Inter',Helvetica] font-medium text-center ${
+                        participant.reviewLeft 
+                          ? 'bg-green-100 text-green-700' 
+                          : 'bg-red-100 text-red-700'
+                      }`}>
+                        {participant.reviewLeft ? 'Review Left' : 'No Review'}
+                      </div>
+                    </div>
+
                     {/* Date */}
-                    <div className="col-span-3">
+                    <div className="col-span-1">
                       <div className="flex items-center space-x-1">
                         <Calendar className="w-3 h-3 text-[#6b7280]" />
                         <div className="text-[#6b7280] text-[10px] [font-family:'Inter',Helvetica] font-normal">
