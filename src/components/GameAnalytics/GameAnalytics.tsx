@@ -205,40 +205,6 @@ export const GameAnalytics: React.FC<GameAnalyticsProps> = ({
                   <p className="text-[#6b7280] text-[14px]">Breakdown of prizes won by players</p>
                 </div>
                 <div className="space-y-3">
-                  {currentChartData.map((data, index) => (
-                    <div key={index} className="flex items-center justify-between">
-                      <div className="flex-1">
-                        <div className="flex items-center justify-between mb-1">
-                          <span className="text-[#2d2d2d] text-[12px] font-medium">{prize.prize}</span>
-                          <span className="text-[#6b7280] text-[11px]">{prize.won} wins</span>
-                        </div>
-                        <div className="w-full bg-gray-200 rounded-full h-3">
-                          <div 
-                            className="bg-[#ffac00] h-3 rounded-full transition-all duration-500"
-                            style={{ width: `${prize.percentage}%` }}
-                          />
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-};
-
-            {/* Prize Distribution */}
-            <Card className="bg-gray-50 rounded-lg border border-gray-200">
-              <CardContent className="p-6">
-                <div className="mb-6">
-                  <h3 className="text-[#2d2d2d] text-[18px] font-semibold mb-1">Prize Distribution</h3>
-                  <p className="text-[#6b7280] text-[14px]">Breakdown of prizes won by players</p>
-                </div>
-                <div className="space-y-3">
                   {analyticsData.prizeDistribution.map((prize, index) => (
                     <div key={index} className="flex items-center justify-between">
                       <div className="flex-1">
@@ -259,7 +225,6 @@ export const GameAnalytics: React.FC<GameAnalyticsProps> = ({
               </CardContent>
             </Card>
           </div>
-
         </div>
       </div>
     </div>
