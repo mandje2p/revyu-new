@@ -34,24 +34,24 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
   const reviews: Review[] = [
     {
       id: 1,
-      name: "Sarah Chen",
-      handle: "@sarahdigital",
-      avatar: "https://images.unsplash.com/photo-1494790108755-2616b612b786?w=40&h=40&fit=crop&crop=face",
-      content: "Amazing platform! The user experience is seamless and the features are exactly what I needed."
+      name: "Marie Dubois",
+      handle: "@mariedubois",
+      content: "Revyu a transformé notre restaurant ! Nous avons triplé nos avis Google en seulement 2 mois. Les clients adorent jouer à la roue de la fortune.",
+      avatar: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=150&h=150&fit=crop&crop=face&auto=format&q=80"
     },
     {
       id: 2,
-      name: "Marcus Johnson",
-      handle: "@marcustech",
-      avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=40&h=40&fit=crop&crop=face",
-      content: "This service has transformed how I work. Clean design, powerful features, and excellent support."
+      name: "Pierre Martin",
+      handle: "@pierrecoiffure",
+      content: "Incroyable ! Mes clients s'amusent avec les jeux et laissent naturellement des avis positifs. Mon salon n'a jamais eu autant de visibilité sur Google.",
+      avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&h=150&fit=crop&crop=face&auto=format&q=80"
     },
     {
       id: 3,
-      name: "David Martinez",
-      handle: "@davidbusiness",
-      avatar: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=40&h=40&fit=crop&crop=face",
-      content: "I've tried many platforms, but this one stands out. Intuitive, reliable, and genuinely helpful for productivity."
+      name: "Sophie Leroy",
+      handle: "@sophieboutique",
+      content: "Mes ventes ont augmenté de 40% depuis que j'utilise Revyu ! Les clients partagent leur expérience positive et recommandent ma boutique à leurs amis.",
+      avatar: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=150&h=150&fit=crop&crop=face&auto=format&q=80"
     }
   ];
 
