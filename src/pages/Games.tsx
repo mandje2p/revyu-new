@@ -9,7 +9,7 @@ interface GameAnalyticsProps {
   gameData?: any;
 }
 
-export const GameAnalytics: React.FC<GameAnalyticsProps> = ({ 
+export const Games: React.FC<GameAnalyticsProps> = ({ 
   isOpen, 
   onClose, 
   gameData 
