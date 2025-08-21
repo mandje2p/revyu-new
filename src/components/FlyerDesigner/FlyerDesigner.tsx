@@ -91,8 +91,11 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
   const quantities = [50, 100, 250, 500, 1000];
 
   const [deliveryInfo, setDeliveryInfo] = useState({
-    name: '',
+   firstName: '',
+   lastName: '',
     address: '',
+   email: '',
+   phone: '',
     city: '',
     postalCode: '',
     country: 'France'
@@ -647,48 +650,93 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
               </h3>
               
               <div className="space-y-4">
+               <div className="grid grid-cols-2 gap-3">
+                 <div>
+                   <label className="text-[#2d2d2d] text-[12px] font-medium block mb-1">Prénom *</label>
+                   <input
+                     type="text"
+                     value={deliveryInfo.firstName || ''}
+                     onChange={(e) => setDeliveryInfo({...deliveryInfo, firstName: e.target.value})}
+                     className="w-full p-2 border border-gray-300 rounded text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                     placeholder="Votre prénom"
+                   />
+                 </div>
+                 <div>
+                   <label className="text-[#2d2d2d] text-[12px] font-medium block mb-1">Nom *</label>
+                   <input
+                     type="text"
+                     value={deliveryInfo.lastName || ''}
+                     onChange={(e) => setDeliveryInfo({...deliveryInfo, lastName: e.target.value})}
+                     className="w-full p-2 border border-gray-300 rounded text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                     placeholder="Votre nom"
+                   />
+                 </div>
+               </div>
+               
                 <div>
-                  <label className="text-[#2d2d2d] text-[12px] font-medium block mb-1">Nom complet</label>
+                 <label className="text-[#2d2d2d] text-[12px] font-medium block mb-1">Adresse *</label>
                   <input
                     type="text"
-                    value={deliveryInfo.name}
-                    onChange={(e) => setDeliveryInfo({...deliveryInfo, name: e.target.value})}
+                   value={deliveryInfo.address}
+                   onChange={(e) => setDeliveryInfo({...deliveryInfo, address: e.target.value})}
                     className="w-full p-2 border border-gray-300 rounded text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                   placeholder="Numéro et nom de rue"
                   />
                 </div>
                 
+               <div className="grid grid-cols-2 gap-3">
+                 <div>
+                   <label className="text-[#2d2d2d] text-[12px] font-medium block mb-1">Code Postal *</label>
+                   <input
+                     type="text"
+                     value={deliveryInfo.postalCode}
+                     onChange={(e) => setDeliveryInfo({...deliveryInfo, postalCode: e.target.value})}
+                     className="w-full p-2 border border-gray-300 rounded text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                     placeholder="75001"
+                   />
+                 </div>
+                 <div>
+                   <label className="text-[#2d2d2d] text-[12px] font-medium block mb-1">Ville *</label>
+                   <input
+                     type="text"
+                     value={deliveryInfo.city}
+                     onChange={(e) => setDeliveryInfo({...deliveryInfo, city: e.target.value})}
+                     className="w-full p-2 border border-gray-300 rounded text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                     placeholder="Paris"
+                   />
+                 </div>
+               </div>
+               
                 <div>
-                  <label className="text-[#2d2d2d] text-[12px] font-medium block mb-1">Adresse</label>
+                 <label className="text-[#2d2d2d] text-[12px] font-medium block mb-1">Email *</label>
                   <input
-                    type="text"
-                    value={deliveryInfo.address}
-                    onChange={(e) => setDeliveryInfo({...deliveryInfo, address: e.target.value})}
+                   type="email"
+                   value={deliveryInfo.email || ''}
+                   onChange={(e) => setDeliveryInfo({...deliveryInfo, email: e.target.value})}
                     className="w-full p-2 border border-gray-300 rounded text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                   placeholder="votre.email@exemple.com"
                   />
                 </div>
                 
-                <div className="grid grid-cols-2 gap-2">
-                  <div>
-                    <label className="text-[#2d2d2d] text-[12px] font-medium block mb-1">Ville</label>
-                    <input
-                      type="text"
-                      value={deliveryInfo.city}
-                      onChange={(e) => setDeliveryInfo({...deliveryInfo, city: e.target.value})}
-                      className="w-full p-2 border border-gray-300 rounded text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
-                      placeholder="Ville"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-[#2d2d2d] text-[12px] font-medium block mb-1">Code Postal</label>
-                    <input
-                      type="text"
-                      value={deliveryInfo.postalCode}
-                      onChange={(e) => setDeliveryInfo({...deliveryInfo, postalCode: e.target.value})}
-                      className="w-full p-2 border border-gray-300 rounded text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
-                      placeholder="Code Postal"
-                    />
-                  </div>
+               <div>
+                 <label className="text-[#2d2d2d] text-[12px] font-medium block mb-1">Téléphone *</label>
+                 <input
+                   type="tel"
+                   value={deliveryInfo.phone || ''}
+                   onChange={(e) => setDeliveryInfo({...deliveryInfo, phone: e.target.value})}
+                   className="w-full p-2 border border-gray-300 rounded text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                   placeholder="+33 6 12 34 56 78"
+                 />
                 </div>
+               
+               <div className="mt-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                 <p className="text-blue-800 text-[11px] font-medium mb-1">📦 Informations de livraison</p>
+                 <p className="text-blue-700 text-[10px]">
+                   • Livraison sous 3-5 jours ouvrés<br/>
+                   • Suivi de commande par email<br/>
+                   • Livraison gratuite dès 50€
+                 </p>
+               </div>
               </div>
             </div>
           </div>
@@ -696,37 +744,127 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
 
         {step === 3 && (
           <div className="flex-1 overflow-y-auto p-6">
-            <div className="max-w-md mx-auto">
+           <div className="max-w-4xl mx-auto">
               <h3 className="text-[#2d2d2d] text-[20px] [font-family:'Inter',Helvetica] font-semibold mb-3">
                 Paiement
               </h3>
               
-              <Card className="bg-gray-50 rounded border border-gray-200 mb-4">
-                <CardContent className="p-3">
-                  <h4 className="text-[#2d2d2d] text-[12px] font-medium mb-2">Résumé de commande</h4>
-                  <div className="space-y-1 text-[12px]">
-                    <div className="flex justify-between">
-                      <span>Sous-total</span>
-                      <span>€{calculateTotal().subtotal.toFixed(2)}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>Livraison</span>
-                      <span>€{calculateTotal().shipping.toFixed(2)}</span>
-                    </div>
-                    <div className="border-t pt-1 mt-2">
-                      <div className="flex justify-between font-medium">
-                        <span>Total</span>
-                        <span>€{calculateTotal().total.toFixed(2)}</span>
+             <div className="grid grid-cols-2 gap-8">
+               {/* Left Column - Order Summary with Preview */}
+               <div className="space-y-6">
+                 <Card className="bg-white rounded-lg border border-gray-200 shadow-sm">
+                   <CardContent className="p-6">
+                     <h4 className="text-[#2d2d2d] text-[16px] font-semibold mb-4 flex items-center">
+                       <Eye className="w-5 h-5 mr-2" />
+                       Aperçu de votre flyer
+                     </h4>
+                     <div className="bg-gray-50 rounded-lg p-4 flex justify-center items-center mb-4">
+                       {renderFlyerPreview()}
+                     </div>
+                     <div className="text-center">
+                       <p className="text-[#6b7280] text-[12px]">
+                         Design: {designs[selectedDesign].name} - {designs[selectedDesign].colors[selectedColor]?.name}
+                       </p>
+                       <p className="text-[#6b7280] text-[12px]">
+                         Taille: {sizes.find(s => s.size === selectedSize)?.name} ({sizes.find(s => s.size === selectedSize)?.dimensions})
+                       </p>
                       </div>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
+                   </CardContent>
+                 </Card>
+                 
+                 {/* Delivery Information */}
+                 <Card className="bg-white rounded-lg border border-gray-200 shadow-sm">
+                   <CardContent className="p-6">
+                     <h4 className="text-[#2d2d2d] text-[16px] font-semibold mb-4">Adresse de livraison</h4>
+                     <div className="space-y-2 text-[13px]">
+                       <p className="font-medium">{deliveryInfo.firstName} {deliveryInfo.lastName}</p>
+                       <p>{deliveryInfo.address}</p>
+                       <p>{deliveryInfo.postalCode} {deliveryInfo.city}</p>
+                       <p>{deliveryInfo.email}</p>
+                       <p>{deliveryInfo.phone}</p>
+                     </div>
+                   </CardContent>
+                 </Card>
+               </div>
+               
+               {/* Right Column - Payment */}
+               <div className="space-y-6">
+                 <Card className="bg-gradient-to-br from-gray-50 to-gray-100 rounded-lg border border-gray-200 shadow-sm">
+                   <CardContent className="p-6">
+                     <h4 className="text-[#2d2d2d] text-[16px] font-semibold mb-4">Résumé de commande</h4>
+                     <div className="space-y-3 text-[13px]">
+                       <div className="flex justify-between">
+                         <span>Design: {designs[selectedDesign].name}</span>
+                       </div>
+                       <div className="flex justify-between">
+                         <span>Couleur: {designs[selectedDesign].colors[selectedColor]?.name}</span>
+                       </div>
+                       <div className="flex justify-between">
+                         <span>Taille: {sizes.find(s => s.size === selectedSize)?.name}</span>
+                       </div>
+                       <div className="flex justify-between">
+                         <span>Quantité: {quantity} unités</span>
+                         <span>€{(quantity * (sizes.find(s => s.size === selectedSize)?.price || 0)).toFixed(2)}</span>
+                       </div>
+                       <div className="flex justify-between">
+                         <span>Papier: Mat 300g</span>
+                       </div>
+                       {includeStand && (
+                         <div className="flex justify-between">
+                           <span>Support/Chevalet</span>
+                           <span>€2,99</span>
+                         </div>
+                       )}
+                       <div className="border-t pt-3 mt-3">
+                         <div className="flex justify-between">
+                           <span>Sous-total</span>
+                           <span>€{calculateTotal().subtotal.toFixed(2)}</span>
+                         </div>
+                         <div className="flex justify-between">
+                           <span>Livraison</span>
+                           <span className={calculateTotal().shipping === 0 ? 'text-green-600 font-medium' : ''}>
+                             {calculateTotal().shipping === 0 ? 'Gratuite' : `€${calculateTotal().shipping.toFixed(2)}`}
+                           </span>
+                         </div>
+                       </div>
+                       <div className="border-t pt-3 mt-3 bg-white rounded-lg p-3 -mx-3">
+                         <div className="flex justify-between text-[16px] font-bold">
+                           <span>Total</span>
+                           <span className="text-[#C4BAD9]">€{calculateTotal().total.toFixed(2)}</span>
+                         </div>
+                       </div>
+                     </div>
+                   </CardContent>
+                 </Card>
+                 
+                 {/* Payment Button */}
+                 <Card className="bg-white rounded-lg border border-gray-200 shadow-sm">
+                   <CardContent className="p-6">
+                     <h4 className="text-[#2d2d2d] text-[16px] font-semibold mb-4">Paiement sécurisé</h4>
+                     <Button className="w-full bg-[#635BFF] hover:bg-[#5A52E8] text-white py-4 text-[16px] font-semibold rounded-lg shadow-lg hover:shadow-xl transition-all duration-200">
+                       <CreditCard className="w-5 h-5 mr-3" />
+                       Payer €{calculateTotal().total.toFixed(2)} avec Stripe
+                     </Button>
+                     
+                     <div className="mt-4 flex items-center justify-center space-x-4 text-[11px] text-[#6b7280]">
+                       <div className="flex items-center">
+                         <div className="w-3 h-3 bg-green-500 rounded-full mr-1"></div>
+                         <span>Paiement sécurisé</span>
+                       </div>
+                       <div className="flex items-center">
+                         <div className="w-3 h-3 bg-blue-500 rounded-full mr-1"></div>
+                         <span>SSL 256-bit</span>
+                       </div>
+                     </div>
+                     
+                     <p className="text-[#6b7280] text-[11px] text-center mt-3">
+                       Vos informations de paiement sont protégées par le cryptage SSL
+                     </p>
+                   </CardContent>
+                 </Card>
+               </div>
+             </div>
               
-              <Button className="w-full bg-[#635BFF] hover:bg-[#5A52E8] text-white py-3 text-[14px] font-medium rounded">
-                <CreditCard className="w-4 h-4 mr-2" />
-                Payer avec Stripe
-              </Button>
             </div>
           </div>
         )}
