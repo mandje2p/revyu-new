@@ -334,10 +334,10 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
           <div className="flex-1 overflow-hidden p-6">
             <div className="grid grid-cols-2 gap-8 h-full">
             {/* Left Column - Settings */}
-            <div className="space-y-6 overflow-y-auto pr-2">
+            <div className="space-y-4 overflow-y-auto pr-2">
               {/* Design Selection */}
               <div>
-                <h3 className="text-[#2d2d2d] text-[16px] [font-family:'Inter',Helvetica] font-semibold mb-4">
+                <h3 className="text-[#2d2d2d] text-[16px] [font-family:'Inter',Helvetica] font-semibold mb-3">
                   Choose Design & Colors
                 </h3>
                 <div className="space-y-3">
@@ -402,11 +402,11 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
               
               {/* Logo Options */}
               {/* Logo and Flyer Size Section */}
-              <div className="grid grid-cols-2 gap-4 mb-4 mt-auto">
+              <div className="grid grid-cols-2 gap-4 mt-auto">
                 {/* Left - Logo Container */}
                 <Card className="bg-gray-50 rounded-lg border border-gray-200">
-                  <CardContent className="p-3">
-                    <h4 className="text-[#2d2d2d] text-[14px] [font-family:'Inter',Helvetica] font-semibold mb-3">
+                  <CardContent className="p-2">
+                    <h4 className="text-[#2d2d2d] text-[14px] [font-family:'Inter',Helvetica] font-semibold mb-2">
                       Logo
                     </h4>
                     <div className="space-y-2">
@@ -505,32 +505,34 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
 
                 {/* Right - Caractéristiques Container */}
                 <Card className="bg-gray-50 rounded-lg border border-gray-200">
-                  <CardContent className="p-3">
-                    <h4 className="text-[#2d2d2d] text-[14px] [font-family:'Inter',Helvetica] font-semibold mb-3">
+                  <CardContent className="p-2">
+                    <h4 className="text-[#2d2d2d] text-[14px] [font-family:'Inter',Helvetica] font-semibold mb-2">
                       Caractéristiques
                     </h4>
-                    <div className="space-y-2">
+                    <div className="space-y-1">
                       {/* Size Dropdown */}
                       <div>
-                        <label className="text-[#2d2d2d] text-[12px] font-medium block mb-1">
-                          Taille
-                        </label>
-                        <select
-                          value={selectedSize}
-                          onChange={(e) => setSelectedSize(e.target.value)}
-                          className="w-full p-1.5 border border-gray-300 rounded text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
-                        >
-                          {sizes.map((size) => (
-                            <option key={size.size} value={size.size}>
-                              {size.name} ({size.dimensions}) - €{size.price}/unité
-                            </option>
-                          ))}
-                        </select>
+                        <div className="flex items-center justify-between">
+                          <label className="text-[#2d2d2d] text-[12px] font-medium">
+                            Taille
+                          </label>
+                          <select
+                            value={selectedSize}
+                            onChange={(e) => setSelectedSize(e.target.value)}
+                            className="flex-1 ml-2 p-1.5 border border-gray-300 rounded text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                          >
+                            {sizes.map((size) => (
+                              <option key={size.size} value={size.size}>
+                                {size.name} ({size.dimensions}) - €{size.price}/unité
+                              </option>
+                            ))}
+                          </select>
+                        </div>
                       </div>
                       
                       {/* Quantity Dropdown */}
                       <div>
-                        <div className="flex items-center justify-between mb-1">
+                        <div className="flex items-center justify-between">
                           <label className="text-[#2d2d2d] text-[12px] font-medium">
                             Quantité
                           </label>
@@ -538,29 +540,31 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                             Papier mat 300g
                           </span>
                         </div>
-                        <select
-                          value={quantity}
-                          onChange={(e) => setQuantity(parseInt(e.target.value))}
-                          className="w-full p-1.5 border border-gray-300 rounded text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
-                        >
-                          {quantities.map((qty) => (
-                            <option key={qty} value={qty}>
-                              {qty} unités
-                            </option>
-                          ))}
-                        </select>
+                        <div className="flex items-center mt-1">
+                          <select
+                            value={quantity}
+                            onChange={(e) => setQuantity(parseInt(e.target.value))}
+                            className="w-full p-1.5 border border-gray-300 rounded text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                          >
+                            {quantities.map((qty) => (
+                              <option key={qty} value={qty}>
+                                {qty} unités
+                              </option>
+                            ))}
+                          </select>
+                        </div>
                       </div>
 
                       {/* Support Chevalet */}
-                      <div className="pt-1.5 border-t border-gray-200">
-                        <div>
-                          <label className="text-[#2d2d2d] text-[12px] font-medium block mb-1">
+                      <div className="pt-2 border-t border-gray-200">
+                        <div className="flex items-center justify-between">
+                          <label className="text-[#2d2d2d] text-[12px] font-medium">
                             Support chevalet
                           </label>
                           <select
                             value={includeStand ? 1 : 0}
                             onChange={(e) => setIncludeStand(parseInt(e.target.value) > 0)}
-                            className="w-full p-1.5 border border-gray-300 rounded text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                            className="flex-1 ml-2 p-1.5 border border-gray-300 rounded text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
                           >
                             {[...Array(11)].map((_, i) => (
                               <option key={i} value={i}>
@@ -568,8 +572,8 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                               </option>
                             ))}
                           </select>
-                          <p className="text-[#6b7280] text-[9px] mt-0.5">Pour maintenir le flyer debout</p>
                         </div>
+                        <p className="text-[#6b7280] text-[9px] mt-1">Pour maintenir le flyer debout</p>
                       </div>
                     </div>
                   </CardContent>

@@ -157,7 +157,7 @@ export const ParticipantsList: React.FC<ParticipantsListProps> = ({
                 <CardContent className="p-4">
                   <div className="grid grid-cols-12 gap-4 items-center">
                     {/* Name */}
-                    <div className="col-span-2">
+                    <div className="col-span-3">
                       <div className="flex items-center space-x-2">
                         <User className="w-4 h-4 text-[#6b7280]" />
                         <div className="text-[#2d2d2d] text-[14px] [font-family:'Inter',Helvetica] font-semibold">
@@ -167,7 +167,7 @@ export const ParticipantsList: React.FC<ParticipantsListProps> = ({
                     </div>
 
                     {/* Email */}
-                    <div className="col-span-3">
+                    <div className="col-span-4">
                       <div className="flex items-center space-x-2">
                         <Mail className="w-4 h-4 text-[#6b7280]" />
                         <div className="text-[#6b7280] text-[12px] [font-family:'Inter',Helvetica] font-normal">
@@ -177,7 +177,7 @@ export const ParticipantsList: React.FC<ParticipantsListProps> = ({
                     </div>
 
                     {/* Phone */}
-                    <div className="col-span-2">
+                    <div className="col-span-3">
                       <div className="flex items-center space-x-2">
                         <Phone className="w-4 h-4 text-[#6b7280]" />
                         <div className="text-[#6b7280] text-[12px] [font-family:'Inter',Helvetica] font-normal">
@@ -193,19 +193,8 @@ export const ParticipantsList: React.FC<ParticipantsListProps> = ({
                       </div>
                     </div>
 
-                    {/* Review Status */}
-                    <div className="col-span-2">
-                      <div className={`px-2 py-1 rounded text-[10px] [font-family:'Inter',Helvetica] font-medium text-center ${
-                        participant.reviewLeft 
-                          ? 'bg-green-100 text-green-700' 
-                          : 'bg-red-100 text-red-700'
-                      }`}>
-                        {participant.reviewLeft ? 'Review Left' : 'No Review'}
-                      </div>
-                    </div>
-
                     {/* Date */}
-                    <div className="col-span-1">
+                    <div className="col-span-2">
                       <div className="flex items-center space-x-1">
                         <Calendar className="w-3 h-3 text-[#6b7280]" />
                         <div className="text-[#6b7280] text-[10px] [font-family:'Inter',Helvetica] font-normal">
