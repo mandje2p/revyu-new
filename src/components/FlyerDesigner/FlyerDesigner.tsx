@@ -521,12 +521,14 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
               </h3>
               
               {/* Preview */}
-              <div className="bg-gray-50 rounded-lg p-3 flex justify-center items-center mt-4 mb-4" style={{ minHeight: '200px', maxHeight: '200px' }}>
+              <div className="flex-1 flex items-center justify-center">
+                <div className="bg-gray-50 rounded-lg p-3 flex justify-center items-center" style={{ minHeight: '200px', maxHeight: '200px' }}>
                 {renderFlyerPreview()}
+                </div>
               </div>
               
               {/* Combined Price Summary and Order Details */}
-              <Card className="bg-gray-50 rounded-lg border border-gray-200 mt-auto">
+              <Card className="bg-gray-50 rounded-lg border border-gray-200">
                 <CardContent className="p-3">
                   <div className="flex items-center justify-between mb-2">
                     <h4 className="text-[#2d2d2d] text-[14px] font-medium">Résumé de commande</h4>
