@@ -158,12 +158,10 @@ export const ParticipantsList: React.FC<ParticipantsListProps> = ({
                   <div className="grid grid-cols-12 gap-4 items-center">
                     {/* Name */}
                     <div className="col-span-2">
-                      <div className="col-span-3">
+                      <div className="flex items-center space-x-2">
                         <User className="w-4 h-4 text-[#6b7280]" />
-                        <div>
-                          <div className="text-[#2d2d2d] text-[14px] [font-family:'Inter',Helvetica] font-semibold">
-                            {participant.firstName} {participant.lastName}
-                          </div>
+                        <div className="text-[#2d2d2d] text-[14px] [font-family:'Inter',Helvetica] font-semibold">
+                          {participant.firstName} {participant.lastName}
                         </div>
                       </div>
                     </div>
