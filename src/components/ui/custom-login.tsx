@@ -295,7 +295,6 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
                     </p>
                   </div>
                 </div>
-              </div>
             ))}
           </div>
 
