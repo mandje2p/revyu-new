@@ -38,7 +38,10 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
       handle: "@sarahmitchell",
       company: "Bloom Coffee Roasters",
       text: "Revyu transformed our customer engagement completely. We went from 2-3 reviews per month to over 50, and our Google rating jumped from 4.1 to 4.8 stars!",
-      image: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=150&h=150&fit=crop&crop=face&auto=format&q=80"
+      image: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=150&h=150&fit=crop&crop=face&auto=format&q=80",
+      avatar: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=150&h=150&fit=crop&crop=face&auto=format&q=80",
+      content: "Revyu transformed our customer engagement completely. We went from 2-3 reviews per month to over 50, and our Google rating jumped from 4.1 to 4.8 stars!"
+    },
     {
       id: 2,
       name: "Pierre Martin",
@@ -47,11 +50,14 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
       avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&h=150&fit=crop&crop=face&auto=format&q=80"
     },
     {
+      id: 3,
       name: "Emily Rodriguez",
       handle: "@emilydesigns",
       company: "Artisan Jewelry Studio",
       text: "I was skeptical at first, but Revyu delivered amazing results. My customers love the interactive experience, and I've seen a 40% increase in positive reviews within just two months.",
-      image: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&h=150&fit=crop&crop=face&auto=format&q=80"
+      image: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&h=150&fit=crop&crop=face&auto=format&q=80",
+      avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&h=150&fit=crop&crop=face&auto=format&q=80",
+      content: "I was skeptical at first, but Revyu delivered amazing results. My customers love the interactive experience, and I've seen a 40% increase in positive reviews within just two months."
     }
   ];
 
@@ -252,6 +258,14 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
           <div 
             className="absolute inset-0 bg-gradient-to-br from-purple-600 via-blue-600 to-pink-600"
             style={{
+              backgroundImage: 'url("https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=800&q=80")',
+              backgroundSize: 'cover',
+              backgroundPosition: 'center'
+            }}
+          >
+            <div className="absolute inset-0 bg-gradient-to-br from-purple-600/80 via-blue-600/80 to-pink-600/80" />
+          </div>
+
           {/* Bouton de fermeture */}
           <button className="absolute top-4 right-4 text-white/80 hover:text-white transition-colors z-10">
             <X className="w-6 h-6" />
@@ -277,9 +291,9 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
                     alt={review.name}
                     className="w-12 h-12 rounded-full border-2 border-white/50"
                   />
-                        src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150&h=150&fit=crop&crop=face&auto=format&q=80"
+                  <div className="flex-1">
                     <div className="flex items-center space-x-2 mb-1">
-                        className="w-full h-full object-cover rounded-full"
+                      <span className="text-white font-medium">{review.name}</span>
                       <span className="text-white/70 text-sm">{review.handle}</span>
                     </div>
                     <p className="text-white/90 text-sm leading-relaxed">
@@ -287,6 +301,7 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
                     </p>
                   </div>
                 </div>
+              </div>
             ))}
           </div>
 
