@@ -305,175 +305,104 @@ Revyu Team
 
         {/* Content */}
         <div className="p-8 max-h-[75vh] overflow-y-auto">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-            {/* Left Column - QR Code */}
-            <div className="space-y-6">
-              {/* Game Info */}
-              <div className="text-center">
-                <h3 className="text-[#2d2d2d] text-[20px] [font-family:'Inter',Helvetica] font-bold mb-3">
-                  {gameData?.name || "Game Name"}
-                </h3>
-                <p className="text-[#6b7280] text-[16px]">
-                  Scan to play the game
-                </p>
-              </div>
+          <div className="max-w-md mx-auto space-y-6">
+            {/* Game Title */}
+            <div className="text-center">
+              <h3 className="text-[#2d2d2d] text-[20px] [font-family:'Inter',Helvetica] font-bold mb-3">
+                {gameData?.name || "Game Name"}
+              </h3>
+            </div>
 
-              {/* QR Code Display */}
-              <div className="flex justify-center">
-                <div className="p-6 bg-gradient-to-br from-gray-50 to-gray-100 rounded-2xl shadow-xl">
-                  {generateQRCodeSVG(240)}
-                </div>
+            {/* QR Code Display */}
+            <div className="flex justify-center">
+              <div className="p-6 bg-gradient-to-br from-gray-50 to-gray-100 rounded-[25px] shadow-xl">
+                {generateQRCodeSVG(240)}
               </div>
+            </div>
 
-              {/* QR Code Actions */}
-              <div className="grid grid-cols-2 gap-4">
-                <Button
-                  onClick={downloadQRCode}
-                  className="bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] py-3 rounded-xl font-semibold transition-all duration-200 shadow-md hover:shadow-lg"
-                >
-                  <Download className="w-5 h-5 mr-2" />
-                  Download
-                </Button>
-                
-                <Button
-                  onClick={handlePrintQR}
-                  variant="outline"
-                  className="border-2 border-gray-300 text-[#6b7280] hover:bg-gray-50 py-3 rounded-xl font-semibold transition-all duration-200"
-                >
-                  <Printer className="w-5 h-5 mr-2" />
-                  Print
-                </Button>
-              </div>
+            {/* Download & Print Buttons */}
+            <div className="grid grid-cols-2 gap-4">
+              <Button
+                onClick={downloadQRCode}
+                className="bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] py-3 rounded-[25px] font-semibold transition-all duration-200 shadow-md hover:shadow-lg"
+              >
+                <Download className="w-5 h-5 mr-2" />
+                Download
+              </Button>
               
-              {/* Success Messages */}
-              {downloadMessage && (
-                <div className="flex items-center justify-center p-3 bg-green-50 border border-green-200 rounded-lg">
-                  <Check className="w-4 h-4 text-green-600 mr-2" />
-                  <span className="text-green-700 text-sm font-medium">{downloadMessage}</span>
+              <Button
+                onClick={handlePrintQR}
+                variant="outline"
+                className="border-2 border-gray-300 text-[#6b7280] hover:bg-gray-50 py-3 rounded-[25px] font-semibold transition-all duration-200"
+              >
+                <Printer className="w-5 h-5 mr-2" />
+                Print
+              </Button>
+            </div>
+            
+            {/* Success Messages */}
+            {downloadMessage && (
+              <div className="flex items-center justify-center p-3 bg-green-50 border border-green-200 rounded-[25px]">
+                <Check className="w-4 h-4 text-green-600 mr-2" />
+                <span className="text-green-700 text-sm font-medium">{downloadMessage}</span>
+              </div>
+            )}
+
+            {/* Game Link */}
+            <div>
+              <label className="text-[#2d2d2d] text-[16px] font-semibold block mb-3">
+                Game Link
+              </label>
+              <div className="flex items-center space-x-3">
+                <input
+                  type="text"
+                  value={gameLink}
+                  readOnly
+                  className="flex-1 p-4 border-2 border-gray-300 rounded-[25px] text-[#6b7280] text-[14px] bg-gray-50 font-mono"
+                />
+                <Button
+                  onClick={handleCopyLink}
+                  className="bg-gray-100 hover:bg-gray-200 text-[#2d2d2d] px-4 py-4 rounded-[25px] transition-all duration-200"
+                >
+                  <Copy className="w-5 h-5" />
+                </Button>
+              </div>
+              {copyMessage && (
+                <div className="flex items-center mt-2 p-2 bg-purple-50 border border-purple-200 rounded-[25px]">
+                  <Check className="w-4 h-4 text-purple-600 mr-2" />
+                  <span className="text-purple-700 text-sm font-medium">{copyMessage}</span>
                 </div>
               )}
             </div>
 
-            {/* Right Column - Game Information & Actions */}
-            <div className="space-y-6">
-              {/* Game Link */}
-              <div>
-                <label className="text-[#2d2d2d] text-[16px] font-semibold block mb-3">
-                  Game Link
-                </label>
-                <div className="flex items-center space-x-3">
-                  <input
-                    type="text"
-                    value={gameLink}
-                    readOnly
-                    className="flex-1 p-4 border-2 border-gray-300 rounded-xl text-[#6b7280] text-[14px] bg-gray-50 font-mono"
-                  />
-                  <Button
-                    onClick={handleCopyLink}
-                    className="bg-gray-100 hover:bg-gray-200 text-[#2d2d2d] px-4 py-4 rounded-xl transition-all duration-200"
-                  >
-                    <Copy className="w-5 h-5" />
-                  </Button>
-                </div>
-                {copyMessage && (
-                  <div className="flex items-center mt-2 p-2 bg-purple-50 border border-purple-200 rounded-lg">
-                    <Check className="w-4 h-4 text-purple-600 mr-2" />
-                    <span className="text-purple-700 text-sm font-medium">{copyMessage}</span>
-                  </div>
-                )}
-              </div>
-
-              {/* Game Statistics */}
-              <Card className="bg-gradient-to-br from-blue-50 to-purple-50 rounded-xl border-2 border-blue-100">
-                <CardContent className="p-6">
-                  <h4 className="text-[#2d2d2d] text-[16px] font-semibold mb-4 flex items-center">
-                    <QrCode className="w-5 h-5 mr-2 text-blue-600" />
-                    QR Code Statistics
-                  </h4>
-                  <div className="grid grid-cols-2 gap-6 text-center">
-                    <div>
-                      <div className="text-[#2d2d2d] text-[24px] font-bold">
-                        {gameData?.scans || 1247}
-                      </div>
-                      <div className="text-[#6b7280] text-[14px] font-medium">Total Scans</div>
-                    </div>
-                    <div>
-                      <div className="text-[#2d2d2d] text-[24px] font-bold">
-                        {gameData?.participants || 892}
-                      </div>
-                      <div className="text-[#6b7280] text-[14px] font-medium">Players</div>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
-              {/* Usage Instructions */}
-              <Card className="bg-gradient-to-br from-green-50 to-blue-50 rounded-xl border-2 border-green-100">
-                <CardContent className="p-6">
-                  <h4 className="text-[#2d2d2d] text-[16px] font-semibold mb-4 flex items-center">
-                    <Smartphone className="w-5 h-5 mr-2 text-green-600" />
-                    How to Use
-                  </h4>
-                  <div className="space-y-3 text-[#6b7280] text-[14px]">
-                    <div className="flex items-center">
-                      <span className="w-6 h-6 bg-green-100 text-green-600 rounded-full flex items-center justify-center text-xs font-bold mr-3">1</span>
-                      <p>Open your phone's camera app</p>
-                    </div>
-                    <div className="flex items-center">
-                      <span className="w-6 h-6 bg-green-100 text-green-600 rounded-full flex items-center justify-center text-xs font-bold mr-3">2</span>
-                      <p>Point the camera at the QR code</p>
-                    </div>
-                    <div className="flex items-center">
-                      <span className="w-6 h-6 bg-green-100 text-green-600 rounded-full flex items-center justify-center text-xs font-bold mr-3">3</span>
-                      <p>Tap the notification to open the game</p>
-                    </div>
-                    <div className="flex items-center">
-                      <span className="w-6 h-6 bg-green-100 text-green-600 rounded-full flex items-center justify-center text-xs font-bold mr-3">4</span>
-                      <p>Start playing and win amazing prizes!</p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
-              {/* Additional Actions */}
-              <div className="space-y-3">
-                <Button
-                  onClick={handleShare}
-                  className="w-full bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] py-4 rounded-xl font-semibold text-[16px] shadow-md hover:shadow-lg transition-all duration-200"
-                >
-                  <Share2 className="w-5 h-5 mr-2" />
-                  Share Game
-                </Button>
-                
-                <div className="grid grid-cols-2 gap-4">
-                  <Button
-                    onClick={handleEmailQR}
-                    variant="outline"
-                    className="border-2 border-gray-300 text-[#6b7280] hover:bg-gray-50 py-3 rounded-xl font-semibold transition-all duration-200"
-                  >
-                    <Mail className="w-5 h-5 mr-2" />
-                    Email
-                  </Button>
-                  
-                  <Button
-                    onClick={() => window.open(gameLink, '_blank')}
-                    variant="outline"
-                    className="border-2 border-gray-300 text-[#6b7280] hover:bg-gray-50 py-3 rounded-xl font-semibold transition-all duration-200"
-                  >
-                    <ExternalLink className="w-5 h-5 mr-2" />
-                    Open
-                  </Button>
-                </div>
-                
-                {/* Email Success Message */}
-                {emailMessage && (
-                  <div className="flex items-center justify-center p-3 bg-blue-50 border border-blue-200 rounded-lg">
-                    <Check className="w-4 h-4 text-blue-600 mr-2" />
-                    <span className="text-blue-700 text-sm font-medium">{emailMessage}</span>
-                  </div>
-                )}
-              </div>
+            {/* Email & Open Buttons */}
+            <div className="grid grid-cols-2 gap-4">
+              <Button
+                onClick={handleEmailQR}
+                variant="outline"
+                className="border-2 border-gray-300 text-[#6b7280] hover:bg-gray-50 py-3 rounded-[25px] font-semibold transition-all duration-200"
+              >
+                <Mail className="w-5 h-5 mr-2" />
+                Email
+              </Button>
+              
+              <Button
+                onClick={() => window.open(gameLink, '_blank')}
+                variant="outline"
+                className="border-2 border-gray-300 text-[#6b7280] hover:bg-gray-50 py-3 rounded-[25px] font-semibold transition-all duration-200"
+              >
+                <ExternalLink className="w-5 h-5 mr-2" />
+                Open
+              </Button>
             </div>
+            
+            {/* Email Success Message */}
+            {emailMessage && (
+              <div className="flex items-center justify-center p-3 bg-blue-50 border border-blue-200 rounded-[25px]">
+                <Check className="w-4 h-4 text-blue-600 mr-2" />
+                <span className="text-blue-700 text-sm font-medium">{emailMessage}</span>
+              </div>
+            )}
           </div>
         </div>
         

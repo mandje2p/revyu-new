@@ -386,21 +386,21 @@ export const Games = (): JSX.Element => {
           <div className="flex items-center space-x-2">
             <Button 
               onClick={handleCreateGame}
-              className="bg-[#2a2a2a] hover:bg-[#1a1a1a] text-[#C4BAD9] font-medium px-6 py-3 rounded-[12px] shadow-sm"
+              className="bg-[#2a2a2a] hover:bg-[#1a1a1a] text-[#C4BAD9] font-medium px-6 py-3 rounded-[25px] shadow-sm"
             >
               <PlusIcon className="w-4 h-4 mr-2" />
               {t('games.createGame')}
             </Button>
             <Button 
               onClick={() => handleCustomization(games[0])}
-              className="bg-[#2a2a2a] hover:bg-[#1a1a1a] text-[#C4BAD9] font-medium px-6 py-3 rounded-[12px] shadow-sm"
+              className="bg-[#2a2a2a] hover:bg-[#1a1a1a] text-[#C4BAD9] font-medium px-6 py-3 rounded-[25px] shadow-sm"
             >
               <Palette className="w-4 h-4 mr-2" />
               {t('games.customizePage')}
             </Button>
             <Button 
               onClick={() => setIsArchivedModalOpen(true)}
-              className="bg-[#2a2a2a] hover:bg-[#1a1a1a] text-[#C4BAD9] font-medium px-6 py-3 rounded-[12px] shadow-sm"
+              className="bg-[#2a2a2a] hover:bg-[#1a1a1a] text-[#C4BAD9] font-medium px-6 py-3 rounded-[25px] shadow-sm"
             >
               <Archive className="w-4 h-4 mr-2" />
               {t('games.viewArchived')}
@@ -430,7 +430,7 @@ export const Games = (): JSX.Element => {
                   </h3>
                   <Button
                     onClick={() => handleEditGame(game)}
-                    className="bg-[#2a2a2a] hover:bg-[#1a1a1a] text-white px-2 py-0.5 rounded-[6px] text-[11px] font-medium shadow-sm transition-all duration-200 flex-shrink-0"
+                    className="bg-[#2a2a2a] hover:bg-[#1a1a1a] text-white px-2 py-0.5 rounded-[25px] text-[11px] font-medium shadow-sm transition-all duration-200 flex-shrink-0"
                   >
                     Edit
                   </Button>
@@ -499,7 +499,7 @@ export const Games = (): JSX.Element => {
                 {/* Interactive Functionality: Clickable status button */}
                 <button 
                   onClick={() => handleToggleGameStatus(game.id)}
-                  className={`w-full text-center py-1 rounded-[6px] mb-1 text-[12px] [font-family:'Inter',Helvetica] font-medium transition-all duration-200 hover:opacity-80 cursor-pointer ${getStatusColor(game.status)}`}
+                  className={`w-full text-center py-1 rounded-[25px] mb-1 text-[12px] [font-family:'Inter',Helvetica] font-medium transition-all duration-200 hover:opacity-80 cursor-pointer ${getStatusColor(game.status)}`}
                 >
                   {getStatusText(game.status)}
                 </button>
@@ -510,7 +510,7 @@ export const Games = (): JSX.Element => {
                     variant="ghost" 
                     size="sm" 
                     onClick={() => handleViewParticipants(game)}
-                    className="flex flex-col items-center space-y-1 text-[#6b7280] hover:bg-[#f8f9fa] text-[8px] px-0.5 py-1 flex-1 rounded-lg"
+                    className="flex flex-col items-center space-y-1 text-[#6b7280] hover:bg-[#f8f9fa] text-[8px] px-0.5 py-1 flex-1 rounded-[25px]"
                   >
                     <UsersIcon className="w-8 h-8" />
                     <span>{t('games.players')}</span>
@@ -519,7 +519,7 @@ export const Games = (): JSX.Element => {
                     variant="ghost" 
                     size="sm" 
                     onClick={() => handleViewGame(game)}
-                    className="flex flex-col items-center space-y-1 text-[#6b7280] hover:bg-[#f8f9fa] text-[8px] px-0.5 py-1 flex-1 rounded-lg"
+                    className="flex flex-col items-center space-y-1 text-[#6b7280] hover:bg-[#f8f9fa] text-[8px] px-0.5 py-1 flex-1 rounded-[25px]"
                   >
                     <EyeIcon className="w-8 h-8" />
                     <span>{t('games.view')}</span>
@@ -528,7 +528,7 @@ export const Games = (): JSX.Element => {
                     variant="ghost" 
                     size="sm" 
                     onClick={() => handleFlyerDesign(game)}
-                    className="flex flex-col items-center space-y-1 text-[#6b7280] hover:bg-[#f8f9fa] text-[8px] px-0.5 py-1 flex-1 rounded-lg"
+                    className="flex flex-col items-center space-y-1 text-[#6b7280] hover:bg-[#f8f9fa] text-[8px] px-0.5 py-1 flex-1 rounded-[25px]"
                   >
                     <FileTextIcon className="w-8 h-8" />
                     <span>{t('games.flyer')}</span>
@@ -537,7 +537,7 @@ export const Games = (): JSX.Element => {
                     variant="ghost" 
                     size="sm" 
                     onClick={() => handleAnalytics(game)}
-                    className="flex flex-col items-center space-y-1 text-[#6b7280] hover:bg-[#f8f9fa] text-[8px] px-0.5 py-1 flex-1 rounded-lg"
+                    className="flex flex-col items-center space-y-1 text-[#6b7280] hover:bg-[#f8f9fa] text-[8px] px-0.5 py-1 flex-1 rounded-[25px]"
                   >
                     <BarChart3Icon className="w-8 h-8" />
                     <span>{t('games.analytics')}</span>
@@ -638,14 +638,14 @@ export const Games = (): JSX.Element => {
                           <div className="flex items-center justify-between space-x-2">
                             <Button 
                               onClick={() => handleReactivateGame(game)}
-                              className="flex-1 bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] text-[11px] px-2 py-2 rounded-lg font-medium"
+                              className="flex-1 bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] text-[11px] px-2 py-2 rounded-[25px] font-medium"
                             >
                               {t('games.reactivate')}
                             </Button>
                             <Button 
                               onClick={() => handleEditGame(game)}
                               variant="outline"
-                              className="flex-1 border-gray-300 text-[#595959] hover:bg-gray-50 text-[11px] px-2 py-2 rounded-lg"
+                              className="flex-1 border-gray-300 text-[#595959] hover:bg-gray-50 text-[11px] px-2 py-2 rounded-[25px]"
                             >
                               {t('games.edit')}
                             </Button>
