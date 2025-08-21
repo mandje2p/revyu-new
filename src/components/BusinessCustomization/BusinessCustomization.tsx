@@ -221,7 +221,9 @@ export const BusinessCustomization: React.FC<BusinessCustomizationProps> = ({
             {/* Left Column - Settings */}
             <div className="space-y-4 overflow-y-auto pr-2">
               {/* Logo Upload Section */}
-              <Card className="bg-gray-50 rounded-lg border border-gray-200">
+              <div className="grid grid-cols-2 gap-4">
+                {/* Logo Upload */}
+                <Card className="bg-gray-50 rounded-lg border border-gray-200">
                 <CardContent className="p-4">
                   <h3 className="text-[#2d2d2d] text-[14px] font-semibold mb-3 flex items-center">
                     <Upload className="w-4 h-4 mr-2" />
@@ -330,10 +332,9 @@ export const BusinessCustomization: React.FC<BusinessCustomizationProps> = ({
                     )}
                   </div>
                 </CardContent>
-              </Card>
+                </Card>
 
-              {/* Background Settings - Right of Logo */}
-              <div className="grid grid-cols-2 gap-4">
+                {/* Background Settings */}
                 <Card className="bg-gray-50 rounded-lg border border-gray-200">
                   <CardContent className="p-3">
                     <h3 className="text-[#2d2d2d] text-[14px] font-semibold mb-3 flex items-center">
@@ -388,22 +389,17 @@ export const BusinessCustomization: React.FC<BusinessCustomizationProps> = ({
                     </div>
                   </CardContent>
                 </Card>
-
-                {/* Placeholder for alignment */}
-                <div></div>
               </div>
 
               {/* Color Settings */}
-              <Card className="bg-gray-50 rounded-lg border border-gray-200">
-                <CardContent className="p-3">
-                  <h3 className="text-[#2d2d2d] text-[14px] font-semibold mb-3">
-                    Color Settings
-                  </h3>
-                  
-                  <div className="grid grid-cols-2 gap-4">
-                    {/* Text Color */}
+              <div className="grid grid-cols-2 gap-4">
+                <Card className="bg-gray-50 rounded-lg border border-gray-200">
+                  <CardContent className="p-3">
+                    <h3 className="text-[#2d2d2d] text-[14px] font-semibold mb-3">
+                      Text Color
+                    </h3>
+                    
                     <div className="space-y-2">
-                      <label className="text-[#6b7280] text-[11px] block mb-1">Text Color</label>
                       <input
                         type="color"
                         value={customization.textColor}
@@ -432,10 +428,16 @@ export const BusinessCustomization: React.FC<BusinessCustomizationProps> = ({
                         </span>
                       </div>
                     </div>
+                  </CardContent>
+                </Card>
 
-                    {/* Button Color */}
+                <Card className="bg-gray-50 rounded-lg border border-gray-200">
+                  <CardContent className="p-3">
+                    <h3 className="text-[#2d2d2d] text-[14px] font-semibold mb-3">
+                      Button Color
+                    </h3>
+                    
                     <div className="space-y-2">
-                      <label className="text-[#6b7280] text-[11px] block mb-1">Button Color</label>
                       <input
                         type="color"
                         value={customization.buttonColor}
@@ -464,9 +466,9 @@ export const BusinessCustomization: React.FC<BusinessCustomizationProps> = ({
                         </button>
                       </div>
                     </div>
-                  </div>
-                </CardContent>
-              </Card>
+                  </CardContent>
+                </Card>
+              </div>
             </div>
 
             {/* Right Column - Preview */}
