@@ -483,7 +483,10 @@ export const Games = (): JSX.Element => {
                       <Button variant="ghost" size="sm" className="p-0.5 h-auto hover:bg-gray-200 rounded">
                         <QrCodeIcon
                           className="w-2.5 h-2.5 text-[#6b7280]"
-                          onClick={() => handleQRCode(game)}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleQRCode(game);
+                          }}
                         />
                       </Button>
                     </div>
