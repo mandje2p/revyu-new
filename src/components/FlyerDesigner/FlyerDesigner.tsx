@@ -525,23 +525,20 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                 {renderFlyerPreview()}
               </div>
               
-              {/* Price Summary Below Preview */}
-              <Card className="bg-blue-50 rounded-lg border border-blue-200">
-                <CardContent className="p-4">
-                  <h4 className="text-[#2d2d2d] text-[14px] font-medium mb-2">Prix Total</h4>
-                  <div className="text-[#2d2d2d] text-[20px] font-bold">
-                    €{calculateTotal().total.toFixed(2)}
-                  </div>
-                  <div className="text-[#6b7280] text-[11px] mt-1">
-                    {calculateTotal().shipping === 0 ? 'Livraison gratuite' : `Livraison: €${calculateTotal().shipping.toFixed(2)}`}
-                  </div>
-                </CardContent>
-              </Card>
-              
-              {/* Order Summary */}
+              {/* Combined Price Summary and Order Details */}
               <Card className="bg-gray-50 rounded-lg border border-gray-200">
                 <CardContent className="p-4">
-                  <h4 className="text-[#2d2d2d] text-[14px] font-medium mb-3">Résumé de commande</h4>
+                  <div className="flex items-center justify-between mb-3">
+                    <h4 className="text-[#2d2d2d] text-[14px] font-medium">Résumé de commande</h4>
+                    <div className="text-right">
+                      <div className="text-[#2d2d2d] text-[18px] font-bold">
+                        €{calculateTotal().total.toFixed(2)}
+                      </div>
+                      <div className="text-[#6b7280] text-[10px]">
+                        {calculateTotal().shipping === 0 ? 'Livraison gratuite' : `Livraison: €${calculateTotal().shipping.toFixed(2)}`}
+                      </div>
+                    </div>
+                  </div>
                   <div className="space-y-2 text-[12px]">
                     <div className="flex justify-between">
                       <span>Design: {designs[selectedDesign].name}</span>
