@@ -119,16 +119,34 @@ export const GameEditor: React.FC<GameEditorProps> = ({
   const renderWheelPreview = () => {
     const centerX = 120;
     const centerY = 120;
-    const radius = 100;
+    const radius = 90;
     const anglePerSegment = 360 / gameSettings.segments;
 
     return (
       <div className="flex justify-center">
         <div className="relative">
           <svg width="240" height="240">
-            {/* Outer golden ring */}
-            <circle cx={centerX} cy={centerY} r={radius + 8} fill="#FFD700" />
-            <circle cx={centerX} cy={centerY} r={radius + 5} fill="#FFA500" />
+            {/* Outer decorative border with golden circles */}
+            <circle cx={centerX} cy={centerY} r={radius + 15} fill="#DC143C" stroke="#B8860B" strokeWidth="2" />
+            
+            {/* Golden decorative circles around the border */}
+            {[...Array(16)].map((_, i) => {
+              const angle = (i * 22.5) * (Math.PI / 180); // 16 circles, 22.5 degrees apart
+              const circleRadius = radius + 12;
+              const x = centerX + circleRadius * Math.cos(angle);
+              const y = centerY + circleRadius * Math.sin(angle);
+              return (
+                <circle
+                  key={i}
+                  cx={x}
+                  cy={y}
+                  r="3"
+                  fill="#FFD700"
+                  stroke="#B8860B"
+                  strokeWidth="0.5"
+                />
+              );
+            })}
             
             {gameSettings.prizes.map((prize, index) => {
               const startAngle = (index * anglePerSegment) * (Math.PI / 180);
@@ -148,7 +166,7 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                 'Z'
               ].join(' ');
 
-              const segmentColor = index % 2 === 0 ? gameSettings.wheelColor1 : gameSettings.wheelColor2;
+              const segmentColor = index % 2 === 0 ? gameSettings.wheelColor1 : '#F5F5F5';
 
               // Calculate text position
               const textAngle = startAngle + (anglePerSegment * Math.PI / 180) / 2;
@@ -161,7 +179,7 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                   <path
                     d={pathData}
                     fill={segmentColor}
-                    stroke="#FFD700"
+                    stroke="#FFFFFF"
                     strokeWidth="2"
                   />
                   <text
@@ -170,7 +188,7 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                     textAnchor="middle"
                     dominantBaseline="middle"
                     fontSize="12"
-                    fill={segmentColor === '#FFFFFF' ? '#333' : '#FFF'}
+                    fill={segmentColor === '#F5F5F5' ? '#333' : '#FFF'}
                     fontWeight="bold"
                     transform={`rotate(${(startAngle + endAngle) / 2 * 180 / Math.PI}, ${textX}, ${textY})`}
                   >
@@ -180,14 +198,16 @@ export const GameEditor: React.FC<GameEditorProps> = ({
               );
             })}
             
-            {/* Center golden circle */}
-            <circle cx={centerX} cy={centerY} r="15" fill="#FFD700" />
-            <circle cx={centerX} cy={centerY} r="10" fill="#FFA500" />
+            {/* Center golden circle - detailed */}
+            <circle cx={centerX} cy={centerY} r="15" fill="#FFD700" stroke="#B8860B" strokeWidth="1" />
+            <circle cx={centerX} cy={centerY} r="12" fill="#FFA500" />
+            <circle cx={centerX} cy={centerY} r="8" fill="#FFD700" />
           </svg>
           
           {/* Pointer */}
-          <div className="absolute top-2 left-1/2 transform -translate-x-1/2 z-10">
-            <div className="w-0 h-0 border-l-[15px] border-r-[15px] border-b-[30px] border-l-transparent border-r-transparent border-b-red-600 drop-shadow-lg"></div>
+          <div className="absolute top-1/2 right-2 transform -translate-y-1/2 z-10">
+            <div className="w-0 h-0 border-t-[12px] border-b-[12px] border-l-[25px] border-t-transparent border-b-transparent border-l-white drop-shadow-lg"></div>
+            <div className="absolute top-1/2 left-1 transform -translate-y-1/2 w-0 h-0 border-t-[10px] border-b-[10px] border-l-[20px] border-t-transparent border-b-transparent border-l-red-600"></div>
           </div>
         </div>
       </div>

@@ -262,7 +262,7 @@ export const Games = (): JSX.Element => {
   const renderWheelPreview = (game: any, gameId: number) => {
     const centerX = 130;
     const centerY = 130;
-    const radius = 90;
+    const radius = 100;
     const anglePerSegment = 360 / 6;
     const prizes = ["10%", "Coffee", "5%", "Again", "20%", "Dessert"];
     const colors = getGameColors(gameId);
@@ -270,51 +270,69 @@ export const Games = (): JSX.Element => {
     return (
       <div className="w-full h-full flex items-center justify-center">
         <svg width="260" height="260" className="drop-shadow-lg">
-          {/* Outer border */}
-          <circle cx={130} cy={130} r={radius + 15} fill="#FFD700" />
-          <circle cx={130} cy={130} r={radius + 10} fill="#FFA500" />
+          {/* Outer decorative border with golden circles */}
+          <circle cx={centerX} cy={centerY} r={radius + 20} fill="#DC143C" stroke="#B8860B" strokeWidth="2" />
+          
+          {/* Golden decorative circles around the border */}
+          {[...Array(20)].map((_, i) => {
+            const angle = (i * 18) * (Math.PI / 180); // 20 circles, 18 degrees apart
+            const circleRadius = radius + 15;
+            const x = centerX + circleRadius * Math.cos(angle);
+            const y = centerY + circleRadius * Math.sin(angle);
+            return (
+              <circle
+                key={i}
+                cx={x}
+                cy={y}
+                r="4"
+                fill="#FFD700"
+                stroke="#B8860B"
+                strokeWidth="0.5"
+              />
+            );
+          })}
         
           {prizes.map((prize, index) => {
             const startAngle = (index * anglePerSegment) * (Math.PI / 180);
             const endAngle = ((index + 1) * anglePerSegment) * (Math.PI / 180);
             
-            const x1 = 130 + radius * Math.cos(startAngle);
-            const y1 = 130 + radius * Math.sin(startAngle);
-            const x2 = 130 + radius * Math.cos(endAngle);
-            const y2 = 130 + radius * Math.sin(endAngle);
+            const x1 = centerX + radius * Math.cos(startAngle);
+            const y1 = centerY + radius * Math.sin(startAngle);
+            const x2 = centerX + radius * Math.cos(endAngle);
+            const y2 = centerY + radius * Math.sin(endAngle);
             
             const largeArcFlag = anglePerSegment > 180 ? 1 : 0;
             
             const pathData = [
-              `M 130 130`,
+              `M ${centerX} ${centerY}`,
               `L ${x1} ${y1}`,
               `A ${radius} ${radius} 0 ${largeArcFlag} 1 ${x2} ${y2}`,
               'Z'
             ].join(' ');
 
-            const segmentColor = index % 2 === 0 ? colors.primary : '#FFFFFF';
+            const segmentColor = index % 2 === 0 ? colors.primary : '#F5F5F5';
 
             // Calculate text position
             const textAngle = startAngle + (anglePerSegment * Math.PI / 180) / 2;
-            const textRadius = radius * 0.65;
-            const textX = 130 + textRadius * Math.cos(textAngle);
-            const textY = 130 + textRadius * Math.sin(textAngle);
+            const textRadius = radius * 0.7;
+            const textX = centerX + textRadius * Math.cos(textAngle);
+            const textY = centerY + textRadius * Math.sin(textAngle);
 
             return (
               <g key={index}>
                 <path
-                d={pathData}
-                fill={segmentColor}
-                  stroke="rgba(255,255,255,0.9)"
+                  d={pathData}
+                  fill={segmentColor}
+                  stroke="#FFFFFF"
                   strokeWidth="2"
-              />
+                />
                 <text
                   x={textX}
                   y={textY}
                   textAnchor="middle"
                   dominantBaseline="middle"
-                  fontSize="15"
-                  fill={segmentColor === '#FFFFFF' ? '#333' : '#FFF'}
+                  fontSize="12"
+                  fill={segmentColor === '#F5F5F5' ? '#333' : '#FFF'}
                   fontWeight="bold"
                   transform={`rotate(${(startAngle + endAngle) / 2 * 180 / Math.PI}, ${textX}, ${textY})`}
                 >
@@ -324,17 +342,24 @@ export const Games = (): JSX.Element => {
             );
           })}
           
-          {/* Center circle */}
-          <circle cx={130} cy={130} r="22" fill="#FFD700" />
-          <circle cx={130} cy={130} r="15" fill="#FFA500" />
+          {/* Center golden circle - detailed */}
+          <circle cx={centerX} cy={centerY} r="20" fill="#FFD700" stroke="#B8860B" strokeWidth="1" />
+          <circle cx={centerX} cy={centerY} r="15" fill="#FFA500" />
+          <circle cx={centerX} cy={centerY} r="10" fill="#FFD700" />
           
           {/* Pointer */}
-          <polygon
-            points="130,245 138,228 122,228"
-            fill="#DC2626"
-            stroke="#FFD700"
-            strokeWidth="3"
-          />
+          <g transform={`translate(${centerX + radius + 15}, ${centerY})`}>
+            <polygon
+              points="0,-15 25,0 0,15"
+              fill="#FFFFFF"
+              stroke="#B8860B"
+              strokeWidth="2"
+            />
+            <polygon
+              points="2,-12 20,0 2,12"
+              fill="#DC2626"
+            />
+          </g>
         </svg>
       </div>
     );
