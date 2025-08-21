@@ -11,6 +11,7 @@ import { QRCodeModal } from "../components/QRCodeModal/QRCodeModal.tsx";
 import { GameAnalytics } from "../components/GameAnalytics/GameAnalytics";
 import { BusinessCustomization } from "../components/BusinessCustomization/BusinessCustomization";
 import { GameDisclaimer } from "../components/GameDisclaimer/GameDisclaimer";
+import { FortuneWheelGame } from "../components/FortuneWheelGame/FortuneWheelGame";
 import { Palette } from "lucide-react";
 
 export const Games = (): JSX.Element => {
@@ -28,6 +29,7 @@ export const Games = (): JSX.Element => {
   const [copyMessage, setCopyMessage] = useState("");
   const [isDisclaimerOpen, setIsDisclaimerOpen] = useState(false);
   const [selectedGameForDisclaimer, setSelectedGameForDisclaimer] = useState(null);
+  const [isFortuneWheelOpen, setIsFortuneWheelOpen] = useState(false);
 
   // Interactive Functionality: Game status management
   const [gameStatuses, setGameStatuses] = useState<{[key: string]: string}>({
@@ -181,9 +183,9 @@ export const Games = (): JSX.Element => {
   };
 
   const handleViewGame = (game: any) => {
-    // Show 4-step disclaimer process before opening game preview
-    setSelectedGameForDisclaimer(game);
-    setIsDisclaimerOpen(true);
+    // Open the Fortune Wheel Game directly
+    setEditingGame(game);
+    setIsFortuneWheelOpen(true);
   };
 
   const handleStartGameFromDisclaimer = () => {
@@ -681,6 +683,12 @@ export const Games = (): JSX.Element => {
         }}
         gameData={selectedGameForDisclaimer}
         onStartGame={handleStartGameFromDisclaimer}
+      />
+      
+      <FortuneWheelGame
+        isOpen={isFortuneWheelOpen}
+        onClose={() => setIsFortuneWheelOpen(false)}
+        gameData={editingGame}
       />
     </>
   );
