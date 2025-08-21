@@ -378,7 +378,7 @@ export const Dashboard = (): JSX.Element => {
             </div>
             
             {/* Full Width Chart */}
-            <div className="h-64 bg-white rounded-lg p-4 overflow-hidden">
+            <div className="h-80 bg-white rounded-lg p-4 overflow-hidden">
               <div className="flex items-center justify-between mb-4">
                 <h3 className="text-[#595959] text-[14px] font-medium">
                   {selectedPeriod === 'Day' && 'Hourly Performance'}
@@ -393,56 +393,131 @@ export const Dashboard = (): JSX.Element => {
                   </div>
                 </div>
               </div>
-              <div className="h-48 relative overflow-hidden">
-                <svg width="100%" height="100%" viewBox="0 0 400 200" className="absolute inset-0">
+              <div className="h-64 relative overflow-hidden">
+                <svg width="100%" height="100%" viewBox="0 0 800 250" className="absolute inset-0">
                   <defs>
-                    <linearGradient id="areaGradient" x1="0%" y1="0%" x2="0%" y2="100%">
-                      <stop offset="0%" stopColor="#C4BAD9" stopOpacity="0.3"/>
-                      <stop offset="100%" stopColor="#C4BAD9" stopOpacity="0.1"/>
+                    <linearGradient id="performanceGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+                      <stop offset="0%" stopColor="#C4BAD9" stopOpacity="0.4"/>
+                      <stop offset="100%" stopColor="#C4BAD9" stopOpacity="0.05"/>
                     </linearGradient>
+                    <filter id="glow">
+                      <feGaussianBlur stdDeviation="3" result="coloredBlur"/>
+                      <feMerge> 
+                        <feMergeNode in="coloredBlur"/>
+                        <feMergeNode in="SourceGraphic"/>
+                      </feMerge>
+                    </filter>
                   </defs>
                   
-                  {/* Generate path for line chart */}
+                  {/* Grid lines for better readability */}
+                  <defs>
+                    <pattern id="grid" width="80" height="25" patternUnits="userSpaceOnUse">
+                      <path d="M 80 0 L 0 0 0 25" fill="none" stroke="#f0f0f0" strokeWidth="1"/>
+                    </pattern>
+                  </defs>
+                  <rect width="100%" height="100%" fill="url(#grid)" />
+                  
+                  {/* Performance line chart with enhanced styling */}
                   {(() => {
-                    const maxPlays = Math.max(...currentChartData.map(d => d.plays));
+                    const maxPlays = Math.max(...currentChartData.map(d => d.scans));
+                    const padding = 60;
+                    const chartWidth = 800 - (padding * 2);
+                    const chartHeight = 200;
+                    
                     const points = currentChartData.map((data, index) => {
-                      const x = (index / (currentChartData.length - 1)) * 350 + 25;
-                      const y = 180 - ((data.plays / maxPlays) * 140);
+                      const x = (index / (currentChartData.length - 1)) * chartWidth + padding;
+                      const y = 220 - ((data.scans / maxPlays) * chartHeight);
                       return `${x},${y}`;
                     }).join(' ');
                     
-                    const areaPoints = `25,180 ${points} ${25 + (currentChartData.length - 1) * (350 / (currentChartData.length - 1))},180`;
+                    const areaPoints = `${padding},220 ${points} ${padding + chartWidth},220`;
                     
                     return (
                       <>
-                        {/* Area under curve */}
+                        {/* Gradient area under curve */}
                         <polygon
                           points={areaPoints}
-                          fill="url(#areaGradient)"
+                          fill="url(#performanceGradient)"
                         />
-                        {/* Line */}
+                        
+                        {/* Main performance line with glow effect */}
                         <polyline
                           points={points}
                           fill="none"
                           stroke="#C4BAD9"
-                          strokeWidth="3"
+                          strokeWidth="4"
                           strokeLinecap="round"
                           strokeLinejoin="round"
+                          filter="url(#glow)"
                         />
-                        {/* Data points */}
+                        
+                        {/* Interactive data points */}
                         {currentChartData.map((data, index) => {
-                          const x = (index / (currentChartData.length - 1)) * 350 + 25;
-                          const y = 180 - ((data.plays / maxPlays) * 140);
+                          const x = (index / (currentChartData.length - 1)) * chartWidth + padding;
+                          const y = 220 - ((data.scans / maxPlays) * chartHeight);
                           return (
-                            <circle
+                            <g
                               key={index}
-                              cx={x}
-                              cy={y}
-                              r="4"
-                              fill="#C4BAD9"
-                              stroke="white"
-                              strokeWidth="2"
-                            />
+                            >
+                              {/* Outer glow circle */}
+                              <circle
+                                cx={x}
+                                cy={y}
+                                r="8"
+                                fill="#C4BAD9"
+                                fillOpacity="0.2"
+                              />
+                              {/* Main data point */}
+                              <circle
+                                cx={x}
+                                cy={y}
+                                r="5"
+                                fill="#C4BAD9"
+                                stroke="white"
+                                strokeWidth="3"
+                                className="hover:r-6 transition-all duration-200 cursor-pointer"
+                              />
+                              {/* Data value on hover */}
+                              <text
+                                x={x}
+                                y={y - 15}
+                                textAnchor="middle"
+                                fontSize="11"
+                                fill="#595959"
+                                fontWeight="600"
+                                opacity="0"
+                                className="hover:opacity-100 transition-opacity duration-200"
+                              >
+                                {data.scans}
+                              </text>
+                            </g>
+                          );
+                        })}
+                        
+                        {/* Y-axis labels */}
+                        {[0, 0.25, 0.5, 0.75, 1].map((ratio, index) => {
+                          const y = 220 - (ratio * chartHeight);
+                          const value = Math.round(maxPlays * ratio);
+                          return (
+                            <g key={index}>
+                              <line
+                                x1={padding - 5}
+                                y1={y}
+                                x2={padding}
+                                y2={y}
+                                stroke="#999"
+                                strokeWidth="1"
+                              />
+                              <text
+                                x={padding - 10}
+                                y={y + 4}
+                                textAnchor="end"
+                                fontSize="10"
+                                fill="#999"
+                              >
+                                {value}
+                              </text>
+                            </g>
                           );
                         })}
                       </>
@@ -451,9 +526,9 @@ export const Dashboard = (): JSX.Element => {
                 </svg>
                 
                 {/* X-axis labels */}
-                <div className="absolute bottom-0 left-0 right-0 flex justify-between px-6">
+                <div className="absolute bottom-0 left-0 right-0 flex justify-between px-16">
                   {currentChartData.map((data, index) => (
-                    <span key={index} className="text-[#aeafae] text-[10px]">
+                    <span key={index} className="text-[#aeafae] text-[11px] font-medium">
                       {data.label}
                     </span>
                   ))}

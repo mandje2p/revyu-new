@@ -64,7 +64,7 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
       const formSection = document.getElementById('form-section');
       formSection?.scrollIntoView({ 
         behavior: 'smooth',
-        block: 'start'
+        block: 'start'  // Aligns form to top of viewport
       });
     }, 100);
   };
@@ -107,8 +107,9 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
     if (!validateForm()) return;
     
     setIsSpinning(true);
+    setGameState('spinning');
     
-    // Scroll back to wheel section before spinning
+    // First scroll to wheel section
     setTimeout(() => {
       const wheelSection = document.getElementById('wheel-section');
       wheelSection?.scrollIntoView({ 
@@ -117,8 +118,9 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
       });
     }, 200);
     
-    // Calculate random rotation
+    // Then start spinning after scroll completes
     setTimeout(() => {
+      // Calculate random rotation
       const spins = 5 + Math.random() * 5;
       const finalRotation = rotation + (spins * 360) + Math.random() * 360;
       setRotation(finalRotation);
@@ -359,65 +361,61 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
 
         {/* Main Game Interface */}
         <div className="h-full overflow-y-auto">
-          {/* Welcome Section */}
-          {gameState === 'welcome' && (
-            <div className="min-h-screen flex flex-col items-center justify-center p-8 text-center">
-              {/* Custom Banner - Full width and taller */}
-              <div className="absolute top-0 left-0 right-0 w-full h-48 bg-gradient-to-r from-blue-400 to-purple-500 overflow-hidden relative">
-                <img 
-                  src="https://images.pexels.com/photos/260922/pexels-photo-260922.jpeg?auto=compress&cs=tinysrgb&w=800" 
-                  alt="Business Banner" 
-                  className="w-full h-full object-cover"
-                />
-                <div className="absolute inset-0 bg-black bg-opacity-30"></div>
-              </div>
-              
-              {/* Content positioned below banner */}
-              <div className="mb-6 mt-52 relative z-10">
+          {/* Single Page Layout with All Sections */}
+          <div className="relative">
+            {/* Banner Section - Full Width */}
+            <div className="absolute top-0 left-0 right-0 w-full h-56 bg-gradient-to-r from-blue-400 to-purple-500 overflow-hidden relative z-0">
+              <img 
+                src="https://images.pexels.com/photos/260922/pexels-photo-260922.jpeg?auto=compress&cs=tinysrgb&w=800" 
+                alt="Business Banner" 
+                className="w-full h-full object-cover"
+              />
+              <div className="absolute inset-0 bg-black bg-opacity-30"></div>
+            </div>
+            
+            {/* Welcome Section */}
+            <div className="min-h-screen flex flex-col items-center justify-start p-4 md:p-8 text-center relative z-10">
+              {/* Content positioned below banner with proper spacing */}
+              <div className="mt-64 mb-8">
                 <img 
                   src="/revyulogo.png" 
                   alt="Logo" 
-                  className="h-8 w-auto object-contain mx-auto mb-3 opacity-90"
+                  className="h-12 md:h-16 w-auto object-contain mx-auto mb-4 opacity-90"
                 />
                 <h1 
-                  className="text-[24px] md:text-[32px] font-bold mb-2"
+                  className="text-[28px] md:text-[36px] font-bold mb-3"
                   style={{ color: textColor }}
                 >
                   Bienvenue au Jeu !
                 </h1>
                 <p 
-                  className="text-[14px] md:text-[18px] mb-4"
+                  className="text-[16px] md:text-[20px] mb-6"
                   style={{ color: textColor }}
                 >
                   Tournez la roue et gagnez des prix incroyables !
                 </p>
+                
+                {/* Play Now Button */}
+                <Button
+                  onClick={handlePlayClick}
+                  className="mb-8 px-8 py-3 text-[16px] font-bold text-white rounded-[25px] shadow-lg hover:shadow-xl transition-all duration-200"
+                  style={{ backgroundColor: buttonColor }}
+                >
+                  JOUER MAINTENANT !
+                </Button>
               </div>
               
-              {renderWheel()}
-              
-              <Button
-                onClick={handlePlayClick}
-                className="mt-6 px-10 py-3 text-[16px] font-bold text-white rounded-[25px] shadow-lg hover:shadow-xl transition-all duration-200"
-                style={{ backgroundColor: buttonColor }}
-              >
-                JOUER MAINTENANT !
-              </Button>
-            </div>
-          )}
-
-          {/* Form Section */}
-          {(gameState === 'form' || gameState === 'spinning') && (
-            <div className="min-h-screen flex flex-col items-center justify-center p-8">
-              <div className="mb-8 text-center">
+              {/* Wheel Section */}
+              <div id="wheel-section" className="mb-16">
                 {renderWheel()}
               </div>
-              
-              <Card 
-                ref={formRef}
-                className="bg-white rounded-[20px] shadow-xl max-w-md w-full"
-              >
-                <CardContent className="p-8">
-                  <h2 className="text-[#2d2d2d] text-[24px] font-bold mb-6 text-center">
+            </div>
+            
+            {/* Form Section - Below the wheel */}
+            <div id="form-section" className="min-h-screen flex flex-col items-center justify-center p-4 md:p-8 bg-gray-50">
+              <Card className="bg-white rounded-[20px] shadow-xl max-w-md w-full">
+                <CardContent className="p-6 md:p-8">
+                  <h2 className="text-[#2d2d2d] text-[20px] md:text-[24px] font-bold mb-6 text-center">
                     Vos informations
                   </h2>
                   
@@ -433,7 +431,7 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
                           type="text"
                           value={formData.firstName}
                           onChange={(e) => handleInputChange('firstName', e.target.value)}
-                          className={`w-full pl-10 pr-4 py-3 border rounded-[25px] text-[#2d2d2d] text-[16px] focus:ring-2 focus:ring-[${buttonColor}] focus:border-transparent transition-all duration-200 ${
+                          className={`w-full pl-10 pr-4 py-3 border rounded-[25px] text-[#2d2d2d] text-[14px] md:text-[16px] focus:ring-2 focus:ring-[${buttonColor}] focus:border-transparent transition-all duration-200 ${
                             formErrors.firstName ? 'border-red-500' : 'border-gray-300'
                           }`}
                           placeholder="Votre prénom"
@@ -456,7 +454,7 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
                           type="tel"
                           value={formData.phone}
                           onChange={(e) => handleInputChange('phone', e.target.value)}
-                          className={`w-full pl-10 pr-4 py-3 border rounded-[25px] text-[#2d2d2d] text-[16px] focus:ring-2 focus:ring-[${buttonColor}] focus:border-transparent transition-all duration-200 ${
+                          className={`w-full pl-10 pr-4 py-3 border rounded-[25px] text-[#2d2d2d] text-[14px] md:text-[16px] focus:ring-2 focus:ring-[${buttonColor}] focus:border-transparent transition-all duration-200 ${
                             formErrors.phone ? 'border-red-500' : 'border-gray-300'
                           }`}
                           placeholder="+33 6 12 34 56 78"
@@ -479,7 +477,7 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
                           type="email"
                           value={formData.email}
                           onChange={(e) => handleInputChange('email', e.target.value)}
-                          className={`w-full pl-10 pr-4 py-3 border rounded-[25px] text-[#2d2d2d] text-[16px] focus:ring-2 focus:ring-[${buttonColor}] focus:border-transparent transition-all duration-200 ${
+                          className={`w-full pl-10 pr-4 py-3 border rounded-[25px] text-[#2d2d2d] text-[14px] md:text-[16px] focus:ring-2 focus:ring-[${buttonColor}] focus:border-transparent transition-all duration-200 ${
                             formErrors.email ? 'border-red-500' : 'border-gray-300'
                           }`}
                           placeholder="votre.email@exemple.com"
@@ -492,18 +490,19 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
                     </div>
                   </div>
 
+                  {/* Launch Game Button */}
                   <Button
                     onClick={spinWheel}
                     disabled={isSpinning}
-                    className="w-full mt-8 px-6 py-4 text-[18px] font-bold text-white rounded-[25px] shadow-lg hover:shadow-xl transition-all duration-200 disabled:opacity-50"
+                    className="w-full mt-6 px-6 py-4 text-[16px] md:text-[18px] font-bold text-white rounded-[25px] shadow-lg hover:shadow-xl transition-all duration-200 disabled:opacity-50"
                     style={{ backgroundColor: buttonColor }}
                   >
-                    {isSpinning ? 'La roue tourne...' : 'LANCER LA ROUE !'}
+                    {isSpinning ? 'La roue tourne...' : 'LANCER LE JEU !'}
                   </Button>
                 </CardContent>
               </Card>
             </div>
-          )}
+          </div>
 
           {/* Result Section */}
           {gameState === 'result' && (
