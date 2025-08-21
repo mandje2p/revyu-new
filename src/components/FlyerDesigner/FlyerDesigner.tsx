@@ -21,7 +21,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
   const [step, setStep] = useState(1);
   const [useDefaultLogo, setUseDefaultLogo] = useState(true);
   const [customization, setCustomization] = useState({ logoPreview: null });
-  const [includeStand, setIncludeStand] = useState(false);
+  const [standQuantity, setStandQuantity] = useState(0);
   const [expandedDesign, setExpandedDesign] = useState(null);
   const defaultLogoUrl = "/revyulogo.png"; // Default company logo
 
@@ -103,7 +103,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
 
   const calculateTotal = () => {
     const sizePrice = sizes.find(s => s.size === selectedSize)?.price || 0;
-    const standPrice = includeStand ? 2.99 : 0;
+    const standPrice = standQuantity * 2.99;
     const subtotal = (quantity * sizePrice) + standPrice;
     const shipping = subtotal > 50 ? 0 : 5.99;
     return { subtotal, shipping, total: subtotal + shipping };
@@ -553,18 +553,22 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
 
                       {/* Support Chevalet */}
                       <div className="pt-1.5 border-t border-gray-200">
-                        <label className="flex items-center justify-between cursor-pointer">
-                          <div className="flex items-center space-x-2">
-                            <input
-                              type="checkbox"
-                              checked={includeStand}
-                              onChange={(e) => setIncludeStand(e.target.checked)}
-                              className="w-3 h-3 text-[#C4BAD9] border-gray-300 rounded focus:ring-[#C4BAD9]"
-                            />
-                            <span className="text-[#2d2d2d] text-[12px] font-medium">Support chevalet</span>
-                          </div>
-                          <span className="text-[#2d2d2d] text-[11px] font-medium">+€2,99</span>
-                        </label>
+                        <div>
+                          <label className="text-[#2d2d2d] text-[12px] font-medium block mb-1">
+                            Support chevalet
+                          </label>
+                          <select
+                            value={standQuantity}
+                            onChange={(e) => setStandQuantity(parseInt(e.target.value))}
+                            className="w-full p-1.5 border border-gray-300 rounded text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                          >
+                            {[...Array(11)].map((_, i) => (
+                              <option key={i} value={i}>
+                                {i} {i === 0 ? 'aucun' : i === 1 ? 'unité' : 'unités'}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
                         <p className="text-[#6b7280] text-[9px] ml-5 mt-0.5">Pour maintenir le flyer debout</p>
                       </div>
                     </div>
@@ -618,10 +622,10 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                     <div className="flex justify-between">
                       <span>Papier: Mat 300g</span>
                     </div>
-                    {includeStand && (
+                    {standQuantity > 0 && (
                       <div className="flex justify-between">
-                        <span>Support/Chevalet</span>
-                        <span>€2,99</span>
+                        <span>Support/Chevalet ({standQuantity})</span>
+                        <span>€{(standQuantity * 2.99).toFixed(2)}</span>
                       </div>
                     )}
                     <div className="flex justify-between">
@@ -809,10 +813,10 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                        <div className="flex justify-between">
                          <span>Papier: Mat 300g</span>
                        </div>
-                       {includeStand && (
+                       {standQuantity > 0 && (
                          <div className="flex justify-between">
-                           <span>Support/Chevalet</span>
-                           <span>€2,99</span>
+                           <span>Support/Chevalet ({standQuantity})</span>
+                           <span>€{(standQuantity * 2.99).toFixed(2)}</span>
                          </div>
                        )}
                        <div className="border-t pt-3 mt-3">
@@ -841,7 +845,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                  <Card className="bg-white rounded-lg border border-gray-200 shadow-sm">
                    <CardContent className="p-6">
                      <h4 className="text-[#2d2d2d] text-[16px] font-semibold mb-4">Paiement sécurisé</h4>
-                     <Button className="w-full bg-[#635BFF] hover:bg-[#5A52E8] text-white py-4 text-[16px] font-semibold rounded-lg shadow-lg hover:shadow-xl transition-all duration-200">
+                     <Button className="w-full bg-[#635BFF] hover:bg-[#5A52E8] text-white py-4 text-[16px] font-semibold rounded-[25px] shadow-lg hover:shadow-xl transition-all duration-200">
                        <CreditCard className="w-5 h-5 mr-3" />
                        Payer €{calculateTotal().total.toFixed(2)} avec Stripe
                      </Button>
@@ -875,7 +879,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
             variant="outline"
             onClick={() => setStep(Math.max(1, step - 1))}
             disabled={step === 1}
-            className="text-[#6b7280] border-gray-300 hover:bg-gray-50 px-6 py-3 rounded text-sm"
+            className="bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] px-8 py-3 rounded-[25px] font-medium text-sm"
           >
             Back
           </Button>

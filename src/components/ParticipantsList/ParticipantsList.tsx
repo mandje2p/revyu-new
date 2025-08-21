@@ -120,7 +120,7 @@ export const ParticipantsList: React.FC<ParticipantsListProps> = ({
           <div className="flex items-center space-x-3">
             <Button 
               onClick={exportToCSV}
-              className="bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] font-medium px-4 py-2 rounded-lg"
+              className="bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] font-medium px-4 py-2 rounded-[25px]"
             >
               <Download className="w-4 h-4 mr-2" />
               Export CSV
@@ -195,19 +195,8 @@ export const ParticipantsList: React.FC<ParticipantsListProps> = ({
                       </div>
                     </div>
 
-                    {/* Review Status */}
-                    <div className="col-span-2">
-                      <div className={`px-2 py-1 rounded text-[10px] [font-family:'Inter',Helvetica] font-medium text-center ${
-                        participant.reviewLeft 
-                          ? 'bg-green-100 text-green-700' 
-                          : 'bg-red-100 text-red-700'
-                      }`}>
-                        {participant.reviewLeft ? 'Review Left' : 'No Review'}
-                      </div>
-                    </div>
-
                     {/* Date */}
-                    <div className="col-span-1">
+                    <div className="col-span-3">
                       <div className="flex items-center space-x-1">
                         <Calendar className="w-3 h-3 text-[#6b7280]" />
                         <div className="text-[#6b7280] text-[10px] [font-family:'Inter',Helvetica] font-normal">
