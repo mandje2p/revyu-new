@@ -15,47 +15,36 @@ export const BusinessCustomization: React.FC<BusinessCustomizationProps> = ({
   businessData 
 }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [useDefaultLogo, setUseDefaultLogo] = useState(true);
   const [customization, setCustomization] = useState({
     logo: null as File | null,
     logoPreview: "",
     backgroundColor: "#ffffff",
-    gradientEnabled: true,
-    gradientColor1: "#C4BAD9",
-    gradientColor2: "#8BC34A",
-    gradientDirection: "to-b",
     textColor: "#2d2d2d",
-    accentColor: "#C4BAD9",
+    buttonColor: "#C4BAD9",
   });
 
   const [uploadError, setUploadError] = useState("");
-  const [previewMode, setPreviewMode] = useState(false);
+  const [recentColors, setRecentColors] = useState([
+    "#C4BAD9", "#ffffff", "#2d2d2d", "#4ECDC4", "#F093FB"
+  ]);
 
-  const gradientDirections = [
-    { value: "to-b", label: "Top to Bottom", preview: "↓" },
-    { value: "to-t", label: "Bottom to Top", preview: "↑" },
-    { value: "to-r", label: "Left to Right", preview: "→" },
-    { value: "to-l", label: "Right to Left", preview: "←" },
-    { value: "to-br", label: "Top-Left to Bottom-Right", preview: "↘" },
-    { value: "to-bl", label: "Top-Right to Bottom-Left", preview: "↙" },
-    { value: "to-tr", label: "Bottom-Left to Top-Right", preview: "↗" },
-    { value: "to-tl", label: "Bottom-Right to Top-Left", preview: "↖" },
-  ];
-
+  const defaultLogoUrl = "/revyulogo.png";
 
   const handleLogoUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
 
     // Validate file type
-    const allowedTypes = ['image/jpeg', 'image/png', 'image/svg+xml', 'image/webp'];
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/svg+xml'];
     if (!allowedTypes.includes(file.type)) {
-      setUploadError("Please upload a valid image file (JPEG, PNG, SVG, or WebP)");
+      setUploadError("Veuillez télécharger un fichier image valide (PNG, JPG, SVG)");
       return;
     }
 
-    // Validate file size (max 5MB)
-    if (file.size > 5 * 1024 * 1024) {
-      setUploadError("File size must be less than 5MB");
+    // Validate file size (max 2MB)
+    if (file.size > 2 * 1024 * 1024) {
+      setUploadError("La taille du fichier doit être inférieure à 2MB");
       return;
     }
 
@@ -84,10 +73,25 @@ export const BusinessCustomization: React.FC<BusinessCustomizationProps> = ({
     }
   };
 
+  const handleResetToDefault = () => {
+    setUseDefaultLogo(true);
+    handleRemoveLogo();
+  };
+
+  const handleColorChange = (field: 'backgroundColor' | 'textColor' | 'buttonColor', color: string) => {
+    setCustomization(prev => ({
+      ...prev,
+      [field]: color
+    }));
+
+    // Add to recent colors if not already present
+    if (!recentColors.includes(color)) {
+      setRecentColors(prev => [color, ...prev.slice(0, 4)]);
+    }
+  };
+
   const handleSaveCustomization = () => {
-    // In a real application, this would save to backend
     console.log("Saving customization:", customization);
-    // Show success message or close modal
     onClose();
   };
 
@@ -96,78 +100,93 @@ export const BusinessCustomization: React.FC<BusinessCustomizationProps> = ({
       logo: null,
       logoPreview: "",
       backgroundColor: "#ffffff",
-      gradientEnabled: false,
-      gradientColor1: "#C0FF3C",
-      gradientColor2: "#8BC34A",
-      gradientDirection: "to-br",
       textColor: "#2d2d2d",
-      accentColor: "#C0FF3C",
+      buttonColor: "#C4BAD9",
     });
+    setUseDefaultLogo(true);
     setUploadError("");
     if (fileInputRef.current) {
       fileInputRef.current.value = "";
     }
   };
 
-  const getBackgroundStyle = () => {
-    if (customization.gradientEnabled) {
-      return {
-        background: `linear-gradient(${customization.gradientDirection}, ${customization.gradientColor1}, ${customization.gradientColor2})`
-      };
-    }
-    return {
-      backgroundColor: customization.backgroundColor
-    };
-  };
+  // Function to render wheel preview (same as in Games.tsx)
+  const renderWheelPreview = () => {
+    const centerX = 130;
+    const centerY = 130;
+    const radius = 90;
+    const anglePerSegment = 360 / 6;
+    const prizes = ["10%", "Coffee", "5%", "Again", "20%", "Dessert"];
 
-  const renderPreview = () => {
     return (
-      <div 
-        className="w-full h-64 rounded-lg border-2 border-gray-200 flex flex-col items-center justify-center relative overflow-hidden"
-        style={getBackgroundStyle()}
-      >
-        {/* Logo */}
-        {customization.logoPreview && (
-          <div className="absolute top-4 left-4">
-            <img 
-              src={customization.logoPreview} 
-              alt="Logo" 
-              className="h-12 w-auto object-contain"
-            />
-          </div>
-        )}
+      <div className="w-full h-full flex items-center justify-center">
+        <svg width="260" height="260" className="drop-shadow-lg">
+          {/* Outer border */}
+          <circle cx={130} cy={130} r={radius + 15} fill="#FFD700" />
+          <circle cx={130} cy={130} r={radius + 10} fill="#FFA500" />
         
-        {/* Sample Game Content */}
-        <div className="text-center">
-          <h3 
-            className="text-2xl font-bold mb-2"
-            style={{ color: customization.textColor }}
-          >
-            {businessData?.name || "Your Business"}
-          </h3>
-          <p 
-            className="text-lg mb-4"
-            style={{ color: customization.textColor }}
-          >
-            Spin & Win Amazing Prizes!
-          </p>
+          {prizes.map((prize, index) => {
+            const startAngle = (index * anglePerSegment) * (Math.PI / 180);
+            const endAngle = ((index + 1) * anglePerSegment) * (Math.PI / 180);
+            
+            const x1 = 130 + radius * Math.cos(startAngle);
+            const y1 = 130 + radius * Math.sin(startAngle);
+            const x2 = 130 + radius * Math.cos(endAngle);
+            const y2 = 130 + radius * Math.sin(endAngle);
+            
+            const largeArcFlag = anglePerSegment > 180 ? 1 : 0;
+            
+            const pathData = [
+              `M 130 130`,
+              `L ${x1} ${y1}`,
+              `A ${radius} ${radius} 0 ${largeArcFlag} 1 ${x2} ${y2}`,
+              'Z'
+            ].join(' ');
+
+            const segmentColor = index % 2 === 0 ? customization.buttonColor : '#FFFFFF';
+
+            // Calculate text position
+            const textAngle = startAngle + (anglePerSegment * Math.PI / 180) / 2;
+            const textRadius = radius * 0.65;
+            const textX = 130 + textRadius * Math.cos(textAngle);
+            const textY = 130 + textRadius * Math.sin(textAngle);
+
+            return (
+              <g key={index}>
+                <path
+                  d={pathData}
+                  fill={segmentColor}
+                  stroke="rgba(255,255,255,0.9)"
+                  strokeWidth="2"
+                />
+                <text
+                  x={textX}
+                  y={textY}
+                  textAnchor="middle"
+                  dominantBaseline="middle"
+                  fontSize="15"
+                  fill={segmentColor === '#FFFFFF' ? customization.textColor : '#FFF'}
+                  fontWeight="bold"
+                  transform={`rotate(${(startAngle + endAngle) / 2 * 180 / Math.PI}, ${textX}, ${textY})`}
+                >
+                  {prize}
+                </text>
+              </g>
+            );
+          })}
           
-          {/* Sample Wheel */}
-          <div className="w-24 h-24 rounded-full border-4 mx-auto mb-4 flex items-center justify-center"
-               style={{ borderColor: customization.accentColor, backgroundColor: 'white' }}>
-            <div className="text-sm font-bold" style={{ color: customization.textColor }}>
-              WHEEL
-            </div>
-          </div>
+          {/* Center circle */}
+          <circle cx={130} cy={130} r="22" fill="#FFD700" />
+          <circle cx={130} cy={130} r="15" fill="#FFA500" />
           
-          {/* Sample Button */}
-          <button 
-            className="px-6 py-2 rounded-lg font-medium text-white"
-            style={{ backgroundColor: customization.accentColor }}
-          >
-            SPIN NOW!
-          </button>
-        </div>
+          {/* Pointer */}
+          <polygon
+            points="130,245 138,228 122,228"
+            fill="#DC2626"
+            stroke="#FFD700"
+            strokeWidth="3"
+          />
+        </svg>
       </div>
     );
   };
@@ -176,7 +195,7 @@ export const BusinessCustomization: React.FC<BusinessCustomizationProps> = ({
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
-      <div className="bg-white rounded-[12px] w-full max-w-6xl h-[90vh] flex flex-col shadow-2xl">
+      <div className="bg-white rounded-[12px] w-full max-w-5xl h-[80vh] flex flex-col shadow-2xl">
         {/* Header */}
         <div className="flex items-center justify-between p-6 border-b border-gray-200">
           <div>
@@ -187,357 +206,321 @@ export const BusinessCustomization: React.FC<BusinessCustomizationProps> = ({
               Customize your game page appearance and branding
             </p>
           </div>
-          <div className="flex items-center space-x-3">
-            <Button
-              onClick={() => setPreviewMode(!previewMode)}
-              variant="outline"
-              className="text-[#6b7280] border-gray-300 hover:bg-gray-50"
-            >
-              <Eye className="w-4 h-4 mr-2" />
-              {previewMode ? 'Edit' : 'Preview'}
-            </Button>
-            <Button 
-              variant="outline" 
-              onClick={onClose}
-              className="text-[#6b7280] border-gray-300 hover:bg-gray-50"
-            >
-              Close
-            </Button>
-          </div>
+          <Button 
+            variant="outline" 
+            onClick={onClose}
+            className="text-[#6b7280] border-gray-300 hover:bg-gray-50"
+          >
+            <X className="w-4 h-4" />
+          </Button>
         </div>
 
         {/* Content */}
-        <div className="flex-1 overflow-hidden max-h-[calc(90vh-140px)]">
-          {previewMode ? (
-            /* Full Preview Mode */
-            <div className="h-full p-4">
-              <div className="h-full" style={getBackgroundStyle()}>
-                <div className="h-full flex flex-col items-center justify-center relative">
-                  {customization.logoPreview && (
-                    <div className="absolute top-6 left-6">
-                      <img 
-                        src={customization.logoPreview} 
-                        alt="Logo" 
-                        className="h-12 w-auto object-contain"
-                      />
-                    </div>
-                  )}
+        <div className="flex-1 overflow-hidden">
+          <div className="grid grid-cols-2 gap-6 p-6 h-full">
+            {/* Left Column - Settings */}
+            <div className="space-y-4 overflow-y-auto pr-2">
+              {/* Logo Upload Section */}
+              <Card className="bg-gray-50 rounded-lg border border-gray-200">
+                <CardContent className="p-4">
+                  <h3 className="text-[#2d2d2d] text-[14px] font-semibold mb-3 flex items-center">
+                    <Upload className="w-4 h-4 mr-2" />
+                    Logo
+                  </h3>
                   
-                  <div className="text-center">
-                    <h1 
-                      className="text-3xl font-bold mb-3"
-                      style={{ color: customization.textColor }}
-                    >
-                      {/* Logo Preview Above Company Name */}
-                      {customization.logoPreview && (
-                        <div className="mb-4">
+                  <div className="space-y-3">
+                    {/* Radio Options */}
+                    <div className="space-y-2">
+                      <label className="flex items-center space-x-2 cursor-pointer">
+                        <input
+                          type="radio"
+                          name="logoOption"
+                          checked={useDefaultLogo}
+                          onChange={() => setUseDefaultLogo(true)}
+                          className="w-3 h-3 text-[#C4BAD9] border-gray-300 focus:ring-[#C4BAD9]"
+                        />
+                        <span className="text-[#2d2d2d] text-[12px]">Use default company logo</span>
+                      </label>
+                      
+                      <label className="flex items-center space-x-2 cursor-pointer">
+                        <input
+                          type="radio"
+                          name="logoOption"
+                          checked={!useDefaultLogo}
+                          onChange={() => setUseDefaultLogo(false)}
+                          className="w-3 h-3 text-[#C4BAD9] border-gray-300 focus:ring-[#C4BAD9]"
+                        />
+                        <span className="text-[#2d2d2d] text-[12px]">Upload custom logo</span>
+                        <span className="text-[#6b7280] text-[9px] ml-2">PNG/JPG/SVG, min. 200x200px, max 2MB</span>
+                      </label>
+                    </div>
+
+                    {/* Default Logo Preview */}
+                    {useDefaultLogo && (
+                      <div className="p-3 bg-white rounded-lg border border-gray-200">
+                        <div className="flex items-center justify-center">
                           <img 
-                            src={customization.logoPreview} 
-                            alt="Logo Preview" 
-                            className="h-16 w-auto object-contain mx-auto"
+                            src={defaultLogoUrl} 
+                            alt="Default Logo" 
+                            className="h-12 w-auto object-contain"
                           />
                         </div>
-                      )}
-                      {businessData?.name || "Your Business"}
-                    </h1>
-                    <p 
-                      className="text-lg mb-6"
-                      style={{ color: customization.textColor }}
-                    >
-                      Spin the Wheel & Win Amazing Prizes!
-                    </p>
+                      </div>
+                    )}
+
+                    {/* Custom Logo Upload */}
+                    {!useDefaultLogo && (
+                      <div className="space-y-3">
+                        {customization.logoPreview ? (
+                          <div className="space-y-3">
+                            <div className="p-3 bg-white rounded-lg border-2 border-dashed border-gray-300">
+                              <img 
+                                src={customization.logoPreview} 
+                                alt="Custom Logo Preview" 
+                                className="max-h-16 w-auto object-contain mx-auto"
+                              />
+                            </div>
+                            <div className="flex space-x-2">
+                              <Button
+                                onClick={() => fileInputRef.current?.click()}
+                                variant="outline"
+                                className="flex-1 text-[11px] py-2"
+                              >
+                                Change Logo
+                              </Button>
+                              <Button
+                                onClick={handleResetToDefault}
+                                variant="outline"
+                                className="text-[#C4BAD9] border-[#C4BAD9] hover:bg-[#C4BAD9] hover:text-[#2d2d2d] text-[11px] py-2"
+                              >
+                                Reset to Default
+                              </Button>
+                            </div>
+                          </div>
+                        ) : (
+                          <div
+                            className="border-2 border-dashed border-gray-300 rounded-lg p-4 text-center cursor-pointer hover:border-[#C4BAD9] transition-colors"
+                            onClick={() => fileInputRef.current?.click()}
+                          >
+                            <Upload className="w-8 h-8 text-gray-400 mx-auto mb-2" />
+                            <p className="text-[#6b7280] text-[12px] mb-1">
+                              Click to upload or drag & drop
+                            </p>
+                            <Button
+                              variant="outline"
+                              className="text-[11px] py-1 px-3"
+                            >
+                              Upload
+                            </Button>
+                          </div>
+                        )}
+                        
+                        <input
+                          ref={fileInputRef}
+                          type="file"
+                          accept="image/png,image/jpeg,image/jpg,image/svg+xml"
+                          onChange={handleLogoUpload}
+                          className="hidden"
+                        />
+                        
+                        {uploadError && (
+                          <p className="text-red-600 text-[10px]">{uploadError}</p>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Background Settings - Right of Logo */}
+              <div className="grid grid-cols-2 gap-4">
+                <Card className="bg-gray-50 rounded-lg border border-gray-200">
+                  <CardContent className="p-3">
+                    <h3 className="text-[#2d2d2d] text-[14px] font-semibold mb-3 flex items-center">
+                      <Palette className="w-4 h-4 mr-2" />
+                      Background
+                    </h3>
                     
-                    {/* Large Sample Wheel */}
-                    <div className="w-32 h-32 rounded-full border-6 mx-auto mb-6 flex items-center justify-center bg-white shadow-xl"
-                         style={{ borderColor: customization.accentColor }}>
-                      <div className="text-lg font-bold" style={{ color: customization.textColor }}>
-                        SPIN WHEEL
+                    <div className="space-y-3">
+                      {/* Color Picker */}
+                      <div>
+                        <label className="text-[#6b7280] text-[11px] block mb-1">Background Color</label>
+                        <input
+                          type="color"
+                          value={customization.backgroundColor}
+                          onChange={(e) => handleColorChange('backgroundColor', e.target.value)}
+                          className="w-full h-8 rounded border border-gray-300 cursor-pointer"
+                        />
+                      </div>
+                      
+                      {/* Hex Input */}
+                      <div>
+                        <label className="text-[#6b7280] text-[11px] block mb-1">Hex Code</label>
+                        <input
+                          type="text"
+                          value={customization.backgroundColor}
+                          onChange={(e) => {
+                            const hex = e.target.value;
+                            if (/^#([0-9A-F]{6}|[0-9A-F]{8})$/i.test(hex) || hex === '' || hex === '#') {
+                              handleColorChange('backgroundColor', hex);
+                            }
+                          }}
+                          className="w-full p-2 border border-gray-300 rounded text-[11px] font-mono"
+                          placeholder="#FFFFFF"
+                        />
+                      </div>
+                      
+                      {/* Recent Colors */}
+                      <div>
+                        <label className="text-[#6b7280] text-[11px] block mb-2">Recent Colors</label>
+                        <div className="flex space-x-1">
+                          {recentColors.map((color, index) => (
+                            <button
+                              key={index}
+                              onClick={() => handleColorChange('backgroundColor', color)}
+                              className="w-6 h-6 rounded border-2 border-gray-300 hover:border-gray-400 transition-colors"
+                              style={{ backgroundColor: color }}
+                              title={color}
+                            />
+                          ))}
+                        </div>
                       </div>
                     </div>
-                    
-                    <button 
-                      className="px-8 py-3 rounded-lg font-bold text-lg text-white shadow-lg hover:shadow-xl transition-shadow"
-                      style={{ backgroundColor: customization.accentColor }}
+                  </CardContent>
+                </Card>
+
+                {/* Placeholder for alignment */}
+                <div></div>
+              </div>
+
+              {/* Color Settings */}
+              <Card className="bg-gray-50 rounded-lg border border-gray-200">
+                <CardContent className="p-3">
+                  <h3 className="text-[#2d2d2d] text-[14px] font-semibold mb-3">
+                    Color Settings
+                  </h3>
+                  
+                  <div className="grid grid-cols-2 gap-4">
+                    {/* Text Color */}
+                    <div className="space-y-2">
+                      <label className="text-[#6b7280] text-[11px] block mb-1">Text Color</label>
+                      <input
+                        type="color"
+                        value={customization.textColor}
+                        onChange={(e) => handleColorChange('textColor', e.target.value)}
+                        className="w-full h-6 rounded border border-gray-300 cursor-pointer"
+                      />
+                      <input
+                        type="text"
+                        value={customization.textColor}
+                        onChange={(e) => {
+                          const hex = e.target.value;
+                          if (/^#([0-9A-F]{6}|[0-9A-F]{8})$/i.test(hex) || hex === '' || hex === '#') {
+                            handleColorChange('textColor', hex);
+                          }
+                        }}
+                        className="w-full p-1 border border-gray-300 rounded text-[10px] font-mono"
+                        placeholder="#2d2d2d"
+                      />
+                      {/* Text Preview */}
+                      <div className="flex items-center justify-center p-2 bg-white rounded border">
+                        <span 
+                          className="text-[14px] font-medium"
+                          style={{ color: customization.textColor }}
+                        >
+                          Aa
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Button Color */}
+                    <div className="space-y-2">
+                      <label className="text-[#6b7280] text-[11px] block mb-1">Button Color</label>
+                      <input
+                        type="color"
+                        value={customization.buttonColor}
+                        onChange={(e) => handleColorChange('buttonColor', e.target.value)}
+                        className="w-full h-6 rounded border border-gray-300 cursor-pointer"
+                      />
+                      <input
+                        type="text"
+                        value={customization.buttonColor}
+                        onChange={(e) => {
+                          const hex = e.target.value;
+                          if (/^#([0-9A-F]{6}|[0-9A-F]{8})$/i.test(hex) || hex === '' || hex === '#') {
+                            handleColorChange('buttonColor', hex);
+                          }
+                        }}
+                        className="w-full p-1 border border-gray-300 rounded text-[10px] font-mono"
+                        placeholder="#C4BAD9"
+                      />
+                      {/* Button Preview */}
+                      <div className="flex items-center justify-center">
+                        <button 
+                          className="px-3 py-1 rounded text-[11px] font-medium text-white"
+                          style={{ backgroundColor: customization.buttonColor }}
+                        >
+                          Button
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+
+            {/* Right Column - Preview */}
+            <div className="flex flex-col h-full">
+              <h3 className="text-[#2d2d2d] text-[16px] [font-family:'Inter',Helvetica] font-semibold mb-4 flex items-center">
+                <Eye className="w-5 h-5 mr-2" />
+                Live Preview
+              </h3>
+              
+              {/* Wheel Preview with Custom Background */}
+              <div 
+                className="flex-1 flex items-center justify-center rounded-lg border-2 border-gray-200 relative overflow-hidden"
+                style={{ backgroundColor: customization.backgroundColor }}
+              >
+                {/* Logo Display */}
+                {(useDefaultLogo || customization.logoPreview) && (
+                  <div className="absolute top-4 left-4 z-10">
+                    <img 
+                      src={useDefaultLogo ? defaultLogoUrl : customization.logoPreview} 
+                      alt="Logo" 
+                      className="h-8 w-auto object-contain opacity-90"
+                    />
+                  </div>
+                )}
+                
+                {/* Centered Wheel */}
+                <div className="flex flex-col items-center">
+                  {renderWheelPreview()}
+                  
+                  {/* Sample Game Elements */}
+                  <div className="mt-4 text-center">
+                    <h4 
+                      className="text-lg font-bold mb-2"
+                      style={{ color: customization.textColor }}
                     >
-                      <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#C4BAD9]"></div>
+                      {businessData?.name || "Your Business"}
+                    </h4>
+                    <p 
+                      className="text-sm mb-3"
+                      style={{ color: customization.textColor }}
+                    >
+                      Spin & Win Amazing Prizes!
+                    </p>
+                    <button 
+                      className="px-6 py-2 rounded-lg font-medium text-white shadow-lg"
+                      style={{ backgroundColor: customization.buttonColor }}
+                    >
+                      SPIN NOW!
                     </button>
                   </div>
                 </div>
               </div>
             </div>
-          ) : (
-            /* Edit Mode */
-            <div className="grid grid-cols-2 gap-6 p-4 h-full overflow-y-auto">
-              {/* Left Column - Settings */}
-              <div className="space-y-4">
-                {/* Logo Upload */}
-                <Card className="bg-gray-50 rounded-lg border border-gray-200 h-fit">
-                  <CardContent className="p-4">
-                    <h3 className="text-[#2d2d2d] text-[14px] font-semibold mb-3 flex items-center">
-                      <Upload className="w-5 h-5 mr-2" />
-                      Logo Upload
-                    </h3>
-                    
-                    {customization.logoPreview ? (
-                      <div className="space-y-3">
-                        <div className="flex items-center justify-center p-3 bg-white rounded-lg border-2 border-dashed border-gray-300">
-                          <img 
-                            src={customization.logoPreview} 
-                            alt="Logo Preview" 
-                            className="max-h-16 w-auto object-contain"
-                          />
-                        </div>
-                        <div className="flex space-x-2">
-                          <Button
-                            onClick={() => fileInputRef.current?.click()}
-                            variant="outline"
-                            className="flex-1"
-                          >
-                            Change Logo
-                          </Button>
-                          <Button
-                            onClick={handleRemoveLogo}
-                            variant="outline"
-                            className="text-red-600 border-red-300 hover:bg-red-50"
-                          >
-                            Remove
-                          </Button>
-                        </div>
-                      </div>
-                    ) : (
-                      <div
-                        className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center cursor-pointer hover:border-[#C4BAD9] transition-colors"
-                        onClick={() => fileInputRef.current?.click()}
-                      >
-                        <Upload className="w-10 h-10 text-gray-400 mx-auto mb-3" />
-                        <p className="text-[#6b7280] text-[14px] mb-2">
-                          Click to upload your logo
-                        </p>
-                        <p className="text-[#aeafae] text-[12px]">
-                          JPEG, PNG, SVG, WebP (max 5MB)
-                        </p>
-                      </div>
-                    )}
-                    
-                    <input
-                      ref={fileInputRef}
-                      type="file"
-                      accept="image/jpeg,image/png,image/svg+xml,image/webp"
-                      onChange={handleLogoUpload}
-                      className="hidden"
-                    />
-                    
-                    {uploadError && (
-                      <p className="text-red-600 text-[12px] mt-2">{uploadError}</p>
-                    )}
-                  </CardContent>
-                </Card>
-
-                {/* Background Settings */}
-                <Card className="bg-gray-50 rounded-lg border border-gray-200 h-fit">
-                  <CardContent className="p-4">
-                    <h3 className="text-[#2d2d2d] text-[14px] font-semibold mb-3 flex items-center">
-                      <Palette className="w-5 h-5 mr-2" />
-                      Background Settings
-                    </h3>
-                    
-                    {/* Gradient Toggle */}
-                    <div className="flex items-center justify-between mb-3">
-                      <label className="text-[#2d2d2d] text-[14px] font-medium">
-                        Enable Gradient
-                      </label>
-                      <label className="relative inline-flex items-center cursor-pointer">
-                        <input 
-                          type="checkbox" 
-                          checked={customization.gradientEnabled}
-                          className="sr-only peer"
-                          onChange={(e) => setCustomization(prev => ({
-                            ...prev,
-                            gradientEnabled: e.target.checked
-                          }))}
-                        />
-                        <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#C0FF3C]"></div>
-                      </label>
-                    </div>
-                    
-                    {customization.gradientEnabled ? (
-                      <div className="space-y-3">
-                        {/* Gradient Colors */}
-                        <div className="grid grid-cols-2 gap-3">
-                          <div>
-                            <label className="text-[#6b7280] text-[12px] block mb-2">Color 1</label>
-                            <input
-                              type="color"
-                              value={customization.gradientColor1}
-                              onChange={(e) => setCustomization(prev => ({
-                                ...prev,
-                                gradientColor1: e.target.value
-                              }))}
-                              className="w-full h-8 rounded border border-gray-300 cursor-pointer"
-                            />
-                          </div>
-                          <div>
-                            <label className="text-[#6b7280] text-[12px] block mb-2">Color 2</label>
-                            <input
-                              type="color"
-                              value={customization.gradientColor2}
-                              onChange={(e) => setCustomization(prev => ({
-                                ...prev,
-                                gradientColor2: e.target.value
-                              }))}
-                              className="w-full h-8 rounded border border-gray-300 cursor-pointer"
-                            />
-                          </div>
-                        </div>
-                        
-                        {/* Gradient Direction */}
-                        <div>
-                          <label className="text-[#6b7280] text-[12px] block mb-2">Direction</label>
-                          <div className="grid grid-cols-4 gap-1">
-                            {gradientDirections.map((direction) => (
-                              <button
-                                key={direction.value}
-                                onClick={() => setCustomization(prev => ({
-                                  ...prev,
-                                  gradientDirection: direction.value
-                                }))}
-                                className={`p-1 rounded border text-center text-xs transition-colors ${
-                                  customization.gradientDirection === direction.value
-                                    ? 'border-[#C4BAD9] bg-[#C4BAD9] text-[#2d2d2d]'
-                                    : 'border-gray-300 hover:border-[#C0FF3C]'
-                                }`}
-                                title={direction.label}
-                              >
-                                {direction.preview}
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-                      </div>
-                    ) : (
-                      <div>
-                        <label className="text-[#6b7280] text-[12px] block mb-2">Background Color</label>
-                        <div className="space-y-2">
-                          <input
-                            type="color"
-                            value={customization.backgroundColor}
-                            onChange={(e) => setCustomization(prev => ({
-                              ...prev,
-                              backgroundColor: e.target.value
-                            }))}
-                            className="w-full h-8 rounded border border-gray-300 cursor-pointer"
-                          />
-                          
-                          {/* Hex Input Field */}
-                          <div>
-                            <label className="text-[#6b7280] text-[11px] block mb-1">Hex Code</label>
-                            <input
-                              type="text"
-                              value={customization.backgroundColor}
-                              onChange={(e) => {
-                                const hex = e.target.value;
-                                if (/^#[0-9A-F]{6}$/i.test(hex) || hex === '') {
-                                  setCustomization(prev => ({
-                                    ...prev,
-                                    backgroundColor: hex
-                                  }));
-                                }
-                              }}
-                              className="w-full p-2 border border-gray-300 rounded text-[12px] font-mono"
-                              placeholder="#FFFFFF"
-                            />
-                          </div>
-                        </div>
-                      </div>
-                    )}
-                  </CardContent>
-                </Card>
-
-                {/* Color Settings */}
-                <Card className="bg-gray-50 rounded-lg border border-gray-200 h-fit">
-                  <CardContent className="p-4">
-                    <h3 className="text-[#2d2d2d] text-[14px] font-semibold mb-3">
-                      Color Settings
-                    </h3>
-                    
-                    <div className="grid grid-cols-2 gap-3">
-                      <div>
-                        <label className="text-[#6b7280] text-[12px] block mb-2">Text Color</label>
-                        <div className="space-y-2">
-                          <input
-                            type="color"
-                            value={customization.textColor}
-                            onChange={(e) => setCustomization(prev => ({
-                              ...prev,
-                              textColor: e.target.value
-                            }))}
-                            className="w-full h-8 rounded border border-gray-300 cursor-pointer"
-                          />
-                          <input
-                            type="text"
-                            value={customization.textColor}
-                            onChange={(e) => {
-                              const hex = e.target.value;
-                              if (/^#[0-9A-F]{6}$/i.test(hex) || hex === '') {
-                                setCustomization(prev => ({
-                                  ...prev,
-                                  textColor: hex
-                                }));
-                              }
-                            }}
-                            className="w-full p-1 border border-gray-300 rounded text-[10px] font-mono"
-                            placeholder="#2d2d2d"
-                          />
-                        </div>
-                      </div>
-                      <div>
-                        <label className="text-[#6b7280] text-[12px] block mb-2">Accent Color</label>
-                        <div className="space-y-2">
-                          <input
-                            type="color"
-                            value={customization.accentColor}
-                            onChange={(e) => setCustomization(prev => ({
-                              ...prev,
-                              accentColor: e.target.value
-                            }))}
-                            className="w-full h-8 rounded border border-gray-300 cursor-pointer"
-                          />
-                          <input
-                            type="text"
-                            value={customization.accentColor}
-                            onChange={(e) => {
-                              const hex = e.target.value;
-                              if (/^#[0-9A-F]{6}$/i.test(hex) || hex === '') {
-                                setCustomization(prev => ({
-                                  ...prev,
-                                  accentColor: hex
-                                }));
-                              }
-                            }}
-                            className="w-full p-1 border border-gray-300 rounded text-[10px] font-mono"
-                            placeholder="#C4BAD9"
-                          />
-                        </div>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              </div>
-
-              {/* Right Column - Preview */}
-              <div className="space-y-4">
-                <Card className="bg-gray-50 rounded-lg border border-gray-200 h-fit">
-                  <CardContent className="p-4">
-                    <h3 className="text-[#2d2d2d] text-[14px] font-semibold mb-3 flex items-center">
-                      <Eye className="w-5 h-5 mr-2" />
-                      Live Preview
-                    </h3>
-                    {renderPreview()}
-                  </CardContent>
-                </Card>
-              </div>
-            </div>
-          )}
+          </div>
         </div>
 
         {/* Footer */}
