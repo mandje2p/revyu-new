@@ -638,6 +638,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                         <span>€{calculateTotal().total.toFixed(2)}</span>
                       </div>
                     </div>
+                  </div>
                 </CardContent>
               </Card>
             </div>

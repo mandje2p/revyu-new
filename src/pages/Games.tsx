@@ -1,6 +1,6 @@
 import React from "react";
-import { Card, CardContent } from "../components/ui/card";
-import { Button } from "../components/ui/button";
+import { Card, CardContent } from "../ui/card";
+import { Button } from "../ui/button";
 import { X } from "lucide-react";
 
 interface GameAnalyticsProps {
@@ -9,7 +9,7 @@ interface GameAnalyticsProps {
   gameData?: any;
 }
 
-export const Games: React.FC<GameAnalyticsProps> = ({ 
+export const GameAnalytics: React.FC<GameAnalyticsProps> = ({ 
   isOpen, 
   onClose, 
   gameData 
