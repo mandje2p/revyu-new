@@ -553,19 +553,23 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
 
                       {/* Support Chevalet */}
                       <div className="pt-1.5 border-t border-gray-200">
-                        <label className="flex items-center justify-between cursor-pointer">
-                          <div className="flex items-center space-x-2">
-                            <input
-                              type="checkbox"
-                              checked={includeStand}
-                              onChange={(e) => setIncludeStand(e.target.checked)}
-                              className="w-3 h-3 text-[#C4BAD9] border-gray-300 rounded focus:ring-[#C4BAD9]"
-                            />
-                            <span className="text-[#2d2d2d] text-[12px] font-medium">Support chevalet</span>
-                          </div>
-                          <span className="text-[#2d2d2d] text-[11px] font-medium">+€2,99</span>
-                        </label>
-                        <p className="text-[#6b7280] text-[9px] ml-5 mt-0.5">Pour maintenir le flyer debout</p>
+                        <div>
+                          <label className="text-[#2d2d2d] text-[12px] font-medium block mb-1">
+                            Support chevalet
+                          </label>
+                          <select
+                            value={includeStand ? 1 : 0}
+                            onChange={(e) => setIncludeStand(parseInt(e.target.value) > 0)}
+                            className="w-full p-1.5 border border-gray-300 rounded text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                          >
+                            {[...Array(11)].map((_, i) => (
+                              <option key={i} value={i}>
+                                {i} unité{i > 1 ? 's' : ''}
+                              </option>
+                            ))}
+                          </select>
+                          <p className="text-[#6b7280] text-[9px] mt-0.5">Pour maintenir le flyer debout</p>
+                        </div>
                       </div>
                     </div>
                   </CardContent>
