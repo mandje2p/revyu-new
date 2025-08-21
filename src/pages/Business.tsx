@@ -145,6 +145,7 @@ export default function Business() {
                         />
                       </label>
                       <button
+                        onClick={removeLogo}
                         className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-[25px] transition-colors"
                       >
                         <X className="w-4 h-4" />
@@ -215,3 +216,23 @@ export default function Business() {
                   <button
                     onClick={handleSave}
                     className="flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-[25px] hover:bg-green-700 transition-colors"
+                  >
+                    <Save className="w-4 h-4" />
+                    Sauvegarder
+                  </button>
+                  <button
+                    onClick={handleCancel}
+                    className="flex items-center gap-2 px-4 py-2 bg-gray-600 text-white rounded-[25px] hover:bg-gray-700 transition-colors"
+                  >
+                    <X className="w-4 h-4" />
+                    Annuler
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
