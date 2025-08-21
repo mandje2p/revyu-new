@@ -145,7 +145,18 @@ export const ParticipantsList: React.FC<ParticipantsListProps> = ({
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg text-[#2d2d2d] text-[14px] focus:ring-2 focus:ring-[#C0FF3C] focus:border-transparent"
-                      
+            />
+          </div>
+        </div>
+
+        {/* Participants List */}
+        <div className="flex-1 overflow-y-auto p-6">
+          <div className="space-y-4">
+            {filteredParticipants.map((participant) => (
+              <Card key={participant.id} className="border border-gray-200 hover:shadow-md transition-shadow">
+                <CardContent className="p-4">
+                  <div className="grid grid-cols-12 gap-4 items-center">
+                    {/* Name */}
                     <div className="col-span-2">
                       <div className="col-span-3">
                         <User className="w-4 h-4 text-[#6b7280]" />
