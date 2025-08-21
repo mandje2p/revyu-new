@@ -352,30 +352,31 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
           {/* Welcome Section */}
           {gameState === 'welcome' && (
             <div className="min-h-screen flex flex-col items-center justify-center p-8 text-center">
-              {/* Custom Banner - Placeholder for business photo */}
-              <div className="w-full h-32 mb-4 bg-gradient-to-r from-blue-400 to-purple-500 rounded-lg overflow-hidden relative">
+              {/* Custom Banner - Full width and taller */}
+              <div className="absolute top-0 left-0 right-0 w-full h-48 bg-gradient-to-r from-blue-400 to-purple-500 overflow-hidden relative">
                 <img 
                   src="https://images.pexels.com/photos/260922/pexels-photo-260922.jpeg?auto=compress&cs=tinysrgb&w=800" 
                   alt="Business Banner" 
                   className="w-full h-full object-cover"
                 />
-                <div className="absolute inset-0 bg-black bg-opacity-20"></div>
+                <div className="absolute inset-0 bg-black bg-opacity-30"></div>
               </div>
               
-              <div className="mb-8">
+              {/* Content positioned below banner */}
+              <div className="mb-6 mt-52 relative z-10">
                 <img 
                   src="/revyulogo.png" 
                   alt="Logo" 
-                  className="h-10 w-auto object-contain mx-auto mb-4 opacity-90"
+                  className="h-8 w-auto object-contain mx-auto mb-3 opacity-90"
                 />
                 <h1 
-                  className="text-[32px] md:text-[48px] font-bold mb-3"
+                  className="text-[24px] md:text-[32px] font-bold mb-2"
                   style={{ color: textColor }}
                 >
                   Bienvenue au Jeu !
                 </h1>
                 <p 
-                  className="text-[18px] md:text-[24px] mb-6"
+                  className="text-[14px] md:text-[18px] mb-4"
                   style={{ color: textColor }}
                 >
                   Tournez la roue et gagnez des prix incroyables !
@@ -386,7 +387,7 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
               
               <Button
                 onClick={handlePlayClick}
-                className="mt-8 px-12 py-4 text-[20px] font-bold text-white rounded-[25px] shadow-lg hover:shadow-xl transition-all duration-200"
+                className="mt-6 px-10 py-3 text-[16px] font-bold text-white rounded-[25px] shadow-lg hover:shadow-xl transition-all duration-200"
                 style={{ backgroundColor: buttonColor }}
               >
                 JOUER MAINTENANT !
