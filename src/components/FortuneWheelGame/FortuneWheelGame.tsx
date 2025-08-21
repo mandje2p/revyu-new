@@ -138,22 +138,40 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
 
   // Render wheel
   const renderWheel = () => {
-    const centerX = 150;
-    const centerY = 150;
-    const radius = 120;
+    const centerX = 200;
+    const centerY = 200;
+    const radius = 160;
     const anglePerSegment = 360 / prizes.length;
 
     return (
       <div className="relative">
         <svg 
-          width="300" 
-          height="300" 
+          width="400" 
+          height="400" 
           className={`transition-transform duration-[4000ms] ease-out ${isSpinning ? '' : 'animate-none'}`}
           style={{ transform: `rotate(${rotation}deg)` }}
         >
-          {/* Outer golden ring */}
-          <circle cx={centerX} cy={centerY} r={radius + 8} fill="#FFD700" />
-          <circle cx={centerX} cy={centerY} r={radius + 5} fill="#FFA500" />
+          {/* Outer decorative ring with golden circles */}
+          <circle cx={centerX} cy={centerY} r={radius + 20} fill="#DC143C" stroke="#B8860B" strokeWidth="3" />
+          
+          {/* Golden decorative circles around the rim */}
+          {[...Array(24)].map((_, i) => {
+            const angle = (i * 15) * (Math.PI / 180); // 24 circles, 15 degrees apart
+            const circleRadius = radius + 15;
+            const x = centerX + circleRadius * Math.cos(angle);
+            const y = centerY + circleRadius * Math.sin(angle);
+            return (
+              <circle
+                key={i}
+                cx={x}
+                cy={y}
+                r="6"
+                fill="#FFD700"
+                stroke="#B8860B"
+                strokeWidth="1"
+              />
+            );
+          })}
           
           {prizes.map((prize, index) => {
             const startAngle = (index * anglePerSegment) * (Math.PI / 180);
@@ -173,11 +191,11 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
               'Z'
             ].join(' ');
 
-            const segmentColor = index % 2 === 0 ? buttonColor : '#FFFFFF';
+            const segmentColor = index % 2 === 0 ? buttonColor : '#F5F5F5';
 
             // Calculate text position
             const textAngle = startAngle + (anglePerSegment * Math.PI / 180) / 2;
-            const textRadius = radius * 0.7;
+            const textRadius = radius * 0.75;
             const textX = centerX + textRadius * Math.cos(textAngle);
             const textY = centerY + textRadius * Math.sin(textAngle);
 
@@ -186,16 +204,16 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
                 <path
                   d={pathData}
                   fill={segmentColor}
-                  stroke="#FFD700"
-                  strokeWidth="2"
+                  stroke="#FFFFFF"
+                  strokeWidth="3"
                 />
                 <text
                   x={textX}
                   y={textY}
                   textAnchor="middle"
                   dominantBaseline="middle"
-                  fontSize="11"
-                  fill={segmentColor === '#FFFFFF' ? textColor : '#FFF'}
+                  fontSize="14"
+                  fill={segmentColor === '#F5F5F5' ? textColor : '#FFF'}
                   fontWeight="bold"
                   transform={`rotate(${(startAngle + endAngle) / 2 * 180 / Math.PI}, ${textX}, ${textY})`}
                 >
@@ -205,14 +223,16 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
             );
           })}
           
-          {/* Center golden circle */}
-          <circle cx={centerX} cy={centerY} r="15" fill="#FFD700" />
-          <circle cx={centerX} cy={centerY} r="10" fill="#FFA500" />
+          {/* Center golden circle - larger and more detailed */}
+          <circle cx={centerX} cy={centerY} r="25" fill="#FFD700" stroke="#B8860B" strokeWidth="2" />
+          <circle cx={centerX} cy={centerY} r="18" fill="#FFA500" />
+          <circle cx={centerX} cy={centerY} r="12" fill="#FFD700" />
         </svg>
         
         {/* Pointer */}
-        <div className="absolute top-4 left-1/2 transform -translate-x-1/2 z-10">
-          <div className="w-0 h-0 border-l-[15px] border-r-[15px] border-b-[30px] border-l-transparent border-r-transparent border-b-red-600 drop-shadow-lg"></div>
+        <div className="absolute top-6 left-1/2 transform -translate-x-1/2 z-10">
+          <div className="w-0 h-0 border-l-[20px] border-r-[20px] border-b-[40px] border-l-transparent border-r-transparent border-b-white drop-shadow-lg"></div>
+          <div className="absolute top-2 left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-[15px] border-r-[15px] border-b-[30px] border-l-transparent border-r-transparent border-b-red-600"></div>
         </div>
         
         {/* Confetti Animation */}
