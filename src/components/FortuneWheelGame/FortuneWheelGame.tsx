@@ -243,8 +243,8 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
         
         {/* Pointer */}
         <div className="absolute top-6 left-1/2 transform -translate-x-1/2 z-10">
-          <div className="w-0 h-0 border-l-[20px] border-r-[20px] border-b-[40px] border-l-transparent border-r-transparent border-b-white drop-shadow-lg"></div>
-          <div className="absolute top-2 left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-[15px] border-r-[15px] border-b-[30px] border-l-transparent border-r-transparent border-b-red-600"></div>
+          <div className="w-0 h-0 border-l-[20px] border-r-[20px] border-t-[40px] border-l-transparent border-r-transparent border-t-white drop-shadow-lg"></div>
+          <div className="absolute top-0 left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-[15px] border-r-[15px] border-t-[30px] border-l-transparent border-r-transparent border-t-red-600"></div>
         </div>
         
         {/* Confetti Animation */}
@@ -376,7 +376,7 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
             {/* Welcome Section */}
             <div className="min-h-screen flex flex-col items-center justify-start p-4 md:p-8 text-center relative z-10">
               {/* Content positioned below banner with proper spacing */}
-              <div className="mt-32 mb-4">
+              <div className="mt-16 mb-4">
                 <img 
                   src="/revyulogo.png" 
                   alt="Logo" 

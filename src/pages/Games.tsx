@@ -349,15 +349,15 @@ export const Games = (): JSX.Element => {
           
           {/* Pointer */}
           {/* Pointer - Top position pointing down */}
-          <g transform={`translate(${centerX}, ${centerY - radius - 20})`}>
+          <g transform={`translate(${centerX}, ${centerY - radius - 15})`}>
             <polygon
-              points="-15,0 15,0 0,25"
+              points="-12,20 12,20 0,0"
               fill="#FFFFFF"
               stroke="#B8860B"
-              strokeWidth="2"
+              strokeWidth="1"
             />
             <polygon
-              points="-12,2 12,2 0,20"
+              points="-10,18 10,18 0,2"
               fill="#DC2626"
             />
           </g>
@@ -430,7 +430,7 @@ export const Games = (): JSX.Element => {
                   </h3>
                   <Button
                     onClick={() => handleEditGame(game)}
-                    className="bg-[#2a2a2a] hover:bg-[#1a1a1a] text-white px-2 py-0.5 rounded-[25px] text-[11px] font-medium shadow-sm transition-all duration-200 flex-shrink-0"
+                    className="bg-[#2a2a2a] hover:bg-[#1a1a1a] text-white px-8 py-0.5 rounded-[25px] text-[11px] font-medium shadow-sm transition-all duration-200 flex-shrink-0"
                   >
                     Edit
                   </Button>

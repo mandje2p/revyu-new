@@ -31,6 +31,7 @@ export const GameEditor: React.FC<GameEditorProps> = ({
     segments: gameData?.segments || 6,
     wheelColor1: '#DC2626',
     wheelColor2: '#FFFFFF',
+    ringColor: '#DC143C',
     prizes: gameData?.prizes || [
       { id: '1', name: '10% Discount', type: 'percentage', value: '10', probability: 20 },
       { id: '2', name: 'Free Coffee', type: 'fixed', value: 'Free Coffee', probability: 15 },
@@ -127,7 +128,7 @@ export const GameEditor: React.FC<GameEditorProps> = ({
         <div className="relative">
           <svg width="240" height="240">
             {/* Outer decorative border with golden circles */}
-            <circle cx={centerX} cy={centerY} r={radius + 15} fill="#DC143C" stroke="#B8860B" strokeWidth="2" />
+            <circle cx={centerX} cy={centerY} r={radius + 15} fill={gameSettings.ringColor || '#DC143C'} stroke="#B8860B" strokeWidth="2" />
             
             {/* Golden decorative circles around the border */}
             {[...Array(16)].map((_, i) => {
@@ -206,8 +207,8 @@ export const GameEditor: React.FC<GameEditorProps> = ({
           
           {/* Pointer */}
           <div className="absolute top-2 left-1/2 transform -translate-x-1/2 z-10">
-            <div className="w-0 h-0 border-l-[12px] border-r-[12px] border-b-[25px] border-l-transparent border-r-transparent border-b-white drop-shadow-lg"></div>
-            <div className="absolute top-1 left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-[10px] border-r-[10px] border-b-[20px] border-l-transparent border-r-transparent border-b-red-600"></div>
+            <div className="w-0 h-0 border-l-[12px] border-r-[12px] border-t-[25px] border-l-transparent border-r-transparent border-t-white drop-shadow-lg"></div>
+            <div className="absolute top-0 left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-[10px] border-r-[10px] border-t-[20px] border-l-transparent border-r-transparent border-t-red-600"></div>
           </div>
         </div>
       </div>
@@ -351,6 +352,37 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                       </div>
                     </div>
 
+                    <div>
+                      <label className="text-[#2d2d2d] text-[14px] [font-family:'Inter',Helvetica] font-medium block mb-3">
+                        Ring Color
+                      </label>
+                      <div className="space-y-4">
+                        <div className="flex items-center space-x-4">
+                          <div className="flex items-center space-x-2">
+                            <input
+                              type="color"
+                              value={gameSettings.ringColor || '#DC143C'}
+                              onChange={(e) => setGameSettings({ ...gameSettings, ringColor: e.target.value })}
+                              className="w-12 h-12 rounded-lg border border-gray-300 cursor-pointer"
+                            />
+                            <span className="text-[#6b7280] text-[12px]">Ring/Border</span>
+                          </div>
+                          <div className="flex flex-wrap gap-2">
+                            {['#DC143C', '#B8860B', '#4ECDC4', '#45B7D1', '#96CEB4', '#DDA0DD'].map((color) => (
+                              <button
+                                key={color}
+                                onClick={() => setGameSettings({ ...gameSettings, ringColor: color })}
+                                className="w-8 h-8 rounded border-2 border-gray-300 hover:border-gray-400"
+                                style={{ backgroundColor: color }}
+                              />
+                            ))}
+                          </div>
+                        </div>
+                        <p className="text-[#6b7280] text-[12px]">
+                          Color for the outer ring and decorative border
+                        </p>
+                      </div>
+                    </div>
                     <div>
                       <label className="text-[#2d2d2d] text-[14px] [font-family:'Inter',Helvetica] font-medium block mb-3">
                         Wheel colors (alternating segments)
