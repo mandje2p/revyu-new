@@ -111,7 +111,7 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
   };
 
   return (
-    <div className="min-h-screen bg-black flex items-center justify-center p-4">
+    <div className="min-h-screen bg-[linear-gradient(180deg,#FFFFFF_0%,#DED7EE_100%)] flex items-center justify-center p-4">
       {/* Container principal avec bordure arrondie */}
       <div className="w-full max-w-6xl bg-white rounded-3xl shadow-2xl overflow-hidden flex">
         
@@ -285,9 +285,9 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
                     alt={review.name}
                     className="w-12 h-12 rounded-full border-2 border-white/50"
                   />
-                  <div className="flex-1">
+                        src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150&h=150&fit=crop&crop=face&auto=format&q=80"
                     <div className="flex items-center space-x-2 mb-1">
-                      <h4 className="text-white font-semibold text-lg">{review.name}</h4>
+                        className="w-full h-full object-cover rounded-full"
                       <span className="text-white/70 text-sm">{review.handle}</span>
                     </div>
                     <p className="text-white/90 text-sm leading-relaxed">
