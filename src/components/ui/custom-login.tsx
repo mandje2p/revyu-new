@@ -258,12 +258,12 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
           <div 
             className="absolute inset-0 bg-gradient-to-br from-purple-600 via-blue-600 to-pink-600"
             style={{
-              backgroundImage: 'url("https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=800&q=80")',
+              backgroundImage: 'url("https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=2000&q=80")',
               backgroundSize: 'cover',
               backgroundPosition: 'center'
             }}
           >
-            <div className="absolute inset-0 bg-gradient-to-br from-purple-600/80 via-blue-600/80 to-pink-600/80" />
+            <div className="absolute inset-0 bg-gradient-to-br from-purple-600/80 via-blue-600/80 to-pink-600/80"></div>
           </div>
 
           {/* Bouton de fermeture */}
