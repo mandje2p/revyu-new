@@ -60,12 +60,11 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
 
   // Handle Play button - scroll to form
   const handlePlayClick = () => {
-    setGameState('form');
     setTimeout(() => {
       const formSection = document.getElementById('form-section');
       formSection?.scrollIntoView({ 
         behavior: 'smooth',
-        block: 'center'
+        block: 'start'
       });
     }, 100);
   };
@@ -107,43 +106,44 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
   const spinWheel = () => {
     if (!validateForm()) return;
     
-    setGameState('spinning');
     setIsSpinning(true);
     
-    // Scroll back to wheel section
+    // Scroll back to wheel section before spinning
     setTimeout(() => {
       const wheelSection = document.getElementById('wheel-section');
       wheelSection?.scrollIntoView({ 
         behavior: 'smooth',
         block: 'center'
       });
-    }, 100);
+    }, 200);
     
     // Calculate random rotation
-    const spins = 5 + Math.random() * 5;
-    const finalRotation = rotation + (spins * 360) + Math.random() * 360;
-    setRotation(finalRotation);
-    
-    // Determine winning prize
     setTimeout(() => {
-      const normalizedRotation = finalRotation % 360;
-      const segmentAngle = 360 / prizes.length;
-      const winningIndex = Math.floor((360 - normalizedRotation + segmentAngle/2) / segmentAngle) % prizes.length;
-      const prize = prizes[winningIndex];
+      const spins = 5 + Math.random() * 5;
+      const finalRotation = rotation + (spins * 360) + Math.random() * 360;
+      setRotation(finalRotation);
       
-      setWonPrize(prize);
-      setIsSpinning(false);
-      setGameState('result');
-      
-      // Show confetti
-      setShowConfetti(true);
-      setTimeout(() => setShowConfetti(false), 3000);
-      
-      // Generate QR code after 2 seconds
+      // Determine winning prize
       setTimeout(() => {
-        setQrCodeGenerated(true);
-      }, 2000);
-    }, 4000);
+        const normalizedRotation = finalRotation % 360;
+        const segmentAngle = 360 / prizes.length;
+        const winningIndex = Math.floor((360 - normalizedRotation + segmentAngle/2) / segmentAngle) % prizes.length;
+        const prize = prizes[winningIndex];
+        
+        setWonPrize(prize);
+        setIsSpinning(false);
+        setGameState('result');
+        
+        // Show confetti
+        setShowConfetti(true);
+        setTimeout(() => setShowConfetti(false), 3000);
+        
+        // Generate QR code after 2 seconds
+        setTimeout(() => {
+          setQrCodeGenerated(true);
+        }, 2000);
+      }, 4000);
+    }, 800); // Wait for scroll to complete before starting spin
   };
 
   // Render wheel
