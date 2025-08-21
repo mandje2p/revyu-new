@@ -199,15 +199,16 @@ export const BusinessCustomization: React.FC<BusinessCustomizationProps> = ({
           <circle cx={centerX} cy={centerY} r="10" fill="#FFD700" />
           
           {/* Pointer */}
-          <g transform={`translate(${centerX + radius + 15}, ${centerY})`}>
+          {/* Pointer - Top position pointing down */}
+          <g transform={`translate(${centerX}, ${centerY - radius - 15})`}>
             <polygon
-              points="0,-12 20,0 0,12"
+              points="-12,0 12,0 0,20"
               fill="#FFFFFF"
               stroke="#B8860B"
               strokeWidth="1"
             />
             <polygon
-              points="2,-10 16,0 2,10"
+              points="-10,2 10,2 0,16"
               fill="#DC2626"
             />
           </g>

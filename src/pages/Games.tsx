@@ -348,15 +348,16 @@ export const Games = (): JSX.Element => {
           <circle cx={centerX} cy={centerY} r="10" fill="#FFD700" />
           
           {/* Pointer */}
-          <g transform={`translate(${centerX + radius + 15}, ${centerY})`}>
+          {/* Pointer - Top position pointing down */}
+          <g transform={`translate(${centerX}, ${centerY - radius - 20})`}>
             <polygon
-              points="0,-15 25,0 0,15"
+              points="-15,0 15,0 0,25"
               fill="#FFFFFF"
               stroke="#B8860B"
               strokeWidth="2"
             />
             <polygon
-              points="2,-12 20,0 2,12"
+              points="-12,2 12,2 0,20"
               fill="#DC2626"
             />
           </g>
