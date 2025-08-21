@@ -571,29 +571,40 @@ export const BusinessCustomization: React.FC<BusinessCustomizationProps> = ({
                      <img 
                        src={useDefaultLogo ? defaultLogoUrl : customization.logoPreview} 
                        alt="Logo" 
-                       className="h-12 w-auto object-contain opacity-90"
+                        className="h-8 w-auto object-contain opacity-90"
                      />
                    </div>
                  )}
                  
+                  {/* Banner Display - Above Logo */}
+                  {customization.bannerPreview && (
+                    <div className="w-full h-20 mb-3 rounded-lg overflow-hidden">
+                      <img 
+                        src={customization.bannerPreview} 
+                        alt="Business Banner" 
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                  )}
+                  
                   {renderWheelPreview()}
                   
                   {/* Sample Game Elements */}
                   <div className="mt-4 text-center">
                     <h4 
-                      className="text-lg font-bold mb-2"
+                      className="text-sm font-bold mb-2"
                       style={{ color: customization.textColor }}
                     >
                       {businessData?.name || "Your Business"}
                     </h4>
                     <p 
-                      className="text-sm mb-3"
+                      className="text-xs mb-3"
                       style={{ color: customization.textColor }}
                     >
                       Spin & Win Amazing Prizes!
                     </p>
                     <button 
-                      className="px-6 py-2 rounded-[25px] font-medium text-white shadow-lg"
+                      className="px-4 py-1 rounded-[25px] font-medium text-white shadow-lg text-xs"
                       style={{ backgroundColor: customization.buttonColor }}
                     >
                       SPIN NOW!
