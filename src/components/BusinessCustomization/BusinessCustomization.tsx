@@ -394,17 +394,17 @@ export const BusinessCustomization: React.FC<BusinessCustomizationProps> = ({
               {/* Color Settings */}
               <div className="grid grid-cols-2 gap-4">
                 <Card className="bg-gray-50 rounded-lg border border-gray-200">
-                  <CardContent className="p-3">
+                  <CardContent className="p-4 h-full">
                     <h3 className="text-[#2d2d2d] text-[14px] font-semibold mb-3">
                       Text Color
                     </h3>
                     
-                    <div className="space-y-2">
+                    <div className="space-y-3 flex-1 flex flex-col">
                       <input
                         type="color"
                         value={customization.textColor}
                         onChange={(e) => handleColorChange('textColor', e.target.value)}
-                        className="w-full h-6 rounded border border-gray-300 cursor-pointer"
+                        className="w-full h-8 rounded border border-gray-300 cursor-pointer"
                       />
                       <input
                         type="text"
@@ -415,11 +415,11 @@ export const BusinessCustomization: React.FC<BusinessCustomizationProps> = ({
                             handleColorChange('textColor', hex);
                           }
                         }}
-                        className="w-full p-1 border border-gray-300 rounded text-[10px] font-mono"
+                        className="w-full p-2 border border-gray-300 rounded text-[11px] font-mono"
                         placeholder="#2d2d2d"
                       />
                       {/* Text Preview */}
-                      <div className="flex items-center justify-center p-2 bg-white rounded border">
+                      <div className="flex items-center justify-center p-3 bg-white rounded border mt-auto">
                         <span 
                           className="text-[14px] font-medium"
                           style={{ color: customization.textColor }}
@@ -432,17 +432,17 @@ export const BusinessCustomization: React.FC<BusinessCustomizationProps> = ({
                 </Card>
 
                 <Card className="bg-gray-50 rounded-lg border border-gray-200">
-                  <CardContent className="p-3">
+                  <CardContent className="p-4 h-full">
                     <h3 className="text-[#2d2d2d] text-[14px] font-semibold mb-3">
                       Button Color
                     </h3>
                     
-                    <div className="space-y-2">
+                    <div className="space-y-3 flex-1 flex flex-col">
                       <input
                         type="color"
                         value={customization.buttonColor}
                         onChange={(e) => handleColorChange('buttonColor', e.target.value)}
-                        className="w-full h-6 rounded border border-gray-300 cursor-pointer"
+                        className="w-full h-8 rounded border border-gray-300 cursor-pointer"
                       />
                       <input
                         type="text"
@@ -453,13 +453,13 @@ export const BusinessCustomization: React.FC<BusinessCustomizationProps> = ({
                             handleColorChange('buttonColor', hex);
                           }
                         }}
-                        className="w-full p-1 border border-gray-300 rounded text-[10px] font-mono"
+                        className="w-full p-2 border border-gray-300 rounded text-[11px] font-mono"
                         placeholder="#C4BAD9"
                       />
                       {/* Button Preview */}
-                      <div className="flex items-center justify-center">
+                      <div className="flex items-center justify-center mt-auto">
                         <button 
-                          className="px-3 py-1 rounded text-[11px] font-medium text-white"
+                          className="px-4 py-2 rounded text-[12px] font-medium text-white"
                           style={{ backgroundColor: customization.buttonColor }}
                         >
                           Button
