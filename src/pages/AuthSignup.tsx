@@ -1,30 +1,6 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
-import { SignInPage, Testimonial } from "../components/ui/sign-in";
-
-const testimonials: Testimonial[] = [
-  {
-    name: "Lucas Petit",
-    role: "Founder",
-    company: "Bistro Modern",
-    content: "Setting up Revyu was incredibly easy. Within a week, we saw a 300% increase in Google reviews!",
-    rating: 5
-  },
-  {
-    name: "Emma Roux",
-    role: "Marketing Manager",
-    company: "Boutique Élégance",
-    content: "Our customers love the interactive games. It's made review collection fun and engaging.",
-    rating: 5
-  },
-  {
-    name: "Thomas Blanc",
-    role: "Owner",
-    company: "Salon de Thé Rose",
-    content: "The analytics dashboard gives us great insights. We can see exactly how our review strategy is performing.",
-    rating: 5
-  }
-];
+import { CustomLogin } from "../components/ui/custom-login";
 
 export const AuthSignup = (): JSX.Element => {
   const navigate = useNavigate();
@@ -51,25 +27,13 @@ export const AuthSignup = (): JSX.Element => {
     console.log('Password reset requested for:', email);
   };
 
-  const handleCreateAccount = async (data: {
-    firstName: string;
-    lastName: string;
-    email: string;
-    password: string;
-    businessName: string;
-  }) => {
-    // Mock account creation - replace with your actual signup logic
-    console.log('Account creation requested:', data);
-    // Simulate successful account creation
-    alert('Account created successfully! You can now sign in.');
+  const handleCreateAccount = () => {
+    // For now, just show an alert - you can implement a proper signup form later
+    alert('Account creation form would open here. For demo, use demo@revyu.com / password to sign in.');
   };
 
   return (
-    <SignInPage
-      title="Start Your Journey"
-      description="Join thousands of businesses using Revyu to boost their online reputation"
-      heroImageSrc="https://images.unsplash.com/photo-1557804506-669a67965ba0?ixlib=rb-4.0.3&auto=format&fit=crop&w=2074&q=80"
-      testimonials={testimonials}
+    <CustomLogin
       onSignIn={handleSignIn}
       onGoogleSignIn={handleGoogleSignIn}
       onResetPassword={handleResetPassword}
