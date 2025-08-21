@@ -269,15 +269,16 @@ Revyu Team
   if (!isOpen) return null;
 
   return (
-    <div 
-      className="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center z-50 p-4 backdrop-blur-sm animate-fade-in"
-      onClick={handleBackdropClick}
-      onKeyDown={handleKeyDown}
-      tabIndex={-1}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="qr-modal-title"
-    >
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div 
+        className="fixed inset-0 bg-black bg-opacity-60 backdrop-blur-sm"
+        onClick={handleBackdropClick}
+        onKeyDown={handleKeyDown}
+        tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="qr-modal-title"
+      />
       <div className="bg-white rounded-[20px] w-full max-w-3xl shadow-2xl animate-fade-in transform transition-all duration-300 scale-100">
         {/* Header */}
         <div className="flex items-center justify-between p-6 border-b border-gray-200">
