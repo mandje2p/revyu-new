@@ -87,8 +87,8 @@ export const AuthLanding = (): JSX.Element => {
           </p>
         </div>
       </div>
+    </div>
     </BackgroundGradientAnimation>
   );
 };
-  )
 }
