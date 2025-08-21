@@ -33,7 +33,6 @@ export const BusinessCustomization: React.FC<BusinessCustomizationProps> = ({
   ]);
 
   const defaultLogoUrl = "/revyulogo.png";
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const bannerInputRef = useRef<HTMLInputElement>(null);
 
   const handleLogoUpload = (event: React.ChangeEvent<HTMLInputElement>) => {

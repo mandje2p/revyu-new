@@ -502,69 +502,6 @@ export const Dashboard = (): JSX.Element => {
 
               {/* Barres de progression avec espacement réduit */}
               <div className="space-y-1.5">
-                {currentChartData.map((data, index) => (
-                  <div key={index} className="flex items-center space-x-2">
-                    <span className="text-[#2d2d2d] text-[12px] [font-family:'Inter',Helvetica] font-semibold tracking-[-0.35px] w-2">
-                      {rating.stars}
-                    </span>
-                    <span className="text-[#ffac00] text-[12px]">★</span>
-                    {/* Barre de progression avec hauteur optimisée */}
-                    <div className="flex-1 bg-[#d3dbbe] rounded-[30px] h-2 relative">
-                      <div
-                        className={`${rating.progressWidth} bg-[#ffac00] h-2 rounded-[30px]`}
-                      />
-                    </div>
-                    {/* Pourcentage avec largeur réduite */}
-                    <span className="text-[#2d2d2d] text-[10px] [font-family:'Inter',Helvetica] font-semibold tracking-[-0.30px] w-6 text-right">
-                      {rating.percentage}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-          </CardContent>
-        </Card>
-
-        {/* Reviews and Stats Section */}
-        <div className="grid grid-cols-2 gap-6 h-[240px] flex-1">
-          {/* Google Reviews Progress */}
-          <Card className="bg-[#F4F4F4] rounded-[22px] h-[281px] border-0">
-            <CardContent className="p-4">
-              {/* En-tête avec espacement réduit */}
-              <div className="mb-3">
-                <h3 className="text-[#595959] text-[16px] [font-family:'Inter',Helvetica] font-semibold tracking-[0] leading-[normal] mb-2">
-                  {t('dashboard.reviews.title')}
-                </h3>
-                {/* Espacement réduit entre la date et le titre */}
-                <p className="text-[#aeafae] text-[12px] [font-family:'Inter',Helvetica] font-normal tracking-[0] leading-[normal] mb-1">
-                  {t('dashboard.reviews.updated')}
-                </p>
-              </div>
-
-              {/* Section note avec espacement réduit */}
-              <div className="flex items-center justify-between mb-3">
-                <div className="flex items-center">
-                  <span className="text-[#2d2d2d] text-[36px] [font-family:'Inter',Helvetica] font-semibold tracking-[-1.05px] mr-3">
-                    4.90
-                  </span>
-                  {/* Étoiles avec espacement optimisé */}
-                  <div className="flex items-center space-x-1">
-                    <span className="text-[#ffac00] text-[20px]">★</span>
-                    <span className="text-[#ffac00] text-[20px]">★</span>
-                    <span className="text-[#ffac00] text-[20px]">★</span>
-                    <span className="text-[#ffac00] text-[20px]">★</span>
-                    <span className="text-[#ffac00] text-[20px]">★</span>
-                  </div>
-                </div>
-                {/* Total avis aligné à droite */}
-                <p className="text-[#aeafae] text-[12px] [font-family:'Inter',Helvetica] font-normal tracking-[0] leading-[normal]">
-                  {t('dashboard.reviews.totalReviews')} : 293
-                </p>
-              </div>
-
-              {/* Barres de progression avec espacement réduit */}
-              <div className="space-y-1.5">
                 {reviewRatings.map((rating, index) => (
                   <div key={index} className="flex items-center space-x-2">
                     <span className="text-[#2d2d2d] text-[12px] [font-family:'Inter',Helvetica] font-semibold tracking-[-0.35px] w-2">
