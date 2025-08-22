@@ -391,6 +391,5 @@ export const Settings = (): JSX.Element => {
               </div>
           </div>
       </div>
-    </div>
   );
 };
