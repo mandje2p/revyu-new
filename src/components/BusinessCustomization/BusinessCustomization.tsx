@@ -16,6 +16,7 @@ export const BusinessCustomization: React.FC<BusinessCustomizationProps> = ({
 }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [useDefaultLogo, setUseDefaultLogo] = useState(true);
+  const defaultLogoUrl = "/revyulogo.png"; // Default company logo
   const [customization, setCustomization] = useState({
     logo: null as File | null,
     logoPreview: "",
