@@ -83,7 +83,7 @@ export default function Business() {
               {!isEditing ? (
                 <button
                   onClick={() => setIsEditing(true)}
-                  className="bg-[#2a2a2a] hover:bg-[#1a1a1a] text-[#C4BAD9] font-medium px-6 py-3 rounded-[25px] shadow-sm transition-all duration-200 flex items-center space-x-2"
+                  className="bg-[#2a2a2a] hover:bg-[#1a1a1a] text-[#C4BAD9] font-medium px-6 py-3 rounded-[25px] shadow-sm flex items-center space-x-2"
                 >
                   <Edit3 className="w-4 h-4" />
                   <span>Modifier</span>
@@ -92,14 +92,14 @@ export default function Business() {
                 <div className="flex items-center space-x-3">
                   <button
                     onClick={handleSave}
-                    className="bg-[#2a2a2a] hover:bg-[#1a1a1a] text-[#C4BAD9] font-medium px-6 py-3 rounded-[25px] shadow-sm transition-all duration-200 flex items-center space-x-2"
+                    className="bg-[#2a2a2a] hover:bg-[#1a1a1a] text-[#C4BAD9] font-medium px-6 py-3 rounded-[25px] shadow-sm flex items-center space-x-2"
                   >
                     <Save className="w-4 h-4" />
                     <span>Sauvegarder</span>
                   </button>
                   <button
                     onClick={handleCancel}
-                    className="bg-[#2a2a2a] hover:bg-[#1a1a1a] text-[#C4BAD9] font-medium px-6 py-3 rounded-[25px] shadow-sm transition-all duration-200 flex items-center space-x-2"
+                    className="bg-[#2a2a2a] hover:bg-[#1a1a1a] text-[#C4BAD9] font-medium px-6 py-3 rounded-[25px] shadow-sm flex items-center space-x-2"
                   >
                     <X className="w-4 h-4" />
                     <span>Annuler</span>
