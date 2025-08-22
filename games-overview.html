@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Games Overview Section</title>
+    <style>
+        /* Reset and base styles */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background-color: #f8f9fa;
+        }
+
+        /* Main container for the games section */
+        .games-section {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+            position: relative;
+        }
+
+        /* Section header */
+        .section-header {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+
+        .section-title {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: #2d2d2d;
+            margin-bottom: 0.5rem;
+        }
+
+        .section-subtitle {
+            font-size: 1.1rem;
+            color: #6b7280;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        /* Games grid layout */
+        .games-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+            margin-bottom: 3rem;
+        }
+
+        /* Individual game card styling */
+        .game-card {
+            background: white;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+            transition: all 0.3s ease;
+            border: 1px solid #e5e7eb;
+        }
+
+        .game-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 24px rgba(0, 0, 0, 0.1);
+            border-color: #C4BAD9;
+        }
+
+        /* Game thumbnail styling */
+        .game-thumbnail {
+            width: 100%;
+            height: 200px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .game-thumbnail img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        /* Placeholder for thumbnails without images */
+        .game-thumbnail::before {
+            content: '🎮';
+            font-size: 3rem;
+            color: white;
+            opacity: 0.8;
+        }
+
+        /* Game content area */
+        .game-content {
+            padding: 1.5rem;
+        }
+
+        .game-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: #2d2d2d;
+            margin-bottom: 0.75rem;
+            line-height: 1.3;
+        }
+
+        .game-description {
+            font-size: 0.95rem;
+            color: #6b7280;
+            line-height: 1.5;
+            margin-bottom: 1rem;
+        }
+
+        /* Game metadata (players, rating, etc.) */
+        .game-meta {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            font-size: 0.875rem;
+            color: #9ca3af;
+        }
+
+        .meta-item {
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+        }
+
+        /* "Voir plus" button container */
+        .voir-plus-container {
+            display: flex;
+            justify-content: flex-end;
+            margin-top: 2rem;
+        }
+
+        /* "Voir plus" button styling */
+        .voir-plus-btn {
+            background: linear-gradient(135deg, #C4BAD9 0%, #B8A8D1 100%);
+            color: #2d2d2d;
+            border: none;
+            padding: 1rem 2rem;
+            border-radius: 50px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 12px rgba(196, 186, 217, 0.3);
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .voir-plus-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(196, 186, 217, 0.4);
+            background: linear-gradient(135deg, #B8A8D1 0%, #A89BC7 100%);
+        }
+
+        .voir-plus-btn:active {
+            transform: translateY(0);
+        }
+
+        /* Arrow icon for the button */
+        .voir-plus-btn::after {
+            content: '→';
+            font-size: 1.2rem;
+            transition: transform 0.3s ease;
+        }
+
+        .voir-plus-btn:hover::after {
+            transform: translateX(4px);
+        }
+
+        /* Responsive design */
+        @media (max-width: 768px) {
+            .games-section {
+                padding: 1rem;
+            }
+
+            .section-title {
+                font-size: 2rem;
+            }
+
+            .games-grid {
+                grid-template-columns: 1fr;
+                gap: 1.5rem;
+            }
+
+            .voir-plus-container {
+                justify-content: center;
+            }
+
+            .voir-plus-btn {
+                padding: 0.875rem 1.75rem;
+                font-size: 0.95rem;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .section-title {
+                font-size: 1.75rem;
+            }
+
+            .game-content {
+                padding: 1.25rem;
+            }
+
+            .voir-plus-btn {
+                padding: 0.75rem 1.5rem;
+                font-size: 0.9rem;
+            }
+        }
+
+        /* Accessibility improvements */
+        .voir-plus-btn:focus {
+            outline: 2px solid #C4BAD9;
+            outline-offset: 2px;
+        }
+
+        /* Loading animation for thumbnails */
+        .game-thumbnail.loading {
+            background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+            background-size: 200% 100%;
+            animation: loading 1.5s infinite;
+        }
+
+        @keyframes loading {
+            0% {
+                background-position: 200% 0;
+            }
+            100% {
+                background-position: -200% 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Main games overview section -->
+    <section class="games-section" role="main" aria-labelledby="games-title">
+        <!-- Section header with title and description -->
+        <header class="section-header">
+            <h1 id="games-title" class="section-title">Nos Jeux Populaires</h1>
+            <p class="section-subtitle">
+                Découvrez notre sélection de jeux interactifs conçus pour engager vos clients et améliorer votre réputation en ligne.
+            </p>
+        </header>
+
+        <!-- Games grid container -->
+        <div class="games-grid" role="list" aria-label="Liste des jeux disponibles">
+            
+            <!-- Game 1: Roue de la Fortune -->
+            <article class="game-card" role="listitem">
+                <div class="game-thumbnail" style="background: linear-gradient(135deg, #ff6b6b 0%, #ee5a24 100%);">
+                    <!-- Placeholder for game thumbnail - replace with actual image -->
+                </div>
+                <div class="game-content">
+                    <h2 class="game-title">Roue de la Fortune Magique</h2>
+                    <p class="game-description">
+                        Un jeu de roue interactif où vos clients peuvent gagner des réductions, des produits gratuits et bien plus encore. Parfait pour encourager les avis positifs.
+                    </p>
+                    <div class="game-meta">
+                        <span class="meta-item">
+                            <span>👥</span>
+                            <span>1,250+ joueurs</span>
+                        </span>
+                        <span class="meta-item">
+                            <span>⭐</span>
+                            <span>4.8/5</span>
+                        </span>
+                    </div>
+                </div>
+            </article>
+
+            <!-- Game 2: Cartes à Gratter -->
+            <article class="game-card" role="listitem">
+                <div class="game-thumbnail" style="background: linear-gradient(135deg, #4ecdc4 0%, #44a08d 100%);">
+                </div>
+                <div class="game-content">
+                    <h2 class="game-title">Cartes à Gratter Virtuelles</h2>
+                    <p class="game-description">
+                        Des cartes à gratter numériques avec des prix surprises. Une expérience tactile et engageante qui incite vos clients à laisser des avis.
+                    </p>
+                    <div class="game-meta">
+                        <span class="meta-item">
+                            <span>👥</span>
+                            <span>890+ joueurs</span>
+                        </span>
+                        <span class="meta-item">
+                            <span>⭐</span>
+                            <span>4.7/5</span>
+                        </span>
+                    </div>
+                </div>
+            </article>
+
+            <!-- Game 3: Quiz Interactif -->
+            <article class="game-card" role="listitem">
+                <div class="game-thumbnail" style="background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);">
+                </div>
+                <div class="game-content">
+                    <h2 class="game-title">Quiz Personnalisé</h2>
+                    <p class="game-description">
+                        Créez des quiz sur mesure liés à votre entreprise. Les bonnes réponses donnent droit à des récompenses et encouragent l'engagement client.
+                    </p>
+                    <div class="game-meta">
+                        <span class="meta-item">
+                            <span>👥</span>
+                            <span>675+ joueurs</span>
+                        </span>
+                        <span class="meta-item">
+                            <span>⭐</span>
+                            <span>4.6/5</span>
+                        </span>
+                    </div>
+                </div>
+            </article>
+
+            <!-- Game 4: Memory Game -->
+            <article class="game-card" role="listitem">
+                <div class="game-thumbnail" style="background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);">
+                </div>
+                <div class="game-content">
+                    <h2 class="game-title">Jeu de Mémoire</h2>
+                    <p class="game-description">
+                        Un jeu de mémoire classique avec vos produits et services. Stimule l'engagement tout en renforçant la reconnaissance de votre marque.
+                    </p>
+                    <div class="game-meta">
+                        <span class="meta-item">
+                            <span>👥</span>
+                            <span>1,100+ joueurs</span>
+                        </span>
+                        <span class="meta-item">
+                            <span>⭐</span>
+                            <span>4.5/5</span>
+                        </span>
+                    </div>
+                </div>
+            </article>
+
+            <!-- Game 5: Puzzle Slider -->
+            <article class="game-card" role="listitem">
+                <div class="game-thumbnail" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                </div>
+                <div class="game-content">
+                    <h2 class="game-title">Puzzle Coulissant</h2>
+                    <p class="game-description">
+                        Un puzzle coulissant avec l'image de votre choix. Les clients qui résolvent le puzzle rapidement gagnent des prix attractifs.
+                    </p>
+                    <div class="game-meta">
+                        <span class="meta-item">
+                            <span>👥</span>
+                            <span>520+ joueurs</span>
+                        </span>
+                        <span class="meta-item">
+                            <span>⭐</span>
+                            <span>4.4/5</span>
+                        </span>
+                    </div>
+                </div>
+            </article>
+
+            <!-- Game 6: Treasure Hunt -->
+            <article class="game-card" role="listitem">
+                <div class="game-thumbnail" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
+                </div>
+                <div class="game-content">
+                    <h2 class="game-title">Chasse au Trésor</h2>
+                    <p class="game-description">
+                        Une chasse au trésor virtuelle où les clients découvrent des indices cachés pour gagner des récompenses exclusives.
+                    </p>
+                    <div class="game-meta">
+                        <span class="meta-item">
+                            <span>👥</span>
+                            <span>780+ joueurs</span>
+                        </span>
+                        <span class="meta-item">
+                            <span>⭐</span>
+                            <span>4.7/5</span>
+                        </span>
+                    </div>
+                </div>
+            </article>
+
+            <!-- Game 7: Slot Machine -->
+            <article class="game-card" role="listitem">
+                <div class="game-thumbnail" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);">
+                </div>
+                <div class="game-content">
+                    <h2 class="game-title">Machine à Sous Virtuelle</h2>
+                    <p class="game-description">
+                        Une machine à sous numérique avec vos propres symboles et prix. Simple, amusante et très efficace pour collecter des avis.
+                    </p>
+                    <div class="game-meta">
+                        <span class="meta-item">
+                            <span>👥</span>
+                            <span>950+ joueurs</span>
+                        </span>
+                        <span class="meta-item">
+                            <span>⭐</span>
+                            <span>4.8/5</span>
+                        </span>
+                    </div>
+                </div>
+            </article>
+        </div>
+
+        <!-- "Voir plus" button positioned at bottom right -->
+        <div class="voir-plus-container">
+            <button class="voir-plus-btn" type="button" aria-label="Voir plus de jeux disponibles">
+                Voir plus
+            </button>
+        </div>
+    </section>
+
+    <script>
+        // Add click event listener to the "Voir plus" button
+        document.querySelector('.voir-plus-btn').addEventListener('click', function() {
+            // Placeholder for navigation logic
+            console.log('Navigating to more games...');
+            // In a real application, this would navigate to a games catalog page
+            // window.location.href = '/games';
+        });
+
+        // Add loading animation to thumbnails (optional enhancement)
+        document.addEventListener('DOMContentLoaded', function() {
+            const thumbnails = document.querySelectorAll('.game-thumbnail');
+            
+            // Simulate loading state (remove in production)
+            thumbnails.forEach((thumbnail, index) => {
+                thumbnail.classList.add('loading');
+                setTimeout(() => {
+                    thumbnail.classList.remove('loading');
+                }, 1000 + (index * 200));
+            });
+        });
+
+        // Add keyboard navigation support
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' || e.key === ' ') {
+                if (e.target.classList.contains('voir-plus-btn')) {
+                    e.preventDefault();
+                    e.target.click();
+                }
+            }
+        });
+    </script>
+</body>
+</html>
