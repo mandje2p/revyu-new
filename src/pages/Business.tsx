@@ -271,8 +271,14 @@ export default function Business() {
                         className="w-full p-3 border border-gray-300 rounded-lg text-[#2d2d2d] text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
                         placeholder="https://g.page/r/YOUR_BUSINESS_ID/review"
                       />
-                      <div className="bg-blue-50 p-3 rounded-lg border border-blue-200">
+                      <div className="bg-blue-50 p-3 rounded-lg border border-blue-200 relative">
                         <h4 className="font-semibold text-blue-800 mb-2 text-[12px]">Comment obtenir votre lien d'avis :</h4>
+                        <button
+                          onClick={() => navigate('/faq')}
+                          className="absolute top-2 right-2 text-blue-600 hover:text-blue-800 text-[10px] underline transition-colors"
+                        >
+                          tutorial
+                        </button>
                         <ol className="text-[11px] text-blue-700 space-y-1 list-decimal list-inside">
                           <li>Allez sur Google My Business</li>
                           <li>Sélectionnez votre entreprise</li>
