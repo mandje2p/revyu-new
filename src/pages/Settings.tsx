@@ -136,9 +136,9 @@ export const Settings = (): JSX.Element => {
         </div>
 
           {/* Main Content Grid - Three Blocks Layout */}
-          <div className="grid grid-cols-3 gap-6 h-[calc(100vh-200px)] overflow-y-auto">
+          <div className="grid grid-cols-3 gap-6 h-[400px] overflow-y-auto">
               {/* Profile Information Section with Integrated Profile Picture */}
-              <Card className="bg-white rounded-[15px] border border-[#e0e0e0] h-fit">
+              <Card className="bg-white rounded-[15px] border border-[#e0e0e0] h-full">
                   <CardContent className="p-4">
                     <h3 className="text-[#595959] text-[14px] [font-family:'Inter',Helvetica] font-semibold mb-4 flex items-center">
                       <UserIcon className="w-4 h-4 mr-2" />
@@ -205,7 +205,7 @@ export const Settings = (): JSX.Element => {
                 </Card>
 
               {/* Password Settings Section */}
-              <Card className="bg-white rounded-[15px] border border-[#e0e0e0] h-fit">
+              <Card className="bg-white rounded-[15px] border border-[#e0e0e0] h-full">
                   <CardContent className="p-4">
                     <h3 className="text-[#595959] text-[14px] [font-family:'Inter',Helvetica] font-semibold mb-4 flex items-center">
                       <ShieldIcon className="w-4 h-4 mr-2" />
@@ -342,7 +342,7 @@ export const Settings = (): JSX.Element => {
 
                 
               {/* Billing Information Section */}
-              <Card className="bg-white rounded-[15px] border border-[#e0e0e0] h-fit">
+              <Card className="bg-white rounded-[15px] border border-[#e0e0e0] h-full">
                   <CardContent className="p-4">
                     <h3 className="text-[#595959] text-[14px] [font-family:'Inter',Helvetica] font-semibold mb-4 flex items-center">
                       <CreditCardIcon className="w-4 h-4 mr-2" />

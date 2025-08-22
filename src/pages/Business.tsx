@@ -74,7 +74,7 @@ export default function Business() {
             <div>
               <h1 className="text-[#595959] text-[22px] font-montserrat font-medium tracking-[0] leading-[normal] mb-2 transition-all duration-200">
                 {t('business.title')}
-              </h1>
+                className="bg-[#2a2a2a] hover:bg-[#1a1a1a] text-[#C4BAD9] font-medium px-6 py-3 rounded-[25px] shadow-sm transition-all duration-200 flex items-center space-x-2"
               <p className="text-[#aeafae] text-[13.5px] [font-family:'Inter',Helvetica] font-normal tracking-[0] leading-[normal]">
                 {t('business.subtitle')}
               </p>
@@ -83,7 +83,7 @@ export default function Business() {
               {!isEditing ? (
                 <button
                   onClick={() => setIsEditing(true)}
-                  className="bg-[#2a2a2a] hover:bg-[#1a1a1a] text-[#C4BAD9] font-medium px-6 py-3 rounded-[12px] shadow-sm transition-all duration-200 flex items-center space-x-2"
+                  className="bg-gray-600 hover:bg-gray-700 text-white font-medium px-6 py-3 rounded-[25px] shadow-sm transition-all duration-200 flex items-center space-x-2"
                 >
                   <Edit3 className="w-4 h-4" />
                   <span>Modifier</span>

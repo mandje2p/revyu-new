@@ -427,16 +427,18 @@ export const Games = (): JSX.Element => {
             <Card className="bg-white rounded-[16px] border-0 hover:shadow-lg transition-all duration-200 w-full pt-2 pb-2 px-2 relative z-20 -mt-200">
               <CardContent className="flex-1 flex flex-col">
                 {/* Title with Edit Button */}
-                <div className="flex items-center justify-between mb-0.5">
+                <div className="flex items-center mb-0.5">
                   <h3 className="text-[#2d2d2d] text-[17px] [font-family:'Inter',Helvetica] font-semibold truncate">
                     {game.name}
                   </h3>
-                  <Button
-                    onClick={() => handleEditGame(game)}
-                    className="bg-[#2a2a2a] hover:bg-[#1a1a1a] text-white px-8 py-0.5 rounded-[25px] text-[11px] font-medium shadow-sm transition-all duration-200 flex-shrink-0"
-                  >
-                    Edit
-                  </Button>
+                  <div className="ml-auto pl-4">
+                    <Button
+                      onClick={() => handleEditGame(game)}
+                      className="bg-[#2a2a2a] hover:bg-[#1a1a1a] text-white px-6 py-1 rounded-[25px] text-[10px] font-medium shadow-sm transition-all duration-200 flex-shrink-0 h-6"
+                    >
+                      Edit
+                    </Button>
+                  </div>
                 </div>
 
                 {/* Stats */}
@@ -552,11 +554,11 @@ export const Games = (): JSX.Element => {
         ))}
         </div>
         
-        {/* Bouton "Voir plus" centré après le 7ème jeu */}
-        <div className="flex justify-center mt-6">
+        {/* Bouton "Voir plus" aligné avec la seconde ligne */}
+        <div className="flex justify-start mt-[-200px] ml-[calc(25%*3+3*0.75rem)] relative z-30">
           <Button 
             onClick={() => setIsArchivedModalOpen(true)}
-            className="bg-[#2a2a2a] hover:bg-[#1a1a1a] text-[#C4BAD9] font-medium px-6 py-3 rounded-[25px] shadow-sm transition-all duration-200"
+            className="bg-white border-2 border-dashed border-gray-300 hover:border-[#C4BAD9] text-[#6b7280] hover:text-[#C4BAD9] font-medium px-6 py-3 rounded-[16px] shadow-sm transition-all duration-200 w-72 h-72 flex flex-col items-center justify-center"
           >
             <Archive className="w-4 h-4 mr-2" />
             Voir plus
