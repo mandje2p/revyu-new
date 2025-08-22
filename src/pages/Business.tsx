@@ -138,162 +138,164 @@ export default function Business() {
                     />
                   ) : (
                     <div className="p-3 bg-gray-50 rounded-lg text-[#2d2d2d] text-[14px]">
-                      {businessInfo.name}
-                {/* Company Address */}
-                <div>
-                  <label className="text-[#6b7280] text-[12px] [font-family:'Inter',Helvetica] font-medium block mb-2">
-                    Adresse de l'Entreprise
-                  </label>
-                  {isEditing ? (
-                    <textarea
-                      value={businessInfo.address}
-                      onChange={(e) => setBusinessInfo({...businessInfo, address: e.target.value})}
-                      rows={2}
-                      className="w-full p-3 border border-gray-300 rounded-lg text-[#2d2d2d] text-[14px] resize-none focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
-                      placeholder="Adresse complète de votre entreprise"
-                    />
-                  ) : (
-                    <div className="p-3 bg-gray-50 rounded-lg text-[#2d2d2d] text-[14px]">
-                      {businessInfo.address}
-                    </div>
-                  )}
-                </div>
-                    </div>
-                {/* Phone Number */}
-                <div>
-                  <label className="text-[#6b7280] text-[12px] [font-family:'Inter',Helvetica] font-medium block mb-2">
-                    Numéro de Téléphone
-                  </label>
-                  {isEditing ? (
-                    <input
-                      type="tel"
-                      value={businessInfo.phone}
-                      onChange={(e) => setBusinessInfo({...businessInfo, phone: e.target.value})}
-                      className="w-full p-3 border border-gray-300 rounded-lg text-[#2d2d2d] text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
-                      placeholder="+33 1 23 45 67 89"
-                    />
-                  ) : (
-                    <div className="p-3 bg-gray-50 rounded-lg text-[#2d2d2d] text-[14px] flex items-center">
-                      <Phone className="w-4 h-4 mr-2 text-[#6b7280]" />
-                      {businessInfo.phone}
-                    </div>
-                  )}
-                </div>
-                  )}
-                {/* Company Logo */}
-                <div>
-                  <label className="text-[#6b7280] text-[12px] [font-family:'Inter',Helvetica] font-medium block mb-2">
-                    Logo de l'Entreprise
-                  </label>
-                  {isEditing ? (
-                    <div>
-                      {logoPreview ? (
-                        <div className="space-y-3">
-                          <div className="w-full h-24 bg-gray-50 border-2 border-dashed border-gray-300 rounded-lg flex items-center justify-center">
-                            <img 
-                              src={logoPreview} 
-                              alt="Logo Preview" 
-                              className="max-h-20 max-w-full object-contain"
-                            />
-                          </div>
-                          <div className="flex space-x-2">
-                            <label className="flex-1 bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] px-3 py-2 rounded-lg cursor-pointer text-center transition-colors text-[12px] font-medium">
-                              <Upload className="w-3 h-3 inline mr-1" />
-                              Changer
-                              <input
-                                type="file"
-                                accept="image/png,image/jpeg,image/jpg,image/svg+xml"
-                                onChange={handleLogoUpload}
-                                className="hidden"
-                              />
-                            </label>
-                            <button
-                              onClick={removeLogo}
-                              className="px-3 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors text-[12px] font-medium"
-                            >
-                              <X className="w-3 h-3" />
-                            </button>
-                          </div>
-                        </div>
-                      ) : (
-                        <label className="w-full h-24 bg-gray-50 border-2 border-dashed border-gray-300 rounded-lg flex flex-col items-center justify-center cursor-pointer hover:border-[#C4BAD9] transition-colors">
-                          <Upload className="w-6 h-6 text-gray-400 mb-1" />
-                          <span className="text-[12px] text-gray-600">Télécharger logo</span>
-                          <span className="text-[10px] text-gray-400">PNG, JPG, SVG (max 5MB)</span>
-                          <input
-                            type="file"
-                            accept="image/png,image/jpeg,image/jpg,image/svg+xml"
-                            onChange={handleLogoUpload}
-                            className="hidden"
+                  </div>
+                )}
+              </div>
+
+              {/* Company Address */}
+              <div>
+                <label className="text-[#6b7280] text-[12px] [font-family:'Inter',Helvetica] font-medium block mb-2">
+                  Adresse de l'Entreprise
+                </label>
+                {isEditing ? (
+                  <textarea
+                    value={businessInfo.address}
+                    onChange={(e) => setBusinessInfo({...businessInfo, address: e.target.value})}
+                    rows={2}
+                    className="w-full p-3 border border-gray-300 rounded-lg text-[#2d2d2d] text-[14px] resize-none focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                    placeholder="Adresse complète de votre entreprise"
+                  />
+                ) : (
+                  <div className="p-3 bg-gray-50 rounded-lg text-[#2d2d2d] text-[14px]">
+                    {businessInfo.address}
+                  </div>
+                )}
+              </div>
+
+              {/* Phone Number */}
+              <div>
+                <label className="text-[#6b7280] text-[12px] [font-family:'Inter',Helvetica] font-medium block mb-2">
+                  Numéro de Téléphone
+                </label>
+                {isEditing ? (
+                  <input
+                    type="tel"
+                    value={businessInfo.phone}
+                    onChange={(e) => setBusinessInfo({...businessInfo, phone: e.target.value})}
+                    className="w-full p-3 border border-gray-300 rounded-lg text-[#2d2d2d] text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                    placeholder="+33 1 23 45 67 89"
+                  />
+                ) : (
+                  <div className="p-3 bg-gray-50 rounded-lg text-[#2d2d2d] text-[14px] flex items-center">
+                    <Phone className="w-4 h-4 mr-2 text-[#6b7280]" />
+                    {businessInfo.phone}
+                  </div>
+                )}
+              </div>
+
+              {/* Company Logo */}
+              <div>
+                <label className="text-[#6b7280] text-[12px] [font-family:'Inter',Helvetica] font-medium block mb-2">
+                  Logo de l'Entreprise
+                </label>
+                {isEditing ? (
+                  <div>
+                    {logoPreview ? (
+                      <div className="space-y-3">
+                        <div className="w-full h-24 bg-gray-50 border-2 border-dashed border-gray-300 rounded-lg flex items-center justify-center">
+                          <img 
+                            src={logoPreview} 
+                            alt="Logo Preview" 
+                            className="max-h-20 max-w-full object-contain"
                           />
-                        </label>
-                      )}
-                      
-                      {uploadError && (
-                        <p className="text-red-600 text-[11px] mt-1 flex items-center">
-                          <AlertCircle className="w-3 h-3 mr-1" />
-                          {uploadError}
-                        </p>
-                      )}
-                    </div>
-                  ) : (
-                    <div className="p-3 bg-gray-50 rounded-lg">
-                      {logoPreview ? (
-                        <img 
-                          src={logoPreview} 
-                          alt="Company Logo" 
-                          className="h-16 w-auto object-contain"
-                        />
-                      ) : (
-                        <div className="flex items-center text-[#6b7280] text-[14px]">
-                          <Image className="w-4 h-4 mr-2" />
-                          Aucun logo téléchargé
                         </div>
-                      )}
-                    </div>
-                  )}
-                </div>
-                </div>
-                {/* Direct Review Link */}
-                <div>
-                  <label className="text-[#6b7280] text-[12px] [font-family:'Inter',Helvetica] font-medium block mb-2">
-                    Lien Direct pour Avis
-                  </label>
-                  {isEditing ? (
-                    <div className="space-y-2">
-                      <input
-                        type="url"
-                        value={businessInfo.directReviewLink}
-                        onChange={(e) => setBusinessInfo({...businessInfo, directReviewLink: e.target.value})}
-                        className="w-full p-3 border border-gray-300 rounded-lg text-[#2d2d2d] text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
-                        placeholder="https://g.page/r/YOUR_BUSINESS_ID/review"
-                      />
-                      <div className="bg-blue-50 p-3 rounded-lg border border-blue-200">
-                        <h4 className="font-semibold text-blue-800 mb-2 text-[12px]">Comment obtenir votre lien d'avis :</h4>
-                        <ol className="text-[11px] text-blue-700 space-y-1 list-decimal list-inside">
-                          <li>Allez sur Google My Business</li>
-                          <li>Sélectionnez votre entreprise</li>
-                          <li>Cliquez sur "Obtenir plus d'avis"</li>
-                          <li>Copiez le lien de partage</li>
-                        </ol>
+                        <div className="flex space-x-2">
+                          <label className="flex-1 bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] px-3 py-2 rounded-lg cursor-pointer text-center transition-colors text-[12px] font-medium">
+                            <Upload className="w-3 h-3 inline mr-1" />
+                            Changer
+                            <input
+                              type="file"
+                              accept="image/png,image/jpeg,image/jpg,image/svg+xml"
+                              onChange={handleLogoUpload}
+                              className="hidden"
+                            />
+                          </label>
+                          <button
+                            onClick={removeLogo}
+                            className="px-3 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors text-[12px] font-medium"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        </div>
                       </div>
+                    ) : (
+                      <label className="w-full h-24 bg-gray-50 border-2 border-dashed border-gray-300 rounded-lg flex flex-col items-center justify-center cursor-pointer hover:border-[#C4BAD9] transition-colors">
+                        <Upload className="w-6 h-6 text-gray-400 mb-1" />
+                        <span className="text-[12px] text-gray-600">Télécharger logo</span>
+                        <span className="text-[10px] text-gray-400">PNG, JPG, SVG (max 5MB)</span>
+                        <input
+                          type="file"
+                          accept="image/png,image/jpeg,image/jpg,image/svg+xml"
+                          onChange={handleLogoUpload}
+                          className="hidden"
+                        />
+                      </label>
+                    )}
+                    
+                    {uploadError && (
+                      <p className="text-red-600 text-[11px] mt-1 flex items-center">
+                        <AlertCircle className="w-3 h-3 mr-1" />
+                        {uploadError}
+                      </p>
+                    )}
+                  </div>
+                ) : (
+                  <div className="p-3 bg-gray-50 rounded-lg">
+                    {logoPreview ? (
+                      <img 
+                        src={logoPreview} 
+                        alt="Company Logo" 
+                        className="h-16 w-auto object-contain"
+                      />
+                    ) : (
+                      <div className="flex items-center text-[#6b7280] text-[14px]">
+                        <Image className="w-4 h-4 mr-2" />
+                        Aucun logo téléchargé
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {/* Direct Review Link */}
+              <div>
+                <label className="text-[#6b7280] text-[12px] [font-family:'Inter',Helvetica] font-medium block mb-2">
+                  Lien Direct pour Avis
+                </label>
+                {isEditing ? (
+                  <div className="space-y-2">
+                    <input
+                      type="url"
+                      value={businessInfo.directReviewLink}
+                      onChange={(e) => setBusinessInfo({...businessInfo, directReviewLink: e.target.value})}
+                      className="w-full p-3 border border-gray-300 rounded-lg text-[#2d2d2d] text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                      placeholder="https://g.page/r/YOUR_BUSINESS_ID/review"
+                    />
+                    <div className="bg-blue-50 p-3 rounded-lg border border-blue-200">
+                      <h4 className="font-semibold text-blue-800 mb-2 text-[12px]">Comment obtenir votre lien d'avis :</h4>
+                      <ol className="text-[11px] text-blue-700 space-y-1 list-decimal list-inside">
+                        <li>Allez sur Google My Business</li>
+                        <li>Sélectionnez votre entreprise</li>
+                        <li>Cliquez sur "Obtenir plus d'avis"</li>
+                        <li>Copiez le lien de partage</li>
+                      </ol>
                     </div>
-                  ) : (
-                    <div className="p-3 bg-gray-50 rounded-lg">
-                      {businessInfo.directReviewLink ? (
-                        <div className="flex items-center text-[#2d2d2d] text-[14px]">
-                          <Link className="w-4 h-4 mr-2 text-[#6b7280]" />
-                          <span className="truncate">{businessInfo.directReviewLink}</span>
-                        </div>
-                      ) : (
-                        <div className="flex items-center text-[#6b7280] text-[14px]">
-                          <Link className="w-4 h-4 mr-2" />
-                          Aucun lien configuré
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
+                  </div>
+                ) : (
+                  <div className="p-3 bg-gray-50 rounded-lg">
+                    {businessInfo.directReviewLink ? (
+                      <div className="flex items-center text-[#2d2d2d] text-[14px]">
+                        <Link className="w-4 h-4 mr-2 text-[#6b7280]" />
+                        <span className="truncate">{businessInfo.directReviewLink}</span>
+                      </div>
+                    ) : (
+                      <div className="flex items-center text-[#6b7280] text-[14px]">
+                        <Link className="w-4 h-4 mr-2" />
+                        Aucun lien configuré
+                      </div>
+                    )}
+                  </div>
+                      {businessInfo.name}
               </div>
             </CardContent>
           </Card>
