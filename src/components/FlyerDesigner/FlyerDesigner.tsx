@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
 import { Card, CardContent } from "../ui/card";
 import { Button } from "../ui/button";
 import { X, CreditCard, Eye, Upload } from "lucide-react";
@@ -24,6 +24,38 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
   const [includeStand, setIncludeStand] = useState(false);
   const [expandedDesign, setExpandedDesign] = useState(null);
   const defaultLogoUrl = "/revyulogo.png"; // Default company logo
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [uploadError, setUploadError] = useState<string>('');
+
+  const handleLogoUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      if (file.size > 5 * 1024 * 1024) { // 5MB limit
+        setUploadError('Le fichier est trop volumineux (max 5MB)');
+        return;
+      }
+      
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        setCustomization({
+          ...customization,
+          logoPreview: e.target?.result as string
+        });
+        setUploadError('');
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleRemoveLogo = () => {
+    setCustomization({
+      ...customization,
+      logoPreview: null
+    });
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  };
 
   const designs = [
     { 
