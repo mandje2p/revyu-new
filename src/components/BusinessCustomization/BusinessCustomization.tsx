@@ -32,7 +32,6 @@ export const BusinessCustomization: React.FC<BusinessCustomizationProps> = ({
   const [recentColors, setRecentColors] = useState([
     "#C4BAD9", "#ffffff", "#2d2d2d", "#4ECDC4", "#F093FB"
   ]);
-  const defaultLogoUrl = "/revyulogo.png"; // Default company logo
 
   const bannerInputRef = useRef<HTMLInputElement>(null);
 
