@@ -28,6 +28,7 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
+  const [resetPasswordSuccess, setResetPasswordSuccess] = useState('');
   const [currentReviewIndex, setCurrentReviewIndex] = useState(0);
 
   // Avis rotatifs avec données d'exemple
@@ -64,13 +65,96 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
   // Rotation automatique des avis toutes les 4 secondes
   useEffect(() => {
     const interval = setInterval(() => {
+  const [language, setLanguage] = useState('fr');
+
+  // Language translations
+  const translations = {
+    fr: {
+      signIn: 'Se connecter',
+      email: 'Email',
+      password: 'Mot de passe',
+      rememberMe: 'Se souvenir de moi',
+      forgotPassword: 'Mot de passe oublié ?',
+      signInButton: 'Se connecter',
+      orContinueWith: 'Ou continuer avec',
+      signInWithGoogle: 'Se connecter avec Google',
+      dontHaveAccount: "Vous n'avez pas de compte ?",
+      createAccount: 'Créer un compte',
+      resetPassword: 'Réinitialiser le mot de passe',
+      resetPasswordDesc: 'Entrez votre email pour recevoir un lien de réinitialisation',
+      sendResetLink: 'Envoyer le lien',
+      backToSignIn: 'Retour à la connexion',
+      resetEmailSent: 'Un email de réinitialisation a été envoyé à votre adresse.',
+      createAccountTitle: 'Créer un compte',
+      firstName: 'Prénom',
+      lastName: 'Nom',
+      businessName: 'Nom de l\'entreprise',
+      confirmPassword: 'Confirmer le mot de passe',
+      createAccountButton: 'Créer le compte',
+      alreadyHaveAccount: 'Vous avez déjà un compte ?',
+    },
+    en: {
+      signIn: 'Sign In',
+      email: 'Email',
+      password: 'Password',
+      rememberMe: 'Remember me',
+      forgotPassword: 'Forgot password?',
+      signInButton: 'Sign In',
+      orContinueWith: 'Or continue with',
+      signInWithGoogle: 'Sign in with Google',
+      dontHaveAccount: "Don't have an account?",
+      createAccount: 'Create account',
+      resetPassword: 'Reset Password',
+      resetPasswordDesc: 'Enter your email to receive a reset link',
+      sendResetLink: 'Send reset link',
+      backToSignIn: 'Back to sign in',
+      resetEmailSent: 'A reset email has been sent to your address.',
+      createAccountTitle: 'Create Account',
+      firstName: 'First Name',
+      lastName: 'Last Name',
+      businessName: 'Business Name',
+      confirmPassword: 'Confirm Password',
+      createAccountButton: 'Create Account',
+      alreadyHaveAccount: 'Already have an account?',
+    },
+    es: {
+      signIn: 'Iniciar Sesión',
+      email: 'Email',
+      password: 'Contraseña',
+      rememberMe: 'Recordarme',
+      forgotPassword: '¿Olvidaste tu contraseña?',
+      signInButton: 'Iniciar Sesión',
+      orContinueWith: 'O continuar con',
+      signInWithGoogle: 'Iniciar sesión con Google',
+      dontHaveAccount: '¿No tienes una cuenta?',
+      createAccount: 'Crear cuenta',
+      resetPassword: 'Restablecer Contraseña',
+      resetPasswordDesc: 'Ingresa tu email para recibir un enlace de restablecimiento',
+      sendResetLink: 'Enviar enlace',
+      backToSignIn: 'Volver al inicio de sesión',
+      resetEmailSent: 'Se ha enviado un email de restablecimiento a tu dirección.',
+      createAccountTitle: 'Crear Cuenta',
+      firstName: 'Nombre',
+      lastName: 'Apellido',
+      businessName: 'Nombre de la Empresa',
+      confirmPassword: 'Confirmar Contraseña',
+      createAccountButton: 'Crear Cuenta',
+      alreadyHaveAccount: '¿Ya tienes una cuenta?',
+    }
+  };
+
+  const t = translations[language];
       setCurrentReviewIndex((prevIndex) => (prevIndex + 1) % reviews.length);
     }, 4000);
 
-    return () => clearInterval(interval);
+    password: '',
+    firstName: '',
+    lastName: '',
+    businessName: '',
+    confirmPassword: ''
   }, [reviews.length]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const [view, setView] = useState<'signin' | 'reset' | 'signup'>('signin');</parameter>
     e.preventDefault();
     setError('');
     setIsLoading(true);
