@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useLanguage } from '../contexts/LanguageContext';
 import { Building2, Phone, Mail, Globe, MapPin, Edit3, Save, X, Check, AlertCircle, Upload, Link, Image, Palette } from 'lucide-react';
 import { BusinessCustomization } from '../components/BusinessCustomization/BusinessCustomization';
 
 export default function Business() {
   const { t } = useLanguage();
+  const navigate = useNavigate();
   const [isEditing, setIsEditing] = useState(false);
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [logoPreview, setLogoPreview] = useState<string>('');
