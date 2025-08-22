@@ -75,6 +75,7 @@ export default function Business() {
               <h1 className="text-[#595959] text-[22px] font-montserrat font-medium tracking-[0] leading-[normal] mb-2 transition-all duration-200">
                 {t('business.title')}
               </h1>
+              </h1>
               <p className="text-[#aeafae] text-[13.5px] [font-family:'Inter',Helvetica] font-normal tracking-[0] leading-[normal]">
                 {t('business.subtitle')}
               </p>
