@@ -131,9 +131,9 @@ export const Sidebar = ({ onCollapseChange }: { onCollapseChange: (collapsed: bo
               onClick={() => handleNavigation(item)}
               className={`w-full ${isCollapsed ? 'justify-center px-2' : 'justify-start px-3'} h-auto py-2.5 text-[#ababaa] hover:text-white hover:bg-[#323231] relative ${
                 isActive(item.path)
-                  ? "bg-[#323231] border border-solid border-[#30302f] rounded-[19px]"
+                  ? "bg-[#323231] rounded-[19px]"
                   : ""
-              } hover:rounded-[19px] hover:border hover:border-solid hover:border-[#30302f]`}
+              } hover:rounded-[19px]`}
               title={isCollapsed ? item.label : undefined}
             >
               <item.icon className={`w-5 h-5 ${isCollapsed ? '' : 'mr-6'} ${
