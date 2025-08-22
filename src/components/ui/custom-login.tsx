@@ -65,6 +65,12 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
   // Rotation automatique des avis toutes les 4 secondes
   useEffect(() => {
     const interval = setInterval(() => {
+      setCurrentReviewIndex((prevIndex) => (prevIndex + 1) % reviews.length);
+    }, 4000);
+
+    return () => clearInterval(interval);
+  }, [reviews.length]);
+
   const [language, setLanguage] = useState('fr');
 
   // Language translations
@@ -144,17 +150,19 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
   };
 
   const t = translations[language];
-      setCurrentReviewIndex((prevIndex) => (prevIndex + 1) % reviews.length);
-    }, 4000);
 
+  const [formData, setFormData] = useState({
+    email: '',
     password: '',
     firstName: '',
     lastName: '',
     businessName: '',
     confirmPassword: ''
-  }, [reviews.length]);
+  });
 
-  const [view, setView] = useState<'signin' | 'reset' | 'signup'>('signin');</parameter>
+  const [view, setView] = useState<'signin' | 'reset' | 'signup'>('signin');
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
     setIsLoading(true);
