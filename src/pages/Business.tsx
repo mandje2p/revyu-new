@@ -74,7 +74,7 @@ export default function Business() {
             <div>
               <h1 className="text-[#595959] text-[22px] font-montserrat font-medium tracking-[0] leading-[normal] mb-2 transition-all duration-200">
                 {t('business.title')}
-                className="bg-[#2a2a2a] hover:bg-[#1a1a1a] text-[#C4BAD9] font-medium px-6 py-3 rounded-[25px] shadow-sm transition-all duration-200 flex items-center space-x-2"
+              </h1>
               <p className="text-[#aeafae] text-[13.5px] [font-family:'Inter',Helvetica] font-normal tracking-[0] leading-[normal]">
                 {t('business.subtitle')}
               </p>
@@ -138,6 +138,7 @@ export default function Business() {
                     />
                   ) : (
                     <div className="p-3 bg-gray-50 rounded-lg text-[#2d2d2d] text-[14px]">
+                      {businessInfo.name}
                     </div>
                   )}
                 </div>
