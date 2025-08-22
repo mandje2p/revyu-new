@@ -275,7 +275,7 @@ export default function Business() {
                         <h4 className="font-semibold text-blue-800 mb-2 text-[12px]">Comment obtenir votre lien d'avis :</h4>
                         <button
                           onClick={() => navigate('/faq')}
-                          className="absolute top-2 right-2 text-blue-600 hover:text-blue-800 text-[10px] underline transition-colors"
+                          className="absolute top-2 right-2 text-[#C4BAD9] hover:text-[#B8A8D1] text-[10px] underline transition-colors"
                         >
                           tutorial
                         </button>
