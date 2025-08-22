@@ -389,6 +389,7 @@ export const Settings = (): JSX.Element => {
                   </CardContent>
                 </Card>
           </div>
+      </div>
     </div>
   );
 };
