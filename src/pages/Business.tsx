@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useLanguage } from '../contexts/LanguageContext';
-import { Building2, Phone, Mail, Globe, MapPin, Edit3, Save, X, Check, AlertCircle, Upload, Link, Image } from 'lucide-react';
+import { Building2, Phone, Mail, Globe, MapPin, Edit3, Save, X, Check, AlertCircle, Upload, Link, Image, Palette } from 'lucide-react';
+import { BusinessCustomization } from '../components/BusinessCustomization/BusinessCustomization';
 
 export default function Business() {
   const { t } = useLanguage();
@@ -10,6 +11,7 @@ export default function Business() {
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [logoPreview, setLogoPreview] = useState<string>('');
   const [uploadError, setUploadError] = useState('');
+  const [isCustomizationOpen, setIsCustomizationOpen] = useState(false);
   const [businessInfo, setBusinessInfo] = useState({
     name: 'Mon Entreprise',
     category: 'Restaurant',
@@ -102,6 +104,13 @@ export default function Business() {
                 <span>
                   {isConnecting ? 'Connexion...' : isConnected ? 'Déconnecter GMB' : 'Connecter GMB'}
                 </span>
+              </button>
+              <button
+                onClick={() => setIsCustomizationOpen(true)}
+                className="bg-[#2a2a2a] hover:bg-[#1a1a1a] text-[#C4BAD9] font-medium px-6 py-3 rounded-[25px] shadow-sm transition-all duration-200 flex items-center space-x-2"
+              >
+                <Palette className="w-4 h-4" />
+                <span>Personnaliser la page</span>
               </button>
             </div>
           </div>
@@ -233,6 +242,13 @@ export default function Business() {
           </div>
         </div>
       </div>
+      
+      {/* Business Customization Modal */}
+      <BusinessCustomization
+        isOpen={isCustomizationOpen}
+        onClose={() => setIsCustomizationOpen(false)}
+        businessData={businessInfo}
+      />
     </div>
   );
 }
