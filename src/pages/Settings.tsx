@@ -135,17 +135,40 @@ export const Settings = (): JSX.Element => {
           </Button>
         </div>
 
-          {/* Main Content Grid - Two Columns */}
-          <div className="grid grid-cols-2 gap-6 h-[calc(100vh-200px)] overflow-y-auto">
-              {/* Left Column */}
-              <div className="space-y-6">
-                {/* Profile Information Section */}
-                <Card className="bg-white rounded-[15px] border border-[#e0e0e0] h-fit">
+          {/* Main Content Grid - Three Blocks Layout */}
+          <div className="grid grid-cols-3 gap-6 h-[calc(100vh-200px)] overflow-y-auto">
+              {/* Profile Information Section with Integrated Profile Picture */}
+              <Card className="bg-white rounded-[15px] border border-[#e0e0e0] h-fit">
                   <CardContent className="p-4">
                     <h3 className="text-[#595959] text-[14px] [font-family:'Inter',Helvetica] font-semibold mb-4 flex items-center">
                       <UserIcon className="w-4 h-4 mr-2" />
                       Profile Information
                     </h3>
+                    
+                    {/* Profile Picture Section - Integrated */}
+                    <div className="flex flex-col items-center space-y-3 mb-6 p-4 bg-gray-50 rounded-lg">
+                      <div className="w-16 h-16 bg-[#C4BAD9] rounded-full flex items-center justify-center">
+                        <UserIcon className="w-8 h-8 text-[#2d2d2d]" />
+                      </div>
+                      
+                      <div className="text-center">
+                        <div className="text-[#595959] text-[12px] [font-family:'Inter',Helvetica] font-medium mb-1">
+                          {settings.profile.name}
+                        </div>
+                        <div className="text-[#6b7280] text-[10px] [font-family:'Inter',Helvetica] font-normal mb-2">
+                          Administrator
+                        </div>
+                      </div>
+                      
+                      <div className="flex space-x-2 w-full">
+                        <Button className="flex-1 bg-[#2a2a2a] hover:bg-[#1a1a1a] text-[#C4BAD9] font-medium py-1 rounded text-[10px]">
+                          Upload
+                        </Button>
+                        <Button className="flex-1 bg-gray-100 hover:bg-gray-200 text-[#595959] font-medium py-1 rounded text-[10px]">
+                          Remove
+                        </Button>
+                      </div>
+                    </div>
                     
                     <div className="space-y-3">
                       <div>
@@ -181,8 +204,8 @@ export const Settings = (): JSX.Element => {
                   </CardContent>
                 </Card>
 
-                {/* Password Settings Section */}
-                <Card className="bg-white rounded-[15px] border border-[#e0e0e0]">
+              {/* Password Settings Section */}
+              <Card className="bg-white rounded-[15px] border border-[#e0e0e0] h-fit">
                   <CardContent className="p-4">
                     <h3 className="text-[#595959] text-[14px] [font-family:'Inter',Helvetica] font-semibold mb-4 flex items-center">
                       <ShieldIcon className="w-4 h-4 mr-2" />
@@ -316,46 +339,10 @@ export const Settings = (): JSX.Element => {
                     </div>
                   </CardContent>
                 </Card>
-              </div>
 
-              {/* Right Column */}
-              <div className="space-y-6">
-                {/* Profile Picture Section */}
-                <Card className="bg-white rounded-[15px] border border-[#e0e0e0] h-fit">
-                  <CardContent className="p-4">
-                    <h3 className="text-[#595959] text-[14px] [font-family:'Inter',Helvetica] font-semibold mb-4 flex items-center">
-                      <UserIcon className="w-4 h-4 mr-2" />
-                      Profile Picture
-                    </h3>
-                    
-                    <div className="flex flex-col items-center space-y-4">
-                      <div className="w-20 h-20 bg-[#C4BAD9] rounded-full flex items-center justify-center">
-                        <UserIcon className="w-10 h-10 text-[#2d2d2d]" />
-                      </div>
-                      
-                      <div className="text-center">
-                        <div className="text-[#595959] text-[12px] [font-family:'Inter',Helvetica] font-medium mb-2">
-                          Lingkan
-                        </div>
-                        <div className="text-[#6b7280] text-[11px] [font-family:'Inter',Helvetica] font-normal mb-3">
-                          Administrator
-                        </div>
-                      </div>
-                      
-                      <div className="flex space-x-2 w-full">
-                        <Button className="flex-1 bg-[#2a2a2a] hover:bg-[#1a1a1a] text-[#C4BAD9] font-medium py-2 rounded text-[11px]">
-                          Upload Photo
-                        </Button>
-                        <Button className="flex-1 bg-gray-100 hover:bg-gray-200 text-[#595959] font-medium py-2 rounded text-[11px]">
-                          Remove
-                        </Button>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
                 
-                {/* Billing Information Section */}
-                <Card className="bg-white rounded-[15px] border border-[#e0e0e0] h-fit">
+              {/* Billing Information Section */}
+              <Card className="bg-white rounded-[15px] border border-[#e0e0e0] h-fit">
                   <CardContent className="p-4">
                     <h3 className="text-[#595959] text-[14px] [font-family:'Inter',Helvetica] font-semibold mb-4 flex items-center">
                       <CreditCardIcon className="w-4 h-4 mr-2" />
@@ -401,8 +388,6 @@ export const Settings = (): JSX.Element => {
                     </div>
                   </CardContent>
                 </Card>
-              </div>
-          </div>
       </div>
     </div>
   );
