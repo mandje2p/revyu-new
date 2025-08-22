@@ -104,6 +104,15 @@ export const Games = (): JSX.Element => {
       gameLink: "https://zp1v56uxy8rdx5ypatb...",
       get status() { return gameStatuses["6"] || "active"; },
     },
+    {
+      id: "7",
+      name: "Quiz Mystère", 
+      participants: 112,
+      giftRedeemed: 88,
+      prizes: 5,
+      gameLink: "https://zp1v56uxy8rdx5ypatb...",
+      get status() { return gameStatuses["7"] || "active"; },
+    },
   ]);
 
   const [archivedGames, setArchivedGames] = useState([
@@ -398,19 +407,13 @@ export const Games = (): JSX.Element => {
               <Palette className="w-4 h-4 mr-2" />
               {t('games.customizePage')}
             </Button>
-            <Button 
-              onClick={() => setIsArchivedModalOpen(true)}
-              className="bg-[#2a2a2a] hover:bg-[#1a1a1a] text-[#C4BAD9] font-medium px-6 py-3 rounded-[25px] shadow-sm"
-            >
-              <Archive className="w-4 h-4 mr-2" />
-              {t('games.viewArchived')}
-            </Button>
           </div>
         </div>
       </header>
 
       {/* Games Grid */}
-      <div className="grid grid-cols-4 gap-3 mt-8 pb-4 px-3 flex-1 content-center">
+      <div className="relative">
+        <div className="grid grid-cols-4 gap-3 mt-8 pb-4 px-3 flex-1 content-center">
         {games.map((game) => (
           <div key={game.id} className="relative flex flex-col items-center">
             {/* Wheel Background */}
@@ -547,6 +550,22 @@ export const Games = (): JSX.Element => {
             </Card>
           </div>
         ))}
+        </div>
+        
+        {/* Bouton "Voir plus" aligné sous le 4ème jeu */}
+        <div className="absolute" style={{ 
+          left: 'calc(75% - 60px)', // Position sous le 4ème jeu (75% de la largeur - moitié de la largeur du bouton)
+          top: '100%',
+          marginTop: '20px'
+        }}>
+          <Button 
+            onClick={() => setIsArchivedModalOpen(true)}
+            className="bg-[#2a2a2a] hover:bg-[#1a1a1a] text-[#C4BAD9] font-medium px-6 py-3 rounded-[25px] shadow-sm transition-all duration-200"
+          >
+            <Archive className="w-4 h-4 mr-2" />
+            Voir plus
+          </Button>
+        </div>
       </div>
 
       {/* Copy Message */}
