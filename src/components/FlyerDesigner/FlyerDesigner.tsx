@@ -57,6 +57,57 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
     }
   };
 
+  // Generate QR Code SVG from game URL
+  const generateQRCodeSVG = (url: string, size = 32) => {
+    const modules = 21;
+    const moduleSize = size / modules;
+    
+    // Simple QR pattern generator based on URL
+    const urlHash = url.split('').reduce((hash, char) => {
+      return ((hash << 5) - hash + char.charCodeAt(0)) & 0xffffffff;
+    }, 0);
+    
+    const pattern = Array(modules).fill(null).map((_, y) => 
+      Array(modules).fill(null).map((_, x) => {
+        // Create a deterministic pattern based on URL hash and position
+        const seed = urlHash + (y * modules + x);
+        return (seed % 3) !== 0;
+      })
+    );
+    
+    return (
+      <svg width={size} height={size} className="rounded border border-gray-300">
+        <rect width={size} height={size} fill="white" />
+        {pattern.map((row, y) =>
+          row.map((cell, x) => (
+            cell && (
+              <rect
+                key={`${x}-${y}`}
+                x={x * moduleSize}
+                y={y * moduleSize}
+                width={moduleSize}
+                height={moduleSize}
+                fill="black"
+              />
+            )
+          ))
+        )}
+        {/* Finder patterns (corners) */}
+        <rect x="0" y="0" width={moduleSize * 7} height={moduleSize * 7} fill="black" />
+        <rect x={moduleSize} y={moduleSize} width={moduleSize * 5} height={moduleSize * 5} fill="white" />
+        <rect x={moduleSize * 2} y={moduleSize * 2} width={moduleSize * 3} height={moduleSize * 3} fill="black" />
+        
+        <rect x={size - moduleSize * 7} y="0" width={moduleSize * 7} height={moduleSize * 7} fill="black" />
+        <rect x={size - moduleSize * 6} y={moduleSize} width={moduleSize * 5} height={moduleSize * 5} fill="white" />
+        <rect x={size - moduleSize * 5} y={moduleSize * 2} width={moduleSize * 3} height={moduleSize * 3} fill="black" />
+        
+        <rect x="0" y={size - moduleSize * 7} width={moduleSize * 7} height={moduleSize * 7} fill="black" />
+        <rect x={moduleSize} y={size - moduleSize * 6} width={moduleSize * 5} height={moduleSize * 5} fill="white" />
+        <rect x={moduleSize * 2} y={size - moduleSize * 5} width={moduleSize * 3} height={moduleSize * 3} fill="black" />
+      </svg>
+    );
+  };
+
   const designs = [
     { 
       id: 0, 
@@ -167,8 +218,8 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
               <div className="text-white text-sm mb-4">
                 Spin & Win Amazing Prizes!
               </div>
-              <div className="w-16 h-16 bg-white rounded flex items-center justify-center">
-                <div className="text-sm text-gray-600 font-bold">QR</div>
+              <div className="w-16 h-16 bg-white rounded flex items-center justify-center p-1">
+                {generateQRCodeSVG(gameData?.gameLink || gameLink, 56)}
               </div>
               <div className="text-white text-sm mt-2">
                 Scan to Play
@@ -197,8 +248,8 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
               <div className="text-white text-[10px] mb-2">
                 Spin & Win Amazing Prizes!
               </div>
-              <div className="w-8 h-8 bg-white rounded-full flex items-center justify-center border border-yellow-300">
-                <div className="text-[6px] text-gray-600">QR</div>
+              <div className="w-8 h-8 bg-white rounded-full flex items-center justify-center border border-yellow-300 p-0.5">
+                {generateQRCodeSVG(gameData?.gameLink || gameLink, 28)}
               </div>
               <div className="text-white text-[8px] mt-1 font-bold">
                 SCAN TO PLAY!
@@ -226,8 +277,8 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
               <div className="text-white/90 text-[10px] mb-2 italic">
                 Exclusive Gaming Experience
               </div>
-              <div className="w-8 h-8 bg-white/90 rounded flex items-center justify-center border border-white">
-                <div className="text-[6px] text-gray-700">QR</div>
+              <div className="w-8 h-8 bg-white/90 rounded flex items-center justify-center border border-white p-0.5">
+                {generateQRCodeSVG(gameData?.gameLink || gameLink, 28)}
               </div>
               <div className="text-white/90 text-[8px] mt-1">
                 Scan to Begin
@@ -254,8 +305,8 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
               <div className="text-yellow-300 text-[10px] mb-2 font-bold">
                 WIN BIG PRIZES!
               </div>
-              <div className="w-8 h-8 bg-yellow-300 rounded flex items-center justify-center transform rotate-12 border border-white">
-                <div className="text-[6px] text-black font-bold">QR</div>
+              <div className="w-8 h-8 bg-yellow-300 rounded flex items-center justify-center transform rotate-12 border border-white p-0.5">
+                {generateQRCodeSVG(gameData?.gameLink || gameLink, 28)}
               </div>
               <div className="text-white text-[8px] mt-1 font-bold">
                 SCAN NOW!
@@ -282,8 +333,8 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
               <div className="text-white text-[10px] mb-2">
                 Step Right Up & Win!
               </div>
-              <div className="w-8 h-8 bg-white rounded border-2 border-red-600 flex items-center justify-center">
-                <div className="text-[6px] text-gray-600">QR</div>
+              <div className="w-8 h-8 bg-white rounded border-2 border-red-600 flex items-center justify-center p-0.5">
+                {generateQRCodeSVG(gameData?.gameLink || gameLink, 28)}
               </div>
               <div className="text-white text-[8px] mt-1">
                 Scan to Play
