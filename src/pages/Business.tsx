@@ -83,7 +83,7 @@ export default function Business() {
               {!isEditing ? (
                 <button
                   onClick={() => setIsEditing(true)}
-                  className="bg-gray-600 hover:bg-gray-700 text-white font-medium px-6 py-3 rounded-[25px] shadow-sm transition-all duration-200 flex items-center space-x-2"
+                  className="bg-[#2a2a2a] hover:bg-[#1a1a1a] text-[#C4BAD9] font-medium px-6 py-3 rounded-[25px] shadow-sm transition-all duration-200 flex items-center space-x-2"
                 >
                   <Edit3 className="w-4 h-4" />
                   <span>Modifier</span>
@@ -92,14 +92,14 @@ export default function Business() {
                 <div className="flex items-center space-x-3">
                   <button
                     onClick={handleSave}
-                    className="bg-green-600 hover:bg-green-700 text-white font-medium px-6 py-3 rounded-[12px] shadow-sm transition-all duration-200 flex items-center space-x-2"
+                    className="bg-[#2a2a2a] hover:bg-[#1a1a1a] text-[#C4BAD9] font-medium px-6 py-3 rounded-[25px] shadow-sm transition-all duration-200 flex items-center space-x-2"
                   >
                     <Save className="w-4 h-4" />
                     <span>Sauvegarder</span>
                   </button>
                   <button
                     onClick={handleCancel}
-                    className="bg-gray-600 hover:bg-gray-700 text-white font-medium px-6 py-3 rounded-[12px] shadow-sm transition-all duration-200 flex items-center space-x-2"
+                    className="bg-[#2a2a2a] hover:bg-[#1a1a1a] text-[#C4BAD9] font-medium px-6 py-3 rounded-[25px] shadow-sm transition-all duration-200 flex items-center space-x-2"
                   >
                     <X className="w-4 h-4" />
                     <span>Annuler</span>
@@ -275,7 +275,7 @@ export default function Business() {
                         <h4 className="font-semibold text-blue-800 mb-2 text-[12px]">Comment obtenir votre lien d'avis :</h4>
                         <button
                           onClick={() => navigate('/faq')}
-                          className="absolute top-2 right-2 text-[#C4BAD9] hover:text-[#B8A8D1] text-[10px] underline transition-colors"
+                          className="absolute top-2 right-2 bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] text-[10px] px-2 py-1 rounded-[25px] font-medium transition-colors"
                         >
                           tutorial
                         </button>
