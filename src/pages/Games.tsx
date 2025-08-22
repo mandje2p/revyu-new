@@ -431,7 +431,7 @@ export const Games = (): JSX.Element => {
                   <h3 className="text-[#2d2d2d] text-[17px] [font-family:'Inter',Helvetica] font-semibold truncate">
                     {game.name}
                   </h3>
-                  <div className="ml-auto pl-4">
+                  <div className="ml-auto pl-8">
                     <Button
                       onClick={() => handleEditGame(game)}
                       className="bg-[#2a2a2a] hover:bg-[#1a1a1a] text-white px-6 py-1 rounded-[25px] text-[10px] font-medium shadow-sm transition-all duration-200 flex-shrink-0 h-6"
@@ -558,7 +558,7 @@ export const Games = (): JSX.Element => {
         <div className="flex justify-start mt-[-200px] ml-[calc(25%*3+3*0.75rem)] relative z-30">
           <Button 
             onClick={() => setIsArchivedModalOpen(true)}
-            className="bg-white border-2 border-dashed border-gray-300 hover:border-[#C4BAD9] text-[#6b7280] hover:text-[#C4BAD9] font-medium px-6 py-3 rounded-[16px] shadow-sm transition-all duration-200 w-72 h-72 flex flex-col items-center justify-center"
+            className="bg-[#2a2a2a] hover:bg-[#1a1a1a] text-[#C4BAD9] font-medium px-6 py-3 rounded-[25px] shadow-sm transition-all duration-200 flex items-center"
           >
             <Archive className="w-4 h-4 mr-2" />
             Voir plus
