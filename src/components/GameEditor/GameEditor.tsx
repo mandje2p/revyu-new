@@ -525,22 +525,6 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                   <div className="space-y-6">
                     <div>
                       <label className="text-[#2d2d2d] text-[14px] [font-family:'Inter',Helvetica] font-medium block mb-2">
-                        Google Review Link
-                      </label>
-                      <input
-                        type="url"
-                        value={gameSettings.googleReviewLink}
-                        onChange={(e) => setGameSettings({ ...gameSettings, googleReviewLink: e.target.value })}
-                        className="w-full p-3 border border-gray-300 rounded-lg text-[#2d2d2d] text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
-                        placeholder="https://g.page/r/YOUR_BUSINESS_ID/review"
-                      />
-                      <p className="text-[#6b7280] text-[12px] mt-1">
-                        Direct link to your Google My Business review page
-                      </p>
-                    </div>
-                    
-                    <div>
-                      <label className="text-[#2d2d2d] text-[14px] [font-family:'Inter',Helvetica] font-medium block mb-2">
                         Review prompt message
                       </label>
                       <textarea
