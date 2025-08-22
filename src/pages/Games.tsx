@@ -379,7 +379,7 @@ export const Games = (): JSX.Element => {
     <>
       <div className="w-full h-full flex gap-6">
         {/* Main Content */}
-        <div className="flex-1 bg-[linear-gradient(180deg,#ECE8F3_0%,#C4BAD9_100%)] rounded-[25px] shadow-xl p-6">
+      <div className="flex-1 bg-[linear-gradient(180deg,#ECE8F3_0%,#C4BAD9_100%)] rounded-[25px] shadow-xl p-6 min-h-[calc(100vh-32px)]">
       {/* Header */}
       <header className="mb-6">
         <div className="flex items-center justify-between">
@@ -554,8 +554,8 @@ export const Games = (): JSX.Element => {
         ))}
         </div>
         
-        {/* Bouton "Voir plus" aligné avec la seconde ligne */}
-        <div className="flex justify-start mt-[-200px] ml-[calc(25%*3+3*0.75rem)] relative z-30">
+        {/* Bouton "Voir plus" centré avec le 4ème jeu */}
+        <div className="flex justify-start mt-[-200px] ml-[calc(75%+2.25rem)] relative z-30">
           <Button 
             onClick={() => setIsArchivedModalOpen(true)}
             className="bg-[#2a2a2a] hover:bg-[#1a1a1a] text-[#C4BAD9] font-medium px-6 py-3 rounded-[25px] shadow-sm transition-all duration-200 flex items-center"
