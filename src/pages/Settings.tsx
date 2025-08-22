@@ -388,6 +388,7 @@ export const Settings = (): JSX.Element => {
                     </div>
                   </CardContent>
                 </Card>
+              </div>
           </div>
       </div>
     </div>

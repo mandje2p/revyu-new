@@ -138,7 +138,6 @@ export default function Business() {
                     />
                   ) : (
                     <div className="p-3 bg-gray-50 rounded-lg text-[#2d2d2d] text-[14px]">
-                      {businessInfo.name}
                     </div>
                   )}
                 </div>
@@ -162,7 +161,6 @@ export default function Business() {
                     </div>
                   )}
                 </div>
-
                 {/* Phone Number */}
                 <div>
                   <label className="text-[#6b7280] text-[12px] [font-family:'Inter',Helvetica] font-medium block mb-2">
