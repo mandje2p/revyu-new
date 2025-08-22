@@ -277,7 +277,7 @@ export default function Business() {
                           onClick={() => navigate('/faq')}
                           className="absolute top-2 right-2 bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] text-[10px] px-2 py-1 rounded-[25px] font-medium transition-colors"
                         >
-                          tutorial
+                          voir vidéo tutorial
                         </button>
                         <ol className="text-[11px] text-blue-700 space-y-1 list-decimal list-inside">
                           <li>Allez sur Google My Business</li>

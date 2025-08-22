@@ -131,6 +131,7 @@ export const Settings = (): JSX.Element => {
           </div>
           {/* Save Changes Button - Top Right Position */}
           <Button className="bg-[#2a2a2a] hover:bg-[#1a1a1a] text-[#C4BAD9] font-medium px-8 py-3 rounded-[12px] shadow-sm transition-all duration-200">
+          <Button className="bg-[#2a2a2a] hover:bg-[#1a1a1a] text-[#C4BAD9] font-medium px-8 py-3 rounded-[25px] shadow-sm transition-all duration-200">
             Save Changes
           </Button>
         </div>
