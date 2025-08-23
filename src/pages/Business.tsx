@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLanguage } from '../contexts/LanguageContext';
-import { Building2, Phone, Mail, Globe, MapPin, Edit3, Save, X, Check, AlertCircle, Upload, Link, Image, Palette } from 'lucide-react';
+import { Building2, Phone, Mail, Globe, MapPin, Edit3, Save, X, Check, AlertCircle, Upload, Link, Image, Palette, Trash2 } from 'lucide-react';
 import { BusinessCustomization } from '../components/BusinessCustomization/BusinessCustomization';
 
 export default function Business() {
@@ -10,7 +10,10 @@ export default function Business() {
   const [isEditing, setIsEditing] = useState(false);
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [logoPreview, setLogoPreview] = useState<string>('');
+  const [bannerFile, setBannerFile] = useState<File | null>(null);
+  const [bannerPreview, setBannerPreview] = useState<string>('');
   const [uploadError, setUploadError] = useState('');
+  const [bannerUploadError, setBannerUploadError] = useState('');
   const [businessInfo, setBusinessInfo] = useState({
     name: 'Mon Entreprise',
     category: 'Restaurant',
@@ -60,10 +63,44 @@ export default function Business() {
     reader.readAsDataURL(file);
   };
 
+  const handleBannerUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    // Validate file type
+    const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png'];
+    if (!allowedTypes.includes(file.type)) {
+      setBannerUploadError('Veuillez télécharger un fichier image valide (PNG, JPG)');
+      return;
+    }
+
+    // Validate file size (max 5MB)
+    if (file.size > 5 * 1024 * 1024) {
+      setBannerUploadError('La taille du fichier doit être inférieure à 5MB');
+      return;
+    }
+
+    setBannerUploadError('');
+    setBannerFile(file);
+
+    // Create preview
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      setBannerPreview(e.target?.result as string);
+    };
+    reader.readAsDataURL(file);
+  };
+
   const removeLogo = () => {
     setLogoFile(null);
     setLogoPreview('');
     setUploadError('');
+  };
+
+  const removeBanner = () => {
+    setBannerFile(null);
+    setBannerPreview('');
+    setBannerUploadError('');
   };
 
   return (
@@ -259,6 +296,81 @@ export default function Business() {
                   )}
                 </div>
 
+                {/* Company Banner */}
+                <div>
+                  <label className="text-[#6b7280] text-[12px] [font-family:'Inter',Helvetica] font-medium block mb-2">
+                    Bannière de l'Entreprise
+                  </label>
+                  {isEditing ? (
+                    <div>
+                      {bannerPreview ? (
+                        <div className="space-y-3">
+                          <div className="w-full h-32 bg-gray-50 border-2 border-dashed border-gray-300 rounded-lg overflow-hidden">
+                            <img 
+                              src={bannerPreview} 
+                              alt="Banner Preview" 
+                              className="w-full h-full object-cover"
+                            />
+                          </div>
+                          <div className="flex space-x-2">
+                            <label className="flex-1 bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] px-3 py-2 rounded-lg cursor-pointer text-center transition-colors text-[12px] font-medium">
+                              <Upload className="w-3 h-3 inline mr-1" />
+                              Changer
+                              <input
+                                type="file"
+                                accept="image/png,image/jpeg,image/jpg"
+                                onChange={handleBannerUpload}
+                                className="hidden"
+                              />
+                            </label>
+                            <button
+                              onClick={removeBanner}
+                              className="px-3 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors text-[12px] font-medium"
+                            >
+                              <Trash2 className="w-3 h-3" />
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <label className="w-full h-32 bg-gray-50 border-2 border-dashed border-gray-300 rounded-lg flex flex-col items-center justify-center cursor-pointer hover:border-[#C4BAD9] transition-colors">
+                          <Upload className="w-6 h-6 text-gray-400 mb-1" />
+                          <span className="text-[12px] text-gray-600">Télécharger bannière</span>
+                          <span className="text-[10px] text-gray-400">PNG, JPG (max 5MB, 16:9 recommandé)</span>
+                          <input
+                            type="file"
+                            accept="image/png,image/jpeg,image/jpg"
+                            onChange={handleBannerUpload}
+                            className="hidden"
+                          />
+                        </label>
+                      )}
+                      
+                      {bannerUploadError && (
+                        <p className="text-red-600 text-[11px] mt-1 flex items-center">
+                          <AlertCircle className="w-3 h-3 mr-1" />
+                          {bannerUploadError}
+                        </p>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="p-3 bg-gray-50 rounded-lg">
+                      {bannerPreview ? (
+                        <div className="w-full h-20 rounded overflow-hidden">
+                          <img 
+                            src={bannerPreview} 
+                            alt="Company Banner" 
+                            className="w-full h-full object-cover"
+                          />
+                        </div>
+                      ) : (
+                        <div className="flex items-center text-[#6b7280] text-[14px]">
+                          <Image className="w-4 h-4 mr-2" />
+                          Aucune bannière téléchargée
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
                 {/* Direct Review Link */}
                 <div>
                   <label className="text-[#6b7280] text-[12px] [font-family:'Inter',Helvetica] font-medium block mb-2">
