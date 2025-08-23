@@ -554,8 +554,8 @@ export const Games = (): JSX.Element => {
         ))}
         </div>
         
-        {/* Bouton "Voir plus" centré avec le 4ème jeu */}
-        <div className="flex justify-end mt-[-200px] mr-8 relative z-30">
+        {/* Bouton "Voir plus" aligné centré avec le 4ème jeu */}
+        <div className="flex justify-center mt-[-200px] ml-[calc(75%)] relative z-30">
           <Button 
             onClick={() => setIsArchivedModalOpen(true)}
             className="bg-[#2a2a2a] hover:bg-[#1a1a1a] text-[#C4BAD9] font-medium px-6 py-3 rounded-[25px] shadow-sm transition-all duration-200 flex items-center"
