@@ -23,6 +23,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
   const [customization, setCustomization] = useState({ logoPreview: null });
   const [includeStand, setIncludeStand] = useState(false);
   const [expandedDesign, setExpandedDesign] = useState(null);
+  const [shippingCalculated, setShippingCalculated] = useState(false);
   const defaultLogoUrl = "/revyulogo.png"; // Default company logo
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploadError, setUploadError] = useState<string>('');
@@ -166,8 +167,27 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
     const sizePrice = sizes.find(s => s.size === selectedSize)?.price || 0;
     const standPrice = includeStand ? 2.99 : 0;
     const subtotal = (quantity * sizePrice) + standPrice;
-    const shipping = subtotal > 50 ? 0 : 5.99;
+    
+    // Only calculate shipping if address is provided and shipping is calculated
+    let shipping = 0;
+    if (shippingCalculated && deliveryInfo.address && deliveryInfo.city && deliveryInfo.postalCode) {
+      shipping = subtotal > 50 ? 0 : 5.99;
+    }
+    
     return { subtotal, shipping, total: subtotal + shipping };
+  };
+
+  // Function to calculate shipping when address is complete
+  const handleAddressChange = (field: string, value: string) => {
+    const updatedInfo = { ...deliveryInfo, [field]: value };
+    setDeliveryInfo(updatedInfo);
+    
+    // Check if address is complete to calculate shipping
+    if (updatedInfo.address && updatedInfo.city && updatedInfo.postalCode) {
+      setShippingCalculated(true);
+    } else {
+      setShippingCalculated(false);
+    }
   };
 
   const renderFlyerPreview = () => {
@@ -353,8 +373,8 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
         {step === 1 && (
           <div className="flex-1 overflow-hidden p-6">
             <div className="grid grid-cols-2 gap-8 h-full">
-            {/* Left Column - Settings */}
-            <div className="space-y-4 overflow-y-auto pr-2">
+            {/* Left Column - Settings with Summary */}
+            <div className="flex flex-col space-y-4 overflow-y-auto pr-2">
               {/* Design Selection */}
               <div>
                 <h3 className="text-[#2d2d2d] text-[16px] [font-family:'Inter',Helvetica] font-semibold mb-3">
@@ -600,9 +620,46 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                 </Card>
               </div>
               
+              {/* Order Summary - Moved to Left Column */}
+              <Card className="bg-gray-50 rounded-lg border border-gray-200 flex-shrink-0">
+                <CardContent className="p-3">
+                  <h4 className="text-[#2d2d2d] text-[14px] font-medium mb-3">Résumé de commande</h4>
+                  <div className="space-y-2 text-[12px]">
+                    <div className="flex justify-between">
+                      <span>Quantité: {quantity} unités</span>
+                      <span>€{(quantity * (sizes.find(s => s.size === selectedSize)?.price || 0)).toFixed(2)}</span>
+                    </div>
+                    {includeStand && (
+                      <div className="flex justify-between">
+                        <span>Support/Chevalet</span>
+                        <span>€2,99</span>
+                      </div>
+                    )}
+                    <div className="border-t pt-2 mt-2">
+                      <div className="flex justify-between font-medium">
+                        <span>Sous-total</span>
+                        <span>€{calculateTotal().subtotal.toFixed(2)}</span>
+                      </div>
+                      {shippingCalculated && (
+                        <div className="flex justify-between text-[11px] text-gray-600 mt-1">
+                          <span>Livraison</span>
+                          <span className={calculateTotal().shipping === 0 ? 'text-green-600' : ''}>
+                            {calculateTotal().shipping === 0 ? 'Gratuite' : `€${calculateTotal().shipping.toFixed(2)}`}
+                          </span>
+                        </div>
+                      )}
+                      {!shippingCalculated && (
+                        <div className="text-[11px] text-gray-500 mt-1">
+                          Frais de livraison calculés après saisie de l'adresse
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
             </div>
 
-            {/* Right Column - Preview and Summary */}
+            {/* Right Column - Preview Only */}
             <div className="flex flex-col h-full">
               <h3 className="text-[#2d2d2d] text-[16px] [font-family:'Inter',Helvetica] font-semibold mb-4">
                 Aperçu
@@ -614,45 +671,6 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                 {renderFlyerPreview()}
                 </div>
               </div>
-              
-              {/* Compact Order Summary */}
-              <Card className="bg-gray-50 rounded-lg border border-gray-200 flex-shrink-0">
-                <CardContent className="p-2">
-                  <div className="flex items-center justify-between mb-2">
-                    <h4 className="text-[#2d2d2d] text-[12px] font-medium">Résumé</h4>
-                    <div className="text-right">
-                      <div className="text-[#2d2d2d] text-[14px] font-bold">
-                        €{calculateTotal().total.toFixed(2)}
-                      </div>
-                      <div className="text-[#6b7280] text-[8px]">
-                        {calculateTotal().shipping === 0 ? 'Livraison gratuite' : `Livraison: €${calculateTotal().shipping.toFixed(2)}`}
-                      </div>
-                    </div>
-                  </div>
-                  <div className="space-y-0.5 text-[9px]">
-                    <div className="flex justify-between">
-                      <span>Quantité: {quantity} unités</span>
-                      <span>€{(quantity * (sizes.find(s => s.size === selectedSize)?.price || 0)).toFixed(2)}</span>
-                    </div>
-                    {includeStand && (
-                      <div className="flex justify-between">
-                        <span>Support/Chevalet</span>
-                        <span>€2,99</span>
-                      </div>
-                    )}
-                    <div className="flex justify-between">
-                      <span>Livraison</span>
-                      <span>€{calculateTotal().shipping.toFixed(2)}</span>
-                    </div>
-                    <div className="border-t pt-0.5 mt-0.5">
-                      <div className="flex justify-between font-medium">
-                        <span>Total</span>
-                        <span>€{calculateTotal().total.toFixed(2)}</span>
-                      </div>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
             </div>
             </div>
           </div>
