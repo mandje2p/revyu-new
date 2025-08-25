@@ -883,31 +883,21 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                </div>
              </div>
               
-            </div>
-          </div>
-        )}
-
-        {/* Footer */}
-        <div className="flex items-center justify-between p-6 border-t border-gray-200">
-          <Button 
-            variant="outline"
-            onClick={() => setStep(Math.max(1, step - 1))}
-            disabled={step === 1}
-            className="text-[#6b7280] border-gray-300 hover:bg-gray-50 px-6 py-3 rounded-[25px] text-sm"
-          >
-            Back
-          </Button>
-          
-          {step < 3 ? (
-            <Button 
-              onClick={() => setStep(step + 1)}
-              className="bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] px-8 py-3 rounded-[25px] font-medium text-sm"
-            >
-              Continue
-            </Button>
-          ) : (
-            <div className="text-[#6b7280] text-[12px]">
-              Secure payment powered by Stripe
+              {/* Order Summary - Moved below Logo & Characteristics */}
+              <Card className="bg-gray-50 rounded-lg border border-gray-200 flex-shrink-0 mt-4">
+                <CardContent className="p-2">
+                  <div className="flex items-center justify-between mb-2">
+                    <h4 className="text-[#2d2d2d] text-[12px] font-medium">Résumé</h4>
+                    <div className="text-right">
+                      <div className="text-[#2d2d2d] text-[14px] font-bold">
+              <h3 className="text-[#2d2d2d] text-[16px] [font-family:'Inter',Helvetica] font-semibold mb-4">Aperçu</h3>
+                  </div>
+                  <div className="space-y-0.5 text-[9px]">
+                    <div className="flex justify-between">
+                      <span>Quantité: {quantity} unités</span>
+                      <span>€{(quantity * (sizes.find(s => s.size === selectedSize)?.price || 0)).toFixed(2)}</span>
+                    </div>
+                    {includeStand && (
             </div>
           )}
         </div>
