@@ -778,14 +778,14 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
 
         {step === 3 && (
           <div className="flex-1 overflow-y-auto p-6">
-           <div className="max-w-6xl mx-auto">
+           <div className="max-w-4xl mx-auto">
               <h3 className="text-[#2d2d2d] text-[20px] [font-family:'Inter',Helvetica] font-semibold mb-3">
                 Paiement
               </h3>
               
-             <div className="grid grid-cols-3 gap-8">
-               {/* Left Column - Order Summary */}
-               <div className="space-y-4">
+             <div className="grid grid-cols-2 gap-8">
+               {/* Left Column - Order Summary with Preview */}
+               <div className="space-y-6">
                  <Card className="bg-white rounded-lg border border-gray-200 shadow-sm">
                    <CardContent className="p-6">
                      <h4 className="text-[#2d2d2d] text-[16px] font-semibold mb-4 flex items-center">
@@ -850,47 +850,18 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                     </div>
                    </CardContent>
                  </Card>
-               
-               {/* Secure Payment Section - Moved to Left Column */}
-               <Card className="bg-white rounded-lg border border-gray-200 shadow-sm">
-                 <CardContent className="p-6">
-                   <h4 className="text-[#2d2d2d] text-[18px] font-semibold mb-6 text-center">Paiement sécurisé</h4>
-                   
-                   <div className="max-w-sm mx-auto">
-                     <Button className="w-full bg-[#635BFF] hover:bg-[#5A52E8] text-white py-4 text-[16px] font-semibold rounded-lg shadow-lg hover:shadow-xl transition-all duration-200">
-                       <CreditCard className="w-5 h-5 mr-3" />
-                       Payer €{calculateTotal().total.toFixed(2)} avec Stripe
-                     </Button>
-                     
-                     <div className="mt-4 flex items-center justify-center space-x-4 text-[11px] text-[#6b7280]">
-                       <div className="flex items-center">
-                         <div className="w-3 h-3 bg-green-500 rounded-full mr-2"></div>
-                         <span>Paiement sécurisé</span>
-                       </div>
-                       <div className="flex items-center">
-                         <div className="w-3 h-3 bg-blue-500 rounded-full mr-2"></div>
-                         <span>SSL 256-bit</span>
-                       </div>
-                     </div>
-                     
-                     <p className="text-[#6b7280] text-[11px] text-center mt-3">
-                       Vos informations de paiement sont protégées par le cryptage SSL
-                     </p>
-                   </div>
-                 </CardContent>
-               </Card>
                </div>
                
-               {/* Right Column - Full Width Flyer Preview */}
-               <div className="col-span-2">
+               {/* Right Column - Flyer Preview */}
+               <div className="space-y-6">
                  <Card className="bg-white rounded-lg border border-gray-200 shadow-sm">
                    <CardContent className="p-6">
                      <h4 className="text-[#2d2d2d] text-[16px] font-semibold mb-4 flex items-center">
                        <Eye className="w-5 h-5 mr-2" />
                        Aperçu de votre flyer
                      </h4>
-                     <div className="bg-gray-50 rounded-lg p-12 flex justify-center items-center mb-4 min-h-[600px]">
-                       <div className="transform scale-[3.5]">
+                     <div className="bg-gray-50 rounded-lg p-8 flex justify-center items-center mb-4 min-h-[400px]">
+                       <div className="transform scale-[2.5]">
                          {renderFlyerPreview()}
                        </div>
                      </div>
@@ -904,11 +875,38 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                      </div>
                    </CardContent>
                  </Card>
+                 
+                 {/* Payment Button */}
+                 <Card className="bg-white rounded-lg border border-gray-200 shadow-sm">
+                   <CardContent className="p-6">
+                     <h4 className="text-[#2d2d2d] text-[16px] font-semibold mb-4">Paiement sécurisé</h4>
+                     <Button className="w-full bg-[#635BFF] hover:bg-[#5A52E8] text-white py-4 text-[16px] font-semibold rounded-lg shadow-lg hover:shadow-xl transition-all duration-200">
+                       <CreditCard className="w-5 h-5 mr-3" />
+                       Payer €{calculateTotal().total.toFixed(2)} avec Stripe
+                     </Button>
+                     
+                     <div className="mt-4 flex items-center justify-center space-x-4 text-[11px] text-[#6b7280]">
+                       <div className="flex items-center">
+                         <div className="w-3 h-3 bg-green-500 rounded-full mr-1"></div>
+                         <span>Paiement sécurisé</span>
+                       </div>
+                       <div className="flex items-center">
+                         <div className="w-3 h-3 bg-blue-500 rounded-full mr-1"></div>
+                         <span>SSL 256-bit</span>
+                       </div>
+                     </div>
+                     
+                     <p className="text-[#6b7280] text-[11px] text-center mt-3">
+                       Vos informations de paiement sont protégées par le cryptage SSL
+                     </p>
+                   </CardContent>
+                 </Card>
                </div>
              </div>
-           </div>
-         </div>
-       )}
+              
+            </div>
+          </div>
+        )}
 
         {/* Footer */}
         <div className="flex items-center justify-between p-6 border-t border-gray-200">
