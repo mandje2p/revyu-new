@@ -111,7 +111,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
   const designs = [
     { 
       id: 0, 
-      name: "Revyu Flyer 1", 
+      name: "Design 1", 
       description: "Design professionnel avec logo et QR code",
       style: "revyu-1",
       colors: [
@@ -122,18 +122,18 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
     },
     { 
       id: 1, 
-      name: "Modern Clean", 
+      name: "Design 2", 
       description: "Design épuré et moderne",
-      style: "modern",
+      style: "revyu-2",
       colors: [
-        { name: "Bleu", primary: "#2196F3", secondary: "#1976D2" },
-        { name: "Vert", primary: "#4CAF50", secondary: "#388E3C" },
-        { name: "Orange", primary: "#FF9800", secondary: "#F57C00" }
+        { name: "Variant 1", primary: "#2196F3", secondary: "#1976D2", image: "/Revyu-flyer-2-1.jpg" },
+        { name: "Variant 2", primary: "#4CAF50", secondary: "#388E3C", image: "/Revyu-flyer-2-2.jpg" },
+        { name: "Variant 3", primary: "#FF9800", secondary: "#F57C00", image: "/Revyu-flyer-2-3.jpg" }
       ]
     },
     { 
       id: 2, 
-      name: "Coloré Dynamique", 
+      name: "Design 3", 
       description: "Design vibrant et accrocheur",
       style: "colorful",
       colors: [
@@ -178,6 +178,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
     const getDesignElements = () => {
       switch (design.style) {
         case 'revyu-1':
+        case 'revyu-2':
           // Si c'est le design Revyu-1 et qu'il y a une image de variante, l'afficher
           if (colors.image) {
             return (
