@@ -118,99 +118,15 @@ export const GameEditor: React.FC<GameEditorProps> = ({
   };
 
   const renderWheelPreview = () => {
-    const centerX = 120;
-    const centerY = 120;
-    const radius = 90;
-    const anglePerSegment = 360 / gameSettings.segments;
-
+    const prizes = gameSettings.prizes.map(prize => prize.name);
+    
     return (
       <div className="flex justify-center">
-        <div className="relative">
-          <svg width="240" height="240">
-            {/* Outer decorative border with golden circles */}
-            <circle cx={centerX} cy={centerY} r={radius + 15} fill={gameSettings.ringColor || '#DC143C'} stroke="#B8860B" strokeWidth="2" />
-            
-            {/* Golden decorative circles around the border */}
-            {[...Array(16)].map((_, i) => {
-              const angle = (i * 22.5) * (Math.PI / 180); // 16 circles, 22.5 degrees apart
-              const circleRadius = radius + 12;
-              const x = centerX + circleRadius * Math.cos(angle);
-              const y = centerY + circleRadius * Math.sin(angle);
-              return (
-                <circle
-                  key={i}
-                  cx={x}
-                  cy={y}
-                  r="3"
-                  fill="#FFD700"
-                  stroke="#B8860B"
-                  strokeWidth="0.5"
-                />
-              );
-            })}
-            
-            {gameSettings.prizes.map((prize, index) => {
-              const startAngle = (index * anglePerSegment) * (Math.PI / 180);
-              const endAngle = ((index + 1) * anglePerSegment) * (Math.PI / 180);
-              
-              const x1 = centerX + radius * Math.cos(startAngle);
-              const y1 = centerY + radius * Math.sin(startAngle);
-              const x2 = centerX + radius * Math.cos(endAngle);
-              const y2 = centerY + radius * Math.sin(endAngle);
-              
-              const largeArcFlag = anglePerSegment > 180 ? 1 : 0;
-              
-              const pathData = [
-                `M ${centerX} ${centerY}`,
-                `L ${x1} ${y1}`,
-                `A ${radius} ${radius} 0 ${largeArcFlag} 1 ${x2} ${y2}`,
-                'Z'
-              ].join(' ');
-
-              const segmentColor = index % 2 === 0 ? gameSettings.wheelColor1 : '#F5F5F5';
-
-              // Calculate text position
-              const textAngle = startAngle + (anglePerSegment * Math.PI / 180) / 2;
-              const textRadius = radius * 0.7;
-              const textX = centerX + textRadius * Math.cos(textAngle);
-              const textY = centerY + textRadius * Math.sin(textAngle);
-
-              return (
-                <g key={index}>
-                  <path
-                    d={pathData}
-                    fill={segmentColor}
-                    stroke="#FFFFFF"
-                    strokeWidth="2"
-                  />
-                  <text
-                    x={textX}
-                    y={textY}
-                    textAnchor="middle"
-                    dominantBaseline="middle"
-                    fontSize="12"
-                    fill={segmentColor === '#F5F5F5' ? '#333' : '#FFF'}
-                    fontWeight="bold"
-                    transform={`rotate(${(startAngle + endAngle) / 2 * 180 / Math.PI}, ${textX}, ${textY})`}
-                  >
-                    {prize.name.length > 10 ? prize.name.substring(0, 10) + '...' : prize.name}
-                  </text>
-                </g>
-              );
-            })}
-            
-            {/* Center golden circle - detailed */}
-            <circle cx={centerX} cy={centerY} r="15" fill="#FFD700" stroke="#B8860B" strokeWidth="1" />
-            <circle cx={centerX} cy={centerY} r="12" fill="#FFA500" />
-            <circle cx={centerX} cy={centerY} r="8" fill="#FFD700" />
-          </svg>
-          
-          {/* Pointer */}
-          <div className="absolute top-2 left-1/2 transform -translate-x-1/2 z-10">
-            <div className="w-0 h-0 border-l-[12px] border-r-[12px] border-t-[25px] border-l-transparent border-r-transparent border-t-white drop-shadow-lg"></div>
-            <div className="absolute top-0 left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-[10px] border-r-[10px] border-t-[20px] border-l-transparent border-r-transparent border-t-red-600"></div>
-          </div>
-        </div>
+        <WheelComponent 
+          size={240}
+          prizes={prizes}
+          rotation={0}
+        />
       </div>
     );
   };

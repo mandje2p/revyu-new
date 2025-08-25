@@ -269,108 +269,15 @@ export const Games = (): JSX.Element => {
 
   // Function to render wheel preview
   const renderWheelPreview = (game: any, gameId: number) => {
-    const centerX = 130;
-    const centerY = 130;
-    const radius = 100;
-    const anglePerSegment = 360 / 6;
     const prizes = ["10%", "Coffee", "5%", "Again", "20%", "Dessert"];
-    const colors = getGameColors(gameId);
 
     return (
       <div className="w-full h-full flex items-center justify-center">
-        <svg width="260" height="260" className="drop-shadow-lg">
-          {/* Outer decorative border with golden circles */}
-          <circle cx={centerX} cy={centerY} r={radius + 20} fill="#DC143C" stroke="#B8860B" strokeWidth="2" />
-          
-          {/* Golden decorative circles around the border */}
-          {[...Array(20)].map((_, i) => {
-            const angle = (i * 18) * (Math.PI / 180); // 20 circles, 18 degrees apart
-            const circleRadius = radius + 15;
-            const x = centerX + circleRadius * Math.cos(angle);
-            const y = centerY + circleRadius * Math.sin(angle);
-            return (
-              <circle
-                key={i}
-                cx={x}
-                cy={y}
-                r="4"
-                fill="#FFD700"
-                stroke="#B8860B"
-                strokeWidth="0.5"
-              />
-            );
-          })}
-        
-          {prizes.map((prize, index) => {
-            const startAngle = (index * anglePerSegment) * (Math.PI / 180);
-            const endAngle = ((index + 1) * anglePerSegment) * (Math.PI / 180);
-            
-            const x1 = centerX + radius * Math.cos(startAngle);
-            const y1 = centerY + radius * Math.sin(startAngle);
-            const x2 = centerX + radius * Math.cos(endAngle);
-            const y2 = centerY + radius * Math.sin(endAngle);
-            
-            const largeArcFlag = anglePerSegment > 180 ? 1 : 0;
-            
-            const pathData = [
-              `M ${centerX} ${centerY}`,
-              `L ${x1} ${y1}`,
-              `A ${radius} ${radius} 0 ${largeArcFlag} 1 ${x2} ${y2}`,
-              'Z'
-            ].join(' ');
-
-            const segmentColor = index % 2 === 0 ? colors.primary : '#F5F5F5';
-
-            // Calculate text position
-            const textAngle = startAngle + (anglePerSegment * Math.PI / 180) / 2;
-            const textRadius = radius * 0.7;
-            const textX = centerX + textRadius * Math.cos(textAngle);
-            const textY = centerY + textRadius * Math.sin(textAngle);
-
-            return (
-              <g key={index}>
-                <path
-                  d={pathData}
-                  fill={segmentColor}
-                  stroke="#FFFFFF"
-                  strokeWidth="2"
-                />
-                <text
-                  x={textX}
-                  y={textY}
-                  textAnchor="middle"
-                  dominantBaseline="middle"
-                  fontSize="12"
-                  fill={segmentColor === '#F5F5F5' ? '#333' : '#FFF'}
-                  fontWeight="bold"
-                  transform={`rotate(${(startAngle + endAngle) / 2 * 180 / Math.PI}, ${textX}, ${textY})`}
-                >
-                  {prize}
-                </text>
-              </g>
-            );
-          })}
-          
-          {/* Center golden circle - detailed */}
-          <circle cx={centerX} cy={centerY} r="20" fill="#FFD700" stroke="#B8860B" strokeWidth="1" />
-          <circle cx={centerX} cy={centerY} r="15" fill="#FFA500" />
-          <circle cx={centerX} cy={centerY} r="10" fill="#FFD700" />
-          
-          {/* Pointer */}
-          {/* Pointer - Top position pointing down */}
-          <g transform={`translate(${centerX}, ${centerY - radius - 15})`}>
-            <polygon
-              points="-12,20 12,20 0,0"
-              fill="#FFFFFF"
-              stroke="#B8860B"
-              strokeWidth="1"
-            />
-            <polygon
-              points="-10,18 10,18 0,2"
-              fill="#DC2626"
-            />
-          </g>
-        </svg>
+        <WheelComponent 
+          size={260}
+          prizes={prizes}
+          rotation={0}
+        />
       </div>
     );
   };
