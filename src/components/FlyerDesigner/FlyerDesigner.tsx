@@ -604,47 +604,35 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
 
             {/* Right Column - Preview and Summary */}
             <div className="flex flex-col h-full">
-              <h3 className="text-[#2d2d2d] text-[16px] [font-family:'Inter',Helvetica] font-semibold">
-                Aperçu & Résumé
+              <h3 className="text-[#2d2d2d] text-[16px] [font-family:'Inter',Helvetica] font-semibold mb-4">
+                Aperçu
               </h3>
               
               {/* Preview */}
-              <div className="flex-1 flex items-center justify-center">
+              <div className="flex-1 flex items-center justify-center mb-4">
                 <div className="bg-gray-50 rounded-lg p-3 flex justify-center items-center" style={{ minHeight: '200px', maxHeight: '200px' }}>
                 {renderFlyerPreview()}
                 </div>
               </div>
               
-              {/* Combined Price Summary and Order Details */}
-              <Card className="bg-gray-50 rounded-lg border border-gray-200">
-                <CardContent className="p-3">
+              {/* Compact Order Summary */}
+              <Card className="bg-gray-50 rounded-lg border border-gray-200 flex-shrink-0">
+                <CardContent className="p-2">
                   <div className="flex items-center justify-between mb-2">
-                    <h4 className="text-[#2d2d2d] text-[14px] font-medium">Résumé de commande</h4>
+                    <h4 className="text-[#2d2d2d] text-[12px] font-medium">Résumé</h4>
                     <div className="text-right">
-                      <div className="text-[#2d2d2d] text-[16px] font-bold">
+                      <div className="text-[#2d2d2d] text-[14px] font-bold">
                         €{calculateTotal().total.toFixed(2)}
                       </div>
-                      <div className="text-[#6b7280] text-[9px]">
+                      <div className="text-[#6b7280] text-[8px]">
                         {calculateTotal().shipping === 0 ? 'Livraison gratuite' : `Livraison: €${calculateTotal().shipping.toFixed(2)}`}
                       </div>
                     </div>
                   </div>
-                  <div className="space-y-1 text-[11px]">
-                    <div className="flex justify-between">
-                      <span>Design: {designs[selectedDesign].name}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>Couleur: {designs[selectedDesign].colors[selectedColor]?.name}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>Taille: {sizes.find(s => s.size === selectedSize)?.name}</span>
-                    </div>
+                  <div className="space-y-0.5 text-[9px]">
                     <div className="flex justify-between">
                       <span>Quantité: {quantity} unités</span>
                       <span>€{(quantity * (sizes.find(s => s.size === selectedSize)?.price || 0)).toFixed(2)}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>Papier: Mat 300g</span>
                     </div>
                     {includeStand && (
                       <div className="flex justify-between">
@@ -656,7 +644,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                       <span>Livraison</span>
                       <span>€{calculateTotal().shipping.toFixed(2)}</span>
                     </div>
-                    <div className="border-t pt-1 mt-1">
+                    <div className="border-t pt-0.5 mt-0.5">
                       <div className="flex justify-between font-medium">
                         <span>Total</span>
                         <span>€{calculateTotal().total.toFixed(2)}</span>
