@@ -187,17 +187,6 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                   alt={`${design.name} - ${colors.name}`}
                   className="w-full h-full object-cover rounded"
                 />
-                {/* Overlay avec informations du jeu */}
-                <div className="absolute inset-0 bg-black bg-opacity-20 flex flex-col items-center justify-center text-white">
-                  <div className="text-center">
-                    <div className="text-white font-bold text-xs mb-1">
-                      {gameData?.name || "Your Game"}
-                    </div>
-                    <div className="w-6 h-6 bg-white rounded flex items-center justify-center">
-                      {generateQRCodeSVG(gameData?.gameLink || gameLink, 20)}
-                    </div>
-                  </div>
-                </div>
               </div>
             );
           }
