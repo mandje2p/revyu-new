@@ -790,10 +790,78 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                    <CardContent className="p-6">
                      <h4 className="text-[#2d2d2d] text-[16px] font-semibold mb-4 flex items-center">
                        <Eye className="w-5 h-5 mr-2" />
+                      Résumé de commande
+                     </h4>
+                    
+                    {/* Order Details */}
+                    <div className="space-y-3 text-[13px] mb-6">
+                      <div className="flex justify-between">
+                        <span>Design: {designs[selectedDesign].name}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>Couleur: {designs[selectedDesign].colors[selectedColor]?.name}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>Taille: {sizes.find(s => s.size === selectedSize)?.name}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>Quantité: {quantity} unités</span>
+                        <span>€{(quantity * (sizes.find(s => s.size === selectedSize)?.price || 0)).toFixed(2)}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>Papier: Mat 300g</span>
+                      </div>
+                      {includeStand && (
+                        <div className="flex justify-between">
+                          <span>Support/Chevalet</span>
+                          <span>€2,99</span>
+                        </div>
+                      )}
+                      <div className="border-t pt-3 mt-3">
+                        <div className="flex justify-between">
+                          <span>Sous-total</span>
+                          <span>€{calculateTotal().subtotal.toFixed(2)}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Livraison</span>
+                          <span className={calculateTotal().shipping === 0 ? 'text-green-600 font-medium' : ''}>
+                            {calculateTotal().shipping === 0 ? 'Gratuite' : `€${calculateTotal().shipping.toFixed(2)}`}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="border-t pt-3 mt-3 bg-gray-50 rounded-lg p-3 -mx-3">
+                        <div className="flex justify-between text-[16px] font-bold">
+                          <span>Total</span>
+                          <span className="text-[#C4BAD9]">€{calculateTotal().total.toFixed(2)}</span>
+                        </div>
+                      </div>
+                    </div>
+                    
+                    {/* Delivery Address */}
+                    <div className="border-t pt-4">
+                      <h5 className="text-[#2d2d2d] text-[14px] font-semibold mb-3">Adresse de livraison</h5>
+                     <div className="space-y-2 text-[13px]">
+                       <p className="font-medium">{deliveryInfo.firstName} {deliveryInfo.lastName}</p>
+                       <p>{deliveryInfo.address}</p>
+                       <p>{deliveryInfo.postalCode} {deliveryInfo.city}</p>
+                       <p>{deliveryInfo.email}</p>
+                       <p>{deliveryInfo.phone}</p>
+                     </div>
+                    </div>
+                   </CardContent>
+                 </Card>
+               </div>
+               
+               {/* Right Column - Flyer Preview */}
+               <div className="space-y-6">
+                 <Card className="bg-white rounded-lg border border-gray-200 shadow-sm">
+                   <CardContent className="p-6">
+                     <h4 className="text-[#2d2d2d] text-[16px] font-semibold mb-4 flex items-center">
+                       <Eye className="w-5 h-5 mr-2" />
                        Aperçu de votre flyer
                      </h4>
-                     <div className="bg-gray-50 rounded-lg p-6 flex justify-center items-center mb-4 min-h-[300px]">
-                       <div className="transform scale-200">
+                     <div className="bg-gray-50 rounded-lg p-8 flex justify-center items-center mb-4 min-h-[400px]">
+                       <div className="transform scale-[2.5]">
                          {renderFlyerPreview()}
                        </div>
                      </div>
@@ -804,71 +872,6 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                        <p className="text-[#6b7280] text-[12px]">
                          Taille: {sizes.find(s => s.size === selectedSize)?.name} ({sizes.find(s => s.size === selectedSize)?.dimensions})
                        </p>
-                      </div>
-                   </CardContent>
-                 </Card>
-                 
-                 {/* Delivery Information */}
-                 <Card className="bg-white rounded-lg border border-gray-200 shadow-sm">
-                   <CardContent className="p-6">
-                     <h4 className="text-[#2d2d2d] text-[16px] font-semibold mb-4">Adresse de livraison</h4>
-                     <div className="space-y-2 text-[13px]">
-                       <p className="font-medium">{deliveryInfo.firstName} {deliveryInfo.lastName}</p>
-                       <p>{deliveryInfo.address}</p>
-                       <p>{deliveryInfo.postalCode} {deliveryInfo.city}</p>
-                       <p>{deliveryInfo.email}</p>
-                       <p>{deliveryInfo.phone}</p>
-                     </div>
-                   </CardContent>
-                 </Card>
-               </div>
-               
-               {/* Right Column - Payment */}
-               <div className="space-y-6">
-                 <Card className="bg-gradient-to-br from-gray-50 to-gray-100 rounded-lg border border-gray-200 shadow-sm">
-                   <CardContent className="p-6">
-                     <h4 className="text-[#2d2d2d] text-[16px] font-semibold mb-4">Résumé de commande</h4>
-                     <div className="space-y-3 text-[13px]">
-                       <div className="flex justify-between">
-                         <span>Design: {designs[selectedDesign].name}</span>
-                       </div>
-                       <div className="flex justify-between">
-                         <span>Couleur: {designs[selectedDesign].colors[selectedColor]?.name}</span>
-                       </div>
-                       <div className="flex justify-between">
-                         <span>Taille: {sizes.find(s => s.size === selectedSize)?.name}</span>
-                       </div>
-                       <div className="flex justify-between">
-                         <span>Quantité: {quantity} unités</span>
-                         <span>€{(quantity * (sizes.find(s => s.size === selectedSize)?.price || 0)).toFixed(2)}</span>
-                       </div>
-                       <div className="flex justify-between">
-                         <span>Papier: Mat 300g</span>
-                       </div>
-                       {includeStand && (
-                         <div className="flex justify-between">
-                           <span>Support/Chevalet</span>
-                           <span>€2,99</span>
-                         </div>
-                       )}
-                       <div className="border-t pt-3 mt-3">
-                         <div className="flex justify-between">
-                           <span>Sous-total</span>
-                           <span>€{calculateTotal().subtotal.toFixed(2)}</span>
-                         </div>
-                         <div className="flex justify-between">
-                           <span>Livraison</span>
-                           <span className={calculateTotal().shipping === 0 ? 'text-green-600 font-medium' : ''}>
-                             {calculateTotal().shipping === 0 ? 'Gratuite' : `€${calculateTotal().shipping.toFixed(2)}`}
-                           </span>
-                         </div>
-                       </div>
-                       <div className="border-t pt-3 mt-3 bg-white rounded-lg p-3 -mx-3">
-                         <div className="flex justify-between text-[16px] font-bold">
-                           <span>Total</span>
-                           <span className="text-[#C4BAD9]">€{calculateTotal().total.toFixed(2)}</span>
-                         </div>
-                       </div>
                      </div>
                    </CardContent>
                  </Card>
