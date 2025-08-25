@@ -111,57 +111,35 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
   const designs = [
     { 
       id: 0, 
-      name: "Modern Minimal", 
-      description: "Clean and professional design",
-      style: "minimal",
+      name: "Revyu Flyer 1", 
+      description: "Design professionnel avec logo et QR code",
+      style: "revyu-1",
       colors: [
-        { name: "Purple", primary: "#C4BAD9", secondary: "#B8A8D1" },
-        { name: "Blue", primary: "#2196F3", secondary: "#1976D2" },
-        { name: "Green", primary: "#4CAF50", secondary: "#388E3C" }
+        { name: "Variant 1", primary: "#C4BAD9", secondary: "#B8A8D1", image: "/Revyu-flyer-1-1.jpg" },
+        { name: "Variant 2", primary: "#2196F3", secondary: "#1976D2", image: "/Revyu-flyer-1-2.jpg" },
+        { name: "Variant 3", primary: "#4CAF50", secondary: "#388E3C", image: "/Revyu-flyer-1-3.jpg" }
       ]
     },
     { 
       id: 1, 
-      name: "Festive Fun", 
-      description: "Colorful and engaging",
-      style: "festive",
+      name: "Modern Clean", 
+      description: "Design épuré et moderne",
+      style: "modern",
       colors: [
-        { name: "Orange", primary: "#FF9800", secondary: "#F57C00" },
-        { name: "Red", primary: "#F44336", secondary: "#D32F2F" },
-        { name: "Pink", primary: "#E91E63", secondary: "#C2185B" }
+        { name: "Bleu", primary: "#2196F3", secondary: "#1976D2" },
+        { name: "Vert", primary: "#4CAF50", secondary: "#388E3C" },
+        { name: "Orange", primary: "#FF9800", secondary: "#F57C00" }
       ]
     },
     { 
       id: 2, 
-      name: "Elegant Classic", 
-      description: "Sophisticated and timeless",
-      style: "elegant",
+      name: "Coloré Dynamique", 
+      description: "Design vibrant et accrocheur",
+      style: "colorful",
       colors: [
-        { name: "Gold", primary: "#FFD700", secondary: "#FFA000" },
-        { name: "Silver", primary: "#9E9E9E", secondary: "#616161" },
-        { name: "Black", primary: "#212121", secondary: "#424242" }
-      ]
-    },
-    { 
-      id: 3, 
-      name: "Bold Impact", 
-      description: "Eye-catching and dynamic",
-      style: "bold",
-      colors: [
-        { name: "Electric", primary: "#00BCD4", secondary: "#0097A7" },
-        { name: "Neon", primary: "#CDDC39", secondary: "#AFB42B" },
-        { name: "Magenta", primary: "#E91E63", secondary: "#AD1457" }
-      ]
-    },
-    { 
-      id: 4, 
-      name: "Vintage Style", 
-      description: "Retro carnival theme",
-      style: "vintage",
-      colors: [
-        { name: "Sepia", primary: "#8D6E63", secondary: "#5D4037" },
-        { name: "Rust", primary: "#FF5722", secondary: "#D84315" },
-        { name: "Olive", primary: "#689F38", secondary: "#558B2F" }
+        { name: "Rouge", primary: "#F44336", secondary: "#D32F2F" },
+        { name: "Rose", primary: "#E91E63", secondary: "#C2185B" },
+        { name: "Violet", primary: "#9C27B0", secondary: "#7B1FA2" }
       ]
     }
   ];
@@ -199,7 +177,31 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
     
     const getDesignElements = () => {
       switch (design.style) {
-        case 'minimal':
+        case 'revyu-1':
+          // Si c'est le design Revyu-1 et qu'il y a une image de variante, l'afficher
+          if (colors.image) {
+            return (
+              <div className="h-full w-full relative">
+                <img 
+                  src={colors.image} 
+                  alt={`${design.name} - ${colors.name}`}
+                  className="w-full h-full object-cover rounded"
+                />
+                {/* Overlay avec informations du jeu */}
+                <div className="absolute inset-0 bg-black bg-opacity-20 flex flex-col items-center justify-center text-white">
+                  <div className="text-center">
+                    <div className="text-white font-bold text-xs mb-1">
+                      {gameData?.name || "Your Game"}
+                    </div>
+                    <div className="w-6 h-6 bg-white rounded flex items-center justify-center">
+                      {generateQRCodeSVG(gameData?.gameLink || gameLink, 20)}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            );
+          }
+          // Fallback si pas d'image
           return (
             <div className="h-full flex flex-col items-center justify-center p-4 text-center">
               {/* Logo Display */}
@@ -226,7 +228,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
               </div>
             </div>
           );
-        case 'festive':
+        case 'modern':
           return (
             <div className="h-full flex flex-col items-center justify-center p-2 text-center relative overflow-hidden">
               <div className="absolute top-1 left-1 text-yellow-300 text-[8px]">★</div>
@@ -256,7 +258,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
               </div>
             </div>
           );
-        case 'elegant':
+        case 'colorful':
           return (
             <div className="h-full flex flex-col items-center justify-center p-2 text-center bg-gradient-to-b from-transparent to-black/20">
               {/* Logo Display */}
@@ -285,62 +287,6 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
               </div>
             </div>
           );
-        case 'bold':
-          return (
-            <div className="h-full flex flex-col items-center justify-center p-2 text-center relative">
-              <div className="absolute inset-0 bg-gradient-to-br from-transparent via-white/10 to-transparent"></div>
-              {/* Logo Display */}
-              {(useDefaultLogo || customization.logoPreview) && (
-                <div className="absolute top-1 right-1">
-                  <img 
-                    src={useDefaultLogo ? defaultLogoUrl : customization.logoPreview} 
-                    alt="Logo" 
-                    className="h-6 w-auto object-contain"
-                  />
-                </div>
-              )}
-              <div className="text-white font-black text-xs mb-1 transform -rotate-2">
-                {gameData?.name || "YOUR GAME"}
-              </div>
-              <div className="text-yellow-300 text-[10px] mb-2 font-bold">
-                WIN BIG PRIZES!
-              </div>
-              <div className="w-8 h-8 bg-yellow-300 rounded flex items-center justify-center transform rotate-12 border border-white p-0.5">
-                {generateQRCodeSVG(gameData?.gameLink || gameLink, 28)}
-              </div>
-              <div className="text-white text-[8px] mt-1 font-bold">
-                SCAN NOW!
-              </div>
-            </div>
-          );
-        case 'vintage':
-          return (
-            <div className="h-full flex flex-col items-center justify-center p-2 text-center relative">
-              <div className="absolute inset-1 border border-dashed border-white/60 rounded"></div>
-              {/* Logo Display */}
-              {(useDefaultLogo || customization.logoPreview) && (
-                <div className="absolute top-2 left-2">
-                  <img 
-                    src={useDefaultLogo ? defaultLogoUrl : customization.logoPreview} 
-                    alt="Logo" 
-                    className="h-5 w-auto object-contain"
-                  />
-                </div>
-              )}
-              <div className="text-white font-bold text-xs mb-1" style={{ fontFamily: 'serif' }}>
-                {gameData?.name || "Your Game"}
-              </div>
-              <div className="text-white text-[10px] mb-2">
-                Step Right Up & Win!
-              </div>
-              <div className="w-8 h-8 bg-white rounded border-2 border-red-600 flex items-center justify-center p-0.5">
-                {generateQRCodeSVG(gameData?.gameLink || gameLink, 28)}
-              </div>
-              <div className="text-white text-[8px] mt-1">
-                Scan to Play
-              </div>
-            </div>
-          );
         default:
           return null;
       }
@@ -349,7 +295,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
     return (
       <div className="flex justify-center">
         <div 
-          className="mx-auto rounded shadow-lg overflow-hidden border border-gray-200 transition-all duration-300 transform scale-150" 
+          className="mx-auto rounded shadow-lg overflow-hidden border border-gray-200 transition-all duration-300 transform scale-150 bg-white" 
           style={{ 
             backgroundColor: colors.primary,
             width: `${(sizeInfo?.width || 80) * 1.5}px`,
@@ -849,8 +795,10 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                        <Eye className="w-5 h-5 mr-2" />
                        Aperçu de votre flyer
                      </h4>
-                     <div className="bg-gray-50 rounded-lg p-4 flex justify-center items-center mb-4">
-                       {renderFlyerPreview()}
+                     <div className="bg-gray-50 rounded-lg p-6 flex justify-center items-center mb-4 min-h-[300px]">
+                       <div className="transform scale-200">
+                         {renderFlyerPreview()}
+                       </div>
                      </div>
                      <div className="text-center">
                        <p className="text-[#6b7280] text-[12px]">
