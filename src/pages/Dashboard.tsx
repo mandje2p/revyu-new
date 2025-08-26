@@ -261,8 +261,7 @@ export const Dashboard = (): JSX.Element => {
     <div className="w-full h-full flex gap-6">
       {/* Main Content */}
         <div 
-          className="flex-1 rounded-[25px] shadow-xl p-6 flex flex-col justify-end"
-          style={{ background: currentTheme.colors.backgroundGradient }}
+          className="flex-1 bg-theme-gradient rounded-[25px] shadow-xl p-6 flex flex-col justify-end"
         >
         <header className="mb-[31px] flex items-start justify-between">
           <div>

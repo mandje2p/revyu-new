@@ -382,8 +382,7 @@ export const Games = (): JSX.Element => {
       <div className="w-full h-full flex gap-6">
         {/* Main Content */}
       <div 
-        className="flex-1 rounded-[25px] shadow-xl p-6 min-h-[calc(100vh-32px)]"
-        style={{ background: currentTheme.colors.backgroundGradient }}
+        className="flex-1 bg-theme-gradient rounded-[25px] shadow-xl p-6 min-h-[calc(100vh-32px)]"
       >
       {/* Header */}
       <header className="mb-6">

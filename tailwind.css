@@ -10,8 +10,10 @@
   --theme-secondary: #9C27B0;
   --theme-accent: #7C3AED;
   --theme-background: linear-gradient(180deg,#FFFFFF_0%,#DED7EE_100%);
-  --theme-background-gradient: linear-gradient(180deg,#ECE8F3_0%,#C4BAD9_100%);
-  --theme-background-gradient-dark: linear-gradient(135deg,#667eea_0%,#764ba2_100%);
+  --theme-background-gradient: linear-gradient(180deg, #ECE8F3 0%, #C4BAD9 100%);
+  --theme-background-gradient-dark: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  --theme-page-background: linear-gradient(180deg, #ECE8F3 0%, #C4BAD9 100%);
+  --theme-content-background: #ECE8F3;
   --theme-chart-color: #C4BAD9;
   --theme-chart-color-secondary: #B8A8D1;
   --theme-icon-color: #C4BAD9;
@@ -40,6 +42,13 @@
   background: var(--theme-background-gradient-dark);
 }
 
+.bg-theme-page {
+  background: var(--theme-page-background);
+}
+
+.bg-theme-content {
+  background-color: var(--theme-content-background);
+}
 .bg-theme-card {
   background-color: var(--theme-card-background);
 }

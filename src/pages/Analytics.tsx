@@ -52,7 +52,7 @@ export const Analytics = (): JSX.Element => {
   return (
     <div className="w-full h-full flex gap-6">
       {/* Main Content */}
-      <div className="flex-1 bg-[linear-gradient(180deg,#ECE8F3_0%,#C4BAD9_100%)] rounded-[25px] shadow-xl p-6">
+      <div className="flex-1 bg-theme-gradient rounded-[25px] shadow-xl p-6">
       <header className="mb-8">
         <h1 className="text-[#595959] text-[22px] font-montserrat font-medium tracking-[0] leading-[normal] mb-2 transition-all duration-200">
          {t('analytics.title')}

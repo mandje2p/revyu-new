@@ -106,7 +106,7 @@ export default function Business() {
   return (
     <div className="w-full h-full flex gap-6">
       {/* Main Content */}
-      <div className="flex-1 bg-[linear-gradient(180deg,#ECE8F3_0%,#C4BAD9_100%)] rounded-[25px] shadow-xl p-6">
+      <div className="flex-1 bg-theme-gradient rounded-[25px] shadow-xl p-6">
         {/* Header */}
         <header className="mb-6">
           <div className="flex items-center justify-between">
