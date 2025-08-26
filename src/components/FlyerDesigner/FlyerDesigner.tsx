@@ -412,9 +412,8 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
           </div>
         </div>
 
-       <>
-        {step === 1 && (
-          <div className="flex-1 overflow-hidden p-6">
+        <div className={`flex-1 p-6 ${step === 1 ? 'overflow-hidden' : 'overflow-y-auto'}`}>
+          {step === 1 && (
             <div className="grid grid-cols-2 gap-8 h-full">
             {/* Left Column - Settings with Summary */}
             <div className="flex flex-col space-y-4 overflow-y-auto pr-2">
@@ -804,11 +803,9 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
               </div>
             </div>
             </div>
-          </div>
-        )}
+          )}
 
-        {step === 2 && (
-          <div className="flex-1 overflow-y-auto p-6">
+          {step === 2 && (
             <div className="max-w-md mx-auto">
               <h3 className="text-[#2d2d2d] text-[20px] [font-family:'Inter',Helvetica] font-semibold mb-3">
                 Informations de Livraison
@@ -904,11 +901,9 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                </div>
               </div>
             </div>
-          </div>
-        )}
+          )}
 
-        {step === 3 && (
-          <div className="flex-1 overflow-y-auto p-6">
+          {step === 3 && (
            <div className="max-w-4xl mx-auto">
               <h3 className="text-[#2d2d2d] text-[20px] [font-family:'Inter',Helvetica] font-semibold mb-3">
                 Paiement
@@ -1036,9 +1031,8 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
              </div>
               
             </div>
-          </div>
-        )}
-       </>
+          )}
+        </div>
 
         {/* Footer */}
         <div className="flex items-center justify-between p-6 border-t border-gray-200">
