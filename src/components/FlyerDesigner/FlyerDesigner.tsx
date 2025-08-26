@@ -3,6 +3,8 @@ import { Card, CardContent } from "../ui/card";
 import { Button } from "../ui/button";
 import { X, CreditCard, Eye, Upload } from "lucide-react";
 
+import { useTheme } from "../../contexts/ThemeContext";
+
 interface FlyerDesignerProps {
   isOpen: boolean;
   onClose: () => void;
@@ -16,6 +18,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
   gameData,
   isAutoOpened = false
 }) => {
+  const { currentTheme } = useTheme();
   const [selectedDesign, setSelectedDesign] = useState(0);
   const [selectedColor, setSelectedColor] = useState(0);
   const [selectedSize, setSelectedSize] = useState('M');
@@ -339,7 +342,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
           <Button 
             variant="outline" 
             onClick={onClose}
-            className="text-[#6b7280] border-gray-300 hover:bg-gray-50 rounded-lg"
+            className="text-[#6b7280] border-gray-300 hover:bg-gray-50 rounded-[25px]"
           >
             {isAutoOpened ? 'Passer cette étape' : 'Close'}
           </Button>
@@ -922,9 +925,18 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
           </Button>
           
           {step < 3 ? (
-            <Button 
+            <Button
               onClick={() => setStep(step + 1)}
-              className="bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] px-8 py-3 rounded-[25px] font-medium text-sm"
+              className="px-8 py-3 rounded-[25px] font-medium text-sm"
+              style={{ 
+                backgroundColor: currentTheme.colors.primary,
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.backgroundColor = currentTheme.colors.primaryHover;
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.backgroundColor = currentTheme.colors.primary;
+              }}
             >
               Continue
             </Button>
