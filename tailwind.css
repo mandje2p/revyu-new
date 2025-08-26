@@ -11,6 +11,10 @@
   --theme-accent: #7C3AED;
   --theme-background: linear-gradient(180deg,#FFFFFF_0%,#DED7EE_100%);
   --theme-background-gradient: linear-gradient(180deg,#ECE8F3_0%,#C4BAD9_100%);
+  --theme-background-gradient-dark: linear-gradient(135deg,#667eea_0%,#764ba2_100%);
+  --theme-chart-color: #C4BAD9;
+  --theme-chart-color-secondary: #B8A8D1;
+  --theme-icon-color: #C4BAD9;
   --theme-card-background: #F4F4F4;
   --theme-text: #2d2d2d;
   --theme-text-secondary: #6b7280;
@@ -32,6 +36,10 @@
   background: var(--theme-background-gradient);
 }
 
+.bg-theme-gradient-dark {
+  background: var(--theme-background-gradient-dark);
+}
+
 .bg-theme-card {
   background-color: var(--theme-card-background);
 }
@@ -48,6 +56,21 @@
   border-color: var(--theme-border);
 }
 
+.text-theme-icon {
+  color: var(--theme-icon-color);
+}
+
+.bg-theme-chart {
+  background-color: var(--theme-chart-color);
+}
+
+.stroke-theme-chart {
+  stroke: var(--theme-chart-color);
+}
+
+.fill-theme-chart {
+  fill: var(--theme-chart-color);
+}
 @keyframes fadeSlideIn {
   to {
     opacity: 1;

@@ -140,7 +140,7 @@ export const Sidebar = ({ onCollapseChange }: { onCollapseChange: (collapsed: bo
               title={isCollapsed ? item.label : undefined}
             >
               <item.icon className={`w-5 h-5 ${isCollapsed ? '' : 'mr-6'} ${
-                isActive(item.path) ? 'text-[#C4BAD9]' : ''
+                  isActive(item.path) ? 'text-theme-icon' : ''
               }`} />
               {!isCollapsed && (
                 <span className="[font-family:'Inter',Helvetica] font-normal text-[12.7px] tracking-[0] leading-[normal]">
@@ -279,7 +279,7 @@ export const Sidebar = ({ onCollapseChange }: { onCollapseChange: (collapsed: bo
               title={isCollapsed ? item.label : undefined}
             >
               <item.icon className={`w-5 h-5 ${isCollapsed ? '' : 'mr-6'} ${
-                item.path && isActive(item.path) ? 'text-[#C4BAD9]' : ''
+                item.path && isActive(item.path) ? 'text-theme-icon' : ''
               }`} />
               {!isCollapsed && (
                 <span className="[font-family:'Inter',Helvetica] font-normal text-[12.7px] tracking-[0] leading-[normal]">
