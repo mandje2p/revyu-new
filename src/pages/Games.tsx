@@ -756,6 +756,3 @@ export const Games = (): JSX.Element => {
         onClose={() => setIsFortuneWheelOpen(false)}
         gameData={editingGame}
       />
-    </>
-  );
-};
