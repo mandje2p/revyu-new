@@ -27,19 +27,11 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
   const [useDefaultLogo, setUseDefaultLogo] = useState(true);
   const [customization, setCustomization] = useState({ logoPreview: null });
   const [includeStand, setIncludeStand] = useState(false);
-  const [expandedGifts, setExpandedGifts] = useState(false);
+  const [expandedDesign, setExpandedDesign] = useState(null);
   const [shippingCalculated, setShippingCalculated] = useState(false);
   const defaultLogoUrl = "/revyulogo.png"; // Default company logo
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploadError, setUploadError] = useState<string>('');
-  
-  // Nouveaux états pour la personnalisation
-  const [flyerTitle, setFlyerTitle] = useState("Tournez et Gagnez !");
-  const [flyerSubtitle, setFlyerSubtitle] = useState("Des prix incroyables vous attendent");
-  const [customGifts, setCustomGifts] = useState([
-    "Cadeau 1", "Cadeau 2", "Cadeau 3", "Cadeau 4",
-    "Cadeau 5", "Cadeau 6", "Cadeau 7", "Cadeau 8"
-  ]);
 
   const handleLogoUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -125,7 +117,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
   const designs = [
     { 
       id: 0, 
-      name: "Design Classique", 
+      name: "Design 1", 
       description: "Design professionnel avec logo et QR code",
       style: "revyu-1",
       colors: [
@@ -136,7 +128,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
     },
     { 
       id: 1, 
-      name: "Design Moderne", 
+      name: "Design 2", 
       description: "Design épuré et moderne",
       style: "revyu-2",
       colors: [
@@ -147,35 +139,13 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
     },
     { 
       id: 2, 
-      name: "Design Vibrant", 
+      name: "Design 3", 
       description: "Design vibrant et accrocheur",
       style: "revyu-3",
       colors: [
         { name: "Variant 1", primary: "#F44336", secondary: "#D32F2F", image: "/Revyu-flyer-3-1.jpg" },
         { name: "Variant 2", primary: "#E91E63", secondary: "#C2185B", image: "/Revyu-flyer-3-2.jpg" },
         { name: "Variant 3", primary: "#9C27B0", secondary: "#7B1FA2", image: "/Revyu-flyer-3-3.jpg" }
-      ]
-    },
-    { 
-      id: 3, 
-      name: "Design Élégant", 
-      description: "Design sophistiqué et raffiné",
-      style: "revyu-4",
-      colors: [
-        { name: "Variant 1", primary: "#6366F1", secondary: "#4F46E5", image: "/Revyu-flyer-4-1.jpg" },
-        { name: "Variant 2", primary: "#8B5CF6", secondary: "#7C3AED", image: "/Revyu-flyer-4-2.jpg" },
-        { name: "Variant 3", primary: "#06B6D4", secondary: "#0891B2", image: "/Revyu-flyer-4-3.jpg" }
-      ]
-    },
-    { 
-      id: 4, 
-      name: "Design Festif", 
-      description: "Design coloré et festif",
-      style: "revyu-5",
-      colors: [
-        { name: "Variant 1", primary: "#F59E0B", secondary: "#D97706", image: "/Revyu-flyer-5-1.jpg" },
-        { name: "Variant 2", primary: "#EF4444", secondary: "#DC2626", image: "/Revyu-flyer-5-2.jpg" },
-        { name: "Variant 3", primary: "#10B981", secondary: "#059669", image: "/Revyu-flyer-5-3.jpg" }
       ]
     }
   ];
@@ -225,13 +195,6 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
     }
   };
 
-  // Fonction pour mettre à jour un cadeau personnalisé
-  const updateCustomGift = (index: number, value: string) => {
-    const updatedGifts = [...customGifts];
-    updatedGifts[index] = value;
-    setCustomGifts(updatedGifts);
-  };
-
   const renderFlyerPreview = () => {
     const design = designs[selectedDesign];
     const colors = design.colors[selectedColor] || design.colors[0];
@@ -268,10 +231,10 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                 </div>
               )}
               <div className="text-white font-bold text-lg mb-2">
-                {flyerTitle}
+                {gameData?.name || "Your Game"}
               </div>
               <div className="text-white text-sm mb-4">
-                {flyerSubtitle}
+                Spin & Win Amazing Prizes!
               </div>
               <div className="w-16 h-16 bg-white rounded flex items-center justify-center p-1">
                 {generateQRCodeSVG(gameData?.gameLink || gameLink, 56)}
@@ -298,10 +261,10 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                 </div>
               )}
               <div className="text-white font-bold text-xs mb-1">
-                {flyerTitle}
+                {gameData?.name || "Your Game"}
               </div>
               <div className="text-white text-[10px] mb-2">
-                {flyerSubtitle}
+                Spin & Win Amazing Prizes!
               </div>
               <div className="w-8 h-8 bg-white rounded-full flex items-center justify-center border border-yellow-300 p-0.5">
                 {generateQRCodeSVG(gameData?.gameLink || gameLink, 28)}
@@ -326,11 +289,11 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
               )}
               <div className="border-t border-b border-white/50 py-1 mb-2">
                 <div className="text-white font-serif text-xs">
-                  {flyerTitle}
+                  {gameData?.name || "Your Game"}
                 </div>
               </div>
               <div className="text-white/90 text-[10px] mb-2 italic">
-                {flyerSubtitle}
+                Exclusive Gaming Experience
               </div>
               <div className="w-8 h-8 bg-white/90 rounded flex items-center justify-center border border-white p-0.5">
                 {generateQRCodeSVG(gameData?.gameLink || gameLink, 28)}
@@ -412,161 +375,73 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
           </div>
         </div>
 
-        <div className={`flex-1 p-6 ${step === 1 ? 'overflow-hidden' : 'overflow-y-auto'}`}>
-          {step === 1 && (
+        {step === 1 && (
+          <div className="flex-1 overflow-hidden p-6">
             <div className="grid grid-cols-2 gap-8 h-full">
             {/* Left Column - Settings with Summary */}
             <div className="flex flex-col space-y-4 overflow-y-auto pr-2">
-              {/* Design et Couleur Selection - Côte à côte */}
+              {/* Design Selection */}
               <div>
-                <h3 className="text-[#2d2d2d] text-[16px] [font-family:'Inter',Helvetica] font-semibold mb-4">
-                  Design et Couleurs
+                <h3 className="text-[#2d2d2d] text-[16px] [font-family:'Inter',Helvetica] font-semibold mb-3">
+                  Choose Design & Colors
                 </h3>
-                <div className="grid grid-cols-2 gap-4">
-                  {/* Sélection du Design */}
-                  <div>
-                    <label className="text-[#2d2d2d] text-[14px] font-medium block mb-2">
-                      Choisir le Design
-                    </label>
-                    <select
-                      value={selectedDesign}
-                      onChange={(e) => {
-                        setSelectedDesign(parseInt(e.target.value));
-                        setSelectedColor(0); // Reset color when design changes
-                      }}
-                      className="w-full p-3 border border-gray-300 rounded-lg text-[#2d2d2d] text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                <div className="space-y-3">
+                  {designs.map((design, index) => (
+                    <Card 
+                      key={index}
+                      className={`cursor-pointer transition-all rounded-lg ${
+                        selectedDesign === index 
+                          ? 'border-[#C4BAD9] bg-[#C4BAD9]/10' 
+                          : 'border-gray-200 hover:border-[#C4BAD9]/50'
+                      }`}
                     >
-                      {designs.map((design, index) => (
-                        <option key={index} value={index}>
-                          {design.name}
-                        </option>
-                      ))}
-                    </select>
-                    <p className="text-[#6b7280] text-[12px] mt-1">
-                      {designs[selectedDesign].description}
-                    </p>
-                  </div>
-                  
-                  {/* Sélection des Couleurs */}
-                  <div>
-                    <label className="text-[#2d2d2d] text-[14px] font-medium block mb-2">
-                      Variantes de Couleurs
-                    </label>
-                    <div className="grid grid-cols-3 gap-2">
-                      {designs[selectedDesign].colors.map((color, colorIndex) => (
-                        <button
-                          key={colorIndex}
-                          onClick={() => setSelectedColor(colorIndex)}
-                          className={`p-3 rounded-lg border-2 transition-all text-center ${
-                            selectedColor === colorIndex 
-                              ? 'border-[#C4BAD9] bg-[#C4BAD9]/10' 
-                              : 'border-gray-300 hover:border-[#C4BAD9]/50'
-                          }`}
+                      <CardContent className="p-3">
+                        <div 
+                          className="flex items-center justify-between"
+                          onClick={() => {
+                            setSelectedDesign(index);
+                            setSelectedColor(0);
+                            setExpandedDesign(expandedDesign === index ? null : index);
+                          }}
                         >
-                          <div 
-                            className="w-8 h-8 rounded-full mx-auto mb-1 border border-gray-200"
-                            style={{ backgroundColor: color.primary }}
-                          />
-                          <span className="text-[11px] text-[#6b7280]">{color.name}</span>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              </div>
-              
-              {/* Titre et Sous-titre */}
-              <div>
-                <h3 className="text-[#2d2d2d] text-[16px] [font-family:'Inter',Helvetica] font-semibold mb-4">
-                  Textes du Flyer
-                </h3>
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="text-[#2d2d2d] text-[14px] font-medium block mb-2">
-                      Titre (max 20 caractères)
-                    </label>
-                    <input
-                      type="text"
-                      value={flyerTitle}
-                      onChange={(e) => {
-                        if (e.target.value.length <= 20) {
-                          setFlyerTitle(e.target.value);
-                        }
-                      }}
-                      className="w-full p-3 border border-gray-300 rounded-lg text-[#2d2d2d] text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
-                      placeholder="Titre principal"
-                      maxLength={20}
-                    />
-                    <p className="text-[#6b7280] text-[11px] mt-1">
-                      {flyerTitle.length}/20 caractères
-                    </p>
-                  </div>
-                  
-                  <div>
-                    <label className="text-[#2d2d2d] text-[14px] font-medium block mb-2">
-                      Sous-titre (max 28 caractères)
-                    </label>
-                    <input
-                      type="text"
-                      value={flyerSubtitle}
-                      onChange={(e) => {
-                        if (e.target.value.length <= 28) {
-                          setFlyerSubtitle(e.target.value);
-                        }
-                      }}
-                      className="w-full p-3 border border-gray-300 rounded-lg text-[#2d2d2d] text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
-                      placeholder="Sous-titre descriptif"
-                      maxLength={28}
-                    />
-                    <p className="text-[#6b7280] text-[11px] mt-1">
-                      {flyerSubtitle.length}/28 caractères
-                    </p>
-                  </div>
-                </div>
-              </div>
-              
-              {/* Cadeaux Personnalisés - Accordéon */}
-              <div>
-                <button
-                  onClick={() => setExpandedGifts(!expandedGifts)}
-                  className="w-full flex items-center justify-between p-4 bg-gray-50 rounded-lg border border-gray-200 hover:bg-gray-100 transition-colors"
-                >
-                  <div className="flex items-center space-x-3">
-                    <h3 className="text-[#2d2d2d] text-[16px] [font-family:'Inter',Helvetica] font-semibold">
-                      Cadeaux
-                    </h3>
-                    <span className="text-[#6b7280] text-[12px]">
-                      Personnaliser les 8 segments de la roue
-                    </span>
-                  </div>
-                  <span className="text-[#6b7280] text-[18px] font-bold">
-                    {expandedGifts ? '−' : '+'}
-                  </span>
-                </button>
-                
-                {expandedGifts && (
-                  <div className="mt-4 p-4 bg-white rounded-lg border border-gray-200">
-                    <div className="grid grid-cols-2 gap-3">
-                      {customGifts.map((gift, index) => (
-                        <div key={index}>
-                          <label className="text-[#6b7280] text-[12px] font-medium block mb-1">
-                            Segment {index + 1}
-                          </label>
-                          <input
-                            type="text"
-                            value={gift}
-                            onChange={(e) => updateCustomGift(index, e.target.value)}
-                            className="w-full p-2 border border-gray-300 rounded text-[#2d2d2d] text-[13px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
-                            placeholder={`Cadeau ${index + 1}`}
-                          />
+                          <div className="flex items-center space-x-3">
+                            <div className={`w-3 h-3 rounded-full transition-colors ${
+                              selectedDesign === index ? 'bg-[#C4BAD9]' : 'bg-gray-400'
+                            }`}></div>
+                            <div>
+                              <div className="text-[#2d2d2d] text-[13px] font-medium">{design.name}</div>
+                              <div className="text-[#6b7280] text-[11px]">{design.description}</div>
+                            </div>
+                          </div>
+                          <span className="text-[#6b7280] text-[12px]">
+                            {expandedDesign === index ? '−' : '+'}
+                          </span>
                         </div>
-                      ))}
-                    </div>
-                    <p className="text-[#6b7280] text-[11px] mt-3">
-                      Ces textes apparaîtront sur les 8 segments de la roue du flyer
-                    </p>
-                  </div>
-                )}
+                        
+                        {/* Color Options - Horizontal Layout */}
+                        {selectedDesign === index && expandedDesign === index && (
+                          <div className="mt-3 pt-3 border-t border-gray-200">
+                            <div className="flex space-x-2">
+                              {design.colors.map((color, colorIndex) => (
+                                <button
+                                  key={colorIndex}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setSelectedColor(colorIndex);
+                                  }}
+                                  className={`w-8 h-8 rounded-full border-2 transition-all ${
+                                    selectedColor === colorIndex ? 'border-[#2d2d2d] scale-110' : 'border-gray-300 hover:border-gray-400'
+                                  }`}
+                                  style={{ backgroundColor: color.primary }}
+                                  title={color.name}
+                                />
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </CardContent>
+                    </Card>
+                  ))}
                 </div>
               </div>
               
@@ -789,6 +664,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
               </Card>
             </div>
 
+            {/* Right Column - Preview Only */}
             <div className="flex flex-col h-full">
               <h3 className="text-[#2d2d2d] text-[16px] [font-family:'Inter',Helvetica] font-semibold mb-4">
                 Aperçu
@@ -801,11 +677,12 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                 </div>
               </div>
             </div>
+            </div>
           </div>
+        )}
 
-          )}
-
-          {step === 2 && (
+        {step === 2 && (
+          <div className="flex-1 overflow-y-auto p-6">
             <div className="max-w-md mx-auto">
               <h3 className="text-[#2d2d2d] text-[20px] [font-family:'Inter',Helvetica] font-semibold mb-3">
                 Informations de Livraison
@@ -901,9 +778,11 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                </div>
               </div>
             </div>
-          )}
+          </div>
+        )}
 
-          {step === 3 && (
+        {step === 3 && (
+          <div className="flex-1 overflow-y-auto p-6">
            <div className="max-w-4xl mx-auto">
               <h3 className="text-[#2d2d2d] text-[20px] [font-family:'Inter',Helvetica] font-semibold mb-3">
                 Paiement
@@ -1031,8 +910,8 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
              </div>
               
             </div>
-          )}
-        </div>
+          </div>
+        )}
 
         {/* Footer */}
         <div className="flex items-center justify-between p-6 border-t border-gray-200">
