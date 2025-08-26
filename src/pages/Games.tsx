@@ -181,16 +181,41 @@ export const Games = (): JSX.Element => {
   const handleCreateGame = () => {
     setIsCreating(true);
     setEditingGame(null);
-    setAutoOpenFlyer(false);
-    setNewlyCreatedGame(null);
     setIsEditorOpen(true);
+  };
+
+  // Fonction pour gérer la création réussie d'un jeu
+  const handleGameCreated = (gameData: any) => {
+    // Ajouter le nouveau jeu à la liste
+    const newGame = {
+      ...gameData,
+      participants: 0,
+      giftRedeemed: 0,
+      prizes: gameData.prizes?.length || 6,
+      gameLink: `https://zp1v56uxy8rdx5ypatb${Math.random().toString(36).substr(2, 9)}...`,
+    };
+    
+    setGames(prev => [newGame, ...prev]);
+    setGameStatuses(prev => ({
+      ...prev,
+      [newGame.id]: "active"
+    }));
+    
+    // Fermer l'éditeur
+    setIsEditorOpen(false);
+    
+    // Lancer automatiquement le popup de flyer après un court délai
+    setTimeout(() => {
+      setNewlyCreatedGame(newGame);
+      setEditingGame(newGame);
+      setAutoOpenFlyer(true);
+      setIsFlyerOpen(true);
+    }, 500);
   };
 
   const handleEditGame = (game: any) => {
     setIsCreating(false);
     setEditingGame(game);
-    setAutoOpenFlyer(false);
-    setNewlyCreatedGame(null);
     setIsEditorOpen(true);
   };
 
@@ -696,6 +721,7 @@ export const Games = (): JSX.Element => {
         onClose={() => setIsEditorOpen(false)}
         gameData={editingGame}
         isCreating={isCreating}
+        onGameCreated={handleGameCreated}
       />
       
       <ParticipantsList

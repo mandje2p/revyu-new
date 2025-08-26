@@ -146,10 +146,10 @@ export const GameEditor: React.FC<GameEditorProps> = ({
         
         // Déclencher le callback avec les données du nouveau jeu
         onGameCreated(newGameData);
+      } else {
+        // Pour les modifications, juste fermer l'éditeur
+        onClose();
       }
-      
-      // Fermer l'éditeur
-      onClose();
       
     } catch (error) {
       console.error('Erreur lors de la sauvegarde:', error);
