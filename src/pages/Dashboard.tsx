@@ -4,10 +4,12 @@ import { Card, CardContent } from "../components/ui/card";
 import { Button } from "../components/ui/button";
 import { TrendingUpIcon, UsersIcon, StarIcon, BarChart3Icon } from "lucide-react";
 import { useLanguage } from "../contexts/LanguageContext.tsx";
+import { useTheme } from "../contexts/ThemeContext";
 
 export const Dashboard = (): JSX.Element => {
   const navigate = useNavigate();
   const { t } = useLanguage();
+  const { currentTheme } = useTheme();
   const [selectedPeriod, setSelectedPeriod] = useState('Week');
 
   // Calculate motivational message
@@ -258,7 +260,10 @@ export const Dashboard = (): JSX.Element => {
   return (
     <div className="w-full h-full flex gap-6">
       {/* Main Content */}
-        <div className="flex-1 bg-[linear-gradient(180deg,#ECE8F3_0%,#C4BAD9_100%)] rounded-[25px] shadow-xl p-6 flex flex-col justify-end">
+        <div 
+          className="flex-1 rounded-[25px] shadow-xl p-6 flex flex-col justify-end"
+          style={{ background: currentTheme.colors.backgroundGradient }}
+        >
         <header className="mb-[31px] flex items-start justify-between">
           <div>
             <h1 className="text-[#595959] text-[22px] font-montserrat font-medium tracking-[0] leading-[normal] mb-2 transition-all duration-200">
@@ -299,7 +304,10 @@ export const Dashboard = (): JSX.Element => {
         </div>
 
         {/* Game Analytics */}
-        <Card className="bg-[#F4F4F4] rounded-[22px] h-[450px] mb-6 border-0 overflow-hidden">
+        <Card 
+          className="rounded-[22px] h-[450px] mb-6 border-0 overflow-hidden"
+          style={{ backgroundColor: currentTheme.colors.cardBackground }}
+        >
           <CardContent className="p-6">
             <div className="flex items-center justify-between mb-6">
               <div>
@@ -541,7 +549,10 @@ export const Dashboard = (): JSX.Element => {
         {/* Reviews and Stats Section */}
         <div className="grid grid-cols-2 gap-6 h-[240px] flex-1">
           {/* Google Reviews Progress */}
-          <Card className="bg-[#F4F4F4] rounded-[22px] h-[281px] border-0">
+          <Card 
+            className="rounded-[22px] h-[281px] border-0"
+            style={{ backgroundColor: currentTheme.colors.cardBackground }}
+          >
             <CardContent className="p-4">
               {/* En-tête avec espacement réduit */}
               <div className="mb-3">
@@ -601,7 +612,10 @@ export const Dashboard = (): JSX.Element => {
 
           {/* Right Column Stats */}
           <div className="space-y-6">
-            <Card className="bg-[#F4F4F4] rounded-[22px] h-[130px] border-0">
+            <Card 
+              className="rounded-[22px] h-[130px] border-0"
+              style={{ backgroundColor: currentTheme.colors.cardBackground }}
+            >
               <CardContent className="p-6">
                 <h4 className="text-[#595959] text-[14px] [font-family:'Inter',Helvetica] font-semibold tracking-[0] leading-[normal] mb-3">
                   {t('dashboard.stats.repliedVsNotReplied')}
@@ -634,7 +648,10 @@ export const Dashboard = (): JSX.Element => {
               </CardContent>
             </Card>
 
-            <Card className="bg-[#F4F4F4] rounded-[22px] h-[130px] border-0">
+            <Card 
+              className="rounded-[22px] h-[130px] border-0"
+              style={{ backgroundColor: currentTheme.colors.cardBackground }}
+            >
               <CardContent className="p-6">
                 <div className="flex items-center justify-between mb-3">
                   <h4 className="text-[#595959] text-[14px] [font-family:'Inter',Helvetica] font-semibold tracking-[0] leading-[normal]">
@@ -693,7 +710,10 @@ export const Dashboard = (): JSX.Element => {
 
       {/* Right Sidebar */}
       <div className="w-80 flex flex-col gap-6 h-[calc(100vh-32px)] flex-shrink-0">
-        <div className="bg-[#F4F4F4] rounded-[25px] shadow-xl p-6">
+        <div 
+          className="rounded-[25px] shadow-xl p-6"
+          style={{ backgroundColor: currentTheme.colors.cardBackground }}
+        >
           {/* Articles Header */}
           <div className="flex items-center justify-between mb-6">
             <h3 className="text-[#595959] text-[16px] [font-family:'Inter',Helvetica] font-semibold">
@@ -799,7 +819,16 @@ export const Dashboard = (): JSX.Element => {
           {/* CTA Button */}
           <Button 
             onClick={() => navigate('/faq')}
-            className="bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] px-6 py-2 rounded-full text-[12px] font-medium w-full"
+            className="text-[#2d2d2d] px-6 py-2 rounded-full text-[12px] font-medium w-full transition-colors"
+            style={{ 
+              backgroundColor: currentTheme.colors.primary,
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.backgroundColor = currentTheme.colors.primaryHover;
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.backgroundColor = currentTheme.colors.primary;
+            }}
           >
             {t('dashboard.help.viewFAQ')}
           </Button>
