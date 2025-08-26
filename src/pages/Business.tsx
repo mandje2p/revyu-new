@@ -122,7 +122,7 @@ export default function Business() {
               {!isEditing ? (
                 <button
                   onClick={() => setIsEditing(true)}
-                  className="bg-[#2a2a2a] hover:bg-[#1a1a1a] text-[#C4BAD9] font-medium px-6 py-3 rounded-[25px] shadow-sm flex items-center space-x-2"
+                  className="bg-[#2a2a2a] hover:bg-[#1a1a1a] text-theme-primary font-medium px-6 py-3 rounded-[25px] shadow-sm flex items-center space-x-2"
                 >
                   <Edit3 className="w-4 h-4" />
                   <span>Modifier</span>
@@ -131,14 +131,14 @@ export default function Business() {
                 <div className="flex items-center space-x-3">
                   <button
                     onClick={handleSave}
-                    className="bg-[#2a2a2a] hover:bg-[#1a1a1a] text-[#C4BAD9] font-medium px-6 py-3 rounded-[25px] shadow-sm flex items-center space-x-2"
+                    className="bg-[#2a2a2a] hover:bg-[#1a1a1a] text-theme-primary font-medium px-6 py-3 rounded-[25px] shadow-sm flex items-center space-x-2"
                   >
                     <Save className="w-4 h-4" />
                     <span>Sauvegarder</span>
                   </button>
                   <button
                     onClick={handleCancel}
-                    className="bg-[#2a2a2a] hover:bg-[#1a1a1a] text-[#C4BAD9] font-medium px-6 py-3 rounded-[25px] shadow-sm flex items-center space-x-2"
+                    className="bg-[#2a2a2a] hover:bg-[#1a1a1a] text-theme-primary font-medium px-6 py-3 rounded-[25px] shadow-sm flex items-center space-x-2"
                   >
                     <X className="w-4 h-4" />
                     <span>Annuler</span>
@@ -239,7 +239,7 @@ export default function Business() {
                             />
                           </div>
                           <div className="flex space-x-2">
-                            <label className="flex-1 bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] px-3 py-2 rounded-lg cursor-pointer text-center transition-colors text-[12px] font-medium">
+                            <label className="flex-1 bg-theme-primary hover:bg-theme-primary-hover text-theme-text px-3 py-2 rounded-lg cursor-pointer text-center transition-colors text-[12px] font-medium">
                               <Upload className="w-3 h-3 inline mr-1" />
                               Changer
                               <input
@@ -313,7 +313,7 @@ export default function Business() {
                             />
                           </div>
                           <div className="flex space-x-2">
-                            <label className="flex-1 bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] px-3 py-2 rounded-lg cursor-pointer text-center transition-colors text-[12px] font-medium">
+                            <label className="flex-1 bg-theme-primary hover:bg-theme-primary-hover text-theme-text px-3 py-2 rounded-lg cursor-pointer text-center transition-colors text-[12px] font-medium">
                               <Upload className="w-3 h-3 inline mr-1" />
                               Changer
                               <input
@@ -389,7 +389,7 @@ export default function Business() {
                         <h4 className="font-semibold text-blue-800 mb-2 text-[12px]">Comment obtenir votre lien d'avis :</h4>
                         <button
                           onClick={() => navigate('/faq')}
-                          className="absolute top-2 right-2 bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] text-[10px] px-2 py-1 rounded-[25px] font-medium transition-colors"
+                          className="absolute top-2 right-2 bg-theme-primary hover:bg-theme-primary-hover text-theme-text text-[10px] px-2 py-1 rounded-[25px] font-medium transition-colors"
                         >
                           voir vidéo tutorial
                         </button>

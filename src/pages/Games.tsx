@@ -400,16 +400,14 @@ export const Games = (): JSX.Element => {
           <div className="flex items-center space-x-2">
             <Button 
               onClick={handleCreateGame}
-              className="bg-[#2a2a2a] hover:bg-[#1a1a1a] font-medium px-6 py-3 rounded-[25px] shadow-sm transition-colors"
-              style={{ color: currentTheme.colors.primary }}
+              className="bg-[#2a2a2a] hover:bg-[#1a1a1a] text-theme-primary font-medium px-6 py-3 rounded-[25px] shadow-sm transition-colors"
             >
               <PlusIcon className="w-4 h-4 mr-2" />
               {t('games.createGame')}
             </Button>
             <Button 
               onClick={() => handleCustomization(games[0])}
-              className="bg-[#2a2a2a] hover:bg-[#1a1a1a] font-medium px-6 py-3 rounded-[25px] shadow-sm transition-colors"
-              style={{ color: currentTheme.colors.primary }}
+              className="bg-[#2a2a2a] hover:bg-[#1a1a1a] text-theme-primary font-medium px-6 py-3 rounded-[25px] shadow-sm transition-colors"
             >
               <Palette className="w-4 h-4 mr-2" />
               {t('games.customizePage')}
@@ -441,7 +439,7 @@ export const Games = (): JSX.Element => {
                   <div className="ml-auto pl-4">
                     <Button
                       onClick={() => handleEditGame(game)}
-                      className="bg-[#2a2a2a] hover:bg-[#1a1a1a] text-white px-6 py-1 rounded-[25px] text-[10px] font-medium shadow-sm transition-all duration-200 flex-shrink-0 h-6"
+                      className="bg-[#2a2a2a] hover:bg-[#1a1a1a] text-theme-primary px-6 py-1 rounded-[25px] text-[10px] font-medium shadow-sm transition-all duration-200 flex-shrink-0 h-6"
                     >
                       Edit
                     </Button>
@@ -494,14 +492,7 @@ export const Games = (): JSX.Element => {
                       </Button>
                       <Button 
                         variant="ghost" 
-                       className="flex-1 text-[#2d2d2d] text-[11px] px-2 py-2 rounded-[25px] font-medium transition-colors"
-                       style={{ backgroundColor: currentTheme.colors.primary }}
-                       onMouseEnter={(e) => {
-                         e.currentTarget.style.backgroundColor = currentTheme.colors.primaryHover;
-                       }}
-                       onMouseLeave={(e) => {
-                         e.currentTarget.style.backgroundColor = currentTheme.colors.primary;
-                       }}
+                       className="flex-1 bg-theme-primary hover:bg-theme-primary-hover text-theme-text text-[11px] px-2 py-2 rounded-[25px] font-medium transition-colors"
                         className="p-0.5 h-auto hover:bg-gray-200 rounded"
                         onClick={(e) => {
                           e.stopPropagation();
@@ -572,8 +563,7 @@ export const Games = (): JSX.Element => {
         <div className="flex justify-center mt-[-200px] ml-[calc(75%)] relative z-30">
           <Button 
             onClick={() => setIsArchivedModalOpen(true)}
-            className="bg-[#2a2a2a] hover:bg-[#1a1a1a] font-medium px-6 py-3 rounded-[25px] shadow-sm transition-all duration-200 flex items-center"
-            style={{ color: currentTheme.colors.primary }}
+            className="bg-[#2a2a2a] hover:bg-[#1a1a1a] text-theme-primary font-medium px-6 py-3 rounded-[25px] shadow-sm transition-all duration-200 flex items-center"
           >
             <Archive className="w-4 h-4 mr-2" />
             Voir plus
@@ -584,8 +574,7 @@ export const Games = (): JSX.Element => {
       {/* Copy Message */}
       {copyMessage && (
         <div 
-          className="fixed bottom-4 right-4 text-[#2d2d2d] px-6 py-3 rounded-lg shadow-lg z-50 animate-fade-in"
-          style={{ backgroundColor: currentTheme.colors.primary }}
+          className="fixed bottom-4 right-4 bg-theme-primary text-theme-text px-6 py-3 rounded-lg shadow-lg z-50 animate-fade-in"
         >
           {copyMessage}
         </div>
@@ -673,7 +662,7 @@ export const Games = (): JSX.Element => {
                           <div className="flex items-center justify-between space-x-2">
                             <Button 
                               onClick={() => handleReactivateGame(game)}
-                              className="flex-1 bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] text-[11px] px-2 py-2 rounded-[25px] font-medium"
+                              className="flex-1 bg-theme-primary hover:bg-theme-primary-hover text-theme-text text-[11px] px-2 py-2 rounded-[25px] font-medium"
                             >
                               {t('games.reactivate')}
                             </Button>
