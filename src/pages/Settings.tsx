@@ -130,7 +130,6 @@ export const Settings = (): JSX.Element => {
             </p>
           </div>
           <Button className="bg-[#2a2a2a] hover:bg-[#1a1a1a] text-[#C4BAD9] font-medium px-8 py-3 rounded-[25px] shadow-sm transition-all duration-200">
-          <Button className="bg-[#2a2a2a] hover:bg-[#1a1a1a] text-theme-primary font-medium px-8 py-3 rounded-[25px] shadow-sm transition-all duration-200">
             Save Changes
           </Button>
         </div>
@@ -160,7 +159,7 @@ export const Settings = (): JSX.Element => {
                         </div>
                       </div>
                       
-                          className="flex-1 bg-[#2a2a2a] hover:bg-[#1a1a1a] text-theme-primary font-medium py-1 rounded text-[10px]"
+                      <div className="flex space-x-2 w-full">
                         <Button className="flex-1 bg-[#2a2a2a] hover:bg-[#1a1a1a] text-[#C4BAD9] font-medium py-1 rounded text-[10px]">
                           Upload
                         </Button>
@@ -379,7 +378,6 @@ export const Settings = (): JSX.Element => {
                       
                       <div className="flex space-x-2 mt-4">
                         <Button className="flex-1 bg-[#ffac00] hover:bg-[#e69900] text-black font-medium py-2 rounded text-[12px]">
-                        <Button className="flex-1 bg-theme-chart hover:bg-theme-chart text-black font-medium py-2 rounded text-[12px]">
                           Upgrade Plan
                         </Button>
                         <Button className="flex-1 bg-gray-100 hover:bg-gray-200 text-[#595959] font-medium py-2 rounded-[25px] text-[12px]">
