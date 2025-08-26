@@ -126,8 +126,8 @@ export const GameAnalytics: React.FC<GameAnalyticsProps> = ({
                   <svg width="100%" height="100%" viewBox="0 0 400 250" className="absolute inset-0">
                     <defs>
                       <linearGradient id="analyticsGradient" x1="0%" y1="0%" x2="0%" y2="100%">
-                        <stop offset="0%" stopColor="#C4BAD9" stopOpacity="0.3"/>
-                        <stop offset="100%" stopColor="#C4BAD9" stopOpacity="0.1"/>
+                        <stop offset="0%" stopColor="var(--theme-chart-color)" stopOpacity="0.3"/>
+                        <stop offset="100%" stopColor="var(--theme-chart-color)" stopOpacity="0.1"/>
                       </linearGradient>
                     </defs>
                     
@@ -153,7 +153,7 @@ export const GameAnalytics: React.FC<GameAnalyticsProps> = ({
                           <polyline
                             points={points}
                             fill="none"
-                            stroke="#C4BAD9"
+                            stroke="var(--theme-chart-color)"
                             strokeWidth="3"
                             strokeLinecap="round"
                             strokeLinejoin="round"
@@ -168,7 +168,7 @@ export const GameAnalytics: React.FC<GameAnalyticsProps> = ({
                                 cx={x}
                                 cy={y}
                                 r="4"
-                                fill="#C4BAD9"
+                                fill="var(--theme-chart-color)"
                                 stroke="white"
                                 strokeWidth="2"
                               />
@@ -190,7 +190,7 @@ export const GameAnalytics: React.FC<GameAnalyticsProps> = ({
                 </div>
                 <div className="flex items-center justify-center space-x-4 mt-4">
                   <div className="flex items-center space-x-2">
-                    <div className="w-3 h-3 bg-[#C4BAD9] rounded" />
+                    <div className="w-3 h-3 bg-theme-chart rounded" />
                     <span className="text-[#6b7280] text-[12px]">Games Played</span>
                   </div>
                 </div>
@@ -214,7 +214,7 @@ export const GameAnalytics: React.FC<GameAnalyticsProps> = ({
                         </div>
                         <div className="w-full bg-gray-200 rounded-full h-3">
                           <div 
-                            className="bg-[#ffac00] h-3 rounded-full transition-all duration-500"
+                            className="bg-theme-chart h-3 rounded-full transition-all duration-500"
                             style={{ width: `${prize.percentage}%` }}
                           />
                         </div>

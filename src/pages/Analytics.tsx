@@ -104,11 +104,17 @@ export const Analytics = (): JSX.Element => {
                   <div className="flex space-x-1 items-end">
                     <div 
                       className="bg-[#ffac00] rounded-t w-4"
-                      style={{ height: `${(data.scans / 300) * 120}px` }}
+                      style={{ 
+                        height: `${(data.scans / 300) * 120}px`,
+                        backgroundColor: 'var(--theme-chart-color)'
+                      }}
                     />
                     <div 
-                      className="bg-[#ffac00] rounded-t w-4 opacity-60"
-                      style={{ height: `${(data.reviews / 300) * 120}px` }}
+                      className="rounded-t w-4 opacity-60"
+                      style={{ 
+                        height: `${(data.reviews / 300) * 120}px`,
+                        backgroundColor: 'var(--theme-chart-color-secondary)'
+                      }}
                     />
                   </div>
                   <span className="text-[#aeafae] text-[8px] [font-family:'Inter',Helvetica] font-normal">
@@ -119,13 +125,13 @@ export const Analytics = (): JSX.Element => {
             </div>
             <div className="flex items-center justify-center space-x-4 mt-4">
               <div className="flex items-center space-x-2">
-                <div className="w-3 h-3 bg-[#ffac00] rounded" />
+                <div className="w-3 h-3 bg-theme-chart rounded" />
                 <span className="text-[#6b7280] text-[10px] [font-family:'Inter',Helvetica] font-normal">
                   Scans
                 </span>
               </div>
               <div className="flex items-center space-x-2">
-                <div className="w-3 h-3 bg-[#ffac00] rounded opacity-60" />
+                <div className="w-3 h-3 rounded opacity-60" style={{ backgroundColor: 'var(--theme-chart-color-secondary)' }} />
                 <span className="text-[#6b7280] text-[10px] [font-family:'Inter',Helvetica] font-normal">
                   Reviews
                 </span>
@@ -146,7 +152,7 @@ export const Analytics = (): JSX.Element => {
                 </span>
                 <div className="flex items-center space-x-2">
                   <div className="w-20 bg-[#d3dbbe] rounded-full h-2">
-                    <div className="w-16 bg-[#ffac00] h-2 rounded-full" />
+                    <div className="w-16 bg-theme-chart h-2 rounded-full" />
                   </div>
                   <span className="text-[#595959] text-[10px] [font-family:'Inter',Helvetica] font-medium">
                     80%
@@ -159,7 +165,7 @@ export const Analytics = (): JSX.Element => {
                 </span>
                 <div className="flex items-center space-x-2">
                   <div className="w-20 bg-[#d3dbbe] rounded-full h-2">
-                    <div className="w-12 bg-[#ffac00] h-2 rounded-full" />
+                    <div className="w-12 bg-theme-chart h-2 rounded-full" />
                   </div>
                   <span className="text-[#595959] text-[10px] [font-family:'Inter',Helvetica] font-medium">
                     60%
@@ -172,7 +178,7 @@ export const Analytics = (): JSX.Element => {
                 </span>
                 <div className="flex items-center space-x-2">
                   <div className="w-20 bg-[#D8BFD8] rounded-full h-2">
-                    <div className="w-18 bg-[#ffac00] h-2 rounded-full" />
+                    <div className="w-18 bg-theme-chart h-2 rounded-full" />
                   </div>
                   <span className="text-[#595959] text-[10px] [font-family:'Inter',Helvetica] font-medium">
                     90%
