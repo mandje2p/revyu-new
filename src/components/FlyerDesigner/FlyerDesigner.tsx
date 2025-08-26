@@ -339,7 +339,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
             onClick={onClose}
             className="text-[#6b7280] border-gray-300 hover:bg-gray-50 rounded-lg"
           >
-            Close
+            {isAutoOpened ? 'Passer cette étape' : 'Close'}
           </Button>
         </div>
 

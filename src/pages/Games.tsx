@@ -713,8 +713,14 @@ export const Games = (): JSX.Element => {
       
       <FlyerDesigner
         isOpen={isFlyerOpen}
-        onClose={() => setIsFlyerOpen(false)}
+        onClose={() => {
+          setIsFlyerOpen(false);
+          // Reset de l'état auto-open après fermeture
+          setAutoOpenFlyer(false);
+          setNewlyCreatedGame(null);
+        }}
         gameData={editingGame}
+        isAutoOpened={autoOpenFlyer}
       />
       
       <QRCodeModal
