@@ -16,13 +16,15 @@ interface GameEditorProps {
   onClose: () => void;
   gameData?: any;
   isCreating?: boolean;
+  onGameCreated?: (gameData: any) => void;
 }
 
 export const GameEditor: React.FC<GameEditorProps> = ({ 
   isOpen, 
   onClose, 
   gameData, 
-  isCreating = false 
+  isCreating = false,
+  onGameCreated
 }) => {
   const [activeTab, setActiveTab] = useState('general');
   const [gameSettings, setGameSettings] = useState({
@@ -115,6 +117,44 @@ export const GameEditor: React.FC<GameEditorProps> = ({
     }));
     
     setGameSettings({ ...gameSettings, prizes: updatedPrizes });
+  };
+
+  const handleSaveGame = () => {
+    try {
+      // Validation des données du jeu
+      if (!gameSettings.name.trim()) {
+        alert('Le nom du jeu est requis');
+        return;
+      }
+
+      if (getTotalProbability() !== 100) {
+        alert('Les probabilités doivent totaliser 100%');
+        return;
+      }
+
+      // Simulation de la sauvegarde (remplacer par votre API)
+      console.log('Saving game settings:', gameSettings);
+      
+      // Si c'est une création de jeu, déclencher le callback
+      if (isCreating && onGameCreated) {
+        const newGameData = {
+          ...gameSettings,
+          id: Date.now().toString(), // ID temporaire
+          createdAt: new Date().toISOString(),
+          status: 'active'
+        };
+        
+        // Déclencher le callback avec les données du nouveau jeu
+        onGameCreated(newGameData);
+      }
+      
+      // Fermer l'éditeur
+      onClose();
+      
+    } catch (error) {
+      console.error('Erreur lors de la sauvegarde:', error);
+      alert('Erreur lors de la sauvegarde du jeu');
+    }
   };
 
   const renderWheelPreview = () => {
@@ -239,8 +279,7 @@ export const GameEditor: React.FC<GameEditorProps> = ({
             <Button
               className="bg-[#2d2d2d] hover:bg-[#1a1a1a] text-white px-6"
               onClick={() => {
-                console.log('Saving game settings:', gameSettings);
-                onClose();
+                handleSaveGame();
               }}
             >
               {isCreating ? 'Create game' : 'Save changes'}

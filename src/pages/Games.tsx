@@ -32,6 +32,8 @@ export const Games = (): JSX.Element => {
   const [isDisclaimerOpen, setIsDisclaimerOpen] = useState(false);
   const [selectedGameForDisclaimer, setSelectedGameForDisclaimer] = useState(null);
   const [isFortuneWheelOpen, setIsFortuneWheelOpen] = useState(false);
+  const [autoOpenFlyer, setAutoOpenFlyer] = useState(false);
+  const [newlyCreatedGame, setNewlyCreatedGame] = useState(null);
 
   // Interactive Functionality: Game status management
   const [gameStatuses, setGameStatuses] = useState<{[key: string]: string}>({
@@ -179,12 +181,16 @@ export const Games = (): JSX.Element => {
   const handleCreateGame = () => {
     setIsCreating(true);
     setEditingGame(null);
+    setAutoOpenFlyer(false);
+    setNewlyCreatedGame(null);
     setIsEditorOpen(true);
   };
 
   const handleEditGame = (game: any) => {
     setIsCreating(false);
     setEditingGame(game);
+    setAutoOpenFlyer(false);
+    setNewlyCreatedGame(null);
     setIsEditorOpen(true);
   };
 
