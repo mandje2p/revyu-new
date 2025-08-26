@@ -614,10 +614,10 @@ export const Dashboard = (): JSX.Element => {
           <div className="space-y-6">
             {/* Google Reviews Progress - Now stacked on top */}
             <Card 
-              className="rounded-[22px] h-[140px] border-0"
+              className="rounded-[22px] h-[160px] border-0"
               style={{ backgroundColor: currentTheme.colors.cardBackground }}
             >
-              <CardContent className="p-4">
+              <CardContent className="p-3">
                 {/* Header with optimized spacing */}
                 <div className="mb-3">
                   <h3 className="text-[#595959] text-[14px] [font-family:'Inter',Helvetica] font-semibold tracking-[0] leading-[normal] mb-1">
@@ -650,7 +650,7 @@ export const Dashboard = (): JSX.Element => {
                 </div>
 
                 {/* All rating bars with compact spacing */}
-                <div className="space-y-1">
+                <div className="space-y-1.5">
                   {reviewRatings.map((rating, index) => (
                     <div key={index} className="flex items-center space-x-2">
                       <span className="text-[#2d2d2d] text-[9px] [font-family:'Inter',Helvetica] font-semibold tracking-[-0.25px] w-2">
@@ -658,9 +658,9 @@ export const Dashboard = (): JSX.Element => {
                       </span>
                       <span className="text-[#ffac00] text-[9px]">★</span>
                       {/* Progress bar with optimized height */}
-                      <div className="flex-1 bg-[#d3dbbe] rounded-[30px] h-1 relative">
+                      <div className="flex-1 bg-[#d3dbbe] rounded-[30px] h-1.5 relative">
                         <div
-                          className={`${rating.progressWidth} bg-[#ffac00] h-1 rounded-[30px]`}
+                          className={`${rating.progressWidth} bg-[#ffac00] h-1.5 rounded-[30px]`}
                         />
                       </div>
                       {/* Percentage with reduced width */}
@@ -675,16 +675,16 @@ export const Dashboard = (): JSX.Element => {
 
             {/* Replied vs Not Replied - Reduced height for better space utilization */}
             <Card 
-              className="rounded-[22px] h-[95px] border-0"
+              className="rounded-[22px] h-[75px] border-0"
               style={{ backgroundColor: currentTheme.colors.cardBackground }}
             >
-              <CardContent className="p-3">
+              <CardContent className="p-2.5">
                 <h4 className="text-[#595959] text-[14px] [font-family:'Inter',Helvetica] font-semibold tracking-[0] leading-[normal] mb-3">
                   {t('dashboard.stats.repliedVsNotReplied')}
                 </h4>
 
-                <div className="bg-[#d3dbbe] rounded-[30px] h-[8px] mb-3 relative">
-                  <div className="w-[95%] h-[8px] bg-[#ffac00] rounded-[30px]" />
+                <div className="bg-[#d3dbbe] rounded-[30px] h-[6px] mb-2 relative">
+                  <div className="w-[95%] h-[6px] bg-[#ffac00] rounded-[30px]" />
                 </div>
 
                 <div className="flex items-center justify-between">
@@ -692,7 +692,7 @@ export const Dashboard = (): JSX.Element => {
                     <span className="text-[#595959] text-[11px] [font-family:'Inter',Helvetica] font-semibold tracking-[0] leading-[normal]">
                       95%
                     </span>
-                    <div className="w-[10px] h-[10px] bg-[#ffac00] rounded-[5px]" />
+                    <div className="w-[8px] h-[8px] bg-[#ffac00] rounded-[4px]" />
                     <span className="text-[#aeafae] text-[9px] [font-family:'Inter',Helvetica] font-normal tracking-[0] leading-[normal]">
                       {t('dashboard.stats.replied')}
                     </span>
@@ -701,7 +701,7 @@ export const Dashboard = (): JSX.Element => {
                     <span className="text-[#595959] text-[11px] [font-family:'Inter',Helvetica] font-semibold tracking-[0] leading-[normal]">
                       5%
                     </span>
-                    <div className="w-[10px] h-[10px] bg-[#d3dbbe] rounded-[5px]" />
+                    <div className="w-[8px] h-[8px] bg-[#d3dbbe] rounded-[4px]" />
                     <span className="text-[#aeafae] text-[9px] [font-family:'Inter',Helvetica] font-normal tracking-[0] leading-[normal]">
                       {t('dashboard.stats.notReplied')}
                     </span>
