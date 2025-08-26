@@ -2,6 +2,52 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Theme CSS Variables */
+:root {
+  --theme-primary: #C4BAD9;
+  --theme-primary-hover: #B8A8D1;
+  --theme-primary-light: #ECE8F3;
+  --theme-secondary: #9C27B0;
+  --theme-accent: #7C3AED;
+  --theme-background: linear-gradient(180deg,#FFFFFF_0%,#DED7EE_100%);
+  --theme-background-gradient: linear-gradient(180deg,#ECE8F3_0%,#C4BAD9_100%);
+  --theme-card-background: #F4F4F4;
+  --theme-text: #2d2d2d;
+  --theme-text-secondary: #6b7280;
+  --theme-border: #e0e0e0;
+  --theme-sidebar: #212121;
+  --theme-sidebar-hover: #323231;
+}
+
+/* Theme-aware utility classes */
+.bg-theme-primary {
+  background-color: var(--theme-primary);
+}
+
+.bg-theme-primary-hover:hover {
+  background-color: var(--theme-primary-hover);
+}
+
+.bg-theme-gradient {
+  background: var(--theme-background-gradient);
+}
+
+.bg-theme-card {
+  background-color: var(--theme-card-background);
+}
+
+.text-theme-primary {
+  color: var(--theme-primary);
+}
+
+.text-theme-text {
+  color: var(--theme-text);
+}
+
+.border-theme {
+  border-color: var(--theme-border);
+}
+
 @keyframes fadeSlideIn {
   to {
     opacity: 1;

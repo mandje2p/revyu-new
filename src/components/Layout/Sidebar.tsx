@@ -16,6 +16,7 @@ import React, { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Button } from "../ui/button";
 import { useLanguage } from "../../contexts/LanguageContext";
+import { useTheme } from "../../contexts/ThemeContext";
 
 const bottomItems = [
   {
@@ -29,8 +30,10 @@ export const Sidebar = ({ onCollapseChange }: { onCollapseChange: (collapsed: bo
   const location = useLocation();
   const navigate = useNavigate();
   const { language, setLanguage, t } = useLanguage();
+  const { currentTheme, setTheme, themes } = useTheme();
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [showLanguageDropdown, setShowLanguageDropdown] = useState(false);
+  const [showThemeDropdown, setShowThemeDropdown] = useState(false);
 
   const navigationItems = [
     {
@@ -200,6 +203,49 @@ export const Sidebar = ({ onCollapseChange }: { onCollapseChange: (collapsed: bo
                     >
                       <span className="text-sm">{language.flag}</span>
                       <span className="text-[12px]">{language.name}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+            
+            {/* Theme Selection */}
+            <div className="relative">
+              <Button
+                variant="ghost"
+                onClick={() => setShowThemeDropdown(!showThemeDropdown)}
+                className="w-full justify-start px-3 py-2 text-[#ababaa] hover:text-white hover:bg-[#323231] rounded-lg"
+              >
+                <div 
+                  className="w-4 h-4 mr-3 rounded border border-gray-400"
+                  style={{ backgroundColor: currentTheme.colors.primary }}
+                />
+                <span className="text-[12px]">
+                  {currentTheme.name}
+                </span>
+                <ChevronDownIcon className="w-3 h-3 ml-auto" />
+              </Button>
+              
+              {showThemeDropdown && (
+                <div className="absolute bottom-full left-0 right-0 mb-1 bg-[#323231] rounded-lg shadow-lg z-50 border border-[#30302f]">
+                  {themes.map((theme) => (
+                    <button
+                      key={theme.id}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setTheme(theme.id);
+                        setShowThemeDropdown(false);
+                      }}
+                      className="w-full flex items-center space-x-3 px-3 py-2 text-[#ababaa] hover:text-white hover:bg-[#404040] first:rounded-t-lg last:rounded-b-lg"
+                    >
+                      <div 
+                        className="w-4 h-4 rounded border border-gray-400"
+                        style={{ backgroundColor: theme.colors.primary }}
+                      />
+                      <span className="text-[12px]">{theme.name}</span>
+                      {currentTheme.id === theme.id && (
+                        <div className="w-2 h-2 bg-white rounded-full ml-auto" />
+                      )}
                     </button>
                   ))}
                 </div>
