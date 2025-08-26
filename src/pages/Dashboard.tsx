@@ -617,54 +617,52 @@ export const Dashboard = (): JSX.Element => {
               className="rounded-[22px] h-[180px] border-0"
               style={{ backgroundColor: currentTheme.colors.cardBackground }}
             >
-              <CardContent className="p-4">
-                {/* Header with optimized spacing */}
-                <div className="mb-3">
-                  <h3 className="text-[#595959] text-[14px] [font-family:'Inter',Helvetica] font-semibold tracking-[0] leading-[normal] mb-1">
+              <CardContent className="p-3 h-full flex flex-col">
+                {/* Compact Header */}
+                <div className="mb-2">
+                  <h3 className="text-[#595959] text-[13px] [font-family:'Inter',Helvetica] font-semibold tracking-[0] leading-[normal] mb-1">
                     {t('dashboard.reviews.title')}
                   </h3>
-                  <p className="text-[#aeafae] text-[10px] [font-family:'Inter',Helvetica] font-normal tracking-[0] leading-[normal]">
+                  <p className="text-[#aeafae] text-[9px] [font-family:'Inter',Helvetica] font-normal tracking-[0] leading-[normal]">
                     {t('dashboard.reviews.updated')}
                   </p>
                 </div>
 
-                {/* Rating section with optimized layout */}
-                <div className="flex items-center justify-between mb-3">
-                  <div className="flex items-center">
-                    <span className="text-[#2d2d2d] text-[20px] [font-family:'Inter',Helvetica] font-semibold tracking-[-0.7px] mr-2">
+                {/* Rating section - more compact */}
+                <div className="flex items-center justify-between mb-2">
+                  <div className="flex items-center space-x-2">
+                    <span className="text-[#2d2d2d] text-[18px] [font-family:'Inter',Helvetica] font-semibold tracking-[-0.7px]">
                       4.90
                     </span>
-                    {/* Stars with optimized spacing */}
-                    <div className="flex items-center space-x-0.5">
-                      <span className="text-[#ffac00] text-[12px]">★</span>
-                      <span className="text-[#ffac00] text-[12px]">★</span>
-                      <span className="text-[#ffac00] text-[12px]">★</span>
-                      <span className="text-[#ffac00] text-[12px]">★</span>
-                      <span className="text-[#ffac00] text-[12px]">★</span>
+                    {/* Compact stars */}
+                    <div className="flex items-center">
+                      <span className="text-[#ffac00] text-[10px]">★★★★★</span>
                     </div>
                   </div>
-                  {/* Total reviews aligned right */}
-                  <p className="text-[#aeafae] text-[10px] [font-family:'Inter',Helvetica] font-normal tracking-[0] leading-[normal]">
+                  {/* Total reviews - smaller text */}
+                  <p className="text-[#aeafae] text-[9px] [font-family:'Inter',Helvetica] font-normal tracking-[0] leading-[normal]">
                     {t('dashboard.reviews.totalReviews')} : 293
                   </p>
                 </div>
 
-                {/* All rating bars with compact spacing */}
-                <div className="space-y-2">
+                {/* Rating bars - optimized for available space */}
+                <div className="flex-1 space-y-1">
                   {reviewRatings.map((rating, index) => (
-                    <div key={index} className="flex items-center space-x-2">
-                      <span className="text-[#2d2d2d] text-[9px] [font-family:'Inter',Helvetica] font-semibold tracking-[-0.25px] w-2">
+                    <div key={index} className="flex items-center space-x-1.5">
+                      {/* Star number - fixed width */}
+                      <span className="text-[#2d2d2d] text-[9px] [font-family:'Inter',Helvetica] font-semibold tracking-[-0.25px] w-2 text-center">
                         {rating.stars}
                       </span>
-                      <span className="text-[#ffac00] text-[9px]">★</span>
-                      {/* Progress bar with optimized height */}
-                      <div className="flex-1 bg-[#d3dbbe] rounded-[30px] h-1.5 relative">
+                      {/* Single star */}
+                      <span className="text-[#ffac00] text-[8px]">★</span>
+                      {/* Progress bar - optimized */}
+                      <div className="flex-1 bg-[#e5e7eb] rounded-full h-1.5 relative overflow-hidden">
                         <div
-                          className={`${rating.progressWidth} bg-[#ffac00] h-1.5 rounded-[30px]`}
+                          className={`${rating.progressWidth} bg-[#ffac00] h-full rounded-full transition-all duration-300`}
                         />
                       </div>
-                      {/* Percentage with reduced width */}
-                      <span className="text-[#2d2d2d] text-[8px] [font-family:'Inter',Helvetica] font-semibold tracking-[-0.25px] w-6 text-right">
+                      {/* Percentage - fixed width for alignment */}
+                      <span className="text-[#2d2d2d] text-[8px] [font-family:'Inter',Helvetica] font-semibold tracking-[-0.25px] w-8 text-right">
                         {rating.percentage}
                       </span>
                     </div>
@@ -675,36 +673,40 @@ export const Dashboard = (): JSX.Element => {
 
             {/* Replied vs Not Replied - Reduced height for better space utilization */}
             <Card 
-              className="rounded-[22px] h-[65px] border-0"
+              className="rounded-[22px] h-[75px] border-0"
               style={{ backgroundColor: currentTheme.colors.cardBackground }}
             >
-              <CardContent className="p-2">
-                <h4 className="text-[#595959] text-[14px] [font-family:'Inter',Helvetica] font-semibold tracking-[0] leading-[normal] mb-3">
+              <CardContent className="p-3 h-full flex flex-col">
+                <h4 className="text-[#595959] text-[13px] [font-family:'Inter',Helvetica] font-semibold tracking-[0] leading-[normal] mb-2">
                   {t('dashboard.stats.repliedVsNotReplied')}
                 </h4>
 
-                <div className="bg-[#d3dbbe] rounded-[30px] h-[6px] mb-1.5 relative">
-                  <div className="w-[95%] h-[6px] bg-[#ffac00] rounded-[30px]" />
-                </div>
-
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center space-x-2">
-                    <span className="text-[#595959] text-[11px] [font-family:'Inter',Helvetica] font-semibold tracking-[0] leading-[normal]">
-                      95%
-                    </span>
-                    <div className="w-[8px] h-[8px] bg-[#ffac00] rounded-[4px]" />
-                    <span className="text-[#aeafae] text-[9px] [font-family:'Inter',Helvetica] font-normal tracking-[0] leading-[normal]">
-                      {t('dashboard.stats.replied')}
-                    </span>
+                {/* Progress bar - centered in remaining space */}
+                <div className="flex-1 flex flex-col justify-center">
+                  <div className="bg-[#e5e7eb] rounded-full h-[8px] mb-2 relative overflow-hidden">
+                    <div className="w-[95%] h-full bg-[#ffac00] rounded-full transition-all duration-300" />
                   </div>
-                  <div className="flex items-center space-x-2">
-                    <span className="text-[#595959] text-[11px] [font-family:'Inter',Helvetica] font-semibold tracking-[0] leading-[normal]">
-                      5%
-                    </span>
-                    <div className="w-[8px] h-[8px] bg-[#d3dbbe] rounded-[4px]" />
-                    <span className="text-[#aeafae] text-[9px] [font-family:'Inter',Helvetica] font-normal tracking-[0] leading-[normal]">
-                      {t('dashboard.stats.notReplied')}
-                    </span>
+                  
+                  {/* Legend - compact layout */}
+                  <div className="flex items-center justify-center space-x-4">
+                    <div className="flex items-center space-x-1.5">
+                      <span className="text-[#595959] text-[10px] [font-family:'Inter',Helvetica] font-semibold tracking-[0] leading-[normal]">
+                        95%
+                      </span>
+                      <div className="w-[6px] h-[6px] bg-[#ffac00] rounded-full" />
+                      <span className="text-[#aeafae] text-[9px] [font-family:'Inter',Helvetica] font-normal tracking-[0] leading-[normal]">
+                        {t('dashboard.stats.replied')}
+                      </span>
+                    </div>
+                    <div className="flex items-center space-x-1.5">
+                      <span className="text-[#595959] text-[10px] [font-family:'Inter',Helvetica] font-semibold tracking-[0] leading-[normal]">
+                        5%
+                      </span>
+                      <div className="w-[6px] h-[6px] bg-[#e5e7eb] rounded-full" />
+                      <span className="text-[#aeafae] text-[9px] [font-family:'Inter',Helvetica] font-normal tracking-[0] leading-[normal]">
+                        {t('dashboard.stats.notReplied')}
+                      </span>
+                    </div>
                   </div>
                 </div>
               </CardContent>
