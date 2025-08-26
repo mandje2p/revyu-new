@@ -547,75 +547,138 @@ export const Dashboard = (): JSX.Element => {
 
         {/* Reviews and Stats Section */}
         <div className="grid grid-cols-2 gap-6 h-[240px] flex-1">
-          {/* Google Reviews Progress */}
+          {/* Recent Reviews - Now on the left, taking full height */}
           <Card 
             className="rounded-[22px] h-[281px] border-0"
             style={{ backgroundColor: currentTheme.colors.cardBackground }}
           >
-            <CardContent className="p-4">
-              {/* En-tête avec espacement réduit */}
-              <div className="mb-3">
-                <h3 className="text-[#595959] text-[16px] [font-family:'Inter',Helvetica] font-semibold tracking-[0] leading-[normal] mb-2">
-                  {t('dashboard.reviews.title')}
-                </h3>
-                {/* Espacement réduit entre la date et le titre */}
-                <p className="text-[#aeafae] text-[12px] [font-family:'Inter',Helvetica] font-normal tracking-[0] leading-[normal] mb-1">
-                  {t('dashboard.reviews.updated')}
-                </p>
+            <CardContent className="p-4 h-full flex flex-col">
+              <div className="flex items-center justify-between mb-4">
+                <h4 className="text-[#595959] text-[16px] [font-family:'Inter',Helvetica] font-semibold tracking-[0] leading-[normal]">
+                  Avis récents
+                </h4>
+                <div className="flex items-center space-x-2">
+                  <button
+                    onClick={prevReview}
+                    className="w-6 h-6 bg-white rounded-full flex items-center justify-center hover:bg-gray-100 transition-colors shadow-sm"
+                  >
+                    <span className="text-[#595959] text-[12px]">‹</span>
+                  </button>
+                  <span className="text-[#aeafae] text-[10px]">
+                    {currentReviewIndex + 1}/{recentReviews.length}
+                  </span>
+                  <button
+                    onClick={nextReview}
+                    className="w-6 h-6 bg-white rounded-full flex items-center justify-center hover:bg-gray-100 transition-colors shadow-sm"
+                  >
+                    <span className="text-[#595959] text-[12px]">›</span>
+                  </button>
+                </div>
               </div>
 
-              {/* Section note avec espacement réduit */}
-              <div className="flex items-center justify-between mb-3">
-                <div className="flex items-center">
-                  <span className="text-[#2d2d2d] text-[36px] [font-family:'Inter',Helvetica] font-semibold tracking-[-1.05px] mr-3">
-                    4.90
+              <div className="flex-1 bg-white rounded-lg p-4 overflow-hidden">
+                <div className="flex items-center justify-between mb-3">
+                  <div className="flex items-center space-x-2">
+                    <span className="text-[#595959] text-[16px] font-semibold">
+                      {recentReviews[currentReviewIndex].customerName}
+                    </span>
+                    <div className="flex items-center">
+                      {[...Array(recentReviews[currentReviewIndex].rating)].map((_, i) => (
+                        <span key={i} className="text-[#ffac00] text-[14px]">★</span>
+                      ))}
+                    </div>
+                  </div>
+                  <span className="text-[#aeafae] text-[11px]">
+                    {recentReviews[currentReviewIndex].date}
                   </span>
-                  {/* Étoiles avec espacement optimisé */}
-                  <div className="flex items-center space-x-1">
-                    <span className="text-[#ffac00] text-[20px]">★</span>
-                    <span className="text-[#ffac00] text-[20px]">★</span>
-                    <span className="text-[#ffac00] text-[20px]">★</span>
-                    <span className="text-[#ffac00] text-[20px]">★</span>
-                    <span className="text-[#ffac00] text-[20px]">★</span>
+                </div>
+                <p className="text-[#6b7280] text-[13px] line-clamp-4 leading-relaxed mb-4">
+                  {recentReviews[currentReviewIndex].comment}
+                </p>
+                <div className="mt-auto pt-3 border-t border-gray-100">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[#C4BAD9] text-[12px] font-medium">
+                      Prix gagné: {recentReviews[currentReviewIndex].prize}
+                    </span>
+                    <div className="flex items-center space-x-1">
+                      <span className="text-[#aeafae] text-[10px]">Avis</span>
+                      <span className="text-[#595959] text-[10px] font-semibold">#{currentReviewIndex + 1}</span>
+                    </div>
                   </div>
                 </div>
-                {/* Total avis aligné à droite */}
-                <p className="text-[#aeafae] text-[12px] [font-family:'Inter',Helvetica] font-normal tracking-[0] leading-[normal]">
-                  {t('dashboard.reviews.totalReviews')} : 293
-                </p>
-              </div>
-
-              {/* Barres de progression avec espacement réduit */}
-              <div className="space-y-1.5">
-                {reviewRatings.map((rating, index) => (
-                  <div key={index} className="flex items-center space-x-2">
-                    <span className="text-[#2d2d2d] text-[12px] [font-family:'Inter',Helvetica] font-semibold tracking-[-0.35px] w-2">
-                      {rating.stars}
-                    </span>
-                    <span className="text-[#ffac00] text-[12px]">★</span>
-                    {/* Barre de progression avec hauteur optimisée */}
-                    <div className="flex-1 bg-[#d3dbbe] rounded-[30px] h-2 relative">
-                      <div
-                        className={`${rating.progressWidth} bg-[#ffac00] h-2 rounded-[30px]`}
-                      />
-                    </div>
-                    {/* Pourcentage avec largeur réduite */}
-                    <span className="text-[#2d2d2d] text-[10px] [font-family:'Inter',Helvetica] font-semibold tracking-[-0.30px] w-6 text-right">
-                      {rating.percentage}
-                    </span>
-                  </div>
-                ))}
               </div>
             </CardContent>
           </Card>
 
-          {/* Right Column Stats */}
+          {/* Right Column - Stacked: Google Reviews Progress + Replied vs Not Replied */}
           <div className="space-y-6">
+            {/* Google Reviews Progress - Now stacked on top */}
             <Card 
-              className="rounded-[22px] h-[130px] border-0"
+              className="rounded-[22px] h-[140px] border-0"
               style={{ backgroundColor: currentTheme.colors.cardBackground }}
             >
-              <CardContent className="p-6">
+              <CardContent className="p-4">
+                {/* En-tête avec espacement réduit */}
+                <div className="mb-2">
+                  <h3 className="text-[#595959] text-[14px] [font-family:'Inter',Helvetica] font-semibold tracking-[0] leading-[normal] mb-1">
+                    {t('dashboard.reviews.title')}
+                  </h3>
+                  <p className="text-[#aeafae] text-[10px] [font-family:'Inter',Helvetica] font-normal tracking-[0] leading-[normal]">
+                    {t('dashboard.reviews.updated')}
+                  </p>
+                </div>
+
+                {/* Section note avec espacement réduit */}
+                <div className="flex items-center justify-between mb-2">
+                  <div className="flex items-center">
+                    <span className="text-[#2d2d2d] text-[24px] [font-family:'Inter',Helvetica] font-semibold tracking-[-0.7px] mr-2">
+                      4.90
+                    </span>
+                    {/* Étoiles avec espacement optimisé */}
+                    <div className="flex items-center space-x-0.5">
+                      <span className="text-[#ffac00] text-[14px]">★</span>
+                      <span className="text-[#ffac00] text-[14px]">★</span>
+                      <span className="text-[#ffac00] text-[14px]">★</span>
+                      <span className="text-[#ffac00] text-[14px]">★</span>
+                      <span className="text-[#ffac00] text-[14px]">★</span>
+                    </div>
+                  </div>
+                  {/* Total avis aligné à droite */}
+                  <p className="text-[#aeafae] text-[10px] [font-family:'Inter',Helvetica] font-normal tracking-[0] leading-[normal]">
+                    {t('dashboard.reviews.totalReviews')} : 293
+                  </p>
+                </div>
+
+                {/* Barres de progression avec espacement réduit */}
+                <div className="space-y-1">
+                  {reviewRatings.slice(0, 3).map((rating, index) => (
+                    <div key={index} className="flex items-center space-x-2">
+                      <span className="text-[#2d2d2d] text-[10px] [font-family:'Inter',Helvetica] font-semibold tracking-[-0.25px] w-2">
+                        {rating.stars}
+                      </span>
+                      <span className="text-[#ffac00] text-[10px]">★</span>
+                      {/* Barre de progression avec hauteur optimisée */}
+                      <div className="flex-1 bg-[#d3dbbe] rounded-[30px] h-1.5 relative">
+                        <div
+                          className={`${rating.progressWidth} bg-[#ffac00] h-1.5 rounded-[30px]`}
+                        />
+                      </div>
+                      {/* Pourcentage avec largeur réduite */}
+                      <span className="text-[#2d2d2d] text-[9px] [font-family:'Inter',Helvetica] font-semibold tracking-[-0.25px] w-6 text-right">
+                        {rating.percentage}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Replied vs Not Replied - Now stacked below, reduced height */}
+            <Card 
+              className="rounded-[22px] h-[125px] border-0"
+              style={{ backgroundColor: currentTheme.colors.cardBackground }}
+            >
+              <CardContent className="p-4">
                 <h4 className="text-[#595959] text-[14px] [font-family:'Inter',Helvetica] font-semibold tracking-[0] leading-[normal] mb-3">
                   {t('dashboard.stats.repliedVsNotReplied')}
                 </h4>
@@ -641,62 +704,6 @@ export const Dashboard = (): JSX.Element => {
                     <div className="w-[14px] h-[14px] bg-[#d3dbbe] rounded-[7px]" />
                     <span className="text-[#aeafae] text-[10px] [font-family:'Inter',Helvetica] font-normal tracking-[0] leading-[normal]">
                       {t('dashboard.stats.notReplied')}
-                    </span>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card 
-              className="rounded-[22px] h-[130px] border-0"
-              style={{ backgroundColor: currentTheme.colors.cardBackground }}
-            >
-              <CardContent className="p-6">
-                <div className="flex items-center justify-between mb-3">
-                  <h4 className="text-[#595959] text-[14px] [font-family:'Inter',Helvetica] font-semibold tracking-[0] leading-[normal]">
-                    Avis récents
-                  </h4>
-                  <div className="flex items-center space-x-2">
-                    <button
-                      onClick={prevReview}
-                      className="w-6 h-6 bg-white rounded-full flex items-center justify-center hover:bg-gray-100 transition-colors"
-                    >
-                      <span className="text-[#595959] text-[12px]">‹</span>
-                    </button>
-                    <span className="text-[#aeafae] text-[10px]">
-                      {currentReviewIndex + 1}/{recentReviews.length}
-                    </span>
-                    <button
-                      onClick={nextReview}
-                      className="w-6 h-6 bg-white rounded-full flex items-center justify-center hover:bg-gray-100 transition-colors"
-                    >
-                      <span className="text-[#595959] text-[12px]">›</span>
-                    </button>
-                  </div>
-                </div>
-
-                <div className="bg-white rounded-lg p-3 h-[70px] overflow-hidden">
-                  <div className="flex items-center justify-between mb-1">
-                    <div className="flex items-center space-x-1">
-                      <span className="text-[#595959] text-[12px] font-semibold">
-                        {recentReviews[currentReviewIndex].customerName}
-                      </span>
-                      <div className="flex items-center">
-                        {[...Array(recentReviews[currentReviewIndex].rating)].map((_, i) => (
-                          <span key={i} className="text-[#ffac00] text-[10px]">★</span>
-                        ))}
-                      </div>
-                    </div>
-                    <span className="text-[#aeafae] text-[9px]">
-                      {recentReviews[currentReviewIndex].date}
-                    </span>
-                  </div>
-                  <p className="text-[#6b7280] text-[10px] line-clamp-2 leading-tight">
-                    {recentReviews[currentReviewIndex].comment}
-                  </p>
-                  <div className="mt-1">
-                    <span className="text-[#C4BAD9] text-[9px] font-medium">
-                      Prix: {recentReviews[currentReviewIndex].prize}
                     </span>
                   </div>
                 </div>
