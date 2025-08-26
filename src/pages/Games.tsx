@@ -497,7 +497,6 @@ export const Games = (): JSX.Element => {
                       </Button>
                       <Button 
                         variant="ghost" 
-                       className="flex-1 bg-theme-primary hover:bg-theme-primary-hover text-theme-text text-[11px] px-2 py-2 rounded-[25px] font-medium transition-colors"
                         className="p-0.5 h-auto hover:bg-gray-200 rounded"
                         onClick={(e) => {
                           e.stopPropagation();
@@ -756,3 +755,6 @@ export const Games = (): JSX.Element => {
         onClose={() => setIsFortuneWheelOpen(false)}
         gameData={editingGame}
       />
+    </>
+  );
+};
