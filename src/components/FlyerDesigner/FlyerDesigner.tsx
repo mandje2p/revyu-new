@@ -804,20 +804,6 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
             </div>
           </div>
 
-          {/* Right Column - Preview Only */}
-          <div className="flex flex-col h-full">
-            <h3 className="text-[#2d2d2d] text-[16px] [font-family:'Inter',Helvetica] font-semibold mb-4">
-              Aperçu
-            </h3>
-            
-            {/* Preview */}
-            <div className="flex-1 flex items-center justify-center mb-4">
-              <div className="bg-gray-50 rounded-lg p-3 flex justify-center items-center" style={{ minHeight: '200px', maxHeight: '200px' }}>
-              {renderFlyerPreview()}
-              </div>
-            </div>
-          </div>
-        </div>
           )}
 
           {step === 2 && (
