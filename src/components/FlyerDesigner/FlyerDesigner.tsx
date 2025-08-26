@@ -789,7 +789,6 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
               </Card>
             </div>
 
-            {/* Right Column - Preview Only */}
             <div className="flex flex-col h-full">
               <h3 className="text-[#2d2d2d] text-[16px] [font-family:'Inter',Helvetica] font-semibold mb-4">
                 Aperçu
