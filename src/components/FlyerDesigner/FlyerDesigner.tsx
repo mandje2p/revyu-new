@@ -7,12 +7,14 @@ interface FlyerDesignerProps {
   isOpen: boolean;
   onClose: () => void;
   gameData?: any;
+  isAutoOpened?: boolean;
 }
 
 export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({ 
   isOpen, 
   onClose, 
-  gameData 
+  gameData,
+  isAutoOpened = false
 }) => {
   const [selectedDesign, setSelectedDesign] = useState(0);
   const [selectedColor, setSelectedColor] = useState(0);
