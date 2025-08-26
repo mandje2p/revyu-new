@@ -614,10 +614,10 @@ export const Dashboard = (): JSX.Element => {
           <div className="space-y-6">
             {/* Google Reviews Progress - Now stacked on top */}
             <Card 
-              className="rounded-[22px] h-[160px] border-0"
+              className="rounded-[22px] h-[180px] border-0"
               style={{ backgroundColor: currentTheme.colors.cardBackground }}
             >
-              <CardContent className="p-3">
+              <CardContent className="p-4">
                 {/* Header with optimized spacing */}
                 <div className="mb-3">
                   <h3 className="text-[#595959] text-[14px] [font-family:'Inter',Helvetica] font-semibold tracking-[0] leading-[normal] mb-1">
@@ -650,7 +650,7 @@ export const Dashboard = (): JSX.Element => {
                 </div>
 
                 {/* All rating bars with compact spacing */}
-                <div className="space-y-1.5">
+                <div className="space-y-2">
                   {reviewRatings.map((rating, index) => (
                     <div key={index} className="flex items-center space-x-2">
                       <span className="text-[#2d2d2d] text-[9px] [font-family:'Inter',Helvetica] font-semibold tracking-[-0.25px] w-2">
@@ -675,15 +675,15 @@ export const Dashboard = (): JSX.Element => {
 
             {/* Replied vs Not Replied - Reduced height for better space utilization */}
             <Card 
-              className="rounded-[22px] h-[75px] border-0"
+              className="rounded-[22px] h-[65px] border-0"
               style={{ backgroundColor: currentTheme.colors.cardBackground }}
             >
-              <CardContent className="p-2.5">
+              <CardContent className="p-2">
                 <h4 className="text-[#595959] text-[14px] [font-family:'Inter',Helvetica] font-semibold tracking-[0] leading-[normal] mb-3">
                   {t('dashboard.stats.repliedVsNotReplied')}
                 </h4>
 
-                <div className="bg-[#d3dbbe] rounded-[30px] h-[6px] mb-2 relative">
+                <div className="bg-[#d3dbbe] rounded-[30px] h-[6px] mb-1.5 relative">
                   <div className="w-[95%] h-[6px] bg-[#ffac00] rounded-[30px]" />
                 </div>
 
