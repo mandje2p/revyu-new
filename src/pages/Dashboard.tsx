@@ -727,7 +727,18 @@ export const Dashboard = (): JSX.Element => {
             <h3 className="text-[#595959] text-[16px] [font-family:'Inter',Helvetica] font-semibold">
               {t('dashboard.articles.ourArticles')}
             </h3>
-            <Button className="bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] px-4 py-2 rounded-full text-[12px] font-medium">
+            <Button 
+              className="text-[#2d2d2d] px-4 py-2 rounded-full text-[12px] font-medium transition-colors"
+              style={{ 
+                backgroundColor: currentTheme.colors.primary,
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.backgroundColor = currentTheme.colors.primaryHover;
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.backgroundColor = currentTheme.colors.primary;
+              }}
+            >
               {t('dashboard.articles.readMore')}
             </Button>
           </div>
