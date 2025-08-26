@@ -412,6 +412,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
           </div>
         </div>
 
+       <>
         {step === 1 && (
           <div className="flex-1 overflow-hidden p-6">
             <div className="grid grid-cols-2 gap-8 h-full">
@@ -1037,6 +1038,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
             </div>
           </div>
         )}
+       </>
 
         {/* Footer */}
         <div className="flex items-center justify-between p-6 border-t border-gray-200">
