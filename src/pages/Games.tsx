@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { PlusIcon, UsersIcon, EyeIcon, FileTextIcon, CopyIcon, QrCodeIcon, Edit3, BarChart3Icon, Archive, X } from "lucide-react";
+import { PlusIcon, CopyIcon, QrCodeIcon, Edit3, Archive, X } from "lucide-react";
 import { Card, CardContent } from "../components/ui/card";
 import { Button } from "../components/ui/button";
 import { useLanguage } from "../contexts/LanguageContext";
@@ -551,7 +551,11 @@ export const Games = (): JSX.Element => {
                     onClick={() => handleViewParticipants(game)}
                     className="flex flex-col items-center space-y-1 text-[#6b7280] text-[8px] px-0.5 py-1 flex-1 rounded-[25px] hover:bg-transparent hover:text-[#6b7280]"
                   >
-                    <UsersIcon className="w-8 h-8" />
+                    <img 
+                      src="/players.png" 
+                      alt="Players" 
+                      className="w-8 h-8 transition-all duration-300 group-hover:transform group-hover:-translate-y-1 group-hover:rotate-3"
+                    />
                     <span>{t('games.players')}</span>
                   </Button>
                   <Button 
@@ -560,7 +564,11 @@ export const Games = (): JSX.Element => {
                     onClick={() => handleViewGame(game)}
                     className="flex flex-col items-center space-y-1 text-[#6b7280] text-[8px] px-0.5 py-1 flex-1 rounded-[25px] hover:bg-transparent hover:text-[#6b7280]"
                   >
-                    <EyeIcon className="w-8 h-8" />
+                    <img 
+                      src="/preview.png" 
+                      alt="Preview" 
+                      className="w-8 h-8 transition-all duration-300 group-hover:transform group-hover:-translate-y-1 group-hover:rotate-3"
+                    />
                     <span>{t('games.view')}</span>
                   </Button>
                   <Button 
@@ -569,7 +577,11 @@ export const Games = (): JSX.Element => {
                     onClick={() => handleFlyerDesign(game)}
                     className="flex flex-col items-center space-y-1 text-[#6b7280] text-[8px] px-0.5 py-1 flex-1 rounded-[25px] hover:bg-transparent hover:text-[#6b7280]"
                   >
-                    <FileTextIcon className="w-8 h-8" />
+                    <img 
+                      src="/flyer.png" 
+                      alt="Flyer" 
+                      className="w-8 h-8 transition-all duration-300 group-hover:transform group-hover:-translate-y-1 group-hover:rotate-3"
+                    />
                     <span>{t('games.flyer')}</span>
                   </Button>
                   <Button 
@@ -578,7 +590,11 @@ export const Games = (): JSX.Element => {
                     onClick={() => handleAnalytics(game)}
                     className="flex flex-col items-center space-y-1 text-[#6b7280] text-[8px] px-0.5 py-1 flex-1 rounded-[25px] hover:bg-transparent hover:text-[#6b7280]"
                   >
-                    <BarChart3Icon className="w-8 h-8" />
+                    <img 
+                      src="/stats.png" 
+                      alt="Analytics" 
+                      className="w-8 h-8 transition-all duration-300 group-hover:transform group-hover:-translate-y-1 group-hover:rotate-3"
+                    />
                     <span>{t('games.analytics')}</span>
                   </Button>
                 </div>
