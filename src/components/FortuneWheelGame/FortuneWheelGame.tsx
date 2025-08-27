@@ -2,7 +2,6 @@ import React, { useState, useEffect, useRef } from "react";
 import { Card, CardContent } from "../ui/card";
 import { Button } from "../ui/button";
 import { Star, Gift, Target, Mail, Phone, User, CheckCircle, ExternalLink } from "lucide-react";
-import { SpinningWheel } from "../SpinningWheel/SpinningWheel";
 
 interface FortuneWheelGameProps {
   isOpen: boolean;
@@ -30,6 +29,7 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
   const [qrCodeGenerated, setQrCodeGenerated] = useState(false);
   
   const formRef = useRef<HTMLDivElement>(null);
+  const wheelRef = useRef<HTMLDivElement>(null);
   
   const [formData, setFormData] = useState<UserFormData>({
     firstName: '',
@@ -38,6 +38,18 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
   });
   
   const [formErrors, setFormErrors] = useState<Partial<UserFormData>>({});
+
+  // Exact prizes from the image
+  const prizes = [
+    "10% COMMANDE",
+    "1 BOISSON", 
+    "1 BURGER",
+    "NO GAIN",
+    "10% COMMANDE",
+    "1 DESSERT",
+    "-50% COMMANDE",
+    "10% COMMANDE"
+  ];
 
   // Handle Google Review button click
   const handleGoogleReview = () => {
@@ -88,23 +100,206 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
   };
 
   // Spin the wheel
-  const handleSpinComplete = (result: string) => {
-    setWonPrize(result);
-    setGameState('result');
-    
-    setShowConfetti(true);
-    setTimeout(() => setShowConfetti(false), 3000);
-    
-    setTimeout(() => {
-      setQrCodeGenerated(true);
-    }, 2000);
-  };
-
-  const startSpinning = () => {
+  const spinWheel = () => {
     if (!validateForm()) return;
     
     setIsSpinning(true);
     setGameState('spinning');
+    
+    setTimeout(() => {
+      wheelRef.current?.scrollIntoView({ 
+        behavior: 'smooth',
+        block: 'center'
+      });
+    }, 200);
+    
+    setTimeout(() => {
+      const spins = 5 + Math.random() * 5;
+      const finalRotation = rotation + (spins * 360) + Math.random() * 360;
+      setRotation(finalRotation);
+      
+      setTimeout(() => {
+        const normalizedRotation = finalRotation % 360;
+        const segmentAngle = 360 / prizes.length;
+        const winningIndex = Math.floor((360 - normalizedRotation + segmentAngle/2) / segmentAngle) % prizes.length;
+        const prize = prizes[winningIndex];
+        
+        setWonPrize(prize);
+        setIsSpinning(false);
+        setGameState('result');
+        
+        setShowConfetti(true);
+        setTimeout(() => setShowConfetti(false), 3000);
+        
+        setTimeout(() => {
+          setQrCodeGenerated(true);
+        }, 2000);
+      }, 4000);
+    }, 800);
+  };
+
+  // Render wheel exactly like the image
+  const renderWheel = () => {
+    const centerX = 300;
+    const centerY = 300;
+    const radius = 250;
+    const anglePerSegment = 360 / prizes.length;
+
+    return (
+      <div className="relative flex justify-center" ref={wheelRef}>
+        <svg 
+          width="600" 
+          height="600" 
+          className={`transition-transform duration-[4000ms] ease-out ${isSpinning ? '' : 'animate-none'}`}
+          style={{ transform: `rotate(${rotation}deg)` }}
+        >
+          {/* Definitions for effects */}
+          <defs>
+            <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+              <feGaussianBlur stdDeviation="4" result="coloredBlur"/>
+              <feMerge> 
+                <feMergeNode in="coloredBlur"/>
+                <feMergeNode in="SourceGraphic"/>
+              </feMerge>
+            </filter>
+            <radialGradient id="bulbGradient" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stopColor="#FFD700" stopOpacity="1"/>
+              <stop offset="50%" stopColor="#FFA500" stopOpacity="0.9"/>
+              <stop offset="100%" stopColor="#FF8C00" stopOpacity="0.7"/>
+            </radialGradient>
+            <linearGradient id="goldRing" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#FFD700"/>
+              <stop offset="50%" stopColor="#FFA500"/>
+              <stop offset="100%" stopColor="#FF8C00"/>
+            </linearGradient>
+          </defs>
+
+          {/* Outer golden ring - exactly like the image */}
+          <circle cx={centerX} cy={centerY} r={radius + 30} fill="url(#goldRing)" stroke="#B8860B" strokeWidth="4" />
+          <circle cx={centerX} cy={centerY} r={radius + 15} fill="#8B4513" stroke="#654321" strokeWidth="2" />
+          
+          {/* Golden bulbs around the rim - 32 bulbs like in the image */}
+          {[...Array(32)].map((_, i) => {
+            const angle = (i * 11.25) * (Math.PI / 180); // 32 bulbs, 11.25 degrees apart
+            const circleRadius = radius + 22;
+            const x = centerX + circleRadius * Math.cos(angle);
+            const y = centerY + circleRadius * Math.sin(angle);
+            return (
+              <g key={i}>
+                {/* Glow effect */}
+                <circle
+                  cx={x}
+                  cy={y}
+                  r="12"
+                  fill="url(#bulbGradient)"
+                  filter="url(#glow)"
+                  opacity="0.9"
+                />
+                {/* Main bulb */}
+                <circle
+                  cx={x}
+                  cy={y}
+                  r="8"
+                  fill="#FFD700"
+                  stroke="#B8860B"
+                  strokeWidth="1"
+                />
+                {/* Highlight */}
+                <circle
+                  cx={x - 2}
+                  cy={y - 2}
+                  r="3"
+                  fill="#FFFFFF"
+                  opacity="0.8"
+                />
+              </g>
+            );
+          })}
+          
+          {/* Wheel segments - exactly like the image */}
+          {prizes.map((prize, index) => {
+            const startAngle = (index * anglePerSegment) * (Math.PI / 180);
+            const endAngle = ((index + 1) * anglePerSegment) * (Math.PI / 180);
+            
+            const x1 = centerX + radius * Math.cos(startAngle);
+            const y1 = centerY + radius * Math.sin(startAngle);
+            const x2 = centerX + radius * Math.cos(endAngle);
+            const y2 = centerY + radius * Math.sin(endAngle);
+            
+            const largeArcFlag = anglePerSegment > 180 ? 1 : 0;
+            
+            const pathData = [
+              `M ${centerX} ${centerY}`,
+              `L ${x1} ${y1}`,
+              `A ${radius} ${radius} 0 ${largeArcFlag} 1 ${x2} ${y2}`,
+              'Z'
+            ].join(' ');
+
+            // Alternating colors like in the image
+            const segmentColor = index % 2 === 0 ? '#8B4513' : '#FFFFFF';
+
+            // Calculate text position
+            const textAngle = startAngle + (anglePerSegment * Math.PI / 180) / 2;
+            const textRadius = radius * 0.7;
+            const textX = centerX + textRadius * Math.cos(textAngle);
+            const textY = centerY + textRadius * Math.sin(textAngle);
+
+            return (
+              <g key={index}>
+                <path
+                  d={pathData}
+                  fill={segmentColor}
+                  stroke="#000000"
+                  strokeWidth="2"
+                />
+                <text
+                  x={textX}
+                  y={textY}
+                  textAnchor="middle"
+                  dominantBaseline="middle"
+                  fontSize="18"
+                  fill={segmentColor === '#FFFFFF' ? '#000000' : '#FFFFFF'}
+                  fontWeight="bold"
+                  fontFamily="Arial, sans-serif"
+                  transform={`rotate(${(startAngle + endAngle) / 2 * 180 / Math.PI}, ${textX}, ${textY})`}
+                >
+                  {prize}
+                </text>
+              </g>
+            );
+          })}
+          
+          {/* Center black circle - exactly like the image */}
+          <circle cx={centerX} cy={centerY} r="20" fill="#000000" />
+        </svg>
+        
+        {/* Yellow pointer - exactly like the image */}
+        <div className="absolute top-8 left-1/2 transform -translate-x-1/2 z-10">
+          <div className="relative">
+            <div className="w-0 h-0 border-l-[25px] border-r-[25px] border-t-[50px] border-l-transparent border-r-transparent border-t-yellow-400"></div>
+          </div>
+        </div>
+        
+        {/* Confetti Animation */}
+        {showConfetti && (
+          <div className="absolute inset-0 pointer-events-none overflow-hidden">
+            {[...Array(50)].map((_, i) => (
+              <div
+                key={i}
+                className="absolute w-2 h-2 confetti-particle"
+                style={{
+                  left: `${Math.random() * 100}%`,
+                  top: `${Math.random() * 100}%`,
+                  backgroundColor: ['#FFD700', '#FF6B6B', '#4ECDC4', '#45B7D1', '#96CEB4'][Math.floor(Math.random() * 5)],
+                  animationDelay: `${Math.random() * 0.5}s`,
+                  animationDuration: `${1.5 + Math.random() * 1}s`
+                }}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+    );
   };
 
   // Generate QR Code SVG
@@ -248,33 +443,8 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
             </div>
             
             {/* The wheel - exactly like the image */}
-            <div className="flex justify-center mb-12 relative">
-              <SpinningWheel 
-                size={600} 
-                isInteractive={gameState === 'spinning'}
-                onSpinComplete={handleSpinComplete}
-                variant="casino"
-                className="game-wheel"
-              />
-              
-              {/* Confetti Animation */}
-              {showConfetti && (
-                <div className="absolute inset-0 pointer-events-none overflow-hidden">
-                  {[...Array(50)].map((_, i) => (
-                    <div
-                      key={i}
-                      className="absolute w-2 h-2 confetti-particle"
-                      style={{
-                        left: `${Math.random() * 100}%`,
-                        top: `${Math.random() * 100}%`,
-                        backgroundColor: ['#FFD700', '#FF6B6B', '#4ECDC4', '#45B7D1', '#96CEB4'][Math.floor(Math.random() * 5)],
-                        animationDelay: `${Math.random() * 0.5}s`,
-                        animationDuration: `${1.5 + Math.random() * 1}s`
-                      }}
-                    />
-                  ))}
-                </div>
-              )}
+            <div className="flex justify-center mb-12">
+              {renderWheel()}
             </div>
             
             {/* Form Section */}
@@ -358,7 +528,7 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
 
                   {/* Launch Game Button */}
                   <Button
-                    onClick={startSpinning}
+                    onClick={spinWheel}
                     disabled={isSpinning}
                     className="w-full mt-6 bg-yellow-400 hover:bg-yellow-500 text-black px-6 py-4 text-[18px] font-bold rounded-[25px] shadow-lg hover:shadow-xl transition-all duration-200 disabled:opacity-50 transform hover:scale-105"
                   >

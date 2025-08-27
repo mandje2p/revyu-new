@@ -14,7 +14,6 @@ import { BusinessCustomization } from "../components/BusinessCustomization/Busin
 import { GameDisclaimer } from "../components/GameDisclaimer/GameDisclaimer";
 import { FortuneWheelGame } from "../components/FortuneWheelGame/FortuneWheelGame";
 import { Palette } from "lucide-react";
-import { SpinningWheel } from "../components/SpinningWheel/SpinningWheel";
 
 export const Games = (): JSX.Element => {
   const { t } = useLanguage();
@@ -448,12 +447,7 @@ export const Games = (): JSX.Element => {
             {/* Wheel Background */}
             <div className="w-72 h-72 flex items-center justify-center relative z-0 mb-[-160px]">
               <div className="w-full h-full flex items-center justify-center">
-                <SpinningWheel 
-                  size={260} 
-                  isInteractive={false}
-                  variant="casino"
-                  className="game-preview-wheel"
-                />
+                {renderWheelPreview(game, parseInt(game.id))}
               </div>
             </div>
             
