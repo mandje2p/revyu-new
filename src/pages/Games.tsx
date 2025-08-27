@@ -14,6 +14,7 @@ import { BusinessCustomization } from "../components/BusinessCustomization/Busin
 import { GameDisclaimer } from "../components/GameDisclaimer/GameDisclaimer";
 import { FortuneWheelGame } from "../components/FortuneWheelGame/FortuneWheelGame";
 import { Palette } from "lucide-react";
+import { SpinningWheel } from "../components/SpinningWheel/SpinningWheel";
 
 export const Games = (): JSX.Element => {
   const { t } = useLanguage();
