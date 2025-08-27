@@ -390,45 +390,6 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
 
         {/* Main Game Interface - Exact replica of the image */}
         <div className="h-full overflow-y-auto">
-          {/* Red gradient background exactly like the image */}
-          <div 
-            className="min-h-full"
-            style={{
-              background: 'linear-gradient(135deg, #DC143C 0%, #8B0000 50%, #000000 100%)'
-            }}
-          >
-            
-            {/* Banner at the top */}
-            <div className="w-full h-32 bg-gradient-to-r from-red-600 to-red-800 flex items-center justify-center">
-              <div className="w-full h-full bg-black bg-opacity-20"></div>
-            </div>
-            
-            {/* REVYU Logo - exactly like the image */}
-            <div className="text-center py-8">
-              <h1 className="text-white text-6xl font-bold tracking-wider">
-                <span className="bg-white text-red-600 px-4 py-2 rounded-lg mr-4">R</span>
-                REVYU
-              </h1>
-            </div>
-            
-            {/* Yellow title box - exactly like the image */}
-            <div className="flex justify-center mb-6">
-              <div className="bg-yellow-400 text-black px-12 py-4 rounded-full">
-                <h2 className="text-3xl font-bold">T'OFFRE DES CADEAUX !</h2>
-              </div>
-            </div>
-            
-            {/* White subtitle - exactly like the image */}
-            <div className="text-center mb-8">
-              <h3 className="text-white text-2xl font-bold tracking-wide">
-                SCANNEZ LE QR CODE ET JOUEZ
-              </h3>
-            </div>
-            
-            {/* The wheel - exactly like the image */}
-            <div className="flex justify-center mb-12">
-              {renderWheel()}
-            </div>
             
             {/* Form Section */}
             <div ref={formRef} className="px-4 md:px-6 pb-8">
