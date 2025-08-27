@@ -459,7 +459,7 @@ export const Games = (): JSX.Element => {
             </div>
             
             {/* White Card Content */}
-            <Card className="bg-white rounded-[16px] border-0 hover:shadow-lg transition-all duration-200 w-full pt-2 pb-2 px-2 relative z-20 -mt-200">
+            <Card className="bg-white rounded-[16px] border-0 hover:shadow-lg transition-all duration-200 w-full pt-2 pb-4 px-2 relative z-20 -mt-200">
               <CardContent className="flex-1 flex flex-col">
                 {/* Title with Edit Button */}
                 <div className="flex items-center mb-0.5">
@@ -549,12 +549,12 @@ export const Games = (): JSX.Element => {
                     variant="ghost" 
                     size="sm" 
                     onClick={() => handleViewParticipants(game)}
-                    className="flex flex-col items-center space-y-1 text-[#6b7280] text-[8px] px-0.5 py-1 flex-1 rounded-[25px] hover:bg-transparent hover:text-[#6b7280]"
+                    className="group flex flex-col items-center space-y-1 text-[#6b7280] text-[8px] px-0.5 py-1 flex-1 rounded-[25px] hover:bg-gray-100 hover:text-[#2d2d2d] transition-all duration-300"
                   >
                     <img 
                       src="/players.png" 
                       alt="Players" 
-                      className="w-8 h-8 transition-all duration-300 group-hover:transform group-hover:-translate-y-1 group-hover:rotate-3"
+                      className="w-8 h-8 transition-all duration-300 group-hover:transform group-hover:-translate-y-2 group-hover:scale-110 group-hover:drop-shadow-lg"
                     />
                     <span>{t('games.players')}</span>
                   </Button>
@@ -562,12 +562,12 @@ export const Games = (): JSX.Element => {
                     variant="ghost" 
                     size="sm" 
                     onClick={() => handleViewGame(game)}
-                    className="flex flex-col items-center space-y-1 text-[#6b7280] text-[8px] px-0.5 py-1 flex-1 rounded-[25px] hover:bg-transparent hover:text-[#6b7280]"
+                    className="group flex flex-col items-center space-y-1 text-[#6b7280] text-[8px] px-0.5 py-1 flex-1 rounded-[25px] hover:bg-gray-100 hover:text-[#2d2d2d] transition-all duration-300"
                   >
                     <img 
                       src="/preview.png" 
                       alt="Preview" 
-                      className="w-8 h-8 transition-all duration-300 group-hover:transform group-hover:-translate-y-1 group-hover:rotate-3"
+                      className="w-8 h-8 transition-all duration-300 group-hover:transform group-hover:-translate-y-2 group-hover:scale-110 group-hover:drop-shadow-lg"
                     />
                     <span>{t('games.view')}</span>
                   </Button>
@@ -575,12 +575,12 @@ export const Games = (): JSX.Element => {
                     variant="ghost" 
                     size="sm" 
                     onClick={() => handleFlyerDesign(game)}
-                    className="flex flex-col items-center space-y-1 text-[#6b7280] text-[8px] px-0.5 py-1 flex-1 rounded-[25px] hover:bg-transparent hover:text-[#6b7280]"
+                    className="group flex flex-col items-center space-y-1 text-[#6b7280] text-[8px] px-0.5 py-1 flex-1 rounded-[25px] hover:bg-gray-100 hover:text-[#2d2d2d] transition-all duration-300"
                   >
                     <img 
                       src="/flyer.png" 
                       alt="Flyer" 
-                      className="w-8 h-8 transition-all duration-300 group-hover:transform group-hover:-translate-y-1 group-hover:rotate-3"
+                      className="w-8 h-8 transition-all duration-300 group-hover:transform group-hover:-translate-y-2 group-hover:scale-110 group-hover:drop-shadow-lg"
                     />
                     <span>{t('games.flyer')}</span>
                   </Button>
@@ -588,12 +588,12 @@ export const Games = (): JSX.Element => {
                     variant="ghost" 
                     size="sm" 
                     onClick={() => handleAnalytics(game)}
-                    className="flex flex-col items-center space-y-1 text-[#6b7280] text-[8px] px-0.5 py-1 flex-1 rounded-[25px] hover:bg-transparent hover:text-[#6b7280]"
+                    className="group flex flex-col items-center space-y-1 text-[#6b7280] text-[8px] px-0.5 py-1 flex-1 rounded-[25px] hover:bg-gray-100 hover:text-[#2d2d2d] transition-all duration-300"
                   >
                     <img 
                       src="/stats.png" 
                       alt="Analytics" 
-                      className="w-8 h-8 transition-all duration-300 group-hover:transform group-hover:-translate-y-1 group-hover:rotate-3"
+                      className="w-8 h-8 transition-all duration-300 group-hover:transform group-hover:-translate-y-2 group-hover:scale-110 group-hover:drop-shadow-lg"
                     />
                     <span>{t('games.analytics')}</span>
                   </Button>
