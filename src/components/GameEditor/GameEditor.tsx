@@ -375,7 +375,6 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                 { id: 'wheel', label: 'Wheel Configuration', icon: RotateCcw },
                 { id: 'prizes', label: 'Prizes & Rewards', icon: Plus },
                 { id: 'custom', label: 'Custom your page', icon: Palette },
-                { id: 'review', label: 'Review Settings', icon: Eye },
               ].map((tab) => (
                 <button
                   key={tab.id}
