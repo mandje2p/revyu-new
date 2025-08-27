@@ -219,7 +219,6 @@ export const GamePreview: React.FC<GamePreviewProps> = ({
                     top: `${Math.random() * 100}%`,
                     backgroundColor: ['#FFD700', '#FF6B6B', '#4ECDC4', '#45B7D1', '#96CEB4'][Math.floor(Math.random() * 5)],
                     animationDelay: `${Math.random() * 0.5}s`,
-                  stroke="#000000"
                   }}
                 />
               ))}
