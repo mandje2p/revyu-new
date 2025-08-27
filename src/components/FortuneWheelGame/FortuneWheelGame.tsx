@@ -390,6 +390,62 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
 
         {/* Main Game Interface - Exact replica of the image */}
         <div className="h-full overflow-y-auto">
+          {/* Preview Section with Banner */}
+          <div className="min-h-full bg-gray-50">
+            
+            {/* Banner Image at the top */}
+            <div className="w-full h-56 bg-gradient-to-r from-blue-600 to-purple-600 relative overflow-hidden">
+              <img 
+                src="https://images.pexels.com/photos/3184291/pexels-photo-3184291.jpeg?auto=compress&cs=tinysrgb&w=1200" 
+                alt="Game Banner" 
+                className="w-full h-full object-cover"
+              />
+              <div className="absolute inset-0 bg-black bg-opacity-30"></div>
+            </div>
+            
+            {/* Content Section */}
+            <div className="bg-white">
+              {/* Real Revyu Logo */}
+              <div className="text-center py-8">
+                <img 
+                  src="/revyulogo.png" 
+                  alt="Revyu Logo" 
+                  className="h-16 w-auto mx-auto"
+                />
+              </div>
+              
+              {/* Title without bubble */}
+              <div className="text-center mb-4">
+                <h1 className="text-[#2d2d2d] text-4xl md:text-5xl font-bold">
+                  Bienvenue au Jeu !
+                </h1>
+              </div>
+              
+              {/* Subtitle in smaller text */}
+              <div className="text-center mb-8">
+                <p className="text-[#6b7280] text-xl md:text-2xl font-normal max-w-2xl mx-auto px-4">
+                  Tournez la roue et gagnez des prix incroyables !
+                </p>
+              </div>
+              
+              {/* Yellow JOUER MAINTENANT Button */}
+              <div className="text-center mb-12">
+                <Button
+                  onClick={handlePlayClick}
+                  className="bg-yellow-400 hover:bg-yellow-500 text-black px-12 py-4 text-xl font-bold rounded-[25px] shadow-lg hover:shadow-xl transition-all duration-200 transform hover:scale-105"
+                >
+                  🎮 JOUER MAINTENANT !
+                </Button>
+              </div>
+              
+              {/* Preview Wheel - smaller for preview */}
+              <div className="flex justify-center mb-12">
+                <div className="transform scale-75">
+                  {renderWheel()}
+                </div>
+              </div>
+            </div>
+          </div>
             
             {/* Form Section */}
             <div ref={formRef} className="px-4 md:px-6 pb-8">
