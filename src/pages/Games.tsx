@@ -447,7 +447,12 @@ export const Games = (): JSX.Element => {
             {/* Wheel Background */}
             <div className="w-72 h-72 flex items-center justify-center relative z-0 mb-[-160px]">
               <div className="w-full h-full flex items-center justify-center">
-                {renderWheelPreview(game, parseInt(game.id))}
+                <SpinningWheel 
+                  size={260} 
+                  isInteractive={false}
+                  variant="casino"
+                  className="game-preview-wheel"
+                />
               </div>
             </div>
             

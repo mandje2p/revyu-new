@@ -253,6 +253,7 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
                 size={600} 
                 isInteractive={gameState === 'spinning'}
                 onSpinComplete={handleSpinComplete}
+                variant="casino"
                 className="game-wheel"
               />
               

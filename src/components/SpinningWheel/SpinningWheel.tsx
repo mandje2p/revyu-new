@@ -1,38 +1,66 @@
 import React, { useState, useRef } from 'react';
+import { CasinoWheel } from './CasinoWheel';
 
 interface SpinningWheelProps {
   size?: number;
   isInteractive?: boolean;
   onSpinComplete?: (result: string) => void;
   className?: string;
+  variant?: 'default' | 'casino';
+  customColors?: {
+    primary: string;
+    secondary: string;
+    ledColor: string;
+    rimColor: string;
+    centerColor: string;
+  };
+  segments?: string[];
 }
 
 export const SpinningWheel: React.FC<SpinningWheelProps> = ({
   size = 300,
   isInteractive = true,
   onSpinComplete,
-  className = ''
+  className = '',
+  variant = 'default',
+  customColors,
+  segments
 }) => {
+  // Use casino variant if specified
+  if (variant === 'casino') {
+    return (
+      <CasinoWheel
+        size={size}
+        isInteractive={isInteractive}
+        onSpinComplete={onSpinComplete}
+        className={className}
+        customColors={customColors}
+        segments={segments}
+      />
+    );
+  }
+
+  // Original wheel implementation continues below...
   const [isSpinning, setIsSpinning] = useState(false);
   const [rotation, setRotation] = useState(0);
   const wheelRef = useRef<HTMLDivElement>(null);
 
-  // 8 segments with distinct colors
-  const segments = [
-    { label: 'Gain 1', color: '#FF6B6B', textColor: '#FFFFFF' },
-    { label: 'Gain 2', color: '#4ECDC4', textColor: '#FFFFFF' },
-    { label: 'Gain 3', color: '#45B7D1', textColor: '#FFFFFF' },
-    { label: 'Gain 4', color: '#96CEB4', textColor: '#FFFFFF' },
-    { label: 'Gain 5', color: '#FFEAA7', textColor: '#2D3436' },
-    { label: 'Gain 6', color: '#DDA0DD', textColor: '#FFFFFF' },
-    { label: 'Gain 7', color: '#98D8C8', textColor: '#2D3436' },
-    { label: 'Gain 8', color: '#F7DC6F', textColor: '#2D3436' }
+  // Default 8 segments with distinct colors
+  const defaultSegments = [
+    { label: segments?.[0] || 'Gain 1', color: '#FF6B6B', textColor: '#FFFFFF' },
+    { label: segments?.[1] || 'Gain 2', color: '#4ECDC4', textColor: '#FFFFFF' },
+    { label: segments?.[2] || 'Gain 3', color: '#45B7D1', textColor: '#FFFFFF' },
+    { label: segments?.[3] || 'Gain 4', color: '#96CEB4', textColor: '#FFFFFF' },
+    { label: segments?.[4] || 'Gain 5', color: '#FFEAA7', textColor: '#2D3436' },
+    { label: segments?.[5] || 'Gain 6', color: '#DDA0DD', textColor: '#FFFFFF' },
+    { label: segments?.[6] || 'Gain 7', color: '#98D8C8', textColor: '#2D3436' },
+    { label: segments?.[7] || 'Gain 8', color: '#F7DC6F', textColor: '#2D3436' }
   ];
 
   const centerX = size / 2;
   const centerY = size / 2;
   const radius = (size / 2) - 20;
-  const anglePerSegment = 360 / segments.length;
+  const anglePerSegment = 360 / defaultSegments.length;
 
   const handleSpin = () => {
     if (!isInteractive || isSpinning) return;
@@ -49,7 +77,7 @@ export const SpinningWheel: React.FC<SpinningWheelProps> = ({
       const normalizedRotation = finalRotation % 360;
       const adjustedRotation = (360 - normalizedRotation + (anglePerSegment / 2)) % 360;
       const winningIndex = Math.floor(adjustedRotation / anglePerSegment);
-      const winningSegment = segments[winningIndex];
+      const winningSegment = defaultSegments[winningIndex];
       
       setIsSpinning(false);
       onSpinComplete?.(winningSegment.label);
@@ -110,7 +138,7 @@ export const SpinningWheel: React.FC<SpinningWheelProps> = ({
           />
           
           {/* Segments */}
-          {segments.map((segment, index) => (
+          {defaultSegments.map((segment, index) => (
             <g key={index}>
               <path
                 d={createSegmentPath(index)}

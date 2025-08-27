@@ -243,6 +243,7 @@ export const GameEditor: React.FC<GameEditorProps> = ({
         <SpinningWheel 
           size={240} 
           isInteractive={false}
+          variant="casino"
           className="editor-preview-wheel"
         />
       </div>
