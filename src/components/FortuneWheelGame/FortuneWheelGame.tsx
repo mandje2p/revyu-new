@@ -29,6 +29,7 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
   const [qrCodeGenerated, setQrCodeGenerated] = useState(false);
   
   const formRef = useRef<HTMLDivElement>(null);
+  const wheelRef = useRef<HTMLDivElement>(null);
   
   const [formData, setFormData] = useState<UserFormData>({
     firstName: '',
@@ -61,10 +62,9 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
   // Handle Play button - scroll to form
   const handlePlayClick = () => {
     setTimeout(() => {
-      const formSection = document.getElementById('form-section');
-      formSection?.scrollIntoView({ 
+      formRef.current?.scrollIntoView({ 
         behavior: 'smooth',
-        block: 'start'  // Aligns form to top of viewport
+        block: 'start'
       });
     }, 100);
   };
@@ -111,8 +111,7 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
     
     // First scroll to wheel section
     setTimeout(() => {
-      const wheelSection = document.getElementById('wheel-section');
-      wheelSection?.scrollIntoView({ 
+      wheelRef.current?.scrollIntoView({ 
         behavior: 'smooth',
         block: 'center'
       });
@@ -145,10 +144,10 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
           setQrCodeGenerated(true);
         }, 2000);
       }, 4000);
-    }, 800); // Wait for scroll to complete before starting spin
+    }, 800);
   };
 
-  // Render wheel
+  // Render wheel with glowing bulbs
   const renderWheel = () => {
     const centerX = 200;
     const centerY = 200;
@@ -156,32 +155,67 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
     const anglePerSegment = 360 / prizes.length;
 
     return (
-      <div className="relative">
+      <div className="relative" ref={wheelRef}>
         <svg 
           width="400" 
           height="400" 
           className={`transition-transform duration-[4000ms] ease-out ${isSpinning ? '' : 'animate-none'}`}
           style={{ transform: `rotate(${rotation}deg)` }}
         >
-          {/* Outer decorative ring with golden circles */}
+          {/* Glowing effect definitions */}
+          <defs>
+            <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+              <feGaussianBlur stdDeviation="3" result="coloredBlur"/>
+              <feMerge> 
+                <feMergeNode in="coloredBlur"/>
+                <feMergeNode in="SourceGraphic"/>
+              </feMerge>
+            </filter>
+            <radialGradient id="bulbGradient" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stopColor="#FFD700" stopOpacity="1"/>
+              <stop offset="70%" stopColor="#FFA500" stopOpacity="0.8"/>
+              <stop offset="100%" stopColor="#FF8C00" stopOpacity="0.6"/>
+            </radialGradient>
+          </defs>
+
+          {/* Outer decorative ring with enhanced golden circles */}
           <circle cx={centerX} cy={centerY} r={radius + 20} fill="#DC143C" stroke="#B8860B" strokeWidth="3" />
           
-          {/* Golden decorative circles around the rim */}
+          {/* Glowing bulbs around the rim */}
           {[...Array(24)].map((_, i) => {
-            const angle = (i * 15) * (Math.PI / 180); // 24 circles, 15 degrees apart
+            const angle = (i * 15) * (Math.PI / 180);
             const circleRadius = radius + 15;
             const x = centerX + circleRadius * Math.cos(angle);
             const y = centerY + circleRadius * Math.sin(angle);
             return (
-              <circle
-                key={i}
-                cx={x}
-                cy={y}
-                r="6"
-                fill="#FFD700"
-                stroke="#B8860B"
-                strokeWidth="1"
-              />
+              <g key={i}>
+                {/* Glow effect */}
+                <circle
+                  cx={x}
+                  cy={y}
+                  r="8"
+                  fill="url(#bulbGradient)"
+                  filter="url(#glow)"
+                  opacity="0.8"
+                />
+                {/* Main bulb */}
+                <circle
+                  cx={x}
+                  cy={y}
+                  r="6"
+                  fill="#FFD700"
+                  stroke="#B8860B"
+                  strokeWidth="1"
+                />
+                {/* Highlight */}
+                <circle
+                  cx={x - 1}
+                  cy={y - 1}
+                  r="2"
+                  fill="#FFFFFF"
+                  opacity="0.7"
+                />
+              </g>
             );
           })}
           
@@ -235,16 +269,20 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
             );
           })}
           
-          {/* Center golden circle - larger and more detailed */}
-          <circle cx={centerX} cy={centerY} r="25" fill="#FFD700" stroke="#B8860B" strokeWidth="2" />
+          {/* Center golden circle - enhanced */}
+          <circle cx={centerX} cy={centerY} r="25" fill="url(#bulbGradient)" filter="url(#glow)" />
           <circle cx={centerX} cy={centerY} r="18" fill="#FFA500" />
           <circle cx={centerX} cy={centerY} r="12" fill="#FFD700" />
         </svg>
         
-        {/* Pointer */}
+        {/* Enhanced Pointer */}
         <div className="absolute top-6 left-1/2 transform -translate-x-1/2 z-10">
-          <div className="w-0 h-0 border-l-[20px] border-r-[20px] border-t-[40px] border-l-transparent border-r-transparent border-t-white drop-shadow-lg"></div>
-          <div className="absolute top-0 left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-[15px] border-r-[15px] border-t-[30px] border-l-transparent border-r-transparent border-t-red-600"></div>
+          <div className="relative">
+            <div className="w-0 h-0 border-l-[20px] border-r-[20px] border-t-[40px] border-l-transparent border-r-transparent border-t-white drop-shadow-2xl"></div>
+            <div className="absolute top-0 left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-[15px] border-r-[15px] border-t-[30px] border-l-transparent border-r-transparent border-t-red-600"></div>
+            {/* Pointer glow */}
+            <div className="absolute top-0 left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-[18px] border-r-[18px] border-t-[36px] border-l-transparent border-r-transparent border-t-red-400 opacity-50 blur-sm"></div>
+          </div>
         </div>
         
         {/* Confetti Animation */}
@@ -361,10 +399,9 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
 
         {/* Main Game Interface */}
         <div className="h-full overflow-y-auto">
-          {/* Single Page Layout with All Sections */}
           <div className="relative">
             {/* Banner Section - Full Width */}
-            <div className="absolute top-0 left-0 right-0 w-full h-56 bg-gradient-to-r from-blue-400 to-purple-500 overflow-hidden relative z-0">
+            <div className="w-full h-56 bg-gradient-to-r from-blue-400 to-purple-500 overflow-hidden relative">
               <img 
                 src="https://images.pexels.com/photos/260922/pexels-photo-260922.jpeg?auto=compress&cs=tinysrgb&w=800" 
                 alt="Business Banner" 
@@ -373,53 +410,68 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
               <div className="absolute inset-0 bg-black bg-opacity-30"></div>
             </div>
             
-            {/* Welcome Section */}
-            <div className="min-h-screen flex flex-col items-center justify-start p-4 md:p-8 text-center relative z-10">
-              {/* Content positioned below banner with proper spacing */}
-              <div className="mt-16 mb-4">
+            {/* Main Content Section */}
+            <div className="relative -mt-20 z-10 px-4 md:px-8">
+              {/* Logo */}
+              <div className="text-center mb-6">
                 <img 
                   src="/revyulogo.png" 
-                  alt="Logo" 
-                  className="h-12 md:h-16 w-auto object-contain mx-auto mb-3 opacity-90"
+                  alt="Revyu Logo" 
+                  className="h-16 md:h-20 w-auto object-contain mx-auto opacity-95 drop-shadow-lg"
                 />
-                <h1 
-                  className="text-[28px] md:text-[36px] font-bold mb-3"
-                  style={{ color: textColor }}
+              </div>
+
+              {/* Title in rounded rectangle */}
+              <div className="text-center mb-4">
+                <div 
+                  className="inline-block px-8 py-4 rounded-[25px] shadow-lg backdrop-blur-sm"
+                  style={{ backgroundColor: 'rgba(255, 255, 255, 0.95)' }}
                 >
-                  Bienvenue au Jeu !
-                </h1>
+                  <h1 
+                    className="text-[28px] md:text-[36px] font-bold"
+                    style={{ color: textColor }}
+                  >
+                    Bienvenue au Jeu !
+                  </h1>
+                </div>
+              </div>
+
+              {/* Subtitle */}
+              <div className="text-center mb-8">
                 <p 
-                  className="text-[16px] md:text-[20px] mb-6"
+                  className="text-[16px] md:text-[20px] max-w-2xl mx-auto"
                   style={{ color: textColor }}
                 >
-                  Tournez la roue et gagnez des prix incroyables !
+                  Tournez la roue et gagnez des prix incroyables ! Chaque tour vous donne une chance de remporter des récompenses exclusives.
                 </p>
-                
-                {/* Play Now Button */}
+              </div>
+              
+              {/* Play Now Button */}
+              <div className="text-center mb-8">
                 <Button
                   onClick={handlePlayClick}
-                  className="mb-4 px-10 py-3 text-[16px] font-bold text-white rounded-[25px] shadow-lg hover:shadow-xl transition-all duration-200"
+                  className="px-12 py-4 text-[18px] font-bold text-white rounded-[25px] shadow-xl hover:shadow-2xl transition-all duration-300 transform hover:scale-105"
                   style={{ backgroundColor: buttonColor }}
                 >
-                  JOUER MAINTENANT !
+                  🎮 JOUER MAINTENANT !
                 </Button>
               </div>
               
               {/* Wheel Section */}
-              <div id="wheel-section" className="mb-8">
+              <div className="flex justify-center mb-6">
                 {renderWheel()}
               </div>
             </div>
             
-            {/* Form Section - Below the wheel */}
-            <div id="form-section" className="min-h-[60vh] flex flex-col items-center justify-center p-4 md:p-6 bg-gray-50">
-              <Card className="bg-white rounded-[20px] shadow-xl max-w-md w-full">
-                <CardContent className="p-4 md:p-6">
-                  <h2 className="text-[#2d2d2d] text-[20px] md:text-[24px] font-bold mb-6 text-center">
+            {/* Form Section - Reduced spacing */}
+            <div ref={formRef} className="px-4 md:px-6 pb-8 -mt-4">
+              <Card className="bg-white rounded-[20px] shadow-xl max-w-md w-full mx-auto">
+                <CardContent className="p-6">
+                  <h2 className="text-[#2d2d2d] text-[24px] font-bold mb-6 text-center">
                     Vos informations
                   </h2>
                   
-                  <div className="space-y-3">
+                  <div className="space-y-4">
                     {/* First Name */}
                     <div>
                       <label className="text-[#2d2d2d] text-[14px] font-medium block mb-2">
@@ -431,7 +483,7 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
                           type="text"
                           value={formData.firstName}
                           onChange={(e) => handleInputChange('firstName', e.target.value)}
-                          className={`w-full pl-10 pr-4 py-2.5 border rounded-[25px] text-[#2d2d2d] text-[14px] md:text-[16px] focus:ring-2 focus:ring-[${buttonColor}] focus:border-transparent transition-all duration-200 ${
+                          className={`w-full pl-10 pr-4 py-3 border rounded-[25px] text-[#2d2d2d] text-[16px] focus:ring-2 focus:ring-[${buttonColor}] focus:border-transparent transition-all duration-200 ${
                             formErrors.firstName ? 'border-red-500' : 'border-gray-300'
                           }`}
                           placeholder="Votre prénom"
@@ -454,7 +506,7 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
                           type="tel"
                           value={formData.phone}
                           onChange={(e) => handleInputChange('phone', e.target.value)}
-                          className={`w-full pl-10 pr-4 py-2.5 border rounded-[25px] text-[#2d2d2d] text-[14px] md:text-[16px] focus:ring-2 focus:ring-[${buttonColor}] focus:border-transparent transition-all duration-200 ${
+                          className={`w-full pl-10 pr-4 py-3 border rounded-[25px] text-[#2d2d2d] text-[16px] focus:ring-2 focus:ring-[${buttonColor}] focus:border-transparent transition-all duration-200 ${
                             formErrors.phone ? 'border-red-500' : 'border-gray-300'
                           }`}
                           placeholder="+33 6 12 34 56 78"
@@ -477,7 +529,7 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
                           type="email"
                           value={formData.email}
                           onChange={(e) => handleInputChange('email', e.target.value)}
-                          className={`w-full pl-10 pr-4 py-2.5 border rounded-[25px] text-[#2d2d2d] text-[14px] md:text-[16px] focus:ring-2 focus:ring-[${buttonColor}] focus:border-transparent transition-all duration-200 ${
+                          className={`w-full pl-10 pr-4 py-3 border rounded-[25px] text-[#2d2d2d] text-[16px] focus:ring-2 focus:ring-[${buttonColor}] focus:border-transparent transition-all duration-200 ${
                             formErrors.email ? 'border-red-500' : 'border-gray-300'
                           }`}
                           placeholder="votre.email@exemple.com"
@@ -494,20 +546,18 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
                   <Button
                     onClick={spinWheel}
                     disabled={isSpinning}
-                    className="w-full mt-4 px-6 py-3 text-[16px] md:text-[18px] font-bold text-white rounded-[25px] shadow-lg hover:shadow-xl transition-all duration-200 disabled:opacity-50"
+                    className="w-full mt-6 px-6 py-4 text-[18px] font-bold text-white rounded-[25px] shadow-lg hover:shadow-xl transition-all duration-200 disabled:opacity-50 transform hover:scale-105"
                     style={{ backgroundColor: buttonColor }}
                   >
-                    {isSpinning ? 'La roue tourne...' : 'LANCER LE JEU !'}
+                    {isSpinning ? '🎲 La roue tourne...' : '🚀 LANCER LE JEU !'}
                   </Button>
                 </CardContent>
               </Card>
             </div>
           </div>
-
-          {/* Result Section */}
         </div>
 
-        {/* Victory Modal - Separate overlay window */}
+        {/* Victory Modal */}
         {gameState === 'result' && (
           <div className="absolute inset-0 bg-black bg-opacity-70 flex items-center justify-center z-50">
             <Card className="bg-white rounded-[20px] shadow-2xl max-w-lg mx-4 animate-fade-in">
@@ -569,6 +619,7 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
             </Card>
           </div>
         )}
+
         {/* Close button */}
         <button
           onClick={onClose}
