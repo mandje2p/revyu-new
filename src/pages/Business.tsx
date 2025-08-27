@@ -261,7 +261,8 @@ export default function Business() {
                         <label className="w-full h-24 bg-gray-50 border-2 border-dashed border-gray-300 rounded-lg flex flex-col items-center justify-center cursor-pointer hover:border-[#C4BAD9] transition-colors">
                           <Upload className="w-6 h-6 text-gray-400 mb-1" />
                           <span className="text-[12px] text-gray-600">Télécharger logo</span>
-                          <span className="text-[10px] text-gray-400">PNG, JPG, SVG (max 5MB)</span>
+                         <span className="text-[10px] text-gray-400">Recommended: 450px × 450px, PNG format</span>
+                         <span className="text-[9px] text-gray-400">PNG, JPG, SVG (max 5MB)</span>
                           <input
                             type="file"
                             accept="image/png,image/jpeg,image/jpg,image/svg+xml"
@@ -277,6 +278,14 @@ export default function Business() {
                           {uploadError}
                         </p>
                       )}
+                     
+                     {/* Image guidance - always visible */}
+                     <div className="mt-2 p-2 bg-blue-50 border border-blue-200 rounded-lg">
+                       <p className="text-blue-700 text-[11px] font-medium flex items-center">
+                         <Image className="w-3 h-3 mr-1" />
+                         Recommended: 450px × 450px, PNG format for best quality
+                       </p>
+                     </div>
                     </div>
                   ) : (
                     <div className="p-3 bg-gray-50 rounded-lg">

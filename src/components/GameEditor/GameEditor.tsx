@@ -711,49 +711,6 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                 </div>
               )}
 
-              {activeTab === 'review' && (
-                <div className="max-w-2xl">
-                  <div className="mb-6">
-                    <h3 className="text-[#2d2d2d] text-[18px] [font-family:'Inter',Helvetica] font-semibold mb-2">
-                      Review Collection Settings
-                    </h3>
-                    <p className="text-[#6b7280] text-[14px]">
-                      Configure how reviews are collected from players
-                    </p>
-                  </div>
-                  
-                  <div className="space-y-6">
-                    <div>
-                      <label className="text-[#2d2d2d] text-[14px] [font-family:'Inter',Helvetica] font-medium block mb-2">
-                        Review prompt message
-                      </label>
-                      <textarea
-                        value={gameSettings.reviewPrompt}
-                        onChange={(e) => setGameSettings({ ...gameSettings, reviewPrompt: e.target.value })}
-                        rows={3}
-                        className="w-full p-3 border border-gray-300 rounded-lg text-[#2d2d2d] text-[14px] resize-none focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
-                        placeholder="Enter the message shown to users when they win..."
-                      />
-                    </div>
-                    
-                    <div>
-                      <label className="text-[#2d2d2d] text-[14px] [font-family:'Inter',Helvetica] font-medium block mb-2">
-                        Business name
-                      </label>
-                      <input
-                        type="text"
-                        value={gameSettings.businessInfo.name}
-                        onChange={(e) => setGameSettings({
-                          ...gameSettings,
-                          businessInfo: { ...gameSettings.businessInfo, name: e.target.value }
-                        })}
-                        className="w-full p-3 border border-gray-300 rounded-lg text-[#2d2d2d] text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
-                        placeholder="Your business name"
-                      />
-                    </div>
-                  </div>
-                </div>
-              )}
             </div>
 
             {/* Live Preview Panel */}
