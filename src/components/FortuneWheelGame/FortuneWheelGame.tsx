@@ -443,7 +443,7 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
                     <div className="transform scale-75">
                       {renderWheel()}
                     </div>
-                  {renderWheel()}
+                  </div>
                 </div>
               </div>
             )}
@@ -517,6 +517,43 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
                           className={`w-full pl-10 pr-4 py-3 border rounded-[25px] text-[#2d2d2d] text-[16px] focus:ring-2 focus:ring-yellow-400 focus:border-transparent transition-all duration-200 ${
                             formErrors.email ? 'border-red-500' : 'border-gray-300'
                           }`}
+                          placeholder="votre@email.com"
+                          disabled={isSpinning}
+                        />
+                      </div>
+                      {formErrors.email && (
+                        <p className="text-red-600 text-[12px] mt-1">{formErrors.email}</p>
+                      )}
+                    </div>
+
+                    {/* Spin Button */}
+                    <Button
+                      onClick={spinWheel}
+                      disabled={isSpinning}
+                      className="w-full bg-yellow-400 hover:bg-yellow-500 text-black px-6 py-4 text-[18px] font-bold rounded-[25px] shadow-lg hover:shadow-xl transition-all duration-200 transform hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none"
+                    >
+                      {isSpinning ? '🎲 La roue tourne...' : '🚀 LANCER LE JEU !'}
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+
+            {/* Spinning State */}
+            {gameState === 'spinning' && (
+              <div className="px-4 md:px-6 pb-8">
+                <div className="text-center mb-8">
+                  <h2 className="text-[#2d2d2d] text-[32px] font-bold mb-4">
+                    🎲 La roue tourne...
+                  </h2>
+                  <p className="text-[#6b7280] text-[18px]">
+                    Bonne chance !
+                  </p>
+                </div>
+                {renderWheel()}
+              </div>
+            )}
+
             {/* Form Section */}
             {gameState === 'form' && (
               <div ref={formRef} className="px-4 md:px-6 pb-8 -mt-4">
@@ -542,75 +579,145 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
                               formErrors.firstName ? 'border-red-500' : 'border-gray-300'
                             }`}
                             placeholder="Votre prénom"
-        {/* Victory Modal */}
-        {gameState === 'result' && (
-          <div className="absolute inset-0 bg-black bg-opacity-70 flex items-center justify-center z-50">
-            <Card className="bg-white rounded-[20px] shadow-2xl max-w-lg mx-4 animate-fade-in">
-              <CardContent className="p-8 text-center">
-                <div className="text-6xl mb-6">🎉</div>
-                
-                <h2 className="text-[#2d2d2d] text-[32px] font-bold mb-4">
-                  Félicitations !
-                </h2>
-                
-                <p className="text-[#2d2d2d] text-[20px] font-semibold mb-6">
-                  Vous avez gagné : <span className="text-green-600">{wonPrize}</span>
-                </p>
-                
-                {qrCodeGenerated ? (
-                  <div className="space-y-6">
-                    <div className="bg-green-50 border border-green-200 rounded-lg p-4">
-                      <div className="flex items-center justify-center mb-3">
-                        <CheckCircle className="w-6 h-6 text-green-600 mr-2" />
-                        <span className="text-green-800 font-semibold text-[16px]">
-                          QR Code envoyé !
+                            disabled={isSpinning}
+                          />
+                        </div>
+                        {formErrors.firstName && (
+                          <p className="text-red-600 text-[12px] mt-1">{formErrors.firstName}</p>
+                        )}
+                      </div>
+
+                      {/* Phone */}
+                      <div>
+                        <label className="text-[#2d2d2d] text-[14px] font-medium block mb-2">
+                          Numéro de téléphone *
+                        </label>
+                        <div className="relative">
+                          <Phone className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-[#6b7280]" />
+                          <input
+                            type="tel"
+                            value={formData.phone}
+                            onChange={(e) => handleInputChange('phone', e.target.value)}
+                            className={`w-full pl-10 pr-4 py-3 border rounded-[25px] text-[#2d2d2d] text-[16px] focus:ring-2 focus:ring-yellow-400 focus:border-transparent transition-all duration-200 ${
+                              formErrors.phone ? 'border-red-500' : 'border-gray-300'
+                            }`}
+                            placeholder="+33 6 12 34 56 78"
+                            disabled={isSpinning}
+                          />
+                        </div>
+                        {formErrors.phone && (
+                          <p className="text-red-600 text-[12px] mt-1">{formErrors.phone}</p>
+                        )}
+                      </div>
+
+                      {/* Email */}
+                      <div>
+                        <label className="text-[#2d2d2d] text-[14px] font-medium block mb-2">
+                          Email *
+                        </label>
+                        <div className="relative">
+                          <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-[#6b7280]" />
+                          <input
+                            type="email"
+                            value={formData.email}
+                            onChange={(e) => handleInputChange('email', e.target.value)}
+                            className={`w-full pl-10 pr-4 py-3 border rounded-[25px] text-[#2d2d2d] text-[16px] focus:ring-2 focus:ring-yellow-400 focus:border-transparent transition-all duration-200 ${
+                              formErrors.email ? 'border-red-500' : 'border-gray-300'
+                            }`}
+                            placeholder="votre@email.com"
+                            disabled={isSpinning}
+                          />
+                        </div>
+                        {formErrors.email && (
+                          <p className="text-red-600 text-[12px] mt-1">{formErrors.email}</p>
+                        )}
+                      </div>
+
+                      {/* Spin Button */}
+                      <Button
+                        onClick={spinWheel}
+                        disabled={isSpinning}
+                        className="w-full bg-yellow-400 hover:bg-yellow-500 text-black px-6 py-4 text-[18px] font-bold rounded-[25px] shadow-lg hover:shadow-xl transition-all duration-200 transform hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none"
+                      >
+                        {isSpinning ? '🎲 La roue tourne...' : '🚀 LANCER LE JEU !'}
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+            )}
+          </div>
+
+          {/* Victory Modal */}
+          {gameState === 'result' && (
+            <div className="absolute inset-0 bg-black bg-opacity-70 flex items-center justify-center z-50">
+              <Card className="bg-white rounded-[20px] shadow-2xl max-w-lg mx-4 animate-fade-in">
+                <CardContent className="p-8 text-center">
+                  <div className="text-6xl mb-6">🎉</div>
+                  
+                  <h2 className="text-[#2d2d2d] text-[32px] font-bold mb-4">
+                    Félicitations !
+                  </h2>
+                  
+                  <p className="text-[#2d2d2d] text-[20px] font-semibold mb-6">
+                    Vous avez gagné : <span className="text-green-600">{wonPrize}</span>
+                  </p>
+                  
+                  {qrCodeGenerated ? (
+                    <div className="space-y-6">
+                      <div className="bg-green-50 border border-green-200 rounded-lg p-4">
+                        <div className="flex items-center justify-center mb-3">
+                          <CheckCircle className="w-6 h-6 text-green-600 mr-2" />
+                          <span className="text-green-800 font-semibold text-[16px]">
+                            QR Code envoyé !
+                          </span>
+                        </div>
+                        <p className="text-green-700 text-[14px] mb-4">
+                          Votre code QR a été envoyé à <strong>{formData.email}</strong>
+                        </p>
+                        
+                        <div className="flex justify-center mb-4">
+                          {generateQRCode()}
+                        </div>
+                        
+                        <p className="text-green-600 text-[12px]">
+                          Présentez ce code pour récupérer votre prix dans les 30 jours.
+                        </p>
+                      </div>
+                      
+                      <Button
+                        onClick={onClose}
+                        className="w-full bg-yellow-400 hover:bg-yellow-500 text-black px-6 py-3 text-[16px] font-semibold rounded-[25px] shadow-lg"
+                      >
+                        Fermer
+                      </Button>
+                    </div>
+                  ) : (
+                    <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                      <div className="flex items-center justify-center mb-2">
+                        <Mail className="w-5 h-5 text-blue-600 mr-2 animate-pulse" />
+                        <span className="text-blue-800 font-semibold text-[16px]">
+                          Génération du QR Code...
                         </span>
                       </div>
-                      <p className="text-green-700 text-[14px] mb-4">
-                        Votre code QR a été envoyé à <strong>{formData.email}</strong>
-                      </p>
-                      
-                      <div className="flex justify-center mb-4">
-                        {generateQRCode()}
-                      </div>
-                      
-                      <p className="text-green-600 text-[12px]">
-                        Présentez ce code pour récupérer votre prix dans les 30 jours.
+                      <p className="text-blue-700 text-[14px]">
+                        Votre code QR est en cours de génération.
                       </p>
                     </div>
-                    
-                    <Button
-                      onClick={onClose}
-                      className="w-full bg-yellow-400 hover:bg-yellow-500 text-black px-6 py-3 text-[16px] font-semibold rounded-[25px] shadow-lg"
-                    >
-                      Fermer
-                    </Button>
-                        </label>
-                ) : (
-                  <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-                    <div className="flex items-center justify-center mb-2">
-                      <Mail className="w-5 h-5 text-blue-600 mr-2 animate-pulse" />
-                      <span className="text-blue-800 font-semibold text-[16px]">
-                        Génération du QR Code...
-                      </span>
-                    </div>
-                    <p className="text-blue-700 text-[14px]">
-                      Votre code QR est en cours de génération.
-                    </p>
-                        )}
-                )}
-              </CardContent>
-            </Card>
-          </div>
-        )}
-                      {isSpinning ? '🎲 La roue tourne...' : '🚀 LANCER LE JEU !'}
-        {/* Close button */}
-        <button
-          onClick={onClose}
-          className="absolute top-4 right-4 w-8 h-8 bg-white bg-opacity-80 hover:bg-opacity-100 rounded-full flex items-center justify-center transition-all duration-200 z-40"
-        >
-          <span className="text-gray-600 text-lg">×</span>
-        </button>
+                  )}
+                </CardContent>
+              </Card>
+            </div>
+          )}
+
+          {/* Close button */}
+          <button
+            onClick={onClose}
+            className="absolute top-4 right-4 w-8 h-8 bg-white bg-opacity-80 hover:bg-opacity-100 rounded-full flex items-center justify-center transition-all duration-200 z-40"
+          >
+            <span className="text-gray-600 text-lg">×</span>
+          </button>
+        </div>
       </div>
     </>
   );
