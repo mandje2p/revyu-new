@@ -403,26 +403,37 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
               <div className="w-full h-full bg-black bg-opacity-20"></div>
             </div>
             
-            {/* REVYU Logo - exactly like the image */}
+            {/* Authentic Revyu Logo */}
             <div className="text-center py-8">
-              <h1 className="text-white text-6xl font-bold tracking-wider">
-                <span className="bg-white text-red-600 px-4 py-2 rounded-lg mr-4">R</span>
-                REVYU
+              <img 
+                src="/revyulogo.png" 
+                alt="Revyu Logo" 
+                className="h-16 w-auto mx-auto"
+              />
+            </div>
+            
+            {/* Main Title */}
+            <div className="flex justify-center mb-6">
+              <h1 className="text-white text-4xl font-bold text-center">
+                Bienvenue au Jeu !
               </h1>
             </div>
             
-            {/* Yellow title box - exactly like the image */}
-            <div className="flex justify-center mb-6">
-              <div className="bg-yellow-400 text-black px-12 py-4 rounded-full">
-                <h2 className="text-3xl font-bold">T'OFFRE DES CADEAUX !</h2>
-              </div>
+            {/* Subtitle */}
+            <div className="text-center mb-8">
+              <p className="text-white text-xl">
+                Tournez la roue et gagnez des prix incroyables !
+              </p>
             </div>
             
-            {/* White subtitle - exactly like the image */}
-            <div className="text-center mb-8">
-              <h3 className="text-white text-2xl font-bold tracking-wide">
-                SCANNEZ LE QR CODE ET JOUEZ
-              </h3>
+            {/* Call-to-Action Button */}
+            <div className="flex justify-center mb-8">
+              <Button
+                onClick={handlePlayClick}
+                className="bg-yellow-400 hover:bg-yellow-500 text-black px-8 py-4 text-xl font-bold rounded-lg shadow-lg hover:shadow-xl transition-all duration-200 transform hover:scale-105"
+              >
+                JOUER MAINTENANT !
+              </Button>
             </div>
             
             {/* The wheel - exactly like the image */}
