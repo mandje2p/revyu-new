@@ -400,68 +400,6 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
         {/* Main Game Interface */}
         <div className="h-full overflow-y-auto">
           <div className="relative">
-            {/* Banner Section - Full Width */}
-            <div className="w-full h-56 bg-gradient-to-r from-blue-400 to-purple-500 overflow-hidden relative">
-              <img 
-                src="https://images.pexels.com/photos/260922/pexels-photo-260922.jpeg?auto=compress&cs=tinysrgb&w=800" 
-                alt="Business Banner" 
-                className="w-full h-full object-cover"
-              />
-              <div className="absolute inset-0 bg-black bg-opacity-30"></div>
-            </div>
-            
-            {/* Main Content Section */}
-            <div className="relative -mt-20 z-10 px-4 md:px-8">
-              {/* Logo */}
-              <div className="text-center mb-6">
-                <img 
-                  src="/revyulogo.png" 
-                  alt="Revyu Logo" 
-                  className="h-16 md:h-20 w-auto object-contain mx-auto opacity-95 drop-shadow-lg"
-                />
-              </div>
-
-              {/* Title in rounded rectangle */}
-              <div className="text-center mb-4">
-                <div 
-                  className="inline-block px-8 py-4 rounded-[25px] shadow-lg backdrop-blur-sm"
-                  style={{ backgroundColor: 'rgba(255, 255, 255, 0.95)' }}
-                >
-                  <h1 
-                    className="text-[28px] md:text-[36px] font-bold"
-                    style={{ color: textColor }}
-                  >
-                    Bienvenue au Jeu !
-                  </h1>
-                </div>
-              </div>
-
-              {/* Subtitle */}
-              <div className="text-center mb-8">
-                <p 
-                  className="text-[16px] md:text-[20px] max-w-2xl mx-auto"
-                  style={{ color: textColor }}
-                >
-                  Tournez la roue et gagnez des prix incroyables ! Chaque tour vous donne une chance de remporter des récompenses exclusives.
-                </p>
-              </div>
-              
-              {/* Play Now Button */}
-              <div className="text-center mb-8">
-                <Button
-                  onClick={handlePlayClick}
-                  className="px-12 py-4 text-[18px] font-bold text-white rounded-[25px] shadow-xl hover:shadow-2xl transition-all duration-300 transform hover:scale-105"
-                  style={{ backgroundColor: buttonColor }}
-                >
-                  🎮 JOUER MAINTENANT !
-                </Button>
-              </div>
-              
-              {/* Wheel Section */}
-              <div className="flex justify-center mb-6">
-                {renderWheel()}
-              </div>
-            </div>
             
             {/* Form Section - Reduced spacing */}
             <div ref={formRef} className="px-4 md:px-6 pb-8 -mt-4">
