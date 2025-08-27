@@ -399,8 +399,13 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
           >
             
             {/* Banner at the top */}
-            <div className="w-full h-32 bg-gradient-to-r from-red-600 to-red-800 flex items-center justify-center">
-              <div className="w-full h-full bg-black bg-opacity-20"></div>
+            <div className="w-full h-32 bg-gradient-to-r from-red-600 to-red-800 flex items-center justify-center relative overflow-hidden">
+              <img 
+                src="https://images.pexels.com/photos/1640777/pexels-photo-1640777.jpeg?auto=compress&cs=tinysrgb&w=1200&h=300&fit=crop"
+                alt="Game Banner"
+                className="absolute inset-0 w-full h-full object-cover"
+              />
+              <div className="absolute inset-0 w-full h-full bg-black bg-opacity-40"></div>
             </div>
             
             {/* Authentic Revyu Logo */}
@@ -430,7 +435,8 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
             <div className="flex justify-center mb-8">
               <Button
                 onClick={handlePlayClick}
-                className="bg-yellow-400 hover:bg-yellow-500 text-black px-8 py-4 text-xl font-bold rounded-lg shadow-lg hover:shadow-xl transition-all duration-200 transform hover:scale-105"
+                className="bg-yellow-400 hover:bg-yellow-500 text-black px-8 py-4 text-xl font-bold shadow-lg hover:shadow-xl transition-all duration-200 transform hover:scale-105"
+                style={{ borderRadius: '25px' }}
               >
                 JOUER MAINTENANT !
               </Button>
