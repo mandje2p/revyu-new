@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Card, CardContent } from "../ui/card";
 import { Button } from "../ui/button";
-import { X, Plus, Trash2, Settings, Save, Eye, Edit3, RotateCcw, Palette } from "lucide-react";
+import { X, Plus, Trash2, Settings, Save, Eye, Edit3, RotateCcw, Palette, Upload, Image } from "lucide-react";
 
 interface Prize {
   id: string;
@@ -30,6 +30,10 @@ export const GameEditor: React.FC<GameEditorProps> = ({
   const [gameSettings, setGameSettings] = useState({
     name: gameData?.name || "New Wheel Game",
     description: gameData?.description || "",
+    pageTitle: gameData?.pageTitle || "Spin & Win Amazing Prizes!",
+    pageSubtitle: gameData?.pageSubtitle || "Play our game and discover incredible rewards",
+    pageBanner: gameData?.pageBanner || null,
+    pageBannerPreview: gameData?.pageBannerPreview || "",
     segments: gameData?.segments || 6,
     wheelColor1: '#DC2626',
     wheelColor2: '#FFFFFF',
@@ -57,9 +61,39 @@ export const GameEditor: React.FC<GameEditorProps> = ({
   });
 
   const segmentOptions = [2, 4, 6, 8, 10, 12];
-  const colorOptions = [
-    '#DC2626', '#4ECDC4', '#45B7D1', '#96CEB4', '#FFEAA7', '#DDA0DD',
-    '#F093FB', '#F5576C', '#4FACFE', '#00F2FE', '#43E97B', '#38F9D7'
+  
+  // Color templates for wheel configuration
+  const colorTemplates = [
+    { 
+      name: 'Classic Red', 
+      wheelColor1: '#DC2626', 
+      ringColor: '#DC143C',
+      gradient: 'linear-gradient(135deg, #DC2626 0%, #DC143C 100%)'
+    },
+    { 
+      name: 'Ocean Blue', 
+      wheelColor1: '#2563EB', 
+      ringColor: '#1E40AF',
+      gradient: 'linear-gradient(135deg, #2563EB 0%, #1E40AF 100%)'
+    },
+    { 
+      name: 'Forest Green', 
+      wheelColor1: '#059669', 
+      ringColor: '#047857',
+      gradient: 'linear-gradient(135deg, #059669 0%, #047857 100%)'
+    },
+    { 
+      name: 'Royal Purple', 
+      wheelColor1: '#7C3AED', 
+      ringColor: '#6D28D9',
+      gradient: 'linear-gradient(135deg, #7C3AED 0%, #6D28D9 100%)'
+    },
+    { 
+      name: 'Sunset Orange', 
+      wheelColor1: '#EA580C', 
+      ringColor: '#DC2626',
+      gradient: 'linear-gradient(135deg, #EA580C 0%, #DC2626 100%)'
+    }
   ];
 
   // Synchroniser les prizes avec le nombre de segments
@@ -117,6 +151,51 @@ export const GameEditor: React.FC<GameEditorProps> = ({
     }));
     
     setGameSettings({ ...gameSettings, prizes: updatedPrizes });
+  };
+
+  const handleBannerUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    // Validate file type
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/jpg'];
+    if (!allowedTypes.includes(file.type)) {
+      alert('Please upload a valid image file (PNG, JPG)');
+      return;
+    }
+
+    // Validate file size (max 5MB)
+    if (file.size > 5 * 1024 * 1024) {
+      alert('File size must be less than 5MB');
+      return;
+    }
+
+    // Create preview
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      setGameSettings(prev => ({
+        ...prev,
+        pageBanner: file,
+        pageBannerPreview: e.target?.result as string
+      }));
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleRemoveBanner = () => {
+    setGameSettings(prev => ({
+      ...prev,
+      pageBanner: null,
+      pageBannerPreview: ""
+    }));
+  };
+
+  const applyColorTemplate = (template: any) => {
+    setGameSettings(prev => ({
+      ...prev,
+      wheelColor1: template.wheelColor1,
+      ringColor: template.ringColor
+    }));
   };
 
   const handleSaveGame = () => {
@@ -295,6 +374,7 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                 { id: 'general', label: 'General Settings', icon: Settings },
                 { id: 'wheel', label: 'Wheel Configuration', icon: RotateCcw },
                 { id: 'prizes', label: 'Prizes & Rewards', icon: Plus },
+                { id: 'custom', label: 'Custom your page', icon: Palette },
                 { id: 'review', label: 'Review Settings', icon: Eye },
               ].map((tab) => (
                 <button
@@ -370,6 +450,32 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                   </div>
 
                   <div className="space-y-6">
+                    {/* Color Templates */}
+                    <div>
+                      <label className="text-[#2d2d2d] text-[14px] [font-family:'Inter',Helvetica] font-medium block mb-3">
+                        Color Templates
+                      </label>
+                      <div className="grid grid-cols-5 gap-3">
+                        {colorTemplates.map((template, index) => (
+                          <button
+                            key={index}
+                            onClick={() => applyColorTemplate(template)}
+                            className="relative h-16 rounded-lg overflow-hidden border-2 border-gray-300 hover:border-[#C4BAD9] transition-colors group"
+                            style={{ background: template.gradient }}
+                          >
+                            <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-20 transition-all duration-200" />
+                            <div className="absolute bottom-1 left-1 right-1">
+                              <div className="bg-white bg-opacity-90 rounded px-1 py-0.5">
+                                <span className="text-[10px] font-medium text-gray-800 block truncate">
+                                  {template.name}
+                                </span>
+                              </div>
+                            </div>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
                     <div>
                       <label className="text-[#2d2d2d] text-[14px] [font-family:'Inter',Helvetica] font-medium block mb-3">
                         Number of segments

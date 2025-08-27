@@ -435,13 +435,6 @@ export const Games = (): JSX.Element => {
               <PlusIcon className="w-4 h-4 mr-2" />
               {t('games.createGame')}
             </Button>
-            <Button 
-              onClick={() => handleCustomization(games[0])}
-              className="bg-[#2a2a2a] hover:bg-[#1a1a1a] text-theme-primary font-medium px-6 py-3 rounded-[25px] shadow-sm transition-colors"
-            >
-              <Palette className="w-4 h-4 mr-2" />
-              {t('games.customizePage')}
-            </Button>
           </div>
         </div>
       </header>
