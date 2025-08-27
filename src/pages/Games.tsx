@@ -549,7 +549,7 @@ export const Games = (): JSX.Element => {
                     variant="ghost" 
                     size="sm" 
                     onClick={() => handleViewParticipants(game)}
-                    className="group flex flex-col items-center space-y-1 text-[#6b7280] text-[8px] px-0.5 py-1 flex-1 rounded-[25px] hover:bg-gray-100 hover:text-[#2d2d2d] transition-all duration-300"
+                    className="group flex flex-col items-center space-y-1 text-[#6b7280] text-[8px] px-0.5 py-1 flex-1 rounded-[25px] hover:text-[#2d2d2d] transition-all duration-300 mt-2"
                   >
                     <img 
                       src="/players.png" 
@@ -562,7 +562,7 @@ export const Games = (): JSX.Element => {
                     variant="ghost" 
                     size="sm" 
                     onClick={() => handleViewGame(game)}
-                    className="group flex flex-col items-center space-y-1 text-[#6b7280] text-[8px] px-0.5 py-1 flex-1 rounded-[25px] hover:bg-gray-100 hover:text-[#2d2d2d] transition-all duration-300"
+                    className="group flex flex-col items-center space-y-1 text-[#6b7280] text-[8px] px-0.5 py-1 flex-1 rounded-[25px] hover:text-[#2d2d2d] transition-all duration-300 mt-2"
                   >
                     <img 
                       src="/preview.png" 
@@ -575,7 +575,7 @@ export const Games = (): JSX.Element => {
                     variant="ghost" 
                     size="sm" 
                     onClick={() => handleFlyerDesign(game)}
-                    className="group flex flex-col items-center space-y-1 text-[#6b7280] text-[8px] px-0.5 py-1 flex-1 rounded-[25px] hover:bg-gray-100 hover:text-[#2d2d2d] transition-all duration-300"
+                    className="group flex flex-col items-center space-y-1 text-[#6b7280] text-[8px] px-0.5 py-1 flex-1 rounded-[25px] hover:text-[#2d2d2d] transition-all duration-300 mt-2"
                   >
                     <img 
                       src="/flyer.png" 
@@ -588,7 +588,7 @@ export const Games = (): JSX.Element => {
                     variant="ghost" 
                     size="sm" 
                     onClick={() => handleAnalytics(game)}
-                    className="group flex flex-col items-center space-y-1 text-[#6b7280] text-[8px] px-0.5 py-1 flex-1 rounded-[25px] hover:bg-gray-100 hover:text-[#2d2d2d] transition-all duration-300"
+                    className="group flex flex-col items-center space-y-1 text-[#6b7280] text-[8px] px-0.5 py-1 flex-1 rounded-[25px] hover:text-[#2d2d2d] transition-all duration-300 mt-2"
                   >
                     <img 
                       src="/stats.png" 
