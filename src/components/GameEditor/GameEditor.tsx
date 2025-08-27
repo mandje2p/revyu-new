@@ -3,7 +3,125 @@ import { Card, CardContent } from "../ui/card";
 import { Button } from "../ui/button";
 import { X, Plus, Trash2, Settings, Save, Eye, Edit3, RotateCcw, Palette, Upload, Image } from "lucide-react";
 
-const GameEditor = ({ isOpen, onClose, gameSettings, setGameSettings, isCreating, onGameCreated, activeTab, setActiveTab, segmentOptions, colorTemplates }) => {
+interface Prize {
+  id: string;
+  name: string;
+  type: 'percentage' | 'fixed';
+  value: string;
+  probability: number;
+}
+
+interface GameEditorProps {
+  isOpen: boolean;
+  onClose: () => void;
+  gameData?: any;
+  isCreating?: boolean;
+  onGameCreated?: (gameData: any) => void;
+}
+
+export const GameEditor: React.FC<GameEditorProps> = ({ 
+  isOpen, 
+  onClose, 
+  gameData, 
+  isCreating = false,
+  onGameCreated
+}) => {
+  const [activeTab, setActiveTab] = useState('general');
+  const [gameSettings, setGameSettings] = useState({
+    name: gameData?.name || "New Wheel Game",
+    description: gameData?.description || "",
+    pageTitle: gameData?.pageTitle || "Spin & Win Amazing Prizes!",
+    pageSubtitle: gameData?.pageSubtitle || "Play our game and discover incredible rewards",
+    pageBanner: gameData?.pageBanner || null,
+    pageBannerPreview: gameData?.pageBannerPreview || "",
+    segments: gameData?.segments || 6,
+    wheelColor1: '#DC2626',
+    wheelColor2: '#FFFFFF',
+    ringColor: '#DC143C',
+    prizes: gameData?.prizes || [
+      { id: '1', name: '10% Discount', type: 'percentage', value: '10', probability: 20 },
+      { id: '2', name: 'Free Coffee', type: 'fixed', value: 'Free Coffee', probability: 15 },
+      { id: '3', name: '5% Discount', type: 'percentage', value: '5', probability: 25 },
+      { id: '4', name: 'Try Again', type: 'fixed', value: 'Try Again', probability: 30 },
+      { id: '5', name: '20% Discount', type: 'percentage', value: '20', probability: 8 },
+      { id: '6', name: 'Free Dessert', type: 'fixed', value: 'Free Dessert', probability: 2 },
+    ],
+    wheelSettings: {
+      spinDuration: 3000,
+      spinSound: true,
+      winSound: true,
+      animation: 'smooth',
+    },
+    reviewPrompt: "Please leave us a Google review to claim your prize!",
+    googleReviewLink: "",
+    businessInfo: {
+      name: "Restaurant Le Gourmet",
+      googlePlaceId: "",
+    }
+  });
+
+  const segmentOptions = [2, 4, 6, 8, 10, 12];
+  
+  // Color templates for wheel configuration
+  const colorTemplates = [
+    { 
+      name: 'Classic Red', 
+      wheelColor1: '#DC2626', 
+      ringColor: '#DC143C',
+      gradient: 'linear-gradient(135deg, #DC2626 0%, #DC143C 100%)'
+    },
+    { 
+      name: 'Ocean Blue', 
+      wheelColor1: '#2563EB', 
+      ringColor: '#1E40AF',
+      gradient: 'linear-gradient(135deg, #2563EB 0%, #1E40AF 100%)'
+    },
+    { 
+      name: 'Forest Green', 
+      wheelColor1: '#059669', 
+      ringColor: '#047857',
+      gradient: 'linear-gradient(135deg, #059669 0%, #047857 100%)'
+    },
+    { 
+      name: 'Royal Purple', 
+      wheelColor1: '#7C3AED', 
+      ringColor: '#6D28D9',
+      gradient: 'linear-gradient(135deg, #7C3AED 0%, #6D28D9 100%)'
+    },
+    { 
+      name: 'Sunset Orange', 
+      wheelColor1: '#EA580C', 
+      ringColor: '#DC2626',
+      gradient: 'linear-gradient(135deg, #EA580C 0%, #DC2626 100%)'
+    }
+  ];
+
+  // Synchroniser les prizes avec le nombre de segments
+  useEffect(() => {
+    const currentPrizes = [...gameSettings.prizes];
+    
+    if (gameSettings.segments > currentPrizes.length) {
+      // Ajouter des prizes
+      for (let i = currentPrizes.length; i < gameSettings.segments; i++) {
+        currentPrizes.push({
+          id: `${i + 1}`,
+          name: `Prize ${i + 1}`,
+          type: 'fixed',
+          value: 'New Prize',
+          probability: Math.floor(100 / gameSettings.segments),
+        });
+      }
+    } else if (gameSettings.segments < currentPrizes.length) {
+      // Supprimer des prizes
+      currentPrizes.splice(gameSettings.segments);
+    }
+
+    setGameSettings(prev => ({
+      ...prev,
+      prizes: currentPrizes
+    }));
+  }, [gameSettings.segments]);
+
   if (!isOpen) return null;
 
   const updateSegments = (newSegmentCount: number) => {
@@ -121,72 +239,32 @@ const GameEditor = ({ isOpen, onClose, gameSettings, setGameSettings, isCreating
   const renderWheelPreview = () => {
     const centerX = 120;
     const centerY = 120;
-    const radius = 100;
+    const radius = 90;
     const anglePerSegment = 360 / gameSettings.segments;
 
     return (
       <div className="flex justify-center">
         <div className="relative">
-          <svg width="240" height="240" className="drop-shadow-2xl">
-            <defs>
-              <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
-                <feGaussianBlur stdDeviation="3" result="coloredBlur"/>
-                <feMerge> 
-                  <feMergeNode in="coloredBlur"/>
-                  <feMergeNode in="SourceGraphic"/>
-                </feMerge>
-              </filter>
-              <radialGradient id="bulbGradient" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stopColor="#FFD700" stopOpacity="1"/>
-                <stop offset="50%" stopColor="#FFA500" stopOpacity="0.9"/>
-                <stop offset="100%" stopColor="#FF8C00" stopOpacity="0.7"/>
-              </radialGradient>
-              <linearGradient id="goldRing" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#FFD700"/>
-                <stop offset="50%" stopColor="#FFA500"/>
-                <stop offset="100%" stopColor="#FF8C00"/>
-              </linearGradient>
-            </defs>
-
-            {/* Outer golden ring */}
-            <circle cx={centerX} cy={centerY} r={radius + 20} fill="url(#goldRing)" stroke="#B8860B" strokeWidth="3" />
-            <circle cx={centerX} cy={centerY} r={radius + 10} fill="#8B4513" stroke="#654321" strokeWidth="2" />
+          <svg width="240" height="240">
+            {/* Outer decorative border with golden circles */}
+            <circle cx={centerX} cy={centerY} r={radius + 15} fill={gameSettings.ringColor || '#DC143C'} stroke="#B8860B" strokeWidth="2" />
             
-            {/* Golden bulbs around the rim - 24 bulbs */}
-            {[...Array(24)].map((_, i) => {
-              const angle = (i * 15) * (Math.PI / 180); // 24 bulbs, 15 degrees apart
-              const circleRadius = radius + 15;
+            {/* Golden decorative circles around the border */}
+            {[...Array(16)].map((_, i) => {
+              const angle = (i * 22.5) * (Math.PI / 180); // 16 circles, 22.5 degrees apart
+              const circleRadius = radius + 12;
               const x = centerX + circleRadius * Math.cos(angle);
               const y = centerY + circleRadius * Math.sin(angle);
               return (
-                <g key={i}>
-                  {/* Glow effect */}
-                  <circle
-                    cx={x}
-                    cy={y}
-                    r="8"
-                    fill="url(#bulbGradient)"
-                    filter="url(#glow)"
-                    opacity="0.9"
-                  />
-                  {/* Main bulb */}
-                  <circle
-                    cx={x}
-                    cy={y}
-                    r="5"
-                    fill="#FFD700"
-                    stroke="#B8860B"
-                    strokeWidth="1"
-                  />
-                  {/* Highlight */}
-                  <circle
-                    cx={x - 1}
-                    cy={y - 1}
-                    r="2"
-                    fill="#FFFFFF"
-                    opacity="0.8"
-                  />
-                </g>
+                <circle
+                  key={i}
+                  cx={x}
+                  cy={y}
+                  r="3"
+                  fill="#FFD700"
+                  stroke="#B8860B"
+                  strokeWidth="0.5"
+                />
               );
             })}
             
@@ -208,8 +286,7 @@ const GameEditor = ({ isOpen, onClose, gameSettings, setGameSettings, isCreating
                 'Z'
               ].join(' ');
 
-              // Alternating colors: red and white like in the image
-              const segmentColor = index % 2 === 0 ? '#DC143C' : '#FFFFFF';
+              const segmentColor = index % 2 === 0 ? gameSettings.wheelColor1 : '#F5F5F5';
 
               // Calculate text position
               const textAngle = startAngle + (anglePerSegment * Math.PI / 180) / 2;
@@ -222,7 +299,7 @@ const GameEditor = ({ isOpen, onClose, gameSettings, setGameSettings, isCreating
                   <path
                     d={pathData}
                     fill={segmentColor}
-                    stroke="#000000"
+                    stroke="#FFFFFF"
                     strokeWidth="2"
                   />
                   <text
@@ -230,31 +307,28 @@ const GameEditor = ({ isOpen, onClose, gameSettings, setGameSettings, isCreating
                     y={textY}
                     textAnchor="middle"
                     dominantBaseline="middle"
-                    fontSize="10"
-                    fill={segmentColor === '#FFFFFF' ? '#000000' : '#FFFFFF'}
+                    fontSize="12"
+                    fill={segmentColor === '#F5F5F5' ? '#333' : '#FFF'}
                     fontWeight="bold"
-                    fontFamily="Arial, sans-serif"
                     transform={`rotate(${(startAngle + endAngle) / 2 * 180 / Math.PI}, ${textX}, ${textY})`}
                   >
-                    {prize.name.length > 8 ? prize.name.substring(0, 8) + '...' : prize.name}
+                    {prize.name.length > 10 ? prize.name.substring(0, 10) + '...' : prize.name}
                   </text>
                 </g>
               );
             })}
             
-            {/* Center black circle */}
-            <circle cx={centerX} cy={centerY} r="12" fill="#000000" />
-            
-            {/* Yellow pointer at top */}
-            <g transform={`translate(${centerX}, ${centerY - radius - 15})`}>
-              <polygon
-                points="-8,0 8,0 0,15"
-                fill="#FFD700"
-                stroke="#B8860B"
-                strokeWidth="1"
-              />
-            </g>
+            {/* Center golden circle - detailed */}
+            <circle cx={centerX} cy={centerY} r="15" fill="#FFD700" stroke="#B8860B" strokeWidth="1" />
+            <circle cx={centerX} cy={centerY} r="12" fill="#FFA500" />
+            <circle cx={centerX} cy={centerY} r="8" fill="#FFD700" />
           </svg>
+          
+          {/* Pointer */}
+          <div className="absolute top-2 left-1/2 transform -translate-x-1/2 z-10">
+            <div className="w-0 h-0 border-l-[12px] border-r-[12px] border-t-[25px] border-l-transparent border-r-transparent border-t-white drop-shadow-lg"></div>
+            <div className="absolute top-0 left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-[10px] border-r-[10px] border-t-[20px] border-l-transparent border-r-transparent border-t-red-600"></div>
+          </div>
         </div>
       </div>
     );
@@ -664,5 +738,3 @@ const GameEditor = ({ isOpen, onClose, gameSettings, setGameSettings, isCreating
     </div>
   );
 };
-
-export default GameEditor;

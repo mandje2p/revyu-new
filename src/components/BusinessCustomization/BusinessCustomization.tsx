@@ -167,72 +167,32 @@ export const BusinessCustomization: React.FC<BusinessCustomizationProps> = ({
   const renderWheelPreview = () => {
     const centerX = 130;
     const centerY = 130;
-    const radius = 110;
+    const radius = 100;
     const anglePerSegment = 360 / 6;
-    const prizes = ["GAIN 1", "GAIN 2", "GAIN 3", "GAIN 4", "GAIN 5", "GAIN 6"];
+    const prizes = ["10%", "Coffee", "5%", "Again", "20%", "Dessert"];
 
     return (
       <div className="w-full h-full flex items-center justify-center">
-        <svg width="260" height="260" className="drop-shadow-2xl">
-          <defs>
-            <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
-              <feGaussianBlur stdDeviation="3" result="coloredBlur"/>
-              <feMerge> 
-                <feMergeNode in="coloredBlur"/>
-                <feMergeNode in="SourceGraphic"/>
-              </feMerge>
-            </filter>
-            <radialGradient id="bulbGradient" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stopColor="#FFD700" stopOpacity="1"/>
-              <stop offset="50%" stopColor="#FFA500" stopOpacity="0.9"/>
-              <stop offset="100%" stopColor="#FF8C00" stopOpacity="0.7"/>
-            </radialGradient>
-            <linearGradient id="goldRing" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#FFD700"/>
-              <stop offset="50%" stopColor="#FFA500"/>
-              <stop offset="100%" stopColor="#FF8C00"/>
-            </linearGradient>
-          </defs>
-
-          {/* Outer golden ring */}
-          <circle cx={centerX} cy={centerY} r={radius + 25} fill="url(#goldRing)" stroke="#B8860B" strokeWidth="3" />
-          <circle cx={centerX} cy={centerY} r={radius + 12} fill="#8B4513" stroke="#654321" strokeWidth="2" />
+        <svg width="260" height="260" className="drop-shadow-lg">
+          {/* Outer decorative border with golden circles */}
+          <circle cx={centerX} cy={centerY} r={radius + 20} fill="#DC143C" stroke="#B8860B" strokeWidth="2" />
           
-          {/* Golden bulbs around the rim - 28 bulbs */}
-          {[...Array(28)].map((_, i) => {
-            const angle = (i * 12.86) * (Math.PI / 180); // 28 bulbs
-            const circleRadius = radius + 18;
+          {/* Golden decorative circles around the border */}
+          {[...Array(20)].map((_, i) => {
+            const angle = (i * 18) * (Math.PI / 180); // 20 circles, 18 degrees apart
+            const circleRadius = radius + 15;
             const x = centerX + circleRadius * Math.cos(angle);
             const y = centerY + circleRadius * Math.sin(angle);
             return (
-              <g key={i}>
-                {/* Glow effect */}
-                <circle
-                  cx={x}
-                  cy={y}
-                  r="9"
-                  fill="url(#bulbGradient)"
-                  filter="url(#glow)"
-                  opacity="0.9"
-                />
-                {/* Main bulb */}
-                <circle
-                  cx={x}
-                  cy={y}
-                  r="6"
-                  fill="#FFD700"
-                  stroke="#B8860B"
-                  strokeWidth="1"
-                />
-                {/* Highlight */}
-                <circle
-                  cx={x - 1.5}
-                  cy={y - 1.5}
-                  r="2.5"
-                  fill="#FFFFFF"
-                  opacity="0.8"
-                />
-              </g>
+              <circle
+                key={i}
+                cx={x}
+                cy={y}
+                r="4"
+                fill="#FFD700"
+                stroke="#B8860B"
+                strokeWidth="0.5"
+              />
             );
           })}
         
@@ -254,8 +214,7 @@ export const BusinessCustomization: React.FC<BusinessCustomizationProps> = ({
               'Z'
             ].join(' ');
 
-            // Alternating colors: red and white like in the image
-            const segmentColor = index % 2 === 0 ? '#DC143C' : '#FFFFFF';
+            const segmentColor = index % 2 === 0 ? customization.buttonColor : '#F5F5F5';
 
             // Calculate text position
             const textAngle = startAngle + (anglePerSegment * Math.PI / 180) / 2;
@@ -268,7 +227,7 @@ export const BusinessCustomization: React.FC<BusinessCustomizationProps> = ({
                 <path
                   d={pathData}
                   fill={segmentColor}
-                  stroke="#000000"
+                  stroke="#FFFFFF"
                   strokeWidth="2"
                 />
                 <text
@@ -277,9 +236,8 @@ export const BusinessCustomization: React.FC<BusinessCustomizationProps> = ({
                   textAnchor="middle"
                   dominantBaseline="middle"
                   fontSize="12"
-                  fill={segmentColor === '#FFFFFF' ? '#000000' : '#FFFFFF'}
+                  fill={segmentColor === '#F5F5F5' ? customization.textColor : '#FFF'}
                   fontWeight="bold"
-                  fontFamily="Arial, sans-serif"
                   transform={`rotate(${(startAngle + endAngle) / 2 * 180 / Math.PI}, ${textX}, ${textY})`}
                 >
                   {prize}
@@ -288,16 +246,23 @@ export const BusinessCustomization: React.FC<BusinessCustomizationProps> = ({
             );
           })}
           
-          {/* Center black circle */}
-          <circle cx={centerX} cy={centerY} r="15" fill="#000000" />
+          {/* Center golden circle - detailed */}
+          <circle cx={centerX} cy={centerY} r="20" fill="#FFD700" stroke="#B8860B" strokeWidth="1" />
+          <circle cx={centerX} cy={centerY} r="15" fill="#FFA500" />
+          <circle cx={centerX} cy={centerY} r="10" fill="#FFD700" />
           
-          {/* Yellow pointer at top */}
-          <g transform={`translate(${centerX}, ${centerY - radius - 18})`}>
+          {/* Pointer */}
+          {/* Pointer - Top position pointing down */}
+          <g transform={`translate(${centerX}, ${centerY - radius - 15})`}>
             <polygon
-              points="-10,0 10,0 0,18"
-              fill="#FFD700"
+              points="-12,0 12,0 0,20"
+              fill="#FFFFFF"
               stroke="#B8860B"
               strokeWidth="1"
+            />
+            <polygon
+              points="-10,2 10,2 0,16"
+              fill="#DC2626"
             />
           </g>
         </svg>

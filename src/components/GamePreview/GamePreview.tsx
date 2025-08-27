@@ -72,80 +72,21 @@ export const GamePreview: React.FC<GamePreviewProps> = ({
   const renderWheel = () => {
     const centerX = 150;
     const centerY = 150;
-    const radius = 130;
+    const radius = 120;
     const anglePerSegment = 360 / 6;
-    const prizes = ["GAIN 1", "GAIN 2", "GAIN 3", "GAIN 4", "GAIN 5", "GAIN 6"];
 
     return (
       <div className="flex justify-center mb-6 relative">
         <div className="relative">
           <svg 
-            width="320" 
-            height="320" 
+            width="300" 
+            height="300" 
             className={`transition-transform duration-[4000ms] ease-out ${hasSpun ? '' : 'animate-none'}`}
             style={{ transform: `rotate(${rotation}deg)` }}
           >
-            <defs>
-              <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
-                <feGaussianBlur stdDeviation="4" result="coloredBlur"/>
-                <feMerge> 
-                  <feMergeNode in="coloredBlur"/>
-                  <feMergeNode in="SourceGraphic"/>
-                </feMerge>
-              </filter>
-              <radialGradient id="bulbGradient" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stopColor="#FFD700" stopOpacity="1"/>
-                <stop offset="50%" stopColor="#FFA500" stopOpacity="0.9"/>
-                <stop offset="100%" stopColor="#FF8C00" stopOpacity="0.7"/>
-              </radialGradient>
-              <linearGradient id="goldRing" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#FFD700"/>
-                <stop offset="50%" stopColor="#FFA500"/>
-                <stop offset="100%" stopColor="#FF8C00"/>
-              </linearGradient>
-            </defs>
-
             {/* Outer golden ring */}
-            <circle cx={centerX} cy={centerY} r={radius + 25} fill="url(#goldRing)" stroke="#B8860B" strokeWidth="3" />
-            <circle cx={centerX} cy={centerY} r={radius + 12} fill="#8B4513" stroke="#654321" strokeWidth="2" />
-            
-            {/* Golden bulbs around the rim - 30 bulbs */}
-            {[...Array(30)].map((_, i) => {
-              const angle = (i * 12) * (Math.PI / 180); // 30 bulbs, 12 degrees apart
-              const circleRadius = radius + 18;
-              const x = centerX + circleRadius * Math.cos(angle);
-              const y = centerY + circleRadius * Math.sin(angle);
-              return (
-                <g key={i}>
-                  {/* Glow effect */}
-                  <circle
-                    cx={x}
-                    cy={y}
-                    r="10"
-                    fill="url(#bulbGradient)"
-                    filter="url(#glow)"
-                    opacity="0.9"
-                  />
-                  {/* Main bulb */}
-                  <circle
-                    cx={x}
-                    cy={y}
-                    r="6"
-                    fill="#FFD700"
-                    stroke="#B8860B"
-                    strokeWidth="1"
-                  />
-                  {/* Highlight */}
-                  <circle
-                    cx={x - 1.5}
-                    cy={y - 1.5}
-                    r="2.5"
-                    fill="#FFFFFF"
-                    opacity="0.8"
-                  />
-                </g>
-              );
-            })}
+            <circle cx={centerX} cy={centerY} r={radius + 8} fill="#FFD700" />
+            <circle cx={centerX} cy={centerY} r={radius + 5} fill="#FFA500" />
             
             {prizes.map((prize, index) => {
               const startAngle = (index * anglePerSegment) * (Math.PI / 180);
@@ -165,8 +106,7 @@ export const GamePreview: React.FC<GamePreviewProps> = ({
                 'Z'
               ].join(' ');
 
-              // Alternating colors: red and white like in the image
-              const segmentColor = index % 2 === 0 ? '#DC143C' : '#FFFFFF';
+              const segmentColor = index % 2 === 0 ? '#DC2626' : '#FFFFFF';
 
               // Calculate text position
               const textAngle = startAngle + (anglePerSegment * Math.PI / 180) / 2;
@@ -198,13 +138,14 @@ export const GamePreview: React.FC<GamePreviewProps> = ({
               );
             })}
             
-            {/* Center black circle */}
-            <circle cx={centerX} cy={centerY} r="18" fill="#000000" />
+            {/* Center golden circle */}
+            <circle cx={centerX} cy={centerY} r="15" fill="#FFD700" />
+            <circle cx={centerX} cy={centerY} r="10" fill="#FFA500" />
           </svg>
           
-          {/* Yellow pointer at top */}
-          <div className="absolute top-2 left-1/2 transform -translate-x-1/2 z-10">
-            <div className="w-0 h-0 border-l-[12px] border-r-[12px] border-b-[25px] border-l-transparent border-r-transparent border-b-yellow-400 drop-shadow-lg"></div>
+          {/* Pointer */}
+          <div className="absolute top-4 left-1/2 transform -translate-x-1/2 z-10">
+            <div className="w-0 h-0 border-l-[15px] border-r-[15px] border-b-[30px] border-l-transparent border-r-transparent border-b-red-600 drop-shadow-lg"></div>
           </div>
           
           {/* Confetti Animation */}
@@ -217,7 +158,9 @@ export const GamePreview: React.FC<GamePreviewProps> = ({
                   style={{
                     left: `${Math.random() * 100}%`,
                     top: `${Math.random() * 100}%`,
+                    backgroundColor: ['#FFD700', '#FF6B6B', '#4ECDC4', '#45B7D1', '#96CEB4'][Math.floor(Math.random() * 5)],
                     animationDelay: `${Math.random() * 0.5}s`,
+                    animationDuration: `${1.5 + Math.random() * 1}s`
                   }}
                 />
               ))}
@@ -316,10 +259,9 @@ export const GamePreview: React.FC<GamePreviewProps> = ({
                 <p className="text-[#6b7280] text-[14px] [font-family:'Inter',Helvetica] font-normal mb-6">
                   Merci d'avoir participé à notre jeu !
                 </p>
-                  fontSize="14"
+                
                 <Button
                   onClick={onClose}
-                  fontFamily="Arial, sans-serif"
                   className="w-full bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] px-6 py-3 rounded-lg font-semibold"
                 >
                   Fermer
