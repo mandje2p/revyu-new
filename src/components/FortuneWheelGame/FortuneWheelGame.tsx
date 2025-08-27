@@ -554,8 +554,6 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
               </div>
             )}
 
-            {/* Form Section */}
-            {gameState === 'form' && (
               <div ref={formRef} className="px-4 md:px-6 pb-8 -mt-4">
                 <Card className="bg-white rounded-[20px] shadow-xl max-w-md w-full mx-auto">
                   <CardContent className="p-6">
