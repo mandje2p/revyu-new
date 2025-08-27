@@ -460,7 +460,7 @@ export const Games = (): JSX.Element => {
             
             {/* White Card Content */}
             <Card className="bg-white rounded-[16px] border-0 hover:shadow-lg transition-all duration-200 w-full pt-2 pb-4 px-2 relative z-20 -mt-200">
-              <CardContent className="flex-1 flex flex-col">
+              <CardContent className="px-6 pt-0 pb-[10px] flex-1 flex flex-col">
                 {/* Title with Edit Button */}
                 <div className="flex items-center mb-0.5">
                   <h3 className="text-[#2d2d2d] text-[17px] [font-family:'Inter',Helvetica] font-semibold truncate">
@@ -538,7 +538,7 @@ export const Games = (): JSX.Element => {
                 {/* Interactive Functionality: Clickable status button */}
                 <button 
                   onClick={() => handleToggleGameStatus(game.id)}
-                  className={`w-full text-center py-1 rounded-[25px] mb-1 text-[12px] [font-family:'Inter',Helvetica] font-medium transition-all duration-200 hover:opacity-80 cursor-pointer ${getStatusColor(game.status)}`}
+                  className={`w-full text-center py-1 rounded-[25px] my-2 text-[12px] [font-family:'Inter',Helvetica] font-medium transition-all duration-200 hover:opacity-80 cursor-pointer ${getStatusColor(game.status)}`}
                 >
                   {getStatusText(game.status)}
                 </button>
