@@ -239,24 +239,144 @@ export const GameEditor: React.FC<GameEditorProps> = ({
   const renderWheelPreview = () => {
     const centerX = 120;
     const centerY = 120;
-    const radius = 90;
+    const radius = 100;
     const anglePerSegment = 360 / gameSettings.segments;
 
     return (
       <div className="flex justify-center">
         <div className="relative">
-          <svg width="240" height="240">
-            {/* Outer decorative border with golden circles */}
-            <circle cx={centerX} cy={centerY} r={radius + 15} fill={gameSettings.ringColor || '#DC143C'} stroke="#B8860B" strokeWidth="2" />
+          <svg width="240" height="240" className="drop-shadow-2xl">
+            <defs>
+              <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+                <feGaussianBlur stdDeviation="3" result="coloredBlur"/>
+                <feMerge> 
+                  <feMergeNode in="coloredBlur"/>
+                  <feMergeNode in="SourceGraphic"/>
+                </feMerge>
+              </filter>
+              <radialGradient id="bulbGradient" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stopColor="#FFD700" stopOpacity="1"/>
+                <stop offset="50%" stopColor="#FFA500" stopOpacity="0.9"/>
+                <stop offset="100%" stopColor="#FF8C00" stopOpacity="0.7"/>
+              </radialGradient>
+              <linearGradient id="goldRing" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor="#FFD700"/>
+                <stop offset="50%" stopColor="#FFA500"/>
+                <stop offset="100%" stopColor="#FF8C00"/>
+              </linearGradient>
+            </defs>
+
+            {/* Outer golden ring */}
+            <circle cx={centerX} cy={centerY} r={radius + 20} fill="url(#goldRing)" stroke="#B8860B" strokeWidth="3" />
+            <circle cx={centerX} cy={centerY} r={radius + 10} fill="#8B4513" stroke="#654321" strokeWidth="2" />
             
-            {/* Golden decorative circles around the border */}
-            {[...Array(16)].map((_, i) => {
-              const angle = (i * 22.5) * (Math.PI / 180); // 16 circles, 22.5 degrees apart
-              const circleRadius = radius + 12;
+            {/* Golden bulbs around the rim - 24 bulbs */}
+            {[...Array(24)].map((_, i) => {
+              const angle = (i * 15) * (Math.PI / 180); // 24 bulbs, 15 degrees apart
+              const circleRadius = radius + 15;
               const x = centerX + circleRadius * Math.cos(angle);
               const y = centerY + circleRadius * Math.sin(angle);
               return (
-                <circle
+                <g key={i}>
+                  {/* Glow effect */}
+                  <circle
+                    cx={x}
+                    cy={y}
+                    r="8"
+                    fill="url(#bulbGradient)"
+                    filter="url(#glow)"
+                    opacity="0.9"
+                  />
+                  {/* Main bulb */}
+                  <circle
+                    cx={x}
+                    cy={y}
+                    r="5"
+                    fill="#FFD700"
+                    stroke="#B8860B"
+                    strokeWidth="1"
+                  />
+                  {/* Highlight */}
+                  <circle
+                    cx={x - 1}
+                    cy={y - 1}
+                    r="2"
+                    fill="#FFFFFF"
+                    opacity="0.8"
+                  />
+                </g>
+              );
+            })}
+            
+            {gameSettings.prizes.map((prize, index) => {
+              const startAngle = (index * anglePerSegment) * (Math.PI / 180);
+              const endAngle = ((index + 1) * anglePerSegment) * (Math.PI / 180);
+              
+              const x1 = centerX + radius * Math.cos(startAngle);
+              const y1 = centerY + radius * Math.sin(startAngle);
+              const x2 = centerX + radius * Math.cos(endAngle);
+              const y2 = centerY + radius * Math.sin(endAngle);
+              
+              const largeArcFlag = anglePerSegment > 180 ? 1 : 0;
+              
+              const pathData = [
+                `M ${centerX} ${centerY}`,
+                `L ${x1} ${y1}`,
+                `A ${radius} ${radius} 0 ${largeArcFlag} 1 ${x2} ${y2}`,
+                'Z'
+              ].join(' ');
+
+              // Alternating colors: red and white like in the image
+              const segmentColor = index % 2 === 0 ? '#DC143C' : '#FFFFFF';
+
+              // Calculate text position
+              const textAngle = startAngle + (anglePerSegment * Math.PI / 180) / 2;
+              const textRadius = radius * 0.7;
+              const textX = centerX + textRadius * Math.cos(textAngle);
+              const textY = centerY + textRadius * Math.sin(textAngle);
+
+              return (
+                <g key={index}>
+                  <path
+                    d={pathData}
+                    fill={segmentColor}
+                    stroke="#000000"
+                    strokeWidth="2"
+                  />
+                  <text
+                    x={textX}
+                    y={textY}
+                    textAnchor="middle"
+                    dominantBaseline="middle"
+                    fontSize="10"
+                    fill={segmentColor === '#FFFFFF' ? '#000000' : '#FFFFFF'}
+                    fontWeight="bold"
+                    fontFamily="Arial, sans-serif"
+                    transform={`rotate(${(startAngle + endAngle) / 2 * 180 / Math.PI}, ${textX}, ${textY})`}
+                  >
+                    {prize.name.length > 8 ? prize.name.substring(0, 8) + '...' : prize.name}
+                  </text>
+                </g>
+              );
+            })}
+            
+            {/* Center black circle */}
+            <circle cx={centerX} cy={centerY} r="12" fill="#000000" />
+            
+            {/* Yellow pointer at top */}
+            <g transform={`translate(${centerX}, ${centerY - radius - 15})`}>
+              <polygon
+                points="-8,0 8,0 0,15"
+                fill="#FFD700"
+                stroke="#B8860B"
+                strokeWidth="1"
+              />
+            </g>
+          </svg>
+        </div>
+      </div>
+    );
+  };
                   key={i}
                   cx={x}
                   cy={y}

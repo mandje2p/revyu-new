@@ -304,25 +304,144 @@ export const Games = (): JSX.Element => {
   const renderWheelPreview = (game: any, gameId: number) => {
     const centerX = 130;
     const centerY = 130;
-    const radius = 100;
+    const radius = 110;
     const anglePerSegment = 360 / 6;
-    const prizes = ["10%", "Coffee", "5%", "Again", "20%", "Dessert"];
+    const prizes = ["GAIN 1", "GAIN 2", "GAIN 3", "GAIN 4", "GAIN 5", "GAIN 6"];
     const colors = getGameColors(gameId);
 
     return (
       <div className="w-full h-full flex items-center justify-center">
-        <svg width="260" height="260" className="drop-shadow-lg">
-          {/* Outer decorative border with golden circles */}
-          <circle cx={centerX} cy={centerY} r={radius + 20} fill="#DC143C" stroke="#B8860B" strokeWidth="2" />
+        <svg width="260" height="260" className="drop-shadow-2xl">
+          <defs>
+            <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+              <feGaussianBlur stdDeviation="3" result="coloredBlur"/>
+              <feMerge> 
+                <feMergeNode in="coloredBlur"/>
+                <feMergeNode in="SourceGraphic"/>
+              </feMerge>
+            </filter>
+            <radialGradient id="bulbGradient" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stopColor="#FFD700" stopOpacity="1"/>
+              <stop offset="50%" stopColor="#FFA500" stopOpacity="0.9"/>
+              <stop offset="100%" stopColor="#FF8C00" stopOpacity="0.7"/>
+            </radialGradient>
+            <linearGradient id="goldRing" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#FFD700"/>
+              <stop offset="50%" stopColor="#FFA500"/>
+              <stop offset="100%" stopColor="#FF8C00"/>
+            </linearGradient>
+          </defs>
+
+          {/* Outer golden ring */}
+          <circle cx={centerX} cy={centerY} r={radius + 25} fill="url(#goldRing)" stroke="#B8860B" strokeWidth="3" />
+          <circle cx={centerX} cy={centerY} r={radius + 12} fill="#8B4513" stroke="#654321" strokeWidth="2" />
           
-          {/* Golden decorative circles around the border */}
-          {[...Array(20)].map((_, i) => {
-            const angle = (i * 18) * (Math.PI / 180); // 20 circles, 18 degrees apart
-            const circleRadius = radius + 15;
+          {/* Golden bulbs around the rim - 28 bulbs */}
+          {[...Array(28)].map((_, i) => {
+            const angle = (i * 12.86) * (Math.PI / 180); // 28 bulbs
+            const circleRadius = radius + 18;
             const x = centerX + circleRadius * Math.cos(angle);
             const y = centerY + circleRadius * Math.sin(angle);
             return (
-              <circle
+              <g key={i}>
+                {/* Glow effect */}
+                <circle
+                  cx={x}
+                  cy={y}
+                  r="9"
+                  fill="url(#bulbGradient)"
+                  filter="url(#glow)"
+                  opacity="0.9"
+                />
+                {/* Main bulb */}
+                <circle
+                  cx={x}
+                  cy={y}
+                  r="6"
+                  fill="#FFD700"
+                  stroke="#B8860B"
+                  strokeWidth="1"
+                />
+                {/* Highlight */}
+                <circle
+                  cx={x - 1.5}
+                  cy={y - 1.5}
+                  r="2.5"
+                  fill="#FFFFFF"
+                  opacity="0.8"
+                />
+              </g>
+            );
+          })}
+        
+          {prizes.map((prize, index) => {
+            const startAngle = (index * anglePerSegment) * (Math.PI / 180);
+            const endAngle = ((index + 1) * anglePerSegment) * (Math.PI / 180);
+            
+            const x1 = centerX + radius * Math.cos(startAngle);
+            const y1 = centerY + radius * Math.sin(startAngle);
+            const x2 = centerX + radius * Math.cos(endAngle);
+            const y2 = centerY + radius * Math.sin(endAngle);
+            
+            const largeArcFlag = anglePerSegment > 180 ? 1 : 0;
+            
+            const pathData = [
+              `M ${centerX} ${centerY}`,
+              `L ${x1} ${y1}`,
+              `A ${radius} ${radius} 0 ${largeArcFlag} 1 ${x2} ${y2}`,
+              'Z'
+            ].join(' ');
+
+            // Alternating colors: red and white like in the image
+            const segmentColor = index % 2 === 0 ? '#DC143C' : '#FFFFFF';
+
+            // Calculate text position
+            const textAngle = startAngle + (anglePerSegment * Math.PI / 180) / 2;
+            const textRadius = radius * 0.7;
+            const textX = centerX + textRadius * Math.cos(textAngle);
+            const textY = centerY + textRadius * Math.sin(textAngle);
+
+            return (
+              <g key={index}>
+                <path
+                  d={pathData}
+                  fill={segmentColor}
+                  stroke="#000000"
+                  strokeWidth="2"
+                />
+                <text
+                  x={textX}
+                  y={textY}
+                  textAnchor="middle"
+                  dominantBaseline="middle"
+                  fontSize="12"
+                  fill={segmentColor === '#FFFFFF' ? '#000000' : '#FFFFFF'}
+                  fontWeight="bold"
+                  fontFamily="Arial, sans-serif"
+                  transform={`rotate(${(startAngle + endAngle) / 2 * 180 / Math.PI}, ${textX}, ${textY})`}
+                >
+                  {prize}
+                </text>
+              </g>
+            );
+          })}
+          
+          {/* Center black circle */}
+          <circle cx={centerX} cy={centerY} r="15" fill="#000000" />
+          
+          {/* Yellow pointer at top */}
+          <g transform={`translate(${centerX}, ${centerY - radius - 18})`}>
+            <polygon
+              points="-10,0 10,0 0,18"
+              fill="#FFD700"
+              stroke="#B8860B"
+              strokeWidth="1"
+            />
+          </g>
+        </svg>
+      </div>
+    );
+  };
                 key={i}
                 cx={x}
                 cy={y}

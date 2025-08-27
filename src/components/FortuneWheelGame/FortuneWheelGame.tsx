@@ -41,14 +41,12 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
 
   // Exact prizes from the image
   const prizes = [
-    "10% COMMANDE",
-    "1 BOISSON", 
-    "1 BURGER",
-    "NO GAIN",
-    "10% COMMANDE",
-    "1 DESSERT",
-    "-50% COMMANDE",
-    "10% COMMANDE"
+    "GAIN 1",
+    "GAIN 2", 
+    "GAIN 3",
+    "GAIN 4",
+    "GAIN 5",
+    "GAIN 6"
   ];
 
   // Handle Google Review button click
@@ -142,21 +140,21 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
   const renderWheel = () => {
     const centerX = 300;
     const centerY = 300;
-    const radius = 250;
-    const anglePerSegment = 360 / prizes.length;
+    const radius = 240;
+    const anglePerSegment = 360 / 6; // 6 segments like in the image
 
     return (
       <div className="relative flex justify-center" ref={wheelRef}>
         <svg 
-          width="600" 
-          height="600" 
+          width="580" 
+          height="580" 
           className={`transition-transform duration-[4000ms] ease-out ${isSpinning ? '' : 'animate-none'}`}
           style={{ transform: `rotate(${rotation}deg)` }}
         >
           {/* Definitions for effects */}
           <defs>
             <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
-              <feGaussianBlur stdDeviation="4" result="coloredBlur"/>
+              <feGaussianBlur stdDeviation="5" result="coloredBlur"/>
               <feMerge> 
                 <feMergeNode in="coloredBlur"/>
                 <feMergeNode in="SourceGraphic"/>
@@ -164,7 +162,7 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
             </filter>
             <radialGradient id="bulbGradient" cx="50%" cy="50%" r="50%">
               <stop offset="0%" stopColor="#FFD700" stopOpacity="1"/>
-              <stop offset="50%" stopColor="#FFA500" stopOpacity="0.9"/>
+              <stop offset="50%" stopColor="#FFA500" stopOpacity="1"/>
               <stop offset="100%" stopColor="#FF8C00" stopOpacity="0.7"/>
             </radialGradient>
             <linearGradient id="goldRing" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -174,14 +172,14 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
             </linearGradient>
           </defs>
 
-          {/* Outer golden ring - exactly like the image */}
-          <circle cx={centerX} cy={centerY} r={radius + 30} fill="url(#goldRing)" stroke="#B8860B" strokeWidth="4" />
-          <circle cx={centerX} cy={centerY} r={radius + 15} fill="#8B4513" stroke="#654321" strokeWidth="2" />
+          {/* Outer golden ring */}
+          <circle cx={centerX} cy={centerY} r={radius + 35} fill="url(#goldRing)" stroke="#B8860B" strokeWidth="5" />
+          <circle cx={centerX} cy={centerY} r={radius + 18} fill="#8B4513" stroke="#654321" strokeWidth="3" />
           
-          {/* Golden bulbs around the rim - 32 bulbs like in the image */}
-          {[...Array(32)].map((_, i) => {
-            const angle = (i * 11.25) * (Math.PI / 180); // 32 bulbs, 11.25 degrees apart
-            const circleRadius = radius + 22;
+          {/* Golden bulbs around the rim - 36 bulbs */}
+          {[...Array(36)].map((_, i) => {
+            const angle = (i * 10) * (Math.PI / 180); // 36 bulbs, 10 degrees apart
+            const circleRadius = radius + 26;
             const x = centerX + circleRadius * Math.cos(angle);
             const y = centerY + circleRadius * Math.sin(angle);
             return (
@@ -190,34 +188,34 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
                 <circle
                   cx={x}
                   cy={y}
-                  r="12"
+                  r="14"
                   fill="url(#bulbGradient)"
                   filter="url(#glow)"
-                  opacity="0.9"
+                  opacity="1"
                 />
                 {/* Main bulb */}
                 <circle
                   cx={x}
                   cy={y}
-                  r="8"
+                  r="9"
                   fill="#FFD700"
                   stroke="#B8860B"
-                  strokeWidth="1"
+                  strokeWidth="1.5"
                 />
                 {/* Highlight */}
                 <circle
-                  cx={x - 2}
-                  cy={y - 2}
-                  r="3"
+                  cx={x - 2.5}
+                  cy={y - 2.5}
+                  r="3.5"
                   fill="#FFFFFF"
-                  opacity="0.8"
+                  opacity="0.9"
                 />
               </g>
             );
           })}
           
-          {/* Wheel segments - exactly like the image */}
-          {prizes.map((prize, index) => {
+          {/* Wheel segments - 6 segments like in the image */}
+          {[...Array(6)].map((_, index) => {
             const startAngle = (index * anglePerSegment) * (Math.PI / 180);
             const endAngle = ((index + 1) * anglePerSegment) * (Math.PI / 180);
             
@@ -235,8 +233,8 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
               'Z'
             ].join(' ');
 
-            // Alternating colors like in the image
-            const segmentColor = index % 2 === 0 ? '#8B4513' : '#FFFFFF';
+            // Alternating colors: red and white like in the image
+            const segmentColor = index % 2 === 0 ? '#DC143C' : '#FFFFFF';
 
             // Calculate text position
             const textAngle = startAngle + (anglePerSegment * Math.PI / 180) / 2;
@@ -249,34 +247,34 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
                 <path
                   d={pathData}
                   fill={segmentColor}
-                  stroke="#000000"
-                  strokeWidth="2"
+                  stroke="#000000" 
+                  strokeWidth="3"
                 />
                 <text
                   x={textX}
                   y={textY}
                   textAnchor="middle"
                   dominantBaseline="middle"
-                  fontSize="18"
+                  fontSize="22"
                   fill={segmentColor === '#FFFFFF' ? '#000000' : '#FFFFFF'}
                   fontWeight="bold"
                   fontFamily="Arial, sans-serif"
                   transform={`rotate(${(startAngle + endAngle) / 2 * 180 / Math.PI}, ${textX}, ${textY})`}
                 >
-                  {prize}
+                  {prizes[index]}
                 </text>
               </g>
             );
           })}
           
-          {/* Center black circle - exactly like the image */}
-          <circle cx={centerX} cy={centerY} r="20" fill="#000000" />
+          {/* Center black circle */}
+          <circle cx={centerX} cy={centerY} r="25" fill="#000000" />
         </svg>
         
-        {/* Yellow pointer - exactly like the image */}
-        <div className="absolute top-8 left-1/2 transform -translate-x-1/2 z-10">
+        {/* Yellow pointer at top */}
+        <div className="absolute top-6 left-1/2 transform -translate-x-1/2 z-10">
           <div className="relative">
-            <div className="w-0 h-0 border-l-[25px] border-r-[25px] border-t-[50px] border-l-transparent border-r-transparent border-t-yellow-400"></div>
+            <div className="w-0 h-0 border-l-[20px] border-r-[20px] border-b-[35px] border-l-transparent border-r-transparent border-b-yellow-400 drop-shadow-lg"></div>
           </div>
         </div>
         
