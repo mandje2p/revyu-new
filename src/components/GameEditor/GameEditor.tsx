@@ -497,67 +497,122 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                       </div>
                     </div>
 
-                    <div>
-                      <label className="text-[#2d2d2d] text-[14px] [font-family:'Inter',Helvetica] font-medium block mb-3">
-                        Ring Color
-                      </label>
-                      <div className="space-y-4">
-                        <div className="flex items-center space-x-4">
-                          <div className="flex items-center space-x-2">
-                            <input
-                              type="color"
-                              value={gameSettings.ringColor || '#DC143C'}
-                              onChange={(e) => setGameSettings({ ...gameSettings, ringColor: e.target.value })}
-                              className="w-12 h-12 rounded-lg border border-gray-300 cursor-pointer"
-                            />
-                            <span className="text-[#6b7280] text-[12px]">Ring/Border</span>
-                          </div>
-                          <div className="flex flex-wrap gap-2">
-                            {['#DC143C', '#B8860B', '#4ECDC4', '#45B7D1', '#96CEB4', '#DDA0DD'].map((color) => (
-                              <button
-                                key={color}
-                                onClick={() => setGameSettings({ ...gameSettings, ringColor: color })}
-                                className="w-8 h-8 rounded border-2 border-gray-300 hover:border-gray-400"
-                                style={{ backgroundColor: color }}
-                              />
-                            ))}
-                          </div>
-                        </div>
-                        <p className="text-[#6b7280] text-[12px]">
-                          Color for the outer ring and decorative border
-                        </p>
+                    {/* Ring Color and Wheel Color side by side */}
+                    <div className="grid grid-cols-2 gap-6">
+                      <div>
+                        <label className="text-[#2d2d2d] text-[14px] [font-family:'Inter',Helvetica] font-medium block mb-3">
+                          Ring Color
+                        </label>
+                        <input
+                          type="color"
+                          value={gameSettings.ringColor || '#DC143C'}
+                          onChange={(e) => setGameSettings({ ...gameSettings, ringColor: e.target.value })}
+                          className="w-full h-12 rounded-lg border border-gray-300 cursor-pointer"
+                        />
+                      </div>
+                      
+                      <div>
+                        <label className="text-[#2d2d2d] text-[14px] [font-family:'Inter',Helvetica] font-medium block mb-3">
+                          Wheel Color
+                        </label>
+                        <input
+                          type="color"
+                          value={gameSettings.wheelColor1}
+                          onChange={(e) => setGameSettings({ ...gameSettings, wheelColor1: e.target.value })}
+                          className="w-full h-12 rounded-lg border border-gray-300 cursor-pointer"
+                        />
                       </div>
                     </div>
+                  </div>
+                </div>
+              )}
+
+              {activeTab === 'custom' && (
+                <div className="max-w-2xl">
+                  <div className="mb-6">
+                    <h3 className="text-[#2d2d2d] text-[18px] [font-family:'Inter',Helvetica] font-semibold mb-2">
+                      Custom your page
+                    </h3>
+                    <p className="text-[#6b7280] text-[14px]">
+                      Customize your game page appearance and content
+                    </p>
+                  </div>
+                  
+                  <div className="space-y-6">
+                    {/* Page Title */}
                     <div>
-                      <label className="text-[#2d2d2d] text-[14px] [font-family:'Inter',Helvetica] font-medium block mb-3">
-                        Wheel colors (alternating segments)
+                      <label className="text-[#2d2d2d] text-[14px] [font-family:'Inter',Helvetica] font-medium block mb-2">
+                        Page Title
                       </label>
-                      <div className="space-y-4">
-                        <div className="flex items-center space-x-4">
-                          <div className="flex items-center space-x-2">
-                            <input
-                              type="color"
-                              value={gameSettings.wheelColor1}
-                              onChange={(e) => setGameSettings({ ...gameSettings, wheelColor1: e.target.value })}
-                              className="w-12 h-12 rounded-lg border border-gray-300 cursor-pointer"
+                      <input
+                        type="text"
+                        value={gameSettings.pageTitle}
+                        onChange={(e) => setGameSettings({ ...gameSettings, pageTitle: e.target.value })}
+                        className="w-full p-3 border border-gray-300 rounded-lg text-[#2d2d2d] text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                        placeholder="Enter page title"
+                      />
+                    </div>
+                    
+                    {/* Page Subtitle */}
+                    <div>
+                      <label className="text-[#2d2d2d] text-[14px] [font-family:'Inter',Helvetica] font-medium block mb-2">
+                        Page Subtitle
+                      </label>
+                      <textarea
+                        value={gameSettings.pageSubtitle}
+                        onChange={(e) => setGameSettings({ ...gameSettings, pageSubtitle: e.target.value })}
+                        rows={2}
+                        className="w-full p-3 border border-gray-300 rounded-lg text-[#2d2d2d] text-[14px] resize-none focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                        placeholder="Enter page subtitle"
+                      />
+                    </div>
+                    
+                    {/* Page Banner */}
+                    <div>
+                      <label className="text-[#2d2d2d] text-[14px] [font-family:'Inter',Helvetica] font-medium block mb-2">
+                        Page Banner
+                      </label>
+                      {gameSettings.pageBannerPreview ? (
+                        <div className="space-y-3">
+                          <div className="w-full h-32 bg-gray-50 border-2 border-dashed border-gray-300 rounded-lg overflow-hidden">
+                            <img 
+                              src={gameSettings.pageBannerPreview} 
+                              alt="Banner Preview" 
+                              className="w-full h-full object-cover"
                             />
-                            <span className="text-[#6b7280] text-[12px]">Primary</span>
                           </div>
-                          <div className="flex flex-wrap gap-2">
-                            {colorOptions.slice(0, 6).map((color) => (
-                              <button
-                                key={color}
-                                onClick={() => setGameSettings({ ...gameSettings, wheelColor1: color })}
-                                className="w-8 h-8 rounded border-2 border-gray-300 hover:border-gray-400"
-                                style={{ backgroundColor: color }}
+                          <div className="flex space-x-2">
+                            <label className="flex-1 bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] px-3 py-2 rounded-lg cursor-pointer text-center transition-colors text-[12px] font-medium">
+                              <Upload className="w-3 h-3 inline mr-1" />
+                              Change Banner
+                              <input
+                                type="file"
+                                accept="image/png,image/jpeg,image/jpg"
+                                onChange={handleBannerUpload}
+                                className="hidden"
                               />
-                            ))}
+                            </label>
+                            <button
+                              onClick={handleRemoveBanner}
+                              className="px-3 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors text-[12px] font-medium"
+                            >
+                              <X className="w-3 h-3" />
+                            </button>
                           </div>
                         </div>
-                        <p className="text-[#6b7280] text-[12px]">
-                          White segments will alternate with your chosen color
-                        </p>
-                      </div>
+                      ) : (
+                        <label className="w-full h-32 bg-gray-50 border-2 border-dashed border-gray-300 rounded-lg flex flex-col items-center justify-center cursor-pointer hover:border-[#C4BAD9] transition-colors">
+                          <Upload className="w-6 h-6 text-gray-400 mb-1" />
+                          <span className="text-[12px] text-gray-600">Upload banner image</span>
+                          <span className="text-[10px] text-gray-400">PNG, JPG (max 5MB, 16:9 recommended)</span>
+                          <input
+                            type="file"
+                            accept="image/png,image/jpeg,image/jpg"
+                            onChange={handleBannerUpload}
+                            className="hidden"
+                          />
+                        </label>
+                      )}
                     </div>
                   </div>
                 </div>
