@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Card, CardContent } from "../ui/card";
 import { Button } from "../ui/button";
-import { X, Plus, Trash2, Settings, Save, Eye, Edit3, RotateCcw, Palette, Upload, Image } from "lucide-react";
+import { X, Plus, Trash2, Settings, Save, Eye, Edit3, RotateCcw, Palette, Upload, Image, Sparkles, Target, Gift, TrendingUp, Users } from "lucide-react";
 import { useLanguage } from "../../contexts/LanguageContext";
 
 interface Prize {
@@ -28,7 +28,7 @@ export const GameEditor: React.FC<GameEditorProps> = ({
   onGameCreated
 }) => {
   const { t, availableLanguages } = useLanguage();
-  const [activeTab, setActiveTab] = useState('general');
+  const [currentStep, setCurrentStep] = useState(1);
   const [gameSettings, setGameSettings] = useState({
     name: gameData?.name || "New Wheel Game",
     description: gameData?.description || "",
@@ -240,6 +240,20 @@ export const GameEditor: React.FC<GameEditorProps> = ({
     }
   };
 
+  const handleNextStep = () => {
+    if (currentStep < 3) {
+      setCurrentStep(currentStep + 1);
+    } else {
+      handleSaveGame();
+    }
+  };
+
+  const handlePrevStep = () => {
+    if (currentStep > 1) {
+      setCurrentStep(currentStep - 1);
+    }
+  };
+
   const renderWheelPreview = () => {
     const centerX = 120;
     const centerY = 120;
@@ -338,461 +352,403 @@ export const GameEditor: React.FC<GameEditorProps> = ({
     );
   };
 
-  return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-[12px] w-full max-w-7xl h-[85vh] flex flex-col shadow-2xl">
-        {/* Header */}
-        <div className="flex items-center justify-between p-6 border-b border-gray-200">
-          <div>
-            <h2 className="text-[#2d2d2d] text-[20px] [font-family:'Inter',Helvetica] font-semibold">
-              {isCreating ? 'New game' : 'Edit game'}
-            </h2>
-            <p className="text-[#6b7280] text-[14px] [font-family:'Inter',Helvetica] font-normal mt-1">
-              {isCreating ? 'Set up the rules and options for your game' : `Editing ${gameSettings.name}`}
-            </p>
+  const renderStep1 = () => (
+    <div className="text-center max-w-2xl mx-auto">
+      <div className="w-20 h-20 bg-gradient-to-br from-[#ECE8F3] to-[#C4BAD9] rounded-full flex items-center justify-center mx-auto mb-6">
+        <Sparkles className="w-10 h-10 text-[#7C3AED]" />
+      </div>
+      
+      <h2 className="text-[#2d2d2d] text-[32px] font-bold mb-6">
+        {isCreating ? 'Créer un Nouveau Jeu' : 'Modifier le Jeu'}
+      </h2>
+      
+      <p className="text-[#6b7280] text-[18px] leading-relaxed mb-8">
+        {isCreating 
+          ? 'Configurez les informations de base de votre jeu interactif pour engager vos clients.'
+          : `Modifiez les paramètres de "${gameSettings.name}" pour optimiser l'engagement.`
+        }
+      </p>
+
+      {/* Benefits Grid */}
+      <div className="grid grid-cols-3 gap-6 mb-8">
+        <div className="text-center p-6 bg-gradient-to-br from-blue-50 to-blue-100 rounded-xl border border-blue-200">
+          <div className="w-12 h-12 bg-blue-500 rounded-full flex items-center justify-center mx-auto mb-4">
+            <Users className="w-6 h-6 text-white" />
           </div>
-          <div className="flex items-center space-x-3">
-            <Button 
-              variant="outline" 
-              onClick={onClose}
-              className="text-[#6b7280] border-gray-300 hover:bg-gray-50"
-            >
-              Discard
-            </Button>
-            <Button
-              className="bg-[#2d2d2d] hover:bg-[#1a1a1a] text-white px-6"
-              onClick={() => {
-                handleSaveGame();
-              }}
-            >
-              {isCreating ? 'Create game' : 'Save changes'}
-            </Button>
-          </div>
+          <h4 className="text-[#2d2d2d] text-[16px] font-semibold mb-2">
+            Plus d'Engagement
+          </h4>
+          <p className="text-[#6b7280] text-[12px] leading-relaxed">
+            Augmentez l'interaction client jusqu'à 400%
+          </p>
         </div>
 
-        <div className="flex flex-1 overflow-hidden">
-          {/* Sidebar Navigation */}
-          <div className="w-56 bg-gray-50 border-r border-gray-200">
-            <div className="p-4 space-y-1">
-              {[
-                { id: 'general', label: 'General Settings', icon: Settings },
-                { id: 'wheel', label: 'Wheel Configuration', icon: RotateCcw },
-                { id: 'prizes', label: 'Prizes & Rewards', icon: Plus },
-                { id: 'custom', label: 'Page Settings', icon: Palette },
-              ].map((tab) => (
+        <div className="text-center p-6 bg-gradient-to-br from-green-50 to-green-100 rounded-xl border border-green-200">
+          <div className="w-12 h-12 bg-green-500 rounded-full flex items-center justify-center mx-auto mb-4">
+            <TrendingUp className="w-6 h-6 text-white" />
+          </div>
+          <h4 className="text-[#2d2d2d] text-[16px] font-semibold mb-2">
+            Meilleurs Avis
+          </h4>
+          <p className="text-[#6b7280] text-[12px] leading-relaxed">
+            Collectez 300% plus d'avis Google positifs
+          </p>
+        </div>
+
+        <div className="text-center p-6 bg-gradient-to-br from-purple-50 to-purple-100 rounded-xl border border-purple-200">
+          <div className="w-12 h-12 bg-purple-500 rounded-full flex items-center justify-center mx-auto mb-4">
+            <Gift className="w-6 h-6 text-white" />
+          </div>
+          <h4 className="text-[#2d2d2d] text-[16px] font-semibold mb-2">
+            Fidélisation Client
+          </h4>
+          <p className="text-[#6b7280] text-[12px] leading-relaxed">
+            Créez une expérience mémorable et ludique
+          </p>
+        </div>
+      </div>
+
+      {/* Game Info Form */}
+      <div className="bg-white rounded-xl p-6 shadow-lg">
+        <div className="space-y-6">
+          <div>
+            <label className="text-[#2d2d2d] text-[16px] font-semibold block mb-3 text-left">
+              Nom du Jeu *
+            </label>
+            <input
+              type="text"
+              value={gameSettings.name}
+              onChange={(e) => setGameSettings({ ...gameSettings, name: e.target.value })}
+              className="w-full p-4 border-2 border-gray-300 rounded-xl text-[#2d2d2d] text-[16px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent transition-all duration-200"
+              placeholder="Ex: Roue de la Fortune Magique"
+            />
+          </div>
+          
+          <div>
+            <label className="text-[#2d2d2d] text-[16px] font-semibold block mb-3 text-left">
+              Description
+            </label>
+            <textarea
+              value={gameSettings.description}
+              onChange={(e) => setGameSettings({ ...gameSettings, description: e.target.value })}
+              rows={3}
+              className="w-full p-4 border-2 border-gray-300 rounded-xl text-[#2d2d2d] text-[16px] resize-none focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent transition-all duration-200"
+              placeholder="Décrivez votre jeu et son objectif..."
+            />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+
+  const renderStep2 = () => (
+    <div className="text-center max-w-4xl mx-auto">
+      <div className="w-20 h-20 bg-gradient-to-br from-[#ECE8F3] to-[#C4BAD9] rounded-full flex items-center justify-center mx-auto mb-6">
+        <Settings className="w-10 h-10 text-[#7C3AED]" />
+      </div>
+      
+      <h2 className="text-[#2d2d2d] text-[32px] font-bold mb-6">
+        Configuration de la Roue
+      </h2>
+      
+      <p className="text-[#6b7280] text-[18px] leading-relaxed mb-8">
+        Personnalisez l'apparence et le comportement de votre roue de la fortune.
+      </p>
+
+      <div className="grid grid-cols-2 gap-8">
+        {/* Left Column - Settings */}
+        <div className="space-y-6">
+          {/* Color Templates */}
+          <div className="bg-white rounded-xl p-6 shadow-lg">
+            <h3 className="text-[#2d2d2d] text-[18px] font-semibold mb-4 text-left">
+              Thèmes de Couleurs
+            </h3>
+            <div className="grid grid-cols-2 gap-3">
+              {colorTemplates.map((template, index) => (
                 <button
-                  key={tab.id}
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`w-full flex items-center space-x-3 px-3 py-2 rounded-lg text-left transition-colors text-[14px] font-medium ${
-                    activeTab === tab.id
-                      ? 'bg-[#C4BAD9] text-[#2d2d2d]'
-                      : 'text-[#6b7280] hover:bg-gray-100'
-                  }`}
+                  key={index}
+                  onClick={() => applyColorTemplate(template)}
+                  className="relative h-16 rounded-lg overflow-hidden border-2 border-gray-300 hover:border-[#C4BAD9] transition-colors group"
+                  style={{ background: template.gradient }}
                 >
-                  <tab.icon className="w-4 h-4" />
-                  <span>{tab.label}</span>
+                  <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-20 transition-all duration-300" />
+                  <div className="absolute bottom-1 left-1 right-1">
+                    <div className="bg-white bg-opacity-90 rounded px-2 py-1">
+                      <span className="text-[10px] font-medium text-gray-800 block truncate">
+                        {template.name}
+                      </span>
+                    </div>
+                  </div>
                 </button>
               ))}
             </div>
           </div>
 
-          {/* Main Content with Live Preview */}
-          <div className="flex flex-1">
-            {/* Settings Panel */}
-            <div className="w-96 p-6 overflow-y-auto bg-white">
-              {activeTab === 'general' && (
-                <div className="max-w-2xl">
-                  <div className="mb-6">
-                    <h3 className="text-[#2d2d2d] text-[18px] [font-family:'Inter',Helvetica] font-semibold mb-2">
-                      Game Information
-                    </h3>
-                    <p className="text-[#6b7280] text-[14px]">
-                      Basic details about your game
-                    </p>
-                  </div>
-                  
-                  <div className="space-y-6">
-                    <div>
-                      <label className="text-[#2d2d2d] text-[14px] [font-family:'Inter',Helvetica] font-medium block mb-2">
-                        Game name
-                      </label>
-                      <input
-                        type="text"
-                        value={gameSettings.name}
-                        onChange={(e) => setGameSettings({ ...gameSettings, name: e.target.value })}
-                        className="w-full p-3 border border-gray-300 rounded-lg text-[#2d2d2d] text-[14px] focus:ring-2 focus:ring-[#C0FF3C] focus:border-transparent"
-                        placeholder="Enter game name"
-                      />
-                    </div>
-                    
-                    <div>
-                      <label className="text-[#2d2d2d] text-[14px] [font-family:'Inter',Helvetica] font-medium block mb-2">
-                        Description
-                      </label>
-                      <textarea
-                        value={gameSettings.description}
-                        onChange={(e) => setGameSettings({ ...gameSettings, description: e.target.value })}
-                        rows={3}
-                        className="w-full p-3 border border-gray-300 rounded-lg text-[#2d2d2d] text-[14px] resize-none focus:ring-2 focus:ring-[#C0FF3C] focus:border-transparent"
-                        placeholder="Describe your game..."
-                      />
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {activeTab === 'wheel' && (
-                <div className="max-w-2xl">
-                  <div className="mb-6">
-                    <h3 className="text-[#2d2d2d] text-[18px] [font-family:'Inter',Helvetica] font-semibold mb-2">
-                      Wheel Configuration
-                    </h3>
-                    <p className="text-[#6b7280] text-[14px]">
-                      Customize the appearance and behavior of your wheel
-                    </p>
-                  </div>
-
-                  <div className="space-y-6">
-                    {/* Color Templates */}
-                    <div>
-                      <label className="text-[#2d2d2d] text-[14px] [font-family:'Inter',Helvetica] font-medium block mb-3">
-                        Color Templates
-                      </label>
-                      <div className="grid grid-cols-5 gap-3">
-                        {colorTemplates.map((template, index) => (
-                          <button
-                            key={index}
-                            onClick={() => applyColorTemplate(template)}
-                            className="relative h-16 rounded-lg overflow-hidden border-2 border-gray-300 hover:border-[#C4BAD9] transition-colors group"
-                            style={{ background: template.gradient }}
-                          >
-                            <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-20 transition-all duration-200" />
-                            <div className="absolute bottom-1 left-1 right-1">
-                              <div className="bg-white bg-opacity-90 rounded px-1 py-0.5">
-                                <span className="text-[10px] font-medium text-gray-800 block truncate">
-                                  {template.name}
-                                </span>
-                              </div>
-                            </div>
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-
-                    <div>
-                      <label className="text-[#2d2d2d] text-[14px] [font-family:'Inter',Helvetica] font-medium block mb-3">
-                        Number of segments
-                      </label>
-                      <div className="grid grid-cols-3 gap-3">
-                        {segmentOptions.map((option) => (
-                          <button
-                            key={option}
-                            onClick={() => updateSegments(option)}
-                            className={`p-3 rounded-lg border-2 transition-colors text-[14px] font-medium ${
-                              gameSettings.segments === option
-                                ? 'border-[#C4BAD9] bg-[#C4BAD9] text-[#2d2d2d]'
-                                : 'border-gray-300 text-[#6b7280] hover:border-[#C4BAD9]'
-                            }`}
-                          >
-                            {option}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-
-                    {/* Ring Color and Wheel Color side by side */}
-                    <div className="grid grid-cols-2 gap-6">
-                      <div>
-                        <label className="text-[#2d2d2d] text-[14px] [font-family:'Inter',Helvetica] font-medium block mb-3">
-                          Ring Color
-                        </label>
-                        <input
-                          type="color"
-                          value={gameSettings.ringColor || '#DC143C'}
-                          onChange={(e) => setGameSettings({ ...gameSettings, ringColor: e.target.value })}
-                          className="w-full h-12 rounded-lg border border-gray-300 cursor-pointer"
-                        />
-                      </div>
-                      
-                      <div>
-                        <label className="text-[#2d2d2d] text-[14px] [font-family:'Inter',Helvetica] font-medium block mb-3">
-                          Wheel Color
-                        </label>
-                        <input
-                          type="color"
-                          value={gameSettings.wheelColor1}
-                          onChange={(e) => setGameSettings({ ...gameSettings, wheelColor1: e.target.value })}
-                          className="w-full h-12 rounded-lg border border-gray-300 cursor-pointer"
-                        />
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {activeTab === 'custom' && (
-                <div className="max-w-2xl">
-                  <div className="mb-6">
-                    <h3 className="text-[#2d2d2d] text-[18px] [font-family:'Inter',Helvetica] font-semibold mb-2">
-                      {t('gameEditor.pageLanguage')}
-                    </h3>
-                    <p className="text-[#6b7280] text-[14px]">
-                      {t('gameEditor.pageLanguageDesc')}
-                    </p>
-                  </div>
-                  
-                  <div className="space-y-6">
-                    {/* Language Selection */}
-                    <div>
-                      <label className="text-[#2d2d2d] text-[14px] [font-family:'Inter',Helvetica] font-medium block mb-3">
-                        {t('gameEditor.pageLanguage')}
-                      </label>
-                      
-                      <div className="space-y-3">
-                        {/* Use Default Language Option */}
-                        <label className="flex items-center space-x-3 cursor-pointer">
-                          <input
-                            type="radio"
-                            name="languageOption"
-                            checked={!gameSettings.useCustomLanguage}
-                            onChange={() => setGameSettings(prev => ({
-                              ...prev,
-                              useCustomLanguage: false,
-                              pageLanguage: 'default'
-                            }))}
-                            className="w-4 h-4 text-[#C4BAD9] border-gray-300 focus:ring-[#C4BAD9]"
-                          />
-                          <div>
-                            <span className="text-[#2d2d2d] text-[14px] font-medium">
-                              {t('gameEditor.useDefault')}
-                            </span>
-                            <p className="text-[#6b7280] text-[12px]">
-                              Utilise la langue par défaut de l'entreprise (Français 🇫🇷)
-                            </p>
-                          </div>
-                        </label>
-                        
-                        {/* Custom Language Option */}
-                        <label className="flex items-center space-x-3 cursor-pointer">
-                          <input
-                            type="radio"
-                            name="languageOption"
-                            checked={gameSettings.useCustomLanguage}
-                            onChange={() => setGameSettings(prev => ({
-                              ...prev,
-                              useCustomLanguage: true
-                            }))}
-                            className="w-4 h-4 text-[#C4BAD9] border-gray-300 focus:ring-[#C4BAD9]"
-                          />
-                          <div className="flex-1">
-                            <span className="text-[#2d2d2d] text-[14px] font-medium">
-                              {t('gameEditor.customLanguage')}
-                            </span>
-                            <p className="text-[#6b7280] text-[12px] mb-2">
-                              Choisir une langue spécifique pour ce jeu
-                            </p>
-                            
-                            {gameSettings.useCustomLanguage && (
-                              <select
-                                value={gameSettings.pageLanguage === 'default' ? 'fr' : gameSettings.pageLanguage}
-                                onChange={(e) => setGameSettings(prev => ({
-                                  ...prev,
-                                  pageLanguage: e.target.value
-                                }))}
-                                className="w-full p-2 border border-gray-300 rounded-lg text-[#2d2d2d] text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
-                              >
-                                {availableLanguages.map((lang) => (
-                                  <option key={lang.code} value={lang.code}>
-                                    {lang.flag} {lang.name}
-                                  </option>
-                                ))}
-                              </select>
-                            )}
-                          </div>
-                        </label>
-                      </div>
-                    </div>
-
-                    {/* Page Title */}
-                    <div>
-                      <label className="text-[#2d2d2d] text-[14px] [font-family:'Inter',Helvetica] font-medium block mb-2">
-                        Page Title
-                      </label>
-                      <input
-                        type="text"
-                        value={gameSettings.pageTitle}
-                        onChange={(e) => setGameSettings({ ...gameSettings, pageTitle: e.target.value })}
-                        className="w-full p-3 border border-gray-300 rounded-lg text-[#2d2d2d] text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
-                        placeholder="Enter page title"
-                      />
-                    </div>
-                    
-                    {/* Page Subtitle */}
-                    <div>
-                      <label className="text-[#2d2d2d] text-[14px] [font-family:'Inter',Helvetica] font-medium block mb-2">
-                        Page Subtitle
-                      </label>
-                      <textarea
-                        value={gameSettings.pageSubtitle}
-                        onChange={(e) => setGameSettings({ ...gameSettings, pageSubtitle: e.target.value })}
-                        rows={2}
-                        className="w-full p-3 border border-gray-300 rounded-lg text-[#2d2d2d] text-[14px] resize-none focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
-                        placeholder="Enter page subtitle"
-                      />
-                    </div>
-                    
-                    {/* Page Banner */}
-                    <div>
-                      <label className="text-[#2d2d2d] text-[14px] [font-family:'Inter',Helvetica] font-medium block mb-2">
-                        Page Banner
-                      </label>
-                      {gameSettings.pageBannerPreview ? (
-                        <div className="space-y-3">
-                          <div className="w-full h-32 bg-gray-50 border-2 border-dashed border-gray-300 rounded-lg overflow-hidden">
-                            <img 
-                              src={gameSettings.pageBannerPreview} 
-                              alt="Banner Preview" 
-                              className="w-full h-full object-cover"
-                            />
-                          </div>
-                          <div className="flex space-x-2">
-                            <label className="flex-1 bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] px-3 py-2 rounded-lg cursor-pointer text-center transition-colors text-[12px] font-medium">
-                              <Upload className="w-3 h-3 inline mr-1" />
-                              Change Banner
-                              <input
-                                type="file"
-                                accept="image/png,image/jpeg,image/jpg"
-                                onChange={handleBannerUpload}
-                                className="hidden"
-                              />
-                            </label>
-                            <button
-                              onClick={handleRemoveBanner}
-                              className="px-3 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors text-[12px] font-medium"
-                            >
-                              <X className="w-3 h-3" />
-                            </button>
-                          </div>
-                        </div>
-                      ) : (
-                        <label className="w-full h-32 bg-gray-50 border-2 border-dashed border-gray-300 rounded-lg flex flex-col items-center justify-center cursor-pointer hover:border-[#C4BAD9] transition-colors">
-                          <Upload className="w-6 h-6 text-gray-400 mb-1" />
-                          <span className="text-[12px] text-gray-600">Upload banner image</span>
-                          <span className="text-[10px] text-gray-400">PNG, JPG (max 5MB, 16:9 recommended)</span>
-                          <input
-                            type="file"
-                            accept="image/png,image/jpeg,image/jpg"
-                            onChange={handleBannerUpload}
-                            className="hidden"
-                          />
-                        </label>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {activeTab === 'prizes' && (
-                <div className="max-w-3xl">
-                  <div className="flex items-center justify-between mb-6">
-                    <div>
-                      <h3 className="text-[#2d2d2d] text-[18px] [font-family:'Inter',Helvetica] font-semibold mb-2">
-                        Prize Configuration
-                      </h3>
-                      <p className="text-[#6b7280] text-[14px]">
-                        Set up prizes and their probability rates ({gameSettings.segments} segments)
-                      </p>
-                    </div>
-                    <div className="flex items-center space-x-4">
-                      <span className="text-[#6b7280] text-[14px]">
-                        Total: {getTotalProbability()}%
-                      </span>
-                      <Button
-                        onClick={redistributeProbabilities}
-                        variant="outline"
-                        className="text-[#6b7280] border-gray-300 hover:bg-gray-50"
-                      >
-                        Auto Balance
-                      </Button>
-                    </div>
-                  </div>
-
-                  <div className="space-y-4">
-                    {gameSettings.prizes.map((prize, index) => (
-                      <div key={prize.id} className="border border-gray-200 rounded-lg p-4 bg-gray-50">
-                        <div className="grid grid-cols-12 gap-4 items-center">
-                          <div className="col-span-1 text-center">
-                            <span className="text-[#6b7280] text-[12px] font-medium">#{index + 1}</span>
-                          </div>
-                          
-                          <div className="col-span-4">
-                            <label className="text-[#6b7280] text-[12px] block mb-1">Prize name</label>
-                            <input
-                              type="text"
-                              value={prize.name}
-                              onChange={(e) => updatePrize(index, 'name', e.target.value)}
-                              className="w-full p-2 border border-gray-300 rounded text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
-                              placeholder="Prize name"
-                            />
-                          </div>
-
-                          <div className="col-span-2">
-                            <label className="text-[#6b7280] text-[12px] block mb-1">Type</label>
-                            <select
-                              value={prize.type}
-                              onChange={(e) => updatePrize(index, 'type', e.target.value)}
-                              className="w-full p-2 border border-gray-300 rounded text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
-                            >
-                              <option value="percentage">% Discount</option>
-                              <option value="fixed">Fixed Prize</option>
-                            </select>
-                          </div>
-
-                          <div className="col-span-3">
-                            <label className="text-[#6b7280] text-[12px] block mb-1">Value</label>
-                            <input
-                              type="text"
-                              value={prize.value}
-                              className="w-full p-2 border border-gray-300 rounded text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
-                              placeholder={prize.type === 'percentage' ? '10' : 'Free Coffee'}
-                            />
-                          </div>
-
-                          <div className="col-span-2">
-                            <label className="text-[#6b7280] text-[12px] block mb-1">Probability (%)</label>
-                            <input
-                              type="number"
-                              min="0"
-                              max="100"
-                              value={prize.probability}
-                              onChange={(e) => updatePrize(index, 'probability', parseInt(e.target.value) || 0)}
-                              className="w-full p-2 border border-gray-300 rounded text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
-                            />
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
+          {/* Segments */}
+          <div className="bg-white rounded-xl p-6 shadow-lg">
+            <h3 className="text-[#2d2d2d] text-[18px] font-semibold mb-4 text-left">
+              Nombre de Segments
+            </h3>
+            <div className="grid grid-cols-3 gap-3">
+              {segmentOptions.map((option) => (
+                <button
+                  key={option}
+                  onClick={() => updateSegments(option)}
+                  className={`p-3 rounded-lg border-2 transition-colors text-[16px] font-semibold ${
+                    gameSettings.segments === option
+                      ? 'border-[#C4BAD9] bg-[#C4BAD9] text-[#2d2d2d]'
+                      : 'border-gray-300 text-[#6b7280] hover:border-[#C4BAD9]'
+                  }`}
+                >
+                  {option}
+                </button>
+              ))}
             </div>
+          </div>
 
-            {/* Live Preview Panel */}
-            <div className="flex-1 bg-gray-50 border-l border-gray-200 p-6 min-w-96">
-              <div className="sticky top-0">
-                <h4 className="text-[#2d2d2d] text-[16px] font-medium mb-4">Live Preview</h4>
-                {renderWheelPreview()}
-                
-                <div className="mt-6 space-y-2">
-                  <div className="text-[#6b7280] text-[12px] font-medium">Game Info:</div>
-                  <div className="text-[#2d2d2d] text-[14px] font-semibold">{gameSettings.name}</div>
-                  <div className="text-[#6b7280] text-[12px]">{gameSettings.segments} segments</div>
-                  <div className="text-[#6b7280] text-[12px]">{gameSettings.prizes.length} prizes configured</div>
-                </div>
+          {/* Custom Colors */}
+          <div className="bg-white rounded-xl p-6 shadow-lg">
+            <h3 className="text-[#2d2d2d] text-[18px] font-semibold mb-4 text-left">
+              Couleurs Personnalisées
+            </h3>
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="text-[#6b7280] text-[14px] font-medium block mb-2">
+                  Couleur de l'Anneau
+                </label>
+                <input
+                  type="color"
+                  value={gameSettings.ringColor || '#DC143C'}
+                  onChange={(e) => setGameSettings({ ...gameSettings, ringColor: e.target.value })}
+                  className="w-full h-12 rounded-lg border border-gray-300 cursor-pointer"
+                />
+              </div>
+              
+              <div>
+                <label className="text-[#6b7280] text-[14px] font-medium block mb-2">
+                  Couleur de la Roue
+                </label>
+                <input
+                  type="color"
+                  value={gameSettings.wheelColor1}
+                  onChange={(e) => setGameSettings({ ...gameSettings, wheelColor1: e.target.value })}
+                  className="w-full h-12 rounded-lg border border-gray-300 cursor-pointer"
+                />
               </div>
             </div>
           </div>
+        </div>
+
+        {/* Right Column - Preview */}
+        <div className="bg-white rounded-xl p-6 shadow-lg">
+          <h3 className="text-[#2d2d2d] text-[18px] font-semibold mb-4 text-center">
+            Aperçu en Temps Réel
+          </h3>
+          {renderWheelPreview()}
+          
+          <div className="mt-6 space-y-2 text-center">
+            <div className="text-[#6b7280] text-[12px] font-medium">Informations:</div>
+            <div className="text-[#2d2d2d] text-[14px] font-semibold">{gameSettings.name}</div>
+            <div className="text-[#6b7280] text-[12px]">{gameSettings.segments} segments</div>
+            <div className="text-[#6b7280] text-[12px]">{gameSettings.prizes.length} prix configurés</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+
+  const renderStep3 = () => (
+    <div className="text-center max-w-6xl mx-auto">
+      <div className="w-20 h-20 bg-gradient-to-br from-[#ECE8F3] to-[#C4BAD9] rounded-full flex items-center justify-center mx-auto mb-6">
+        <Gift className="w-10 h-10 text-[#7C3AED]" />
+      </div>
+      
+      <h2 className="text-[#2d2d2d] text-[32px] font-bold mb-6">
+        Configuration des Prix
+      </h2>
+      
+      <p className="text-[#6b7280] text-[18px] leading-relaxed mb-8">
+        Définissez les prix attractifs et leurs probabilités pour maximiser l'engagement.
+      </p>
+
+      <div className="bg-white rounded-xl p-6 shadow-lg">
+        <div className="flex items-center justify-between mb-6">
+          <div className="text-left">
+            <h3 className="text-[#2d2d2d] text-[20px] font-semibold mb-1">
+              Prix et Probabilités
+            </h3>
+            <p className="text-[#6b7280] text-[14px]">
+              Configurez {gameSettings.segments} prix pour votre roue
+            </p>
+          </div>
+          <div className="flex items-center space-x-4">
+            <span className="text-[#6b7280] text-[16px] font-medium">
+              Total: <span className={getTotalProbability() === 100 ? 'text-green-600' : 'text-red-600'}>{getTotalProbability()}%</span>
+            </span>
+            <Button
+              onClick={redistributeProbabilities}
+              className="bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] px-4 py-2 rounded-lg font-medium"
+            >
+              Équilibrer Auto
+            </Button>
+          </div>
+        </div>
+
+        <div className="space-y-4 max-h-96 overflow-y-auto">
+          {gameSettings.prizes.map((prize, index) => (
+            <div key={prize.id} className="border-2 border-gray-200 rounded-xl p-4 bg-gray-50 hover:bg-gray-100 transition-colors">
+              <div className="grid grid-cols-12 gap-4 items-center">
+                <div className="col-span-1 text-center">
+                  <div className="w-8 h-8 bg-[#C4BAD9] rounded-full flex items-center justify-center">
+                    <span className="text-[#2d2d2d] text-[14px] font-bold">#{index + 1}</span>
+                  </div>
+                </div>
+                
+                <div className="col-span-4">
+                  <label className="text-[#6b7280] text-[12px] font-medium block mb-1">Nom du Prix</label>
+                  <input
+                    type="text"
+                    value={prize.name}
+                    onChange={(e) => updatePrize(index, 'name', e.target.value)}
+                    className="w-full p-3 border border-gray-300 rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                    placeholder="Ex: 10% de réduction"
+                  />
+                </div>
+
+                <div className="col-span-2">
+                  <label className="text-[#6b7280] text-[12px] font-medium block mb-1">Type</label>
+                  <select
+                    value={prize.type}
+                    onChange={(e) => updatePrize(index, 'type', e.target.value)}
+                    className="w-full p-3 border border-gray-300 rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                  >
+                    <option value="percentage">% Réduction</option>
+                    <option value="fixed">Prix Fixe</option>
+                  </select>
+                </div>
+
+                <div className="col-span-3">
+                  <label className="text-[#6b7280] text-[12px] font-medium block mb-1">Valeur</label>
+                  <input
+                    type="text"
+                    value={prize.value}
+                    onChange={(e) => updatePrize(index, 'value', e.target.value)}
+                    className="w-full p-3 border border-gray-300 rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                    placeholder={prize.type === 'percentage' ? '10' : 'Café gratuit'}
+                  />
+                </div>
+
+                <div className="col-span-2">
+                  <label className="text-[#6b7280] text-[12px] font-medium block mb-1">Probabilité (%)</label>
+                  <input
+                    type="number"
+                    min="0"
+                    max="100"
+                    value={prize.probability}
+                    onChange={(e) => updatePrize(index, 'probability', parseInt(e.target.value) || 0)}
+                    className="w-full p-3 border border-gray-300 rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                  />
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {getTotalProbability() !== 100 && (
+          <div className="mt-4 p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
+            <p className="text-yellow-800 text-[14px] font-medium">
+              ⚠️ Les probabilités doivent totaliser exactement 100% pour sauvegarder le jeu.
+            </p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
+      <div className="bg-white rounded-[20px] w-full max-w-7xl h-[90vh] flex flex-col shadow-2xl animate-fade-in">
+        {/* Header */}
+        <div className="flex items-center justify-between p-6 border-b border-gray-200">
+          <div className="flex items-center space-x-4">
+            <div className="w-12 h-12 bg-gradient-to-br from-[#C4BAD9] to-[#B8A8D1] rounded-full flex items-center justify-center">
+              {isCreating ? <Plus className="w-6 h-6 text-white" /> : <Edit3 className="w-6 h-6 text-white" />}
+            </div>
+            <div>
+              <h2 className="text-[#2d2d2d] text-[24px] font-bold">
+                {isCreating ? 'Créer un Nouveau Jeu' : 'Modifier le Jeu'}
+              </h2>
+              <p className="text-[#6b7280] text-[14px] mt-1">
+                Étape {currentStep} sur 3 - {currentStep === 1 ? 'Informations de base' : currentStep === 2 ? 'Configuration de la roue' : 'Prix et probabilités'}
+              </p>
+            </div>
+          </div>
+          <Button 
+            variant="ghost" 
+            onClick={onClose} 
+            className="p-2 hover:bg-gray-100 rounded-full transition-colors"
+            aria-label="Fermer"
+          >
+            <X className="w-5 h-5 text-gray-500" />
+          </Button>
+        </div>
+
+        {/* Progress Bar */}
+        <div className="px-6 py-4 border-b border-gray-200">
+          <div className="flex items-center justify-between mb-2">
+            {[1, 2, 3].map((step) => (
+              <div key={step} className="flex items-center">
+                <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium transition-colors ${
+                  currentStep >= step 
+                    ? 'bg-[#C4BAD9] text-[#2d2d2d]' 
+                    : 'bg-gray-200 text-gray-500'
+                }`}>
+                  {step}
+                </div>
+                {step < 3 && <div className={`flex-1 h-1 mx-4 rounded-full ${
+                  currentStep > step ? 'bg-[#C4BAD9]' : 'bg-gray-200'
+                }`} />}
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Content */}
+        <div className="flex-1 overflow-y-auto p-8">
+          {currentStep === 1 && renderStep1()}
+          {currentStep === 2 && renderStep2()}
+          {currentStep === 3 && renderStep3()}
+        </div>
+
+        {/* Footer */}
+        <div className="flex items-center justify-between p-6 border-t border-gray-200">
+          <Button
+            onClick={handlePrevStep}
+            disabled={currentStep === 1}
+            variant="outline"
+            className="text-[#6b7280] border-gray-300 hover:bg-gray-50 px-6 py-3 rounded-[25px] disabled:opacity-50"
+          >
+            Précédent
+          </Button>
+          
+          <div className="text-[#6b7280] text-[14px]">
+            Étape {currentStep} sur 3
+          </div>
+          
+          <Button
+            onClick={handleNextStep}
+            disabled={currentStep === 3 && getTotalProbability() !== 100}
+            className="bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] px-8 py-3 rounded-[25px] font-semibold text-[16px] transition-all duration-200 disabled:opacity-50"
+          >
+            {currentStep === 3 ? (
+              <>
+                <Save className="w-5 h-5 mr-2" />
+                {isCreating ? 'Créer le Jeu' : 'Sauvegarder'}
+              </>
+            ) : (
+              'Suivant'
+            )}
+          </Button>
         </div>
       </div>
     </div>
