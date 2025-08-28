@@ -42,13 +42,11 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
   // Exact prizes from the image
   const prizes = [
     "🎁",
-    "🎁", 
+    "PERDU",
     "🎁",
     "PERDU",
     "🎁",
-    "🎁",
-    "🎁",
-    "🎁"
+    "PERDU"
   ];
 
   // Actual prizes (hidden from wheel display)
@@ -447,7 +445,7 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
             <div className="flex justify-center mb-8">
               <Button
                 onClick={handlePlayClick}
-                className="bg-yellow-400 hover:bg-yellow-500 text-black px-8 py-4 text-xl font-bold shadow-lg hover:shadow-xl transition-all duration-200 transform hover:scale-105"
+                className="pulse-button bg-yellow-400 hover:bg-yellow-500 text-black px-8 py-4 text-xl font-bold shadow-lg hover:shadow-xl transition-all duration-200 transform hover:scale-105"
               >
                 JOUER MAINTENANT !
               </Button>
@@ -541,9 +539,9 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
                   <Button
                     onClick={spinWheel}
                     disabled={isSpinning}
-                    className="w-auto mx-auto mt-6 bg-yellow-400 hover:bg-yellow-500 text-black px-8 py-4 text-[18px] font-bold rounded-[25px] shadow-lg hover:shadow-xl transition-all duration-200 disabled:opacity-50 transform hover:scale-105 animate-vibrate"
+                    className="w-auto mx-auto mt-6 bg-yellow-400 hover:bg-yellow-500 text-black px-8 py-4 text-[18px] font-bold rounded-[25px] shadow-lg hover:shadow-xl transition-all duration-200 disabled:opacity-50 transform hover:scale-105"
                   >
-                    {isSpinning ? '🎲 La roue tourne...' : '🚀 JOUER MAINTENANT !'}
+                    {isSpinning ? '🎲 La roue tourne...' : 'LANCER LE JEU 🚀'}
                   </Button>
                 </CardContent>
               </Card>
