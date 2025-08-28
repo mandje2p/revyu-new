@@ -849,6 +849,64 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                     </div>
                   </div>
 
+                  {/* Play Button Customization */}
+                  <div>
+                    <label className="text-[#2d2d2d] text-[14px] font-semibold block mb-3">
+                      Play Button Customization
+                    </label>
+                    <div className="space-y-3">
+                      <div>
+                        <label className="text-[12px] font-medium text-gray-600 block mb-1">
+                          Button Text
+                        </label>
+                        <input
+                          type="text"
+                          value={gameSettings.playButtonText}
+                          onChange={(e) => setGameSettings(prev => ({ ...prev, playButtonText: e.target.value }))}
+                          className="w-full p-3 border border-gray-300 rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                          placeholder="PLAY NOW!"
+                        />
+                      </div>
+                      
+                      <div className="grid grid-cols-2 gap-3">
+                        <div>
+                          <label className="text-[12px] font-medium text-gray-600 block mb-1">
+                            Button Color
+                          </label>
+                          <input
+                            type="color"
+                            value={gameSettings.playButtonColor}
+                            onChange={(e) => setGameSettings(prev => ({ ...prev, playButtonColor: e.target.value }))}
+                            className="w-full h-10 rounded border border-gray-300 cursor-pointer"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[12px] font-medium text-gray-600 block mb-1">
+                            Text Color
+                          </label>
+                          <input
+                            type="color"
+                            value={gameSettings.playButtonTextColor}
+                            onChange={(e) => setGameSettings(prev => ({ ...prev, playButtonTextColor: e.target.value }))}
+                            className="w-full h-10 rounded border border-gray-300 cursor-pointer"
+                          />
+                        </div>
+                      </div>
+                      
+                      {/* Button Preview */}
+                      <div className="flex justify-center p-4 bg-gray-50 rounded-lg">
+                        <button 
+                          className="px-6 py-3 font-bold rounded-full shadow-lg transition-all duration-200 hover:shadow-xl text-[14px]"
+                          style={{ 
+                            backgroundColor: gameSettings.playButtonColor,
+                            color: gameSettings.playButtonTextColor
+                          }}
+                        >
+                          {gameSettings.playButtonText}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
                   {/* Background Settings */}
                   <div>
                     <label className="text-[#2d2d2d] text-[14px] font-semibold block mb-3">
