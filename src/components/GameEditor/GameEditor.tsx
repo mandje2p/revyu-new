@@ -288,32 +288,62 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                 <feMergeNode in="SourceGraphic"/>
               </feMerge>
             </filter>
-            <radialGradient id="bulbGradient" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stopColor="#FFD700" stopOpacity="1"/>
-              <stop offset="50%" stopColor="#FFA500" stopOpacity="0.9"/>
-              <stop offset="100%" stopColor="#FF8C00" stopOpacity="0.7"/>
+            <radialGradient id="bulbGradient" cx="30%" cy="30%" r="70%">
+              <stop offset="0%" stopColor="#FFFFFF" stopOpacity="1"/>
+              <stop offset="30%" stopColor="#FFD700" stopOpacity="1"/>
+              <stop offset="70%" stopColor="#FFA500" stopOpacity="0.9"/>
+              <stop offset="100%" stopColor="#FF8C00" stopOpacity="0.6"/>
+            </radialGradient>
+            <linearGradient id="wheelSegmentGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor={gameSettings.wheelColor} stopOpacity="1"/>
+              <stop offset="100%" stopColor={gameSettings.wheelColor} stopOpacity="0.7"/>
+            </linearGradient>
+            <radialGradient id="centerGradient" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stopColor={gameSettings.ringColor} stopOpacity="1"/>
+              <stop offset="70%" stopColor={gameSettings.ringColor} stopOpacity="0.9"/>
+              <stop offset="100%" stopColor={gameSettings.ringColor} stopOpacity="0.7"/>
             </radialGradient>
           </defs>
 
-          {/* Outer decorative border with golden circles */}
-          <circle cx={centerX} cy={centerY} r={radius + 20} fill={gameSettings.ringColor} stroke="#B8860B" strokeWidth="2" />
+          {/* Outer ring with ring color */}
+          <circle cx={centerX} cy={centerY} r={radius + 25} fill={gameSettings.ringColor} stroke="#B8860B" strokeWidth="3" />
+          <circle cx={centerX} cy={centerY} r={radius + 15} fill="#8B4513" stroke="#654321" strokeWidth="2" />
           
-          {/* Golden decorative circles around the border */}
-          {[...Array(20)].map((_, i) => {
-            const angle = (i * 18) * (Math.PI / 180); // 20 circles, 18 degrees apart
-            const circleRadius = radius + 22;
+          {/* Scintillating bulbs inside the ring - 32 bulbs */}
+          {[...Array(32)].map((_, i) => {
+            const angle = (i * 11.25) * (Math.PI / 180); // 32 bulbs, 11.25 degrees apart
+            const circleRadius = radius + 5; // Inside the ring
             const x = centerX + circleRadius * Math.cos(angle);
             const y = centerY + circleRadius * Math.sin(angle);
             return (
-              <circle
-                key={i}
-                cx={x}
-                cy={y}
-                r="4"
-                fill="#FFD700"
-                stroke="#B8860B"
-                strokeWidth="0.5"
-              />
+              <g key={i}>
+                {/* Glow effect for scintillation */}
+                <circle
+                  cx={x}
+                  cy={y}
+                  r="8"
+                  fill="url(#bulbGradient)"
+                  filter="url(#glow)"
+                  opacity="0.9"
+                />
+                {/* Main bulb */}
+                <circle
+                  cx={x}
+                  cy={y}
+                  r="5"
+                  fill="#FFD700"
+                  stroke="#B8860B"
+                  strokeWidth="1"
+                />
+                {/* Highlight for luminous effect */}
+                <circle
+                  cx={x - 1.5}
+                  cy={y - 1.5}
+                  r="2"
+                  fill="#FFFFFF"
+                  opacity="0.9"
+                />
+              </g>
             );
           })}
           
@@ -336,7 +366,20 @@ export const GameEditor: React.FC<GameEditorProps> = ({
               'Z'
             ].join(' ');
 
+            // Create darker version of wheel color for gradient
+            const darkerWheelColor = (() => {
+              const hex = gameSettings.wheelColor.replace('#', '');
+              const r = parseInt(hex.substr(0, 2), 16);
+              const g = parseInt(hex.substr(2, 2), 16);
+              const b = parseInt(hex.substr(4, 2), 16);
+              const darkerR = Math.max(0, Math.floor(r * 0.7));
+              const darkerG = Math.max(0, Math.floor(g * 0.7));
+              const darkerB = Math.max(0, Math.floor(b * 0.7));
+              return `#${darkerR.toString(16).padStart(2, '0')}${darkerG.toString(16).padStart(2, '0')}${darkerB.toString(16).padStart(2, '0')}`;
+            })();
+
             const segmentColor = index % 2 === 0 ? gameSettings.wheelColor : '#F5F5F5';
+            const segmentId = `segment-${index}`;
 
             // Calculate text position
             const textAngle = startAngle + (anglePerSegment * Math.PI / 180) / 2;
@@ -346,10 +389,16 @@ export const GameEditor: React.FC<GameEditorProps> = ({
 
             return (
               <g key={index}>
+                <defs>
+                  <linearGradient id={segmentId} x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stopColor={segmentColor} stopOpacity="1"/>
+                    <stop offset="100%" stopColor={index % 2 === 0 ? darkerWheelColor : '#E5E5E5'} stopOpacity="1"/>
+                  </linearGradient>
+                </defs>
                 <path
                   d={pathData}
-                  fill={segmentColor}
-                  stroke="#FFFFFF"
+                  fill={`url(#${segmentId})`}
+                  stroke="#000000"
                   strokeWidth="2"
                 />
                 <text
@@ -357,9 +406,10 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                   y={textY}
                   textAnchor="middle"
                   dominantBaseline="middle"
-                  fontSize="12"
-                  fill={segmentColor === '#F5F5F5' ? '#333' : '#FFF'}
+                  fontSize="16"
+                  fill={segmentColor === '#F5F5F5' ? '#000000' : '#FFFFFF'}
                   fontWeight="bold"
+                  fontFamily="Arial, sans-serif"
                   transform={`rotate(${(startAngle + endAngle) / 2 * 180 / Math.PI}, ${textX}, ${textY})`}
                 >
                   {index % 2 === 0 ? "🎁" : "PERDU"}
@@ -368,21 +418,21 @@ export const GameEditor: React.FC<GameEditorProps> = ({
             );
           })}
           
-          {/* Center golden circle - detailed */}
-          <circle cx={centerX} cy={centerY} r="20" fill="#FFD700" stroke="#B8860B" strokeWidth="1" />
-          <circle cx={centerX} cy={centerY} r="15" fill="#FFA500" />
-          <circle cx={centerX} cy={centerY} r="10" fill="#FFD700" />
+          {/* Center circle with ring color */}
+          <circle cx={centerX} cy={centerY} r="25" fill="url(#centerGradient)" stroke="#000000" strokeWidth="2" />
+          <circle cx={centerX} cy={centerY} r="15" fill={gameSettings.ringColor} opacity="0.9" />
+          <circle cx={centerX} cy={centerY} r="8" fill={gameSettings.ringColor} />
           
-          {/* Pointer */}
-          <g transform={`translate(${centerX}, ${centerY - radius - 15})`}>
+          {/* Pointer - Red and white arrow at top */}
+          <g transform={`translate(${centerX}, ${centerY - radius - 20})`}>
             <polygon
-              points="-12,20 12,20 0,0"
+              points="-15,25 15,25 0,0"
               fill="#FFFFFF"
-              stroke="#B8860B"
-              strokeWidth="1"
+              stroke="#000000"
+              strokeWidth="2"
             />
             <polygon
-              points="-10,18 10,18 0,2"
+              points="-12,22 12,22 0,3"
               fill="#DC2626"
             />
           </g>
@@ -391,10 +441,10 @@ export const GameEditor: React.FC<GameEditorProps> = ({
     );
   };
 
-  // Page preview rendering
+  // Page preview rendering with 90° gradient
   const renderPagePreview = () => {
     const backgroundStyle = { 
-      background: `linear-gradient(135deg, ${gameSettings.gradientColor1} 0%, ${gameSettings.gradientColor2} 100%)` 
+      background: `linear-gradient(90deg, ${gameSettings.gradientColor1} 0%, ${gameSettings.gradientColor2} 100%)` 
     };
 
     return (
@@ -442,13 +492,13 @@ export const GameEditor: React.FC<GameEditorProps> = ({
             {gameSettings.pageSubtitle}
           </p>
           
-          {/* Large Wheel */}
-          <div className="mb-4" style={{ transform: 'scale(0.6)' }}>
+          {/* Larger Wheel in Customize Page */}
+          <div className="mb-4" style={{ transform: 'scale(0.8)' }}>
             {renderWheelPreview()}
           </div>
           
           <button 
-            className="px-6 py-2 bg-yellow-400 text-black font-bold rounded-full shadow-lg"
+            className="px-6 py-2 font-bold rounded-full shadow-lg"
             style={{ 
               backgroundColor: gameSettings.playButtonColor,
               color: gameSettings.playButtonTextColor
@@ -922,7 +972,7 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                         <div className="grid grid-cols-2 gap-3">
                           <div>
                             <label className="text-[10px] text-gray-500 block mb-1">Start Color</label>
-                            <div className="relative cursor-pointer" onClick={() => document.getElementById('gradientColor1Picker')?.click()}>
+                            <div className="relative cursor-pointer group" onClick={() => document.getElementById('gradientColor1Picker')?.click()}>
                               <input
                                 id="gradientColor1Picker"
                                 type="color"
@@ -935,14 +985,14 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                                 className="opacity-0 absolute inset-0 w-full h-full cursor-pointer"
                               />
                               <div 
-                                className="w-full h-10 rounded border-2 border-gray-300 hover:border-gray-400 transition-colors"
+                                className="w-full h-12 rounded-lg border-2 border-gray-300 group-hover:border-[#C4BAD9] transition-all duration-200 shadow-sm group-hover:shadow-md"
                                 style={{ backgroundColor: gameSettings.gradientColor1 }}
                               />
                             </div>
                           </div>
                           <div>
                             <label className="text-[10px] text-gray-500 block mb-1">End Color</label>
-                            <div className="relative cursor-pointer" onClick={() => document.getElementById('gradientColor2Picker')?.click()}>
+                            <div className="relative cursor-pointer group" onClick={() => document.getElementById('gradientColor2Picker')?.click()}>
                               <input
                                 id="gradientColor2Picker"
                                 type="color"
@@ -955,15 +1005,23 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                                 className="opacity-0 absolute inset-0 w-full h-full cursor-pointer"
                               />
                               <div 
-                                className="w-full h-10 rounded border-2 border-gray-300 hover:border-gray-400 transition-colors"
+                                className="w-full h-12 rounded-lg border-2 border-gray-300 group-hover:border-[#C4BAD9] transition-all duration-200 shadow-sm group-hover:shadow-md"
                                 style={{ backgroundColor: gameSettings.gradientColor2 }}
                               />
                             </div>
                           </div>
                         </div>
-                        <p className="text-[10px] text-gray-500 mt-2">
-                          Cliquez sur les carrés colorés pour personnaliser votre gradient
-                        </p>
+                        
+                        {/* Live Gradient Preview */}
+                        <div className="mt-3">
+                          <div 
+                            className="w-full h-8 rounded-lg border border-gray-300 shadow-sm"
+                            style={{ background: `linear-gradient(90deg, ${gameSettings.gradientColor1} 0%, ${gameSettings.gradientColor2} 100%)` }}
+                          />
+                          <p className="text-[10px] text-gray-500 mt-1 text-center">
+                            Aperçu du gradient (90°)
+                          </p>
+                        </div>
                       </div>
                     </div>
                   </div>
