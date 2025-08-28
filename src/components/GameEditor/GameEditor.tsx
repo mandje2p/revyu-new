@@ -274,7 +274,7 @@ export const GameEditor: React.FC<GameEditorProps> = ({
     const centerX = 200;
     const centerY = 200;
     const radius = 160;
-    const anglePerSegment = 360 / 6; // Fixed 6 segments exactly like the image
+    const anglePerSegment = 360 / gameSettings.segments; // Use dynamic segments count
 
     return (
       <div className="flex justify-center">
@@ -342,7 +342,7 @@ export const GameEditor: React.FC<GameEditorProps> = ({
           </g>
           
           {/* Wheel segments */}
-          {[...Array(6)].map((_, index) => {
+          {[...Array(gameSettings.segments)].map((_, index) => {
             const startAngle = (index * anglePerSegment) * (Math.PI / 180);
             const endAngle = ((index + 1) * anglePerSegment) * (Math.PI / 180);
             
@@ -380,13 +380,13 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                   y={textY}
                   textAnchor="middle"
                   dominantBaseline="middle"
-                  fontSize={index % 2 === 0 ? "28" : "18"}
+                  fontSize={index % 2 === 0 ? "24" : "16"}
                   fill={index % 2 === 0 ? '#000000' : '#FFFFFF'}
                   fontWeight="bold"
                   fontFamily="Arial, sans-serif"
                   transform={`rotate(${(startAngle + endAngle) / 2 * 180 / Math.PI}, ${textX}, ${textY})`}
                 >
-                  {index % 2 === 0 ? "🎁" : "PERDU"}
+                  {index % 2 === 0 ? "🎁" : (gameSettings.segments <= 8 ? "PERDU" : "❌")}
                 </text>
               </g>
             );
@@ -459,7 +459,7 @@ export const GameEditor: React.FC<GameEditorProps> = ({
           </p>
           
           {/* Much Larger Wheel in Customize Page */}
-          <div className="mb-4" style={{ transform: 'scale(1.5)' }}>
+          <div className="mb-4" style={{ transform: 'scale(0.8)' }}>
             {renderWheelPreview()}
           </div>
           
