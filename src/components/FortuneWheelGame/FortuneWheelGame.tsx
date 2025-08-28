@@ -539,7 +539,7 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
                   <Button
                     onClick={spinWheel}
                     disabled={isSpinning}
-                    className="w-auto mx-auto mt-6 bg-yellow-400 hover:bg-yellow-500 text-black px-8 py-4 text-[18px] font-bold rounded-[25px] shadow-lg hover:shadow-xl transition-all duration-200 disabled:opacity-50 transform hover:scale-105 block"
+                    className="w-auto mx-auto mt-6 bg-yellow-400 hover:bg-yellow-500 text-black px-8 py-4 text-[18px] font-bold rounded-[25px] shadow-lg hover:shadow-xl transition-all duration-200 disabled:opacity-50 transform hover:scale-105 block text-center flex items-center justify-center"
                   >
                     {isSpinning ? '🎲 La roue tourne...' : 'LANCER LE JEU 🚀'}
                   </Button>
