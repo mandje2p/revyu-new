@@ -329,19 +329,12 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                   fill="#FFFF99"
                 />
                 {/* Subtle highlight */}
-                <circle
-                  cx={x - 3}
-                  cy={y - 3}
-                  r="2"
-                  fill="#FFFFFF"
-                  opacity="1"
-                />
               </g>
             );
           })}
           
           {/* Yellow cursor pointing down from top - positioned above bulbs */}
-          <g transform={`translate(${centerX}, ${centerY - radius - 15})`}>
+          <g transform={`translate(${centerX}, ${centerY - radius + 5})`} style={{ zIndex: 10 }}>
             <polygon
               points="-15,0 15,0 0,25"
               fill="#f4c040"

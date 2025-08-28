@@ -209,13 +209,6 @@ export const BusinessCustomization: React.FC<BusinessCustomizationProps> = ({
                   r="5"
                   fill="#FFFF99"
                 />
-                {/* Highlight */}
-                <circle
-                  cx={x - 3}
-                  cy={y - 3}
-                  r="2"
-                  fill="#FFFFFF"
-                />
               </g>
             );
           })}
@@ -272,7 +265,7 @@ export const BusinessCustomization: React.FC<BusinessCustomizationProps> = ({
           <circle cx={centerX} cy={centerY} r="12" fill="#000000" />
           
           {/* Yellow cursor pointing down from top */}
-          <g transform={`translate(${centerX}, ${centerY - radius - 15})`}>
+          <g transform={`translate(${centerX}, ${centerY - radius + 5})`} style={{ zIndex: 10 }}>
             <polygon
               points="-15,0 15,0 0,25"
               fill="#f4c040"
