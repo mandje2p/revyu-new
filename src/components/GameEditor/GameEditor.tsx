@@ -164,43 +164,6 @@ export const GameEditor: React.FC<GameEditorProps> = ({
     setGameSettings({ ...gameSettings, prizes: updatedPrizes });
   };
 
-  const handleBannerUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-
-    // Validate file type
-    const allowedTypes = ['image/jpeg', 'image/png', 'image/jpg'];
-    if (!allowedTypes.includes(file.type)) {
-      alert('Please upload a valid image file (PNG, JPG)');
-      return;
-    }
-
-    // Validate file size (max 5MB)
-    if (file.size > 5 * 1024 * 1024) {
-      alert('File size must be less than 5MB');
-      return;
-    }
-
-    // Create preview
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      setGameSettings(prev => ({
-        ...prev,
-        pageBanner: file,
-        pageBannerPreview: e.target?.result as string
-      }));
-    };
-    reader.readAsDataURL(file);
-  };
-
-  const handleRemoveBanner = () => {
-    setGameSettings(prev => ({
-      ...prev,
-      pageBanner: null,
-      pageBannerPreview: ""
-    }));
-  };
-
   const applyColorTemplate = (template: any) => {
     setGameSettings(prev => ({
       ...prev,
