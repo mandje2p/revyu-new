@@ -186,7 +186,7 @@ export const BusinessCustomization: React.FC<BusinessCustomizationProps> = ({
           </defs>
 
           {/* Ring Color border */}
-          <circle cx={centerX} cy={centerY} r={radius + 15} fill="#000000" stroke="#ffca4f" strokeWidth="2" />
+          <circle cx={centerX} cy={centerY} r={radius + 15} fill="#000000" />
           
           {/* Yellow bulb lights inside the ring */}
           {[...Array(24)].map((_, i) => {
@@ -271,13 +271,13 @@ export const BusinessCustomization: React.FC<BusinessCustomizationProps> = ({
           })}
           
           {/* Center circle (Ring Color) */}
-          <circle cx={centerX} cy={centerY} r="12" fill="#000000" stroke="#ffca4f" strokeWidth="2" />
+          <circle cx={centerX} cy={centerY} r="12" fill="#000000" />
           
           {/* Pointer at top pointing down */}
-          <g transform={`translate(${centerX}, ${centerY - radius})`}>
+          <g transform={`translate(${centerX}, ${centerY - radius - 5})`}>
             <polygon
               points="-12,0 12,0 0,20"
-              fill="#ffca4f"
+              fill="#f4c040"
             />
           </g>
         </svg>
