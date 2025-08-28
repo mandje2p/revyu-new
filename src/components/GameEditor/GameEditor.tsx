@@ -300,14 +300,14 @@ export const GameEditor: React.FC<GameEditorProps> = ({
           </defs>
           
           {/* Ring Color with external and internal yellow borders - enlarged */}
-          <circle cx={centerX} cy={centerY} r={radius + 25} fill="none" stroke="#ffca4f" strokeWidth="3" />
-          <circle cx={centerX} cy={centerY} r={radius + 22} fill={gameSettings.ringColor} />
+          <circle cx={centerX} cy={centerY} r={radius + 8} fill="none" stroke="#ffca4f" strokeWidth="3" />
+          <circle cx={centerX} cy={centerY} r={radius + 5} fill={gameSettings.ringColor} />
           <circle cx={centerX} cy={centerY} r={radius} fill="none" stroke="#ffca4f" strokeWidth="7" />
           
           {/* Scintillating bulbs inside the ring - larger and more diffuse */}
           {[...Array(24)].map((_, i) => {
             const angle = (i * 15) * (Math.PI / 180); // 24 bulbs, 15 degrees apart
-            const circleRadius = radius + 13; // Inside the ring border
+            const circleRadius = radius + 6.5; // Inside the ring border
             const x = centerX + circleRadius * Math.cos(angle);
             const y = centerY + circleRadius * Math.sin(angle);
             return (
@@ -316,7 +316,7 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                 <circle
                   cx={x}
                   cy={y}
-                  r="18"
+                  r="8"
                   fill="url(#bulbGradient)"
                   filter="url(#glow)"
                   opacity="0.35"
@@ -325,7 +325,7 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                 <circle
                   cx={x}
                   cy={y}
-                  r="5"
+                  r="3"
                   fill="#FFFF99"
                 />
                 {/* Subtle highlight */}
@@ -334,7 +334,7 @@ export const GameEditor: React.FC<GameEditorProps> = ({
           })}
           
           {/* Yellow cursor pointing down from top - positioned above bulbs */}
-          <g transform={`translate(${centerX}, ${centerY - radius + 5})`} style={{ zIndex: 10 }}>
+          <g transform={`translate(${centerX}, ${centerY - radius - 1})`} style={{ zIndex: 10 }}>
             <polygon
               points="-15,0 15,0 0,25"
               fill="#f4c040"

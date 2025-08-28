@@ -98,8 +98,8 @@ export const GamePreview: React.FC<GamePreviewProps> = ({
             style={{ transform: `rotate(${rotation}deg)` }}
           >
             {/* Outer golden ring */}
-            <circle cx={centerX} cy={centerY} r={radius + 8} fill="#FFD700" />
-            <circle cx={centerX} cy={centerY} r={radius + 5} fill="#FFA500" />
+            <circle cx={centerX} cy={centerY} r={radius + 5} fill="#FFD700" />
+            <circle cx={centerX} cy={centerY} r={radius + 2} fill="#FFA500" />
             
             {prizes.map((prize, index) => {
               const startAngle = (index * anglePerSegment) * (Math.PI / 180);
@@ -156,7 +156,7 @@ export const GamePreview: React.FC<GamePreviewProps> = ({
             <circle cx={centerX} cy={centerY} r="10" fill="#FFA500" />
             
             {/* Golden triangle cursor pointing down from top - above segments */}
-            <g transform={`translate(${centerX}, ${centerY - radius - 1})`}>
+            <g transform={`translate(${centerX}, ${centerY - radius + 3})`}>
               <polygon
                 points="-15,0 15,0 0,25"
                 fill="#FFD700"
