@@ -300,9 +300,9 @@ export const GameEditor: React.FC<GameEditorProps> = ({
           </defs>
           
           {/* Ring Color with external and internal yellow borders */}
-          <circle cx={centerX} cy={centerY} r={radius + 15} fill="none" stroke="#ffca4f" strokeWidth="2" />
+          <circle cx={centerX} cy={centerY} r={radius + 15} fill="none" stroke="#ffca4f" strokeWidth="3" />
           <circle cx={centerX} cy={centerY} r={radius + 13} fill={gameSettings.ringColor} />
-          <circle cx={centerX} cy={centerY} r={radius} fill="none" stroke="#ffca4f" strokeWidth="2" />
+          <circle cx={centerX} cy={centerY} r={radius} fill="none" stroke="#ffca4f" strokeWidth="3" />
           
           {/* Scintillating bulbs inside the ring - more diffuse */}
           {[...Array(24)].map((_, i) => {

@@ -346,9 +346,9 @@ export const Games = (): JSX.Element => {
           </defs>
 
           {/* Ring Color with external and internal yellow borders */}
-          <circle cx={centerX} cy={centerY} r={radius + 15} fill="none" stroke="#ffca4f" strokeWidth="2" />
+          <circle cx={centerX} cy={centerY} r={radius + 15} fill="none" stroke="#ffca4f" strokeWidth="3" />
           <circle cx={centerX} cy={centerY} r={radius + 13} fill="#000000" />
-          <circle cx={centerX} cy={centerY} r={radius} fill="none" stroke="#ffca4f" strokeWidth="2" />
+          <circle cx={centerX} cy={centerY} r={radius} fill="none" stroke="#ffca4f" strokeWidth="3" />
           
           {/* Yellow bulb lights inside the ring */}
           {[...Array(20)].map((_, i) => {
