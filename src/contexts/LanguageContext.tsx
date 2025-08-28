@@ -4,10 +4,17 @@ interface LanguageContextType {
   language: 'en' | 'fr' | 'es';
   setLanguage: (lang: 'en' | 'fr' | 'es') => void;
   t: (key: string) => string;
+  getLanguageInfo: (code: 'en' | 'fr' | 'es') => { name: string; flag: string; code: string };
+  availableLanguages: Array<{ code: 'en' | 'fr' | 'es'; name: string; flag: string }>;
 }
 
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
 
+const availableLanguages = [
+  { code: 'fr' as const, name: 'Français', flag: '🇫🇷' },
+  { code: 'en' as const, name: 'English', flag: '🇺🇸' },
+  { code: 'es' as const, name: 'Español', flag: '🇪🇸' },
+];
 const translations = {
   en: {
     // Dashboard
@@ -95,6 +102,19 @@ const translations = {
     // Settings Page
     'settings.title': 'Account Settings',
     'settings.subtitle': 'Manage your account preferences and security settings',
+    
+    // Enterprise/Business
+    'business.defaultLanguage': 'Default Game Language',
+    'business.defaultLanguageDesc': 'This language will be used by default for all new games',
+    'business.logoRequirements': 'Logo Requirements',
+    'business.logoRequirementsDesc': 'PNG logos must have transparent backgrounds for best results',
+    'business.logoFormatNote': 'PNG format with transparent background recommended',
+    
+    // Game Editor
+    'gameEditor.pageLanguage': 'Page Language',
+    'gameEditor.pageLanguageDesc': 'Language for this game page (overrides default)',
+    'gameEditor.useDefault': 'Use Default',
+    'gameEditor.customLanguage': 'Custom Language',
     
     // Dashboard Motivational Message
     'dashboard.motivational.message': '🎯 Only {count} more 5⭐ reviews to reach perfect 5.0 rating! Keep up the amazing work! 🚀',
@@ -193,6 +213,19 @@ const translations = {
     'settings.title': 'Paramètres du compte',
     'settings.subtitle': 'Gérez vos préférences de compte et paramètres de sécurité',
     
+    // Enterprise/Business
+    'business.defaultLanguage': 'Langue par Défaut des Jeux',
+    'business.defaultLanguageDesc': 'Cette langue sera utilisée par défaut pour tous les nouveaux jeux',
+    'business.logoRequirements': 'Exigences du Logo',
+    'business.logoRequirementsDesc': 'Les logos PNG doivent avoir un arrière-plan transparent pour de meilleurs résultats',
+    'business.logoFormatNote': 'Format PNG avec arrière-plan transparent recommandé',
+    
+    // Game Editor
+    'gameEditor.pageLanguage': 'Langue de la Page',
+    'gameEditor.pageLanguageDesc': 'Langue pour cette page de jeu (remplace la valeur par défaut)',
+    'gameEditor.useDefault': 'Utiliser par Défaut',
+    'gameEditor.customLanguage': 'Langue Personnalisée',
+    
     // Dashboard Motivational Message
     'dashboard.motivational.message': '🎯 Plus que {count} avis 5⭐ pour atteindre la note parfaite de 5.0 ! Continuez comme ça ! 🚀',
     
@@ -290,6 +323,19 @@ const translations = {
     'settings.title': 'Configuración de Cuenta',
     'settings.subtitle': 'Gestiona las preferencias de tu cuenta y configuración de seguridad',
     
+    // Enterprise/Business
+    'business.defaultLanguage': 'Idioma Predeterminado de Juegos',
+    'business.defaultLanguageDesc': 'Este idioma se usará por defecto para todos los juegos nuevos',
+    'business.logoRequirements': 'Requisitos del Logo',
+    'business.logoRequirementsDesc': 'Los logos PNG deben tener fondos transparentes para mejores resultados',
+    'business.logoFormatNote': 'Formato PNG con fondo transparente recomendado',
+    
+    // Game Editor
+    'gameEditor.pageLanguage': 'Idioma de la Página',
+    'gameEditor.pageLanguageDesc': 'Idioma para esta página de juego (anula el predeterminado)',
+    'gameEditor.useDefault': 'Usar Predeterminado',
+    'gameEditor.customLanguage': 'Idioma Personalizado',
+    
     // Dashboard Motivational Message
     'dashboard.motivational.message': '🎯 ¡Solo {count} reseñas 5⭐ más para alcanzar la calificación perfecta de 5.0! ¡Sigue así! 🚀',
     
@@ -309,8 +355,17 @@ export const LanguageProvider: React.FC<{ children: ReactNode }> = ({ children }
     return translations[language][key] || key;
   };
 
+  const getLanguageInfo = (code: 'en' | 'fr' | 'es') => {
+    return availableLanguages.find(lang => lang.code === code) || availableLanguages[0];
+  };
   return (
-    <LanguageContext.Provider value={{ language, setLanguage, t }}>
+    <LanguageContext.Provider value={{ 
+      language, 
+      setLanguage, 
+      t, 
+      getLanguageInfo, 
+      availableLanguages 
+    }}>
       {children}
     </LanguageContext.Provider>
   );

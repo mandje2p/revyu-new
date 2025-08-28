@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { Card, CardContent } from "../ui/card";
 import { Button } from "../ui/button";
 import { Star, Gift, Target, Mail, Phone, User, CheckCircle, ExternalLink } from "lucide-react";
+import { LanguageSwitcher } from "../LanguageSwitcher/LanguageSwitcher";
 
 interface FortuneWheelGameProps {
   isOpen: boolean;
@@ -618,6 +619,13 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
         >
           <span className="text-gray-600 text-lg">×</span>
         </button>
+        
+        {/* Language Switcher */}
+        <LanguageSwitcher 
+          position="top-right" 
+          size="sm" 
+          showText={false}
+        />
       </div>
     </div>
   );

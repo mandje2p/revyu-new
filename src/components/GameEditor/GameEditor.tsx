@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { Card, CardContent } from "../ui/card";
 import { Button } from "../ui/button";
 import { X, Plus, Trash2, Settings, Save, Eye, Edit3, RotateCcw, Palette, Upload, Image } from "lucide-react";
+import { useLanguage } from "../../contexts/LanguageContext";
 
 interface Prize {
   id: string;
@@ -26,6 +27,7 @@ export const GameEditor: React.FC<GameEditorProps> = ({
   isCreating = false,
   onGameCreated
 }) => {
+  const { t, availableLanguages } = useLanguage();
   const [activeTab, setActiveTab] = useState('general');
   const [gameSettings, setGameSettings] = useState({
     name: gameData?.name || "New Wheel Game",
@@ -34,6 +36,8 @@ export const GameEditor: React.FC<GameEditorProps> = ({
     pageSubtitle: gameData?.pageSubtitle || "Play our game and discover incredible rewards",
     pageBanner: gameData?.pageBanner || null,
     pageBannerPreview: gameData?.pageBannerPreview || "",
+    pageLanguage: gameData?.pageLanguage || 'default',
+    useCustomLanguage: gameData?.useCustomLanguage || false,
     segments: gameData?.segments || 6,
     wheelColor1: '#DC2626',
     wheelColor2: '#FFFFFF',
@@ -374,7 +378,7 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                 { id: 'general', label: 'General Settings', icon: Settings },
                 { id: 'wheel', label: 'Wheel Configuration', icon: RotateCcw },
                 { id: 'prizes', label: 'Prizes & Rewards', icon: Plus },
-                { id: 'custom', label: 'Custom your page', icon: Palette },
+                { id: 'custom', label: 'Page Settings', icon: Palette },
               ].map((tab) => (
                 <button
                   key={tab.id}
@@ -530,14 +534,85 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                 <div className="max-w-2xl">
                   <div className="mb-6">
                     <h3 className="text-[#2d2d2d] text-[18px] [font-family:'Inter',Helvetica] font-semibold mb-2">
-                      Custom your page
+                      {t('gameEditor.pageLanguage')}
                     </h3>
                     <p className="text-[#6b7280] text-[14px]">
-                      Customize your game page appearance and content
+                      {t('gameEditor.pageLanguageDesc')}
                     </p>
                   </div>
                   
                   <div className="space-y-6">
+                    {/* Language Selection */}
+                    <div>
+                      <label className="text-[#2d2d2d] text-[14px] [font-family:'Inter',Helvetica] font-medium block mb-3">
+                        {t('gameEditor.pageLanguage')}
+                      </label>
+                      
+                      <div className="space-y-3">
+                        {/* Use Default Language Option */}
+                        <label className="flex items-center space-x-3 cursor-pointer">
+                          <input
+                            type="radio"
+                            name="languageOption"
+                            checked={!gameSettings.useCustomLanguage}
+                            onChange={() => setGameSettings(prev => ({
+                              ...prev,
+                              useCustomLanguage: false,
+                              pageLanguage: 'default'
+                            }))}
+                            className="w-4 h-4 text-[#C4BAD9] border-gray-300 focus:ring-[#C4BAD9]"
+                          />
+                          <div>
+                            <span className="text-[#2d2d2d] text-[14px] font-medium">
+                              {t('gameEditor.useDefault')}
+                            </span>
+                            <p className="text-[#6b7280] text-[12px]">
+                              Utilise la langue par défaut de l'entreprise (Français 🇫🇷)
+                            </p>
+                          </div>
+                        </label>
+                        
+                        {/* Custom Language Option */}
+                        <label className="flex items-center space-x-3 cursor-pointer">
+                          <input
+                            type="radio"
+                            name="languageOption"
+                            checked={gameSettings.useCustomLanguage}
+                            onChange={() => setGameSettings(prev => ({
+                              ...prev,
+                              useCustomLanguage: true
+                            }))}
+                            className="w-4 h-4 text-[#C4BAD9] border-gray-300 focus:ring-[#C4BAD9]"
+                          />
+                          <div className="flex-1">
+                            <span className="text-[#2d2d2d] text-[14px] font-medium">
+                              {t('gameEditor.customLanguage')}
+                            </span>
+                            <p className="text-[#6b7280] text-[12px] mb-2">
+                              Choisir une langue spécifique pour ce jeu
+                            </p>
+                            
+                            {gameSettings.useCustomLanguage && (
+                              <select
+                                value={gameSettings.pageLanguage === 'default' ? 'fr' : gameSettings.pageLanguage}
+                                onChange={(e) => setGameSettings(prev => ({
+                                  ...prev,
+                                  pageLanguage: e.target.value
+                                }))}
+                                className="w-full p-2 border border-gray-300 rounded-lg text-[#2d2d2d] text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                              >
+                                {availableLanguages.map((lang) => (
+                                  <option key={lang.code} value={lang.code}>
+                                    {lang.flag} {lang.name}
+                                  </option>
+                                ))}
+                              </select>
+                            )}
+                          </div>
+                        </label>
+                      </div>
+                    </div>
+
                     {/* Page Title */}
                     <div>
                       <label className="text-[#2d2d2d] text-[14px] [font-family:'Inter',Helvetica] font-medium block mb-2">

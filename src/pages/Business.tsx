@@ -6,6 +6,7 @@ import { BusinessCustomization } from '../components/BusinessCustomization/Busin
 
 export default function Business() {
   const { t } = useLanguage();
+  const { availableLanguages } = useLanguage();
   const navigate = useNavigate();
   const [isEditing, setIsEditing] = useState(false);
   const [logoFile, setLogoFile] = useState<File | null>(null);
@@ -22,7 +23,8 @@ export default function Business() {
     website: 'https://monentreprise.fr',
     email: 'contact@monentreprise.fr',
     description: 'Description de votre entreprise...',
-    directReviewLink: ''
+    directReviewLink: '',
+    defaultLanguage: 'fr' as 'en' | 'fr' | 'es'
   });
 
   const handleSave = () => {
@@ -225,8 +227,20 @@ export default function Business() {
                 {/* Company Logo */}
                 <div>
                   <label className="text-[#6b7280] text-[12px] [font-family:'Inter',Helvetica] font-medium block mb-2">
-                    Logo de l'Entreprise
+                    {t('business.logoRequirements')}
                   </label>
+                  
+                  {/* Logo Requirements Notice */}
+                  <div className="mb-3 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                    <p className="text-blue-700 text-[11px] font-medium flex items-center">
+                      <Image className="w-3 h-3 mr-1" />
+                      {t('business.logoRequirementsDesc')}
+                    </p>
+                    <p className="text-blue-600 text-[10px] mt-1">
+                      {t('business.logoFormatNote')}
+                    </p>
+                  </div>
+                  
                   {isEditing ? (
                     <div>
                       {logoPreview ? (
@@ -261,8 +275,8 @@ export default function Business() {
                         <label className="w-full h-24 bg-gray-50 border-2 border-dashed border-gray-300 rounded-lg flex flex-col items-center justify-center cursor-pointer hover:border-[#C4BAD9] transition-colors">
                           <Upload className="w-6 h-6 text-gray-400 mb-1" />
                           <span className="text-[12px] text-gray-600">Télécharger logo</span>
-                         <span className="text-[10px] text-gray-400">Recommended: 450px × 450px, PNG format</span>
-                         <span className="text-[9px] text-gray-400">PNG, JPG, SVG (max 5MB)</span>
+                          <span className="text-[10px] text-gray-400">PNG avec fond transparent (450x450px)</span>
+                          <span className="text-[9px] text-gray-400">PNG, JPG, SVG (max 5MB)</span>
                           <input
                             type="file"
                             accept="image/png,image/jpeg,image/jpg,image/svg+xml"
@@ -278,14 +292,6 @@ export default function Business() {
                           {uploadError}
                         </p>
                       )}
-                     
-                     {/* Image guidance - always visible */}
-                     <div className="mt-2 p-2 bg-blue-50 border border-blue-200 rounded-lg">
-                       <p className="text-blue-700 text-[11px] font-medium flex items-center">
-                         <Image className="w-3 h-3 mr-1" />
-                         Recommended: 450px × 450px, PNG format for best quality
-                       </p>
-                     </div>
                     </div>
                   ) : (
                     <div className="p-3 bg-gray-50 rounded-lg">
@@ -301,6 +307,36 @@ export default function Business() {
                           Aucun logo téléchargé
                         </div>
                       )}
+                    </div>
+                  )}
+                </div>
+
+                {/* Default Language Setting */}
+                <div>
+                  <label className="text-[#6b7280] text-[12px] [font-family:'Inter',Helvetica] font-medium block mb-2">
+                    {t('business.defaultLanguage')}
+                  </label>
+                  <p className="text-[#9ca3af] text-[10px] mb-3">
+                    {t('business.defaultLanguageDesc')}
+                  </p>
+                  {isEditing ? (
+                    <select
+                      value={businessInfo.defaultLanguage}
+                      onChange={(e) => setBusinessInfo({...businessInfo, defaultLanguage: e.target.value as 'en' | 'fr' | 'es'})}
+                      className="w-full p-3 border border-gray-300 rounded-lg text-[#2d2d2d] text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                    >
+                      {availableLanguages.map((lang) => (
+                        <option key={lang.code} value={lang.code}>
+                          {lang.flag} {lang.name}
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <div className="p-3 bg-gray-50 rounded-lg text-[#2d2d2d] text-[14px] flex items-center">
+                      <span className="mr-2">
+                        {availableLanguages.find(lang => lang.code === businessInfo.defaultLanguage)?.flag}
+                      </span>
+                      {availableLanguages.find(lang => lang.code === businessInfo.defaultLanguage)?.name}
                     </div>
                   )}
                 </div>
