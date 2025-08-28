@@ -776,10 +776,11 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                   </div>
                 </div>
               )}
+
             </div>
 
             {/* Live Preview Panel */}
-            <div className="w-80 bg-gray-50 border-l border-gray-200 p-6">
+            <div className="flex-1 bg-gray-50 border-l border-gray-200 p-6 min-w-96">
               <div className="sticky top-0">
                 <h4 className="text-[#2d2d2d] text-[16px] font-medium mb-4">Live Preview</h4>
                 {renderWheelPreview()}
