@@ -102,6 +102,46 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
             )
           ))
         )}
+      </svg>
+    );
+  };
+
+  const handleDownloadPDF = () => {
+    // Create a canvas to render the flyer
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    
+    if (!ctx) return;
+    
+    // Set canvas size (A4 proportions)
+    canvas.width = 595;
+    canvas.height = 842;
+    
+    // Fill background
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    
+    // Add business name
+    ctx.fillStyle = '#2d2d2d';
+    ctx.font = 'bold 24px Arial';
+    ctx.textAlign = 'center';
+    ctx.fillText(formData.businessName || 'Votre Entreprise', canvas.width / 2, 100);
+    
+    // Add game title
+    ctx.font = '18px Arial';
+    ctx.fillText(gameData?.name || 'Jeu Interactif', canvas.width / 2, 140);
+    
+    // Add promotional text
+    ctx.font = '16px Arial';
+    ctx.fillText('Jouez et Gagnez des Prix !', canvas.width / 2, 180);
+    
+    // Convert to blob and download
+    canvas.toBlob((blob) => {
+      if (blob) {
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `flyer-${formData.businessName?.toLowerCase().replace(/\s+/g, '-') || 'entreprise'}.png`;
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
@@ -352,87 +392,6 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
         </div>
       </div>
     );
-  };
-
-  const handleDownloadPDF = () => {
-    // Create a canvas to render the flyer
-    const canvas = document.createElement('canvas');
-    const ctx = canvas.getContext('2d');
-    
-    if (!ctx) return;
-    
-    // Set canvas size (A4 proportions)
-    canvas.width = 595;
-    canvas.height = 842;
-    
-    // Fill background
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    
-    // Add business name
-    ctx.fillStyle = '#2d2d2d';
-    ctx.font = 'bold 24px Arial';
-    ctx.textAlign = 'center';
-    ctx.fillText(formData.businessName || 'Votre Entreprise', canvas.width / 2, 100);
-    
-    // Add game title
-    ctx.font = '18px Arial';
-    ctx.fillText(gameData?.name || 'Jeu Interactif', canvas.width / 2, 140);
-    
-    // Add promotional text
-    ctx.font = '16px Arial';
-    ctx.fillText('Jouez et Gagnez des Prix !', canvas.width / 2, 180);
-    
-    // Convert to blob and download
-    canvas.toBlob((blob) => {
-      if (blob) {
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = `flyer-${formData.businessName?.toLowerCase().replace(/\s+/g, '-') || 'entreprise'}.png`;
-        link.click();
-        URL.revokeObjectURL(url);
-      }
-    });
-  };
-
-  const handlePrint = () => {
-    const printWindow = window.open('', '_blank');
-    if (printWindow) {
-      printWindow.document.write(`
-        <html>
-          <head>
-            <title>Flyer - ${formData.businessName}</title>
-            <style>
-              @page { size: A4; margin: 20mm; }
-              body { font-family: Arial, sans-serif; text-align: center; padding: 20px; }
-              .header { background: linear-gradient(135deg, #C4BAD9 0%, #B8A8D1 100%); color: #2d2d2d; padding: 30px; margin-bottom: 30px; border-radius: 10px; }
-              .content { margin: 20px 0; }
-              .game-info { background: #f8f9fa; padding: 20px; border-radius: 8px; margin: 20px 0; }
-            </style>
-          </head>
-          <body>
-            <div class="header">
-              <h1>${formData.businessName || 'Votre Entreprise'}</h1>
-              <h2>${gameData?.name || 'Jeu Interactif'}</h2>
-            </div>
-            <div class="content">
-              <h3>🎮 Jouez et Gagnez des Prix Incroyables ! 🏆</h3>
-              <div class="game-info">
-                <p><strong>Comment participer :</strong></p>
-                <p>1. Scannez le QR Code</p>
-                <p>2. Jouez à notre jeu interactif</p>
-                <p>3. Gagnez des prix fantastiques !</p>
-              </div>
-              <p><strong>Adresse :</strong> ${formData.address || 'Votre adresse'}</p>
-              <p><strong>Téléphone :</strong> ${formData.phone || 'Votre téléphone'}</p>
-            </div>
-          </body>
-        </html>
-      `);
-      printWindow.document.close();
-      printWindow.print();
-    }
   };
 
   if (!isOpen) return null;
