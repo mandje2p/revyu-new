@@ -102,86 +102,6 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
             )
           ))
         )}
-        <rect x="0" y="0" width={moduleSize * 7} height={moduleSize * 7} fill="black" />
-        <rect x={moduleSize} y={moduleSize} width={moduleSize * 5} height={moduleSize * 5} fill="white" />
-        <rect x={moduleSize * 2} y={moduleSize * 2} width={moduleSize * 3} height={moduleSize * 3} fill="black" />
-        
-        <rect x={size - moduleSize * 7} y="0" width={moduleSize * 7} height={moduleSize * 7} fill="black" />
-        <rect x={size - moduleSize * 6} y={moduleSize} width={moduleSize * 5} height={moduleSize * 5} fill="white" />
-        <rect x={size - moduleSize * 5} y={moduleSize * 2} width={moduleSize * 3} height={moduleSize * 3} fill="black" />
-        
-        <rect x="0" y={size - moduleSize * 7} width={moduleSize * 7} height={moduleSize * 7} fill="black" />
-        <rect x={moduleSize} y={size - moduleSize * 6} width={moduleSize * 5} height={moduleSize * 5} fill="white" />
-        <rect x={moduleSize * 2} y={size - moduleSize * 5} width={moduleSize * 3} height={moduleSize * 3} fill="black" />
-      </svg>
-    );
-  };
-
-  const handleDownloadPDF = () => {
-    // Create a canvas to render the flyer
-    const canvas = document.createElement('canvas');
-    const ctx = canvas.getContext('2d');
-    
-    // Set canvas size (A4 proportions)
-    canvas.width = 595; // A4 width in points
-    canvas.height = 842; // A4 height in points
-    
-    if (ctx) {
-      // Fill background
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      
-      // Add template background color based on selected template
-      const templateColors = {
-        1: customization.primaryColor,
-        2: '#FF6B6B',
-        3: '#4ECDC4'
-      };
-      
-      ctx.fillStyle = templateColors[selectedTemplate] || customization.primaryColor;
-      ctx.fillRect(0, 0, canvas.width, 200);
-      
-      // Add business name
-      ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 32px Arial';
-      ctx.textAlign = 'center';
-      ctx.fillText(customization.businessName, canvas.width / 2, 80);
-      
-      // Add game title
-      ctx.fillStyle = customization.secondaryColor;
-      ctx.font = 'bold 28px Arial';
-      ctx.fillText(customization.gameTitle, canvas.width / 2, 280);
-      
-      // Add description
-      ctx.font = '18px Arial';
-      ctx.fillText(customization.description, canvas.width / 2, 320);
-      
-      // Add contact info
-      ctx.font = '16px Arial';
-      ctx.fillText(customization.contactInfo, canvas.width / 2, 400);
-      ctx.fillText(customization.website, canvas.width / 2, 430);
-      
-      // Add QR code placeholder
-      ctx.strokeStyle = customization.secondaryColor;
-      ctx.lineWidth = 2;
-      ctx.strokeRect(canvas.width / 2 - 75, 500, 150, 150);
-      ctx.fillText('QR CODE', canvas.width / 2, 580);
-      
-      // Add call to action
-      ctx.fillStyle = customization.primaryColor;
-      ctx.fillRect(50, 700, canvas.width - 100, 80);
-      ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 24px Arial';
-      ctx.fillText('SCANNEZ ET JOUEZ !', canvas.width / 2, 750);
-    }
-    
-    // Convert canvas to PDF and download
-    canvas.toBlob((blob) => {
-      if (blob) {
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = `flyer-${customization.businessName.toLowerCase().replace(/\s+/g, '-')}.png`;
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
@@ -432,6 +352,87 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
         </div>
       </div>
     );
+  };
+
+  const handleDownloadPDF = () => {
+    // Create a canvas to render the flyer
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    
+    if (!ctx) return;
+    
+    // Set canvas size (A4 proportions)
+    canvas.width = 595;
+    canvas.height = 842;
+    
+    // Fill background
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    
+    // Add business name
+    ctx.fillStyle = '#2d2d2d';
+    ctx.font = 'bold 24px Arial';
+    ctx.textAlign = 'center';
+    ctx.fillText(formData.businessName || 'Votre Entreprise', canvas.width / 2, 100);
+    
+    // Add game title
+    ctx.font = '18px Arial';
+    ctx.fillText(gameData?.name || 'Jeu Interactif', canvas.width / 2, 140);
+    
+    // Add promotional text
+    ctx.font = '16px Arial';
+    ctx.fillText('Jouez et Gagnez des Prix !', canvas.width / 2, 180);
+    
+    // Convert to blob and download
+    canvas.toBlob((blob) => {
+      if (blob) {
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `flyer-${formData.businessName?.toLowerCase().replace(/\s+/g, '-') || 'entreprise'}.png`;
+        link.click();
+        URL.revokeObjectURL(url);
+      }
+    });
+  };
+
+  const handlePrint = () => {
+    const printWindow = window.open('', '_blank');
+    if (printWindow) {
+      printWindow.document.write(`
+        <html>
+          <head>
+            <title>Flyer - ${formData.businessName}</title>
+            <style>
+              @page { size: A4; margin: 20mm; }
+              body { font-family: Arial, sans-serif; text-align: center; padding: 20px; }
+              .header { background: linear-gradient(135deg, #C4BAD9 0%, #B8A8D1 100%); color: #2d2d2d; padding: 30px; margin-bottom: 30px; border-radius: 10px; }
+              .content { margin: 20px 0; }
+              .game-info { background: #f8f9fa; padding: 20px; border-radius: 8px; margin: 20px 0; }
+            </style>
+          </head>
+          <body>
+            <div class="header">
+              <h1>${formData.businessName || 'Votre Entreprise'}</h1>
+              <h2>${gameData?.name || 'Jeu Interactif'}</h2>
+            </div>
+            <div class="content">
+              <h3>🎮 Jouez et Gagnez des Prix Incroyables ! 🏆</h3>
+              <div class="game-info">
+                <p><strong>Comment participer :</strong></p>
+                <p>1. Scannez le QR Code</p>
+                <p>2. Jouez à notre jeu interactif</p>
+                <p>3. Gagnez des prix fantastiques !</p>
+              </div>
+              <p><strong>Adresse :</strong> ${formData.address || 'Votre adresse'}</p>
+              <p><strong>Téléphone :</strong> ${formData.phone || 'Votre téléphone'}</p>
+            </div>
+          </body>
+        </html>
+      `);
+      printWindow.document.close();
+      printWindow.print();
+    }
   };
 
   if (!isOpen) return null;
