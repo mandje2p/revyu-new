@@ -14,6 +14,7 @@ import { BusinessCustomization } from "../components/BusinessCustomization/Busin
 import { GameDisclaimer } from "../components/GameDisclaimer/GameDisclaimer";
 import { FortuneWheelGame } from "../components/FortuneWheelGame/FortuneWheelGame";
 import { Palette } from "lucide-react";
+import { FlyerInvitation } from "../components/FlyerInvitation/FlyerInvitation";
 
 export const Games = (): JSX.Element => {
   const { t } = useLanguage();
@@ -34,6 +35,7 @@ export const Games = (): JSX.Element => {
   const [isFortuneWheelOpen, setIsFortuneWheelOpen] = useState(false);
   const [autoOpenFlyer, setAutoOpenFlyer] = useState(false);
   const [newlyCreatedGame, setNewlyCreatedGame] = useState(null);
+  const [isFlyerInvitationOpen, setIsFlyerInvitationOpen] = useState(false);
 
   // Interactive Functionality: Game status management
   const [gameStatuses, setGameStatuses] = useState<{[key: string]: string}>({
@@ -204,13 +206,25 @@ export const Games = (): JSX.Element => {
     // Fermer l'éditeur
     setIsEditorOpen(false);
     
-    // Lancer automatiquement le popup de flyer après un court délai
+    // Lancer automatiquement l'invitation flyer après un court délai
     setTimeout(() => {
       setNewlyCreatedGame(newGame);
       setEditingGame(newGame);
-      setAutoOpenFlyer(true);
-      setIsFlyerOpen(true);
+      setIsFlyerInvitationOpen(true);
     }, 500);
+  };
+
+  // Handle flyer invitation response
+  const handleFlyerInvitationAccept = () => {
+    setIsFlyerInvitationOpen(false);
+    setAutoOpenFlyer(true);
+    setIsFlyerOpen(true);
+  };
+
+  const handleFlyerInvitationDecline = () => {
+    setIsFlyerInvitationOpen(false);
+    setAutoOpenFlyer(false);
+    setNewlyCreatedGame(null);
   };
 
   const handleEditGame = (game: any) => {
@@ -755,6 +769,13 @@ export const Games = (): JSX.Element => {
         }}
         gameData={editingGame}
         isAutoOpened={autoOpenFlyer}
+      />
+      
+      <FlyerInvitation
+        isOpen={isFlyerInvitationOpen}
+        onAccept={handleFlyerInvitationAccept}
+        onDecline={handleFlyerInvitationDecline}
+        gameData={editingGame}
       />
       
       <QRCodeModal

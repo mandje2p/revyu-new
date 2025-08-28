@@ -24,6 +24,16 @@ export const GamePreview: React.FC<GamePreviewProps> = ({
   const [emailSent, setEmailSent] = useState(false);
 
   const prizes = [
+    "Gagné 🎁",
+    "Gagné 🎁", 
+    "Gagné 🎁",
+    "Perdu",
+    "Gagné 🎁",
+    "Gagné 🎁"
+  ];
+
+  // Actual prizes (hidden from wheel display)
+  const actualPrizes = [
     "10% Discount",
     "Free Coffee", 
     "5% Discount",
@@ -48,9 +58,9 @@ export const GamePreview: React.FC<GamePreviewProps> = ({
       const normalizedRotation = finalRotation % 360;
       const segmentAngle = 360 / prizes.length;
       const winningIndex = Math.floor((360 - normalizedRotation + segmentAngle/2) / segmentAngle) % prizes.length;
-      const randomPrize = prizes[winningIndex];
+      const actualPrize = actualPrizes[winningIndex];
       
-      setWonPrize(randomPrize);
+      setWonPrize(actualPrize);
       setIsSpinning(false);
       
       // Show confetti animation
@@ -58,7 +68,7 @@ export const GamePreview: React.FC<GamePreviewProps> = ({
       setTimeout(() => setShowConfetti(false), 2000);
       
       // Show win message if not "Try Again"
-      if (randomPrize.includes("Try Again")) {
+      if (actualPrize.includes("Try Again")) {
         // For "Try Again", don't show win message, just allow another spin
         setHasSpun(false);
       } else {
@@ -202,7 +212,7 @@ export const GamePreview: React.FC<GamePreviewProps> = ({
               <Button
                 onClick={spinWheel}
                 disabled={isSpinning}
-                className="bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] px-8 py-4 text-[16px] font-semibold rounded-lg disabled:opacity-50"
+                className="bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] px-8 py-4 text-[16px] font-semibold rounded-lg disabled:opacity-50 animate-vibrate"
               >
                 <RotateCcw className={`w-5 h-5 mr-2 ${isSpinning ? 'animate-spin' : ''}`} />
                 {isSpinning ? 'Spinning...' : 'SPIN THE WHEEL!'}

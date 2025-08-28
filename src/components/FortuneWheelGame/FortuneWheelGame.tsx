@@ -41,6 +41,18 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
 
   // Exact prizes from the image
   const prizes = [
+    "Gagné 🎁",
+    "Gagné 🎁", 
+    "Gagné 🎁",
+    "Perdu",
+    "Gagné 🎁",
+    "Gagné 🎁",
+    "Gagné 🎁",
+    "Gagné 🎁"
+  ];
+
+  // Actual prizes (hidden from wheel display)
+  const actualPrizes = [
     "10% COMMANDE",
     "1 BOISSON", 
     "1 BURGER",
@@ -122,9 +134,9 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
         const normalizedRotation = finalRotation % 360;
         const segmentAngle = 360 / prizes.length;
         const winningIndex = Math.floor((360 - normalizedRotation + segmentAngle/2) / segmentAngle) % prizes.length;
-        const prize = prizes[winningIndex];
+        const actualPrize = actualPrizes[winningIndex];
         
-        setWonPrize(prize);
+        setWonPrize(actualPrize);
         setIsSpinning(false);
         setGameState('result');
         
@@ -436,7 +448,7 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
               <Button
                 onClick={handlePlayClick}
                 className="bg-yellow-400 hover:bg-yellow-500 text-black px-8 py-4 text-xl font-bold shadow-lg hover:shadow-xl transition-all duration-200 transform hover:scale-105"
-                style={{ borderRadius: '25px' }}
+                className="w-full mt-6 bg-yellow-400 hover:bg-yellow-500 text-black px-6 py-4 text-[18px] font-bold rounded-[25px] shadow-lg hover:shadow-xl transition-all duration-200 disabled:opacity-50 transform hover:scale-105 animate-vibrate"
               >
                 JOUER MAINTENANT !
               </Button>
