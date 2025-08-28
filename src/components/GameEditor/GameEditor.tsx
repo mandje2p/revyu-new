@@ -299,15 +299,15 @@ export const GameEditor: React.FC<GameEditorProps> = ({
             </linearGradient>
           </defs>
           
-          {/* Ring Color with external and internal yellow borders */}
-          <circle cx={centerX} cy={centerY} r={radius + 15} fill="none" stroke="#ffca4f" strokeWidth="3" />
-          <circle cx={centerX} cy={centerY} r={radius + 13} fill={gameSettings.ringColor} />
+          {/* Ring Color with external and internal yellow borders - enlarged */}
+          <circle cx={centerX} cy={centerY} r={radius + 25} fill="none" stroke="#ffca4f" strokeWidth="3" />
+          <circle cx={centerX} cy={centerY} r={radius + 22} fill={gameSettings.ringColor} />
           <circle cx={centerX} cy={centerY} r={radius} fill="none" stroke="#ffca4f" strokeWidth="7" />
           
-          {/* Scintillating bulbs inside the ring - more diffuse */}
+          {/* Scintillating bulbs inside the ring - larger and more diffuse */}
           {[...Array(24)].map((_, i) => {
             const angle = (i * 15) * (Math.PI / 180); // 24 bulbs, 15 degrees apart
-            const circleRadius = radius + 8; // Inside the ring border
+            const circleRadius = radius + 13; // Inside the ring border
             const x = centerX + circleRadius * Math.cos(angle);
             const y = centerY + circleRadius * Math.sin(angle);
             return (
@@ -316,7 +316,7 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                 <circle
                   cx={x}
                   cy={y}
-                  r="12"
+                  r="18"
                   fill="url(#bulbGradient)"
                   filter="url(#glow)"
                   opacity="0.7"
@@ -325,14 +325,14 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                 <circle
                   cx={x}
                   cy={y}
-                  r="3"
+                  r="5"
                   fill="#FFFF99"
                 />
                 {/* Subtle highlight */}
                 <circle
-                  cx={x - 2}
-                  cy={y - 2}
-                  r="1"
+                  cx={x - 3}
+                  cy={y - 3}
+                  r="2"
                   fill="#FFFFFF"
                   opacity="1"
                 />
@@ -340,11 +340,11 @@ export const GameEditor: React.FC<GameEditorProps> = ({
             );
           })}
           
-          {/* Golden pointer pointing down from top - positioned above bulbs */}
-          <g transform={`translate(${centerX}, ${centerY - radius + 5})`}>
+          {/* Yellow cursor pointing down from top - positioned above bulbs */}
+          <g transform={`translate(${centerX}, ${centerY - radius - 25})`}>
             <polygon
-              points="-12,0 12,0 0,20"
-              fill="#ffca4f"
+              points="-15,0 15,0 0,25"
+              fill="#f4c040"
             />
           </g>
           
