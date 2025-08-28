@@ -264,6 +264,16 @@ export const BusinessCustomization: React.FC<BusinessCustomizationProps> = ({
           {/* Center circle (Ring Color) */}
           <circle cx={centerX} cy={centerY} r="12" fill="#000000" />
           
+          {/* Golden triangle cursor pointing down from top - above segments */}
+          <g transform={`translate(${centerX}, ${centerY - radius - 10})`}>
+            <polygon
+              points="-15,0 15,0 0,25"
+              fill="#FFD700"
+              stroke="#B8860B"
+              strokeWidth="2"
+            />
+          </g>
+          
           {/* Yellow cursor pointing down from top */}
           <g transform={`translate(${centerX}, ${centerY - radius + 5})`} style={{ zIndex: 10 }}>
             <polygon

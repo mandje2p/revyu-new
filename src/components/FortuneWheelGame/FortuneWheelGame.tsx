@@ -282,14 +282,17 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
           
           {/* Center black circle - exactly like the image */}
           <circle cx={centerX} cy={centerY} r="20" fill="#000000" />
+          
+          {/* Golden triangle cursor pointing down from top - above segments */}
+          <g transform={`translate(${centerX}, ${centerY - radius - 10})`}>
+            <polygon
+              points="-15,0 15,0 0,25"
+              fill="#FFD700"
+              stroke="#B8860B"
+              strokeWidth="2"
+            />
+          </g>
         </svg>
-        
-        {/* Yellow pointer - exactly like the image */}
-        <div className="absolute top-8 left-1/2 transform -translate-x-1/2 z-10">
-          <div className="relative">
-            <div className="w-0 h-0 border-l-[25px] border-r-[25px] border-t-[50px] border-l-transparent border-r-transparent border-t-yellow-400"></div>
-          </div>
-        </div>
         
         {/* Confetti Animation */}
         {showConfetti && (
