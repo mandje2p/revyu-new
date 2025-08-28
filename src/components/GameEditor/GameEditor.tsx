@@ -428,7 +428,7 @@ export const GameEditor: React.FC<GameEditorProps> = ({
               src={gameSettings.useDefaultLogo ? "/revyulogo.png" : gameSettings.customLogoPreview} 
               alt="Logo" 
             />
-          </div>
+          </g>
         )}
         
         {/* Content */}
