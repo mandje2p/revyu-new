@@ -435,8 +435,6 @@ export const Games = (): JSX.Element => {
             <polygon
               points="-15,0 15,0 0,25"
               fill="#FFD700"
-              stroke="#B8860B"
-              strokeWidth="2"
             />
           </g>
           
