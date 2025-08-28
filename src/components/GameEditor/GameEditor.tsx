@@ -294,11 +294,8 @@ export const GameEditor: React.FC<GameEditorProps> = ({
               <stop offset="100%" stopColor="#000000" stopOpacity="0.3"/>
             </radialGradient>
           </defs>
-
-          {/* Outer golden border */}
-          <circle cx={centerX} cy={centerY} r={radius + 30} fill="#f4c040" />
-          
-          {/* Thick Ring Color border (customizable) */}
+              <stop offset="0%" stopColor={gameSettings.wheelColor}/>
+          {/* Ring Color border (customizable) - no yellow circle */}
           <circle cx={centerX} cy={centerY} r={radius + 15} fill={gameSettings.ringColor} />
           
           {/* Scintillating bulbs inside the ring - more diffuse */}
@@ -356,8 +353,8 @@ export const GameEditor: React.FC<GameEditorProps> = ({
               'Z'
             ].join(' ');
 
-            // Alternating pattern: white and wheel color with gradient
-            const segmentColor = index % 2 === 0 ? '#FFFFFF' : 'url(#wheelGradient)';
+            // Alternating pattern: white and wheel color (modifiable)
+            const segmentColor = index % 2 === 0 ? '#FFFFFF' : gameSettings.wheelColor;
 
             // Calculate text position
             const textAngle = startAngle + (anglePerSegment * Math.PI / 180) / 2;
@@ -377,7 +374,7 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                   textAnchor="middle"
                   dominantBaseline="middle"
                   fontSize="28"
-                  fill={segmentColor === '#FFFFFF' ? '#000000' : '#FFFFFF'}
+                  fill={index % 2 === 0 ? '#000000' : '#FFFFFF'}
                   fontWeight="bold"
                   fontFamily="Arial, sans-serif"
                   transform={`rotate(${(startAngle + endAngle) / 2 * 180 / Math.PI}, ${textX}, ${textY})`}
@@ -388,13 +385,13 @@ export const GameEditor: React.FC<GameEditorProps> = ({
             );
           })}
           
-          {/* Thick center circle (Ring Color) */}
-          <circle cx={centerX} cy={centerY} r="25" fill={gameSettings.ringColor} />
+          {/* Smaller center circle (Ring Color) */}
+          <circle cx={centerX} cy={centerY} r="15" fill={gameSettings.ringColor} />
           
-          {/* Golden pointer pointing down - no outline */}
-          <g transform={`translate(${centerX}, ${centerY + radius + 30})`}>
+          {/* Golden pointer pointing down from top - no outline */}
+          <g transform={`translate(${centerX}, ${centerY - radius - 15})`}>
             <polygon
-              points="-15,-30 15,-30 0,0"
+              points="-12,0 12,0 0,20"
               fill="#f4c040"
             />
           </g>
