@@ -15,12 +15,6 @@ interface UserFormData {
   email: string;
 }
 
-// Win/Loss statistics for pie charts
-interface GameStats {
-  wins: number;
-  losses: number;
-  totalGames: number;
-}
 export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({ 
   isOpen, 
   onClose, 
@@ -33,7 +27,6 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
   const [wonPrize, setWonPrize] = useState("");
   const [showConfetti, setShowConfetti] = useState(false);
   const [qrCodeGenerated, setQrCodeGenerated] = useState(false);
-  const [showStats, setShowStats] = useState(true);
   
   const formRef = useRef<HTMLDivElement>(null);
   const wheelRef = useRef<HTMLDivElement>(null);
@@ -46,12 +39,6 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
   
   const [formErrors, setFormErrors] = useState<Partial<UserFormData>>({});
 
-  // Mock game statistics - in real app, this would come from API
-  const [gameStats] = useState<GameStats>({
-    wins: 342,
-    losses: 158,
-    totalGames: 500
-  });
   // Exact prizes from the image
   const prizes = [
     "10% COMMANDE",
@@ -64,115 +51,6 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
     "10% COMMANDE"
   ];
 
-  // Render Win/Loss Pie Charts
-  const renderPieChart = (wins: number, losses: number, title: string) => {
-    const total = wins + losses;
-    const winPercentage = (wins / total) * 100;
-    const lossPercentage = (losses / total) * 100;
-    
-    // Calculate pie chart segments
-    const winAngle = (wins / total) * 360;
-    const lossAngle = (losses / total) * 360;
-    
-    const radius = 60;
-    const centerX = 70;
-    const centerY = 70;
-    
-    // Calculate path for win segment
-    const winEndAngle = winAngle * (Math.PI / 180);
-    const winX = centerX + radius * Math.cos(winEndAngle - Math.PI / 2);
-    const winY = centerY + radius * Math.sin(winEndAngle - Math.PI / 2);
-    const largeArcFlag = winAngle > 180 ? 1 : 0;
-    
-    const winPath = [
-      `M ${centerX} ${centerY}`,
-      `L ${centerX} ${centerY - radius}`,
-      `A ${radius} ${radius} 0 ${largeArcFlag} 1 ${winX} ${winY}`,
-      'Z'
-    ].join(' ');
-    
-    return (
-      <div className="bg-white rounded-lg p-4 shadow-lg">
-        <h3 className="text-center text-[14px] font-semibold text-gray-800 mb-3">{title}</h3>
-        <div className="flex items-center justify-center">
-          <svg width="140" height="140" className="drop-shadow-sm">
-            {/* Win segment */}
-            <path
-              d={winPath}
-              fill="#10B981"
-              stroke="#ffffff"
-              strokeWidth="2"
-            />
-            {/* Loss segment */}
-            <path
-              d={[
-                `M ${centerX} ${centerY}`,
-                `L ${winX} ${winY}`,
-                `A ${radius} ${radius} 0 ${lossAngle > 180 ? 1 : 0} 1 ${centerX} ${centerY - radius}`,
-                'Z'
-              ].join(' ')}
-              fill="#EF4444"
-              stroke="#ffffff"
-              strokeWidth="2"
-            />
-            {/* Center circle */}
-            <circle
-              cx={centerX}
-              cy={centerY}
-              r="20"
-              fill="#ffffff"
-              stroke="#e5e7eb"
-              strokeWidth="2"
-            />
-            {/* Center text */}
-            <text
-              x={centerX}
-              y={centerY - 2}
-              textAnchor="middle"
-              dominantBaseline="middle"
-              fontSize="10"
-              fontWeight="bold"
-              fill="#374151"
-            >
-              {total}
-            </text>
-            <text
-              x={centerX}
-              y={centerY + 8}
-              textAnchor="middle"
-              dominantBaseline="middle"
-              fontSize="8"
-              fill="#6b7280"
-            >
-              Total
-            </text>
-          </svg>
-        </div>
-        
-        {/* Legend */}
-        <div className="mt-3 space-y-2">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-2">
-              <div className="w-3 h-3 bg-green-500 rounded-full"></div>
-              <span className="text-[12px] text-gray-700">Gains</span>
-            </div>
-            <span className="text-[12px] font-semibold text-gray-800">
-              {wins} ({winPercentage.toFixed(1)}%)
-            </span>
-          </div>
-          <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-2">
-              <div className="w-3 h-3 bg-red-500 rounded-full"></div>
-              <span className="text-[12px] text-gray-700">Pertes</span>
-            </div>
-            <span className="text-[12px] font-semibold text-gray-800">
-              {losses} ({lossPercentage.toFixed(1)}%)
-            </span>
-          </div>
-        </div>
-      </div>
-    );
-  };
   // Handle Google Review button click
   const handleGoogleReview = () => {
     window.open('https://g.page/r/YOUR_BUSINESS_ID/review', '_blank');
@@ -181,7 +59,6 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
 
   // Handle Play button - scroll to form
   const handlePlayClick = () => {
-    setShowStats(false); // Hide stats when starting to play
     setTimeout(() => {
       formRef.current?.scrollIntoView({ 
         behavior: 'smooth',
@@ -558,22 +435,12 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
             <div className="flex justify-center mb-8">
               <Button
                 onClick={handlePlayClick}
-                className="bg-yellow-400 hover:bg-yellow-500 text-black px-8 py-4 text-xl font-bold shadow-lg hover:shadow-xl transition-all duration-200 transform hover:scale-105 animate-pulse-glow"
+                className="bg-yellow-400 hover:bg-yellow-500 text-black px-8 py-4 text-xl font-bold shadow-lg hover:shadow-xl transition-all duration-200 transform hover:scale-105"
                 style={{ borderRadius: '25px' }}
               >
                 JOUER MAINTENANT !
               </Button>
             </div>
-            
-            {/* Win/Loss Statistics Charts */}
-            {showStats && (
-              <div className="flex justify-center mb-8">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-md">
-                  {renderPieChart(gameStats.wins, gameStats.losses, "Statistiques Globales")}
-                  {renderPieChart(Math.floor(gameStats.wins * 0.7), Math.floor(gameStats.losses * 0.3), "Cette Semaine")}
-                </div>
-              </div>
-            )}
             
             {/* The wheel - exactly like the image */}
             <div className="flex justify-center mb-12">
