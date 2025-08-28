@@ -1,7 +1,7 @@
 import React, { useState, useRef } from "react";
 import { Card, CardContent } from "../ui/card";
 import { Button } from "../ui/button";
-import { X, Download, Share2, Palette, Eye, Save, RotateCcw, Upload, Image, Trash2, FileText, Printer } from "lucide-react";
+import { X, Download, Share2, Palette, Eye, Save, RotateCcw, Upload, Image, Trash2, FileText, Printer, CreditCard, Plus, Minus } from "lucide-react";
 import { useTheme } from "../../contexts/ThemeContext";
 
 interface FlyerDesignerProps {
@@ -96,6 +96,27 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                 x={x * moduleSize}
                 y={y * moduleSize}
                 width={moduleSize}
+                height={moduleSize}
+                fill="black"
+              />
+            )
+          ))
+        )}
+        <rect x="0" y="0" width={moduleSize * 7} height={moduleSize * 7} fill="black" />
+        <rect x={moduleSize} y={moduleSize} width={moduleSize * 5} height={moduleSize * 5} fill="white" />
+        <rect x={moduleSize * 2} y={moduleSize * 2} width={moduleSize * 3} height={moduleSize * 3} fill="black" />
+        
+        <rect x={size - moduleSize * 7} y="0" width={moduleSize * 7} height={moduleSize * 7} fill="black" />
+        <rect x={size - moduleSize * 6} y={moduleSize} width={moduleSize * 5} height={moduleSize * 5} fill="white" />
+        <rect x={size - moduleSize * 5} y={moduleSize * 2} width={moduleSize * 3} height={moduleSize * 3} fill="black" />
+        
+        <rect x="0" y={size - moduleSize * 7} width={moduleSize * 7} height={moduleSize * 7} fill="black" />
+        <rect x={moduleSize} y={size - moduleSize * 6} width={moduleSize * 5} height={moduleSize * 5} fill="white" />
+        <rect x={moduleSize * 2} y={size - moduleSize * 5} width={moduleSize * 3} height={moduleSize * 3} fill="black" />
+      </svg>
+    );
+  };
+
   const handleDownloadPDF = () => {
     // Create a canvas to render the flyer
     const canvas = document.createElement('canvas');
@@ -214,26 +235,6 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
       printWindow.document.close();
       printWindow.print();
     }
-  };
-                height={moduleSize}
-                fill="black"
-              />
-            )
-          ))
-        )}
-        <rect x="0" y="0" width={moduleSize * 7} height={moduleSize * 7} fill="black" />
-        <rect x={moduleSize} y={moduleSize} width={moduleSize * 5} height={moduleSize * 5} fill="white" />
-        <rect x={moduleSize * 2} y={moduleSize * 2} width={moduleSize * 3} height={moduleSize * 3} fill="black" />
-        
-        <rect x={size - moduleSize * 7} y="0" width={moduleSize * 7} height={moduleSize * 7} fill="black" />
-        <rect x={size - moduleSize * 6} y={moduleSize} width={moduleSize * 5} height={moduleSize * 5} fill="white" />
-        <rect x={size - moduleSize * 5} y={moduleSize * 2} width={moduleSize * 3} height={moduleSize * 3} fill="black" />
-        
-        <rect x="0" y={size - moduleSize * 7} width={moduleSize * 7} height={moduleSize * 7} fill="black" />
-        <rect x={moduleSize} y={size - moduleSize * 6} width={moduleSize * 5} height={moduleSize * 5} fill="white" />
-        <rect x={moduleSize * 2} y={size - moduleSize * 5} width={moduleSize * 3} height={moduleSize * 3} fill="black" />
-      </svg>
-    );
   };
 
   const designs = [
@@ -1142,6 +1143,12 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                   </Card>
                 </div>
               </div>
+            </div>
+          </div>
+        )}
+
+        {/* Footer */}
+        <div className="flex items-center justify-between p-6 border-t border-gray-200">
           <Button
             onClick={handleDownloadPDF}
             className="bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] px-8 py-3 rounded-[25px] font-semibold text-[16px] shadow-lg hover:shadow-xl transition-all duration-200 flex items-center"
