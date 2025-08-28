@@ -15,7 +15,6 @@ interface Prize {
   id: string;
   name: string;
   probability: number;
-  color: string;
   type: 'percentage' | 'item' | 'freebie';
   value: string;
 }
@@ -95,10 +94,10 @@ export const GameEditor: React.FC<GameEditorProps> = ({
     ringColor: gameData?.ringColor || '#FFD700',
     wheelColor: gameData?.wheelColor || '#DC2626',
     prizes: gameData?.prizes || [
-      { id: '1', name: '10% Discount', probability: 25, color: '#DC2626', type: 'percentage', value: '10' },
-      { id: '2', name: 'Free Coffee', probability: 20, color: '#FFFFFF', type: 'item', value: 'Free Coffee' },
-      { id: '3', name: '5% Discount', probability: 30, color: '#DC2626', type: 'percentage', value: '5' },
-      { id: '4', name: 'Try Again', probability: 25, color: '#FFFFFF', type: 'freebie', value: 'Try Again' }
+      { id: '1', name: '10% Discount', probability: 25, type: 'percentage', value: '10' },
+      { id: '2', name: 'Free Coffee', probability: 20, type: 'item', value: 'Free Coffee' },
+      { id: '3', name: '5% Discount', probability: 30, type: 'percentage', value: '5' },
+      { id: '4', name: 'Try Again', probability: 25, type: 'freebie', value: 'Try Again' }
     ],
     pageTitle: gameData?.pageTitle || 'Spin & Win Amazing Prizes!',
     pageSubtitle: gameData?.pageSubtitle || 'Play our game and discover incredible rewards',
@@ -196,7 +195,6 @@ export const GameEditor: React.FC<GameEditorProps> = ({
       id: Date.now().toString(),
       name: 'New Prize',
       probability: 0,
-      color: '#DC2626',
       type: 'item',
       value: 'New Prize'
     };
@@ -707,18 +705,12 @@ export const GameEditor: React.FC<GameEditorProps> = ({
 
                 {/* Prizes Grid */}
                 <div className="flex-1 overflow-y-auto">
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-4">
                     {gameSettings.prizes.map((prize, index) => (
                       <Card key={prize.id} className="border border-gray-200">
                         <CardContent className="p-4">
                           <div className="flex items-center justify-between mb-3">
-                            <div className="flex items-center space-x-2">
-                              <div 
-                                className="w-6 h-6 rounded-full border-2 border-gray-300"
-                                style={{ backgroundColor: prize.color }}
-                              />
-                              <span className="text-[14px] font-semibold">Prize {index + 1}</span>
-                            </div>
+                            <span className="text-[16px] font-semibold text-[#2d2d2d]">Prize {index + 1}</span>
                             <Button
                               onClick={() => removePrize(index)}
                               variant="ghost"
@@ -729,46 +721,65 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                             </Button>
                           </div>
 
-                          <div className="space-y-3">
+                          <div className="grid grid-cols-4 gap-3">
+                            {/* Prize Name */}
                             <div>
-                              <label className="text-[12px] font-medium text-gray-600 block mb-1">
+                              <label className="text-[12px] font-medium text-gray-600 block mb-2">
                                 Prize Name
                               </label>
                               <input
                                 type="text"
                                 value={prize.name}
                                 onChange={(e) => updatePrize(index, 'name', e.target.value)}
-                                className="w-full p-2 border border-gray-300 rounded text-[14px]"
+                                className="w-full p-3 border border-gray-300 rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
                                 placeholder="Prize name"
                               />
                             </div>
 
-                            <div className="grid grid-cols-2 gap-2">
-                              <div>
-                                <label className="text-[12px] font-medium text-gray-600 block mb-1">
-                                  Probability (%)
-                                </label>
-                                <input
-                                  type="number"
-                                  value={prize.probability}
-                                  onChange={(e) => updatePrize(index, 'probability', parseFloat(e.target.value) || 0)}
-                                  className="w-full p-2 border border-gray-300 rounded text-[14px]"
-                                  min="0"
-                                  max="100"
-                                  step="0.1"
-                                />
-                              </div>
-                              <div>
-                                <label className="text-[12px] font-medium text-gray-600 block mb-1">
-                                  Color
-                                </label>
-                                <input
-                                  type="color"
-                                  value={prize.color}
-                                  onChange={(e) => updatePrize(index, 'color', e.target.value)}
-                                  className="w-full h-8 rounded border border-gray-300 cursor-pointer"
-                                />
-                              </div>
+                            {/* Prize Type */}
+                            <div>
+                              <label className="text-[12px] font-medium text-gray-600 block mb-2">
+                                Type
+                              </label>
+                              <select
+                                value={prize.type}
+                                onChange={(e) => updatePrize(index, 'type', e.target.value as 'percentage' | 'item' | 'freebie')}
+                                className="w-full p-3 border border-gray-300 rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                              >
+                                <option value="percentage">Percentage</option>
+                                <option value="item">Item</option>
+                                <option value="freebie">Freebie</option>
+                              </select>
+                            </div>
+
+                            {/* Prize Value */}
+                            <div>
+                              <label className="text-[12px] font-medium text-gray-600 block mb-2">
+                                Value
+                              </label>
+                              <input
+                                type="text"
+                                value={prize.value}
+                                onChange={(e) => updatePrize(index, 'value', e.target.value)}
+                                className="w-full p-3 border border-gray-300 rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                                placeholder="Prize value"
+                              />
+                            </div>
+
+                            {/* Probability */}
+                            <div>
+                              <label className="text-[12px] font-medium text-gray-600 block mb-2">
+                                Probability (%)
+                              </label>
+                              <input
+                                type="number"
+                                value={prize.probability}
+                                onChange={(e) => updatePrize(index, 'probability', parseFloat(e.target.value) || 0)}
+                                className="w-full p-3 border border-gray-300 rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                                min="0"
+                                max="100"
+                                step="0.1"
+                              />
                             </div>
                           </div>
                         </CardContent>
