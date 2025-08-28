@@ -38,12 +38,6 @@ export const GameEditor: React.FC<GameEditorProps> = ({
     pageBannerPreview: gameData?.pageBannerPreview || "",
     pageLanguage: gameData?.pageLanguage || 'default',
     useCustomLanguage: gameData?.useCustomLanguage || false,
-    pageTitle: gameData?.pageTitle || "Spin & Win Amazing Prizes!",
-    pageSubtitle: gameData?.pageSubtitle || "Play our game and discover incredible rewards",
-    pageBanner: gameData?.pageBanner || null,
-    pageBannerPreview: gameData?.pageBannerPreview || "",
-    pageLanguage: gameData?.pageLanguage || 'default',
-    useCustomLanguage: gameData?.useCustomLanguage || false,
     segments: gameData?.segments || 6,
     wheelColor1: '#DC2626',
     wheelColor2: '#FFFFFF',
@@ -71,7 +65,6 @@ export const GameEditor: React.FC<GameEditorProps> = ({
   });
 
   const segmentOptions = [2, 4, 6, 8, 10, 12];
-  const bannerInputRef = useRef<HTMLInputElement>(null);
   
   // Color templates for wheel configuration
   const colorTemplates = [
@@ -209,46 +202,6 @@ export const GameEditor: React.FC<GameEditorProps> = ({
     }));
   };
 
-  const handleBannerUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-
-    // Validate file type
-    const allowedTypes = ['image/jpeg', 'image/png', 'image/jpg'];
-    if (!allowedTypes.includes(file.type)) {
-      alert('Please upload a valid image file (PNG, JPG)');
-      return;
-    }
-
-    // Validate file size (max 5MB)
-    if (file.size > 5 * 1024 * 1024) {
-      alert('File size must be less than 5MB');
-      return;
-    }
-
-    // Create preview
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      setGameSettings(prev => ({
-        ...prev,
-        pageBanner: file,
-        pageBannerPreview: e.target?.result as string
-      }));
-    };
-    reader.readAsDataURL(file);
-  };
-
-  const handleRemoveBanner = () => {
-    setGameSettings(prev => ({
-      ...prev,
-      pageBanner: null,
-      pageBannerPreview: ""
-    }));
-    if (bannerInputRef.current) {
-      bannerInputRef.current.value = "";
-    }
-  };
-
   const handleSaveGame = () => {
     try {
       // Validation des données du jeu
@@ -257,7 +210,7 @@ export const GameEditor: React.FC<GameEditorProps> = ({
         return;
       }
 
-      if (currentStep === 4 && getTotalProbability() !== 100) {
+      if (getTotalProbability() !== 100) {
         alert('Les probabilités doivent totaliser 100%');
         return;
       }
@@ -288,9 +241,9 @@ export const GameEditor: React.FC<GameEditorProps> = ({
   };
 
   const handleNextStep = () => {
-    if (currentStep < 4) {
+    if (currentStep < 3) {
       setCurrentStep(currentStep + 1);
-    } else if (currentStep === 4) {
+    } else {
       handleSaveGame();
     }
   };
@@ -779,23 +732,19 @@ export const GameEditor: React.FC<GameEditorProps> = ({
           </Button>
           
           <div className="text-[#6b7280] text-[14px]">
-            Étape {currentStep} sur 4
+            Étape {currentStep} sur 3
           </div>
           
           <Button
             onClick={handleNextStep}
-            disabled={currentStep === 4 && getTotalProbability() !== 100}
+            disabled={currentStep === 3 && getTotalProbability() !== 100}
             className="bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] px-8 py-3 rounded-[25px] font-semibold text-[16px] transition-all duration-200 disabled:opacity-50"
           >
-            {currentStep === 4 ? (
+            {currentStep === 3 ? (
               <>
                 <Save className="w-5 h-5 mr-2" />
                 {isCreating ? 'Créer le Jeu' : 'Sauvegarder'}
               </>
-            ) : currentStep === 3 ? (
-              'Personnaliser la Page'
-            ) : currentStep === 2 ? (
-              'Configurer les Prix'
             ) : (
               'Suivant'
             )}
