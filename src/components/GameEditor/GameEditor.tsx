@@ -298,7 +298,7 @@ export const GameEditor: React.FC<GameEditorProps> = ({
               <stop offset="100%" stopColor={`${gameSettings.wheelColor}CC`}/>
             </linearGradient>
           </defs>
-              <stop offset="0%" stopColor={gameSettings.wheelColor}/>
+          
           {/* Ring Color border (customizable black ring) */}
           <circle cx={centerX} cy={centerY} r={radius + 15} fill={gameSettings.ringColor} stroke="#ffca4f" strokeWidth="2" />
           
@@ -423,10 +423,10 @@ export const GameEditor: React.FC<GameEditorProps> = ({
         {/* Logo */}
         {(gameSettings.useDefaultLogo || gameSettings.customLogoPreview) && (
           <div className="flex justify-center py-4">
-          <g transform={`translate(${centerX}, ${centerY - radius - 10})`}>
+            <img 
+              className="h-12 w-auto"
               src={gameSettings.useDefaultLogo ? "/revyulogo.png" : gameSettings.customLogoPreview} 
               alt="Logo" 
-              fill="#ffca4f"
             />
           </div>
         )}
