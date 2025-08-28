@@ -156,12 +156,10 @@ export const GamePreview: React.FC<GamePreviewProps> = ({
             <circle cx={centerX} cy={centerY} r="10" fill="#FFA500" />
             
             {/* Golden triangle cursor pointing down from top - above segments */}
-            <g transform={`translate(${centerX}, ${centerY - radius - 10})`}>
+            <g transform={`translate(${centerX}, ${centerY - radius - 6})`}>
               <polygon
                 points="-15,0 15,0 0,25"
                 fill="#FFD700"
-                stroke="#B8860B"
-                strokeWidth="2"
               />
             </g>
           </svg>
