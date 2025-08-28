@@ -295,7 +295,7 @@ export const GameEditor: React.FC<GameEditorProps> = ({
             </radialGradient>
           </defs>
               <stop offset="0%" stopColor={gameSettings.wheelColor}/>
-              <stop offset="100%" stopColor={`${gameSettings.wheelColor}CC`}/>
+          {/* Ring Color border (customizable black ring) */}
           <circle cx={centerX} cy={centerY} r={radius + 15} fill={gameSettings.ringColor} />
           
           {/* Scintillating bulbs inside the ring - more diffuse */}
@@ -334,6 +334,14 @@ export const GameEditor: React.FC<GameEditorProps> = ({
             );
           })}
           
+          {/* Golden pointer pointing down from top - positioned above bulbs */}
+          <g transform={`translate(${centerX}, ${centerY - radius - 5})`}>
+            <polygon
+              points="-12,0 12,0 0,20"
+              fill="#f4c040"
+            />
+          </g>
+          
           {/* Wheel segments */}
           {[...Array(6)].map((_, index) => {
             const startAngle = (index * anglePerSegment) * (Math.PI / 180);
@@ -353,7 +361,7 @@ export const GameEditor: React.FC<GameEditorProps> = ({
               'Z'
             ].join(' ');
 
-            // Alternating pattern: white and wheel color (modifiable)
+            // Alternating pattern: white and wheel color with gradient (only colored segments use wheel color)
             const segmentColor = index % 2 === 0 ? '#FFFFFF' : 'url(#wheelGradient)';
 
             // Calculate text position
@@ -387,14 +395,6 @@ export const GameEditor: React.FC<GameEditorProps> = ({
           
           {/* Smaller center circle (Ring Color) */}
           <circle cx={centerX} cy={centerY} r="12" fill={gameSettings.ringColor} />
-          
-          {/* Golden pointer at top pointing down - no outline */}
-          <g transform={`translate(${centerX}, ${centerY - radius - 15})`}>
-            <polygon
-              points="-12,0 12,0 0,20"
-              fill="#f4c040"
-            />
-          </g>
         </svg>
       </div>
     );
