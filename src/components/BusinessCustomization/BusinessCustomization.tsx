@@ -179,10 +179,14 @@ export const BusinessCustomization: React.FC<BusinessCustomizationProps> = ({
               <stop offset="0%" stopColor={customization.buttonColor}/>
               <stop offset="100%" stopColor={`${customization.buttonColor}CC`}/>
             </linearGradient>
+            <linearGradient id="wheelGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor={customization.buttonColor}/>
+              <stop offset="100%" stopColor={`${customization.buttonColor}CC`}/>
+            </linearGradient>
           </defs>
 
-          {/* Outer decorative border with golden circles */}
-          <circle cx={centerX} cy={centerY} r={radius + 15} fill={customization.buttonColor} />
+          {/* Ring Color border */}
+          <circle cx={centerX} cy={centerY} r={radius + 15} fill="#000000" />
           
           {/* Yellow bulb lights inside the ring */}
           {[...Array(24)].map((_, i) => {
@@ -196,9 +200,9 @@ export const BusinessCustomization: React.FC<BusinessCustomizationProps> = ({
                 <circle
                   cx={x}
                   cy={y}
-                  r="12"
+                  r="8"
                   fill="#FFFF99"
-                  opacity="0.7"
+                  opacity="0.6"
                 />
                 {/* Main bulb */}
                 <circle
@@ -255,7 +259,7 @@ export const BusinessCustomization: React.FC<BusinessCustomizationProps> = ({
                   y={textY}
                   textAnchor="middle"
                   dominantBaseline="middle"
-                  fontSize={index % 2 === 0 ? "28" : "18"}
+                  fontSize={index % 2 === 0 ? "28" : "16"}
                   fill={index % 2 === 0 ? customization.textColor : '#FFF'}
                   fontWeight="bold"
                   transform={`rotate(${(startAngle + endAngle) / 2 * 180 / Math.PI}, ${textX}, ${textY})`}
@@ -267,10 +271,10 @@ export const BusinessCustomization: React.FC<BusinessCustomizationProps> = ({
           })}
           
           {/* Center circle (Ring Color) */}
-          <circle cx={centerX} cy={centerY} r="12" fill={customization.buttonColor} />
+          <circle cx={centerX} cy={centerY} r="12" fill="#000000" />
           
           {/* Pointer at top pointing down */}
-          <g transform={`translate(${centerX}, ${centerY - radius - 15})`}>
+          <g transform={`translate(${centerX}, ${centerY - radius - 5})`}>
             <polygon
               points="-12,0 12,0 0,20"
               fill="#f4c040"

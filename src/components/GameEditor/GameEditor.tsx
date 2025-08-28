@@ -293,6 +293,10 @@ export const GameEditor: React.FC<GameEditorProps> = ({
               <stop offset="50%" stopColor="#FFD700" stopOpacity="0.8"/>
               <stop offset="100%" stopColor="#FFA500" stopOpacity="0.2"/>
             </radialGradient>
+            <linearGradient id="wheelGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor={gameSettings.wheelColor}/>
+              <stop offset="100%" stopColor={`${gameSettings.wheelColor}CC`}/>
+            </linearGradient>
           </defs>
               <stop offset="0%" stopColor={gameSettings.wheelColor}/>
           {/* Ring Color border (customizable black ring) */}

@@ -326,28 +326,63 @@ export const Games = (): JSX.Element => {
     return (
       <div className="w-full h-full flex items-center justify-center">
         <svg width="260" height="260" className="drop-shadow-lg">
-          {/* Outer decorative border with golden circles */}
-          <circle cx={centerX} cy={centerY} r={radius + 20} fill="#DC143C" stroke="#B8860B" strokeWidth="2" />
+          <defs>
+            <filter id="glow" x="-300%" y="-300%" width="700%" height="700%">
+              <feGaussianBlur stdDeviation="8" result="coloredBlur"/>
+              <feMerge> 
+                <feMergeNode in="coloredBlur"/>
+                <feMergeNode in="SourceGraphic"/>
+              </feMerge>
+            </filter>
+            <radialGradient id="bulbGradient" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stopColor="#FFFF99" stopOpacity="1"/>
+              <stop offset="40%" stopColor="#FFD700" stopOpacity="0.8"/>
+              <stop offset="100%" stopColor="#FFA500" stopOpacity="0.3"/>
+            </radialGradient>
+            <linearGradient id="wheelGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor={colors.primary}/>
+              <stop offset="100%" stopColor={`${colors.primary}CC`}/>
+            </linearGradient>
+          </defs>
+
+          {/* Ring Color border (black) */}
+          <circle cx={centerX} cy={centerY} r={radius + 15} fill="#000000" />
           
-          {/* Golden decorative circles around the border */}
+          {/* Yellow bulb lights inside the ring */}
           {[...Array(20)].map((_, i) => {
             const angle = (i * 18) * (Math.PI / 180); // 20 circles, 18 degrees apart
-            const circleRadius = radius + 15;
+            const circleRadius = radius + 8;
             const x = centerX + circleRadius * Math.cos(angle);
             const y = centerY + circleRadius * Math.sin(angle);
             return (
-              <circle
-                key={i}
-                cx={x}
-                cy={y}
-                r="4"
-                fill="#FFD700"
-                stroke="#B8860B"
-                strokeWidth="0.5"
-              />
+              <g key={i}>
+                {/* Yellow ampoule glow */}
+                <circle
+                  cx={x}
+                  cy={y}
+                  r="8"
+                  fill="url(#bulbGradient)"
+                  filter="url(#glow)"
+                  opacity="0.6"
+                />
+                {/* Main bulb */}
+                <circle
+                  cx={x}
+                  cy={y}
+                  r="3"
+                  fill="#FFFF99"
+                />
+                {/* Highlight */}
+                <circle
+                  cx={x - 1}
+                  cy={y - 1}
+                  r="1"
+                  fill="#FFFFFF"
+                />
+              </g>
             );
           })}
-        
+
           {prizes.map((prize, index) => {
             const startAngle = (index * anglePerSegment) * (Math.PI / 180);
             const endAngle = ((index + 1) * anglePerSegment) * (Math.PI / 180);
@@ -366,14 +401,12 @@ export const Games = (): JSX.Element => {
               'Z'
             ].join(' ');
 
-            const segmentColor = index % 2 === 0 ? colors.primary : '#F5F5F5';
+            const segmentColor = index % 2 === 0 ? '#FFFFFF' : 'url(#wheelGradient)';
 
             // Calculate text position
             const textAngle = startAngle + (anglePerSegment * Math.PI / 180) / 2;
             const textRadius = radius * 0.7;
             const textX = centerX + textRadius * Math.cos(textAngle);
-            // Alternating pattern: 🎁, PERDU, 🎁, PERDU, etc.
-            const displayPrizes = prizes.map((_, index) => index % 2 === 0 ? "🎁" : "PERDU");
             const textY = centerY + textRadius * Math.sin(textAngle);
 
             return (
@@ -381,43 +414,32 @@ export const Games = (): JSX.Element => {
                 <path
                   d={pathData}
                   fill={segmentColor}
-                  stroke="#FFFFFF"
-                  strokeWidth="2"
                 />
                 <text
                   x={textX}
                   y={textY}
                   textAnchor="middle"
                   dominantBaseline="middle"
-                  fontSize="12"
-                  fill={segmentColor === '#F5F5F5' ? '#333' : '#FFF'}
+                  fontSize={index % 2 === 0 ? "20" : "12"}
+                  fill={index % 2 === 0 ? '#000000' : '#FFFFFF'}
                   fontWeight="bold"
+                  fontFamily="Arial, sans-serif"
                   transform={`rotate(${(startAngle + endAngle) / 2 * 180 / Math.PI}, ${textX}, ${textY})`}
                 >
-                  {prize === "Again" ? "PERDU" : "🎁"}
-                  {displayPrizes[index]}
+                  {index % 2 === 0 ? "🎁" : "PERDU"}
                 </text>
               </g>
             );
           })}
           
-          {/* Center golden circle - detailed */}
-          <circle cx={centerX} cy={centerY} r="20" fill="#FFD700" stroke="#B8860B" strokeWidth="1" />
-          <circle cx={centerX} cy={centerY} r="15" fill="#FFA500" />
-          <circle cx={centerX} cy={centerY} r="10" fill="#FFD700" />
+          {/* Center circle (Ring Color) */}
+          <circle cx={centerX} cy={centerY} r="12" fill="#000000" />
           
-          {/* Pointer */}
-          {/* Pointer - Top position pointing down */}
-          <g transform={`translate(${centerX}, ${centerY - radius - 15})`}>
+          {/* Pointer at top pointing down */}
+          <g transform={`translate(${centerX}, ${centerY - radius - 5})`}>
             <polygon
-              points="-12,20 12,20 0,0"
-              fill="#FFFFFF"
-              stroke="#B8860B"
-              strokeWidth="1"
-            />
-            <polygon
-              points="-10,18 10,18 0,2"
-              fill="#DC2626"
+              points="-12,0 12,0 0,20"
+              fill="#f4c040"
             />
           </g>
         </svg>
