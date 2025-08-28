@@ -154,12 +154,17 @@ export const GamePreview: React.FC<GamePreviewProps> = ({
             {/* Center golden circle */}
             <circle cx={centerX} cy={centerY} r="15" fill="#FFD700" />
             <circle cx={centerX} cy={centerY} r="10" fill="#FFA500" />
+            
+            {/* Golden triangle cursor pointing down from top - above segments */}
+            <g transform={`translate(${centerX}, ${centerY - radius - 10})`}>
+              <polygon
+                points="-15,0 15,0 0,25"
+                fill="#FFD700"
+                stroke="#B8860B"
+                strokeWidth="2"
+              />
+            </g>
           </svg>
-          
-          {/* Pointer */}
-          <div className="absolute top-4 left-1/2 transform -translate-x-1/2 z-10">
-            <div className="w-0 h-0 border-l-[15px] border-r-[15px] border-b-[30px] border-l-transparent border-r-transparent border-b-red-600 drop-shadow-lg"></div>
-          </div>
           
           {/* Confetti Animation */}
           {showConfetti && (
