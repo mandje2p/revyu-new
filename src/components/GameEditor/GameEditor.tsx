@@ -281,64 +281,57 @@ export const GameEditor: React.FC<GameEditorProps> = ({
         <svg width="400" height="400" className="drop-shadow-lg">
           {/* Definitions for effects */}
           <defs>
-            <filter id="glow" x="-100%" y="-100%" width="300%" height="300%">
-              <feGaussianBlur stdDeviation="6" result="coloredBlur"/>
+            <filter id="glow" x="-300%" y="-300%" width="700%" height="700%">
+              <feGaussianBlur stdDeviation="20" result="coloredBlur"/>
               <feMerge> 
                 <feMergeNode in="coloredBlur"/>
                 <feMergeNode in="SourceGraphic"/>
               </feMerge>
             </filter>
             <radialGradient id="bulbGradient" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stopColor="#FFFFFF" stopOpacity="1"/>
-              <stop offset="40%" stopColor="#FFD700" stopOpacity="1"/>
-              <stop offset="100%" stopColor="#FFA500" stopOpacity="0.8"/>
-            </radialGradient>
-            <radialGradient id="centerGradient" cx="50%" cy="50%" r="80%">
               <stop offset="0%" stopColor={gameSettings.ringColor} stopOpacity="1"/>
               <stop offset="60%" stopColor={gameSettings.ringColor} stopOpacity="0.8"/>
               <stop offset="100%" stopColor="#000000" stopOpacity="0.3"/>
             </radialGradient>
           </defs>
 
-          {/* Outer golden border exactly like the image */}
-          <circle cx={centerX} cy={centerY} r={radius + 30} fill="#f4c040" strokeWidth="4" />
+          {/* Outer golden border */}
+          <circle cx={centerX} cy={centerY} r={radius + 30} fill="#f4c040" />
           
-          {/* Black inner border exactly like the image */}
-          <circle cx={centerX} cy={centerY} r={radius + 15} fill="#000000" strokeWidth="2" />
+          {/* Thick Ring Color border (customizable) */}
+          <circle cx={centerX} cy={centerY} r={radius + 15} fill={gameSettings.ringColor} />
           
-          {/* Scintillating bulbs inside the black ring - positioned inside */}
+          {/* Scintillating bulbs inside the ring - more diffuse */}
           {[...Array(24)].map((_, i) => {
             const angle = (i * 15) * (Math.PI / 180); // 24 bulbs, 15 degrees apart
-            const circleRadius = radius + 5; // Inside the black border
+            const circleRadius = radius + 8; // Inside the ring border
             const x = centerX + circleRadius * Math.cos(angle);
             const y = centerY + circleRadius * Math.sin(angle);
             return (
               <g key={i}>
-                {/* Glow effect for scintillation */}
+                {/* More diffuse glow effect */}
                 <circle
                   cx={x}
                   cy={y}
-                  r="12"
+                  r="30"
                   fill="url(#bulbGradient)"
                   filter="url(#glow)"
-                  opacity="1"
+                  opacity="0.4"
                 />
                 {/* Main bulb */}
                 <circle
                   cx={x}
                   cy={y}
-                  r="6"
+                  r="4"
                   fill="#FFD700"
-                  stroke="#f4c040"
-                  strokeWidth="1"
                 />
-                {/* Highlight for luminous effect */}
+                {/* Subtle highlight */}
                 <circle
                   cx={x - 2}
                   cy={y - 2}
-                  r="2.5"
+                  r="1.5"
                   fill="#FFFFFF"
-                  opacity="1"
+                  opacity="0.8"
                 />
               </g>
             );
@@ -363,8 +356,8 @@ export const GameEditor: React.FC<GameEditorProps> = ({
               'Z'
             ].join(' ');
 
-            // Exact alternating pattern like the image: white and red
-            const segmentColor = index % 2 === 0 ? '#FFFFFF' : gameSettings.wheelColor;
+            // Alternating pattern: white and wheel color with gradient
+            const segmentColor = index % 2 === 0 ? '#FFFFFF' : 'url(#wheelGradient)';
 
             // Calculate text position
             const textAngle = startAngle + (anglePerSegment * Math.PI / 180) / 2;
@@ -377,15 +370,13 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                 <path
                   d={pathData}
                   fill={segmentColor}
-                  stroke="#000000"
-                  strokeWidth="2"
                 />
                 <text
                   x={textX}
                   y={textY}
                   textAnchor="middle"
                   dominantBaseline="middle"
-                  fontSize="18"
+                  fontSize="28"
                   fill={segmentColor === '#FFFFFF' ? '#000000' : '#FFFFFF'}
                   fontWeight="bold"
                   fontFamily="Arial, sans-serif"
@@ -397,16 +388,14 @@ export const GameEditor: React.FC<GameEditorProps> = ({
             );
           })}
           
-          {/* Center black circle exactly like the image */}
-          <circle cx={centerX} cy={centerY} r="16" fill="#000000" />
+          {/* Thick center circle (Ring Color) */}
+          <circle cx={centerX} cy={centerY} r="25" fill={gameSettings.ringColor} />
           
-          {/* Golden pointer exactly like the image */}
-          <g transform={`translate(${centerX}, ${centerY - radius - 30})`}>
+          {/* Golden pointer pointing down - no outline */}
+          <g transform={`translate(${centerX}, ${centerY + radius + 30})`}>
             <polygon
-              points="-12,30 12,30 0,0"
+              points="-15,-30 15,-30 0,0"
               fill="#f4c040"
-              stroke="#000000"
-              strokeWidth="2"
             />
           </g>
         </svg>
@@ -466,7 +455,7 @@ export const GameEditor: React.FC<GameEditorProps> = ({
           </p>
           
           {/* Much Larger Wheel in Customize Page */}
-          <div className="mb-4" style={{ transform: 'scale(1.0)' }}>
+          <div className="mb-4" style={{ transform: 'scale(1.5)' }}>
             {renderWheelPreview()}
           </div>
           
