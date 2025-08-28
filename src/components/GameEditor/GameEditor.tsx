@@ -372,7 +372,7 @@ export const GameEditor: React.FC<GameEditorProps> = ({
 
         <div className="flex flex-1 overflow-hidden">
           {/* Sidebar Navigation */}
-          <div className="w-64 bg-gray-50 border-r border-gray-200">
+          <div className="w-56 bg-gray-50 border-r border-gray-200">
             <div className="p-4 space-y-1">
               {[
                 { id: 'general', label: 'General Settings', icon: Settings },
@@ -399,7 +399,7 @@ export const GameEditor: React.FC<GameEditorProps> = ({
           {/* Main Content with Live Preview */}
           <div className="flex flex-1">
             {/* Settings Panel */}
-            <div className="flex-1 p-6 overflow-y-auto bg-white">
+            <div className="w-96 p-6 overflow-y-auto bg-white">
               {activeTab === 'general' && (
                 <div className="max-w-2xl">
                   <div className="mb-6">
