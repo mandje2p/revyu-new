@@ -38,6 +38,12 @@ export const GameEditor: React.FC<GameEditorProps> = ({
     pageBannerPreview: gameData?.pageBannerPreview || "",
     pageLanguage: gameData?.pageLanguage || 'default',
     useCustomLanguage: gameData?.useCustomLanguage || false,
+    pageTitle: gameData?.pageTitle || "Spin & Win Amazing Prizes!",
+    pageSubtitle: gameData?.pageSubtitle || "Play our game and discover incredible rewards",
+    pageBanner: gameData?.pageBanner || null,
+    pageBannerPreview: gameData?.pageBannerPreview || "",
+    pageLanguage: gameData?.pageLanguage || 'default',
+    useCustomLanguage: gameData?.useCustomLanguage || false,
     segments: gameData?.segments || 6,
     wheelColor1: '#DC2626',
     wheelColor2: '#FFFFFF',
@@ -65,6 +71,7 @@ export const GameEditor: React.FC<GameEditorProps> = ({
   });
 
   const segmentOptions = [2, 4, 6, 8, 10, 12];
+  const bannerInputRef = useRef<HTMLInputElement>(null);
   
   // Color templates for wheel configuration
   const colorTemplates = [
@@ -202,6 +209,46 @@ export const GameEditor: React.FC<GameEditorProps> = ({
     }));
   };
 
+  const handleBannerUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    // Validate file type
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/jpg'];
+    if (!allowedTypes.includes(file.type)) {
+      alert('Please upload a valid image file (PNG, JPG)');
+      return;
+    }
+
+    // Validate file size (max 5MB)
+    if (file.size > 5 * 1024 * 1024) {
+      alert('File size must be less than 5MB');
+      return;
+    }
+
+    // Create preview
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      setGameSettings(prev => ({
+        ...prev,
+        pageBanner: file,
+        pageBannerPreview: e.target?.result as string
+      }));
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleRemoveBanner = () => {
+    setGameSettings(prev => ({
+      ...prev,
+      pageBanner: null,
+      pageBannerPreview: ""
+    }));
+    if (bannerInputRef.current) {
+      bannerInputRef.current.value = "";
+    }
+  };
+
   const handleSaveGame = () => {
     try {
       // Validation des données du jeu
@@ -210,7 +257,7 @@ export const GameEditor: React.FC<GameEditorProps> = ({
         return;
       }
 
-      if (getTotalProbability() !== 100) {
+      if (currentStep === 4 && getTotalProbability() !== 100) {
         alert('Les probabilités doivent totaliser 100%');
         return;
       }
@@ -241,9 +288,9 @@ export const GameEditor: React.FC<GameEditorProps> = ({
   };
 
   const handleNextStep = () => {
-    if (currentStep < 3) {
+    if (currentStep < 4) {
       setCurrentStep(currentStep + 1);
-    } else {
+    } else if (currentStep === 4) {
       handleSaveGame();
     }
   };
