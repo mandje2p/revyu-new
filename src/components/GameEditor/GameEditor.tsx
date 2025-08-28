@@ -372,7 +372,7 @@ export const GameEditor: React.FC<GameEditorProps> = ({
 
         <div className="flex flex-1 overflow-hidden">
           {/* Sidebar Navigation */}
-          <div className="w-64 bg-gray-50 border-r border-gray-200">
+          <div className="w-56 bg-gray-50 border-r border-gray-200">
             <div className="p-4 space-y-1">
               {[
                 { id: 'general', label: 'General Settings', icon: Settings },
@@ -399,7 +399,7 @@ export const GameEditor: React.FC<GameEditorProps> = ({
           {/* Main Content with Live Preview */}
           <div className="flex flex-1">
             {/* Settings Panel */}
-            <div className="flex-1 p-6 overflow-y-auto bg-white">
+            <div className="w-96 p-6 overflow-y-auto bg-white">
               {activeTab === 'general' && (
                 <div className="max-w-2xl">
                   <div className="mb-6">
@@ -748,47 +748,24 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                             </select>
                           </div>
 
-                          <div className="col-span-3">
+            <div className="flex flex-col h-full">
                             <label className="text-[#6b7280] text-[12px] block mb-1">Value</label>
                             <input
                               type="text"
                               value={prize.value}
                               onChange={(e) => updatePrize(index, 'value', e.target.value)}
-                              className="w-full p-2 border border-gray-300 rounded text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+              {/* Full Game Page Preview */}
                               placeholder={prize.type === 'percentage' ? '10' : 'Free Coffee'}
-                            />
+                className="flex-1 rounded-lg border-2 border-gray-200 relative overflow-hidden"
                           </div>
 
-                          <div className="col-span-2">
-                            <label className="text-[#6b7280] text-[12px] block mb-1">Probability %</label>
-                            <input
-                              type="number"
-                              min="0"
-                              max="100"
-                              value={prize.probability}
-                              onChange={(e) => updatePrize(index, 'probability', parseInt(e.target.value) || 0)}
-                              className="w-full p-2 border border-gray-300 rounded text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
-                            />
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-
-                  {getTotalProbability() !== 100 && (
-                    <div className="mt-4 p-3 bg-yellow-50 border border-yellow-200 rounded-lg">
-                      <p className="text-yellow-800 text-[12px]">
-                        Total probability is {getTotalProbability()}%. It should equal 100% for accurate results.
-                      </p>
-                    </div>
-                  )}
                 </div>
               )}
 
             </div>
 
             {/* Live Preview Panel */}
-            <div className="w-80 bg-gray-50 border-l border-gray-200 p-6">
+            <div className="flex-1 bg-gray-50 border-l border-gray-200 p-6 min-w-96">
               <div className="sticky top-0">
                 <h4 className="text-[#2d2d2d] text-[16px] font-medium mb-4">Live Preview</h4>
                 {renderWheelPreview()}
@@ -798,18 +775,59 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                   <div className="text-[#2d2d2d] text-[14px] font-semibold">{gameSettings.name}</div>
                   <div className="text-[#6b7280] text-[12px]">{gameSettings.segments} segments</div>
                   <div className="text-[#6b7280] text-[12px]">{gameSettings.prizes.length} prizes configured</div>
-                  
-                  {getTotalProbability() === 100 ? (
-                    <div className="text-[#C4BAD9] text-[12px] font-medium">✓ Probabilities balanced</div>
-                  ) : (
-                    <div className="text-red-600 text-[12px] font-medium">⚠ Probabilities: {getTotalProbability()}%</div>
+                {/* Game Page Layout Preview */}
+                <div className="h-full flex flex-col">
+                  {/* Banner Section */}
+                  {gameSettings.pageBannerPreview && (
+                    <div className="w-full h-16 overflow-hidden">
+                      <img 
+                        src={gameSettings.pageBannerPreview} 
+                        alt="Game Banner" 
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
                   )}
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-};
+                  
+                  {/* Logo Section */}
+                  {(useDefaultLogo || customization.logoPreview) && (
+                    <div className="flex justify-center py-2">
+                      <img 
+                        src={useDefaultLogo ? defaultLogoUrl : customization.logoPreview} 
+                        alt="Logo" 
+                        className="h-6 w-auto object-contain"
+                      />
+                    </div>
+                  )}
+                  
+                  {/* Title and Subtitle */}
+                  <div className="text-center px-4 py-2">
+                    <h1 
+                      className="text-lg font-bold mb-1"
+                      style={{ color: customization.textColor }}
+                    >
+                      {gameSettings.pageTitle || "Spin & Win Amazing Prizes!"}
+                    </h1>
+                    <p 
+                      className="text-sm mb-3"
+                      style={{ color: customization.textColor }}
+                    >
+                      {gameSettings.pageSubtitle || "Play our game and discover incredible rewards"}
+                    </p>
+                  </div>
+                  
+                  {/* Wheel Section */}
+                  <div className="flex-1 flex items-center justify-center px-4">
+                    <div className="transform scale-75">
+                      {renderWheelPreview()}
+                    </div>
+                  </div>
+                  
+                  {/* Sample Button */}
+                  <div className="text-center pb-4">
+                    <button 
+                      className="px-6 py-2 rounded-[25px] font-semibold text-white shadow-lg text-sm"
+                      style={{ backgroundColor: customization.buttonColor }}
+                    >
+                      JOUER MAINTENANT !
+                    </button>
+                  </div>
