@@ -200,7 +200,7 @@ export const BusinessCustomization: React.FC<BusinessCustomizationProps> = ({
                   cy={y}
                   r="18"
                   fill="#FFFF99"
-                  opacity="0.6"
+                  opacity="0.3"
                 />
                 {/* Main bulb */}
                 <circle
@@ -272,7 +272,7 @@ export const BusinessCustomization: React.FC<BusinessCustomizationProps> = ({
           <circle cx={centerX} cy={centerY} r="12" fill="#000000" />
           
           {/* Yellow cursor pointing down from top */}
-          <g transform={`translate(${centerX}, ${centerY - radius - 25})`}>
+          <g transform={`translate(${centerX}, ${centerY - radius - 15})`}>
             <polygon
               points="-15,0 15,0 0,25"
               fill="#f4c040"

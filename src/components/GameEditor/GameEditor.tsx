@@ -319,7 +319,7 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                   r="18"
                   fill="url(#bulbGradient)"
                   filter="url(#glow)"
-                  opacity="0.7"
+                  opacity="0.35"
                 />
                 {/* Main bulb */}
                 <circle
@@ -341,7 +341,7 @@ export const GameEditor: React.FC<GameEditorProps> = ({
           })}
           
           {/* Yellow cursor pointing down from top - positioned above bulbs */}
-          <g transform={`translate(${centerX}, ${centerY - radius - 25})`}>
+          <g transform={`translate(${centerX}, ${centerY - radius - 15})`}>
             <polygon
               points="-15,0 15,0 0,25"
               fill="#f4c040"

@@ -365,7 +365,7 @@ export const Games = (): JSX.Element => {
                   r="18"
                   fill="url(#bulbGradient)"
                   filter="url(#glow)"
-                  opacity="0.6"
+                  opacity="0.3"
                 />
                 {/* Main bulb */}
                 <circle
@@ -438,7 +438,7 @@ export const Games = (): JSX.Element => {
           <circle cx={centerX} cy={centerY} r="12" fill="#000000" />
           
           {/* Yellow cursor pointing down from top */}
-          <g transform={`translate(${centerX}, ${centerY - radius - 25})`}>
+          <g transform={`translate(${centerX}, ${centerY - radius - 15})`}>
             <polygon
               points="-15,0 15,0 0,25"
               fill="#f4c040"
