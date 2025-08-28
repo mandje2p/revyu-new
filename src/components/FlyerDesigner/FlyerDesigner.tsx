@@ -341,6 +341,17 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                 </div>
               )}
               <div className="text-white font-bold text-[8px] mb-1 drop-shadow-lg">
+                {flyerTitle}
+              </div>
+            </div>
+          </div>
+        );
+      }
+    };
+    
+    return getDesignElements();
+  };
+
   if (!isOpen) return null;
 
   return (
@@ -1095,7 +1106,6 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
           )}
         </div>
       </div>
-    </div>
     </div>
   );
 };
