@@ -779,19 +779,23 @@ export const GameEditor: React.FC<GameEditorProps> = ({
           </Button>
           
           <div className="text-[#6b7280] text-[14px]">
-            Étape {currentStep} sur 3
+            Étape {currentStep} sur 4
           </div>
           
           <Button
             onClick={handleNextStep}
-            disabled={currentStep === 3 && getTotalProbability() !== 100}
+            disabled={currentStep === 4 && getTotalProbability() !== 100}
             className="bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] px-8 py-3 rounded-[25px] font-semibold text-[16px] transition-all duration-200 disabled:opacity-50"
           >
-            {currentStep === 3 ? (
+            {currentStep === 4 ? (
               <>
                 <Save className="w-5 h-5 mr-2" />
                 {isCreating ? 'Créer le Jeu' : 'Sauvegarder'}
               </>
+            ) : currentStep === 3 ? (
+              'Personnaliser la Page'
+            ) : currentStep === 2 ? (
+              'Configurer les Prix'
             ) : (
               'Suivant'
             )}
