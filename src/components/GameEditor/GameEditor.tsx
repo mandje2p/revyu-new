@@ -294,15 +294,15 @@ export const GameEditor: React.FC<GameEditorProps> = ({
               <stop offset="100%" stopColor="#FFA500" stopOpacity="0.2"/>
             </radialGradient>
             <linearGradient id="wheelGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor={gameSettings.wheelColor}/>
-              <stop offset="100%" stopColor={gameSettings.wheelColor} stopOpacity="0.8"/>
+              <stop offset="0%" stopColor={gameSettings.wheelColor} stopOpacity="1"/>
+              <stop offset="100%" stopColor={gameSettings.wheelColor} stopOpacity="0.7"/>
             </linearGradient>
           </defs>
           
           {/* Ring Color with external and internal yellow borders */}
           <circle cx={centerX} cy={centerY} r={radius + 15} fill="none" stroke="#ffca4f" strokeWidth="3" />
           <circle cx={centerX} cy={centerY} r={radius + 13} fill={gameSettings.ringColor} />
-          <circle cx={centerX} cy={centerY} r={radius} fill="none" stroke="#ffca4f" strokeWidth="3" />
+          <circle cx={centerX} cy={centerY} r={radius} fill="none" stroke="#ffca4f" strokeWidth="7" />
           
           {/* Scintillating bulbs inside the ring - more diffuse */}
           {[...Array(24)].map((_, i) => {
@@ -367,8 +367,8 @@ export const GameEditor: React.FC<GameEditorProps> = ({
               'Z'
             ].join(' ');
 
-            // Alternating pattern: white and wheel color with gradient (only colored segments use wheel color)
-            const segmentColor = index % 2 === 0 ? '#FFFFFF' : 'url(#wheelGradient)';
+            // Alternating pattern: white and wheel color with gradient
+            const segmentColor = index % 2 === 0 ? '#FFFFFF' : gameSettings.wheelColor;
 
             // Calculate text position
             const textAngle = startAngle + (anglePerSegment * Math.PI / 180) / 2;

@@ -340,15 +340,15 @@ export const Games = (): JSX.Element => {
               <stop offset="100%" stopColor="#FFA500" stopOpacity="0.3"/>
             </radialGradient>
             <linearGradient id="wheelGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor={colors.primary}/>
-              <stop offset="100%" stopColor={colors.primary} stopOpacity="0.8"/>
+              <stop offset="0%" stopColor={colors.primary} stopOpacity="1"/>
+              <stop offset="100%" stopColor={colors.primary} stopOpacity="0.7"/>
             </linearGradient>
           </defs>
 
           {/* Ring Color with external and internal yellow borders */}
           <circle cx={centerX} cy={centerY} r={radius + 15} fill="none" stroke="#ffca4f" strokeWidth="3" />
           <circle cx={centerX} cy={centerY} r={radius + 13} fill="#000000" />
-          <circle cx={centerX} cy={centerY} r={radius} fill="none" stroke="#ffca4f" strokeWidth="3" />
+          <circle cx={centerX} cy={centerY} r={radius} fill="none" stroke="#ffca4f" strokeWidth="7" />
           
           {/* Yellow bulb lights inside the ring */}
           {[...Array(20)].map((_, i) => {
@@ -403,7 +403,7 @@ export const Games = (): JSX.Element => {
               'Z'
             ].join(' ');
 
-            const segmentColor = index % 2 === 0 ? '#FFFFFF' : 'url(#wheelGradient)';
+            const segmentColor = index % 2 === 0 ? '#FFFFFF' : colors.primary;
 
             // Calculate text position
             const textAngle = startAngle + (anglePerSegment * Math.PI / 180) / 2;
