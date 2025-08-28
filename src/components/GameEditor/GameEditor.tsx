@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { Card, CardContent } from "../ui/card";
 import { Button } from "../ui/button";
-import { X, Plus, Trash2, Settings, Save, Eye, Edit3, RotateCcw, Palette, Upload, Image, Sparkles, Target, Gift, TrendingUp, Users } from "lucide-react";
+import { X, Plus, Trash2, Settings, Save, Eye, Edit3, RotateCcw, Palette, Upload, Image, Sparkles, Target, Gift, TrendingUp, Users, FileText, Printer } from "lucide-react";
 import { useLanguage } from "../../contexts/LanguageContext";
 
 interface Prize {
@@ -28,7 +28,10 @@ export const GameEditor: React.FC<GameEditorProps> = ({
   onGameCreated
 }) => {
   const { t, availableLanguages } = useLanguage();
-  const [currentStep, setCurrentStep] = useState(1);
+  const [currentSection, setCurrentSection] = useState<'create' | 'edit' | 'customize'>('create');
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const bannerInputRef = useRef<HTMLInputElement>(null);
+  
   const [gameSettings, setGameSettings] = useState({
     name: gameData?.name || "New Wheel Game",
     description: gameData?.description || "",
@@ -42,6 +45,18 @@ export const GameEditor: React.FC<GameEditorProps> = ({
     wheelColor1: '#DC2626',
     wheelColor2: '#FFFFFF',
     ringColor: '#DC143C',
+    backgroundColor: '#ffffff',
+    textColor: '#2d2d2d',
+    buttonColor: '#C4BAD9',
+    backgroundGradient: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+    useGradientBackground: false,
+    logo: null as File | null,
+    logoPreview: "",
+    useDefaultLogo: true,
+    titleFont: 'Inter',
+    subtitleFont: 'Inter',
+    titleSize: '32px',
+    subtitleSize: '18px',
     prizes: gameData?.prizes || [
       { id: '1', name: '10% Discount', type: 'percentage', value: '10', probability: 20 },
       { id: '2', name: 'Free Coffee', type: 'fixed', value: 'Free Coffee', probability: 15 },
@@ -64,7 +79,12 @@ export const GameEditor: React.FC<GameEditorProps> = ({
     }
   });
 
+  const [errors, setErrors] = useState<{[key: string]: string}>({});
+  const [uploadError, setUploadError] = useState("");
+  const [bannerUploadError, setBannerUploadError] = useState("");
+
   const segmentOptions = [2, 4, 6, 8, 10, 12];
+  const defaultLogoUrl = "/revyulogo.png";
   
   // Color templates for wheel configuration
   const colorTemplates = [
@@ -100,6 +120,19 @@ export const GameEditor: React.FC<GameEditorProps> = ({
     }
   ];
 
+  const backgroundGradients = [
+    'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+    'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)',
+    'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)',
+    'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)',
+    'linear-gradient(135deg, #fa709a 0%, #fee140 100%)',
+    'linear-gradient(135deg, #a8edea 0%, #fed6e3 100%)',
+  ];
+
+  const fontOptions = [
+    'Inter', 'Montserrat', 'Roboto', 'Open Sans', 'Lato', 'Poppins'
+  ];
+
   // Synchroniser les prizes avec le nombre de segments
   useEffect(() => {
     const currentPrizes = [...gameSettings.prizes];
@@ -127,6 +160,30 @@ export const GameEditor: React.FC<GameEditorProps> = ({
   }, [gameSettings.segments]);
 
   if (!isOpen) return null;
+
+  const validateForm = () => {
+    const newErrors: {[key: string]: string} = {};
+    
+    if (!gameSettings.name.trim()) {
+      newErrors.name = 'Game name is required';
+    }
+    
+    if (!gameSettings.pageTitle.trim()) {
+      newErrors.pageTitle = 'Page title is required';
+    }
+    
+    if (!gameSettings.pageSubtitle.trim()) {
+      newErrors.pageSubtitle = 'Page subtitle is required';
+    }
+
+    const totalProbability = gameSettings.prizes.reduce((sum, prize) => sum + prize.probability, 0);
+    if (totalProbability !== 100) {
+      newErrors.prizes = 'Prize probabilities must total 100%';
+    }
+
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
 
   const updateSegments = (newSegmentCount: number) => {
     setGameSettings(prev => ({
@@ -157,6 +214,37 @@ export const GameEditor: React.FC<GameEditorProps> = ({
     setGameSettings({ ...gameSettings, prizes: updatedPrizes });
   };
 
+  const handleLogoUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    // Validate file type
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/jpg', 'image/svg+xml'];
+    if (!allowedTypes.includes(file.type)) {
+      setUploadError('Please upload a valid image file (PNG, JPG, SVG)');
+      return;
+    }
+
+    // Validate file size (max 2MB)
+    if (file.size > 2 * 1024 * 1024) {
+      setUploadError('File size must be less than 2MB');
+      return;
+    }
+
+    setUploadError('');
+    
+    // Create preview
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      setGameSettings(prev => ({
+        ...prev,
+        logo: file,
+        logoPreview: e.target?.result as string
+      }));
+    };
+    reader.readAsDataURL(file);
+  };
+
   const handleBannerUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
@@ -164,16 +252,18 @@ export const GameEditor: React.FC<GameEditorProps> = ({
     // Validate file type
     const allowedTypes = ['image/jpeg', 'image/png', 'image/jpg'];
     if (!allowedTypes.includes(file.type)) {
-      alert('Please upload a valid image file (PNG, JPG)');
+      setBannerUploadError('Please upload a valid image file (PNG, JPG)');
       return;
     }
 
     // Validate file size (max 5MB)
     if (file.size > 5 * 1024 * 1024) {
-      alert('File size must be less than 5MB');
+      setBannerUploadError('File size must be less than 5MB');
       return;
     }
 
+    setBannerUploadError('');
+    
     // Create preview
     const reader = new FileReader();
     reader.onload = (e) => {
@@ -186,12 +276,26 @@ export const GameEditor: React.FC<GameEditorProps> = ({
     reader.readAsDataURL(file);
   };
 
+  const handleRemoveLogo = () => {
+    setGameSettings(prev => ({
+      ...prev,
+      logo: null,
+      logoPreview: ""
+    }));
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+  };
+
   const handleRemoveBanner = () => {
     setGameSettings(prev => ({
       ...prev,
       pageBanner: null,
       pageBannerPreview: ""
     }));
+    if (bannerInputRef.current) {
+      bannerInputRef.current.value = "";
+    }
   };
 
   const applyColorTemplate = (template: any) => {
@@ -203,57 +307,85 @@ export const GameEditor: React.FC<GameEditorProps> = ({
   };
 
   const handleSaveGame = () => {
+    if (!validateForm()) {
+      return;
+    }
+
     try {
-      // Validation des données du jeu
-      if (!gameSettings.name.trim()) {
-        alert('Le nom du jeu est requis');
-        return;
-      }
-
-      if (getTotalProbability() !== 100) {
-        alert('Les probabilités doivent totaliser 100%');
-        return;
-      }
-
-      // Simulation de la sauvegarde (remplacer par votre API)
       console.log('Saving game settings:', gameSettings);
       
-      // Si c'est une création de jeu, déclencher le callback
       if (isCreating && onGameCreated) {
         const newGameData = {
           ...gameSettings,
-          id: Date.now().toString(), // ID temporaire
+          id: Date.now().toString(),
           createdAt: new Date().toISOString(),
           status: 'active'
         };
         
-        // Déclencher le callback avec les données du nouveau jeu
         onGameCreated(newGameData);
       } else {
-        // Pour les modifications, juste fermer l'éditeur
         onClose();
       }
       
     } catch (error) {
-      console.error('Erreur lors de la sauvegarde:', error);
-      alert('Erreur lors de la sauvegarde du jeu');
+      console.error('Error saving game:', error);
+      setErrors({ general: 'Error saving game' });
     }
   };
 
-  const handleNextStep = () => {
-    if (currentStep < 3) {
-      setCurrentStep(currentStep + 1);
-    } else {
-      handleSaveGame();
-    }
+  const handleReset = () => {
+    setGameSettings({
+      name: "New Wheel Game",
+      description: "",
+      pageTitle: "Spin & Win Amazing Prizes!",
+      pageSubtitle: "Play our game and discover incredible rewards",
+      pageBanner: null,
+      pageBannerPreview: "",
+      pageLanguage: 'default',
+      useCustomLanguage: false,
+      segments: 6,
+      wheelColor1: '#DC2626',
+      wheelColor2: '#FFFFFF',
+      ringColor: '#DC143C',
+      backgroundColor: '#ffffff',
+      textColor: '#2d2d2d',
+      buttonColor: '#C4BAD9',
+      backgroundGradient: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+      useGradientBackground: false,
+      logo: null,
+      logoPreview: "",
+      useDefaultLogo: true,
+      titleFont: 'Inter',
+      subtitleFont: 'Inter',
+      titleSize: '32px',
+      subtitleSize: '18px',
+      prizes: [
+        { id: '1', name: '10% Discount', type: 'percentage', value: '10', probability: 20 },
+        { id: '2', name: 'Free Coffee', type: 'fixed', value: 'Free Coffee', probability: 15 },
+        { id: '3', name: '5% Discount', type: 'percentage', value: '5', probability: 25 },
+        { id: '4', name: 'Try Again', type: 'fixed', value: 'Try Again', probability: 30 },
+        { id: '5', name: '20% Discount', type: 'percentage', value: '20', probability: 8 },
+        { id: '6', name: 'Free Dessert', type: 'fixed', value: 'Free Dessert', probability: 2 },
+      ],
+      wheelSettings: {
+        spinDuration: 3000,
+        spinSound: true,
+        winSound: true,
+        animation: 'smooth',
+      },
+      reviewPrompt: "Please leave us a Google review to claim your prize!",
+      googleReviewLink: "",
+      businessInfo: {
+        name: "Restaurant Le Gourmet",
+        googlePlaceId: "",
+      }
+    });
+    setErrors({});
+    setUploadError("");
+    setBannerUploadError("");
   };
 
-  const handlePrevStep = () => {
-    if (currentStep > 1) {
-      setCurrentStep(currentStep - 1);
-    }
-  };
-
+  // Render wheel preview
   const renderWheelPreview = () => {
     const centerX = 120;
     const centerY = 120;
@@ -269,7 +401,7 @@ export const GameEditor: React.FC<GameEditorProps> = ({
             
             {/* Golden decorative circles around the border */}
             {[...Array(16)].map((_, i) => {
-              const angle = (i * 22.5) * (Math.PI / 180); // 16 circles, 22.5 degrees apart
+              const angle = (i * 22.5) * (Math.PI / 180);
               const circleRadius = radius + 12;
               const x = centerX + circleRadius * Math.cos(angle);
               const y = centerY + circleRadius * Math.sin(angle);
@@ -352,34 +484,103 @@ export const GameEditor: React.FC<GameEditorProps> = ({
     );
   };
 
-  const renderStep1 = () => (
-    <div className="text-center max-w-2xl mx-auto">
-      <div className="w-20 h-20 bg-gradient-to-br from-[#ECE8F3] to-[#C4BAD9] rounded-full flex items-center justify-center mx-auto mb-6">
-        <Sparkles className="w-10 h-10 text-[#7C3AED]" />
-      </div>
-      
-      <h2 className="text-[#2d2d2d] text-[32px] font-bold mb-6">
-        {isCreating ? 'Créer un Nouveau Jeu' : 'Modifier le Jeu'}
-      </h2>
-      
-      <p className="text-[#6b7280] text-[18px] leading-relaxed mb-8">
-        {isCreating 
-          ? 'Configurez les informations de base de votre jeu interactif pour engager vos clients.'
-          : `Modifiez les paramètres de "${gameSettings.name}" pour optimiser l'engagement.`
-        }
-      </p>
+  // Render live preview for customize section
+  const renderLivePreview = () => {
+    const backgroundStyle = gameSettings.useGradientBackground 
+      ? { background: gameSettings.backgroundGradient }
+      : { backgroundColor: gameSettings.backgroundColor };
 
-      {/* Benefits Grid */}
+    return (
+      <div 
+        className="w-full h-full rounded-lg border-2 border-gray-200 relative overflow-hidden flex flex-col items-center justify-center p-6"
+        style={backgroundStyle}
+      >
+        {/* Banner */}
+        {gameSettings.pageBannerPreview && (
+          <div className="w-full h-24 mb-4 rounded-lg overflow-hidden">
+            <img 
+              src={gameSettings.pageBannerPreview} 
+              alt="Banner" 
+              className="w-full h-full object-cover"
+            />
+          </div>
+        )}
+        
+        {/* Logo */}
+        {(gameSettings.useDefaultLogo || gameSettings.logoPreview) && (
+          <div className="mb-4">
+            <img 
+              src={gameSettings.useDefaultLogo ? defaultLogoUrl : gameSettings.logoPreview} 
+              alt="Logo" 
+              className="h-12 w-auto object-contain"
+            />
+          </div>
+        )}
+        
+        {/* Title */}
+        <h1 
+          className="font-bold mb-2 text-center"
+          style={{ 
+            color: gameSettings.textColor,
+            fontFamily: gameSettings.titleFont,
+            fontSize: gameSettings.titleSize
+          }}
+        >
+          {gameSettings.pageTitle}
+        </h1>
+        
+        {/* Subtitle */}
+        <p 
+          className="mb-4 text-center"
+          style={{ 
+            color: gameSettings.textColor,
+            fontFamily: gameSettings.subtitleFont,
+            fontSize: gameSettings.subtitleSize
+          }}
+        >
+          {gameSettings.pageSubtitle}
+        </p>
+        
+        {/* Wheel Preview */}
+        <div className="mb-4 scale-75">
+          {renderWheelPreview()}
+        </div>
+        
+        {/* Button */}
+        <button 
+          className="px-6 py-3 rounded-[25px] font-bold text-white shadow-lg"
+          style={{ backgroundColor: gameSettings.buttonColor }}
+        >
+          PLAY NOW!
+        </button>
+      </div>
+    );
+  };
+
+  const renderCreateSection = () => (
+    <div className="space-y-6">
+      <div className="text-center mb-6">
+        <div className="w-16 h-16 bg-gradient-to-br from-[#ECE8F3] to-[#C4BAD9] rounded-full flex items-center justify-center mx-auto mb-4">
+          <Plus className="w-8 h-8 text-[#7C3AED]" />
+        </div>
+        <h3 className="text-[#2d2d2d] text-[24px] font-bold mb-2">
+          Create New Game
+        </h3>
+        <p className="text-[#6b7280] text-[16px]">
+          Set up your interactive game to engage customers and collect reviews
+        </p>
+      </div>
+
       <div className="grid grid-cols-3 gap-6 mb-8">
         <div className="text-center p-6 bg-gradient-to-br from-blue-50 to-blue-100 rounded-xl border border-blue-200">
           <div className="w-12 h-12 bg-blue-500 rounded-full flex items-center justify-center mx-auto mb-4">
             <Users className="w-6 h-6 text-white" />
           </div>
           <h4 className="text-[#2d2d2d] text-[16px] font-semibold mb-2">
-            Plus d'Engagement
+            More Engagement
           </h4>
           <p className="text-[#6b7280] text-[12px] leading-relaxed">
-            Augmentez l'interaction client jusqu'à 400%
+            Increase customer interaction by up to 400%
           </p>
         </div>
 
@@ -388,10 +589,10 @@ export const GameEditor: React.FC<GameEditorProps> = ({
             <TrendingUp className="w-6 h-6 text-white" />
           </div>
           <h4 className="text-[#2d2d2d] text-[16px] font-semibold mb-2">
-            Meilleurs Avis
+            Better Reviews
           </h4>
           <p className="text-[#6b7280] text-[12px] leading-relaxed">
-            Collectez 300% plus d'avis Google positifs
+            Collect 300% more positive Google reviews
           </p>
         </div>
 
@@ -400,32 +601,36 @@ export const GameEditor: React.FC<GameEditorProps> = ({
             <Gift className="w-6 h-6 text-white" />
           </div>
           <h4 className="text-[#2d2d2d] text-[16px] font-semibold mb-2">
-            Fidélisation Client
+            Customer Loyalty
           </h4>
           <p className="text-[#6b7280] text-[12px] leading-relaxed">
-            Créez une expérience mémorable et ludique
+            Create memorable and fun experiences
           </p>
         </div>
       </div>
 
-      {/* Game Info Form */}
       <div className="bg-white rounded-xl p-6 shadow-lg">
         <div className="space-y-6">
           <div>
-            <label className="text-[#2d2d2d] text-[16px] font-semibold block mb-3 text-left">
-              Nom du Jeu *
+            <label className="text-[#2d2d2d] text-[16px] font-semibold block mb-3">
+              Game Name *
             </label>
             <input
               type="text"
               value={gameSettings.name}
               onChange={(e) => setGameSettings({ ...gameSettings, name: e.target.value })}
-              className="w-full p-4 border-2 border-gray-300 rounded-xl text-[#2d2d2d] text-[16px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent transition-all duration-200"
-              placeholder="Ex: Roue de la Fortune Magique"
+              className={`w-full p-4 border-2 rounded-xl text-[#2d2d2d] text-[16px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent transition-all duration-200 ${
+                errors.name ? 'border-red-500' : 'border-gray-300'
+              }`}
+              placeholder="Ex: Magic Fortune Wheel"
             />
+            {errors.name && (
+              <p className="text-red-600 text-[12px] mt-1">{errors.name}</p>
+            )}
           </div>
           
           <div>
-            <label className="text-[#2d2d2d] text-[16px] font-semibold block mb-3 text-left">
+            <label className="text-[#2d2d2d] text-[16px] font-semibold block mb-3">
               Description
             </label>
             <textarea
@@ -433,35 +638,56 @@ export const GameEditor: React.FC<GameEditorProps> = ({
               onChange={(e) => setGameSettings({ ...gameSettings, description: e.target.value })}
               rows={3}
               className="w-full p-4 border-2 border-gray-300 rounded-xl text-[#2d2d2d] text-[16px] resize-none focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent transition-all duration-200"
-              placeholder="Décrivez votre jeu et son objectif..."
+              placeholder="Describe your game and its purpose..."
             />
+          </div>
+
+          <div>
+            <label className="text-[#2d2d2d] text-[16px] font-semibold block mb-3">
+              Number of Segments
+            </label>
+            <div className="grid grid-cols-6 gap-3">
+              {segmentOptions.map((option) => (
+                <button
+                  key={option}
+                  onClick={() => updateSegments(option)}
+                  className={`p-3 rounded-lg border-2 transition-colors text-[16px] font-semibold ${
+                    gameSettings.segments === option
+                      ? 'border-[#C4BAD9] bg-[#C4BAD9] text-[#2d2d2d]'
+                      : 'border-gray-300 text-[#6b7280] hover:border-[#C4BAD9]'
+                  }`}
+                >
+                  {option}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       </div>
     </div>
   );
 
-  const renderStep2 = () => (
-    <div className="text-center max-w-4xl mx-auto">
-      <div className="w-20 h-20 bg-gradient-to-br from-[#ECE8F3] to-[#C4BAD9] rounded-full flex items-center justify-center mx-auto mb-6">
-        <Settings className="w-10 h-10 text-[#7C3AED]" />
+  const renderEditSection = () => (
+    <div className="space-y-6">
+      <div className="text-center mb-6">
+        <div className="w-16 h-16 bg-gradient-to-br from-[#ECE8F3] to-[#C4BAD9] rounded-full flex items-center justify-center mx-auto mb-4">
+          <Edit3 className="w-8 h-8 text-[#7C3AED]" />
+        </div>
+        <h3 className="text-[#2d2d2d] text-[24px] font-bold mb-2">
+          Edit Game Settings
+        </h3>
+        <p className="text-[#6b7280] text-[16px]">
+          Modify your game configuration and prizes
+        </p>
       </div>
-      
-      <h2 className="text-[#2d2d2d] text-[32px] font-bold mb-6">
-        Configuration de la Roue
-      </h2>
-      
-      <p className="text-[#6b7280] text-[18px] leading-relaxed mb-8">
-        Personnalisez l'apparence et le comportement de votre roue de la fortune.
-      </p>
 
       <div className="grid grid-cols-2 gap-8">
         {/* Left Column - Settings */}
         <div className="space-y-6">
           {/* Color Templates */}
           <div className="bg-white rounded-xl p-6 shadow-lg">
-            <h3 className="text-[#2d2d2d] text-[18px] font-semibold mb-4 text-left">
-              Thèmes de Couleurs
+            <h3 className="text-[#2d2d2d] text-[18px] font-semibold mb-4">
+              Color Themes
             </h3>
             <div className="grid grid-cols-2 gap-3">
               {colorTemplates.map((template, index) => (
@@ -484,37 +710,15 @@ export const GameEditor: React.FC<GameEditorProps> = ({
             </div>
           </div>
 
-          {/* Segments */}
-          <div className="bg-white rounded-xl p-6 shadow-lg">
-            <h3 className="text-[#2d2d2d] text-[18px] font-semibold mb-4 text-left">
-              Nombre de Segments
-            </h3>
-            <div className="grid grid-cols-3 gap-3">
-              {segmentOptions.map((option) => (
-                <button
-                  key={option}
-                  onClick={() => updateSegments(option)}
-                  className={`p-3 rounded-lg border-2 transition-colors text-[16px] font-semibold ${
-                    gameSettings.segments === option
-                      ? 'border-[#C4BAD9] bg-[#C4BAD9] text-[#2d2d2d]'
-                      : 'border-gray-300 text-[#6b7280] hover:border-[#C4BAD9]'
-                  }`}
-                >
-                  {option}
-                </button>
-              ))}
-            </div>
-          </div>
-
           {/* Custom Colors */}
           <div className="bg-white rounded-xl p-6 shadow-lg">
-            <h3 className="text-[#2d2d2d] text-[18px] font-semibold mb-4 text-left">
-              Couleurs Personnalisées
+            <h3 className="text-[#2d2d2d] text-[18px] font-semibold mb-4">
+              Custom Colors
             </h3>
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <label className="text-[#6b7280] text-[14px] font-medium block mb-2">
-                  Couleur de l'Anneau
+                  Ring Color
                 </label>
                 <input
                   type="color"
@@ -526,7 +730,7 @@ export const GameEditor: React.FC<GameEditorProps> = ({
               
               <div>
                 <label className="text-[#6b7280] text-[14px] font-medium block mb-2">
-                  Couleur de la Roue
+                  Wheel Color
                 </label>
                 <input
                   type="color"
@@ -542,43 +746,28 @@ export const GameEditor: React.FC<GameEditorProps> = ({
         {/* Right Column - Preview */}
         <div className="bg-white rounded-xl p-6 shadow-lg">
           <h3 className="text-[#2d2d2d] text-[18px] font-semibold mb-4 text-center">
-            Aperçu en Temps Réel
+            Live Preview
           </h3>
           {renderWheelPreview()}
           
           <div className="mt-6 space-y-2 text-center">
-            <div className="text-[#6b7280] text-[12px] font-medium">Informations:</div>
+            <div className="text-[#6b7280] text-[12px] font-medium">Game Info:</div>
             <div className="text-[#2d2d2d] text-[14px] font-semibold">{gameSettings.name}</div>
             <div className="text-[#6b7280] text-[12px]">{gameSettings.segments} segments</div>
-            <div className="text-[#6b7280] text-[12px]">{gameSettings.prizes.length} prix configurés</div>
+            <div className="text-[#6b7280] text-[12px]">{gameSettings.prizes.length} prizes configured</div>
           </div>
         </div>
       </div>
-    </div>
-  );
 
-  const renderStep3 = () => (
-    <div className="text-center max-w-6xl mx-auto">
-      <div className="w-20 h-20 bg-gradient-to-br from-[#ECE8F3] to-[#C4BAD9] rounded-full flex items-center justify-center mx-auto mb-6">
-        <Gift className="w-10 h-10 text-[#7C3AED]" />
-      </div>
-      
-      <h2 className="text-[#2d2d2d] text-[32px] font-bold mb-6">
-        Configuration des Prix
-      </h2>
-      
-      <p className="text-[#6b7280] text-[18px] leading-relaxed mb-8">
-        Définissez les prix attractifs et leurs probabilités pour maximiser l'engagement.
-      </p>
-
+      {/* Prizes Configuration */}
       <div className="bg-white rounded-xl p-6 shadow-lg">
         <div className="flex items-center justify-between mb-6">
-          <div className="text-left">
+          <div>
             <h3 className="text-[#2d2d2d] text-[20px] font-semibold mb-1">
-              Prix et Probabilités
+              Prizes Configuration
             </h3>
             <p className="text-[#6b7280] text-[14px]">
-              Configurez {gameSettings.segments} prix pour votre roue
+              Configure {gameSettings.segments} prizes for your wheel
             </p>
           </div>
           <div className="flex items-center space-x-4">
@@ -589,7 +778,7 @@ export const GameEditor: React.FC<GameEditorProps> = ({
               onClick={redistributeProbabilities}
               className="bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] px-4 py-2 rounded-lg font-medium"
             >
-              Équilibrer Auto
+              Auto Balance
             </Button>
           </div>
         </div>
@@ -605,13 +794,13 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                 </div>
                 
                 <div className="col-span-4">
-                  <label className="text-[#6b7280] text-[12px] font-medium block mb-1">Nom du Prix</label>
+                  <label className="text-[#6b7280] text-[12px] font-medium block mb-1">Prize Name</label>
                   <input
                     type="text"
                     value={prize.name}
                     onChange={(e) => updatePrize(index, 'name', e.target.value)}
                     className="w-full p-3 border border-gray-300 rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
-                    placeholder="Ex: 10% de réduction"
+                    placeholder="Ex: 10% discount"
                   />
                 </div>
 
@@ -622,24 +811,24 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                     onChange={(e) => updatePrize(index, 'type', e.target.value)}
                     className="w-full p-3 border border-gray-300 rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
                   >
-                    <option value="percentage">% Réduction</option>
-                    <option value="fixed">Prix Fixe</option>
+                    <option value="percentage">% Discount</option>
+                    <option value="fixed">Fixed Prize</option>
                   </select>
                 </div>
 
                 <div className="col-span-3">
-                  <label className="text-[#6b7280] text-[12px] font-medium block mb-1">Valeur</label>
+                  <label className="text-[#6b7280] text-[12px] font-medium block mb-1">Value</label>
                   <input
                     type="text"
                     value={prize.value}
                     onChange={(e) => updatePrize(index, 'value', e.target.value)}
                     className="w-full p-3 border border-gray-300 rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
-                    placeholder={prize.type === 'percentage' ? '10' : 'Café gratuit'}
+                    placeholder={prize.type === 'percentage' ? '10' : 'Free Coffee'}
                   />
                 </div>
 
                 <div className="col-span-2">
-                  <label className="text-[#6b7280] text-[12px] font-medium block mb-1">Probabilité (%)</label>
+                  <label className="text-[#6b7280] text-[12px] font-medium block mb-1">Probability (%)</label>
                   <input
                     type="number"
                     min="0"
@@ -657,10 +846,406 @@ export const GameEditor: React.FC<GameEditorProps> = ({
         {getTotalProbability() !== 100 && (
           <div className="mt-4 p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
             <p className="text-yellow-800 text-[14px] font-medium">
-              ⚠️ Les probabilités doivent totaliser exactement 100% pour sauvegarder le jeu.
+              ⚠️ Probabilities must total exactly 100% to save the game.
             </p>
           </div>
         )}
+
+        {errors.prizes && (
+          <div className="mt-4 p-4 bg-red-50 border border-red-200 rounded-lg">
+            <p className="text-red-800 text-[14px] font-medium">
+              {errors.prizes}
+            </p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+
+  const renderCustomizeSection = () => (
+    <div className="grid grid-cols-2 gap-8 h-full">
+      {/* Left Column - Customization Controls */}
+      <div className="space-y-6 overflow-y-auto pr-4">
+        <div className="text-center mb-6">
+          <div className="w-16 h-16 bg-gradient-to-br from-[#ECE8F3] to-[#C4BAD9] rounded-full flex items-center justify-center mx-auto mb-4">
+            <Palette className="w-8 h-8 text-[#7C3AED]" />
+          </div>
+          <h3 className="text-[#2d2d2d] text-[24px] font-bold mb-2">
+            Customize Your Page
+          </h3>
+          <p className="text-[#6b7280] text-[16px]">
+            Personalize the appearance of your game page
+          </p>
+        </div>
+
+        {/* Page Content */}
+        <div className="bg-white rounded-xl p-6 shadow-lg">
+          <h4 className="text-[#2d2d2d] text-[18px] font-semibold mb-4">
+            Page Content
+          </h4>
+          
+          <div className="space-y-4">
+            <div>
+              <label className="text-[#6b7280] text-[14px] font-medium block mb-2">
+                Main Title *
+              </label>
+              <input
+                type="text"
+                value={gameSettings.pageTitle}
+                onChange={(e) => setGameSettings({ ...gameSettings, pageTitle: e.target.value })}
+                className={`w-full p-3 border rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent ${
+                  errors.pageTitle ? 'border-red-500' : 'border-gray-300'
+                }`}
+                placeholder="Spin & Win Amazing Prizes!"
+              />
+              {errors.pageTitle && (
+                <p className="text-red-600 text-[12px] mt-1">{errors.pageTitle}</p>
+              )}
+            </div>
+
+            <div>
+              <label className="text-[#6b7280] text-[14px] font-medium block mb-2">
+                Subtitle *
+              </label>
+              <input
+                type="text"
+                value={gameSettings.pageSubtitle}
+                onChange={(e) => setGameSettings({ ...gameSettings, pageSubtitle: e.target.value })}
+                className={`w-full p-3 border rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent ${
+                  errors.pageSubtitle ? 'border-red-500' : 'border-gray-300'
+                }`}
+                placeholder="Play our game and discover incredible rewards"
+              />
+              {errors.pageSubtitle && (
+                <p className="text-red-600 text-[12px] mt-1">{errors.pageSubtitle}</p>
+              )}
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="text-[#6b7280] text-[14px] font-medium block mb-2">
+                  Title Font
+                </label>
+                <select
+                  value={gameSettings.titleFont}
+                  onChange={(e) => setGameSettings({ ...gameSettings, titleFont: e.target.value })}
+                  className="w-full p-3 border border-gray-300 rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                >
+                  {fontOptions.map(font => (
+                    <option key={font} value={font}>{font}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="text-[#6b7280] text-[14px] font-medium block mb-2">
+                  Title Size
+                </label>
+                <select
+                  value={gameSettings.titleSize}
+                  onChange={(e) => setGameSettings({ ...gameSettings, titleSize: e.target.value })}
+                  className="w-full p-3 border border-gray-300 rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                >
+                  <option value="24px">Small (24px)</option>
+                  <option value="32px">Medium (32px)</option>
+                  <option value="40px">Large (40px)</option>
+                  <option value="48px">Extra Large (48px)</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="text-[#6b7280] text-[14px] font-medium block mb-2">
+                  Subtitle Font
+                </label>
+                <select
+                  value={gameSettings.subtitleFont}
+                  onChange={(e) => setGameSettings({ ...gameSettings, subtitleFont: e.target.value })}
+                  className="w-full p-3 border border-gray-300 rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                >
+                  {fontOptions.map(font => (
+                    <option key={font} value={font}>{font}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="text-[#6b7280] text-[14px] font-medium block mb-2">
+                  Subtitle Size
+                </label>
+                <select
+                  value={gameSettings.subtitleSize}
+                  onChange={(e) => setGameSettings({ ...gameSettings, subtitleSize: e.target.value })}
+                  className="w-full p-3 border border-gray-300 rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                >
+                  <option value="14px">Small (14px)</option>
+                  <option value="16px">Medium (16px)</option>
+                  <option value="18px">Large (18px)</option>
+                  <option value="20px">Extra Large (20px)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Logo Settings */}
+        <div className="bg-white rounded-xl p-6 shadow-lg">
+          <h4 className="text-[#2d2d2d] text-[18px] font-semibold mb-4">
+            Logo Settings
+          </h4>
+          
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <label className="flex items-center space-x-2 cursor-pointer">
+                <input
+                  type="radio"
+                  name="logoOption"
+                  checked={gameSettings.useDefaultLogo}
+                  onChange={() => setGameSettings({ ...gameSettings, useDefaultLogo: true })}
+                  className="w-4 h-4 text-[#C4BAD9] border-gray-300 focus:ring-[#C4BAD9]"
+                />
+                <span className="text-[#2d2d2d] text-[14px]">Use default company logo</span>
+              </label>
+              
+              <label className="flex items-center space-x-2 cursor-pointer">
+                <input
+                  type="radio"
+                  name="logoOption"
+                  checked={!gameSettings.useDefaultLogo}
+                  onChange={() => setGameSettings({ ...gameSettings, useDefaultLogo: false })}
+                  className="w-4 h-4 text-[#C4BAD9] border-gray-300 focus:ring-[#C4BAD9]"
+                />
+                <span className="text-[#2d2d2d] text-[14px]">Upload custom logo</span>
+              </label>
+            </div>
+
+            {!gameSettings.useDefaultLogo && (
+              <div className="space-y-3">
+                {gameSettings.logoPreview ? (
+                  <div className="space-y-3">
+                    <div className="p-3 bg-gray-50 rounded-lg border-2 border-dashed border-gray-300">
+                      <img 
+                        src={gameSettings.logoPreview} 
+                        alt="Custom Logo Preview" 
+                        className="max-h-16 w-auto object-contain mx-auto"
+                      />
+                    </div>
+                    <div className="flex space-x-2">
+                      <Button
+                        onClick={() => fileInputRef.current?.click()}
+                        variant="outline"
+                        className="flex-1 text-[12px] py-2 rounded-[25px]"
+                      >
+                        Change Logo
+                      </Button>
+                      <Button
+                        onClick={handleRemoveLogo}
+                        variant="outline"
+                        className="text-red-600 border-red-300 hover:bg-red-50 text-[12px] py-2 rounded-[25px]"
+                      >
+                        Remove
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <div
+                    className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center cursor-pointer hover:border-[#C4BAD9] transition-colors"
+                    onClick={() => fileInputRef.current?.click()}
+                  >
+                    <Upload className="w-8 h-8 text-gray-400 mx-auto mb-2" />
+                    <p className="text-[#6b7280] text-[14px] mb-1">
+                      Click to upload or drag & drop
+                    </p>
+                    <p className="text-[#9ca3af] text-[12px]">
+                      PNG, JPG, SVG (max 2MB)
+                    </p>
+                  </div>
+                )}
+                
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/png,image/jpeg,image/jpg,image/svg+xml"
+                  onChange={handleLogoUpload}
+                  className="hidden"
+                />
+                
+                {uploadError && (
+                  <p className="text-red-600 text-[12px]">{uploadError}</p>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Banner Settings */}
+        <div className="bg-white rounded-xl p-6 shadow-lg">
+          <h4 className="text-[#2d2d2d] text-[18px] font-semibold mb-4">
+            Banner Image
+          </h4>
+          
+          <div className="space-y-3">
+            {gameSettings.pageBannerPreview ? (
+              <div className="space-y-3">
+                <div className="w-full h-24 bg-gray-50 border-2 border-dashed border-gray-300 rounded-lg overflow-hidden">
+                  <img 
+                    src={gameSettings.pageBannerPreview} 
+                    alt="Banner Preview" 
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+                <div className="flex space-x-2">
+                  <Button
+                    onClick={() => bannerInputRef.current?.click()}
+                    variant="outline"
+                    className="flex-1 text-[12px] py-2 rounded-[25px]"
+                  >
+                    Change Banner
+                  </Button>
+                  <Button
+                    onClick={handleRemoveBanner}
+                    variant="outline"
+                    className="text-red-600 border-red-300 hover:bg-red-50 text-[12px] py-2 rounded-[25px]"
+                  >
+                    Remove
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <div
+                className="w-full h-24 bg-gray-50 border-2 border-dashed border-gray-300 rounded-lg flex flex-col items-center justify-center cursor-pointer hover:border-[#C4BAD9] transition-colors"
+                onClick={() => bannerInputRef.current?.click()}
+              >
+                <Upload className="w-6 h-6 text-gray-400 mb-1" />
+                <span className="text-[12px] text-gray-600">Upload banner image</span>
+                <span className="text-[10px] text-gray-400">PNG, JPG (max 5MB)</span>
+              </div>
+            )}
+            
+            <input
+              ref={bannerInputRef}
+              type="file"
+              accept="image/png,image/jpeg,image/jpg"
+              onChange={handleBannerUpload}
+              className="hidden"
+            />
+            
+            {bannerUploadError && (
+              <p className="text-red-600 text-[12px]">{bannerUploadError}</p>
+            )}
+          </div>
+        </div>
+
+        {/* Background Settings */}
+        <div className="bg-white rounded-xl p-6 shadow-lg">
+          <h4 className="text-[#2d2d2d] text-[18px] font-semibold mb-4">
+            Background Settings
+          </h4>
+          
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <label className="flex items-center space-x-2 cursor-pointer">
+                <input
+                  type="radio"
+                  name="backgroundType"
+                  checked={!gameSettings.useGradientBackground}
+                  onChange={() => setGameSettings({ ...gameSettings, useGradientBackground: false })}
+                  className="w-4 h-4 text-[#C4BAD9] border-gray-300 focus:ring-[#C4BAD9]"
+                />
+                <span className="text-[#2d2d2d] text-[14px]">Solid color</span>
+              </label>
+              
+              <label className="flex items-center space-x-2 cursor-pointer">
+                <input
+                  type="radio"
+                  name="backgroundType"
+                  checked={gameSettings.useGradientBackground}
+                  onChange={() => setGameSettings({ ...gameSettings, useGradientBackground: true })}
+                  className="w-4 h-4 text-[#C4BAD9] border-gray-300 focus:ring-[#C4BAD9]"
+                />
+                <span className="text-[#2d2d2d] text-[14px]">Gradient background</span>
+              </label>
+            </div>
+
+            {!gameSettings.useGradientBackground ? (
+              <div>
+                <label className="text-[#6b7280] text-[14px] font-medium block mb-2">
+                  Background Color
+                </label>
+                <input
+                  type="color"
+                  value={gameSettings.backgroundColor}
+                  onChange={(e) => setGameSettings({ ...gameSettings, backgroundColor: e.target.value })}
+                  className="w-full h-12 rounded-lg border border-gray-300 cursor-pointer"
+                />
+              </div>
+            ) : (
+              <div>
+                <label className="text-[#6b7280] text-[14px] font-medium block mb-2">
+                  Gradient Templates
+                </label>
+                <div className="grid grid-cols-3 gap-2">
+                  {backgroundGradients.map((gradient, index) => (
+                    <button
+                      key={index}
+                      onClick={() => setGameSettings({ ...gameSettings, backgroundGradient: gradient })}
+                      className={`h-12 rounded-lg border-2 transition-colors ${
+                        gameSettings.backgroundGradient === gradient 
+                          ? 'border-[#C4BAD9]' 
+                          : 'border-gray-300 hover:border-[#C4BAD9]'
+                      }`}
+                      style={{ background: gradient }}
+                    />
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="text-[#6b7280] text-[14px] font-medium block mb-2">
+                  Text Color
+                </label>
+                <input
+                  type="color"
+                  value={gameSettings.textColor}
+                  onChange={(e) => setGameSettings({ ...gameSettings, textColor: e.target.value })}
+                  className="w-full h-12 rounded-lg border border-gray-300 cursor-pointer"
+                />
+              </div>
+              
+              <div>
+                <label className="text-[#6b7280] text-[14px] font-medium block mb-2">
+                  Button Color
+                </label>
+                <input
+                  type="color"
+                  value={gameSettings.buttonColor}
+                  onChange={(e) => setGameSettings({ ...gameSettings, buttonColor: e.target.value })}
+                  className="w-full h-12 rounded-lg border border-gray-300 cursor-pointer"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Right Column - Live Preview */}
+      <div className="flex flex-col">
+        <div className="text-center mb-4">
+          <h4 className="text-[#2d2d2d] text-[18px] font-semibold flex items-center justify-center">
+            <Eye className="w-5 h-5 mr-2" />
+            Live Preview
+          </h4>
+          <p className="text-[#6b7280] text-[14px]">
+            See your changes in real-time
+          </p>
+        </div>
+        
+        <div className="flex-1 min-h-[600px]">
+          {renderLivePreview()}
+        </div>
       </div>
     </div>
   );
@@ -676,10 +1261,12 @@ export const GameEditor: React.FC<GameEditorProps> = ({
             </div>
             <div>
               <h2 className="text-[#2d2d2d] text-[24px] font-bold">
-                {isCreating ? 'Créer un Nouveau Jeu' : 'Modifier le Jeu'}
+                {isCreating ? 'Create New Game' : 'Edit Game'}
               </h2>
               <p className="text-[#6b7280] text-[14px] mt-1">
-                Étape {currentStep} sur 3 - {currentStep === 1 ? 'Informations de base' : currentStep === 2 ? 'Configuration de la roue' : 'Prix et probabilités'}
+                {currentSection === 'create' && 'Set up your game basics'}
+                {currentSection === 'edit' && 'Modify game settings and prizes'}
+                {currentSection === 'customize' && 'Customize your game page appearance'}
               </p>
             </div>
           </div>
@@ -687,69 +1274,90 @@ export const GameEditor: React.FC<GameEditorProps> = ({
             variant="ghost" 
             onClick={onClose} 
             className="p-2 hover:bg-gray-100 rounded-full transition-colors"
-            aria-label="Fermer"
+            aria-label="Close"
           >
             <X className="w-5 h-5 text-gray-500" />
           </Button>
         </div>
 
-        {/* Progress Bar */}
+        {/* Section Navigation */}
         <div className="px-6 py-4 border-b border-gray-200">
-          <div className="flex items-center justify-between mb-2">
-            {[1, 2, 3].map((step) => (
-              <div key={step} className="flex items-center">
-                <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium transition-colors ${
-                  currentStep >= step 
-                    ? 'bg-[#C4BAD9] text-[#2d2d2d]' 
-                    : 'bg-gray-200 text-gray-500'
-                }`}>
-                  {step}
-                </div>
-                {step < 3 && <div className={`flex-1 h-1 mx-4 rounded-full ${
-                  currentStep > step ? 'bg-[#C4BAD9]' : 'bg-gray-200'
-                }`} />}
-              </div>
-            ))}
+          <div className="flex items-center space-x-1 bg-gray-100 rounded-lg p-1">
+            <button
+              onClick={() => setCurrentSection('create')}
+              className={`flex items-center space-x-2 px-4 py-2 rounded-md text-[14px] font-medium transition-all duration-200 ${
+                currentSection === 'create'
+                  ? 'bg-white text-[#2d2d2d] shadow-sm'
+                  : 'text-[#6b7280] hover:text-[#2d2d2d]'
+              }`}
+            >
+              <Plus className="w-4 h-4" />
+              <span>Create Game</span>
+            </button>
+            <button
+              onClick={() => setCurrentSection('edit')}
+              className={`flex items-center space-x-2 px-4 py-2 rounded-md text-[14px] font-medium transition-all duration-200 ${
+                currentSection === 'edit'
+                  ? 'bg-white text-[#2d2d2d] shadow-sm'
+                  : 'text-[#6b7280] hover:text-[#2d2d2d]'
+              }`}
+            >
+              <Settings className="w-4 h-4" />
+              <span>Edit Game</span>
+            </button>
+            <button
+              onClick={() => setCurrentSection('customize')}
+              className={`flex items-center space-x-2 px-4 py-2 rounded-md text-[14px] font-medium transition-all duration-200 ${
+                currentSection === 'customize'
+                  ? 'bg-white text-[#2d2d2d] shadow-sm'
+                  : 'text-[#6b7280] hover:text-[#2d2d2d]'
+              }`}
+            >
+              <Palette className="w-4 h-4" />
+              <span>Customize Page</span>
+            </button>
           </div>
         </div>
 
         {/* Content */}
-        <div className="flex-1 overflow-y-auto p-8">
-          {currentStep === 1 && renderStep1()}
-          {currentStep === 2 && renderStep2()}
-          {currentStep === 3 && renderStep3()}
+        <div className="flex-1 overflow-y-auto p-6">
+          {currentSection === 'create' && renderCreateSection()}
+          {currentSection === 'edit' && renderEditSection()}
+          {currentSection === 'customize' && renderCustomizeSection()}
         </div>
 
         {/* Footer */}
         <div className="flex items-center justify-between p-6 border-t border-gray-200">
           <Button
-            onClick={handlePrevStep}
-            disabled={currentStep === 1}
+            onClick={handleReset}
             variant="outline"
-            className="text-[#6b7280] border-gray-300 hover:bg-gray-50 px-6 py-3 rounded-[25px] disabled:opacity-50"
+            className="text-[#6b7280] border-gray-300 hover:bg-gray-50 px-6 py-3 rounded-[25px] font-semibold text-[16px] transition-all duration-200"
           >
-            Précédent
+            <RotateCcw className="w-5 h-5 mr-2" />
+            Reset
           </Button>
           
           <div className="text-[#6b7280] text-[14px]">
-            Étape {currentStep} sur 3
+            {currentSection === 'create' && 'Configure your game basics'}
+            {currentSection === 'edit' && 'Modify settings and prizes'}
+            {currentSection === 'customize' && 'Personalize your page'}
           </div>
           
           <Button
-            onClick={handleNextStep}
-            disabled={currentStep === 3 && getTotalProbability() !== 100}
-            className="bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] px-8 py-3 rounded-[25px] font-semibold text-[16px] transition-all duration-200 disabled:opacity-50"
+            onClick={handleSaveGame}
+            className="bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] px-8 py-3 rounded-[25px] font-semibold text-[16px] transition-all duration-200"
           >
-            {currentStep === 3 ? (
-              <>
-                <Save className="w-5 h-5 mr-2" />
-                {isCreating ? 'Créer le Jeu' : 'Sauvegarder'}
-              </>
-            ) : (
-              'Suivant'
-            )}
+            <Save className="w-5 h-5 mr-2" />
+            {isCreating ? 'Create Game' : 'Save Changes'}
           </Button>
         </div>
+
+        {/* Error Messages */}
+        {errors.general && (
+          <div className="absolute bottom-20 left-1/2 transform -translate-x-1/2 bg-red-50 border border-red-200 rounded-lg p-4 shadow-lg">
+            <p className="text-red-800 text-[14px] font-medium">{errors.general}</p>
+          </div>
+        )}
       </div>
     </div>
   );
