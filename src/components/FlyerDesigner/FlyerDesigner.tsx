@@ -1,7 +1,7 @@
 import React, { useState, useRef } from "react";
 import { Card, CardContent } from "../ui/card";
 import { Button } from "../ui/button";
-import { X, CreditCard, Eye, Upload, Plus, Minus, ChevronDown, ChevronUp } from "lucide-react";
+import { X, Download, Share2, Palette, Eye, Save, RotateCcw, Upload, Image, Trash2, FileText, Printer } from "lucide-react";
 import { useTheme } from "../../contexts/ThemeContext";
 
 interface FlyerDesignerProps {
@@ -96,6 +96,125 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                 x={x * moduleSize}
                 y={y * moduleSize}
                 width={moduleSize}
+  const handleDownloadPDF = () => {
+    // Create a canvas to render the flyer
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    
+    // Set canvas size (A4 proportions)
+    canvas.width = 595; // A4 width in points
+    canvas.height = 842; // A4 height in points
+    
+    if (ctx) {
+      // Fill background
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      
+      // Add template background color based on selected template
+      const templateColors = {
+        1: customization.primaryColor,
+        2: '#FF6B6B',
+        3: '#4ECDC4'
+      };
+      
+      ctx.fillStyle = templateColors[selectedTemplate] || customization.primaryColor;
+      ctx.fillRect(0, 0, canvas.width, 200);
+      
+      // Add business name
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 32px Arial';
+      ctx.textAlign = 'center';
+      ctx.fillText(customization.businessName, canvas.width / 2, 80);
+      
+      // Add game title
+      ctx.fillStyle = customization.secondaryColor;
+      ctx.font = 'bold 28px Arial';
+      ctx.fillText(customization.gameTitle, canvas.width / 2, 280);
+      
+      // Add description
+      ctx.font = '18px Arial';
+      ctx.fillText(customization.description, canvas.width / 2, 320);
+      
+      // Add contact info
+      ctx.font = '16px Arial';
+      ctx.fillText(customization.contactInfo, canvas.width / 2, 400);
+      ctx.fillText(customization.website, canvas.width / 2, 430);
+      
+      // Add QR code placeholder
+      ctx.strokeStyle = customization.secondaryColor;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(canvas.width / 2 - 75, 500, 150, 150);
+      ctx.fillText('QR CODE', canvas.width / 2, 580);
+      
+      // Add call to action
+      ctx.fillStyle = customization.primaryColor;
+      ctx.fillRect(50, 700, canvas.width - 100, 80);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 24px Arial';
+      ctx.fillText('SCANNEZ ET JOUEZ !', canvas.width / 2, 750);
+    }
+    
+    // Convert canvas to PDF and download
+    canvas.toBlob((blob) => {
+      if (blob) {
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `flyer-${customization.businessName.toLowerCase().replace(/\s+/g, '-')}.png`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+      }
+    }, 'image/png');
+  };
+
+  const handlePrint = () => {
+    // Create a print-friendly version
+    const printWindow = window.open('', '_blank');
+    if (printWindow) {
+      const selectedTemplateData = templates.find(t => t.id === selectedTemplate);
+      
+      printWindow.document.write(`
+        <html>
+          <head>
+            <title>Flyer - ${customization.businessName}</title>
+            <style>
+              @media print {
+                body { margin: 0; padding: 20px; font-family: Arial, sans-serif; }
+                .flyer { width: 210mm; height: 297mm; margin: 0 auto; position: relative; }
+                .header { background: ${customization.primaryColor}; color: white; padding: 40px; text-align: center; }
+                .business-name { font-size: 32px; font-weight: bold; margin-bottom: 10px; }
+                .content { padding: 40px; text-align: center; }
+                .game-title { font-size: 28px; font-weight: bold; color: ${customization.secondaryColor}; margin-bottom: 20px; }
+                .description { font-size: 18px; margin-bottom: 30px; }
+                .contact { font-size: 16px; margin-bottom: 10px; }
+                .qr-placeholder { width: 150px; height: 150px; border: 2px solid ${customization.secondaryColor}; margin: 30px auto; display: flex; align-items: center; justify-content: center; }
+                .cta { background: ${customization.primaryColor}; color: white; padding: 20px; margin-top: 40px; font-size: 24px; font-weight: bold; }
+              }
+            </style>
+          </head>
+          <body>
+            <div class="flyer">
+              <div class="header">
+                <div class="business-name">${customization.businessName}</div>
+              </div>
+              <div class="content">
+                <div class="game-title">${customization.gameTitle}</div>
+                <div class="description">${customization.description}</div>
+                <div class="contact">${customization.contactInfo}</div>
+                <div class="contact">${customization.website}</div>
+                <div class="qr-placeholder">QR CODE</div>
+                <div class="cta">SCANNEZ ET JOUEZ !</div>
+              </div>
+            </div>
+          </body>
+        </html>
+      `);
+      printWindow.document.close();
+      printWindow.print();
+    }
+  };
                 height={moduleSize}
                 fill="black"
               />
@@ -1023,19 +1142,20 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                   </Card>
                 </div>
               </div>
-            </div>
-          </div>
-        )}
-
-        {/* Footer */}
-        <div className="flex items-center justify-between p-6 border-t border-gray-200">
-          <Button 
-            variant="outline"
-            onClick={() => setStep(Math.max(1, step - 1))}
-            disabled={step === 1}
-            className="text-[#6b7280] border-gray-300 hover:bg-gray-50 px-6 py-3 rounded-[25px] text-sm"
+          <Button
+            onClick={handleDownloadPDF}
+            className="bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] px-8 py-3 rounded-[25px] font-semibold text-[16px] shadow-lg hover:shadow-xl transition-all duration-200 flex items-center"
           >
-            Back
+            <FileText className="w-5 h-5 mr-2" />
+            Télécharger
+          </Button>
+          
+          <Button
+            onClick={handlePrint}
+            className="bg-[#2a2a2a] hover:bg-[#1a1a1a] text-[#C4BAD9] px-8 py-3 rounded-[25px] font-semibold text-[16px] shadow-lg hover:shadow-xl transition-all duration-200 flex items-center"
+          >
+            <Printer className="w-5 h-5 mr-2" />
+            Imprimer
           </Button>
           
           {step < 3 ? (
