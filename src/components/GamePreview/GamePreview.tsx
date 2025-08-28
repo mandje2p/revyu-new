@@ -212,10 +212,10 @@ export const GamePreview: React.FC<GamePreviewProps> = ({
               <Button
                 onClick={spinWheel}
                 disabled={isSpinning}
-                className="bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] px-6 py-3 text-[16px] font-semibold rounded-lg disabled:opacity-50 animate-vibrate"
+                className="bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] px-6 py-3 text-[16px] font-semibold rounded-lg disabled:opacity-50"
               >
                 <RotateCcw className={`w-5 h-5 mr-2 ${isSpinning ? 'animate-spin' : ''}`} />
-                {isSpinning ? 'La roue tourne...' : 'JOUER MAINTENANT !'}
+                {isSpinning ? 'La roue tourne...' : 'LANCER LE JEU 🚀'}
               </Button>
               
               {wonPrize && !isSpinning && (

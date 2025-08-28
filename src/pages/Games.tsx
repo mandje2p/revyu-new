@@ -372,6 +372,8 @@ export const Games = (): JSX.Element => {
             const textAngle = startAngle + (anglePerSegment * Math.PI / 180) / 2;
             const textRadius = radius * 0.7;
             const textX = centerX + textRadius * Math.cos(textAngle);
+            // Alternating pattern: 🎁, PERDU, 🎁, PERDU, etc.
+            const displayPrizes = prizes.map((_, index) => index % 2 === 0 ? "🎁" : "PERDU");
             const textY = centerY + textRadius * Math.sin(textAngle);
 
             return (
@@ -393,6 +395,7 @@ export const Games = (): JSX.Element => {
                   transform={`rotate(${(startAngle + endAngle) / 2 * 180 / Math.PI}, ${textX}, ${textY})`}
                 >
                   {prize === "Again" ? "PERDU" : "🎁"}
+                  {displayPrizes[index]}
                 </text>
               </g>
             );
