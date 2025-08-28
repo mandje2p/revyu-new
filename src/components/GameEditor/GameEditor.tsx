@@ -300,7 +300,7 @@ export const GameEditor: React.FC<GameEditorProps> = ({
           </defs>
               <stop offset="0%" stopColor={gameSettings.wheelColor}/>
           {/* Ring Color border (customizable black ring) */}
-          <circle cx={centerX} cy={centerY} r={radius + 15} fill={gameSettings.ringColor} />
+          <circle cx={centerX} cy={centerY} r={radius + 15} fill={gameSettings.ringColor} stroke="#ffca4f" strokeWidth="2" />
           
           {/* Scintillating bulbs inside the ring - more diffuse */}
           {[...Array(24)].map((_, i) => {
@@ -398,7 +398,7 @@ export const GameEditor: React.FC<GameEditorProps> = ({
           })}
           
           {/* Smaller center circle (Ring Color) */}
-          <circle cx={centerX} cy={centerY} r="12" fill={gameSettings.ringColor} />
+          <circle cx={centerX} cy={centerY} r="12" fill={gameSettings.ringColor} stroke="#ffca4f" strokeWidth="2" />
         </svg>
       </div>
     );
@@ -422,11 +422,11 @@ export const GameEditor: React.FC<GameEditorProps> = ({
         
         {/* Logo */}
         {(gameSettings.useDefaultLogo || gameSettings.customLogoPreview) && (
-          <div className="flex justify-center py-4">
-            <img 
+          {/* Pointer pointing down from top - 5px lower */}
+          <g transform={`translate(${centerX}, ${centerY - radius})`}>
               src={gameSettings.useDefaultLogo ? "/revyulogo.png" : gameSettings.customLogoPreview} 
               alt="Logo" 
-              className="h-12 w-auto object-contain"
+              fill="#ffca4f"
             />
           </div>
         )}
