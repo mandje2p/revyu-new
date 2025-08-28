@@ -341,12 +341,14 @@ export const Games = (): JSX.Element => {
             </radialGradient>
             <linearGradient id="wheelGradient" x1="0%" y1="0%" x2="100%" y2="100%">
               <stop offset="0%" stopColor={colors.primary}/>
-              <stop offset="100%" stopColor={`${colors.primary}CC`}/>
+              <stop offset="100%" stopColor={colors.primary} stopOpacity="0.8"/>
             </linearGradient>
           </defs>
 
-          {/* Ring Color border (black) */}
-          <circle cx={centerX} cy={centerY} r={radius + 15} fill="#000000" stroke="#ffca4f" strokeWidth="2" />
+          {/* Ring Color with external and internal yellow borders */}
+          <circle cx={centerX} cy={centerY} r={radius + 15} fill="none" stroke="#ffca4f" strokeWidth="2" />
+          <circle cx={centerX} cy={centerY} r={radius + 13} fill="#000000" />
+          <circle cx={centerX} cy={centerY} r={radius} fill="none" stroke="#ffca4f" strokeWidth="2" />
           
           {/* Yellow bulb lights inside the ring */}
           {[...Array(20)].map((_, i) => {
@@ -433,10 +435,10 @@ export const Games = (): JSX.Element => {
           })}
           
           {/* Center circle (Ring Color) */}
-          <circle cx={centerX} cy={centerY} r="12" fill="#000000" stroke="#ffca4f" strokeWidth="2" />
+          <circle cx={centerX} cy={centerY} r="12" fill="#000000" />
           
           {/* Pointer at top pointing down */}
-          <g transform={`translate(${centerX}, ${centerY - radius})`}>
+          <g transform={`translate(${centerX}, ${centerY - radius + 5})`}>
             <polygon
               points="-12,0 12,0 0,20"
               fill="#ffca4f"

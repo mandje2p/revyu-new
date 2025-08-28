@@ -295,12 +295,14 @@ export const GameEditor: React.FC<GameEditorProps> = ({
             </radialGradient>
             <linearGradient id="wheelGradient" x1="0%" y1="0%" x2="100%" y2="100%">
               <stop offset="0%" stopColor={gameSettings.wheelColor}/>
-              <stop offset="100%" stopColor={`${gameSettings.wheelColor}CC`}/>
+              <stop offset="100%" stopColor={gameSettings.wheelColor} stopOpacity="0.8"/>
             </linearGradient>
           </defs>
           
-          {/* Ring Color border (customizable black ring) */}
-          <circle cx={centerX} cy={centerY} r={radius + 15} fill={gameSettings.ringColor} stroke="#ffca4f" strokeWidth="2" />
+          {/* Ring Color with external and internal yellow borders */}
+          <circle cx={centerX} cy={centerY} r={radius + 15} fill="none" stroke="#ffca4f" strokeWidth="2" />
+          <circle cx={centerX} cy={centerY} r={radius + 13} fill={gameSettings.ringColor} />
+          <circle cx={centerX} cy={centerY} r={radius} fill="none" stroke="#ffca4f" strokeWidth="2" />
           
           {/* Scintillating bulbs inside the ring - more diffuse */}
           {[...Array(24)].map((_, i) => {
@@ -339,10 +341,10 @@ export const GameEditor: React.FC<GameEditorProps> = ({
           })}
           
           {/* Golden pointer pointing down from top - positioned above bulbs */}
-          <g transform={`translate(${centerX}, ${centerY - radius - 5})`}>
+          <g transform={`translate(${centerX}, ${centerY - radius + 5})`}>
             <polygon
               points="-12,0 12,0 0,20"
-              fill="#f4c040"
+              fill="#ffca4f"
             />
           </g>
           
@@ -398,7 +400,7 @@ export const GameEditor: React.FC<GameEditorProps> = ({
           })}
           
           {/* Smaller center circle (Ring Color) */}
-          <circle cx={centerX} cy={centerY} r="12" fill={gameSettings.ringColor} stroke="#ffca4f" strokeWidth="2" />
+          <circle cx={centerX} cy={centerY} r="12" fill={gameSettings.ringColor} />
         </svg>
       </div>
     );
