@@ -58,7 +58,10 @@ export const GamePreview: React.FC<GamePreviewProps> = ({
       setTimeout(() => setShowConfetti(false), 2000);
       
       // Show win message if not "Try Again"
-      if (!randomPrize.includes("Try Again")) {
+      if (randomPrize.includes("Try Again")) {
+        // For "Try Again", don't show win message, just allow another spin
+        setHasSpun(false);
+      } else {
         setTimeout(() => setShowWinMessage(true), 2000);
         // Simulate QR code email sending
         setTimeout(() => {
@@ -208,11 +211,13 @@ export const GamePreview: React.FC<GamePreviewProps> = ({
               {wonPrize && !isSpinning && (
                 <div className="mt-6 text-center animate-bounce">
                   <div className="text-[#2d2d2d] text-[24px] [font-family:'Inter',Helvetica] font-bold mb-2">
-                    🎉 Congratulations!
+                    {wonPrize.includes("Try Again") ? "😔 Perdu" : "🎁 Gagné"}
                   </div>
-                  <div className="text-[#2d2d2d] text-[18px] [font-family:'Inter',Helvetica] font-medium">
-                    You won: {wonPrize}
-                  </div>
+                  {wonPrize.includes("Try Again") && (
+                    <div className="text-[#6b7280] text-[16px] [font-family:'Inter',Helvetica] font-medium">
+                      Essayez encore !
+                    </div>
+                  )}
                 </div>
               )}
             </>

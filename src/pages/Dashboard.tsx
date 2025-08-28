@@ -607,17 +607,6 @@ export const Dashboard = (): JSX.Element => {
                       <p className="text-[#6b7280] text-[12px] line-clamp-3 leading-relaxed mb-3">
                         {review.comment}
                       </p>
-                      <div className="pt-2 border-t border-gray-100">
-                        <div className="flex items-center justify-between">
-                          <span className="text-[#C4BAD9] text-[11px] font-medium">
-                            Prix gagné: {review.prize}
-                          </span>
-                          <div className="flex items-center space-x-1">
-                            <span className="text-[#aeafae] text-[9px]">Avis</span>
-                            <span className="text-[#595959] text-[9px] font-semibold">#{startIndex + index + 1}</span>
-                          </div>
-                        </div>
-                      </div>
                     </div>
                   ));
                 })()}
