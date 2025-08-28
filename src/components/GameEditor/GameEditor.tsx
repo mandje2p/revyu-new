@@ -593,65 +593,6 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                       </div>
                     </div>
                   </div>
-
-                  {/* Play Button Customization */}
-                  <div>
-                    <label className="text-[#2d2d2d] text-[14px] font-semibold block mb-3">
-                      Play Button
-                    </label>
-                    <div className="space-y-3">
-                      <div>
-                        <label className="text-[12px] font-medium text-gray-600 block mb-1">
-                          Button Text
-                        </label>
-                        <input
-                          type="text"
-                          value={gameSettings.playButtonText}
-                          onChange={(e) => setGameSettings(prev => ({ ...prev, playButtonText: e.target.value }))}
-                          className="w-full p-3 border border-gray-300 rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
-                          placeholder="PLAY NOW!"
-                        />
-                      </div>
-                      
-                      <div className="grid grid-cols-2 gap-3">
-                        <div>
-                          <label className="text-[12px] font-medium text-gray-600 block mb-1">
-                            Button Color
-                          </label>
-                          <input
-                            type="color"
-                            value={gameSettings.playButtonColor}
-                            onChange={(e) => setGameSettings(prev => ({ ...prev, playButtonColor: e.target.value }))}
-                            className="w-full h-10 rounded border border-gray-300 cursor-pointer"
-                          />
-                        </div>
-                        <div>
-                          <label className="text-[12px] font-medium text-gray-600 block mb-1">
-                            Text Color
-                          </label>
-                          <input
-                            type="color"
-                            value={gameSettings.playButtonTextColor}
-                            onChange={(e) => setGameSettings(prev => ({ ...prev, playButtonTextColor: e.target.value }))}
-                            className="w-full h-10 rounded border border-gray-300 cursor-pointer"
-                          />
-                        </div>
-                      </div>
-                      
-                      {/* Button Preview */}
-                      <div className="flex justify-center p-4 bg-gray-50 rounded-lg">
-                        <button 
-                          className="px-6 py-3 font-bold rounded-full shadow-lg transition-all duration-200 hover:shadow-xl text-[14px]"
-                          style={{ 
-                            backgroundColor: gameSettings.playButtonColor,
-                            color: gameSettings.playButtonTextColor
-                          }}
-                        >
-                          {gameSettings.playButtonText}
-                        </button>
-                      </div>
-                    </div>
-                  </div>
                 </div>
 
                 {/* Live Preview Panel */}
@@ -921,56 +862,57 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                   {/* Background Settings */}
                   <div>
                     <label className="text-[#2d2d2d] text-[14px] font-semibold block mb-3">
-                      Background
+                      Background Gradient
                     </label>
                     <div className="space-y-3">
-                      <div className="flex space-x-2">
-                        <button
-                          onClick={() => setGameSettings(prev => ({ ...prev, backgroundType: 'solid' }))}
-                          className={`px-3 py-2 rounded-lg border text-[12px] font-medium ${
-                            gameSettings.backgroundType === 'solid'
-                              ? 'border-[#C4BAD9] bg-[#C4BAD9] text-white'
-                              : 'border-gray-300'
-                          }`}
-                        >
-                          Solid Color
-                        </button>
-                        <button
-                          onClick={() => setGameSettings(prev => ({ ...prev, backgroundType: 'gradient' }))}
-                          className={`px-3 py-2 rounded-lg border text-[12px] font-medium ${
-                            gameSettings.backgroundType === 'gradient'
-                              ? 'border-[#C4BAD9] bg-[#C4BAD9] text-white'
-                              : 'border-gray-300'
-                          }`}
-                        >
-                          Gradient
-                        </button>
+                      {/* Gradient Templates - 5 themes on one horizontal line */}
+                      <div className="grid grid-cols-5 gap-3">
+                        {gradientTemplates.slice(0, 5).map((template) => (
+                          <button
+                            key={template.id}
+                            onClick={() => setGameSettings(prev => ({ ...prev, gradientTemplate: template.id }))}
+                            className={`h-16 rounded-lg border-2 transition-all duration-200 relative overflow-hidden ${
+                              gameSettings.gradientTemplate === template.id
+                                ? 'border-white shadow-lg scale-105 ring-2 ring-[#C4BAD9]'
+                                : 'border-gray-300 hover:border-gray-400'
+                            }`}
+                            style={{ background: template.gradient }}
+                            title={template.name}
+                          >
+                            <div className="absolute inset-0 bg-black bg-opacity-0 hover:bg-opacity-10 transition-all duration-200" />
+                            <div className="absolute bottom-1 left-1 right-1">
+                              <div className="text-white text-[8px] font-medium bg-black bg-opacity-50 rounded px-1 py-0.5 text-center">
+                                {template.name}
+                              </div>
+                            </div>
+                          </button>
+                        ))}
                       </div>
-
-                      {gameSettings.backgroundType === 'solid' ? (
-                        <input
-                          type="color"
-                          value={gameSettings.backgroundColor}
-                          onChange={(e) => setGameSettings(prev => ({ ...prev, backgroundColor: e.target.value }))}
-                          className="w-full h-10 rounded border border-gray-300 cursor-pointer"
+                      
+                      {/* Manual Gradient Editor */}
+                      <div>
+                        <label className="text-[12px] font-medium text-gray-600 block mb-2">
+                          Custom Gradient (CSS)
+                        </label>
+                        <textarea
+                          value={gradientTemplates.find(t => t.id === gameSettings.gradientTemplate)?.gradient || ''}
+                          onChange={(e) => {
+                            // Update the current template with custom gradient
+                            const customTemplate = {
+                              id: 'custom',
+                              name: 'Custom',
+                              gradient: e.target.value
+                            };
+                            setGameSettings(prev => ({ ...prev, gradientTemplate: 'custom' }));
+                          }}
+                          rows={2}
+                          className="w-full p-3 border border-gray-300 rounded-lg text-[12px] font-mono focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent resize-none"
+                          placeholder="linear-gradient(135deg, #667eea 0%, #764ba2 100%)"
                         />
-                      ) : (
-                        <div className="grid grid-cols-2 gap-2">
-                          {gradientTemplates.map((template) => (
-                            <button
-                              key={template.id}
-                              onClick={() => setGameSettings(prev => ({ ...prev, gradientTemplate: template.id }))}
-                              className={`h-12 rounded-lg border-2 transition-all duration-200 ${
-                                gameSettings.gradientTemplate === template.id
-                                  ? 'border-white shadow-lg scale-105'
-                                  : 'border-gray-300'
-                              }`}
-                              style={{ background: template.gradient }}
-                              title={template.name}
-                            />
-                          ))}
-                        </div>
-                      )}
+                        <p className="text-[10px] text-gray-500 mt-1">
+                          Modifiez le CSS du gradient ou sélectionnez un thème ci-dessus
+                        </p>
+                      </div>
                     </div>
                   </div>
 
