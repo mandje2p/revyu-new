@@ -24,12 +24,12 @@ export const GamePreview: React.FC<GamePreviewProps> = ({
   const [emailSent, setEmailSent] = useState(false);
 
   const prizes = [
-    "Gagné 🎁",
-    "Gagné 🎁", 
-    "Gagné 🎁",
-    "Perdu",
-    "Gagné 🎁",
-    "Gagné 🎁"
+    "🎁",
+    "🎁", 
+    "🎁",
+    "PERDU",
+    "🎁",
+    "🎁"
   ];
 
   // Actual prizes (hidden from wheel display)
@@ -212,16 +212,16 @@ export const GamePreview: React.FC<GamePreviewProps> = ({
               <Button
                 onClick={spinWheel}
                 disabled={isSpinning}
-                className="bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] px-8 py-4 text-[16px] font-semibold rounded-lg disabled:opacity-50 animate-vibrate"
+                className="bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] px-6 py-3 text-[16px] font-semibold rounded-lg disabled:opacity-50 animate-vibrate"
               >
                 <RotateCcw className={`w-5 h-5 mr-2 ${isSpinning ? 'animate-spin' : ''}`} />
-                {isSpinning ? 'Spinning...' : 'SPIN THE WHEEL!'}
+                {isSpinning ? 'La roue tourne...' : 'JOUER MAINTENANT !'}
               </Button>
               
               {wonPrize && !isSpinning && (
                 <div className="mt-6 text-center animate-bounce">
                   <div className="text-[#2d2d2d] text-[24px] [font-family:'Inter',Helvetica] font-bold mb-2">
-                    {wonPrize.includes("Try Again") ? "😔 Perdu" : "🎁 Gagné"}
+                    {wonPrize.includes("Try Again") ? "😔 PERDU" : "🎁 Gagné"}
                   </div>
                   {wonPrize.includes("Try Again") && (
                     <div className="text-[#6b7280] text-[16px] [font-family:'Inter',Helvetica] font-medium">

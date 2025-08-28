@@ -392,7 +392,7 @@ export const Games = (): JSX.Element => {
                   fontWeight="bold"
                   transform={`rotate(${(startAngle + endAngle) / 2 * 180 / Math.PI}, ${textX}, ${textY})`}
                 >
-                  {prize}
+                  {prize === "Again" ? "PERDU" : "🎁"}
                 </text>
               </g>
             );

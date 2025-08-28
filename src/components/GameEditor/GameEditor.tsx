@@ -312,7 +312,7 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                     fontWeight="bold"
                     transform={`rotate(${(startAngle + endAngle) / 2 * 180 / Math.PI}, ${textX}, ${textY})`}
                   >
-                    {prize.name.length > 10 ? prize.name.substring(0, 10) + '...' : prize.name}
+                    {prize.name === "Try Again" ? "PERDU" : "🎁"}
                   </text>
                 </g>
               );
