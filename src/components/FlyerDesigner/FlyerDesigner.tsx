@@ -102,6 +102,17 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
             )
           ))
         )}
+        <rect x="0" y="0" width={moduleSize * 7} height={moduleSize * 7} fill="black" />
+        <rect x={moduleSize} y={moduleSize} width={moduleSize * 5} height={moduleSize * 5} fill="white" />
+        <rect x={moduleSize * 2} y={moduleSize * 2} width={moduleSize * 3} height={moduleSize * 3} fill="black" />
+        
+        <rect x={size - moduleSize * 7} y="0" width={moduleSize * 7} height={moduleSize * 7} fill="black" />
+        <rect x={size - moduleSize * 6} y={moduleSize} width={moduleSize * 5} height={moduleSize * 5} fill="white" />
+        <rect x={size - moduleSize * 5} y={moduleSize * 2} width={moduleSize * 3} height={moduleSize * 3} fill="black" />
+        
+        <rect x="0" y={size - moduleSize * 7} width={moduleSize * 7} height={moduleSize * 7} fill="black" />
+        <rect x={moduleSize} y={size - moduleSize * 6} width={moduleSize * 5} height={moduleSize * 5} fill="white" />
+        <rect x={moduleSize * 2} y={size - moduleSize * 5} width={moduleSize * 3} height={moduleSize * 3} fill="black" />
       </svg>
     );
   };
@@ -111,37 +122,66 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
     const canvas = document.createElement('canvas');
     const ctx = canvas.getContext('2d');
     
-    if (!ctx) return;
-    
     // Set canvas size (A4 proportions)
-    canvas.width = 595;
-    canvas.height = 842;
+    canvas.width = 595; // A4 width in points
+    canvas.height = 842; // A4 height in points
     
-    // Fill background
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    if (ctx) {
+      // Fill background
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      
+      // Add template background color based on selected template
+      const templateColors = {
+        1: customization.primaryColor,
+        2: '#FF6B6B',
+        3: '#4ECDC4'
+      };
+      
+      ctx.fillStyle = templateColors[selectedTemplate] || customization.primaryColor;
+      ctx.fillRect(0, 0, canvas.width, 200);
+      
+      // Add business name
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 32px Arial';
+      ctx.textAlign = 'center';
+      ctx.fillText(customization.businessName, canvas.width / 2, 80);
+      
+      // Add game title
+      ctx.fillStyle = customization.secondaryColor;
+      ctx.font = 'bold 28px Arial';
+      ctx.fillText(customization.gameTitle, canvas.width / 2, 280);
+      
+      // Add description
+      ctx.font = '18px Arial';
+      ctx.fillText(customization.description, canvas.width / 2, 320);
+      
+      // Add contact info
+      ctx.font = '16px Arial';
+      ctx.fillText(customization.contactInfo, canvas.width / 2, 400);
+      ctx.fillText(customization.website, canvas.width / 2, 430);
+      
+      // Add QR code placeholder
+      ctx.strokeStyle = customization.secondaryColor;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(canvas.width / 2 - 75, 500, 150, 150);
+      ctx.fillText('QR CODE', canvas.width / 2, 580);
+      
+      // Add call to action
+      ctx.fillStyle = customization.primaryColor;
+      ctx.fillRect(50, 700, canvas.width - 100, 80);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 24px Arial';
+      ctx.fillText('SCANNEZ ET JOUEZ !', canvas.width / 2, 750);
+    }
     
-    // Add business name
-    ctx.fillStyle = '#2d2d2d';
-    ctx.font = 'bold 24px Arial';
-    ctx.textAlign = 'center';
-    ctx.fillText(formData.businessName || 'Votre Entreprise', canvas.width / 2, 100);
-    
-    // Add game title
-    ctx.font = '18px Arial';
-    ctx.fillText(gameData?.name || 'Jeu Interactif', canvas.width / 2, 140);
-    
-    // Add promotional text
-    ctx.font = '16px Arial';
-    ctx.fillText('Jouez et Gagnez des Prix !', canvas.width / 2, 180);
-    
-    // Convert to blob and download
+    // Convert canvas to PDF and download
     canvas.toBlob((blob) => {
       if (blob) {
         const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
         link.href = url;
-        link.download = `flyer-${formData.businessName?.toLowerCase().replace(/\s+/g, '-') || 'entreprise'}.png`;
+        link.download = `flyer-${customization.businessName.toLowerCase().replace(/\s+/g, '-')}.png`;
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
@@ -343,13 +383,55 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
               <div className="text-white font-bold text-[8px] mb-1 drop-shadow-lg">
                 {flyerTitle}
               </div>
+              <div className="text-white text-[6px] mb-2 drop-shadow-lg">
+                {flyerSubtitle}
+              </div>
+              <div className="w-6 h-6 bg-white rounded flex items-center justify-center p-0.5">
+                {generateQRCodeSVG(gameData?.gameLink || "test", 20)}
+              </div>
             </div>
           </div>
         );
       }
+      
+      return (
+        <div className="h-full flex flex-col items-center justify-center p-2 text-center">
+          {(useDefaultLogo || customization.logoPreview) && (
+            <div className="absolute top-1 left-1">
+              <img 
+                src={useDefaultLogo ? defaultLogoUrl : customization.logoPreview} 
+                alt="Logo" 
+                className="h-4 w-auto object-contain"
+              />
+            </div>
+          )}
+          <div className="text-white font-bold text-[8px] mb-1">
+            {flyerTitle}
+          </div>
+          <div className="text-white text-[6px] mb-2">
+            {flyerSubtitle}
+          </div>
+          <div className="w-6 h-6 bg-white rounded flex items-center justify-center p-0.5">
+            {generateQRCodeSVG(gameData?.gameLink || "test", 20)}
+          </div>
+        </div>
+      );
     };
     
-    return getDesignElements();
+    return (
+      <div className="flex justify-center">
+        <div 
+          className="mx-auto rounded shadow-lg overflow-hidden border border-gray-200 transition-all duration-300 transform scale-150 bg-white relative" 
+          style={{ 
+            backgroundColor: colors.primary,
+            width: `${(sizeInfo?.width || 80) * 1.5}px`,
+            height: `${(sizeInfo?.height || 120) * 1.5}px`
+          }}
+        >
+          {getDesignElements()}
+        </div>
+      </div>
+    );
   };
 
   if (!isOpen) return null;
