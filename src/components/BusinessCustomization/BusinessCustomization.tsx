@@ -174,25 +174,47 @@ export const BusinessCustomization: React.FC<BusinessCustomizationProps> = ({
     return (
       <div className="w-full h-full flex items-center justify-center">
         <svg width="260" height="260" className="drop-shadow-lg">
+          <defs>
+            <linearGradient id="wheelGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor={customization.buttonColor}/>
+              <stop offset="100%" stopColor={`${customization.buttonColor}CC`}/>
+            </linearGradient>
+          </defs>
+
           {/* Outer decorative border with golden circles */}
-          <circle cx={centerX} cy={centerY} r={radius + 20} fill="#DC143C" stroke="#B8860B" strokeWidth="2" />
+          <circle cx={centerX} cy={centerY} r={radius + 15} fill={customization.buttonColor} />
           
-          {/* Golden decorative circles around the border */}
-          {[...Array(20)].map((_, i) => {
-            const angle = (i * 18) * (Math.PI / 180); // 20 circles, 18 degrees apart
-            const circleRadius = radius + 15;
+          {/* Yellow bulb lights inside the ring */}
+          {[...Array(24)].map((_, i) => {
+            const angle = (i * 15) * (Math.PI / 180); // 24 bulbs, 15 degrees apart
+            const circleRadius = radius + 8;
             const x = centerX + circleRadius * Math.cos(angle);
             const y = centerY + circleRadius * Math.sin(angle);
             return (
-              <circle
-                key={i}
-                cx={x}
-                cy={y}
-                r="4"
-                fill="#FFD700"
-                stroke="#B8860B"
-                strokeWidth="0.5"
-              />
+              <g key={i}>
+                {/* Yellow bulb glow */}
+                <circle
+                  cx={x}
+                  cy={y}
+                  r="12"
+                  fill="#FFFF99"
+                  opacity="0.7"
+                />
+                {/* Main bulb */}
+                <circle
+                  cx={x}
+                  cy={y}
+                  r="3"
+                  fill="#FFFF99"
+                />
+                {/* Highlight */}
+                <circle
+                  cx={x - 1}
+                  cy={y - 1}
+                  r="1"
+                  fill="#FFFFFF"
+                />
+              </g>
             );
           })}
         
@@ -214,7 +236,7 @@ export const BusinessCustomization: React.FC<BusinessCustomizationProps> = ({
               'Z'
             ].join(' ');
 
-            const segmentColor = index % 2 === 0 ? customization.buttonColor : '#F5F5F5';
+            const segmentColor = index % 2 === 0 ? '#FFFFFF' : 'url(#wheelGradient)';
 
             // Calculate text position
             const textAngle = startAngle + (anglePerSegment * Math.PI / 180) / 2;
@@ -227,42 +249,31 @@ export const BusinessCustomization: React.FC<BusinessCustomizationProps> = ({
                 <path
                   d={pathData}
                   fill={segmentColor}
-                  stroke="#FFFFFF"
-                  strokeWidth="2"
                 />
                 <text
                   x={textX}
                   y={textY}
                   textAnchor="middle"
                   dominantBaseline="middle"
-                  fontSize="12"
-                  fill={segmentColor === '#F5F5F5' ? customization.textColor : '#FFF'}
+                  fontSize={index % 2 === 0 ? "28" : "18"}
+                  fill={index % 2 === 0 ? customization.textColor : '#FFF'}
                   fontWeight="bold"
                   transform={`rotate(${(startAngle + endAngle) / 2 * 180 / Math.PI}, ${textX}, ${textY})`}
                 >
-                  {prize}
+                  {index % 2 === 0 ? "🎁" : "PERDU"}
                 </text>
               </g>
             );
           })}
           
-          {/* Center golden circle - detailed */}
-          <circle cx={centerX} cy={centerY} r="20" fill="#FFD700" stroke="#B8860B" strokeWidth="1" />
-          <circle cx={centerX} cy={centerY} r="15" fill="#FFA500" />
-          <circle cx={centerX} cy={centerY} r="10" fill="#FFD700" />
+          {/* Center circle (Ring Color) */}
+          <circle cx={centerX} cy={centerY} r="12" fill={customization.buttonColor} />
           
-          {/* Pointer */}
-          {/* Pointer - Top position pointing down */}
+          {/* Pointer at top pointing down */}
           <g transform={`translate(${centerX}, ${centerY - radius - 15})`}>
             <polygon
               points="-12,0 12,0 0,20"
-              fill="#FFFFFF"
-              stroke="#B8860B"
-              strokeWidth="1"
-            />
-            <polygon
-              points="-10,2 10,2 0,16"
-              fill="#DC2626"
+              fill="#f4c040"
             />
           </g>
         </svg>
