@@ -394,6 +394,76 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
     );
   };
 
+  const handleDownloadPDF = () => {
+    // Create a canvas to render the flyer
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    
+    if (!ctx) return;
+    
+    // Set canvas size (A4 proportions)
+    canvas.width = 595;
+    canvas.height = 842;
+    
+    // Fill background
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    
+    // Add flyer content (simplified version)
+    ctx.fillStyle = '#2d2d2d';
+    ctx.font = 'bold 24px Arial';
+    ctx.textAlign = 'center';
+    ctx.fillText(flyerData.businessName || 'Mon Entreprise', canvas.width / 2, 100);
+    
+    ctx.font = '18px Arial';
+    ctx.fillText('Flyer Promotionnel', canvas.width / 2, 140);
+    
+    // Convert to image and download
+    const dataUrl = canvas.toDataURL('image/png');
+    const link = document.createElement('a');
+    link.download = `flyer-${flyerData.businessName?.replace(/\s+/g, '-').toLowerCase() || 'entreprise'}.png`;
+    link.href = dataUrl;
+    link.click();
+  };
+
+  const handlePrint = () => {
+    // Create a print-friendly version
+    const printWindow = window.open('', '_blank');
+    if (printWindow) {
+      const selectedTemplateData = templates.find(t => t.id === selectedTemplate);
+      
+      printWindow.document.write(`
+        <html>
+          <head>
+            <title>Flyer - ${flyerData.businessName}</title>
+            <style>
+              @page { size: A4; margin: 20mm; }
+              body { font-family: Arial, sans-serif; margin: 0; padding: 20px; }
+              .header { background: ${selectedTemplateData?.primaryColor || '#C4BAD9'}; color: white; padding: 20px; text-align: center; margin-bottom: 20px; }
+              .content { text-align: center; }
+              h1 { margin: 0; font-size: 24px; }
+              h2 { color: #666; font-size: 18px; margin: 10px 0; }
+              .qr-placeholder { width: 100px; height: 100px; border: 2px solid #333; margin: 20px auto; display: flex; align-items: center; justify-content: center; }
+            </style>
+          </head>
+          <body>
+            <div class="header">
+              <h1>${flyerData.businessName || 'Mon Entreprise'}</h1>
+            </div>
+            <div class="content">
+              <h2>${flyerData.title || 'Titre du Flyer'}</h2>
+              <p>${flyerData.description || 'Description du flyer...'}</p>
+              <div class="qr-placeholder">QR CODE</div>
+              <p><strong>Offre spéciale :</strong> ${flyerData.offer || 'Offre promotionnelle'}</p>
+            </div>
+          </body>
+        </html>
+      `);
+      printWindow.document.close();
+      printWindow.print();
+    }
+  };
+
   if (!isOpen) return null;
 
   return (
