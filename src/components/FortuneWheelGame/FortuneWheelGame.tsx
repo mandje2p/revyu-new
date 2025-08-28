@@ -621,11 +621,13 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
         </button>
         
         {/* Language Switcher */}
-        <LanguageSwitcher 
-          position="top-right" 
-          size="sm" 
-          showText={false}
-        />
+        <div className="absolute top-4 left-4 z-40">
+          <LanguageSwitcher 
+            position="inline" 
+            size="sm" 
+            showText={false}
+          />
+        </div>
       </div>
     </div>
   );
