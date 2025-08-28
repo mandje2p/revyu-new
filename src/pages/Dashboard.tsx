@@ -216,11 +216,17 @@ export const Dashboard = (): JSX.Element => {
   const [currentReviewIndex, setCurrentReviewIndex] = useState(0);
 
   const nextReview = () => {
-    setCurrentReviewIndex((prev) => (prev + 1) % recentReviews.length);
+    setCurrentReviewIndex((prev) => {
+      const totalPages = Math.ceil(recentReviews.length / 2);
+      return (prev + 1) % totalPages;
+    });
   };
 
   const prevReview = () => {
-    setCurrentReviewIndex((prev) => (prev - 1 + recentReviews.length) % recentReviews.length);
+    setCurrentReviewIndex((prev) => {
+      const totalPages = Math.ceil(recentReviews.length / 2);
+      return (prev - 1 + totalPages) % totalPages;
+    });
   };
 
   // FAQ data for the help block slider
@@ -565,7 +571,7 @@ export const Dashboard = (): JSX.Element => {
                     <span className="text-[#595959] text-[12px]">‹</span>
                   </button>
                   <span className="text-[#aeafae] text-[10px]">
-                    {currentReviewIndex + 1}/{recentReviews.length}
+                    {currentReviewIndex + 1}/{Math.ceil(recentReviews.length / 2)}
                   </span>
                   <button
                     onClick={nextReview}
@@ -576,36 +582,45 @@ export const Dashboard = (): JSX.Element => {
                 </div>
               </div>
 
-              <div className="flex-1 bg-white rounded-lg p-4 overflow-hidden">
-                <div className="flex items-center justify-between mb-3">
-                  <div className="flex items-center space-x-2">
-                    <span className="text-[#595959] text-[16px] font-semibold">
-                      {recentReviews[currentReviewIndex].customerName}
-                    </span>
-                    <div className="flex items-center">
-                      {[...Array(recentReviews[currentReviewIndex].rating)].map((_, i) => (
-                        <span key={i} className="text-[#ffac00] text-[14px]">★</span>
-                      ))}
+              <div className="flex-1 space-y-3 overflow-hidden">
+                {(() => {
+                  const startIndex = currentReviewIndex * 2;
+                  const currentPageReviews = recentReviews.slice(startIndex, startIndex + 2);
+                  
+                  return currentPageReviews.map((review, index) => (
+                    <div key={startIndex + index} className="bg-white rounded-lg p-4">
+                      <div className="flex items-center justify-between mb-3">
+                        <div className="flex items-center space-x-2">
+                          <span className="text-[#595959] text-[15px] font-semibold">
+                            {review.customerName}
+                          </span>
+                          <div className="flex items-center">
+                            {[...Array(review.rating)].map((_, i) => (
+                              <span key={i} className="text-[#ffac00] text-[13px]">★</span>
+                            ))}
+                          </div>
+                        </div>
+                        <span className="text-[#aeafae] text-[10px]">
+                          {review.date}
+                        </span>
+                      </div>
+                      <p className="text-[#6b7280] text-[12px] line-clamp-3 leading-relaxed mb-3">
+                        {review.comment}
+                      </p>
+                      <div className="pt-2 border-t border-gray-100">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[#C4BAD9] text-[11px] font-medium">
+                            Prix gagné: {review.prize}
+                          </span>
+                          <div className="flex items-center space-x-1">
+                            <span className="text-[#aeafae] text-[9px]">Avis</span>
+                            <span className="text-[#595959] text-[9px] font-semibold">#{startIndex + index + 1}</span>
+                          </div>
+                        </div>
+                      </div>
                     </div>
-                  </div>
-                  <span className="text-[#aeafae] text-[11px]">
-                    {recentReviews[currentReviewIndex].date}
-                  </span>
-                </div>
-                <p className="text-[#6b7280] text-[13px] line-clamp-4 leading-relaxed mb-4">
-                  {recentReviews[currentReviewIndex].comment}
-                </p>
-                <div className="mt-auto pt-3 border-t border-gray-100">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[#C4BAD9] text-[12px] font-medium">
-                      Prix gagné: {recentReviews[currentReviewIndex].prize}
-                    </span>
-                    <div className="flex items-center space-x-1">
-                      <span className="text-[#aeafae] text-[10px]">Avis</span>
-                      <span className="text-[#595959] text-[10px] font-semibold">#{currentReviewIndex + 1}</span>
-                    </div>
-                  </div>
-                </div>
+                  ));
+                })()}
               </div>
             </CardContent>
           </Card>
