@@ -186,13 +186,13 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
           </defs>
 
           {/* Outer golden ring - exactly like the image */}
-          <circle cx={centerX} cy={centerY} r={radius + 8} fill="url(#goldRing)" stroke="#B8860B" strokeWidth="4" />
-          <circle cx={centerX} cy={centerY} r={radius + 5} fill="#8B4513" stroke="#654321" strokeWidth="2" />
+          <circle cx={centerX} cy={centerY} r={radius + 30} fill="url(#goldRing)" stroke="#B8860B" strokeWidth="4" />
+          <circle cx={centerX} cy={centerY} r={radius + 15} fill="#8B4513" stroke="#654321" strokeWidth="2" />
           
           {/* Golden bulbs around the rim - 32 bulbs like in the image */}
           {[...Array(32)].map((_, i) => {
             const angle = (i * 11.25) * (Math.PI / 180); // 32 bulbs, 11.25 degrees apart
-            const circleRadius = radius + 6.5;
+            const circleRadius = radius + 22;
             const x = centerX + circleRadius * Math.cos(angle);
             const y = centerY + circleRadius * Math.sin(angle);
             return (
@@ -201,7 +201,7 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
                 <circle
                   cx={x}
                   cy={y}
-                  r="6"
+                  r="12"
                   fill="url(#bulbGradient)"
                   filter="url(#glow)"
                   opacity="0.9"
@@ -210,7 +210,7 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
                 <circle
                   cx={x}
                   cy={y}
-                  r="3"
+                  r="8"
                   fill="#FFD700"
                   stroke="#B8860B"
                   strokeWidth="1"
@@ -219,7 +219,7 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
                 <circle
                   cx={x - 2}
                   cy={y - 2}
-                  r="1.5"
+                  r="3"
                   fill="#FFFFFF"
                   opacity="0.8"
                 />

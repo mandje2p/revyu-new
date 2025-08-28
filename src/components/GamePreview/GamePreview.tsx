@@ -98,8 +98,8 @@ export const GamePreview: React.FC<GamePreviewProps> = ({
             style={{ transform: `rotate(${rotation}deg)` }}
           >
             {/* Outer golden ring */}
-            <circle cx={centerX} cy={centerY} r={radius + 5} fill="#FFD700" />
-            <circle cx={centerX} cy={centerY} r={radius + 2} fill="#FFA500" />
+            <circle cx={centerX} cy={centerY} r={radius + 8} fill="#FFD700" />
+            <circle cx={centerX} cy={centerY} r={radius + 5} fill="#FFA500" />
             
             {prizes.map((prize, index) => {
               const startAngle = (index * anglePerSegment) * (Math.PI / 180);

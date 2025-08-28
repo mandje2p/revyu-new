@@ -346,14 +346,14 @@ export const Games = (): JSX.Element => {
           </defs>
 
           {/* Ring Color with external and internal yellow borders */}
-          <circle cx={centerX} cy={centerY} r={radius} fill="none" stroke="#ffca4f" strokeWidth="2" />
-          <circle cx={centerX} cy={centerY} r={radius} fill="#000000" />
-          <circle cx={centerX} cy={centerY} r={radius - 2} fill="none" stroke="#ffca4f" strokeWidth="2" />
+          <circle cx={centerX} cy={centerY} r={radius + 25} fill="none" stroke="#ffca4f" strokeWidth="3" />
+          <circle cx={centerX} cy={centerY} r={radius + 22} fill="#000000" />
+          <circle cx={centerX} cy={centerY} r={radius} fill="none" stroke="#ffca4f" strokeWidth="7" />
           
           {/* Yellow bulb lights inside the ring - larger */}
           {[...Array(24)].map((_, i) => {
             const angle = (i * 15) * (Math.PI / 180); // 24 bulbs, 15 degrees apart
-            const circleRadius = radius;
+            const circleRadius = radius + 13;
             const x = centerX + circleRadius * Math.cos(angle);
             const y = centerY + circleRadius * Math.sin(angle);
             return (
@@ -362,7 +362,7 @@ export const Games = (): JSX.Element => {
                 <circle
                   cx={x}
                   cy={y}
-                  r="8"
+                  r="18"
                   fill="url(#bulbGradient)"
                   filter="url(#glow)"
                   opacity="0.3"
@@ -371,7 +371,7 @@ export const Games = (): JSX.Element => {
                 <circle
                   cx={x}
                   cy={y}
-                  r="3"
+                  r="5"
                   fill="#FFFF99"
                 />
               </g>
@@ -431,7 +431,7 @@ export const Games = (): JSX.Element => {
           <circle cx={centerX} cy={centerY} r="12" fill="#000000" />
           
           {/* Golden triangle cursor pointing down from top - above segments */}
-          <g transform={`translate(${centerX}, ${centerY - radius - 1})`}>
+          <g transform={`translate(${centerX}, ${centerY - radius - 5})`}>
             <polygon
               points="-15,0 15,0 0,25"
               fill="#FFD700"
@@ -439,7 +439,7 @@ export const Games = (): JSX.Element => {
           </g>
           
           {/* Yellow cursor pointing down from top */}
-          <g transform={`translate(${centerX}, ${centerY - radius + 1})`} style={{ zIndex: 10 }}>
+          <g transform={`translate(${centerX}, ${centerY - radius + 5})`} style={{ zIndex: 10 }}>
             <polygon
               points="-15,0 15,0 0,25"
               fill="#f4c040"
