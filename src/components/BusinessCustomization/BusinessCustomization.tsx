@@ -265,7 +265,7 @@ export const BusinessCustomization: React.FC<BusinessCustomizationProps> = ({
           <circle cx={centerX} cy={centerY} r="12" fill="#000000" />
           
           {/* Golden triangle cursor pointing down from top - above segments */}
-          <g transform={`translate(${centerX}, ${centerY - radius - 10})`}>
+          <g transform={`translate(${centerX}, ${centerY - radius - 5})`}>
             <polygon
               points="-15,0 15,0 0,25"
               fill="#FFD700"

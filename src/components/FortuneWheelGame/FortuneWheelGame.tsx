@@ -284,7 +284,7 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
           <circle cx={centerX} cy={centerY} r="20" fill="#000000" />
           
           {/* Golden triangle cursor pointing down from top - above segments */}
-          <g transform={`translate(${centerX}, ${centerY - radius - 10})`}>
+          <g transform={`translate(${centerX}, ${centerY - radius - 1})`}>
             <polygon
               points="-15,0 15,0 0,25"
               fill="#FFD700"
