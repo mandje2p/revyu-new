@@ -281,21 +281,21 @@ export const GameEditor: React.FC<GameEditorProps> = ({
         <svg width="400" height="400" className="drop-shadow-lg">
           {/* Definitions for effects */}
           <defs>
-            <filter id="glow" x="-300%" y="-300%" width="700%" height="700%">
-              <feGaussianBlur stdDeviation="20" result="coloredBlur"/>
+            <filter id="glow" x="-100%" y="-100%" width="300%" height="300%">
+              <feGaussianBlur stdDeviation="8" result="coloredBlur"/>
               <feMerge> 
                 <feMergeNode in="coloredBlur"/>
                 <feMergeNode in="SourceGraphic"/>
               </feMerge>
             </filter>
-            <radialGradient id="bulbGradient" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stopColor={gameSettings.ringColor} stopOpacity="1"/>
-              <stop offset="60%" stopColor={gameSettings.ringColor} stopOpacity="0.8"/>
-              <stop offset="100%" stopColor="#000000" stopOpacity="0.3"/>
+            <radialGradient id="bulbGradient" cx="50%" cy="50%" r="60%">
+              <stop offset="0%" stopColor="#FFFF99" stopOpacity="1"/>
+              <stop offset="50%" stopColor="#FFD700" stopOpacity="0.8"/>
+              <stop offset="100%" stopColor="#FFA500" stopOpacity="0.2"/>
             </radialGradient>
           </defs>
               <stop offset="0%" stopColor={gameSettings.wheelColor}/>
-          {/* Ring Color border (customizable) - no yellow circle */}
+              <stop offset="100%" stopColor={`${gameSettings.wheelColor}CC`}/>
           <circle cx={centerX} cy={centerY} r={radius + 15} fill={gameSettings.ringColor} />
           
           {/* Scintillating bulbs inside the ring - more diffuse */}
@@ -306,29 +306,29 @@ export const GameEditor: React.FC<GameEditorProps> = ({
             const y = centerY + circleRadius * Math.sin(angle);
             return (
               <g key={i}>
-                {/* More diffuse glow effect */}
+                {/* Yellow bulb glow effect like real bulbs */}
                 <circle
                   cx={x}
                   cy={y}
-                  r="30"
+                  r="12"
                   fill="url(#bulbGradient)"
                   filter="url(#glow)"
-                  opacity="0.4"
+                  opacity="0.7"
                 />
                 {/* Main bulb */}
                 <circle
                   cx={x}
                   cy={y}
-                  r="4"
-                  fill="#FFD700"
+                  r="3"
+                  fill="#FFFF99"
                 />
                 {/* Subtle highlight */}
                 <circle
                   cx={x - 2}
                   cy={y - 2}
-                  r="1.5"
+                  r="1"
                   fill="#FFFFFF"
-                  opacity="0.8"
+                  opacity="1"
                 />
               </g>
             );
@@ -354,7 +354,7 @@ export const GameEditor: React.FC<GameEditorProps> = ({
             ].join(' ');
 
             // Alternating pattern: white and wheel color (modifiable)
-            const segmentColor = index % 2 === 0 ? '#FFFFFF' : gameSettings.wheelColor;
+            const segmentColor = index % 2 === 0 ? '#FFFFFF' : 'url(#wheelGradient)';
 
             // Calculate text position
             const textAngle = startAngle + (anglePerSegment * Math.PI / 180) / 2;
@@ -373,7 +373,7 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                   y={textY}
                   textAnchor="middle"
                   dominantBaseline="middle"
-                  fontSize="28"
+                  fontSize={index % 2 === 0 ? "28" : "18"}
                   fill={index % 2 === 0 ? '#000000' : '#FFFFFF'}
                   fontWeight="bold"
                   fontFamily="Arial, sans-serif"
@@ -386,9 +386,9 @@ export const GameEditor: React.FC<GameEditorProps> = ({
           })}
           
           {/* Smaller center circle (Ring Color) */}
-          <circle cx={centerX} cy={centerY} r="15" fill={gameSettings.ringColor} />
+          <circle cx={centerX} cy={centerY} r="12" fill={gameSettings.ringColor} />
           
-          {/* Golden pointer pointing down from top - no outline */}
+          {/* Golden pointer at top pointing down - no outline */}
           <g transform={`translate(${centerX}, ${centerY - radius - 15})`}>
             <polygon
               points="-12,0 12,0 0,20"
