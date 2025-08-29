@@ -151,93 +151,93 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
 
   // Render wheel exactly like the image
   const renderWheel = () => {
-    const centerX = 300;
-    const centerY = 300;
-    const radius = 250;
-    const anglePerSegment = 360 / prizes.length;
+    const centerX = 200;
+    const centerY = 200;
+    const radius = 160;
+    const anglePerSegment = 360 / 6; // Fixed 6 segments exactly like GameEditor
 
     return (
       <div className="relative flex justify-center" ref={wheelRef}>
         <svg 
-          width="600" 
-          height="600" 
+          width="400" 
+          height="400" 
           className={`transition-transform duration-[4000ms] ease-out ${isSpinning ? '' : 'animate-none'}`}
           style={{ transform: `rotate(${rotation}deg)` }}
         >
           {/* Definitions for effects */}
           <defs>
-            <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
-              <feGaussianBlur stdDeviation="4" result="coloredBlur"/>
+            <filter id="glow" x="-100%" y="-100%" width="300%" height="300%">
+              <feGaussianBlur stdDeviation="8" result="coloredBlur"/>
               <feMerge> 
                 <feMergeNode in="coloredBlur"/>
                 <feMergeNode in="SourceGraphic"/>
               </feMerge>
             </filter>
-            <radialGradient id="bulbGradient" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stopColor="#FFD700" stopOpacity="1"/>
-              <stop offset="50%" stopColor="#FFA500" stopOpacity="0.9"/>
-              <stop offset="100%" stopColor="#FF8C00" stopOpacity="0.7"/>
+            <radialGradient id="bulbGradient" cx="50%" cy="50%" r="60%">
+              <stop offset="0%" stopColor="#FFFF99" stopOpacity="1"/>
+              <stop offset="50%" stopColor="#FFD700" stopOpacity="0.8"/>
+              <stop offset="100%" stopColor="#FFA500" stopOpacity="0.2"/>
             </radialGradient>
-            <linearGradient id="goldRing" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#FFD700"/>
-              <stop offset="50%" stopColor="#FFA500"/>
-              <stop offset="100%" stopColor="#FF8C00"/>
+            <linearGradient id="wheelGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#DC2626" stopOpacity="1"/>
+              <stop offset="100%" stopColor="#DC2626" stopOpacity="0.7"/>
             </linearGradient>
           </defs>
 
-          {/* Outer golden ring - exactly like the image */}
-          <circle cx={centerX} cy={centerY} r={radius + 30} fill="url(#goldRing)" stroke="#B8860B" strokeWidth="4" />
-          <circle cx={centerX} cy={centerY} r={radius + 15} fill="#8B4513" stroke="#654321" strokeWidth="2" />
+          {/* Ring Color with external and internal yellow borders - enlarged */}
+          <circle cx={centerX} cy={centerY} r={radius + 20} fill="none" stroke="#ffca4f" strokeWidth="3" />
+          <circle cx={centerX} cy={centerY} r={radius + 17} fill="#FFD700" />
+          <circle cx={centerX} cy={centerY} r={radius} fill="none" stroke="#ffca4f" strokeWidth="7" />
           
-          {/* Golden bulbs around the rim - 32 bulbs like in the image */}
-          {[...Array(32)].map((_, i) => {
-            const angle = (i * 11.25) * (Math.PI / 180); // 32 bulbs, 11.25 degrees apart
-            const circleRadius = radius + 22;
+          {/* Scintillating bulbs inside the ring - larger and more diffuse */}
+          {[...Array(24)].map((_, i) => {
+            const angle = (i * 15) * (Math.PI / 180); // 24 bulbs, 15 degrees apart
+            const circleRadius = radius + 8; // Inside the ring border
             const x = centerX + circleRadius * Math.cos(angle);
             const y = centerY + circleRadius * Math.sin(angle);
             return (
               <g key={i}>
-                {/* Glow effect */}
+                {/* Yellow bulb glow effect like real bulbs */}
                 <circle
                   cx={x}
                   cy={y}
-                  r="12"
+                  r="18"
                   fill="url(#bulbGradient)"
                   filter="url(#glow)"
-                  opacity="0.9"
+                  opacity="0.35"
                 />
                 {/* Main bulb */}
                 <circle
                   cx={x}
                   cy={y}
-                  r="8"
-                  fill="#FFD700"
-                  stroke="#B8860B"
-                  strokeWidth="1"
+                  r="5"
+                  fill="#FFFF99"
                 />
-                {/* Highlight */}
-                <circle
-                  cx={x - 2}
-                  cy={y - 2}
-                  r="3"
-                  fill="#FFFFFF"
-                  opacity="0.8"
-                />
+                {/* Subtle highlight */}
               </g>
             );
           })}
           
-          {/* Wheel segments - exactly like the image */}
+          {/* Yellow cursor pointing down from top - positioned above bulbs */}
+          <g transform={`translate(${centerX}, ${centerY - radius + 15})`} style={{ zIndex: 10 }}>
+            <polygon
+              points="-15,0 15,0 0,25"
+              fill="#f4c040"
+            />
+          </g>
+          
+          {/* Wheel segments */}
           {prizes.map((prize, index) => {
-            const startAngle = (index * anglePerSegment) * (Math.PI / 180);
-            const endAngle = ((index + 1) * anglePerSegment) * (Math.PI / 180);
+            const segmentAngle = 360 / 6;
+            const startAngle = (index * segmentAngle) * (Math.PI / 180);
+            const endAngle = ((index + 1) * segmentAngle) * (Math.PI / 180);
             
             const x1 = centerX + radius * Math.cos(startAngle);
             const y1 = centerY + radius * Math.sin(startAngle);
             const x2 = centerX + radius * Math.cos(endAngle);
             const y2 = centerY + radius * Math.sin(endAngle);
             
-            const largeArcFlag = anglePerSegment > 180 ? 1 : 0;
+            const largeArcFlag = segmentAngle > 180 ? 1 : 0;
             
             const pathData = [
               `M ${centerX} ${centerY}`,
@@ -246,11 +246,11 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
               'Z'
             ].join(' ');
 
-            // Alternating colors like in the image
-            const segmentColor = index % 2 === 0 ? '#8B4513' : '#FFFFFF';
+            // Alternating pattern: white and wheel color with gradient
+            const segmentColor = index % 2 === 0 ? '#FFFFFF' : '#DC2626';
 
             // Calculate text position
-            const textAngle = startAngle + (anglePerSegment * Math.PI / 180) / 2;
+            const textAngle = startAngle + (segmentAngle * Math.PI / 180) / 2;
             const textRadius = radius * 0.7;
             const textX = centerX + textRadius * Math.cos(textAngle);
             const textY = centerY + textRadius * Math.sin(textAngle);
@@ -260,31 +260,29 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
                 <path
                   d={pathData}
                   fill={segmentColor}
-                  stroke="#000000"
-                  strokeWidth="2"
                 />
                 <text
                   x={textX}
                   y={textY}
                   textAnchor="middle"
                   dominantBaseline="middle"
-                  fontSize="18"
-                  fill={segmentColor === '#FFFFFF' ? '#000000' : '#FFFFFF'}
+                  fontSize={index % 2 === 0 ? "28" : "18"}
+                  fill={index % 2 === 0 ? '#000000' : '#FFFFFF'}
                   fontWeight="bold"
                   fontFamily="Arial, sans-serif"
                   transform={`rotate(${(startAngle + endAngle) / 2 * 180 / Math.PI}, ${textX}, ${textY})`}
                 >
-                  {prize}
+                  {index % 2 === 0 ? "🎁" : "PERDU"}
                 </text>
               </g>
             );
           })}
           
-          {/* Center black circle - exactly like the image */}
-          <circle cx={centerX} cy={centerY} r="20" fill="#000000" />
+          {/* Smaller center circle (Ring Color) */}
+          <circle cx={centerX} cy={centerY} r="12" fill="#FFD700" />
           
           {/* Golden triangle cursor pointing down from top - above segments */}
-          <g transform={`translate(${centerX}, ${centerY - radius + 10})`}>
+          <g transform={`translate(${centerX}, ${centerY - radius})`}>
             <polygon
               points="-15,0 15,0 0,25"
               fill="#FFD700"
