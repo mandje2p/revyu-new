@@ -300,14 +300,14 @@ export const GameEditor: React.FC<GameEditorProps> = ({
           </defs>
           
           {/* Ring Color with external and internal yellow borders - enlarged */}
-          <circle cx={centerX} cy={centerY} r={radius + 15} fill="none" stroke="#ffca4f" strokeWidth="3" />
-          <circle cx={centerX} cy={centerY} r={radius + 12} fill={gameSettings.ringColor} />
+          <circle cx={centerX} cy={centerY} r={radius + 8} fill="none" stroke="#ffca4f" strokeWidth="3" />
+          <circle cx={centerX} cy={centerY} r={radius + 5} fill={gameSettings.ringColor} />
           <circle cx={centerX} cy={centerY} r={radius} fill="none" stroke="#ffca4f" strokeWidth="7" />
           
           {/* Scintillating bulbs inside the ring - larger and more diffuse */}
           {[...Array(24)].map((_, i) => {
             const angle = (i * 15) * (Math.PI / 180); // 24 bulbs, 15 degrees apart
-            const circleRadius = radius + 8; // Inside the ring border
+            const circleRadius = radius + 6; // Inside the ring border
             const x = centerX + circleRadius * Math.cos(angle);
             const y = centerY + circleRadius * Math.sin(angle);
             return (
@@ -387,7 +387,7 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                   fontFamily="Arial, sans-serif"
                   transform={`rotate(${(startAngle + endAngle) / 2 * 180 / Math.PI}, ${textX}, ${textY})`}
                 >
-                  <tspan className={index % 2 === 0 ? "animate-pulse-gift" : ""}>
+                  <tspan className={index % 2 === 0 ? "animate-pulse" : ""}>
                     {index % 2 === 0 ? "🎁" : "PERDU"}
                   </tspan>
                 </text>
@@ -399,9 +399,9 @@ export const GameEditor: React.FC<GameEditorProps> = ({
           <circle cx={centerX} cy={centerY} r="12" fill={gameSettings.ringColor} />
           
           {/* Golden triangle cursor pointing down from top - above segments */}
-          <g transform={`translate(${centerX}, ${centerY - radius - 10})`}>
+          <g transform={`translate(${centerX}, ${centerY - radius + 4})`}>
             <polygon
-              points="-15,10 15,10 0,35"
+              points="-15,0 15,0 0,25"
               fill="#FFD700"
             />
           </g>
@@ -454,4 +454,39 @@ export const GameEditor: React.FC<GameEditorProps> = ({
             className="mb-4"
             style={{ 
               fontFamily: gameSettings.subtitleFont,
-              fontSize: sizeOptions.find(s => s.value === gameSettings.subtitleSize)
+              fontSize: sizeOptions.find(s => s.value === gameSettings.subtitleSize)?.pixels,
+              color: '#FFFFFF'
+            }}
+          >
+            {gameSettings.pageSubtitle}
+          </p>
+          
+          {renderWheelPreview()}
+          
+          <button 
+            className="mt-4 px-6 py-3 rounded-lg font-bold text-lg"
+            style={{ 
+              backgroundColor: gameSettings.playButtonColor,
+              color: gameSettings.playButtonTextColor
+            }}
+          >
+            {gameSettings.playButtonText}
+          </button>
+        </div>
+      </div>
+    );
+  };
+
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+      <Card className="w-full max-w-6xl h-[90vh] flex flex-col">
+        <div className="flex items-center justify-between p-6 border-b">
+          <div className="flex items-center gap-4">
+            <Sparkles className="h-6 w-6 text-yellow-500" />
+            <h2 className="text-2xl font-bold">
+              {isCreating ? 'Create New Game' : 'Edit Game'}
+            </h2>
+          </div>
+          <Button

@@ -182,14 +182,14 @@ export const BusinessCustomization: React.FC<BusinessCustomizationProps> = ({
           </defs>
 
           {/* Ring Color with external and internal yellow borders */}
-          <circle cx={centerX} cy={centerY} r={radius + 15} fill="none" stroke="#ffca4f" strokeWidth="3" />
-          <circle cx={centerX} cy={centerY} r={radius + 12} fill="#000000" />
+          <circle cx={centerX} cy={centerY} r={radius + 8} fill="none" stroke="#ffca4f" strokeWidth="3" />
+          <circle cx={centerX} cy={centerY} r={radius + 5} fill="#000000" />
           <circle cx={centerX} cy={centerY} r={radius} fill="none" stroke="#ffca4f" strokeWidth="7" />
           
           {/* Yellow bulb lights inside the ring - larger */}
           {[...Array(24)].map((_, i) => {
             const angle = (i * 15) * (Math.PI / 180); // 24 bulbs, 15 degrees apart
-            const circleRadius = radius + 8;
+            const circleRadius = radius + 6;
             const x = centerX + circleRadius * Math.cos(angle);
             const y = centerY + circleRadius * Math.sin(angle);
             return (
@@ -265,9 +265,9 @@ export const BusinessCustomization: React.FC<BusinessCustomizationProps> = ({
           <circle cx={centerX} cy={centerY} r="12" fill="#000000" />
           
           {/* Golden triangle cursor pointing down from top - above segments */}
-          <g transform={`translate(${centerX}, ${centerY - radius})`}>
+          <g transform={`translate(${centerX}, ${centerY - radius + 4})`}>
             <polygon
-              points="-15,10 15,10 0,35"
+              points="-15,0 15,0 0,25"
               fill="#FFD700"
             />
           </g>
@@ -573,7 +573,7 @@ export const BusinessCustomization: React.FC<BusinessCustomizationProps> = ({
               
               {/* Wheel Preview with Custom Background */}
               <div 
-                className="flex-1 flex items-center justify-center rounded-lg border-2 border-gray-200 relative overflow-hidden"
+                className="flex-1 flex items-center justify-center rounded-lg border-2 border-gray-200 relative overflow-hidden p-4"
                 style={{ backgroundColor: customization.backgroundColor }}
               >
                 {/* Centered Wheel */}
@@ -584,14 +584,14 @@ export const BusinessCustomization: React.FC<BusinessCustomizationProps> = ({
                      <img 
                        src={useDefaultLogo ? defaultLogoUrl : customization.logoPreview} 
                        alt="Logo" 
-                        className="h-8 w-auto object-contain opacity-90"
+                        className="h-6 w-auto object-contain opacity-90"
                      />
                    </div>
                  )}
                  
                   {/* Banner Display - Above Logo */}
                   {customization.bannerPreview && (
-                    <div className="w-full h-20 mb-3 rounded-lg overflow-hidden">
+                    <div className="w-full h-12 mb-2 rounded-lg overflow-hidden">
                       <img 
                         src={customization.bannerPreview} 
                         alt="Business Banner" 
@@ -600,24 +600,26 @@ export const BusinessCustomization: React.FC<BusinessCustomizationProps> = ({
                     </div>
                   )}
                   
-                  {renderWheelPreview()}
+                  <div style={{ transform: 'scale(0.5)' }}>
+                    {renderWheelPreview()}
+                  </div>
                   
                   {/* Sample Game Elements */}
-                  <div className="mt-4 text-center">
+                  <div className="mt-2 text-center">
                     <h4 
-                      className="text-sm font-bold mb-2"
+                      className="text-xs font-bold mb-1"
                       style={{ color: customization.textColor }}
                     >
                       {businessData?.name || "Your Business"}
                     </h4>
                     <p 
-                      className="text-xs mb-3"
+                      className="text-[10px] mb-2"
                       style={{ color: customization.textColor }}
                     >
                       Spin & Win Amazing Prizes!
                     </p>
                     <button 
-                      className="px-4 py-1 rounded-[25px] font-medium text-white shadow-lg text-xs"
+                      className="px-3 py-1 rounded-[25px] font-medium text-white shadow-lg text-[10px]"
                       style={{ backgroundColor: customization.buttonColor }}
                     >
                       SPIN NOW!
