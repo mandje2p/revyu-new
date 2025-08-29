@@ -182,14 +182,14 @@ export const BusinessCustomization: React.FC<BusinessCustomizationProps> = ({
           </defs>
 
           {/* Ring Color with external and internal yellow borders */}
-          <circle cx={centerX} cy={centerY} r={radius + 25} fill="none" stroke="#ffca4f" strokeWidth="3" />
-          <circle cx={centerX} cy={centerY} r={radius + 22} fill="#000000" />
+          <circle cx={centerX} cy={centerY} r={radius + 15} fill="none" stroke="#ffca4f" strokeWidth="3" />
+          <circle cx={centerX} cy={centerY} r={radius + 12} fill="#000000" />
           <circle cx={centerX} cy={centerY} r={radius} fill="none" stroke="#ffca4f" strokeWidth="7" />
           
           {/* Yellow bulb lights inside the ring - larger */}
           {[...Array(24)].map((_, i) => {
             const angle = (i * 15) * (Math.PI / 180); // 24 bulbs, 15 degrees apart
-            const circleRadius = radius + 13;
+            const circleRadius = radius + 8;
             const x = centerX + circleRadius * Math.cos(angle);
             const y = centerY + circleRadius * Math.sin(angle);
             return (
@@ -265,9 +265,9 @@ export const BusinessCustomization: React.FC<BusinessCustomizationProps> = ({
           <circle cx={centerX} cy={centerY} r="12" fill="#000000" />
           
           {/* Golden triangle cursor pointing down from top - above segments */}
-          <g transform={`translate(${centerX}, ${centerY - radius - 10})`}>
+          <g transform={`translate(${centerX}, ${centerY - radius})`}>
             <polygon
-              points="-15,0 15,0 0,25"
+              points="-15,10 15,10 0,35"
               fill="#FFD700"
             />
           </g>

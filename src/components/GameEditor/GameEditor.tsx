@@ -274,7 +274,7 @@ export const GameEditor: React.FC<GameEditorProps> = ({
     const centerX = 200;
     const centerY = 200;
     const radius = 160;
-    const anglePerSegment = 360 / 6; // Fixed 6 segments exactly like the image
+    const anglePerSegment = 360 / gameSettings.segments;
 
     return (
       <div className="flex justify-center">
@@ -300,14 +300,14 @@ export const GameEditor: React.FC<GameEditorProps> = ({
           </defs>
           
           {/* Ring Color with external and internal yellow borders - enlarged */}
-          <circle cx={centerX} cy={centerY} r={radius + 25} fill="none" stroke="#ffca4f" strokeWidth="3" />
-          <circle cx={centerX} cy={centerY} r={radius + 22} fill={gameSettings.ringColor} />
+          <circle cx={centerX} cy={centerY} r={radius + 15} fill="none" stroke="#ffca4f" strokeWidth="3" />
+          <circle cx={centerX} cy={centerY} r={radius + 12} fill={gameSettings.ringColor} />
           <circle cx={centerX} cy={centerY} r={radius} fill="none" stroke="#ffca4f" strokeWidth="7" />
           
           {/* Scintillating bulbs inside the ring - larger and more diffuse */}
           {[...Array(24)].map((_, i) => {
             const angle = (i * 15) * (Math.PI / 180); // 24 bulbs, 15 degrees apart
-            const circleRadius = radius + 13; // Inside the ring border
+            const circleRadius = radius + 8; // Inside the ring border
             const x = centerX + circleRadius * Math.cos(angle);
             const y = centerY + circleRadius * Math.sin(angle);
             return (
@@ -336,22 +336,23 @@ export const GameEditor: React.FC<GameEditorProps> = ({
           {/* Yellow cursor pointing down from top - positioned above bulbs */}
           <g transform={`translate(${centerX}, ${centerY - radius + 5})`} style={{ zIndex: 10 }}>
             <polygon
-              points="-15,0 15,0 0,25"
+              points="-15,10 15,10 0,35"
               fill="#f4c040"
             />
           </g>
           
           {/* Wheel segments */}
-          {[...Array(6)].map((_, index) => {
-            const startAngle = (index * anglePerSegment) * (Math.PI / 180);
-            const endAngle = ((index + 1) * anglePerSegment) * (Math.PI / 180);
+          {[...Array(gameSettings.segments)].map((_, index) => {
+            const segmentAngle = 360 / gameSettings.segments;
+            const startAngle = (index * segmentAngle) * (Math.PI / 180);
+            const endAngle = ((index + 1) * segmentAngle) * (Math.PI / 180);
             
             const x1 = centerX + radius * Math.cos(startAngle);
             const y1 = centerY + radius * Math.sin(startAngle);
             const x2 = centerX + radius * Math.cos(endAngle);
             const y2 = centerY + radius * Math.sin(endAngle);
             
-            const largeArcFlag = anglePerSegment > 180 ? 1 : 0;
+            const largeArcFlag = segmentAngle > 180 ? 1 : 0;
             
             const pathData = [
               `M ${centerX} ${centerY}`,
@@ -360,11 +361,11 @@ export const GameEditor: React.FC<GameEditorProps> = ({
               'Z'
             ].join(' ');
 
-            // Alternating pattern: white and wheel color with gradient
+            // Alternating pattern: white and wheel color
             const segmentColor = index % 2 === 0 ? '#FFFFFF' : gameSettings.wheelColor;
 
             // Calculate text position
-            const textAngle = startAngle + (anglePerSegment * Math.PI / 180) / 2;
+            const textAngle = startAngle + (segmentAngle * Math.PI / 180) / 2;
             const textRadius = radius * 0.7;
             const textX = centerX + textRadius * Math.cos(textAngle);
             const textY = centerY + textRadius * Math.sin(textAngle);
@@ -380,13 +381,15 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                   y={textY}
                   textAnchor="middle"
                   dominantBaseline="middle"
-                  fontSize={index % 2 === 0 ? "28" : "18"}
+                  fontSize={index % 2 === 0 ? (gameSettings.segments <= 6 ? "28" : "20") : (gameSettings.segments <= 6 ? "18" : "14")}
                   fill={index % 2 === 0 ? '#000000' : '#FFFFFF'}
                   fontWeight="bold"
                   fontFamily="Arial, sans-serif"
                   transform={`rotate(${(startAngle + endAngle) / 2 * 180 / Math.PI}, ${textX}, ${textY})`}
                 >
-                  {index % 2 === 0 ? "🎁" : "PERDU"}
+                  <tspan className={index % 2 === 0 ? "animate-pulse-gift" : ""}>
+                    {index % 2 === 0 ? "🎁" : "PERDU"}
+                  </tspan>
                 </text>
               </g>
             );
@@ -398,7 +401,7 @@ export const GameEditor: React.FC<GameEditorProps> = ({
           {/* Golden triangle cursor pointing down from top - above segments */}
           <g transform={`translate(${centerX}, ${centerY - radius - 10})`}>
             <polygon
-              points="-15,0 15,0 0,25"
+              points="-15,10 15,10 0,35"
               fill="#FFD700"
             />
           </g>
@@ -429,7 +432,7 @@ export const GameEditor: React.FC<GameEditorProps> = ({
             <img 
               className="h-12 w-auto"
               src={gameSettings.useDefaultLogo ? "/revyulogo.png" : gameSettings.customLogoPreview} 
-              alt="Logo" 
+          <div className="mb-4" style={{ transform: 'scale(0.6)' }}>
             />
           </div>
         )}
@@ -451,670 +454,4 @@ export const GameEditor: React.FC<GameEditorProps> = ({
             className="mb-4"
             style={{ 
               fontFamily: gameSettings.subtitleFont,
-              fontSize: sizeOptions.find(s => s.value === gameSettings.subtitleSize)?.pixels,
-              color: '#E5E7EB'
-            }}
-          >
-            {gameSettings.pageSubtitle}
-          </p>
-          
-          {/* Much Larger Wheel in Customize Page */}
-          <div className="mb-4" style={{ transform: 'scale(1.5)' }}>
-            {renderWheelPreview()}
-          </div>
-          
-          <button 
-            className="px-6 py-2 font-bold rounded-full shadow-lg"
-            style={{ 
-              backgroundColor: gameSettings.playButtonColor,
-              color: gameSettings.playButtonTextColor
-            }}
-          >
-            {gameSettings.playButtonText}
-          </button>
-        </div>
-      </div>
-    );
-  };
-
-  if (!isOpen) return null;
-
-  return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-[20px] w-full max-w-6xl h-[90vh] flex flex-col shadow-2xl">
-        {/* Header */}
-        <div className="flex items-center justify-between p-6 border-b border-gray-200">
-          <div>
-            <h2 className="text-[#2d2d2d] text-[24px] font-bold">
-              {isCreating ? 'Create New Game' : 'Edit Game'}
-            </h2>
-            <p className="text-[#6b7280] text-[14px] mt-1">
-              Step {currentStep} of 4: {steps[currentStep - 1].title}
-            </p>
-          </div>
-          <Button variant="ghost" onClick={onClose} className="p-2 hover:bg-gray-100 rounded-lg">
-            <X className="w-5 h-5" />
-          </Button>
-        </div>
-
-        {/* Progress Bar */}
-        <div className="px-6 py-4 border-b border-gray-200">
-          <div className="flex items-center justify-between">
-            {steps.map((step, index) => (
-              <div key={step.number} className="flex items-center">
-                <div className={`flex items-center justify-center w-10 h-10 rounded-full border-2 transition-all duration-200 ${
-                  currentStep >= step.number 
-                    ? 'bg-[#C4BAD9] border-[#C4BAD9] text-white' 
-                    : 'border-gray-300 text-gray-400'
-                }`}>
-                  {currentStep > step.number ? (
-                    <Check className="w-5 h-5" />
-                  ) : (
-                    <step.icon className="w-5 h-5" />
-                  )}
-                </div>
-                <span className={`ml-3 text-sm font-medium ${
-                  currentStep >= step.number ? 'text-[#2d2d2d]' : 'text-gray-400'
-                }`}>
-                  {step.title}
-                </span>
-                {index < steps.length - 1 && (
-                  <div className={`w-16 h-0.5 mx-4 ${
-                    currentStep > step.number ? 'bg-[#C4BAD9]' : 'bg-gray-300'
-                  }`} />
-                )}
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Content */}
-        <div className="flex-1 overflow-hidden">
-          {/* Step 1: General Settings */}
-          {currentStep === 1 && (
-            <div className="h-full p-6">
-              <div className="max-w-2xl mx-auto">
-                <div className="text-center mb-8">
-                  <div className="w-16 h-16 bg-gradient-to-br from-[#C4BAD9] to-[#B8A8D1] rounded-full flex items-center justify-center mx-auto mb-4">
-                    <Sparkles className="w-8 h-8 text-white" />
-                  </div>
-                  <h3 className="text-[#2d2d2d] text-[28px] font-bold mb-4">
-                    Let's Create Your Game!
-                  </h3>
-                  <p className="text-[#6b7280] text-[16px] leading-relaxed">
-                    Start by giving your game a name and description that will attract players.
-                  </p>
-                </div>
-
-                <div className="space-y-6">
-                  <div>
-                    <label className="text-[#2d2d2d] text-[16px] font-semibold block mb-3">
-                      Game Name *
-                    </label>
-                    <input
-                      type="text"
-                      value={gameSettings.name}
-                      onChange={(e) => setGameSettings(prev => ({ ...prev, name: e.target.value }))}
-                      className={`w-full p-4 border-2 rounded-lg text-[#2d2d2d] text-[16px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent transition-all duration-200 ${
-                        errors.name ? 'border-red-500' : 'border-gray-300'
-                      }`}
-                      placeholder="Enter your game name..."
-                    />
-                    {errors.name && (
-                      <p className="text-red-600 text-[14px] mt-2">{errors.name}</p>
-                    )}
-                  </div>
-
-                  <div>
-                    <label className="text-[#2d2d2d] text-[16px] font-semibold block mb-3">
-                      Game Description *
-                    </label>
-                    <textarea
-                      value={gameSettings.description}
-                      onChange={(e) => setGameSettings(prev => ({ ...prev, description: e.target.value }))}
-                      rows={4}
-                      className={`w-full p-4 border-2 rounded-lg text-[#2d2d2d] text-[16px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent transition-all duration-200 resize-none ${
-                        errors.description ? 'border-red-500' : 'border-gray-300'
-                      }`}
-                      placeholder="Describe your game and what players can win..."
-                    />
-                    {errors.description && (
-                      <p className="text-red-600 text-[14px] mt-2">{errors.description}</p>
-                    )}
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Step 2: Wheel Configuration */}
-          {currentStep === 2 && (
-            <div className="h-full p-6">
-              <div className="grid grid-cols-2 gap-8 h-full">
-                {/* Settings Panel */}
-                <div className="space-y-6 overflow-y-auto">
-                  <div>
-                    <h3 className="text-[#2d2d2d] text-[20px] font-bold mb-4">Wheel Configuration</h3>
-                    
-                    {/* Wheel Themes */}
-                    <div className="mb-6">
-                      <label className="text-[#2d2d2d] text-[16px] font-semibold block mb-3">
-                        Wheel Color Themes
-                      </label>
-                      <div className="grid grid-cols-2 gap-3">
-                        {wheelThemes.map((theme) => (
-                          <button
-                            key={theme.id}
-                            onClick={() => setGameSettings(prev => ({ 
-                              ...prev, 
-                              wheelTheme: theme.id,
-                              ringColor: theme.ringColor,
-                              wheelColor: theme.wheelColor
-                            }))}
-                            className={`p-3 rounded-lg border-2 transition-all duration-200 ${
-                              gameSettings.wheelTheme === theme.id
-                                ? 'border-[#C4BAD9] bg-[#C4BAD9] bg-opacity-10'
-                                : 'border-gray-300 hover:border-gray-400'
-                            }`}
-                          >
-                            <div className="flex items-center space-x-3">
-                              <div className="flex space-x-1">
-                                <div className="w-4 h-4 rounded" style={{ backgroundColor: theme.ringColor }} />
-                                <div className="w-4 h-4 rounded" style={{ backgroundColor: theme.wheelColor }} />
-                              </div>
-                              <span className="text-[14px] font-medium">{theme.name}</span>
-                            </div>
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-
-                    {/* Segments */}
-                    <div className="mb-6">
-                      <label className="text-[#2d2d2d] text-[16px] font-semibold block mb-3">
-                        Number of Segments
-                      </label>
-                      <div className="flex space-x-2">
-                        {[4, 6, 8, 10, 12].map((num) => (
-                          <button
-                            key={num}
-                            onClick={() => setGameSettings(prev => ({ ...prev, segments: num }))}
-                            className={`px-4 py-2 rounded-lg border-2 transition-all duration-200 ${
-                              gameSettings.segments === num
-                                ? 'border-[#C4BAD9] bg-[#C4BAD9] text-white'
-                                : 'border-gray-300 hover:border-gray-400'
-                            }`}
-                          >
-                            {num}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-
-                    {/* Custom Colors */}
-                    <div className="grid grid-cols-2 gap-4 mb-6">
-                      <div>
-                        <label className="text-[#2d2d2d] text-[14px] font-medium block mb-2">
-                          Ring Color
-                        </label>
-                        <div className="relative cursor-pointer" onClick={() => document.getElementById('ringColorPicker')?.click()}>
-                          <input
-                            id="ringColorPicker"
-                            type="color"
-                            value={gameSettings.ringColor}
-                            onChange={(e) => setGameSettings(prev => ({ ...prev, ringColor: e.target.value }))}
-                            className="opacity-0 absolute inset-0 w-full h-full cursor-pointer"
-                          />
-                          <div 
-                            className="w-full h-10 rounded border-2 border-gray-300 hover:border-gray-400 transition-colors"
-                            style={{ backgroundColor: gameSettings.ringColor }}
-                          />
-                        </div>
-                      </div>
-                      <div>
-                        <label className="text-[#2d2d2d] text-[14px] font-medium block mb-2">
-                          Wheel Color
-                        </label>
-                        <div className="relative cursor-pointer" onClick={() => document.getElementById('wheelColorPicker')?.click()}>
-                          <input
-                            id="wheelColorPicker"
-                            type="color"
-                            value={gameSettings.wheelColor}
-                            onChange={(e) => setGameSettings(prev => ({ ...prev, wheelColor: e.target.value }))}
-                            className="opacity-0 absolute inset-0 w-full h-full cursor-pointer"
-                          />
-                          <div 
-                            className="w-full h-10 rounded border-2 border-gray-300 hover:border-gray-400 transition-colors"
-                            style={{ backgroundColor: gameSettings.wheelColor }}
-                          />
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Live Preview Panel */}
-                <div className="flex flex-col">
-                  <h4 className="text-[#2d2d2d] text-[18px] font-semibold mb-4">Live Preview</h4>
-                  <div className="flex-1 bg-gray-50 rounded-lg border-2 border-gray-200 flex items-center justify-center relative">
-                    {renderWheelPreview()}
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Step 3: Prizes & Rewards */}
-          {currentStep === 3 && (
-            <div className="h-full p-6">
-              <div className="h-full flex flex-col">
-                <div className="flex items-center justify-between mb-6">
-                  <h3 className="text-[#2d2d2d] text-[20px] font-bold">Prizes & Rewards</h3>
-                  <div className="flex items-center space-x-3">
-                    <Button
-                      onClick={autoBalancePrizes}
-                      variant="outline"
-                      className="text-[#C4BAD9] border-[#C4BAD9] hover:bg-[#C4BAD9] hover:text-white"
-                    >
-                      Auto Balance
-                    </Button>
-                    <Button
-                      onClick={addPrize}
-                      className="bg-[#C4BAD9] hover:bg-[#B8A8D1] text-white"
-                    >
-                      <Plus className="w-4 h-4 mr-2" />
-                      Add Prize
-                    </Button>
-                  </div>
-                </div>
-
-                {/* Probability Total */}
-                <div className="mb-4">
-                  <div className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-medium ${
-                    Math.abs(gameSettings.prizes.reduce((sum, prize) => sum + prize.probability, 0) - 100) < 0.1
-                      ? 'bg-green-100 text-green-800'
-                      : 'bg-red-100 text-red-800'
-                  }`}>
-                    Total: {gameSettings.prizes.reduce((sum, prize) => sum + prize.probability, 0).toFixed(1)}%
-                  </div>
-                  {errors.prizes && (
-                    <p className="text-red-600 text-[14px] mt-2">{errors.prizes}</p>
-                  )}
-                </div>
-
-                {/* Prizes Grid */}
-                <div className="flex-1 overflow-y-auto">
-                  <div className="space-y-4">
-                    {gameSettings.prizes.map((prize, index) => (
-                      <Card key={prize.id} className="border border-gray-200">
-                        <CardContent className="p-4">
-                          <div className="flex items-center justify-between mb-3">
-                            <span className="text-[16px] font-semibold text-[#2d2d2d]">Prize {index + 1}</span>
-                            <Button
-                              onClick={() => removePrize(index)}
-                              variant="ghost"
-                              size="sm"
-                              className="text-red-600 hover:bg-red-50"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </Button>
-                          </div>
-
-                          <div className="grid grid-cols-4 gap-3">
-                            {/* Prize Name */}
-                            <div>
-                              <label className="text-[12px] font-medium text-gray-600 block mb-2">
-                                Prize Name
-                              </label>
-                              <input
-                                type="text"
-                                value={prize.name}
-                                onChange={(e) => updatePrize(index, 'name', e.target.value)}
-                                className="w-full p-3 border border-gray-300 rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
-                                placeholder="Prize name"
-                              />
-                            </div>
-
-                            {/* Prize Type */}
-                            <div>
-                              <label className="text-[12px] font-medium text-gray-600 block mb-2">
-                                Type
-                              </label>
-                              <select
-                                value={prize.type}
-                                onChange={(e) => updatePrize(index, 'type', e.target.value as 'percentage' | 'item' | 'freebie')}
-                                className="w-full p-3 border border-gray-300 rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
-                              >
-                                <option value="percentage">Percentage</option>
-                                <option value="item">Item</option>
-                                <option value="freebie">Freebie</option>
-                              </select>
-                            </div>
-
-                            {/* Prize Value */}
-                            <div>
-                              <label className="text-[12px] font-medium text-gray-600 block mb-2">
-                                Value
-                              </label>
-                              <input
-                                type="text"
-                                value={prize.value}
-                                onChange={(e) => updatePrize(index, 'value', e.target.value)}
-                                className="w-full p-3 border border-gray-300 rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
-                                placeholder="Prize value"
-                              />
-                            </div>
-
-                            {/* Probability */}
-                            <div>
-                              <label className="text-[12px] font-medium text-gray-600 block mb-2">
-                                Probability (%)
-                              </label>
-                              <input
-                                type="number"
-                                value={prize.probability}
-                                onChange={(e) => updatePrize(index, 'probability', parseFloat(e.target.value) || 0)}
-                                className="w-full p-3 border border-gray-300 rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
-                                min="0"
-                                max="100"
-                                step="0.1"
-                              />
-                            </div>
-                          </div>
-                        </CardContent>
-                      </Card>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Step 4: Customize Page */}
-          {currentStep === 4 && (
-            <div className="h-full p-6">
-              <div className="grid grid-cols-2 gap-8 h-full">
-                {/* Settings Panel */}
-                <div className="space-y-6 overflow-y-auto">
-                  <h3 className="text-[#2d2d2d] text-[20px] font-bold">Customize Page</h3>
-                  
-                  {/* Content Settings */}
-                  <div className="space-y-4">
-                    <div>
-                      <label className="text-[#2d2d2d] text-[14px] font-semibold block mb-2">
-                        Page Title
-                      </label>
-                      <input
-                        type="text"
-                        value={gameSettings.pageTitle}
-                        onChange={(e) => setGameSettings(prev => ({ ...prev, pageTitle: e.target.value }))}
-                        className="w-full p-3 border border-gray-300 rounded-lg text-[14px]"
-                        placeholder="Enter page title..."
-                      />
-                    </div>
-
-                    <div>
-                      <label className="text-[#2d2d2d] text-[14px] font-semibold block mb-2">
-                        Page Subtitle
-                      </label>
-                      <input
-                        type="text"
-                        value={gameSettings.pageSubtitle}
-                        onChange={(e) => setGameSettings(prev => ({ ...prev, pageSubtitle: e.target.value }))}
-                        className="w-full p-3 border border-gray-300 rounded-lg text-[14px]"
-                        placeholder="Enter page subtitle..."
-                      />
-                    </div>
-
-                    {/* Typography */}
-                    <div className="grid grid-cols-2 gap-3">
-                      <div>
-                        <label className="text-[12px] font-medium text-gray-600 block mb-1">
-                          Title Font
-                        </label>
-                        <select
-                          value={gameSettings.titleFont}
-                          onChange={(e) => setGameSettings(prev => ({ ...prev, titleFont: e.target.value }))}
-                          className="w-full p-2 border border-gray-300 rounded text-[12px]"
-                        >
-                          {fontOptions.map(font => (
-                            <option key={font} value={font}>{font}</option>
-                          ))}
-                        </select>
-                      </div>
-                      <div>
-                        <label className="text-[12px] font-medium text-gray-600 block mb-1">
-                          Title Size
-                        </label>
-                        <select
-                          value={gameSettings.titleSize}
-                          onChange={(e) => setGameSettings(prev => ({ ...prev, titleSize: e.target.value }))}
-                          className="w-full p-2 border border-gray-300 rounded text-[12px]"
-                        >
-                          {sizeOptions.map(size => (
-                            <option key={size.value} value={size.value}>{size.label}</option>
-                          ))}
-                        </select>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Background Gradient Settings */}
-                  <div>
-                    <label className="text-[#2d2d2d] text-[14px] font-semibold block mb-3">
-                      Background Gradient Templates
-                    </label>
-                    <div className="space-y-3">
-                      {/* Gradient Templates - 5 themes on one horizontal line with click to select */}
-                      <div className="grid grid-cols-5 gap-2">
-                        {gradientTemplates.slice(0, 5).map((template) => (
-                          <button
-                            key={template.id}
-                            onClick={() => setGameSettings(prev => ({ 
-                              ...prev, 
-                              gradientTemplate: template.id,
-                              backgroundType: 'gradient',
-                              gradientColor1: template.color1,
-                              gradientColor2: template.color2
-                            }))}
-                            className={`h-12 rounded-lg border-2 transition-all duration-200 relative overflow-hidden cursor-pointer ${
-                              gameSettings.gradientTemplate === template.id
-                                ? 'border-[#C4BAD9] shadow-lg scale-105 ring-2 ring-[#C4BAD9]'
-                                : 'border-gray-300 hover:border-gray-400'
-                            }`}
-                            style={{ background: `linear-gradient(135deg, ${template.color1} 0%, ${template.color2} 100%)` }}
-                            title={template.name}
-                          >
-                            <div className="absolute inset-0 bg-black bg-opacity-0 hover:bg-opacity-10 transition-all duration-200" />
-                          </button>
-                        ))}
-                      </div>
-                      
-                      {/* Manual Gradient Editor with Two Color Pickers */}
-                      <div>
-                        <label className="text-[12px] font-medium text-gray-600 block mb-2">
-                          Custom Gradient
-                        </label>
-                        <div className="grid grid-cols-2 gap-3">
-                          <div>
-                            <label className="text-[10px] text-gray-500 block mb-1">Start Color</label>
-                            <div className="relative cursor-pointer group" onClick={() => document.getElementById('gradientColor1Picker')?.click()}>
-                              <input
-                                id="gradientColor1Picker"
-                                type="color"
-                                value={gameSettings.gradientColor1}
-                                onChange={(e) => setGameSettings(prev => ({ 
-                                  ...prev, 
-                                  gradientColor1: e.target.value,
-                                  gradientTemplate: 'custom'
-                                }))}
-                                className="opacity-0 absolute inset-0 w-full h-full cursor-pointer"
-                              />
-                              <div 
-                                className="w-full h-12 rounded-lg border-2 border-gray-300 group-hover:border-[#C4BAD9] transition-all duration-200 shadow-sm group-hover:shadow-md"
-                                style={{ backgroundColor: gameSettings.gradientColor1 }}
-                              />
-                            </div>
-                          </div>
-                          <div>
-                            <label className="text-[10px] text-gray-500 block mb-1">End Color</label>
-                            <div className="relative cursor-pointer group" onClick={() => document.getElementById('gradientColor2Picker')?.click()}>
-                              <input
-                                id="gradientColor2Picker"
-                                type="color"
-                                value={gameSettings.gradientColor2}
-                                onChange={(e) => setGameSettings(prev => ({ 
-                                  ...prev, 
-                                  gradientColor2: e.target.value,
-                                  gradientTemplate: 'custom'
-                                }))}
-                                className="opacity-0 absolute inset-0 w-full h-full cursor-pointer"
-                              />
-                              <div 
-                                className="w-full h-12 rounded-lg border-2 border-gray-300 group-hover:border-[#C4BAD9] transition-all duration-200 shadow-sm group-hover:shadow-md"
-                                style={{ backgroundColor: gameSettings.gradientColor2 }}
-                              />
-                            </div>
-                          </div>
-                        </div>
-                        
-                        {/* Live Gradient Preview */}
-                        <div className="mt-3">
-                          <div 
-                            className="w-full h-8 rounded-lg border border-gray-300 shadow-sm"
-                            style={{ background: `linear-gradient(180deg, ${gameSettings.gradientColor1} 0%, ${gameSettings.gradientColor2} 100%)` }}
-                          />
-                          <p className="text-[10px] text-gray-500 mt-1 text-center">
-                            Aperçu du gradient (180°)
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Logo Settings */}
-                  <div>
-                    <label className="text-[#2d2d2d] text-[14px] font-semibold block mb-3">
-                      Logo
-                    </label>
-                    <div className="space-y-3">
-                      <div className="flex space-x-2">
-                        <button
-                          onClick={() => setGameSettings(prev => ({ ...prev, useDefaultLogo: true }))}
-                          className={`px-3 py-2 rounded-lg border text-[12px] font-medium ${
-                            gameSettings.useDefaultLogo
-                              ? 'border-[#C4BAD9] bg-[#C4BAD9] text-white'
-                              : 'border-gray-300'
-                          }`}
-                        >
-                          Default Logo
-                        </button>
-                        <button
-                          onClick={() => setGameSettings(prev => ({ ...prev, useDefaultLogo: false }))}
-                          className={`px-3 py-2 rounded-lg border text-[12px] font-medium ${
-                            !gameSettings.useDefaultLogo
-                              ? 'border-[#C4BAD9] bg-[#C4BAD9] text-white'
-                              : 'border-gray-300'
-                          }`}
-                        >
-                          Custom Logo
-                        </button>
-                      </div>
-
-                      {!gameSettings.useDefaultLogo && (
-                        <div>
-                          <input
-                            ref={logoInputRef}
-                            type="file"
-                            accept="image/*"
-                            onChange={handleLogoUpload}
-                            className="hidden"
-                          />
-                          <button
-                            onClick={() => logoInputRef.current?.click()}
-                            className="w-full p-3 border-2 border-dashed border-gray-300 rounded-lg text-center hover:border-[#C4BAD9] transition-colors"
-                          >
-                            <Upload className="w-5 h-5 mx-auto mb-1 text-gray-400" />
-                            <span className="text-[12px] text-gray-600">Upload Logo</span>
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Banner Settings */}
-                  <div>
-                    <label className="text-[#2d2d2d] text-[14px] font-semibold block mb-3">
-                      Banner Image
-                    </label>
-                    <input
-                      ref={bannerInputRef}
-                      type="file"
-                      accept="image/*"
-                      onChange={handleBannerUpload}
-                      className="hidden"
-                    />
-                    <button
-                      onClick={() => bannerInputRef.current?.click()}
-                      className="w-full p-3 border-2 border-dashed border-gray-300 rounded-lg text-center hover:border-[#C4BAD9] transition-colors"
-                    >
-                      <Upload className="w-5 h-5 mx-auto mb-1 text-gray-400" />
-                      <span className="text-[12px] text-gray-600">Upload Banner</span>
-                    </button>
-                  </div>
-                </div>
-
-                {/* Live Preview Panel */}
-                <div className="flex flex-col">
-                  <h4 className="text-[#2d2d2d] text-[18px] font-semibold mb-4">Live Preview</h4>
-                  <div className="flex-1 overflow-hidden">
-                    {renderPagePreview()}
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* Footer */}
-        <div className="flex items-center justify-between p-6 border-t border-gray-200">
-          <Button
-            onClick={handlePrevious}
-            disabled={currentStep === 1}
-            variant="outline"
-            className="text-[#6b7280] border-gray-300 hover:bg-gray-50 disabled:opacity-50"
-          >
-            <ChevronLeft className="w-4 h-4 mr-2" />
-            Previous
-          </Button>
-          
-          <div className="flex items-center space-x-3">
-            <Button
-              onClick={onClose}
-              variant="outline"
-              className="text-[#6b7280] border-gray-300 hover:bg-gray-50"
-            >
-              Cancel
-            </Button>
-            {currentStep === 4 ? (
-              <Button
-                onClick={handleSave}
-                className="bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] px-8"
-              >
-                {isCreating ? 'Create Game' : 'Save Changes'}
-              </Button>
-            ) : (
-              <Button
-                onClick={handleNext}
-                className="bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] px-8"
-              >
-                Next
-                <ChevronRight className="w-4 h-4 ml-2" />
-              </Button>
-            )}
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-};
+              fontSize: sizeOptions.find(s => s.value === gameSettings.subtitleSize)
