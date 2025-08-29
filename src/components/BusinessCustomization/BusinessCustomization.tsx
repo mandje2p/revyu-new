@@ -168,8 +168,7 @@ export const BusinessCustomization: React.FC<BusinessCustomizationProps> = ({
     const centerX = 130;
     const centerY = 130;
     const radius = 100;
-    const segments = 6; // Fixed for business customization preview
-    const anglePerSegment = 360 / segments;
+    const anglePerSegment = 360 / 6;
     const prizes = ["10%", "Coffee", "5%", "Again", "20%", "Dessert"];
 
     return (
@@ -266,7 +265,7 @@ export const BusinessCustomization: React.FC<BusinessCustomizationProps> = ({
           <circle cx={centerX} cy={centerY} r="12" fill="#000000" />
           
           {/* Golden triangle cursor pointing down from top - above segments */}
-          <g transform={`translate(${centerX}, ${centerY - radius + 15})`} style={{ zIndex: 10 }}>
+          <g transform={`translate(${centerX}, ${centerY - radius - 5})`}>
             <polygon
               points="-15,0 15,0 0,25"
               fill="#FFD700"
