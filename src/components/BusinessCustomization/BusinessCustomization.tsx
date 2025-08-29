@@ -182,14 +182,14 @@ export const BusinessCustomization: React.FC<BusinessCustomizationProps> = ({
           </defs>
 
           {/* Ring Color with external and internal yellow borders */}
-          <circle cx={centerX} cy={centerY} r={radius + 25} fill="none" stroke="#ffca4f" strokeWidth="3" />
-          <circle cx={centerX} cy={centerY} r={radius + 22} fill="#000000" />
+          <circle cx={centerX} cy={centerY} r={radius + 20} fill="none" stroke="#ffca4f" strokeWidth="3" />
+          <circle cx={centerX} cy={centerY} r={radius + 17} fill="#000000" />
           <circle cx={centerX} cy={centerY} r={radius} fill="none" stroke="#ffca4f" strokeWidth="7" />
           
           {/* Yellow bulb lights inside the ring - larger */}
           {[...Array(24)].map((_, i) => {
             const angle = (i * 15) * (Math.PI / 180); // 24 bulbs, 15 degrees apart
-            const circleRadius = radius + 13;
+            const circleRadius = radius + 8;
             const x = centerX + circleRadius * Math.cos(angle);
             const y = centerY + circleRadius * Math.sin(angle);
             return (

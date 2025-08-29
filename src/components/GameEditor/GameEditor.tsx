@@ -459,7 +459,7 @@ export const GameEditor: React.FC<GameEditorProps> = ({
           </p>
           
           {/* Much Larger Wheel in Customize Page */}
-          <div className="mb-4" style={{ transform: 'scale(1.5)' }}>
+          <div className="mb-4" style={{ transform: 'scale(0.8)' }}>
             {renderWheelPreview()}
           </div>
           
