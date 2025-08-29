@@ -431,14 +431,18 @@ export const GameEditor: React.FC<GameEditorProps> = ({
           <div className="flex justify-center py-4">
             <img 
               className="h-12 w-auto"
-              src={gameSettings.useDefaultLogo ? "/revyulogo.png" : gameSettings.customLogoPreview} 
-          <div className="mb-4" style={{ transform: 'scale(0.6)' }}>
+              src={gameSettings.useDefaultLogo ? "/revyulogo.png" : gameSettings.customLogoPreview}
+              alt="Logo"
             />
           </div>
         )}
         
         {/* Content */}
         <div className="flex-1 flex flex-col items-center justify-center px-4 text-center">
+          <div className="mb-4" style={{ transform: 'scale(0.6)' }}>
+            {renderWheelPreview()}
+          </div>
+          
           <h1 
             className="font-bold mb-2"
             style={{ 
@@ -460,8 +464,6 @@ export const GameEditor: React.FC<GameEditorProps> = ({
           >
             {gameSettings.pageSubtitle}
           </p>
-          
-          {renderWheelPreview()}
           
           <button 
             className="mt-4 px-6 py-3 rounded-lg font-bold text-lg"

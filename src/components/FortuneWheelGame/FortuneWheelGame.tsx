@@ -462,4 +462,135 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
             
             {/* Form Section */}
             <div ref={formRef} className="px-4 md:px-6 pb-8">
-              <Card className="bg-white rounded-[20px] shadow-
+              <Card className="bg-white rounded-[20px] shadow-lg max-w-md mx-auto">
+                <CardContent className="p-6">
+                  <h3 className="text-xl font-bold text-gray-800 mb-4 text-center">
+                    Remplissez vos informations
+                  </h3>
+                  
+                  <div className="space-y-4">
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                        Prénom *
+                      </label>
+                      <div className="relative">
+                        <User className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
+                        <input
+                          type="text"
+                          value={formData.firstName}
+                          onChange={(e) => handleInputChange('firstName', e.target.value)}
+                          className={`w-full pl-10 pr-4 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent ${
+                            formErrors.firstName ? 'border-red-500' : 'border-gray-300'
+                          }`}
+                          placeholder="Votre prénom"
+                        />
+                      </div>
+                      {formErrors.firstName && (
+                        <p className="text-red-500 text-sm mt-1">{formErrors.firstName}</p>
+                      )}
+                    </div>
+                    
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                        Téléphone *
+                      </label>
+                      <div className="relative">
+                        <Phone className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
+                        <input
+                          type="tel"
+                          value={formData.phone}
+                          onChange={(e) => handleInputChange('phone', e.target.value)}
+                          className={`w-full pl-10 pr-4 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent ${
+                            formErrors.phone ? 'border-red-500' : 'border-gray-300'
+                          }`}
+                          placeholder="Votre numéro de téléphone"
+                        />
+                      </div>
+                      {formErrors.phone && (
+                        <p className="text-red-500 text-sm mt-1">{formErrors.phone}</p>
+                      )}
+                    </div>
+                    
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                        Email *
+                      </label>
+                      <div className="relative">
+                        <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
+                        <input
+                          type="email"
+                          value={formData.email}
+                          onChange={(e) => handleInputChange('email', e.target.value)}
+                          className={`w-full pl-10 pr-4 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent ${
+                            formErrors.email ? 'border-red-500' : 'border-gray-300'
+                          }`}
+                          placeholder="Votre adresse email"
+                        />
+                      </div>
+                      {formErrors.email && (
+                        <p className="text-red-500 text-sm mt-1">{formErrors.email}</p>
+                      )}
+                    </div>
+                    
+                    <Button
+                      onClick={spinWheel}
+                      disabled={isSpinning}
+                      className="w-full bg-gradient-to-r from-yellow-400 to-yellow-500 hover:from-yellow-500 hover:to-yellow-600 text-black font-bold py-4 rounded-lg text-lg transition-all duration-200 transform hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      {isSpinning ? 'Tournage en cours...' : 'TOURNER LA ROUE !'}
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+            
+            {/* Result Section */}
+            {gameState === 'result' && (
+              <div className="px-4 md:px-6 pb-8">
+                <Card className="bg-white rounded-[20px] shadow-lg max-w-md mx-auto">
+                  <CardContent className="p-6 text-center">
+                    <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                      <CheckCircle className="w-8 h-8 text-green-600" />
+                    </div>
+                    
+                    <h3 className="text-2xl font-bold text-gray-800 mb-2">
+                      Félicitations !
+                    </h3>
+                    
+                    <p className="text-lg text-gray-600 mb-4">
+                      Vous avez gagné :
+                    </p>
+                    
+                    <div className="bg-yellow-50 border-2 border-yellow-200 rounded-lg p-4 mb-6">
+                      <p className="text-xl font-bold text-yellow-800">
+                        {wonPrize}
+                      </p>
+                    </div>
+                    
+                    {qrCodeGenerated && (
+                      <div className="mb-6">
+                        <p className="text-sm text-gray-600 mb-3">
+                          Scannez ce QR code pour récupérer votre prix :
+                        </p>
+                        <div className="flex justify-center">
+                          {generateQRCode()}
+                        </div>
+                      </div>
+                    )}
+                    
+                    <Button
+                      onClick={onClose}
+                      className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-lg"
+                    >
+                      Fermer
+                    </Button>
+                  </CardContent>
+                </Card>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
