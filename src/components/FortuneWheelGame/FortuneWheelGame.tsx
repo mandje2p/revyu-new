@@ -273,9 +273,10 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
                   fontWeight="bold"
                   fontFamily="Arial, sans-serif"
                   transform={`rotate(${(startAngle + endAngle) / 2 * 180 / Math.PI}, ${textX}, ${textY})`}
-                  className={index % 2 === 0 ? "animate-pulse" : ""}
                 >
-                  {index % 2 === 0 ? "🎁" : "PERDU"}
+                  <tspan className={index % 2 === 0 ? "animate-pulse" : ""}>
+                    {index % 2 === 0 ? "🎁" : "PERDU"}
+                  </tspan>
                 </text>
               </g>
             );

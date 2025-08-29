@@ -156,9 +156,9 @@ export const GamePreview: React.FC<GamePreviewProps> = ({
             <circle cx={centerX} cy={centerY} r="10" fill="#FFA500" />
             
             {/* Golden triangle cursor pointing down from top - above segments */}
-            <g transform={`translate(${centerX}, ${centerY - radius - 10})`}>
+            <g transform={`translate(${centerX}, ${centerY - radius - 6})`}>
               <polygon
-                points="-15,10 15,10 0,35"
+                points="-15,0 15,0 0,25"
                 fill="#FFD700"
               />
             </g>
@@ -282,7 +282,9 @@ export const GamePreview: React.FC<GamePreviewProps> = ({
                   onClick={onClose}
                   className="w-full bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] px-6 py-3 rounded-lg font-semibold"
                 >
-                  Fermer
+                  <tspan className={index % 2 === 0 ? "animate-pulse" : ""}>
+                    {prize}
+                  </tspan>
                 </Button>
               </CardContent>
             </Card>

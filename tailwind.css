@@ -284,7 +284,7 @@
 
 /* Gift emoji pulsing animation */
 .animate-pulse-gift {
-  animation: pulseGift 1.5s ease-in-out infinite;
+  animation: pulseGift 1.2s ease-in-out infinite;
 }
 
 @keyframes pulseGift {
@@ -292,7 +292,7 @@
     transform: scale(1);
   }
   50% {
-    transform: scale(1.2);
+    transform: scale(1.3);
   }
 }
 }
