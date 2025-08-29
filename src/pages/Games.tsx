@@ -346,14 +346,14 @@ export const Games = (): JSX.Element => {
           </defs>
 
           {/* Ring Color with external and internal yellow borders */}
-          <circle cx={centerX} cy={centerY} r={radius + 8} fill="none" stroke="#ffca4f" strokeWidth="3" />
-          <circle cx={centerX} cy={centerY} r={radius + 5} fill="#000000" />
+          <circle cx={centerX} cy={centerY} r={radius + 25} fill="none" stroke="#ffca4f" strokeWidth="3" />
+          <circle cx={centerX} cy={centerY} r={radius + 22} fill="#000000" />
           <circle cx={centerX} cy={centerY} r={radius} fill="none" stroke="#ffca4f" strokeWidth="7" />
           
           {/* Yellow bulb lights inside the ring - larger */}
           {[...Array(24)].map((_, i) => {
             const angle = (i * 15) * (Math.PI / 180); // 24 bulbs, 15 degrees apart
-            const circleRadius = radius + 6;
+            const circleRadius = radius + 13;
             const x = centerX + circleRadius * Math.cos(angle);
             const y = centerY + circleRadius * Math.sin(angle);
             return (
@@ -421,9 +421,7 @@ export const Games = (): JSX.Element => {
                   fontFamily="Arial, sans-serif"
                   transform={`rotate(${(startAngle + endAngle) / 2 * 180 / Math.PI}, ${textX}, ${textY})`}
                 >
-                  <tspan className={index % 2 === 0 ? "animate-pulse" : ""}>
-                    {index % 2 === 0 ? "🎁" : "PERDU"}
-                  </tspan>
+                  {index % 2 === 0 ? "🎁" : "PERDU"}
                 </text>
               </g>
             );
@@ -433,7 +431,7 @@ export const Games = (): JSX.Element => {
           <circle cx={centerX} cy={centerY} r="12" fill="#000000" />
           
           {/* Golden triangle cursor pointing down from top - above segments */}
-          <g transform={`translate(${centerX}, ${centerY - radius + 4})`}>
+          <g transform={`translate(${centerX}, ${centerY - radius - 10})`}>
             <polygon
               points="-15,0 15,0 0,25"
               fill="#FFD700"
