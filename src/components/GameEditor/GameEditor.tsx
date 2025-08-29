@@ -342,16 +342,17 @@ export const GameEditor: React.FC<GameEditorProps> = ({
           </g>
           
           {/* Wheel segments */}
-          {[...Array(6)].map((_, index) => {
-            const startAngle = (index * anglePerSegment) * (Math.PI / 180);
-            const endAngle = ((index + 1) * anglePerSegment) * (Math.PI / 180);
+          {[...Array(gameSettings.segments)].map((_, index) => {
+            const segmentAngle = 360 / gameSettings.segments;
+            const startAngle = (index * segmentAngle) * (Math.PI / 180);
+            const endAngle = ((index + 1) * segmentAngle) * (Math.PI / 180);
             
             const x1 = centerX + radius * Math.cos(startAngle);
             const y1 = centerY + radius * Math.sin(startAngle);
             const x2 = centerX + radius * Math.cos(endAngle);
             const y2 = centerY + radius * Math.sin(endAngle);
             
-            const largeArcFlag = anglePerSegment > 180 ? 1 : 0;
+            const largeArcFlag = segmentAngle > 180 ? 1 : 0;
             
             const pathData = [
               `M ${centerX} ${centerY}`,
@@ -364,7 +365,7 @@ export const GameEditor: React.FC<GameEditorProps> = ({
             const segmentColor = index % 2 === 0 ? '#FFFFFF' : gameSettings.wheelColor;
 
             // Calculate text position
-            const textAngle = startAngle + (anglePerSegment * Math.PI / 180) / 2;
+            const textAngle = startAngle + (segmentAngle * Math.PI / 180) / 2;
             const textRadius = radius * 0.7;
             const textX = centerX + textRadius * Math.cos(textAngle);
             const textY = centerY + textRadius * Math.sin(textAngle);
@@ -396,7 +397,7 @@ export const GameEditor: React.FC<GameEditorProps> = ({
           <circle cx={centerX} cy={centerY} r="12" fill={gameSettings.ringColor} />
           
           {/* Golden triangle cursor pointing down from top - above segments */}
-          <g transform={`translate(${centerX}, ${centerY - radius - 10})`}>
+          <g transform={`translate(${centerX}, ${centerY - radius})`}>
             <polygon
               points="-15,0 15,0 0,25"
               fill="#FFD700"
