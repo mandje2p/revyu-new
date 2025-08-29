@@ -33,6 +33,7 @@ interface GameSettings {
   pageSubtitle: string;
   titleFont: string;
   titleSize: string;
+  titleBackgroundColor: string;
   subtitleFont: string;
   subtitleSize: string;
   backgroundColor: string;
@@ -106,6 +107,7 @@ export const GameEditor: React.FC<GameEditorProps> = ({
     pageSubtitle: gameData?.pageSubtitle || 'Play our game and discover incredible rewards',
     titleFont: gameData?.titleFont || 'Inter',
     titleSize: gameData?.titleSize || 'lg',
+    titleBackgroundColor: gameData?.titleBackgroundColor || '#DC2626',
     subtitleFont: gameData?.subtitleFont || 'Inter',
     subtitleSize: gameData?.subtitleSize || 'md',
     backgroundColor: gameData?.backgroundColor || '#ffffff',
@@ -442,17 +444,21 @@ export const GameEditor: React.FC<GameEditorProps> = ({
             style={{ 
               fontFamily: gameSettings.titleFont,
               fontSize: sizeOptions.find(s => s.value === gameSettings.titleSize)?.pixels,
-              color: '#FFFFFF'
+              color: '#FFFFFF',
+              backgroundColor: gameSettings.titleBackgroundColor,
+              padding: '12px 24px',
+              borderRadius: '25px',
+              display: 'inline-block'
             }}
           >
             {gameSettings.pageTitle}
           </h1>
           
           <p 
-            className="mb-4"
+            className="mb-4 text-sm"
             style={{ 
               fontFamily: gameSettings.subtitleFont,
-              fontSize: sizeOptions.find(s => s.value === gameSettings.subtitleSize)?.pixels,
+              fontSize: '16px',
               color: '#E5E7EB'
             }}
           >
@@ -465,7 +471,7 @@ export const GameEditor: React.FC<GameEditorProps> = ({
           </div>
           
           <button 
-            className="px-6 py-2 font-bold rounded-full shadow-lg"
+            className="px-6 py-3 font-bold rounded-full shadow-lg transition-all duration-200"
             style={{ 
               backgroundColor: gameSettings.playButtonColor,
               color: gameSettings.playButtonTextColor
@@ -896,6 +902,81 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                             <option key={size.value} value={size.value}>{size.label}</option>
                           ))}
                         </select>
+                      </div>
+                    </div>
+
+                    {/* Title Background Color */}
+                    <div className="mb-4">
+                      <label className="text-[12px] font-medium text-gray-600 block mb-2">
+                        Title Background Color
+                      </label>
+                      <div className="relative cursor-pointer" onClick={() => document.getElementById('titleBackgroundColorPicker')?.click()}>
+                        <input
+                          id="titleBackgroundColorPicker"
+                          type="color"
+                          value={gameSettings.titleBackgroundColor}
+                          onChange={(e) => setGameSettings(prev => ({ ...prev, titleBackgroundColor: e.target.value }))}
+                          className="opacity-0 absolute inset-0 w-full h-full cursor-pointer"
+                        />
+                        <div 
+                          className="w-full h-10 rounded border-2 border-gray-300 hover:border-gray-400 transition-colors"
+                          style={{ backgroundColor: gameSettings.titleBackgroundColor }}
+                        />
+                      </div>
+                    </div>
+
+                    {/* Play Button Customization */}
+                    <div className="space-y-3">
+                      <div>
+                        <label className="text-[12px] font-medium text-gray-600 block mb-2">
+                          Button Text
+                        </label>
+                        <input
+                          type="text"
+                          value={gameSettings.playButtonText}
+                          onChange={(e) => setGameSettings(prev => ({ ...prev, playButtonText: e.target.value }))}
+                          className="w-full p-2 border border-gray-300 rounded text-[12px]"
+                          placeholder="Enter button text..."
+                        />
+                      </div>
+                      
+                      <div className="grid grid-cols-2 gap-3">
+                        <div>
+                          <label className="text-[12px] font-medium text-gray-600 block mb-2">
+                            Button Background
+                          </label>
+                          <div className="relative cursor-pointer" onClick={() => document.getElementById('playButtonColorPicker')?.click()}>
+                            <input
+                              id="playButtonColorPicker"
+                              type="color"
+                              value={gameSettings.playButtonColor}
+                              onChange={(e) => setGameSettings(prev => ({ ...prev, playButtonColor: e.target.value }))}
+                              className="opacity-0 absolute inset-0 w-full h-full cursor-pointer"
+                            />
+                            <div 
+                              className="w-full h-8 rounded border-2 border-gray-300 hover:border-gray-400 transition-colors"
+                              style={{ backgroundColor: gameSettings.playButtonColor }}
+                            />
+                          </div>
+                        </div>
+                        <div>
+                          <label className="text-[12px] font-medium text-gray-600 block mb-2">
+                            Button Text Color
+                          </label>
+                          <div className="relative cursor-pointer" onClick={() => document.getElementById('playButtonTextColorPicker')?.click()}>
+                            <input
+                              id="playButtonTextColorPicker"
+                              type="color"
+                              value={gameSettings.playButtonTextColor}
+                              onChange={(e) => setGameSettings(prev => ({ ...prev, playButtonTextColor: e.target.value }))}
+                              className="opacity-0 absolute inset-0 w-full h-full cursor-pointer"
+                            />
+                            <div 
+                              className="w-full h-8 rounded border-2 border-gray-300 hover:border-gray-400 transition-colors"
+                              style={{ backgroundColor: gameSettings.playButtonTextColor }}
+                            />
+                          </div>
+                        </div>
                       </div>
                     </div>
                   </div>
