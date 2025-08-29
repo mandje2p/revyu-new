@@ -396,7 +396,7 @@ export const GameEditor: React.FC<GameEditorProps> = ({
           <circle cx={centerX} cy={centerY} r="12" fill={gameSettings.ringColor} />
           
           {/* Golden triangle cursor pointing down from top - above segments */}
-          <g transform={`translate(${centerX}, ${centerY - radius - 1})`}>
+          <g transform={`translate(${centerX}, ${centerY - radius - 10})`}>
             <polygon
               points="-15,0 15,0 0,25"
               fill="#FFD700"
