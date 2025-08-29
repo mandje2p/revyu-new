@@ -186,13 +186,13 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
           </defs>
 
           {/* Outer golden ring - exactly like the image */}
-          <circle cx={centerX} cy={centerY} r={radius + 8} fill="url(#goldRing)" />
-          <circle cx={centerX} cy={centerY} r={radius + 5} fill="#8B4513" />
+          <circle cx={centerX} cy={centerY} r={radius + 20} fill="url(#goldRing)" />
+          <circle cx={centerX} cy={centerY} r={radius + 17} fill="#8B4513" />
           
           {/* Golden bulbs around the rim - 32 bulbs like in the image */}
           {[...Array(32)].map((_, i) => {
             const angle = (i * 11.25) * (Math.PI / 180); // 32 bulbs, 11.25 degrees apart
-            const circleRadius = radius + 6.5;
+            const circleRadius = radius + 18;
             const x = centerX + circleRadius * Math.cos(angle);
             const y = centerY + circleRadius * Math.sin(angle);
             return (
@@ -268,15 +268,14 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
                   y={textY}
                   textAnchor="middle"
                   dominantBaseline="middle"
-                  fontSize="18"
-                  fill={segmentColor === '#FFFFFF' ? '#000000' : '#FFFFFF'}
+                  fontSize={index % 2 === 0 ? "28" : "18"}
+                  fill={index % 2 === 0 ? '#000000' : '#FFFFFF'}
                   fontWeight="bold"
                   fontFamily="Arial, sans-serif"
                   transform={`rotate(${(startAngle + endAngle) / 2 * 180 / Math.PI}, ${textX}, ${textY})`}
+                  className={index % 2 === 0 ? "animate-pulse" : ""}
                 >
-                  <tspan className={prize === "🎁" ? "animate-pulse-gift" : ""}>
-                    {prize}
-                  </tspan>
+                  {index % 2 === 0 ? "🎁" : "PERDU"}
                 </text>
               </g>
             );
@@ -286,9 +285,9 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
           <circle cx={centerX} cy={centerY} r="20" fill="#000000" />
           
           {/* Golden triangle cursor pointing down from top - above segments */}
-          <g transform={`translate(${centerX}, ${centerY - radius})`}>
+          <g transform={`translate(${centerX}, ${centerY - radius - 10})`}>
             <polygon
-              points="-15,0 15,0 0,25"
+              points="-15,10 15,10 0,35"
               fill="#FFD700"
             />
           </g>
