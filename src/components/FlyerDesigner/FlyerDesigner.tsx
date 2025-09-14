@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import { Card, CardContent } from "../ui/card";
 import { Button } from "../ui/button";
-import { X, Download, Palette, Eye, Save, ChevronLeft, ChevronRight, Check, Upload, Image, Type, MapPin, Truck, Calendar, Package, CreditCard, Shield, ArrowLeft, ArrowRight } from "lucide-react";
+import { X, Download, ArrowLeft, ArrowRight, Check, CreditCard, Palette, Type, Image as ImageIcon, Layout, Zap, Truck, MapPin, Calendar, Package, Star, Shield } from "lucide-react";
 
 interface FlyerDesignerProps {
   isOpen: boolean;
@@ -42,14 +42,9 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
   const [currentStep, setCurrentStep] = useState(1);
   const [selectedDesign, setSelectedDesign] = useState<number | null>(null);
   const [selectedColors, setSelectedColors] = useState({
-    primary: '#C4BAD9',
-    secondary: '#B8A8D1',
-    accent: '#ffffff'
-  });
-  const [flyerText, setFlyerText] = useState({
-    title: "Spin & Win!",
-    subtitle: "Play our game and win amazing prizes",
-    buttonText: "PLAY NOW"
+    primary: "#C4BAD9",
+    secondary: "#2d2d2d",
+    accent: "#ffffff"
   });
   const [quantity, setQuantity] = useState(100);
   const [selectedMaterials, setSelectedMaterials] = useState<string[]>([]);
@@ -308,9 +303,8 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div>
-      {/* Content */}
-      <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
+      <div className="bg-white rounded-[20px] w-full max-w-7xl h-[90vh] flex flex-col shadow-2xl">
         {/* Header with Step Progress */}
         <div className="flex items-center justify-between p-6 border-b border-gray-200">
           <div className="flex items-center space-x-4">
@@ -330,21 +324,24 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
               ))}
             </div>
             
+            {/* Step Title */}
             <div>
-              <h2 className="text-[#2d2d2d] text-[20px] [font-family:'Inter',Helvetica] font-semibold">
-                Flyer Designer
+              <h2 className="text-[#2d2d2d] text-[24px] [font-family:'Inter',Helvetica] font-bold">
+                {currentStep === 1 && "Sélection du Design"}
+                {currentStep === 2 && "Aperçu et Personnalisation"}
+                {currentStep === 3 && "Options de Livraison"}
+                {currentStep === 4 && "Paiement et Confirmation"}
               </h2>
-              <p className="text-[#6b7280] text-[14px] [font-family:'Inter',Helvetica] font-normal mt-1">
-                Create promotional flyers for your game
+              <p className="text-[#6b7280] text-[14px] mt-1">
+                {currentStep === 1 && "Choisissez votre design et personnalisez-le"}
+                {currentStep === 2 && "Vérifiez votre design et téléchargez si nécessaire"}
+                {currentStep === 3 && "Configurez vos options de livraison"}
+                {currentStep === 4 && "Finalisez votre commande"}
               </p>
             </div>
           </div>
-          <Button 
-            variant="outline" 
-            onClick={onClose}
-            className="text-[#6b7280] border-gray-300 hover:bg-gray-50"
-          >
-            <X className="w-4 h-4" />
+          <Button variant="ghost" onClick={onClose} className="p-2 hover:bg-gray-100 rounded-full">
+            <X className="w-5 h-5" />
           </Button>
         </div>
 
@@ -401,9 +398,9 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                                   setSelectedColors({...selectedColors, primary: color});
                                 }}
                                 className={`w-6 h-6 rounded-full border-2 transition-all ${
-                                  selectedColors.primary === color 
-                                    ? 'border-gray-400 scale-110' 
-                                    : 'border-gray-200 hover:border-gray-300'
+                                  selectedDesign === template.id && selectedColors.primary === color 
+                                    ? 'border-gray-800 scale-110' 
+                                    : 'border-gray-300 hover:border-gray-400'
                                 }`}
                                 style={{ backgroundColor: color }}
                               />
@@ -1037,27 +1034,31 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                 {/* Final Preview and Confirmation */}
                 <div className="flex flex-col">
                   <h3 className="text-[#2d2d2d] text-[18px] font-semibold mb-4">
-                    Confirmation finale
+                    Aperçu final
                   </h3>
                   
-                  <div className="flex-1 flex items-center justify-center bg-gray-100 rounded-lg p-4 mb-6">
+                  {/* Delivery Address Summary */}
+                  <Card className="bg-blue-50 rounded-lg border border-blue-200 mb-4">
+                    <CardContent className="p-3">
+                      <h4 className="text-blue-800 text-[12px] font-semibold mb-2 flex items-center">
+                        <MapPin className="w-3 h-3 mr-1" />
+                        Livraison à:
+                      </h4>
+                      <div className="text-blue-700 text-[11px]">
+                        <p>{deliveryInfo.address}</p>
+                        <p>{deliveryInfo.city} {deliveryInfo.postalCode}, {deliveryInfo.country}</p>
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  {/* Final Design Preview */}
+                  <div className="flex-1 flex items-center justify-center bg-gray-100 rounded-lg p-4 overflow-hidden">
                     <canvas
                       ref={canvasRef}
                       className="max-w-full max-h-full border border-gray-300 rounded shadow-lg"
-                      style={{ maxWidth: '240px', maxHeight: '360px' }}
+                      style={{ maxWidth: '280px', maxHeight: '420px' }}
                     />
                   </div>
-
-                  <Button
-                    onClick={() => {
-                      // Handle order submission
-                      alert('Commande confirmée !');
-                      onClose();
-                    }}
-                    className="w-full bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] py-3 rounded-lg font-semibold text-[16px] transition-all duration-200"
-                  >
-                    Confirmer la commande - €{calculateTotal().toFixed(2)}
-                  </Button>
                 </div>
               </div>
             </div>
@@ -1066,37 +1067,46 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
 
         {/* Footer Navigation */}
         <div className="flex items-center justify-between p-6 border-t border-gray-200">
-          <Button
-            onClick={handlePrevious}
-            disabled={currentStep === 1}
-            className={`px-6 py-2 rounded-[25px] font-medium transition-all duration-200 ${
-              currentStep === 1 
-                ? 'bg-gray-200 text-gray-400 cursor-not-allowed' 
-                : 'bg-gray-100 hover:bg-gray-200 text-[#2d2d2d]'
-            }`}
-          >
-            <ArrowLeft className="w-4 h-4 mr-2" />
-            Précédent
-          </Button>
-
-          <div className="flex items-center space-x-2">
-            <span className="text-[#6b7280] text-[14px]">
-              Étape {currentStep} sur 4
-            </span>
+          <div className="text-[#6b7280] text-[14px]">
+            Étape {currentStep} sur 4
           </div>
+          
+          <div className="flex items-center space-x-3">
+            {/* Previous Button */}
+            {currentStep > 1 && (
+              <Button
+                onClick={handlePrevious}
+                className="bg-[#2a2a2a] hover:bg-[#1a1a1a] text-[#C4BAD9] px-6 py-3 rounded-[25px] font-medium transition-all duration-200"
+              >
+                <ArrowLeft className="w-4 h-4 mr-2" />
+                Précédent
+              </Button>
+            )}
 
-          <Button
-            onClick={handleNext}
-            disabled={currentStep === 4 || !selectedDesign}
-            className={`px-6 py-2 rounded-[25px] font-medium transition-all duration-200 ${
-              currentStep === 4 || !selectedDesign
-                ? 'bg-gray-200 text-gray-400 cursor-not-allowed'
-                : 'bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d]'
-            }`}
-          >
-            Suivant
-            <ArrowRight className="w-4 h-4 ml-2" />
-          </Button>
+            {/* Next/Finish Button */}
+            {currentStep < 4 ? (
+              <Button
+                onClick={handleNext}
+                disabled={currentStep === 1 && !selectedDesign}
+                className="bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] px-6 py-3 rounded-[25px] font-semibold transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                Continuer
+                <ArrowRight className="w-4 h-4 ml-2" />
+              </Button>
+            ) : (
+              <Button
+                onClick={() => {
+                  // Handle final order confirmation
+                  alert(`Commande confirmée !\n\nTotal: €${calculateTotal().toFixed(2)}\nLivraison: ${deliveryOptions.find(d => d.id === deliveryInfo.selectedDelivery)?.duration}\n\nVos flyers seront imprimés et expédiés sous 24-48h.`);
+                  onClose();
+                }}
+                className="bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] px-8 py-3 rounded-[25px] font-bold transition-all duration-200"
+              >
+                <Zap className="w-4 h-4 mr-2" />
+                Confirmer la commande
+              </Button>
+            )}
+          </div>
         </div>
       </div>
     </div>
