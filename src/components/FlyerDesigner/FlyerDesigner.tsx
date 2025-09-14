@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import { Card, CardContent } from "../ui/card";
 import { Button } from "../ui/button";
-import { X, Download, Palette, Eye, Save, ChevronLeft, ChevronRight, Check, Upload, Image, Type } from "lucide-react";
+import { X, Download, Palette, Eye, Save, ChevronLeft, ChevronRight, Check, Upload, Image, Type, MapPin, Truck, Calendar, Package, CreditCard, Shield, ArrowLeft, ArrowRight } from "lucide-react";
 
 interface FlyerDesignerProps {
   isOpen: boolean;
@@ -43,7 +43,8 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
   const [selectedDesign, setSelectedDesign] = useState<number | null>(null);
   const [selectedColors, setSelectedColors] = useState({
     primary: '#C4BAD9',
-    secondary: '#B8A8D1'
+    secondary: '#B8A8D1',
+    accent: '#ffffff'
   });
   const [flyerText, setFlyerText] = useState({
     title: "Spin & Win!",
@@ -340,7 +341,8 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                 {currentStep === 1 && "Choisissez votre design et personnalisez-le"}
                 {currentStep === 2 && "Vérifiez votre design et téléchargez si nécessaire"}
                 {currentStep === 3 && "Configurez vos options de livraison"}
-            className="bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] px-6 py-3 rounded-[25px] font-medium"
+                {currentStep === 4 && "Finalisez votre commande"}
+              </p>
             </div>
           </div>
           <Button variant="ghost" onClick={onClose} className="p-2 hover:bg-gray-100 rounded-full">
@@ -1121,21 +1123,20 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
               </Button>
             ) : (
               <Button
-      {/* Right Column - Preview */}
-      <div className="flex flex-col">
-        <h3 className="text-[#2d2d2d] text-[18px] [font-family:'Inter',Helvetica] font-semibold mb-4 flex items-center">
-          <Eye className="w-5 h-5 mr-2" />
-          Aperçu en temps réel
-        </h3>
-        
-        <div className="flex-1 flex items-center justify-center bg-gray-50 rounded-lg border-2 border-gray-200">
-            className="bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] px-6 py-3 rounded-[25px] font-medium"
-            ref={canvasRef}
-            className="max-w-full max-h-full rounded-lg shadow-lg"
-            style={{ width: '300px', height: '400px' }}
-          />
-        {/* Text Customization */}
-        <div className="space-y-4">
+                onClick={() => {
+                  // Handle order completion
+                  console.log('Order completed!');
+                  onClose();
+                }}
+                className="bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] px-6 py-3 rounded-[25px] font-medium"
+              >
+                Finaliser la commande
+                <Check className="w-4 h-4 ml-2" />
+              </Button>
+            )}
+          </div>
+        </div>
+      </div>
     </div>
   );
 };
