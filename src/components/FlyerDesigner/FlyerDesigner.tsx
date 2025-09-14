@@ -329,11 +329,6 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
               ))}
             </div>
             
-    <>
-      <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-        <div className="bg-white rounded-[12px] w-full max-w-6xl h-[85vh] flex flex-col shadow-2xl">
-          {/* Header */}
-          <div className="flex items-center justify-between p-6 border-b border-gray-200">
             <div>
               <h2 className="text-[#2d2d2d] text-[20px] [font-family:'Inter',Helvetica] font-semibold">
                 Flyer Designer
@@ -342,14 +337,15 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                 Create promotional flyers for your game
               </p>
             </div>
-            <Button 
-              variant="outline" 
-              onClick={onClose}
-              className="text-[#6b7280] border-gray-300 hover:bg-gray-50"
-            >
-              <X className="w-4 h-4" />
-            </Button>
           </div>
+          <Button 
+            variant="outline" 
+            onClick={onClose}
+            className="text-[#6b7280] border-gray-300 hover:bg-gray-50"
+          >
+            <X className="w-4 h-4" />
+          </Button>
+        </div>
 
         {/* Main Content */}
         <div className="flex-1 overflow-hidden">
@@ -403,32 +399,18 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                                   setSelectedDesign(template.id);
                                   setSelectedColors({...selectedColors, primary: color});
                                 }}
-          {/* Content */}
-          <div className="flex-1 overflow-hidden">
-            <div className="grid grid-cols-2 gap-6 p-6 h-full">
-              {/* Left Column - Customization */}
-              <div className="space-y-6 overflow-y-auto pr-2">
-                {/* Text Customization */}
-                <Card className="bg-gray-50 rounded-lg border border-gray-200">
-                  <CardContent className="p-4">
-                    <h3 className="text-[#2d2d2d] text-[16px] font-semibold mb-4">
-                      Personnaliser le texte
-                    </h3>
-                    
-                    <div className="space-y-4">
-                      {/* Title */}
-                      <div>
-                        <label className="text-[#6b7280] text-[12px] font-medium block mb-2">
-                          Titre principal
-                        </label>
-                        <input
-                          type="text"
-                          value={flyerText.title}
-                          onChange={(e) => setFlyerText(prev => ({...prev, title: e.target.value}))}
-                          className="w-full p-3 border border-gray-300 rounded-lg text-[#2d2d2d] text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
-                          placeholder="Titre du flyer"
-                        />
+                                className={`w-6 h-6 rounded-full border-2 transition-all ${
+                                  selectedColors.primary === color 
+                                    ? 'border-gray-400 scale-110' 
+                                    : 'border-gray-200 hover:border-gray-300'
+                                }`}
+                                style={{ backgroundColor: color }}
+                              />
+                            ))}
+                          </div>
+                        </div>
                       </div>
+                    ))}
                   </div>
                 </div>
 
@@ -1052,94 +1034,70 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                 </div>
 
                 {/* Final Preview and Confirmation */}
-                      {/* Subtitle */}
-                      <div>
-                        <label className="text-[#6b7280] text-[12px] font-medium block mb-2">
-                          Sous-titre
-                        </label>
-                        <textarea
-                          value={flyerText.subtitle}
-                          onChange={(e) => setFlyerText(prev => ({...prev, subtitle: e.target.value}))}
-                          rows={3}
-                          className="w-full p-3 border border-gray-300 rounded-lg text-[#2d2d2d] text-[14px] resize-none focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
-                          placeholder="Description du jeu"
-                        />
-                      </div>
-                        <p>{deliveryInfo.address}</p>
-                      {/* Button Text */}
-                      <div>
-                        <label className="text-[#6b7280] text-[12px] font-medium block mb-2">
-                          Texte du bouton
-                        </label>
-                        <input
-                          type="text"
-                          value={flyerText.buttonText}
-                          onChange={(e) => setFlyerText(prev => ({...prev, buttonText: e.target.value}))}
-                          className="w-full p-3 border border-gray-300 rounded-lg text-[#2d2d2d] text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
-                          placeholder="Texte du bouton"
-                        />
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
+                <div className="flex flex-col">
+                  <h3 className="text-[#2d2d2d] text-[18px] font-semibold mb-4">
+                    Confirmation finale
+                  </h3>
+                  
+                  <div className="flex-1 flex items-center justify-center bg-gray-100 rounded-lg p-4 mb-6">
+                    <canvas
+                      ref={canvasRef}
+                      className="max-w-full max-h-full border border-gray-300 rounded shadow-lg"
+                      style={{ maxWidth: '240px', maxHeight: '360px' }}
+                    />
+                  </div>
+
+                  <Button
+                    onClick={() => {
+                      // Handle order submission
+                      alert('Commande confirmée !');
+                      onClose();
+                    }}
+                    className="w-full bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] py-3 rounded-lg font-semibold text-[16px] transition-all duration-200"
+                  >
+                    Confirmer la commande - €{calculateTotal().toFixed(2)}
+                  </Button>
+                </div>
+              </div>
+            </div>
           )}
-                {/* Color Selection */}
-                <Card className="bg-gray-50 rounded-lg border border-gray-200">
-                  <CardContent className="p-4">
-                    <h3 className="text-[#2d2d2d] text-[16px] font-semibold mb-4">
-                      Couleurs
-                    </h3>
-                    
-                    <div className="grid grid-cols-3 gap-3">
-                      {colorOptions.map((color, index) => (
-                        <button
-                          key={index}
-                          onClick={() => setSelectedColors(color)}
-                          className={`w-full h-12 rounded-lg border-2 transition-all duration-200 ${
-                            selectedColors.primary === color.primary 
-                              ? 'border-gray-400 scale-105' 
-                              : 'border-gray-200 hover:border-gray-300'
-                          }`}
-                          style={{ 
-                            background: `linear-gradient(135deg, ${color.primary} 0%, ${color.secondary} 100%)` 
-                          }}
-                        />
-                      ))}
-                    </div>
-                  </CardContent>
-                </Card>
-                Précédent
-                {/* Price Display - Bottom Right */}
-                <div className="mt-auto">
-                  <div className="bg-gray-100 rounded-lg p-4 border border-gray-200">
-                    <div className="text-right">
-          {/* Footer */}
-          <div className="flex items-center justify-between p-6 border-t border-gray-200">
-            <Button
-              onClick={onClose}
-              className="bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] px-6 py-2 rounded-[25px] font-medium"
-            >
-              Précédent
-            </Button>
-            
-            <Button
-              onClick={handleDownload}
-              className="bg-[#2a2a2a] hover:bg-[#1a1a1a] text-white px-6 py-2 rounded-[25px] font-medium"
-            >
-              <Download className="w-4 h-4 mr-2" />
-              Télécharger
-            </Button>
-            
-            <Button
-              onClick={onClose}
-              className="bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] px-6 py-2 rounded-[25px] font-medium"
-            >
-              Continuer
-            </Button>
+        </div>
+
+        {/* Footer Navigation */}
+        <div className="flex items-center justify-between p-6 border-t border-gray-200">
+          <Button
+            onClick={handlePrevious}
+            disabled={currentStep === 1}
+            className={`px-6 py-2 rounded-[25px] font-medium transition-all duration-200 ${
+              currentStep === 1 
+                ? 'bg-gray-200 text-gray-400 cursor-not-allowed' 
+                : 'bg-gray-100 hover:bg-gray-200 text-[#2d2d2d]'
+            }`}
+          >
+            <ArrowLeft className="w-4 h-4 mr-2" />
+            Précédent
+          </Button>
+
+          <div className="flex items-center space-x-2">
+            <span className="text-[#6b7280] text-[14px]">
+              Étape {currentStep} sur 4
+            </span>
           </div>
-          </div>
+
+          <Button
+            onClick={handleNext}
+            disabled={currentStep === 4 || !selectedDesign}
+            className={`px-6 py-2 rounded-[25px] font-medium transition-all duration-200 ${
+              currentStep === 4 || !selectedDesign
+                ? 'bg-gray-200 text-gray-400 cursor-not-allowed'
+                : 'bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d]'
+            }`}
+          >
+            Suivant
+            <ArrowRight className="w-4 h-4 ml-2" />
+          </Button>
+        </div>
       </div>
-    </>
     </div>
   );
 };
