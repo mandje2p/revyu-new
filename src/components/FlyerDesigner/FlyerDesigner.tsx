@@ -48,6 +48,8 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
   });
   const [quantity, setQuantity] = useState(100);
   const [selectedMaterials, setSelectedMaterials] = useState<string[]>([]);
+  const [selectedSize, setSelectedSize] = useState<'M' | 'L'>('M');
+  const [chevalet, setChevalet] = useState(0);
   const [deliveryInfo, setDeliveryInfo] = useState({
     address: "",
     city: "",
@@ -165,14 +167,16 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
     const template = designTemplates.find(t => t.id === selectedDesign);
     if (!template) return 0;
 
-    const basePrice = template.basePrice * quantity;
+    const sizeMultiplier = selectedSize === 'L' ? 1.3 : 1;
+    const basePrice = template.basePrice * quantity * sizeMultiplier;
     const materialsPrice = selectedMaterials.reduce((total, materialId) => {
       const material = supportMaterials.find(m => m.id === materialId);
       return total + (material ? material.price * quantity : 0);
     }, 0);
+    const chevaletPrice = chevalet * 2.50; // 2.50€ par chevalet
     const deliveryPrice = deliveryOptions.find(d => d.id === deliveryInfo.selectedDelivery)?.price || 0;
 
-    return basePrice + materialsPrice + deliveryPrice;
+    return basePrice + materialsPrice + chevaletPrice + deliveryPrice;
   };
 
   // Generate flyer preview
@@ -346,94 +350,66 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
           {/* Step 1: Design Selection */}
           {currentStep === 1 && (
             <div className="h-full p-6">
-              <div className="grid grid-cols-3 gap-6 h-full">
-                {/* Design Templates - 2 columns */}
-                <div className="col-span-2">
+              <div className="grid grid-cols-4 gap-6 h-full">
+                {/* Design Templates - 3 columns */}
+                <div className="col-span-3">
                   <h3 className="text-[#2d2d2d] text-[18px] font-semibold mb-4">
                     Choisissez votre design
                   </h3>
-                  <div className="grid grid-cols-2 gap-4 mb-6">
+                  <div className="grid grid-cols-3 gap-4 mb-6">
                     {designTemplates.map((template) => (
-                      <div
-                        key={template.id}
-                        onClick={() => setSelectedDesign(template.id)}
-                        className={`relative cursor-pointer rounded-lg overflow-hidden border-2 transition-all duration-200 hover:shadow-lg ${
-                          selectedDesign === template.id
-                            ? 'border-[#C4BAD9] shadow-lg'
-                            : 'border-gray-200 hover:border-gray-300'
-                        }`}
-                      >
-                        <img
-                          src={template.preview}
-                          alt={template.name}
-                          className="w-full h-48 object-cover"
-                        />
-                        <div className="p-3 bg-white">
-                          <h4 className="text-[#2d2d2d] text-[14px] font-medium">
-                            {template.name}
-                          </h4>
-                          <p className="text-[#6b7280] text-[12px]">
-                            À partir de €{template.basePrice}/unité
-                          </p>
-                        </div>
-                        {selectedDesign === template.id && (
-                          <div className="absolute top-2 right-2 w-6 h-6 bg-[#C4BAD9] rounded-full flex items-center justify-center">
-                            <Check className="w-4 h-4 text-[#2d2d2d]" />
+                      <div key={template.id} className="space-y-3">
+                        <div
+                          onClick={() => setSelectedDesign(template.id)}
+                          className={`relative cursor-pointer rounded-lg overflow-hidden border-2 transition-all duration-200 hover:shadow-lg ${
+                            selectedDesign === template.id
+                              ? 'border-[#C4BAD9] shadow-lg'
+                              : 'border-gray-200 hover:border-gray-300'
+                          }`}
+                        >
+                          <img
+                            src={template.preview}
+                            alt={template.name}
+                            className="w-full h-64 object-contain bg-gray-50"
+                          />
+                          <div className="p-3 bg-white">
+                            <h4 className="text-[#2d2d2d] text-[14px] font-medium text-center">
+                              {template.name}
+                            </h4>
                           </div>
-                        )}
+                          {selectedDesign === template.id && (
+                            <div className="absolute top-2 right-2 w-6 h-6 bg-[#C4BAD9] rounded-full flex items-center justify-center">
+                              <Check className="w-4 h-4 text-[#2d2d2d]" />
+                            </div>
+                          )}
+                        </div>
+                        
+                        {/* Color Options sous chaque design */}
+                        <div className="space-y-2">
+                          <label className="text-[#6b7280] text-[12px] font-medium block">
+                            Couleurs disponibles
+                          </label>
+                          <div className="flex items-center justify-center space-x-2">
+                            {template.colorOptions.map((color) => (
+                              <button
+                                key={color}
+                                onClick={() => {
+                                  setSelectedDesign(template.id);
+                                  setSelectedColors({...selectedColors, primary: color});
+                                }}
+                                className={`w-6 h-6 rounded-full border-2 transition-all ${
+                                  selectedDesign === template.id && selectedColors.primary === color 
+                                    ? 'border-gray-800 scale-110' 
+                                    : 'border-gray-300 hover:border-gray-400'
+                                }`}
+                                style={{ backgroundColor: color }}
+                              />
+                            ))}
+                          </div>
+                        </div>
                       </div>
                     ))}
                   </div>
-
-                  {/* Color Customization */}
-                  {selectedDesign && (
-                    <Card className="bg-gray-50 rounded-lg border border-gray-200">
-                      <CardContent className="p-4">
-                        <h4 className="text-[#2d2d2d] text-[16px] font-semibold mb-3 flex items-center">
-                          <Palette className="w-4 h-4 mr-2" />
-                          Personnalisation des couleurs
-                        </h4>
-                        
-                        <div className="space-y-4">
-                          <div>
-                            <label className="text-[#6b7280] text-[12px] font-medium block mb-2">
-                              Couleur principale
-                            </label>
-                            <div className="flex items-center space-x-2">
-                              {designTemplates.find(t => t.id === selectedDesign)?.colorOptions.map((color) => (
-                                <button
-                                  key={color}
-                                  onClick={() => setSelectedColors({...selectedColors, primary: color})}
-                                  className={`w-8 h-8 rounded-full border-2 transition-all ${
-                                    selectedColors.primary === color ? 'border-gray-800 scale-110' : 'border-gray-300'
-                                  }`}
-                                  style={{ backgroundColor: color }}
-                                />
-                              ))}
-                            </div>
-                          </div>
-                          
-                          <div>
-                            <label className="text-[#6b7280] text-[12px] font-medium block mb-2">
-                              Couleur du texte
-                            </label>
-                            <div className="flex items-center space-x-2">
-                              {['#2d2d2d', '#ffffff', '#1a1a1a', '#4a4a4a'].map((color) => (
-                                <button
-                                  key={color}
-                                  onClick={() => setSelectedColors({...selectedColors, secondary: color})}
-                                  className={`w-8 h-8 rounded-full border-2 transition-all ${
-                                    selectedColors.secondary === color ? 'border-gray-800 scale-110' : 'border-gray-300'
-                                  }`}
-                                  style={{ backgroundColor: color }}
-                                />
-                              ))}
-                            </div>
-                          </div>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  )}
                 </div>
 
                 {/* Configuration Panel - 1 column */}
@@ -441,7 +417,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                   <Card className="bg-gray-50 rounded-lg border border-gray-200 h-full">
                     <CardContent className="p-4 h-full flex flex-col">
                       <h3 className="text-[#2d2d2d] text-[16px] font-semibold mb-4">
-                        Configuration de commande
+                        Résumé de commande
                       </h3>
                       
                       {/* Quantity Selection */}
@@ -462,13 +438,66 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                         </select>
                       </div>
 
+                      {/* Size Selection */}
+                      <div className="mb-6">
+                        <label className="text-[#6b7280] text-[12px] font-medium block mb-2">
+                          Taille
+                        </label>
+                        <div className="grid grid-cols-2 gap-2">
+                          <button
+                            onClick={() => setSelectedSize('M')}
+                            className={`p-3 border-2 rounded-lg text-center transition-all ${
+                              selectedSize === 'M'
+                                ? 'border-[#C4BAD9] bg-[#C4BAD9] bg-opacity-10 text-[#2d2d2d]'
+                                : 'border-gray-200 hover:border-gray-300 text-[#6b7280]'
+                            }`}
+                          >
+                            <div className="text-[14px] font-medium">M</div>
+                            <div className="text-[10px]">A5</div>
+                          </button>
+                          <button
+                            onClick={() => setSelectedSize('L')}
+                            className={`p-3 border-2 rounded-lg text-center transition-all ${
+                              selectedSize === 'L'
+                                ? 'border-[#C4BAD9] bg-[#C4BAD9] bg-opacity-10 text-[#2d2d2d]'
+                                : 'border-gray-200 hover:border-gray-300 text-[#6b7280]'
+                            }`}
+                          >
+                            <div className="text-[14px] font-medium">L</div>
+                            <div className="text-[10px]">A4</div>
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Chevalets */}
+                      <div className="mb-6">
+                        <label className="text-[#6b7280] text-[12px] font-medium block mb-2">
+                          Chevalets (2,50€/unité)
+                        </label>
+                        <div className="grid grid-cols-4 gap-2">
+                          {[0, 2, 5, 10].map((qty) => (
+                            <button
+                              key={qty}
+                              onClick={() => setChevalet(qty)}
+                              className={`p-2 border-2 rounded-lg text-center transition-all ${
+                                chevalet === qty
+                                  ? 'border-[#C4BAD9] bg-[#C4BAD9] bg-opacity-10 text-[#2d2d2d]'
+                                  : 'border-gray-200 hover:border-gray-300 text-[#6b7280]'
+                              }`}
+                            >
+                              <div className="text-[12px] font-medium">{qty}</div>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
                       {/* Support Materials */}
                       <div className="mb-6">
                         <label className="text-[#6b7280] text-[12px] font-medium block mb-3">
-                          Matériaux de support (optionnel)
+                          Options supplémentaires
                         </label>
                         <div className="space-y-3">
-                          {supportMaterials.map((material) => (
+                          {supportMaterials.slice(0, 2).map((material) => (
                             <div key={material.id} className="flex items-start space-x-3">
                               <input
                                 type="checkbox"
@@ -481,9 +510,6 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                                 <label htmlFor={material.id} className="text-[#2d2d2d] text-[12px] font-medium cursor-pointer">
                                   {material.name}
                                 </label>
-                                <p className="text-[#6b7280] text-[10px] mt-1">
-                                  {material.description}
-                                </p>
                                 <p className="text-[#2d2d2d] text-[11px] font-medium">
                                   +€{material.price}/unité
                                 </p>
@@ -500,9 +526,23 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                             <div className="flex justify-between text-[12px]">
                               <span className="text-[#6b7280]">Design de base:</span>
                               <span className="text-[#2d2d2d] font-medium">
-                                €{(designTemplates.find(t => t.id === selectedDesign)?.basePrice! * quantity).toFixed(2)}
+                                €{(designTemplates.find(t => t.id === selectedDesign)?.basePrice! * quantity * (selectedSize === 'L' ? 1.3 : 1)).toFixed(2)}
                               </span>
                             </div>
+                            <div className="flex justify-between text-[12px]">
+                              <span className="text-[#6b7280]">Taille {selectedSize}:</span>
+                              <span className="text-[#2d2d2d] font-medium">
+                                {selectedSize === 'L' ? '+30%' : 'Inclus'}
+                              </span>
+                            </div>
+                            {chevalet > 0 && (
+                              <div className="flex justify-between text-[12px]">
+                                <span className="text-[#6b7280]">Chevalets ({chevalet}):</span>
+                                <span className="text-[#2d2d2d] font-medium">
+                                  €{(chevalet * 2.50).toFixed(2)}
+                                </span>
+                              </div>
+                            )}
                             {selectedMaterials.length > 0 && (
                               <div className="flex justify-between text-[12px]">
                                 <span className="text-[#6b7280]">Matériaux:</span>
