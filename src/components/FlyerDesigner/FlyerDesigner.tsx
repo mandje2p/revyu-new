@@ -410,6 +410,20 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                       </div>
                     ))}
                   </div>
+                  
+                  {/* Price moved to bottom-right */}
+                  <div className="mt-auto pt-6 border-t border-gray-200">
+                    <div className="bg-gray-50 rounded-lg p-4">
+                      <div className="text-right">
+                        <div className="text-[#2d2d2d] text-[18px] font-bold">
+                          Sous-total: €{(calculateTotal() - (deliveryOptions.find(d => d.id === deliveryInfo.selectedDelivery)?.price || 0)).toFixed(2)}
+                        </div>
+                        <div className="text-[#6b7280] text-[12px] mt-1">
+                          {quantity} flyers • Taille {selectedSize} • {chevalet} chevalets
+                        </div>
+                      </div>
+                    </div>
+                  </div>
                 </div>
 
                 {/* Configuration Panel - 1 column */}
