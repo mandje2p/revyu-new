@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import { Card, CardContent } from "../ui/card";
 import { Button } from "../ui/button";
-import { X, Download, ArrowLeft, ArrowRight, Check, CreditCard, Palette, Type, Image as ImageIcon, Layout, Zap, Truck, MapPin, Calendar, Package, Star, Shield } from "lucide-react";
+import { X, Download, Palette, Eye, Save, ChevronLeft, ChevronRight, Check, Upload, Image, Type } from "lucide-react";
 
 interface FlyerDesignerProps {
   isOpen: boolean;
@@ -42,9 +42,13 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
   const [currentStep, setCurrentStep] = useState(1);
   const [selectedDesign, setSelectedDesign] = useState<number | null>(null);
   const [selectedColors, setSelectedColors] = useState({
-    primary: "#C4BAD9",
-    secondary: "#2d2d2d",
-    accent: "#ffffff"
+    primary: '#C4BAD9',
+    secondary: '#B8A8D1'
+  });
+  const [flyerText, setFlyerText] = useState({
+    title: "Spin & Win!",
+    subtitle: "Play our game and win amazing prizes",
+    buttonText: "PLAY NOW"
   });
   const [quantity, setQuantity] = useState(100);
   const [selectedMaterials, setSelectedMaterials] = useState<string[]>([]);
@@ -336,8 +340,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                 {currentStep === 1 && "Choisissez votre design et personnalisez-le"}
                 {currentStep === 2 && "Vérifiez votre design et téléchargez si nécessaire"}
                 {currentStep === 3 && "Configurez vos options de livraison"}
-                {currentStep === 4 && "Finalisez votre commande"}
-              </p>
+            className="bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] px-6 py-3 rounded-[25px] font-medium"
             </div>
           </div>
           <Button variant="ghost" onClick={onClose} className="p-2 hover:bg-gray-100 rounded-full">
@@ -1085,6 +1088,15 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
             Étape {currentStep} sur 4
           </div>
           
+          {/* Download Button - Center */}
+          <Button
+            onClick={handleDownload}
+            className="bg-[#2a2a2a] hover:bg-[#1a1a1a] text-[#C4BAD9] px-6 py-3 rounded-[25px] font-medium"
+          >
+            <Download className="w-4 h-4 mr-2" />
+            Télécharger
+          </Button>
+          
           <div className="flex items-center space-x-3">
             {/* Previous Button */}
             {currentStep > 1 && (
@@ -1109,20 +1121,21 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
               </Button>
             ) : (
               <Button
-                onClick={() => {
-                  // Handle final order confirmation
-                  alert(`Commande confirmée !\n\nTotal: €${calculateTotal().toFixed(2)}\nLivraison: ${deliveryOptions.find(d => d.id === deliveryInfo.selectedDelivery)?.duration}\n\nVos flyers seront imprimés et expédiés sous 24-48h.`);
-                  onClose();
-                }}
-                className="bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] px-8 py-3 rounded-[25px] font-bold transition-all duration-200"
-              >
-                <Zap className="w-4 h-4 mr-2" />
-                Confirmer la commande
-              </Button>
-            )}
-          </div>
-        </div>
-      </div>
+      {/* Right Column - Preview */}
+      <div className="flex flex-col">
+        <h3 className="text-[#2d2d2d] text-[18px] [font-family:'Inter',Helvetica] font-semibold mb-4 flex items-center">
+          <Eye className="w-5 h-5 mr-2" />
+          Aperçu en temps réel
+        </h3>
+        
+        <div className="flex-1 flex items-center justify-center bg-gray-50 rounded-lg border-2 border-gray-200">
+            className="bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] px-6 py-3 rounded-[25px] font-medium"
+            ref={canvasRef}
+            className="max-w-full max-h-full rounded-lg shadow-lg"
+            style={{ width: '300px', height: '400px' }}
+          />
+        {/* Text Customization */}
+        <div className="space-y-4">
     </div>
   );
 };
