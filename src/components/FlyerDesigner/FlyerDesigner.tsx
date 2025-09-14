@@ -844,6 +844,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                     </CardContent>
                   </Card>
                 </div>
+                </div>
 
                 {/* Preview with Delivery Summary */}
                 <div className="flex flex-col">
