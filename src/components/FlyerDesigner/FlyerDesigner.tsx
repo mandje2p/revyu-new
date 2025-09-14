@@ -164,6 +164,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
   ];
 
   const quantities = [50, 100, 250, 500, 1000, 2000];
+  const quantity = orderData.quantity;
 
   const calculatePrice = () => {
     const basePrice = 0.15;
@@ -241,7 +242,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
     ctx.fillText('Des prix incroyables vous attendent', canvas.width / 2, 110);
 
     // Business info
-    ctx.fillStyle = selectedColors.secondary;
+    ctx.fillStyle = selectedColor;
     ctx.font = 'bold 24px Arial';
     ctx.fillText(gameData?.name || 'Votre Entreprise', canvas.width / 2, 200);
 
@@ -372,6 +373,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
     if (selectedDesign) {
       setTimeout(generateFlyerPreview, 100);
     }
+  }, [selectedDesign, selectedColor, customTexts]);
 
   if (!isOpen) return null;
 
@@ -693,7 +695,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                     <div className="space-y-2 text-[12px]">
                       <div className="flex justify-between">
                         <span className="text-[#6b7280]">Design sélectionné:</span>
-                        <span className="text-[#2d2d2d] font-medium">Design {selectedDesign + 1}</span>
+                        <span className="text-[#2d2d2d] font-medium">Design {selectedDesign}</span>
                       </div>
                       <div className="flex justify-between">
                         <span className="text-[#6b7280]">Quantité:</span>
