@@ -202,7 +202,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
   // Generate flyer preview
   const generateFlyerPreview = () => {
     const canvas = canvasRef.current;
-    if (!selectedDesign) return;
+    if (!selectedDesign || !canvasRef.current) return;
 
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
@@ -211,14 +211,21 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
     canvas.width = 400;
     canvas.height = 600;
 
+    // Define current flyer colors based on selected color
+    const currentFlyerColors = {
+      primary: selectedColor,
+      secondary: selectedColor,
+      accent: '#ffffff'
+    };
+
     // Background
-    ctx.fillStyle = selectedColors.accent;
+    ctx.fillStyle = currentFlyerColors.accent;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
     // Header with gradient
     const gradient = ctx.createLinearGradient(0, 0, 0, 150);
-    gradient.addColorStop(0, selectedColors.primary);
-    gradient.addColorStop(1, selectedColors.secondary);
+    gradient.addColorStop(0, currentFlyerColors.primary);
+    gradient.addColorStop(1, currentFlyerColors.secondary);
     ctx.fillStyle = gradient;
     ctx.fillRect(0, 0, canvas.width, 150);
 
@@ -241,9 +248,9 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
     // Wheel representation
     ctx.beginPath();
     ctx.arc(canvas.width / 2, 350, 100, 0, 2 * Math.PI);
-    ctx.fillStyle = selectedColors.primary;
+    ctx.fillStyle = currentFlyerColors.primary;
     ctx.fill();
-    ctx.strokeStyle = selectedColors.secondary;
+    ctx.strokeStyle = currentFlyerColors.secondary;
     ctx.lineWidth = 4;
     ctx.stroke();
 
@@ -256,7 +263,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
         canvas.width / 2 + 100 * Math.cos(angle),
         350 + 100 * Math.sin(angle)
       );
-      ctx.strokeStyle = selectedColors.secondary;
+      ctx.strokeStyle = currentFlyerColors.secondary;
       ctx.lineWidth = 2;
       ctx.stroke();
     }
@@ -264,19 +271,19 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
     // Center circle
     ctx.beginPath();
     ctx.arc(canvas.width / 2, 350, 15, 0, 2 * Math.PI);
-    ctx.fillStyle = selectedColors.secondary;
+    ctx.fillStyle = currentFlyerColors.secondary;
     ctx.fill();
 
     // Call to action
-    ctx.fillStyle = selectedColors.secondary;
+    ctx.fillStyle = currentFlyerColors.secondary;
     ctx.font = 'bold 20px Arial';
     ctx.fillText('Scannez le QR Code', canvas.width / 2, 500);
     ctx.fillText('pour jouer maintenant !', canvas.width / 2, 525);
 
     // QR Code placeholder
-    ctx.fillStyle = selectedColors.secondary;
+    ctx.fillStyle = currentFlyerColors.secondary;
     ctx.fillRect(canvas.width / 2 - 40, 540, 80, 80);
-    ctx.fillStyle = selectedColors.accent;
+    ctx.fillStyle = currentFlyerColors.accent;
     ctx.font = '12px Arial';
     ctx.fillText('QR', canvas.width / 2, 585);
   };
@@ -365,7 +372,6 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
     if (selectedDesign) {
       setTimeout(generateFlyerPreview, 100);
     }
-  }, [selectedDesign, selectedColors, gameData]);
 
   if (!isOpen) return null;
 
