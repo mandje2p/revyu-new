@@ -574,7 +574,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                 {/* Configuration Options */}
                 <div className="space-y-6 overflow-y-auto">
                   <h3 className="text-[#2d2d2d] text-[18px] font-semibold">
-                    Aperçu et ajustements finaux
+                    Personnalisation du contenu
                   </h3>
 
                   {/* Selected Design Info */}
@@ -601,53 +601,52 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                     </CardContent>
                   </Card>
 
-                  {/* Color Adjustments */}
+                  {/* Text Content */}
                   <Card className="bg-gray-50 rounded-lg border border-gray-200">
                     <CardContent className="p-4">
                       <h4 className="text-[#2d2d2d] text-[14px] font-semibold mb-3 flex items-center">
-                        <Palette className="w-4 h-4 mr-2" />
-                        Ajuster les couleurs
+                        <Type className="w-4 h-4 mr-2" />
+                        Contenu du flyer
                       </h4>
                       
-                      <div className="space-y-3">
+                      <div className="space-y-4">
                         <div>
                           <label className="text-[#6b7280] text-[12px] font-medium block mb-2">
-                            Couleur principale
+                            Titre principal
                           </label>
-                          <div className="flex items-center space-x-2">
-                            <input
-                              type="color"
-                              value={selectedColors.primary}
-                              onChange={(e) => setSelectedColors({...selectedColors, primary: e.target.value})}
-                              className="w-8 h-8 rounded border border-gray-300 cursor-pointer"
-                            />
-                            <input
-                              type="text"
-                              value={selectedColors.primary}
-                              onChange={(e) => setSelectedColors({...selectedColors, primary: e.target.value})}
-                              className="flex-1 p-2 border border-gray-300 rounded-lg text-[12px] font-mono"
-                            />
-                          </div>
+                          <input
+                            type="text"
+                            value={flyerText.title}
+                            onChange={(e) => setFlyerText({...flyerText, title: e.target.value})}
+                            className="w-full p-3 border border-gray-300 rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                            placeholder="Titre accrocheur"
+                          />
                         </div>
                         
                         <div>
                           <label className="text-[#6b7280] text-[12px] font-medium block mb-2">
-                            Couleur du texte
+                            Sous-titre
                           </label>
-                          <div className="flex items-center space-x-2">
-                            <input
-                              type="color"
-                              value={selectedColors.secondary}
-                              onChange={(e) => setSelectedColors({...selectedColors, secondary: e.target.value})}
-                              className="w-8 h-8 rounded border border-gray-300 cursor-pointer"
-                            />
-                            <input
-                              type="text"
-                              value={selectedColors.secondary}
-                              onChange={(e) => setSelectedColors({...selectedColors, secondary: e.target.value})}
-                              className="flex-1 p-2 border border-gray-300 rounded-lg text-[12px] font-mono"
-                            />
-                          </div>
+                          <textarea
+                            value={flyerText.subtitle}
+                            onChange={(e) => setFlyerText({...flyerText, subtitle: e.target.value})}
+                            rows={3}
+                            className="w-full p-3 border border-gray-300 rounded-lg text-[14px] resize-none focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                            placeholder="Description engageante de votre jeu"
+                          />
+                        </div>
+                        
+                        <div>
+                          <label className="text-[#6b7280] text-[12px] font-medium block mb-2">
+                            Texte du bouton
+                          </label>
+                          <input
+                            type="text"
+                            value={flyerText.buttonText}
+                            onChange={(e) => setFlyerText({...flyerText, buttonText: e.target.value})}
+                            className="w-full p-3 border border-gray-300 rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                            placeholder="Appel à l'action"
+                          />
                         </div>
                       </div>
                     </CardContent>
@@ -678,24 +677,24 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
 
                 {/* Preview Panel */}
                 <div className="flex flex-col">
-                  <div className="flex items-center justify-between mb-4">
-                    <h3 className="text-[#2d2d2d] text-[18px] font-semibold">
-                      Aperçu du flyer
-                    </h3>
-                    <Button
-                      onClick={handleDownload}
-                      className="bg-[#2a2a2a] hover:bg-[#1a1a1a] text-[#C4BAD9] px-4 py-2 rounded-[25px] font-medium transition-all duration-200"
-                    >
-                      <Download className="w-4 h-4 mr-2" />
-                      Télécharger
-                    </Button>
-                  </div>
+                  <h3 className="text-[#2d2d2d] text-[18px] font-semibold mb-4">
+                    Aperçu du flyer
+                  </h3>
                   <div className="flex-1 flex items-center justify-center bg-gray-100 rounded-lg p-4">
                     <canvas
                       ref={canvasRef}
                       className="max-w-full max-h-full border border-gray-300 rounded shadow-lg"
                       style={{ maxWidth: '320px', maxHeight: '480px' }}
                     />
+                  </div>
+                  <div className="flex justify-end mt-4">
+                    <Button
+                      onClick={handleDownload}
+                      className="bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] px-4 py-2 rounded-[25px] font-medium transition-all duration-200"
+                    >
+                      <Download className="w-4 h-4 mr-2" />
+                      Télécharger
+                    </Button>
                   </div>
                 </div>
               </div>
@@ -1075,7 +1074,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
             {currentStep > 1 && (
               <Button
                 onClick={handlePrevious}
-                className="bg-[#2a2a2a] hover:bg-[#1a1a1a] text-[#C4BAD9] px-6 py-3 rounded-[25px] font-medium transition-all duration-200"
+                className="bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] px-6 py-3 rounded-[25px] font-medium transition-all duration-200"
               >
                 <ArrowLeft className="w-4 h-4 mr-2" />
                 Précédent
