@@ -170,8 +170,6 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
     return 15.00; // Prix de base fixe
   };
 
-  // Calculate total price
-  const calculateTotal = () => {
     if (!selectedDesign) return 0;
     
     const template = designTemplates.find(t => t.id === selectedDesign);
@@ -1161,39 +1159,6 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
           <div className="text-[#6b7280] text-[14px]">
             Étape {currentStep} sur 4
           </div>
-          
-          <div className="flex items-center space-x-3">
-            {/* Previous Button */}
-            {currentStep > 1 && (
-              <Button
-                onClick={handlePrevious}
-                className="bg-[#2a2a2a] hover:bg-[#1a1a1a] text-[#C4BAD9] px-6 py-3 rounded-[25px] font-medium transition-all duration-200"
-              >
-                <ArrowLeft className="w-4 h-4 mr-2" />
-                Précédent
-              </Button>
-            )}
-
-            {/* Next/Finish Button */}
-            {currentStep < 4 ? (
-              <Button
-                onClick={handleNext}
-                disabled={currentStep === 1 && !selectedDesign}
-                className="bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] px-6 py-3 rounded-[25px] font-semibold transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                Continuer
-                <ArrowRight className="w-4 h-4 ml-2" />
-              </Button>
-            ) : (
-              <Button
-                onClick={() => {
-                  // Handle final order confirmation
-                  alert(`Commande confirmée !\n\nTotal: €${calculateTotal().toFixed(2)}\nLivraison: ${deliveryOptions.find(d => d.id === deliveryInfo.selectedDelivery)?.duration}\n\nVos flyers seront imprimés et expédiés sous 24-48h.`);
-                  onClose();
-                }}
-                className="bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] px-8 py-3 rounded-[25px] font-bold transition-all duration-200"
-              >
-                <Zap className="w-4 h-4 mr-2" />
                 Confirmer la commande
               </Button>
             )}
