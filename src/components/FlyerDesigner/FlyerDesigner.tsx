@@ -1063,4 +1063,118 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                         
                         <div>
                           <label className="text-[#6b7280] text-[12px] font-medium block mb-1">
-                            
+                            Nom sur la carte
+                          </label>
+                          <input
+                            type="text"
+                            value={paymentInfo.cardName}
+                            onChange={(e) => setPaymentInfo({...paymentInfo, cardName: e.target.value})}
+                            placeholder="Jean Dupont"
+                            className="w-full p-3 border border-gray-300 rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                          />
+                        </div>
+                      </div>
+                      
+                      <div className="flex items-center space-x-2 mt-4">
+                        <Shield className="w-4 h-4 text-green-600" />
+                        <span className="text-[#6b7280] text-[11px]">
+                          Paiement sécurisé SSL 256-bit
+                        </span>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+
+                {/* Final Preview Panel */}
+                <div className="flex flex-col">
+                  <h3 className="text-[#2d2d2d] text-[18px] font-semibold mb-4">
+                    Aperçu final
+                  </h3>
+                  <div className="flex-1 flex items-center justify-center bg-gray-100 rounded-lg p-4">
+                    <canvas
+                      ref={canvasRef}
+                      className="max-w-full max-h-full border border-gray-300 rounded shadow-lg"
+                      style={{ maxWidth: '320px', maxHeight: '480px' }}
+                    />
+                  </div>
+                  
+                  {downloadMessage && (
+                    <div className="mt-4 p-3 bg-green-100 border border-green-300 rounded-lg">
+                      <p className="text-green-700 text-[12px] text-center">{downloadMessage}</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Footer with Navigation */}
+        <div className="flex items-center justify-between p-6 border-t border-gray-200">
+          <div className="flex items-center space-x-2">
+            {/* Step indicators */}
+            {[1, 2, 3, 4].map((step) => (
+              <div
+                key={step}
+                className={`w-8 h-8 rounded-full flex items-center justify-center text-[12px] font-medium ${
+                  step === currentStep
+                    ? 'bg-[#C4BAD9] text-[#2d2d2d]'
+                    : step < currentStep
+                    ? 'bg-green-500 text-white'
+                    : 'bg-gray-200 text-[#6b7280]'
+                }`}
+              >
+                {step < currentStep ? <Check className="w-4 h-4" /> : step}
+              </div>
+            ))}
+          </div>
+
+          <div className="flex items-center space-x-3">
+            {currentStep > 1 && (
+              <Button
+                variant="outline"
+                onClick={handlePrevious}
+                className="px-6 py-2 border-[#C4BAD9] text-[#2d2d2d] hover:bg-[#C4BAD9] hover:bg-opacity-10"
+              >
+                <ArrowLeft className="w-4 h-4 mr-2" />
+                Précédent
+              </Button>
+            )}
+            
+            {currentStep < 4 ? (
+              <Button
+                onClick={handleNext}
+                disabled={currentStep === 1 && !selectedDesign}
+                className="px-6 py-2 bg-[#C4BAD9] text-[#2d2d2d] hover:bg-[#B8A8D1] disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                Suivant
+                <ArrowRight className="w-4 h-4 ml-2" />
+              </Button>
+            ) : (
+              <div className="flex items-center space-x-3">
+                <Button
+                  variant="outline"
+                  onClick={downloadFlyer}
+                  className="px-6 py-2 border-[#C4BAD9] text-[#2d2d2d] hover:bg-[#C4BAD9] hover:bg-opacity-10"
+                >
+                  <Download className="w-4 h-4 mr-2" />
+                  Télécharger
+                </Button>
+                <Button
+                  onClick={() => {
+                    // Handle order submission
+                    alert('Commande passée avec succès !');
+                    onClose();
+                  }}
+                  className="px-8 py-2 bg-green-600 text-white hover:bg-green-700"
+                >
+                  Passer commande
+                </Button>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
