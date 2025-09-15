@@ -1010,4 +1010,4 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                         </div>
                       </div>
                     </CardContent>
-                  </Car
+                  </Card>
