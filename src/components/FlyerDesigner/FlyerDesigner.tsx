@@ -69,6 +69,9 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
     cardName: ""
   });
   const [downloadMessage, setDownloadMessage] = useState("");
+  const [customization, setCustomization] = useState({
+    buttonColor: "#FFD700"
+  });
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -752,267 +755,128 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
           {currentStep === 3 && (
             <div className="h-full p-6 overflow-hidden">
               <div className="max-w-4xl mx-auto">
-                  <h3 className="text-[#2d2d2d] text-[18px] font-semibold">
-                    Options de livraison
-                  </h3>
-                  
-                  <div className="space-y-4 mt-6">
-                    {/* Récapitulatif de livraison */}
-                    <h4 className="text-[#2d2d2d] text-[16px] font-semibold">
-                      Récapitulatif de livraison
-                    </h4>
+                <h3 className="text-[#2d2d2d] text-[18px] font-semibold">
+                  Options de livraison
+                </h3>
+                
+                <div className="space-y-4 mt-6">
+                  {/* Récapitulatif de livraison */}
+                  <h4 className="text-[#2d2d2d] text-[16px] font-semibold">
+                    Récapitulatif de livraison
+                  </h4>
 
-                    {/* Bloc unifié : Adresse de livraison et Mode de livraison */}
-                    <Card className="bg-gray-50 rounded-lg border border-gray-200">
-                      <CardContent className="p-4">
-                        <div className="grid grid-cols-2 gap-6">
-                          {/* Colonne gauche : Adresse de livraison */}
-                          <div>
-                            <h5 className="text-[#2d2d2d] text-[14px] font-semibold mb-3 flex items-center">
-                              <MapPin className="w-4 h-4 mr-2" />
-                              Adresse de livraison
-                            </h5>
+                  {/* Bloc unifié : Adresse de livraison et Mode de livraison */}
+                  <Card className="bg-gray-50 rounded-lg border border-gray-200">
+                    <CardContent className="p-4">
+                      <div className="grid grid-cols-2 gap-6">
+                        {/* Colonne gauche : Adresse de livraison */}
+                        <div>
+                          <h5 className="text-[#2d2d2d] text-[14px] font-semibold mb-3 flex items-center">
+                            <MapPin className="w-4 h-4 mr-2" />
+                            Adresse de livraison
+                          </h5>
+                          
+                          <div className="space-y-3">
+                            <div>
+                              <label className="text-[#6b7280] text-[12px] font-medium block mb-1">
+                                Adresse complète
+                              </label>
+                              <input
+                                type="text"
+                                value={deliveryInfo.address}
+                                onChange={(e) => setDeliveryInfo({...deliveryInfo, address: e.target.value})}
+                                className="w-full p-2 border border-gray-300 rounded-lg text-[13px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                                placeholder="123 Rue de la Paix"
+                              />
+                            </div>
                             
-                            <div className="space-y-3">
+                            <div className="grid grid-cols-2 gap-2">
                               <div>
                                 <label className="text-[#6b7280] text-[12px] font-medium block mb-1">
-                                  Adresse complète
+                                  Ville
                                 </label>
                                 <input
                                   type="text"
-                                  value={deliveryInfo.address}
-                                  onChange={(e) => setDeliveryInfo({...deliveryInfo, address: e.target.value})}
+                                  value={deliveryInfo.city}
+                                  onChange={(e) => setDeliveryInfo({...deliveryInfo, city: e.target.value})}
                                   className="w-full p-2 border border-gray-300 rounded-lg text-[13px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
-                                  placeholder="123 Rue de la Paix"
+                                  placeholder="Paris"
                                 />
                               </div>
-                              
-                              <div className="grid grid-cols-2 gap-2">
-                                <div>
-                                  <label className="text-[#6b7280] text-[12px] font-medium block mb-1">
-                                    Ville
-                                  </label>
-                                  <input
-                                    type="text"
-                                    value={deliveryInfo.city}
-                                    onChange={(e) => setDeliveryInfo({...deliveryInfo, city: e.target.value})}
-                                    className="w-full p-2 border border-gray-300 rounded-lg text-[13px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
-                                    placeholder="Paris"
-                                  />
-                                </div>
-                                <div>
-                                  <label className="text-[#6b7280] text-[12px] font-medium block mb-1">
-                                    Code postal
-                                  </label>
-                                  <input
-                                    type="text"
-                                    value={deliveryInfo.postalCode}
-                                    onChange={(e) => setDeliveryInfo({...deliveryInfo, postalCode: e.target.value})}
-                                    className="w-full p-2 border border-gray-300 rounded-lg text-[13px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
-                                    placeholder="75001"
-                                  />
-                                </div>
-                              </div>
-                              
                               <div>
                                 <label className="text-[#6b7280] text-[12px] font-medium block mb-1">
-                                  Pays
+                                  Code postal
                                 </label>
-                                <select
-                                  value={deliveryInfo.country}
-                                  onChange={(e) => setDeliveryInfo({...deliveryInfo, country: e.target.value})}
+                                <input
+                                  type="text"
+                                  value={deliveryInfo.postalCode}
+                                  onChange={(e) => setDeliveryInfo({...deliveryInfo, postalCode: e.target.value})}
                                   className="w-full p-2 border border-gray-300 rounded-lg text-[13px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
-                                >
-                                  <option value="France">France</option>
-                                  <option value="Belgique">Belgique</option>
-                                  <option value="Suisse">Suisse</option>
-                                  <option value="Luxembourg">Luxembourg</option>
-                                </select>
+                                  placeholder="75001"
+                                />
                               </div>
                             </div>
-                          </div>
-                          
-                          {/* Colonne droite : Mode de livraison */}
-                          <div>
-                            <h5 className="text-[#2d2d2d] text-[14px] font-semibold mb-3 flex items-center">
-                              <Truck className="w-4 h-4 mr-2" />
-                              Mode de livraison
-                            </h5>
                             
-                            <div className="space-y-2">
-                              {deliveryOptions.map((option) => (
-                                <div
-                                  key={option.id}
-                                  onClick={() => setDeliveryInfo({...deliveryInfo, selectedDelivery: option.id})}
-                                  className={`p-3 border-2 rounded-lg cursor-pointer transition-all ${
-                                    deliveryInfo.selectedDelivery === option.id
-                                      ? 'border-[#C4BAD9] bg-[#C4BAD9] bg-opacity-10'
-                                      : 'border-gray-200 hover:border-gray-300'
-                                  }`}
-                                >
-                                  <div className="flex items-center justify-between mb-1">
-                                    <span className="text-[#2d2d2d] text-[13px] font-medium">
-                                      {option.name}
-                                    </span>
-                                    <span className="text-[#2d2d2d] text-[13px] font-semibold">
-                                      €{option.price.toFixed(2)}
-                                    </span>
-                                  </div>
-                                  <div className="flex items-center justify-between">
-                                    <span className="text-[#6b7280] text-[11px]">
-                                      {option.description}
-                                    </span>
-                                    <span className="text-[#6b7280] text-[10px] flex items-center">
-                                      <Calendar className="w-3 h-3 mr-1" />
-                                      {option.duration}
-                                    </span>
-                                  </div>
-                                </div>
-                              ))}
+                            <div>
+                              <label className="text-[#6b7280] text-[12px] font-medium block mb-1">
+                                Pays
+                              </label>
+                              <select
+                                value={deliveryInfo.country}
+                                onChange={(e) => setDeliveryInfo({...deliveryInfo, country: e.target.value})}
+                                className="w-full p-2 border border-gray-300 rounded-lg text-[13px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                              >
+                                <option value="France">France</option>
+                                <option value="Belgique">Belgique</option>
+                                <option value="Suisse">Suisse</option>
+                                <option value="Luxembourg">Luxembourg</option>
+                              </select>
                             </div>
-                          </div>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  </div>
-                </div>
-              </div>
-            )}
-                            </label>
-                            <input
-                              type="text"
-                              value={deliveryInfo.city}
-                              onChange={(e) => setDeliveryInfo({...deliveryInfo, city: e.target.value})}
-                              className="w-full p-3 border border-gray-300 rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
-                              placeholder="Paris"
-                            />
-                          </div>
-                          <div>
-                            <label className="text-[#6b7280] text-[12px] font-medium block mb-1">
-                              Code postal
-                            </label>
-                            <input
-                              type="text"
-                              value={deliveryInfo.postalCode}
-                              onChange={(e) => setDeliveryInfo({...deliveryInfo, postalCode: e.target.value})}
-                              className="w-full p-3 border border-gray-300 rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
-                              placeholder="75001"
-                            />
                           </div>
                         </div>
                         
+                        {/* Colonne droite : Mode de livraison */}
                         <div>
-                          <label className="text-[#6b7280] text-[12px] font-medium block mb-1">
-                            Pays
-                          </label>
-                          <select
-                            value={deliveryInfo.country}
-                            onChange={(e) => setDeliveryInfo({...deliveryInfo, country: e.target.value})}
-                            className="w-full p-3 border border-gray-300 rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
-                          >
-                            <option value="France">France</option>
-                            <option value="Belgique">Belgique</option>
-                            <option value="Suisse">Suisse</option>
-                            <option value="Luxembourg">Luxembourg</option>
-                          </select>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-
-                  {/* Delivery Options */}
-                  <Card className="bg-gray-50 rounded-lg border border-gray-200">
-                    <CardContent className="p-4">
-                      <h4 className="text-[#2d2d2d] text-[14px] font-semibold mb-3 flex items-center">
-                        <Truck className="w-4 h-4 mr-2" />
-                        Mode de livraison
-                      </h4>
-                      
-                      <div className="space-y-3">
-                        {deliveryOptions.map((option) => (
-                          <div
-                            key={option.id}
-                            onClick={() => setDeliveryInfo({...deliveryInfo, selectedDelivery: option.id})}
-                            className={`p-3 border-2 rounded-lg cursor-pointer transition-all ${
-                              deliveryInfo.selectedDelivery === option.id
-                                ? 'border-[#C4BAD9] bg-[#C4BAD9] bg-opacity-10'
-                                : 'border-gray-200 hover:border-gray-300'
-                            }`}
-                          >
-                            <div className="flex items-center justify-between mb-1">
-                              <span className="text-[#2d2d2d] text-[14px] font-medium">
-                                {option.name}
-                              </span>
-                              <span className="text-[#2d2d2d] text-[14px] font-semibold">
-                                €{option.price.toFixed(2)}
-                              </span>
-                            </div>
-                            <div className="flex items-center justify-between">
-                              <span className="text-[#6b7280] text-[12px]">
-                                {option.description}
-                              </span>
-                              <span className="text-[#6b7280] text-[11px] flex items-center">
-                                <Calendar className="w-3 h-3 mr-1" />
-                                {option.duration}
-                              </span>
-                            </div>
+                          <h5 className="text-[#2d2d2d] text-[14px] font-semibold mb-3 flex items-center">
+                            <Truck className="w-4 h-4 mr-2" />
+                            Mode de livraison
+                          </h5>
+                          
+                          <div className="space-y-2">
+                            {deliveryOptions.map((option) => (
+                              <div
+                                key={option.id}
+                                onClick={() => setDeliveryInfo({...deliveryInfo, selectedDelivery: option.id})}
+                                className={`p-3 border-2 rounded-lg cursor-pointer transition-all ${
+                                  deliveryInfo.selectedDelivery === option.id
+                                    ? 'border-[#C4BAD9] bg-[#C4BAD9] bg-opacity-10'
+                                    : 'border-gray-200 hover:border-gray-300'
+                                }`}
+                              >
+                                <div className="flex items-center justify-between mb-1">
+                                  <span className="text-[#2d2d2d] text-[13px] font-medium">
+                                    {option.name}
+                                  </span>
+                                  <span className="text-[#2d2d2d] text-[13px] font-semibold">
+                                    €{option.price.toFixed(2)}
+                                  </span>
+                                </div>
+                                <div className="flex items-center justify-between">
+                                  <span className="text-[#6b7280] text-[11px]">
+                                    {option.description}
+                                  </span>
+                                  <span className="text-[#6b7280] text-[10px] flex items-center">
+                                    <Calendar className="w-3 h-3 mr-1" />
+                                    {option.duration}
+                                  </span>
+                                </div>
+                              </div>
+                            ))}
                           </div>
-                        ))}
+                        </div>
                       </div>
                     </CardContent>
                   </Card>
-                </div>
-
-                {/* Preview with Delivery Summary */}
-                <div className="flex flex-col">
-                  <h3 className="text-[#2d2d2d] text-[18px] font-semibold mb-4">
-                    Récapitulatif de livraison
-                  </h3>
-                  
-                  <div className="space-y-4 mb-6">
-                    <Card className="bg-gray-50 rounded-lg border border-gray-200">
-                      <CardContent className="p-4">
-                        <h4 className="text-[#2d2d2d] text-[14px] font-semibold mb-3">
-                          Adresse de livraison
-                        </h4>
-                        <div className="text-[#6b7280] text-[12px] space-y-1">
-                          <p>{deliveryInfo.address || "Adresse non renseignée"}</p>
-                          <p>{deliveryInfo.city} {deliveryInfo.postalCode}</p>
-                          <p>{deliveryInfo.country}</p>
-                        </div>
-                      </CardContent>
-                    </Card>
-
-                    <Card className="bg-gray-50 rounded-lg border border-gray-200">
-                      <CardContent className="p-4">
-                        <h4 className="text-[#2d2d2d] text-[14px] font-semibold mb-3">
-                          Mode de livraison
-                        </h4>
-                        {(() => {
-                          const selectedOption = deliveryOptions.find(d => d.id === deliveryInfo.selectedDelivery);
-                          return selectedOption ? (
-                            <div>
-                              <p className="text-[#2d2d2d] text-[12px] font-medium">{selectedOption.name}</p>
-                              <p className="text-[#6b7280] text-[11px]">{selectedOption.description}</p>
-                              <p className="text-[#6b7280] text-[11px] flex items-center mt-1">
-                                <Calendar className="w-3 h-3 mr-1" />
-                                {selectedOption.duration}
-                              </p>
-                            </div>
-                          ) : null;
-                        })()}
-                      </CardContent>
-                    </Card>
-                  </div>
-
-                  {/* Mini Preview */}
-                  <div className="flex-1 flex items-center justify-center bg-gray-100 rounded-lg p-4">
-                    <canvas
-                      ref={canvasRef}
-                      className="max-w-full max-h-full border border-gray-300 rounded shadow-lg"
-                      style={{ maxWidth: '240px', maxHeight: '360px' }}
-                    />
-                  </div>
                 </div>
               </div>
             </div>
@@ -1141,9 +1005,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                       </div>
                     </CardContent>
                   </Card>
-                </div>
-              </div>
-            )}
+
                   {/* Payment Section */}
                   <Card className="bg-gray-50 rounded-lg border border-gray-200">
                     <CardContent className="p-4">
