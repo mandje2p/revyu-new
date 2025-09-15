@@ -369,7 +369,9 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
 
   // Mettre à jour l'aperçu quand les textes ou couleurs changent
   useEffect(() => {
-    generateFlyerPreview();
+    if (selectedDesign) {
+      generateFlyerPreview2();
+    }
   }, [flyerText, selectedColors]);
 
   // Update preview when selections change
@@ -686,15 +688,6 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                       className="max-w-full max-h-full border border-gray-300 rounded shadow-lg"
                       style={{ maxWidth: '320px', maxHeight: '480px' }}
                     />
-                  </div>
-                  <div className="flex justify-end mt-4">
-                    <Button
-                      onClick={handleDownload}
-                      className="bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] px-4 py-2 rounded-[25px] font-medium transition-all duration-200"
-                    >
-                      <Download className="w-4 h-4 mr-2" />
-                      Télécharger
-                    </Button>
                   </div>
                 </div>
               </div>
@@ -1083,14 +1076,25 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
 
             {/* Next/Finish Button */}
             {currentStep < 4 ? (
-              <Button
-                onClick={handleNext}
-                disabled={currentStep === 1 && !selectedDesign}
-                className="bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] px-6 py-3 rounded-[25px] font-semibold transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                Continuer
-                <ArrowRight className="w-4 h-4 ml-2" />
-              </Button>
+              <div className="flex items-center space-x-3">
+                {currentStep === 2 && (
+                  <Button
+                    onClick={downloadFlyer}
+                    className="bg-[#2a2a2a] hover:bg-[#1a1a1a] text-[#C4BAD9] px-6 py-3 rounded-[25px] font-medium transition-all duration-200"
+                  >
+                    <Download className="w-4 h-4 mr-2" />
+                    Télécharger
+                  </Button>
+                )}
+                <Button
+                  onClick={handleNext}
+                  disabled={currentStep === 1 && !selectedDesign}
+                  className="bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] px-6 py-3 rounded-[25px] font-semibold transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  Continuer
+                  <ArrowRight className="w-4 h-4 ml-2" />
+                </Button>
+              </div>
             ) : (
               <Button
                 onClick={() => {
