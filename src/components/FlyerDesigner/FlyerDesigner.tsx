@@ -1074,25 +1074,41 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                           />
                         </div>
                       </div>
-
-                      {/* Security Notice */}
-                      <div className="mt-4 p-3 bg-green-50 border border-green-200 rounded-lg">
-                        <div className="flex items-center space-x-2">
-                          <Shield className="w-4 h-4 text-green-600" />
-                          <span className="text-green-800 text-[12px] font-medium">
-                            Paiement 100% sécurisé avec chiffrement SSL
-                          </span>
+                  {/* Delivery Details Block */}
+                  <Card className="bg-blue-50 rounded-lg border border-blue-200 mb-4">
+                    <CardContent className="p-4">
+                      <h4 className="text-[#2d2d2d] text-[16px] font-semibold mb-3 flex items-center">
+                        <Mail className="w-4 h-4 mr-2" />
+                        Détails de livraison
+                      </h4>
+                      <div className="space-y-3">
+                        <div>
+                          <p className="text-[#2d2d2d] text-[13px] font-medium">Adresse de livraison :</p>
+                          <div className="text-[#6b7280] text-[12px] mt-1">
+                            <p>{deliveryInfo.firstName} {deliveryInfo.lastName}</p>
+                            <p>{deliveryInfo.address}</p>
+                            <p>{deliveryInfo.postalCode} {deliveryInfo.city}</p>
+                          </div>
+                        </div>
+                        <div>
+                          <p className="text-[#2d2d2d] text-[13px] font-medium">Mode de livraison :</p>
+                          <p className="text-[#6b7280] text-[12px] mt-1">
+                            {deliveryInfo.deliveryMode === 'standard' ? 'Livraison Standard (5-7 jours ouvrés)' : 
+                             deliveryInfo.deliveryMode === 'express' ? 'Livraison Express (2-3 jours ouvrés)' : 
+                             'Livraison Premium (24h ouvrées)'}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-[#2d2d2d] text-[13px] font-medium">Délai estimé :</p>
+                          <p className="text-[#6b7280] text-[12px] mt-1">
+                            {deliveryInfo.deliveryMode === 'standard' ? 'Livraison prévue entre le 25 et 30 janvier 2024' : 
+                             deliveryInfo.deliveryMode === 'express' ? 'Livraison prévue entre le 22 et 24 janvier 2024' : 
+                             'Livraison prévue le 21 janvier 2024'}
+                          </p>
                         </div>
                       </div>
                     </CardContent>
                   </Card>
-                </div>
-
-                {/* Final Preview and Confirmation */}
-                <div className="flex flex-col">
-                  <h3 className="text-[#2d2d2d] text-[18px] font-semibold mb-4">
-                    Aperçu final
-                  </h3>
                   
                   {/* Delivery Address Summary */}
                   <Card className="bg-blue-50 rounded-lg border border-blue-200 mb-4">
@@ -1109,11 +1125,45 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                   </Card>
 
                   {/* Final Design Preview */}
-                  <div className="flex-1 flex items-center justify-center bg-gray-100 rounded-lg p-4 overflow-hidden">
-                    <canvas
-                      ref={canvasRef}
-                      className="max-w-full max-h-full border border-gray-300 rounded shadow-lg"
-                      style={{ maxWidth: '280px', maxHeight: '420px' }}
+                  <div className="flex-1 bg-gray-50 rounded-lg border-2 border-gray-200 p-4 flex items-center justify-center min-h-[400px]">
+                    <div className="bg-white rounded-lg shadow-lg p-6 max-w-sm w-full">
+                      {/* Flyer Header */}
+                      <div className="text-center mb-4">
+                        <img 
+                          src="/revyulogo.png" 
+                          alt="Logo" 
+                          className="h-8 w-auto mx-auto mb-3"
+                        />
+                        <h3 className="text-[#2d2d2d] text-[18px] font-bold mb-2">
+                          {flyerContent.title || "Titre du flyer"}
+                        </h3>
+                        <p className="text-[#6b7280] text-[14px] mb-4">
+                          {flyerContent.subtitle || "Sous-titre du flyer"}
+                        </p>
+                      </div>
+                      
+                      {/* Wheel Preview */}
+                      <div className="flex justify-center mb-4">
+                        <div className="w-32 h-32 rounded-full border-4 border-yellow-400 bg-gradient-to-br from-red-500 to-red-700 flex items-center justify-center">
+                          <span className="text-white text-[12px] font-bold text-center">ROUE DE<br/>LA FORTUNE</span>
+                        </div>
+                      </div>
+                      
+                      {/* QR Code */}
+                      <div className="flex justify-center mb-4">
+                        <div className="w-16 h-16 bg-black rounded border-2 border-gray-300 flex items-center justify-center">
+                          <span className="text-white text-[8px] font-bold">QR</span>
+                        </div>
+                      </div>
+                      
+                      {/* Call to Action */}
+                      <div className="text-center">
+                        <button 
+                          className="bg-yellow-400 hover:bg-yellow-500 text-black px-4 py-2 rounded-[25px] font-bold text-[12px] shadow-lg"
+                        >
+                          {flyerContent.buttonText || "JOUER MAINTENANT !"}
+                        </button>
+                      </div>
                     />
                   </div>
                 </div>
