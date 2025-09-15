@@ -399,37 +399,6 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
         {/* Header with Step Progress */}
         <div className="flex items-center justify-between p-6 border-b border-gray-200">
           <div className="flex items-center space-x-4">
-            {/* Step Progress Indicator */}
-            <div className="flex items-center space-x-2">
-              {[1, 2, 3, 4].map((step) => (
-                <div key={step} className="flex items-center">
-                  <div className={`w-10 h-10 rounded-full flex items-center justify-center text-sm font-medium transition-colors ${
-                    currentStep >= step 
-                      ? 'bg-[#C4BAD9] text-[#2d2d2d]' 
-                      : 'bg-gray-200 text-gray-500'
-                  }`}>
-                    {currentStep > step ? <Check className="w-5 h-5" /> : step}
-                  </div>
-                  {step < 4 && <div className="w-8 h-px bg-gray-300 mx-2" />}
-                </div>
-              ))}
-            </div>
-            
-            {/* Step Title */}
-            <div>
-              <h2 className="text-[#2d2d2d] text-[24px] [font-family:'Inter',Helvetica] font-bold">
-                {currentStep === 1 && "Sélection du Design"}
-                {currentStep === 2 && "Aperçu et Personnalisation"}
-                {currentStep === 3 && "Options de Livraison"}
-                {currentStep === 4 && "Paiement et Confirmation"}
-              </h2>
-              <p className="text-[#6b7280] text-[14px] mt-1">
-                {currentStep === 1 && "Choisissez votre design et personnalisez-le"}
-                {currentStep === 2 && "Vérifiez votre design et téléchargez si nécessaire"}
-                {currentStep === 3 && "Configurez vos options de livraison"}
-                {currentStep === 4 && "Finalisez votre commande"}
-              </p>
-            </div>
           </div>
           <Button variant="ghost" onClick={onClose} className="p-2 hover:bg-gray-100 rounded-full">
             <X className="w-5 h-5" />
