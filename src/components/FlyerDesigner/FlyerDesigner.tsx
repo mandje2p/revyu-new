@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import { Card, CardContent } from "../ui/card";
 import { Button } from "../ui/button";
-import { X, Download, ArrowLeft, ArrowRight, Check, CreditCard, Palette, Type, Image as ImageIcon, Layout, Zap, Truck, MapPin, Calendar, Package, Star, Shield } from "lucide-react";
+import { X, Download, ArrowLeft, ArrowRight, Check, CreditCard, Palette, Type, Image as ImageIcon, Layout, Zap, Truck, MapPin, Calendar, Package, Star, Shield, Mail } from "lucide-react";
 
 interface FlyerDesignerProps {
   isOpen: boolean;
@@ -60,7 +60,10 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
     city: "",
     postalCode: "",
     country: "France",
-    selectedDelivery: "standard"
+    selectedDelivery: "standard",
+    firstName: "",
+    lastName: "",
+    deliveryMode: "standard"
   });
   const [paymentInfo, setPaymentInfo] = useState({
     cardNumber: "",
@@ -71,6 +74,11 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
   const [downloadMessage, setDownloadMessage] = useState("");
   const [customization, setCustomization] = useState({
     buttonColor: "#FFD700"
+  });
+  const [flyerContent, setFlyerContent] = useState({
+    title: "Spin & Win!",
+    subtitle: "Jouez à notre jeu et gagnez des prix incroyables",
+    buttonText: "JOUER MAINTENANT"
   });
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -1074,6 +1082,9 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                           />
                         </div>
                       </div>
+                    </CardContent>
+                  </Card>
+
                   {/* Delivery Details Block */}
                   <Card className="bg-blue-50 rounded-lg border border-blue-200 mb-4">
                     <CardContent className="p-4">
@@ -1123,48 +1134,48 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                       </div>
                     </CardContent>
                   </Card>
+                </div>
 
-                  {/* Final Design Preview */}
-                  <div className="flex-1 bg-gray-50 rounded-lg border-2 border-gray-200 p-4 flex items-center justify-center min-h-[400px]">
-                    <div className="bg-white rounded-lg shadow-lg p-6 max-w-sm w-full">
-                      {/* Flyer Header */}
-                      <div className="text-center mb-4">
-                        <img 
-                          src="/revyulogo.png" 
-                          alt="Logo" 
-                          className="h-8 w-auto mx-auto mb-3"
-                        />
-                        <h3 className="text-[#2d2d2d] text-[18px] font-bold mb-2">
-                          {flyerContent.title || "Titre du flyer"}
-                        </h3>
-                        <p className="text-[#6b7280] text-[14px] mb-4">
-                          {flyerContent.subtitle || "Sous-titre du flyer"}
-                        </p>
+                {/* Final Design Preview */}
+                <div className="flex-1 bg-gray-50 rounded-lg border-2 border-gray-200 p-4 flex items-center justify-center min-h-[400px]">
+                  <div className="bg-white rounded-lg shadow-lg p-6 max-w-sm w-full">
+                    {/* Flyer Header */}
+                    <div className="text-center mb-4">
+                      <img 
+                        src="/revyulogo.png" 
+                        alt="Logo" 
+                        className="h-8 w-auto mx-auto mb-3"
+                      />
+                      <h3 className="text-[#2d2d2d] text-[18px] font-bold mb-2">
+                        {flyerContent.title || "Titre du flyer"}
+                      </h3>
+                      <p className="text-[#6b7280] text-[14px] mb-4">
+                        {flyerContent.subtitle || "Sous-titre du flyer"}
+                      </p>
+                    </div>
+                    
+                    {/* Wheel Preview */}
+                    <div className="flex justify-center mb-4">
+                      <div className="w-32 h-32 rounded-full border-4 border-yellow-400 bg-gradient-to-br from-red-500 to-red-700 flex items-center justify-center">
+                        <span className="text-white text-[12px] font-bold text-center">ROUE DE<br/>LA FORTUNE</span>
                       </div>
-                      
-                      {/* Wheel Preview */}
-                      <div className="flex justify-center mb-4">
-                        <div className="w-32 h-32 rounded-full border-4 border-yellow-400 bg-gradient-to-br from-red-500 to-red-700 flex items-center justify-center">
-                          <span className="text-white text-[12px] font-bold text-center">ROUE DE<br/>LA FORTUNE</span>
-                        </div>
+                    </div>
+                    
+                    {/* QR Code */}
+                    <div className="flex justify-center mb-4">
+                      <div className="w-16 h-16 bg-black rounded border-2 border-gray-300 flex items-center justify-center">
+                        <span className="text-white text-[8px] font-bold">QR</span>
                       </div>
-                      
-                      {/* QR Code */}
-                      <div className="flex justify-center mb-4">
-                        <div className="w-16 h-16 bg-black rounded border-2 border-gray-300 flex items-center justify-center">
-                          <span className="text-white text-[8px] font-bold">QR</span>
-                        </div>
-                      </div>
-                      
-                      {/* Call to Action */}
-                      <div className="text-center">
-                        <button 
-                          className="bg-yellow-400 hover:bg-yellow-500 text-black px-4 py-2 rounded-[25px] font-bold text-[12px] shadow-lg"
-                        >
-                          {flyerContent.buttonText || "JOUER MAINTENANT !"}
-                        </button>
-                      </div>
-                    />
+                    </div>
+                    
+                    {/* Call to Action */}
+                    <div className="text-center">
+                      <button 
+                        className="bg-yellow-400 hover:bg-yellow-500 text-black px-4 py-2 rounded-[25px] font-bold text-[12px] shadow-lg"
+                      >
+                        {flyerContent.buttonText || "JOUER MAINTENANT !"}
+                      </button>
+                    </div>
                   </div>
                 </div>
               </div>
