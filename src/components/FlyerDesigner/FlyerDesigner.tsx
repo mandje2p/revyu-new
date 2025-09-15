@@ -486,8 +486,8 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                           Quantité
                         </label>
                         <select
-                          value={flyerOptions.quantity}
-                          onChange={(e) => setFlyerOptions(prev => ({ ...prev, quantity: parseInt(e.target.value) }))}
+                          value={quantity}
+                          onChange={(e) => setQuantity(parseInt(e.target.value))}
                           className="w-full p-3 border border-gray-300 rounded-lg text-[#2d2d2d] text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
                         >
                           <option value={50}>50 exemplaires</option>
@@ -505,9 +505,9 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                         </label>
                         <div className="grid grid-cols-2 gap-3">
                           <button
-                            onClick={() => setFlyerOptions(prev => ({ ...prev, size: 'A5' }))}
+                            onClick={() => setSelectedSize('M')}
                             className={`p-4 border-2 rounded-lg text-center transition-all duration-200 ${
-                              flyerOptions.size === 'A5'
+                              selectedSize === 'M'
                                 ? 'border-[#C4BAD9] bg-[#ECE8F3] text-[#2d2d2d]'
                                 : 'border-gray-300 bg-white text-[#6b7280] hover:border-[#C4BAD9]'
                             }`}
@@ -516,9 +516,9 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                             <div className="text-[12px]">A5</div>
                           </button>
                           <button
-                            onClick={() => setFlyerOptions(prev => ({ ...prev, size: 'A4' }))}
+                            onClick={() => setSelectedSize('L')}
                             className={`p-4 border-2 rounded-lg text-center transition-all duration-200 ${
-                              flyerOptions.size === 'A4'
+                              selectedSize === 'L'
                                 ? 'border-[#C4BAD9] bg-[#ECE8F3] text-[#2d2d2d]'
                                 : 'border-gray-300 bg-white text-[#6b7280] hover:border-[#C4BAD9]'
                             }`}
@@ -538,9 +538,9 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                           {[0, 2, 5, 10].map((count) => (
                             <button
                               key={count}
-                              onClick={() => setFlyerOptions(prev => ({ ...prev, chevalets: count }))}
+                              onClick={() => setChevalet(count)}
                               className={`p-3 border-2 rounded-lg text-center transition-all duration-200 ${
-                                flyerOptions.chevalets === count
+                                chevalet === count
                                   ? 'border-[#C4BAD9] bg-[#ECE8F3] text-[#2d2d2d]'
                                   : 'border-gray-300 bg-white text-[#6b7280] hover:border-[#C4BAD9]'
                               }`}
