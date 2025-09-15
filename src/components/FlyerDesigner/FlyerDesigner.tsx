@@ -43,8 +43,13 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
   const [selectedDesign, setSelectedDesign] = useState<number | null>(null);
   const [selectedColors, setSelectedColors] = useState({
     primary: "#C4BAD9",
-    secondary: "#2d2d2d",
+    secondary: "#B8A8D1",
     accent: "#ffffff"
+  });
+  const [flyerText, setFlyerText] = useState({
+    title: "Spin & Win!",
+    subtitle: "Jouez à notre jeu et gagnez des prix incroyables",
+    buttonText: "JOUER MAINTENANT"
   });
   const [quantity, setQuantity] = useState(100);
   const [selectedMaterials, setSelectedMaterials] = useState<string[]>([]);
@@ -63,6 +68,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
     cvc: "",
     cardName: ""
   });
+  const [downloadMessage, setDownloadMessage] = useState("");
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -160,6 +166,10 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
 
   const quantities = [50, 100, 250, 500, 1000, 2000];
 
+  const calculatePrice = () => {
+    return 15.00; // Prix de base fixe
+  };
+
   // Calculate total price
   const calculateTotal = () => {
     if (!selectedDesign) return 0;
@@ -179,8 +189,72 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
     return basePrice + materialsPrice + chevaletPrice + deliveryPrice;
   };
 
-  // Generate flyer preview
+  // Fonction pour générer l'aperçu du flyer
   const generateFlyerPreview = () => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    
+    // Dimensions du canvas
+    canvas.width = 300;
+    canvas.height = 400;
+    
+    // Fond dégradé
+    const gradient = ctx.createLinearGradient(0, 0, 0, 400);
+    gradient.addColorStop(0, selectedColors.primary);
+    gradient.addColorStop(1, selectedColors.secondary);
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, 300, 400);
+    
+    // Titre
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = 'bold 24px Inter';
+    ctx.textAlign = 'center';
+    ctx.fillText(flyerText.title, 150, 60);
+    
+    // Sous-titre
+    ctx.font = '16px Inter';
+    const words = flyerText.subtitle.split(' ');
+    let line = '';
+    let y = 100;
+    
+    for (let n = 0; n < words.length; n++) {
+      const testLine = line + words[n] + ' ';
+      const metrics = ctx.measureText(testLine);
+      const testWidth = metrics.width;
+      if (testWidth > 250 && n > 0) {
+        ctx.fillText(line, 150, y);
+        line = words[n] + ' ';
+        y += 25;
+      } else {
+        line = testLine;
+      }
+    }
+    ctx.fillText(line, 150, y);
+    
+    // Roue de jeu (placeholder)
+    ctx.strokeStyle = '#FFFFFF';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(150, 220, 60, 0, 2 * Math.PI);
+    ctx.stroke();
+    
+    // Texte "ROUE"
+    ctx.font = 'bold 14px Inter';
+    ctx.fillText('🎯 ROUE 🎯', 150, 225);
+    
+    // Bouton
+    ctx.fillStyle = '#FFD700';
+    ctx.fillRect(75, 320, 150, 40);
+    ctx.fillStyle = '#000000';
+    ctx.font = 'bold 14px Inter';
+    ctx.fillText(flyerText.buttonText, 150, 345);
+  };
+
+  // Generate flyer preview
+  const generateFlyerPreview2 = () => {
     const canvas = canvasRef.current;
     if (!canvas || !selectedDesign) return;
 
@@ -293,12 +367,29 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
     }
   };
 
+  // Mettre à jour l'aperçu quand les textes ou couleurs changent
+  useEffect(() => {
+    generateFlyerPreview();
+  }, [flyerText, selectedColors]);
+
   // Update preview when selections change
   useEffect(() => {
     if (selectedDesign) {
-      setTimeout(generateFlyerPreview, 100);
+      setTimeout(generateFlyerPreview2, 100);
     }
   }, [selectedDesign, selectedColors, gameData]);
+
+  const downloadFlyer = () => {
+    const canvas = canvasRef.current;
+    if (canvas) {
+      const link = document.createElement('a');
+      link.download = `flyer-${gameData?.name || 'design'}.png`;
+      link.href = canvas.toDataURL();
+      link.click();
+      setDownloadMessage("Flyer téléchargé avec succès !");
+      setTimeout(() => setDownloadMessage(""), 3000);
+    }
+  };
 
   if (!isOpen) return null;
 
