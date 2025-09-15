@@ -676,7 +676,9 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                           <input
                             type="text"
                             value={flyerText.title}
-                            onChange={(e) => setFlyerText({...flyerText, title: e.target.value})}
+                            onChange={(e) => {
+                              setFlyerText({...flyerText, title: e.target.value});
+                            }}
                             className="w-full p-3 border border-gray-300 rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
                             placeholder="Titre accrocheur"
                           />
@@ -688,7 +690,9 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                           </label>
                           <textarea
                             value={flyerText.subtitle}
-                            onChange={(e) => setFlyerText({...flyerText, subtitle: e.target.value})}
+                            onChange={(e) => {
+                              setFlyerText({...flyerText, subtitle: e.target.value});
+                            }}
                             rows={3}
                             className="w-full p-3 border border-gray-300 rounded-lg text-[14px] resize-none focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
                             placeholder="Description engageante de votre jeu"
@@ -702,7 +706,9 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                           <input
                             type="text"
                             value={flyerText.buttonText}
-                            onChange={(e) => setFlyerText({...flyerText, buttonText: e.target.value})}
+                            onChange={(e) => {
+                              setFlyerText({...flyerText, buttonText: e.target.value});
+                            }}
                             className="w-full p-3 border border-gray-300 rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
                             placeholder="Appel à l'action"
                           />
