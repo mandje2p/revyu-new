@@ -477,150 +477,89 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                   <Card className="bg-gray-50 rounded-lg border border-gray-200 h-full">
                     <CardContent className="p-4 h-full flex flex-col">
                       <h3 className="text-[#2d2d2d] text-[16px] font-semibold mb-4">
-                        Résumé de commande
+                        Options
                       </h3>
                       
-                      {/* Quantity Selection */}
+                      {/* Quantity */}
                       <div className="mb-6">
-                        <label className="text-[#6b7280] text-[12px] font-medium block mb-2">
+                        <label className="text-[#6b7280] text-[14px] font-medium block mb-3">
                           Quantité
                         </label>
                         <select
-                          value={quantity}
-                          onChange={(e) => setQuantity(parseInt(e.target.value))}
-                          className="w-full p-3 border border-gray-300 rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                          value={flyerOptions.quantity}
+                          onChange={(e) => setFlyerOptions(prev => ({ ...prev, quantity: parseInt(e.target.value) }))}
+                          className="w-full p-3 border border-gray-300 rounded-lg text-[#2d2d2d] text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
                         >
-                          {quantities.map((qty) => (
-                            <option key={qty} value={qty}>
-                              {qty} exemplaires
-                            </option>
-                          ))}
+                          <option value={50}>50 exemplaires</option>
+                          <option value={100}>100 exemplaires</option>
+                          <option value={250}>250 exemplaires</option>
+                          <option value={500}>500 exemplaires</option>
+                          <option value={1000}>1000 exemplaires</option>
                         </select>
                       </div>
 
-                      {/* Size Selection */}
+                      {/* Size */}
                       <div className="mb-6">
-                        <label className="text-[#6b7280] text-[12px] font-medium block mb-2">
+                        <label className="text-[#6b7280] text-[14px] font-medium block mb-3">
                           Taille
                         </label>
-                        <div className="grid grid-cols-2 gap-2">
+                        <div className="grid grid-cols-2 gap-3">
                           <button
-                            onClick={() => setSelectedSize('M')}
-                            className={`p-3 border-2 rounded-lg text-center transition-all ${
-                              selectedSize === 'M'
-                                ? 'border-[#C4BAD9] bg-[#C4BAD9] bg-opacity-10 text-[#2d2d2d]'
-                                : 'border-gray-200 hover:border-gray-300 text-[#6b7280]'
+                            onClick={() => setFlyerOptions(prev => ({ ...prev, size: 'A5' }))}
+                            className={`p-4 border-2 rounded-lg text-center transition-all duration-200 ${
+                              flyerOptions.size === 'A5'
+                                ? 'border-[#C4BAD9] bg-[#ECE8F3] text-[#2d2d2d]'
+                                : 'border-gray-300 bg-white text-[#6b7280] hover:border-[#C4BAD9]'
                             }`}
                           >
-                            <div className="text-[14px] font-medium">M</div>
-                            <div className="text-[10px]">A5</div>
+                            <div className="text-[18px] font-bold">M</div>
+                            <div className="text-[12px]">A5</div>
                           </button>
                           <button
-                            onClick={() => setSelectedSize('L')}
-                            className={`p-3 border-2 rounded-lg text-center transition-all ${
-                              selectedSize === 'L'
-                                ? 'border-[#C4BAD9] bg-[#C4BAD9] bg-opacity-10 text-[#2d2d2d]'
-                                : 'border-gray-200 hover:border-gray-300 text-[#6b7280]'
+                            onClick={() => setFlyerOptions(prev => ({ ...prev, size: 'A4' }))}
+                            className={`p-4 border-2 rounded-lg text-center transition-all duration-200 ${
+                              flyerOptions.size === 'A4'
+                                ? 'border-[#C4BAD9] bg-[#ECE8F3] text-[#2d2d2d]'
+                                : 'border-gray-300 bg-white text-[#6b7280] hover:border-[#C4BAD9]'
                             }`}
                           >
-                            <div className="text-[14px] font-medium">L</div>
-                            <div className="text-[10px]">A4</div>
+                            <div className="text-[18px] font-bold">L</div>
+                            <div className="text-[12px]">A4</div>
                           </button>
                         </div>
                       </div>
 
                       {/* Chevalets */}
                       <div className="mb-6">
-                        <label className="text-[#6b7280] text-[12px] font-medium block mb-2">
+                        <label className="text-[#6b7280] text-[14px] font-medium block mb-3">
                           Chevalets (2,50€/unité)
                         </label>
                         <div className="grid grid-cols-4 gap-2">
-                          {[0, 2, 5, 10].map((qty) => (
+                          {[0, 2, 5, 10].map((count) => (
                             <button
-                              key={qty}
-                              onClick={() => setChevalet(qty)}
-                              className={`p-2 border-2 rounded-lg text-center transition-all ${
-                                chevalet === qty
-                                  ? 'border-[#C4BAD9] bg-[#C4BAD9] bg-opacity-10 text-[#2d2d2d]'
-                                  : 'border-gray-200 hover:border-gray-300 text-[#6b7280]'
+                              key={count}
+                              onClick={() => setFlyerOptions(prev => ({ ...prev, chevalets: count }))}
+                              className={`p-3 border-2 rounded-lg text-center transition-all duration-200 ${
+                                flyerOptions.chevalets === count
+                                  ? 'border-[#C4BAD9] bg-[#ECE8F3] text-[#2d2d2d]'
+                                  : 'border-gray-300 bg-white text-[#6b7280] hover:border-[#C4BAD9]'
                               }`}
                             >
-                              <div className="text-[12px] font-medium">{qty}</div>
+                              <div className="text-[16px] font-bold">{count}</div>
                             </button>
                           ))}
                         </div>
                       </div>
-
-                      {/* Support Materials */}
-                      <div className="mb-6">
-                        <label className="text-[#6b7280] text-[12px] font-medium block mb-3">
-                          Options supplémentaires
-                        </label>
-                        <div className="space-y-3">
-                          {supportMaterials.slice(0, 2).map((material) => (
-                            <div key={material.id} className="flex items-start space-x-3">
-                              <input
-                                type="checkbox"
-                                id={material.id}
-                                checked={selectedMaterials.includes(material.id)}
-                                onChange={() => toggleMaterial(material.id)}
-                                className="mt-1 w-4 h-4 text-[#C4BAD9] border-gray-300 rounded focus:ring-[#C4BAD9]"
-                              />
-                              <div className="flex-1">
-                                <label htmlFor={material.id} className="text-[#2d2d2d] text-[12px] font-medium cursor-pointer">
-                                  {material.name}
-                                </label>
-                                <p className="text-[#2d2d2d] text-[11px] font-medium">
-                                  +€{material.price}/unité
-                                </p>
-                              </div>
-                            </div>
-                          ))}
+              
+                      {/* Price Summary */}
+                      <div className="bg-white p-4 rounded-lg border border-gray-200">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[#6b7280] text-[14px]">Sous-total</span>
+                          <span className="text-[#2d2d2d] text-[16px] font-bold">
+                            {calculatePrice()}€
+                          </span>
                         </div>
                       </div>
-
-                      {/* Price Preview */}
-                      {selectedDesign && (
-                        <div className="mt-auto pt-4 border-t border-gray-200">
-                          <div className="space-y-2">
-                            <div className="flex justify-between text-[12px]">
-                              <span className="text-[#6b7280]">Design de base:</span>
-                              <span className="text-[#2d2d2d] font-medium">
-                                €{(designTemplates.find(t => t.id === selectedDesign)?.basePrice! * quantity * (selectedSize === 'L' ? 1.3 : 1)).toFixed(2)}
-                              </span>
-                            </div>
-                            <div className="flex justify-between text-[12px]">
-                              <span className="text-[#6b7280]">Taille {selectedSize}:</span>
-                              <span className="text-[#2d2d2d] font-medium">
-                                {selectedSize === 'L' ? '+30%' : 'Inclus'}
-                              </span>
-                            </div>
-                            {chevalet > 0 && (
-                              <div className="flex justify-between text-[12px]">
-                                <span className="text-[#6b7280]">Chevalets ({chevalet}):</span>
-                                <span className="text-[#2d2d2d] font-medium">
-                                  €{(chevalet * 2.50).toFixed(2)}
-                                </span>
-                              </div>
-                            )}
-                            {selectedMaterials.length > 0 && (
-                              <div className="flex justify-between text-[12px]">
-                                <span className="text-[#6b7280]">Matériaux:</span>
-                                <span className="text-[#2d2d2d] font-medium">
-                                  €{selectedMaterials.reduce((total, materialId) => {
-                                    const material = supportMaterials.find(m => m.id === materialId);
-                                    return total + (material ? material.price * quantity : 0);
-                                  }, 0).toFixed(2)}
-                                </span>
-                              </div>
-                            )}
-                            <div className="flex justify-between text-[14px] font-semibold pt-2 border-t border-gray-200">
-                              <span className="text-[#2d2d2d]">Sous-total:</span>
-                              <span className="text-[#2d2d2d]">€{(calculateTotal() - (deliveryOptions.find(d => d.id === deliveryInfo.selectedDelivery)?.price || 0)).toFixed(2)}</span>
-                            </div>
-                          </div>
-                        </div>
-                      )}
                     </CardContent>
                   </Card>
                 </div>
