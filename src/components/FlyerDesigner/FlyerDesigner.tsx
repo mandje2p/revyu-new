@@ -1074,18 +1074,11 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                           />
                         </div>
                       </div>
-                      
-                      <div className="flex items-center space-x-2 mt-4">
-                        <Shield className="w-4 h-4 text-green-600" />
-                        <span className="text-[#6b7280] text-[11px]">
-                          Paiement sécurisé SSL 256-bit
-                        </span>
-                      </div>
                     </CardContent>
                   </Card>
                 </div>
 
-                {/* Final Preview Panel */}
+                {/* Final Preview */}
                 <div className="flex flex-col">
                   <h3 className="text-[#2d2d2d] text-[18px] font-semibold mb-4">
                     Aperçu final
@@ -1098,9 +1091,10 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                     />
                   </div>
                   
+                  {/* Download Message */}
                   {downloadMessage && (
-                    <div className="mt-4 p-3 bg-green-100 border border-green-300 rounded-lg">
-                      <p className="text-green-700 text-[12px] text-center">{downloadMessage}</p>
+                    <div className="mt-4 p-3 bg-green-100 border border-green-300 rounded-lg text-green-700 text-center text-[14px]">
+                      {downloadMessage}
                     </div>
                   )}
                 </div>
@@ -1110,18 +1104,18 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
         </div>
 
         {/* Footer with Navigation */}
-        <div className="flex items-center justify-between p-6 border-t border-gray-200">
+        <div className="flex items-center justify-between p-6 border-t border-gray-200 bg-gray-50">
           <div className="flex items-center space-x-2">
             {/* Step indicators */}
             {[1, 2, 3, 4].map((step) => (
               <div
                 key={step}
-                className={`w-8 h-8 rounded-full flex items-center justify-center text-[12px] font-medium ${
+                className={`w-8 h-8 rounded-full flex items-center justify-center text-[12px] font-medium transition-all ${
                   step === currentStep
                     ? 'bg-[#C4BAD9] text-[#2d2d2d]'
                     : step < currentStep
                     ? 'bg-green-500 text-white'
-                    : 'bg-gray-200 text-[#6b7280]'
+                    : 'bg-gray-300 text-gray-600'
                 }`}
               >
                 {step < currentStep ? <Check className="w-4 h-4" /> : step}
@@ -1130,17 +1124,19 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
           </div>
 
           <div className="flex items-center space-x-3">
+            {/* Previous Button */}
             {currentStep > 1 && (
               <Button
-                variant="outline"
                 onClick={handlePrevious}
-                className="px-6 py-2 border-[#C4BAD9] text-[#2d2d2d] hover:bg-[#C4BAD9] hover:bg-opacity-10"
+                variant="outline"
+                className="px-6 py-2 border-gray-300 text-[#2d2d2d] hover:bg-gray-100"
               >
                 <ArrowLeft className="w-4 h-4 mr-2" />
                 Précédent
               </Button>
             )}
-            
+
+            {/* Next/Download Button */}
             {currentStep < 4 ? (
               <Button
                 onClick={handleNext}
@@ -1153,22 +1149,23 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
             ) : (
               <div className="flex items-center space-x-3">
                 <Button
-                  variant="outline"
                   onClick={downloadFlyer}
-                  className="px-6 py-2 border-[#C4BAD9] text-[#2d2d2d] hover:bg-[#C4BAD9] hover:bg-opacity-10"
+                  variant="outline"
+                  className="px-6 py-2 border-[#C4BAD9] text-[#C4BAD9] hover:bg-[#C4BAD9] hover:text-[#2d2d2d]"
                 >
                   <Download className="w-4 h-4 mr-2" />
                   Télécharger
                 </Button>
                 <Button
                   onClick={() => {
-                    // Handle order submission
-                    alert('Commande passée avec succès !');
+                    // Handle order confirmation
+                    alert('Commande confirmée ! Vous recevrez un email de confirmation.');
                     onClose();
                   }}
                   className="px-8 py-2 bg-green-600 text-white hover:bg-green-700"
                 >
-                  Passer commande
+                  <Check className="w-4 h-4 mr-2" />
+                  Confirmer la commande
                 </Button>
               </div>
             )}
@@ -1178,3 +1175,4 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
     </div>
   );
 };
+                            
