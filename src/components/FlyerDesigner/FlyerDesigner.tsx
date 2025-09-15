@@ -253,86 +253,140 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
     ctx.fillText(flyerText.buttonText, 150, 345);
   };
 
-  // Generate flyer preview
-  const generateFlyerPreview2 = () => {
+  // Generate enhanced flyer preview with real content
+  const generateEnhancedFlyerPreview = () => {
     const canvas = canvasRef.current;
     if (!canvas || !selectedDesign) return;
 
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    // Set canvas size for better quality
-    canvas.width = 400;
-    canvas.height = 600;
+    // Set canvas size for optimal display
+    canvas.width = 320;
+    canvas.height = 450;
 
-    // Background
-    ctx.fillStyle = selectedColors.accent;
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    // Clear canvas
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-    // Header with gradient
-    const gradient = ctx.createLinearGradient(0, 0, 0, 150);
+    // Background gradient
+    const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
     gradient.addColorStop(0, selectedColors.primary);
     gradient.addColorStop(1, selectedColors.secondary);
     ctx.fillStyle = gradient;
-    ctx.fillRect(0, 0, canvas.width, 150);
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    // Title
+    // Main title from form
     ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 28px Arial';
+    ctx.font = 'bold 26px Arial';
     ctx.textAlign = 'center';
-    ctx.fillText('TOURNEZ LA ROUE', canvas.width / 2, 50);
-    ctx.fillText('ET GAGNEZ !', canvas.width / 2, 85);
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.3)';
+    ctx.shadowBlur = 4;
+    ctx.shadowOffsetY = 2;
+    
+    // Split title into multiple lines if too long
+    const titleWords = flyerText.title.split(' ');
+    let titleLine = '';
+    let titleY = 50;
+    
+    for (let i = 0; i < titleWords.length; i++) {
+      const testLine = titleLine + titleWords[i] + ' ';
+      const metrics = ctx.measureText(testLine);
+      if (metrics.width > 280 && i > 0) {
+        ctx.fillText(titleLine.trim(), canvas.width / 2, titleY);
+        titleLine = titleWords[i] + ' ';
+        titleY += 35;
+      } else {
+        titleLine = testLine;
+      }
+    }
+    ctx.fillText(titleLine.trim(), canvas.width / 2, titleY);
 
-    // Subtitle
+    // Subtitle from form
     ctx.font = '16px Arial';
-    ctx.fillText('Des prix incroyables vous attendent', canvas.width / 2, 110);
+    ctx.shadowBlur = 2;
+    const subtitleWords = flyerText.subtitle.split(' ');
+    let subtitleLine = '';
+    let subtitleY = titleY + 40;
+    
+    for (let i = 0; i < subtitleWords.length; i++) {
+      const testLine = subtitleLine + subtitleWords[i] + ' ';
+      const metrics = ctx.measureText(testLine);
+      if (metrics.width > 280 && i > 0) {
+        ctx.fillText(subtitleLine.trim(), canvas.width / 2, subtitleY);
+        subtitleLine = subtitleWords[i] + ' ';
+        subtitleY += 25;
+      } else {
+        subtitleLine = testLine;
+      }
+    }
+    ctx.fillText(subtitleLine.trim(), canvas.width / 2, subtitleY);
 
-    // Business info
-    ctx.fillStyle = selectedColors.secondary;
-    ctx.font = 'bold 24px Arial';
-    ctx.fillText(gameData?.name || 'Votre Entreprise', canvas.width / 2, 200);
+    // Reset shadow
+    ctx.shadowColor = 'transparent';
+    ctx.shadowBlur = 0;
+    ctx.shadowOffsetY = 0;
 
-    // Wheel representation
+    // Business name
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 20px Arial';
+    ctx.fillText(gameData?.name || 'Votre Entreprise', canvas.width / 2, subtitleY + 50);
+
+    // Wheel representation (simplified)
+    const wheelCenterY = subtitleY + 120;
     ctx.beginPath();
-    ctx.arc(canvas.width / 2, 350, 100, 0, 2 * Math.PI);
-    ctx.fillStyle = selectedColors.primary;
+    ctx.arc(canvas.width / 2, wheelCenterY, 80, 0, 2 * Math.PI);
+    ctx.fillStyle = '#ffffff';
     ctx.fill();
-    ctx.strokeStyle = selectedColors.secondary;
-    ctx.lineWidth = 4;
+    ctx.strokeStyle = '#FFD700';
+    ctx.lineWidth = 6;
     ctx.stroke();
 
-    // Wheel segments
+    // Wheel segments (6 segments)
     for (let i = 0; i < 6; i++) {
       const angle = (i * Math.PI) / 3;
       ctx.beginPath();
-      ctx.moveTo(canvas.width / 2, 350);
+      ctx.moveTo(canvas.width / 2, wheelCenterY);
       ctx.lineTo(
-        canvas.width / 2 + 100 * Math.cos(angle),
-        350 + 100 * Math.sin(angle)
+        canvas.width / 2 + 80 * Math.cos(angle),
+        wheelCenterY + 80 * Math.sin(angle)
       );
-      ctx.strokeStyle = selectedColors.secondary;
+      ctx.strokeStyle = '#FFD700';
       ctx.lineWidth = 2;
       ctx.stroke();
     }
 
     // Center circle
     ctx.beginPath();
-    ctx.arc(canvas.width / 2, 350, 15, 0, 2 * Math.PI);
-    ctx.fillStyle = selectedColors.secondary;
+    ctx.arc(canvas.width / 2, wheelCenterY, 12, 0, 2 * Math.PI);
+    ctx.fillStyle = '#FFD700';
     ctx.fill();
 
-    // Call to action
-    ctx.fillStyle = selectedColors.secondary;
-    ctx.font = 'bold 20px Arial';
-    ctx.fillText('Scannez le QR Code', canvas.width / 2, 500);
-    ctx.fillText('pour jouer maintenant !', canvas.width / 2, 525);
+    // Call to action button with text from form
+    const buttonY = wheelCenterY + 120;
+    const buttonWidth = 200;
+    const buttonHeight = 45;
+    
+    // Button background
+    ctx.fillStyle = customization.buttonColor;
+    ctx.fillRect(canvas.width / 2 - buttonWidth/2, buttonY - buttonHeight/2, buttonWidth, buttonHeight);
+    
+    // Button text from form
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 16px Arial';
+    ctx.fillText(flyerText.buttonText, canvas.width / 2, buttonY + 5);
 
-    // QR Code placeholder
-    ctx.fillStyle = selectedColors.secondary;
-    ctx.fillRect(canvas.width / 2 - 40, 540, 80, 80);
-    ctx.fillStyle = selectedColors.accent;
-    ctx.font = '12px Arial';
-    ctx.fillText('QR', canvas.width / 2, 585);
+    // QR Code placeholder at bottom
+    const qrY = buttonY + 60;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(canvas.width / 2 - 30, qrY - 30, 60, 60);
+    ctx.strokeStyle = '#000000';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(canvas.width / 2 - 30, qrY - 30, 60, 60);
+    
+    // QR Code text
+    ctx.fillStyle = '#000000';
+    ctx.font = 'bold 12px Arial';
+    ctx.fillText('QR', canvas.width / 2, qrY);
   };
 
   // Handle material selection
@@ -370,14 +424,14 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
   // Mettre à jour l'aperçu quand les textes ou couleurs changent
   useEffect(() => {
     if (selectedDesign) {
-      generateFlyerPreview2();
+      generateEnhancedFlyerPreview();
     }
   }, [flyerText, selectedColors]);
 
   // Update preview when selections change
   useEffect(() => {
     if (selectedDesign) {
-      setTimeout(generateFlyerPreview2, 100);
+      setTimeout(generateEnhancedFlyerPreview, 100);
     }
   }, [selectedDesign, selectedColors, gameData]);
 
@@ -696,40 +750,134 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
 
           {/* Step 3: Delivery */}
           {currentStep === 3 && (
-            <div className="h-full p-6">
-              <div className="grid grid-cols-2 gap-8 h-full">
-                {/* Delivery Configuration */}
-                <div className="space-y-6 overflow-y-auto">
+            <div className="h-full p-6 overflow-hidden">
+              <div className="max-w-4xl mx-auto">
                   <h3 className="text-[#2d2d2d] text-[18px] font-semibold">
                     Options de livraison
                   </h3>
+                  
+                  <div className="space-y-4 mt-6">
+                    {/* Récapitulatif de livraison */}
+                    <h4 className="text-[#2d2d2d] text-[16px] font-semibold">
+                      Récapitulatif de livraison
+                    </h4>
 
-                  {/* Delivery Address */}
-                  <Card className="bg-gray-50 rounded-lg border border-gray-200">
-                    <CardContent className="p-4">
-                      <h4 className="text-[#2d2d2d] text-[14px] font-semibold mb-3 flex items-center">
-                        <MapPin className="w-4 h-4 mr-2" />
-                        Adresse de livraison
-                      </h4>
-                      
-                      <div className="space-y-3">
-                        <div>
-                          <label className="text-[#6b7280] text-[12px] font-medium block mb-1">
-                            Adresse complète
-                          </label>
-                          <input
-                            type="text"
-                            value={deliveryInfo.address}
-                            onChange={(e) => setDeliveryInfo({...deliveryInfo, address: e.target.value})}
-                            className="w-full p-3 border border-gray-300 rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
-                            placeholder="123 Rue de la Paix"
-                          />
-                        </div>
-                        
-                        <div className="grid grid-cols-2 gap-3">
+                    {/* Bloc unifié : Adresse de livraison et Mode de livraison */}
+                    <Card className="bg-gray-50 rounded-lg border border-gray-200">
+                      <CardContent className="p-4">
+                        <div className="grid grid-cols-2 gap-6">
+                          {/* Colonne gauche : Adresse de livraison */}
                           <div>
-                            <label className="text-[#6b7280] text-[12px] font-medium block mb-1">
-                              Ville
+                            <h5 className="text-[#2d2d2d] text-[14px] font-semibold mb-3 flex items-center">
+                              <MapPin className="w-4 h-4 mr-2" />
+                              Adresse de livraison
+                            </h5>
+                            
+                            <div className="space-y-3">
+                              <div>
+                                <label className="text-[#6b7280] text-[12px] font-medium block mb-1">
+                                  Adresse complète
+                                </label>
+                                <input
+                                  type="text"
+                                  value={deliveryInfo.address}
+                                  onChange={(e) => setDeliveryInfo({...deliveryInfo, address: e.target.value})}
+                                  className="w-full p-2 border border-gray-300 rounded-lg text-[13px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                                  placeholder="123 Rue de la Paix"
+                                />
+                              </div>
+                              
+                              <div className="grid grid-cols-2 gap-2">
+                                <div>
+                                  <label className="text-[#6b7280] text-[12px] font-medium block mb-1">
+                                    Ville
+                                  </label>
+                                  <input
+                                    type="text"
+                                    value={deliveryInfo.city}
+                                    onChange={(e) => setDeliveryInfo({...deliveryInfo, city: e.target.value})}
+                                    className="w-full p-2 border border-gray-300 rounded-lg text-[13px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                                    placeholder="Paris"
+                                  />
+                                </div>
+                                <div>
+                                  <label className="text-[#6b7280] text-[12px] font-medium block mb-1">
+                                    Code postal
+                                  </label>
+                                  <input
+                                    type="text"
+                                    value={deliveryInfo.postalCode}
+                                    onChange={(e) => setDeliveryInfo({...deliveryInfo, postalCode: e.target.value})}
+                                    className="w-full p-2 border border-gray-300 rounded-lg text-[13px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                                    placeholder="75001"
+                                  />
+                                </div>
+                              </div>
+                              
+                              <div>
+                                <label className="text-[#6b7280] text-[12px] font-medium block mb-1">
+                                  Pays
+                                </label>
+                                <select
+                                  value={deliveryInfo.country}
+                                  onChange={(e) => setDeliveryInfo({...deliveryInfo, country: e.target.value})}
+                                  className="w-full p-2 border border-gray-300 rounded-lg text-[13px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                                >
+                                  <option value="France">France</option>
+                                  <option value="Belgique">Belgique</option>
+                                  <option value="Suisse">Suisse</option>
+                                  <option value="Luxembourg">Luxembourg</option>
+                                </select>
+                              </div>
+                            </div>
+                          </div>
+                          
+                          {/* Colonne droite : Mode de livraison */}
+                          <div>
+                            <h5 className="text-[#2d2d2d] text-[14px] font-semibold mb-3 flex items-center">
+                              <Truck className="w-4 h-4 mr-2" />
+                              Mode de livraison
+                            </h5>
+                            
+                            <div className="space-y-2">
+                              {deliveryOptions.map((option) => (
+                                <div
+                                  key={option.id}
+                                  onClick={() => setDeliveryInfo({...deliveryInfo, selectedDelivery: option.id})}
+                                  className={`p-3 border-2 rounded-lg cursor-pointer transition-all ${
+                                    deliveryInfo.selectedDelivery === option.id
+                                      ? 'border-[#C4BAD9] bg-[#C4BAD9] bg-opacity-10'
+                                      : 'border-gray-200 hover:border-gray-300'
+                                  }`}
+                                >
+                                  <div className="flex items-center justify-between mb-1">
+                                    <span className="text-[#2d2d2d] text-[13px] font-medium">
+                                      {option.name}
+                                    </span>
+                                    <span className="text-[#2d2d2d] text-[13px] font-semibold">
+                                      €{option.price.toFixed(2)}
+                                    </span>
+                                  </div>
+                                  <div className="flex items-center justify-between">
+                                    <span className="text-[#6b7280] text-[11px]">
+                                      {option.description}
+                                    </span>
+                                    <span className="text-[#6b7280] text-[10px] flex items-center">
+                                      <Calendar className="w-3 h-3 mr-1" />
+                                      {option.duration}
+                                    </span>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  </div>
+                </div>
+              </div>
+            )}
                             </label>
                             <input
                               type="text"
@@ -922,6 +1070,20 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                           ) : null;
                         })}
 
+                        {/* Chevalets */}
+                        {chevalet > 0 && (
+                          <div className="flex justify-between items-center pb-2 border-b border-gray-200">
+                            <div>
+                              <p className="text-[#2d2d2d] text-[12px] font-medium">Chevalets de table</p>
+                              <p className="text-[#6b7280] text-[11px]">
+                                {chevalet} × €2.50
+                              </p>
+                            </div>
+                            <span className="text-[#2d2d2d] text-[12px] font-medium">
+                              €{(chevalet * 2.50).toFixed(2)}
+                            </span>
+                          </div>
+                        )}
                         {/* Delivery */}
                         <div className="flex justify-between items-center pb-2 border-b border-gray-200">
                           <div>
@@ -937,6 +1099,13 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                           </span>
                         </div>
 
+                        {/* TVA */}
+                        <div className="flex justify-between items-center pb-2 border-b border-gray-200">
+                          <span className="text-[#6b7280] text-[12px]">TVA (20%)</span>
+                          <span className="text-[#6b7280] text-[12px]">
+                            €{(calculateTotal() * 0.2 / 1.2).toFixed(2)}
+                          </span>
+                        </div>
                         {/* Total */}
                         <div className="flex justify-between items-center pt-2 border-t-2 border-gray-300">
                           <span className="text-[#2d2d2d] text-[16px] font-bold">Total</span>
@@ -946,6 +1115,35 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                     </CardContent>
                   </Card>
 
+                  {/* Détails de livraison */}
+                  <Card className="bg-blue-50 rounded-lg border border-blue-200">
+                    <CardContent className="p-4">
+                      <h4 className="text-blue-800 text-[14px] font-semibold mb-3 flex items-center">
+                        <MapPin className="w-4 h-4 mr-2" />
+                        Détails de livraison
+                      </h4>
+                      <div className="grid grid-cols-2 gap-4">
+                        <div>
+                          <p className="text-blue-700 text-[12px] font-medium mb-1">Adresse :</p>
+                          <div className="text-blue-600 text-[11px] space-y-1">
+                            <p>{deliveryInfo.address || "Adresse non renseignée"}</p>
+                            <p>{deliveryInfo.city} {deliveryInfo.postalCode}</p>
+                            <p>{deliveryInfo.country}</p>
+                          </div>
+                        </div>
+                        <div>
+                          <p className="text-blue-700 text-[12px] font-medium mb-1">Livraison :</p>
+                          <div className="text-blue-600 text-[11px]">
+                            <p>{deliveryOptions.find(d => d.id === deliveryInfo.selectedDelivery)?.name}</p>
+                            <p>{deliveryOptions.find(d => d.id === deliveryInfo.selectedDelivery)?.duration}</p>
+                          </div>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+              </div>
+            )}
                   {/* Payment Section */}
                   <Card className="bg-gray-50 rounded-lg border border-gray-200">
                     <CardContent className="p-4">
