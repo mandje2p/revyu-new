@@ -1228,6 +1228,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
           </div>
         </div>
       </div>
+      </div>
     </div>
   );
 };
