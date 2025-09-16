@@ -1009,118 +1009,111 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                           >
                             <div className="absolute inset-0 bg-black bg-opacity-0 hover:bg-opacity-10 transition-all duration-200" />
                           </button>
-                <div className="grid grid-cols-2 gap-4">
-                  {/* Logo Upload */}
-                  <div>
-                    <label className="text-[#6b7280] text-[12px] font-medium block mb-2">
-                      Logo Upload
-                    </label>
-                    <div className="space-y-2">
-                      {logoPreview ? (
-                        <div className="space-y-2">
-                          <div className="w-full h-16 bg-gray-50 border-2 border-dashed border-gray-300 rounded-lg flex items-center justify-center">
-                            <img 
-                              src={logoPreview} 
-                              alt="Logo Preview" 
-                              className="max-h-14 max-w-full object-contain"
-                            />
-                          </div>
-                          <div className="flex space-x-1">
-                            <label className="flex-1 bg-theme-primary hover:bg-theme-primary-hover text-theme-text px-2 py-1 rounded cursor-pointer text-center transition-colors text-[10px] font-medium">
-                              <Upload className="w-2 h-2 inline mr-1" />
-                              Changer
-                              <input
-                                type="file"
-                                accept="image/png,image/jpeg,image/jpg,image/svg+xml"
-                                onChange={handleLogoUpload}
-                                className="hidden"
-                              />
-                            </label>
-                            <button
-                              onClick={removeLogo}
-                              className="px-2 py-1 bg-red-600 hover:bg-red-700 text-white rounded transition-colors text-[10px] font-medium"
-                            >
-                              <X className="w-2 h-2" />
-                            </button>
-                          </div>
-                        </div>
-                      ) : (
-                        <label className="w-full h-16 bg-gray-50 border-2 border-dashed border-gray-300 rounded-lg flex flex-col items-center justify-center cursor-pointer hover:border-[#C4BAD9] transition-colors">
-                          <Upload className="w-4 h-4 text-gray-400 mb-1" />
-                          <span className="text-[10px] text-gray-600">Logo</span>
-                          <span className="text-[8px] text-gray-400">PNG/JPG/SVG</span>
-                          <input
-                            type="file"
-                            accept="image/png,image/jpeg,image/jpg,image/svg+xml"
-                            onChange={handleLogoUpload}
-                            className="hidden"
-                          />
-                        </label>
-                      )}
-                      
-                      {uploadError && (
-                        <p className="text-red-600 text-[9px] mt-1 flex items-center">
-                          <AlertCircle className="w-2 h-2 mr-1" />
-                          {uploadError}
-                        </p>
-                      )}
+                        ))}
+                      </div>
                     </div>
                   </div>
 
-                  {/* Banner Upload */}
-                  <div>
-                    <label className="text-[#6b7280] text-[12px] font-medium block mb-2">
-                      Banner Upload
-                    </label>
-                    <div className="space-y-2">
-                      {bannerPreview ? (
-                        <div className="space-y-2">
-                          <div className="w-full h-16 bg-gray-50 border-2 border-dashed border-gray-300 rounded-lg flex items-center justify-center">
-                            <img 
-                              src={bannerPreview} 
-                              alt="Banner Preview" 
-                              className="max-h-14 max-w-full object-cover"
-                            />
-                          </div>
-                          <div className="flex space-x-1">
-                            <label className="flex-1 bg-theme-primary hover:bg-theme-primary-hover text-theme-text px-2 py-1 rounded cursor-pointer text-center transition-colors text-[10px] font-medium">
-                              <Upload className="w-2 h-2 inline mr-1" />
-                              Changer
-                              <input
-                                type="file"
-                                accept="image/png,image/jpeg,image/jpg"
-                                onChange={handleBannerUpload}
-                                className="hidden"
+                  {/* Logo and Banner Upload */}
+                  <div className="grid grid-cols-2 gap-4">
+                    {/* Logo Upload */}
+                    <div>
+                      <label className="text-[#6b7280] text-[12px] font-medium block mb-2">
+                        Logo Upload
+                      </label>
+                      <div className="space-y-2">
+                        {gameSettings.customLogoPreview ? (
+                          <div className="space-y-2">
+                            <div className="w-full h-16 bg-gray-50 border-2 border-dashed border-gray-300 rounded-lg flex items-center justify-center">
+                              <img 
+                                src={gameSettings.customLogoPreview} 
+                                alt="Logo Preview" 
+                                className="max-h-14 max-w-full object-contain"
                               />
-                            </label>
-                            <button
-                              onClick={removeBanner}
-                              className="px-2 py-1 bg-red-600 hover:bg-red-700 text-white rounded transition-colors text-[10px] font-medium"
-                            >
-                              <X className="w-2 h-2" />
-                            </button>
+                            </div>
+                            <div className="flex space-x-1">
+                              <label className="flex-1 bg-theme-primary hover:bg-theme-primary-hover text-theme-text px-2 py-1 rounded cursor-pointer text-center transition-colors text-[10px] font-medium">
+                                <Upload className="w-2 h-2 inline mr-1" />
+                                Changer
+                                <input
+                                  type="file"
+                                  accept="image/png,image/jpeg,image/jpg,image/svg+xml"
+                                  onChange={handleLogoUpload}
+                                  className="hidden"
+                                />
+                              </label>
+                              <button
+                                onClick={() => setGameSettings(prev => ({ ...prev, customLogoPreview: '' }))}
+                                className="px-2 py-1 bg-red-600 hover:bg-red-700 text-white rounded transition-colors text-[10px] font-medium"
+                              >
+                                <X className="w-2 h-2" />
+                              </button>
+                            </div>
                           </div>
-                        </div>
-                      ) : (
-                        <label className="w-full h-16 bg-gray-50 border-2 border-dashed border-gray-300 rounded-lg flex flex-col items-center justify-center cursor-pointer hover:border-[#C4BAD9] transition-colors">
-                          <Upload className="w-4 h-4 text-gray-400 mb-1" />
-                          <span className="text-[10px] text-gray-600">Bannière</span>
-                          <span className="text-[8px] text-gray-400">PNG/JPG</span>
-                          <input
-                            type="file"
-                            accept="image/png,image/jpeg,image/jpg"
-                            onChange={handleBannerUpload}
-                            className="hidden"
-                          />
-                        </label>
-                      )}
-                      
-                      {bannerUploadError && (
-                        <p className="text-red-600 text-[9px] mt-1 flex items-center">
-                          <AlertCircle className="w-2 h-2 mr-1" />
-                          {bannerUploadError}
-                        </p>
-                      )}
+                        ) : (
+                          <label className="w-full h-16 bg-gray-50 border-2 border-dashed border-gray-300 rounded-lg flex flex-col items-center justify-center cursor-pointer hover:border-[#C4BAD9] transition-colors">
+                            <Upload className="w-4 h-4 text-gray-400 mb-1" />
+                            <span className="text-[10px] text-gray-600">Logo</span>
+                            <span className="text-[8px] text-gray-400">PNG/JPG/SVG</span>
+                            <input
+                              type="file"
+                              accept="image/png,image/jpeg,image/jpg,image/svg+xml"
+                              onChange={handleLogoUpload}
+                              className="hidden"
+                            />
+                          </label>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Banner Upload */}
+                    <div>
+                      <label className="text-[#6b7280] text-[12px] font-medium block mb-2">
+                        Banner Upload
+                      </label>
+                      <div className="space-y-2">
+                        {gameSettings.pageBannerPreview ? (
+                          <div className="space-y-2">
+                            <div className="w-full h-16 bg-gray-50 border-2 border-dashed border-gray-300 rounded-lg flex items-center justify-center">
+                              <img 
+                                src={gameSettings.pageBannerPreview} 
+                                alt="Banner Preview" 
+                                className="max-h-14 max-w-full object-cover"
+                              />
+                            </div>
+                            <div className="flex space-x-1">
+                              <label className="flex-1 bg-theme-primary hover:bg-theme-primary-hover text-theme-text px-2 py-1 rounded cursor-pointer text-center transition-colors text-[10px] font-medium">
+                                <Upload className="w-2 h-2 inline mr-1" />
+                                Changer
+                                <input
+                                  type="file"
+                                  accept="image/png,image/jpeg,image/jpg"
+                                  onChange={handleBannerUpload}
+                                  className="hidden"
+                                />
+                              </label>
+                              <button
+                                onClick={() => setGameSettings(prev => ({ ...prev, pageBannerPreview: '' }))}
+                                className="px-2 py-1 bg-red-600 hover:bg-red-700 text-white rounded transition-colors text-[10px] font-medium"
+                              >
+                                <X className="w-2 h-2" />
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          <label className="w-full h-16 bg-gray-50 border-2 border-dashed border-gray-300 rounded-lg flex flex-col items-center justify-center cursor-pointer hover:border-[#C4BAD9] transition-colors">
+                            <Upload className="w-4 h-4 text-gray-400 mb-1" />
+                            <span className="text-[10px] text-gray-600">Bannière</span>
+                            <span className="text-[8px] text-gray-400">PNG/JPG</span>
+                            <input
+                              type="file"
+                              accept="image/png,image/jpeg,image/jpg"
+                              onChange={handleBannerUpload}
+                              className="hidden"
+                            />
+                          </label>
+                        )}
+                      </div>
                     </div>
                   </div>
 
