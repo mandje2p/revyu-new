@@ -72,6 +72,11 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
   const [customization, setCustomization] = useState({
     buttonColor: "#FFD700"
   });
+  const [flyerData, setFlyerData] = useState({
+    primaryColor: "#C4BAD9",
+    secondaryColor: "#B8A8D1",
+    accentColor: "#ffffff"
+  });
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -472,62 +477,108 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
               <div className="grid grid-cols-4 gap-6 h-full">
                 {/* Design Templates - 3 columns */}
                 <div className="col-span-3">
-                  <h3 className="text-[#2d2d2d] text-[18px] font-semibold mb-4">
+                  <h3 className="text-[#2d2d2d] text-[18px] font-semibold mb-6">
                     Choisissez votre design
                   </h3>
-                  <div className="grid grid-cols-3 gap-4 mb-6">
+                  <div className="grid grid-cols-3 gap-6">
                     {designTemplates.map((template) => (
-                      <div key={template.id} className="space-y-3">
-                        <div
-                          onClick={() => setSelectedDesign(template.id)}
-                          className={`relative cursor-pointer rounded-lg overflow-hidden border-2 transition-all duration-200 hover:shadow-lg ${
-                            selectedDesign === template.id
-                              ? 'border-[#C4BAD9] shadow-lg'
-                              : 'border-gray-200 hover:border-gray-300'
-                          }`}
-                        >
-                          <img
-                            src={template.preview}
-                            alt={template.name}
-                            className="w-full h-64 object-contain bg-gray-50"
-                          />
-                          <div className="p-3 bg-white">
-                            <h4 className="text-[#2d2d2d] text-[14px] font-medium text-center">
+                      <div
+                        key={template.id}
+                        onClick={() => setSelectedDesign(template.id)}
+                        className={`cursor-pointer transition-all duration-200 ${
+                          selectedDesign === template.id
+                            ? 'transform scale-105 shadow-xl'
+                            : 'hover:transform hover:scale-102 hover:shadow-lg'
+                        }`}
+                      >
+                        <Card className={`rounded-lg border-2 ${
+                          selectedDesign === template.id
+                            ? 'border-[#C4BAD9] bg-[#ECE8F3]'
+                            : 'border-gray-200 hover:border-[#C4BAD9]'
+                        }`}>
+                          <CardContent className="p-4">
+                            <img
+                              src={template.preview}
+                              alt={template.name}
+                              className="w-full h-48 object-cover rounded-lg mb-3"
+                            />
+                            <h4 className="text-[#2d2d2d] text-[14px] font-semibold mb-2">
                               {template.name}
                             </h4>
-                          </div>
-                          {selectedDesign === template.id && (
-                            <div className="absolute top-2 right-2 w-6 h-6 bg-[#C4BAD9] rounded-full flex items-center justify-center">
-                              <Check className="w-4 h-4 text-[#2d2d2d]" />
+                            <p className="text-[#6b7280] text-[12px] mb-3">
+                              À partir de €{template.basePrice}/exemplaire
+                            </p>
+                            
+                            {/* Color Options */}
+                            <div className="flex space-x-2">
+                              {template.colorOptions.map((color) => (
+                                <button
+                                  key={color}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setSelectedDesign(template.id);
+                                    setSelectedColors({
+                                      ...selectedColors,
+                                      primary: color
+                                    });
+                                  }}
+                                  className={`w-6 h-6 rounded-full border-2 transition-all ${
+                                    selectedDesign === template.id && selectedColors.primary === color 
+                                      ? 'border-gray-800 scale-110' 
+                                      : 'border-gray-300 hover:border-gray-400'
+                                  }`}
+                                  style={{ backgroundColor: color }}
+                                />
+                              ))}
                             </div>
-                          )}
-                        </div>
-                        
-                        {/* Color Options sous chaque design */}
-                        <div className="space-y-2">
-                          <label className="text-[#6b7280] text-[12px] font-medium block">
-                            Couleurs disponibles
-                          </label>
-                          <div className="flex items-center justify-center space-x-2">
-                            {template.colorOptions.map((color) => (
-                              <button
-                                key={color}
-                                onClick={() => {
-                                  setSelectedDesign(template.id);
-                                  setSelectedColors({...selectedColors, primary: color});
-                                }}
-                                className={`w-6 h-6 rounded-full border-2 transition-all ${
-                                  selectedDesign === template.id && selectedColors.primary === color 
-                                    ? 'border-gray-800 scale-110' 
-                                    : 'border-gray-300 hover:border-gray-400'
-                                }`}
-                                style={{ backgroundColor: color }}
-                              />
-                            ))}
-                          </div>
-                        </div>
+                          </CardContent>
+                        </Card>
                       </div>
                     ))}
+                  </div>
+                  {/* Couleurs Personnalisées - Déplacé en premier */}
+                  <div>
+                    <label className="text-[#6b7280] text-[11px] font-medium block mb-2">
+                      Couleurs Personnalisées
+                    </label>
+                    <div className="grid grid-cols-6 gap-2">
+                      <div>
+                        <label className="text-[#6b7280] text-[9px] block mb-1">Principale</label>
+                        <div className="flex items-center space-x-1">
+                          <input
+                            type="color"
+                            value={flyerData.primaryColor}
+                            onChange={(e) => setFlyerData({...flyerData, primaryColor: e.target.value})}
+                            className="w-6 h-6 rounded border border-gray-300 cursor-pointer"
+                          />
+                          <span className="text-[#6b7280] text-[8px] font-mono">{flyerData.primaryColor}</span>
+                        </div>
+                      </div>
+                      <div>
+                        <label className="text-[#6b7280] text-[9px] block mb-1">Secondaire</label>
+                        <div className="flex items-center space-x-1">
+                          <input
+                            type="color"
+                            value={flyerData.secondaryColor}
+                            onChange={(e) => setFlyerData({...flyerData, secondaryColor: e.target.value})}
+                            className="w-6 h-6 rounded border border-gray-300 cursor-pointer"
+                          />
+                          <span className="text-[#6b7280] text-[8px] font-mono">{flyerData.secondaryColor}</span>
+                        </div>
+                      </div>
+                      <div>
+                        <label className="text-[#6b7280] text-[9px] block mb-1">Accent</label>
+                        <div className="flex items-center space-x-1">
+                          <input
+                            type="color"
+                            value={flyerData.accentColor}
+                            onChange={(e) => setFlyerData({...flyerData, accentColor: e.target.value})}
+                            className="w-6 h-6 rounded border border-gray-300 cursor-pointer"
+                          />
+                          <span className="text-[#6b7280] text-[8px] font-mono">{flyerData.accentColor}</span>
+                        </div>
+                      </div>
+                    </div>
                   </div>
                 </div>
 
