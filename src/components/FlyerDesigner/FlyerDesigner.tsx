@@ -578,9 +578,10 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                           <span className="text-[#6b7280] text-[8px] font-mono">{flyerData.accentColor}</span>
                         </div>
                       </div>
+                    </div>
+                  </div>
                 </div>
 
-            </div>
                 {/* Configuration Panel - 1 column */}
                 <div className="col-span-1">
                   <Card className="bg-gray-50 rounded-lg border border-gray-200 h-full">
