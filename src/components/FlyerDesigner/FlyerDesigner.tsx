@@ -448,46 +448,12 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
       setDownloadMessage("Flyer téléchargé avec succès !");
       setTimeout(() => setDownloadMessage(""), 3000);
     }
-            {currentStep === 1 && (
-              <>
-                <h2 className="text-[#2d2d2d] text-[20px] [font-family:'Inter',Helvetica] font-semibold">
-                  Étape 1: Informations de Base
-                </h2>
-                <p className="text-[#6b7280] text-[14px] [font-family:'Inter',Helvetica] font-normal mt-1">
-                  Configurez les informations principales de votre flyer
-                </p>
-              </>
-            )}
-            {currentStep === 2 && (
-              <>
-                <h2 className="text-[#2d2d2d] text-[20px] [font-family:'Inter',Helvetica] font-semibold">
-                  Étape 2: Design et Mise en Page
-                </h2>
-                <p className="text-[#6b7280] text-[14px] [font-family:'Inter',Helvetica] font-normal mt-1">
-                  Personnalisez l'apparence et le style de votre flyer
-                </p>
-              </>
-            )}
-            {currentStep === 3 && (
-              <>
-                <h2 className="text-[#2d2d2d] text-[20px] [font-family:'Inter',Helvetica] font-semibold">
-                  Étape 3: Aperçu et Finalisation
-                </h2>
-                <p className="text-[#6b7280] text-[14px] [font-family:'Inter',Helvetica] font-normal mt-1">
-                  Vérifiez et finalisez votre flyer avant téléchargement
-                </p>
-              </>
-            )}
-            {currentStep === 4 && (
-              <>
-                <h2 className="text-[#2d2d2d] text-[20px] [font-family:'Inter',Helvetica] font-semibold">
-                  Étape 4: Commande et Livraison
-                </h2>
-                <p className="text-[#6b7280] text-[14px] [font-family:'Inter',Helvetica] font-normal mt-1">
-                  Finalisez votre commande et choisissez vos options de livraison
-                </p>
-              </>
-            )}
+  };
+
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
       <div className="bg-white rounded-[20px] w-full max-w-7xl h-[90vh] flex flex-col shadow-2xl">
         {/* Header with Step Progress */}
         <div className="flex items-center justify-between p-6 border-b border-gray-200">
@@ -500,7 +466,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
 
         {/* Main Content */}
         <div className="flex-1 overflow-hidden">
-        <div className="flex-1 p-4">
+          {/* Step 1: Design Selection */}
           {currentStep === 1 && (
             <div className="h-full p-6">
               <div className="grid grid-cols-4 gap-6 h-full">
@@ -579,7 +545,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                           Quantité
                         </label>
                         <select
-                    className="w-full p-2 border border-gray-300 rounded-lg text-[#2d2d2d] text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                          value={quantity}
                           onChange={(e) => setQuantity(parseInt(e.target.value))}
                           className="w-full p-3 border border-gray-300 rounded-lg text-[#2d2d2d] text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
                         >
@@ -592,8 +558,8 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                       </div>
 
                       {/* Size */}
-                    rows={3}
-                    className="w-full p-2 border border-gray-300 rounded-lg text-[#2d2d2d] text-[14px] resize-none focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                      <div className="mb-6">
+                        <label className="text-[#6b7280] text-[14px] font-medium block mb-3">
                           Taille
                         </label>
                         <div className="grid grid-cols-2 gap-3">
@@ -607,7 +573,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                           >
                             <div className="text-[18px] font-bold">M</div>
                             <div className="text-[12px]">A5</div>
-                    className="w-full p-2 border border-gray-300 rounded-lg text-[#2d2d2d] text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                          </button>
                           <button
                             onClick={() => setSelectedSize('L')}
                             className={`p-4 border-2 rounded-lg text-center transition-all duration-200 ${
@@ -622,7 +588,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                         </div>
                       </div>
 
-                      className="w-full p-2 border border-gray-300 rounded-lg text-[#2d2d2d] text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                      {/* Chevalets */}
                       <div className="mb-6">
                         <label className="text-[#6b7280] text-[14px] font-medium block mb-3">
                           Chevalets (2,50€/unité)
@@ -634,13 +600,17 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                               onClick={() => setChevalet(count)}
                               className={`p-3 border-2 rounded-lg text-center transition-all duration-200 ${
                                 chevalet === count
-                      className="w-full p-2 border border-gray-300 rounded-lg text-[#2d2d2d] text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                                  ? 'border-[#C4BAD9] bg-[#ECE8F3] text-[#2d2d2d]'
                                   : 'border-gray-300 bg-white text-[#6b7280] hover:border-[#C4BAD9]'
                               }`}
                             >
                               <div className="text-[16px] font-bold">{count}</div>
-            <div className="h-full flex flex-col">
-              <div className="space-y-3">
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+              
+                      {/* Price Summary */}
                       <div className="bg-white p-4 rounded-lg border border-gray-200">
                         <div className="flex items-center justify-between">
                           <span className="text-[#6b7280] text-[14px]">Sous-total</span>
@@ -649,7 +619,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                           </span>
                         </div>
                       </div>
-                    className="w-full p-2 border border-gray-300 rounded-lg text-[#2d2d2d] text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                    </CardContent>
                   </Card>
                 </div>
               </div>
@@ -839,7 +809,11 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                                   placeholder="Paris"
                                 />
                               </div>
-            <div className="h-full flex flex-col">
+                              <div>
+                                <label className="text-[#6b7280] text-[12px] font-medium block mb-1">
+                                  Code postal
+                                </label>
+                                <input
                                   type="text"
                                   value={deliveryInfo.postalCode}
                                   onChange={(e) => setDeliveryInfo({...deliveryInfo, postalCode: e.target.value})}
@@ -848,20 +822,20 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                                 />
                               </div>
                             </div>
-                    <div className="grid grid-cols-2 gap-2">
+                            
                             <div>
                               <label className="text-[#6b7280] text-[12px] font-medium block mb-1">
                                 Pays
                               </label>
-                          className={`relative cursor-pointer rounded-lg border-2 transition-all duration-200 h-20 ${
+                              <select
                                 value={deliveryInfo.country}
                                 onChange={(e) => setDeliveryInfo({...deliveryInfo, country: e.target.value})}
                                 className="w-full p-2 border border-gray-300 rounded-lg text-[13px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
                               >
                                 <option value="France">France</option>
-                          <div className="p-2 text-center h-full flex flex-col justify-center">
-                            <div className="text-xl mb-1">{template.icon}</div>
-                            <div className="text-[#2d2d2d] text-[10px] font-medium">
+                                <option value="Belgique">Belgique</option>
+                                <option value="Suisse">Suisse</option>
+                                <option value="Luxembourg">Luxembourg</option>
                               </select>
                             </div>
                           </div>
@@ -946,7 +920,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                           <span className="text-[#2d2d2d] text-[12px] font-medium">
                             €{selectedDesign ? (designTemplates.find(t => t.id === selectedDesign)!.basePrice * quantity).toFixed(2) : '0.00'}
                           </span>
-                    <div className="space-y-2">
+                        </div>
 
                         {/* Materials */}
                         {selectedMaterials.map((materialId) => {
@@ -957,7 +931,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                                 <p className="text-[#2d2d2d] text-[12px] font-medium">{material.name}</p>
                                 <p className="text-[#6b7280] text-[11px]">
                                   {quantity} × €{material.price}
-                          <span className="text-[#2d2d2d] text-[12px]">{format}</span>
+                                </p>
                               </div>
                               <span className="text-[#2d2d2d] text-[12px] font-medium">
                                 €{(material.price * quantity).toFixed(2)}
@@ -968,7 +942,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
 
                         {/* Chevalets */}
                         {chevalet > 0 && (
-                    <div className="space-y-2">
+                          <div className="flex justify-between items-center pb-2 border-b border-gray-200">
                             <div>
                               <p className="text-[#2d2d2d] text-[12px] font-medium">Chevalets de table</p>
                               <p className="text-[#6b7280] text-[11px]">
@@ -979,7 +953,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                               €{(chevalet * 2.50).toFixed(2)}
                             </span>
                           </div>
-                          <span className="text-[#2d2d2d] text-[12px]">{size}</span>
+                        )}
                         {/* Delivery */}
                         <div className="flex justify-between items-center pb-2 border-b border-gray-200">
                           <div>
@@ -993,7 +967,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                           <span className="text-[#2d2d2d] text-[12px] font-medium">
                             €{deliveryOptions.find(d => d.id === deliveryInfo.selectedDelivery)?.price.toFixed(2)}
                           </span>
-                      className="w-full p-2 border border-gray-300 rounded-lg text-[#2d2d2d] text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                        </div>
 
                         {/* TVA */}
                         <div className="flex justify-between items-center pb-2 border-b border-gray-200">
@@ -1003,7 +977,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                           </span>
                         </div>
                         {/* Total */}
-                  <div className="space-y-2 pt-2">
+                        <div className="flex justify-between items-center pt-2 border-t-2 border-gray-300">
                           <span className="text-[#2d2d2d] text-[16px] font-bold">Total</span>
                           <span className="text-[#2d2d2d] text-[18px] font-bold">€{calculateTotal().toFixed(2)}</span>
                         </div>
@@ -1027,34 +1001,38 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                             <p>{deliveryInfo.country}</p>
                           </div>
                         </div>
-            <div className="h-full flex flex-col">
+                        <div>
+                          <p className="text-blue-700 text-[12px] font-medium mb-1">Livraison :</p>
+                          <div className="text-blue-600 text-[11px]">
+                            <p>{deliveryOptions.find(d => d.id === deliveryInfo.selectedDelivery)?.name}</p>
+                            <p>{deliveryOptions.find(d => d.id === deliveryInfo.selectedDelivery)?.duration}</p>
                           </div>
                         </div>
                       </div>
                     </CardContent>
                   </Card>
-                    <CardContent className="p-3">
+
                   {/* Payment Section */}
                   <Card className="bg-gray-50 rounded-lg border border-gray-200">
                     <CardContent className="p-4">
                       <h4 className="text-[#2d2d2d] text-[14px] font-semibold mb-3 flex items-center">
-                      <div className="space-y-2">
+                        <CreditCard className="w-4 h-4 mr-2" />
                         Paiement sécurisé
-                          <span className="text-[#6b7280] text-[12px]">Format:</span>
-                          <span className="text-[#2d2d2d] text-[12px] font-medium">{selectedFormat}</span>
+                      </h4>
+                      
                       <div className="space-y-3">
                         <div>
-                          <span className="text-[#6b7280] text-[12px]">Taille:</span>
-                          <span className="text-[#2d2d2d] text-[12px] font-medium">{selectedSize}</span>
+                          <label className="text-[#6b7280] text-[12px] font-medium block mb-1">
+                            Numéro de carte
                           </label>
                           <input
-                          <span className="text-[#6b7280] text-[12px]">Quantité:</span>
-                          <span className="text-[#2d2d2d] text-[12px] font-medium">{selectedQuantity} exemplaires</span>
+                            type="text"
+                            value={paymentInfo.cardNumber}
                             onChange={(e) => setPaymentInfo({...paymentInfo, cardNumber: e.target.value})}
                             placeholder="1234 5678 9012 3456"
                             className="w-full p-3 border border-gray-300 rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
-                            <span className="text-[#2d2d2d] text-[13px] font-semibold">Total:</span>
-                            <span className="text-[#2d2d2d] text-[13px] font-bold">
+                          />
+                        </div>
                         
                         <div className="grid grid-cols-2 gap-3">
                           <div>
@@ -1067,103 +1045,107 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                               onChange={(e) => setPaymentInfo({...paymentInfo, expiryDate: e.target.value})}
                               placeholder="MM/YY"
                               className="w-full p-3 border border-gray-300 rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
-                    <CardContent className="p-3">
+                            />
                           </div>
                           <div>
                             <label className="text-[#6b7280] text-[12px] font-medium block mb-1">
                               CVC
-                      <div className="space-y-2">
+                            </label>
                             <input
                               type="text"
-                            <label className="text-[#6b7280] text-[10px] font-medium block mb-1">
+                              value={paymentInfo.cvc}
                               onChange={(e) => setPaymentInfo({...paymentInfo, cvc: e.target.value})}
                               placeholder="123"
                               className="w-full p-3 border border-gray-300 rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
                             />
                           </div>
                         </div>
-                              className="w-full p-1.5 border border-gray-300 rounded-lg text-[#2d2d2d] text-[11px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                        
                         <div>
                           <label className="text-[#6b7280] text-[12px] font-medium block mb-1">
                             Nom sur la carte
                           </label>
-                            <label className="text-[#6b7280] text-[10px] font-medium block mb-1">
+                          <input
                             type="text"
                             value={paymentInfo.cardName}
                             onChange={(e) => setPaymentInfo({...paymentInfo, cardName: e.target.value})}
                             placeholder="John Doe"
                             className="w-full p-3 border border-gray-300 rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
                           />
-                              className="w-full p-1.5 border border-gray-300 rounded-lg text-[#2d2d2d] text-[11px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                        </div>
                       </div>
 
                       {/* Security Notice */}
                       <div className="mt-4 p-3 bg-green-50 border border-green-200 rounded-lg">
                         <div className="flex items-center space-x-2">
-                        <div className="w-full h-16 bg-gray-50 border-2 border-dashed border-gray-300 rounded-lg flex items-center justify-center">
-                          <label className="text-[#6b7280] text-[10px] font-medium block mb-1">
+                          <Shield className="w-4 h-4 text-green-600" />
+                          <span className="text-green-800 text-[12px] font-medium">
                             Paiement 100% sécurisé avec chiffrement SSL
                           </span>
-                            className="max-h-12 max-w-full object-contain"
+                        </div>
                       </div>
                     </CardContent>
                   </Card>
-                            className="w-full p-1.5 border border-gray-300 rounded-lg text-[#2d2d2d] text-[11px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                </div>
 
-                    <div className="grid grid-cols-4 gap-2">
-                            className="flex-1 text-[10px] py-1"
+                {/* Final Preview and Confirmation */}
+                <div className="flex flex-col">
                   <h3 className="text-[#2d2d2d] text-[18px] font-semibold mb-4">
                     Aperçu final
-                          <label className="text-[#6b7280] text-[10px] font-medium block mb-1">
-                          className={`cursor-pointer rounded-lg border-2 p-2 transition-all duration-200 ${
+                  </h3>
+                  
                   {/* Delivery Address Summary */}
                   <Card className="bg-blue-50 rounded-lg border border-blue-200 mb-4">
-                            className="text-red-600 border-red-300 hover:bg-red-50 text-[10px] py-1"
+                    <CardContent className="p-3">
                       <h4 className="text-blue-800 text-[12px] font-semibold mb-2 flex items-center">
                         <MapPin className="w-3 h-3 mr-1" />
-                            className="w-full p-1.5 border border-gray-300 rounded-lg text-[#2d2d2d] text-[11px] resize-none focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                        Livraison à:
                       </h4>
-                              className="w-3 h-3 rounded"
+                      <div className="text-blue-700 text-[11px]">
                         <p>{deliveryInfo.address}</p>
                         <p>{deliveryInfo.city} {deliveryInfo.postalCode}, {deliveryInfo.country}</p>
                       </div>
-                        <span className="text-[10px] text-gray-600">Télécharger logo</span>
+                    </CardContent>
                   </Card>
 
                   {/* Final Design Preview */}
-                          <div className="text-[#2d2d2d] text-[9px] font-medium text-center">
+                  <div className="flex-1 flex items-center justify-center bg-gray-100 rounded-lg p-4 overflow-hidden">
                     <canvas
                       ref={canvasRef}
-                    <CardContent className="p-3">
+                      className="max-w-full max-h-full border border-gray-300 rounded shadow-lg"
                       style={{ maxWidth: '280px', maxHeight: '420px' }}
                     />
                   </div>
                 </div>
-                      <div className="space-y-1.5">
+              </div>
             </div>
-                          <span className="text-[#6b7280] text-[11px]">Zone de livraison:</span>
-                          <span className="text-[#2d2d2d] text-[11px] font-medium">France</span>
+          )}
+        </div>
 
-            <div className="h-full flex flex-col">
-                          <span className="text-[#6b7280] text-[11px]">Délai estimé:</span>
-                          <span className="text-[#2d2d2d] text-[11px] font-medium">3-5 jours</span>
+        {/* Footer Navigation */}
+        <div className="flex items-center justify-between p-6 border-t border-gray-200">
+          <div className="text-[#6b7280] text-[14px]">
+            Étape {currentStep} sur 4
+          </div>
+          
+          <div className="flex items-center space-x-3">
             {/* Download Button - Only on Step 2, positioned first (left) */}
             {currentStep === 2 && (
-                          <span className="text-[#6b7280] text-[11px]">Frais de port:</span>
-                          <span className="text-green-600 text-[11px] font-medium">Gratuit</span>
+              <Button
+                onClick={downloadFlyer}
                 className="bg-[#2a2a2a] hover:bg-[#1a1a1a] text-[#C4BAD9] px-6 py-3 rounded-[25px] font-medium transition-all duration-200"
               >
                 <Download className="w-4 h-4 mr-2" />
                 Télécharger
               </Button>
             )}
-        <div className="flex items-center justify-between p-4 border-t border-gray-200">
-                    <CardContent className="p-3">
+
+            {/* Previous Button */}
             {currentStep > 1 && (
               <Button
                 onClick={handlePrevious}
-                className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-medium transition-colors ${
-                      <div className="space-y-2">
+                className="bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] px-6 py-3 rounded-[25px] font-medium transition-all duration-200"
+              >
                 <ArrowLeft className="w-4 h-4 mr-2" />
                 Précédent
               </Button>
@@ -1174,7 +1156,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
               <Button
                 onClick={handleNext}
                 disabled={currentStep === 1 && !selectedDesign}
-                            <span className="text-[#2d2d2d] text-[12px]">{method}</span>
+                className="bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] px-6 py-3 rounded-[25px] font-semibold transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 Continuer
                 <ArrowRight className="w-4 h-4 ml-2" />
