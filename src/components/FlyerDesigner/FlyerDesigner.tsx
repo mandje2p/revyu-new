@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import { Card, CardContent } from "../ui/card";
 import { Button } from "../ui/button";
-import { X, Download, ArrowLeft, ArrowRight, Check, CreditCard, Palette, Type, Image as ImageIcon, Layout, Zap, Truck, MapPin, Calendar, Package, Star, Shield } from "lucide-react";
+import { X, Download, ArrowLeft, ArrowRight, Check, CreditCard, Palette, Type, Image as ImageIcon, Layout, Zap, Truck, MapPin, Calendar, Package, Star, Shield, Mail } from "lucide-react";
 
 interface FlyerDesignerProps {
   isOpen: boolean;
@@ -60,7 +60,10 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
     city: "",
     postalCode: "",
     country: "France",
-    selectedDelivery: "standard"
+    selectedDelivery: "standard",
+    firstName: "",
+    lastName: "",
+    deliveryMode: "standard"
   });
   const [paymentInfo, setPaymentInfo] = useState({
     cardNumber: "",
@@ -71,6 +74,11 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
   const [downloadMessage, setDownloadMessage] = useState("");
   const [customization, setCustomization] = useState({
     buttonColor: "#FFD700"
+  });
+  const [flyerContent, setFlyerContent] = useState({
+    title: "Spin & Win!",
+    subtitle: "Jouez à notre jeu et gagnez des prix incroyables",
+    buttonText: "JOUER MAINTENANT"
   });
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -1011,10 +1019,224 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                       </div>
                     </CardContent>
                   </Card>
+
+                  {/* Payment Section */}
+                  <Card className="bg-gray-50 rounded-lg border border-gray-200">
+                    <CardContent className="p-4">
+                      <h4 className="text-[#2d2d2d] text-[14px] font-semibold mb-3 flex items-center">
+                        <CreditCard className="w-4 h-4 mr-2" />
+                        Paiement sécurisé
+                      </h4>
+                      
+                      <div className="space-y-3">
+                        <div>
+                          <label className="text-[#6b7280] text-[12px] font-medium block mb-1">
+                            Numéro de carte
+                          </label>
+                          <input
+                            type="text"
+                            value={paymentInfo.cardNumber}
+                            onChange={(e) => setPaymentInfo({...paymentInfo, cardNumber: e.target.value})}
+                            placeholder="1234 5678 9012 3456"
+                            className="w-full p-3 border border-gray-300 rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                          />
+                        </div>
+                        
+                        <div className="grid grid-cols-2 gap-3">
+                          <div>
+                            <label className="text-[#6b7280] text-[12px] font-medium block mb-1">
+                              Expiration
+                            </label>
+                            <input
+                              type="text"
+                              value={paymentInfo.expiryDate}
+                              onChange={(e) => setPaymentInfo({...paymentInfo, expiryDate: e.target.value})}
+                              placeholder="MM/YY"
+                              className="w-full p-3 border border-gray-300 rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                            />
+                          </div>
+                          <div>
+                            <label className="text-[#6b7280] text-[12px] font-medium block mb-1">
+                              CVC
+                            </label>
+                            <input
+                              type="text"
+                              value={paymentInfo.cvc}
+                              onChange={(e) => setPaymentInfo({...paymentInfo, cvc: e.target.value})}
+                              placeholder="123"
+                              className="w-full p-3 border border-gray-300 rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                            />
+                          </div>
+                        </div>
+                        
+                        <div>
+                          <label className="text-[#6b7280] text-[12px] font-medium block mb-1">
+                            Nom sur la carte
+                          </label>
+                          <input
+                            type="text"
+                            value={paymentInfo.cardName}
+                            onChange={(e) => setPaymentInfo({...paymentInfo, cardName: e.target.value})}
+                            placeholder="John Doe"
+                            className="w-full p-3 border border-gray-300 rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                          />
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  {/* Delivery Details Block */}
+                  <Card className="bg-blue-50 rounded-lg border border-blue-200 mb-4">
+                    <CardContent className="p-4">
+                      <h4 className="text-[#2d2d2d] text-[16px] font-semibold mb-3 flex items-center">
+                        <Mail className="w-4 h-4 mr-2" />
+                        Détails de livraison
+                      </h4>
+                      <div className="space-y-3">
+                        <div>
+                          <p className="text-[#2d2d2d] text-[13px] font-medium">Adresse de livraison :</p>
+                          <div className="text-[#6b7280] text-[12px] mt-1">
+                            <p>{deliveryInfo.firstName} {deliveryInfo.lastName}</p>
+                            <p>{deliveryInfo.address}</p>
+                            <p>{deliveryInfo.postalCode} {deliveryInfo.city}</p>
+                          </div>
+                        </div>
+                        <div>
+                          <p className="text-[#2d2d2d] text-[13px] font-medium">Mode de livraison :</p>
+                          <p className="text-[#6b7280] text-[12px] mt-1">
+                            {deliveryInfo.deliveryMode === 'standard' ? 'Livraison Standard (5-7 jours ouvrés)' : 
+                             deliveryInfo.deliveryMode === 'express' ? 'Livraison Express (2-3 jours ouvrés)' : 
+                             'Livraison Premium (24h ouvrées)'}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-[#2d2d2d] text-[13px] font-medium">Délai estimé :</p>
+                          <p className="text-[#6b7280] text-[12px] mt-1">
+                            {deliveryInfo.deliveryMode === 'standard' ? 'Livraison prévue entre le 25 et 30 janvier 2024' : 
+                             deliveryInfo.deliveryMode === 'express' ? 'Livraison prévue entre le 22 et 24 janvier 2024' : 
+                             'Livraison prévue le 21 janvier 2024'}
+                          </p>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                  
+                  {/* Delivery Address Summary */}
+                  <Card className="bg-blue-50 rounded-lg border border-blue-200 mb-4">
+                    <CardContent className="p-3">
+                      <h4 className="text-blue-800 text-[12px] font-semibold mb-2 flex items-center">
+                        <MapPin className="w-3 h-3 mr-1" />
+                        Livraison à:
+                      </h4>
+                      <div className="text-blue-700 text-[11px]">
+                        <p>{deliveryInfo.address}</p>
+                        <p>{deliveryInfo.city} {deliveryInfo.postalCode}, {deliveryInfo.country}</p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+
+                {/* Final Design Preview */}
+                <div className="flex-1 bg-gray-50 rounded-lg border-2 border-gray-200 p-4 flex items-center justify-center min-h-[400px]">
+                  <div className="bg-white rounded-lg shadow-lg p-6 max-w-sm w-full">
+                    {/* Flyer Header */}
+                    <div className="text-center mb-4">
+                      <img 
+                        src="/revyulogo.png" 
+                        alt="Logo" 
+                        className="h-8 w-auto mx-auto mb-3"
+                      />
+                      <h3 className="text-[#2d2d2d] text-[18px] font-bold mb-2">
+                        {flyerContent.title || "Titre du flyer"}
+                      </h3>
+                      <p className="text-[#6b7280] text-[14px] mb-4">
+                        {flyerContent.subtitle || "Sous-titre du flyer"}
+                      </p>
+                    </div>
+                    
+                    {/* Wheel Preview */}
+                    <div className="flex justify-center mb-4">
+                      <div className="w-32 h-32 rounded-full border-4 border-yellow-400 bg-gradient-to-br from-red-500 to-red-700 flex items-center justify-center">
+                        <span className="text-white text-[12px] font-bold text-center">ROUE DE<br/>LA FORTUNE</span>
+                      </div>
+                    </div>
+                    
+                    {/* QR Code */}
+                    <div className="flex justify-center mb-4">
+                      <div className="w-16 h-16 bg-black rounded border-2 border-gray-300 flex items-center justify-center">
+                        <span className="text-white text-[8px] font-bold">QR</span>
+                      </div>
+                    </div>
+                    
+                    {/* Call to Action */}
+                    <div className="text-center">
+                      <button 
+                        className="bg-yellow-400 hover:bg-yellow-500 text-black px-4 py-2 rounded-[25px] font-bold text-[12px] shadow-lg"
+                      >
+                        {flyerContent.buttonText || "JOUER MAINTENANT !"}
+                      </button>
+                    </div>
+                  </div>
                 </div>
               </div>
+            </CardContent>
             </div>
           )}
+        </div>
+
+        {/* Footer Navigation */}
+        <div className="flex items-center justify-between p-6 border-t border-gray-200">
+          <div className="text-[#6b7280] text-[14px]">
+            Étape {currentStep} sur 4
+          </div>
+          
+          <div className="flex items-center space-x-3">
+            {/* Download Button - Only on Step 2, positioned first (left) */}
+            {currentStep === 2 && (
+              <Button
+                onClick={downloadFlyer}
+                className="bg-[#2a2a2a] hover:bg-[#1a1a1a] text-[#C4BAD9] px-6 py-3 rounded-[25px] font-medium transition-all duration-200"
+              >
+                <Download className="w-4 h-4 mr-2" />
+                Télécharger
+              </Button>
+            )}
+
+            {/* Previous Button */}
+            {currentStep > 1 && (
+              <Button
+                onClick={handlePrevious}
+                className="bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] px-6 py-3 rounded-[25px] font-medium transition-all duration-200"
+              >
+                <ArrowLeft className="w-4 h-4 mr-2" />
+                Précédent
+              </Button>
+            )}
+
+            {/* Next/Finish Button */}
+            {currentStep < 4 ? (
+              <Button
+                onClick={handleNext}
+                disabled={currentStep === 1 && !selectedDesign}
+                className="bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] px-6 py-3 rounded-[25px] font-semibold transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                Continuer
+                <ArrowRight className="w-4 h-4 ml-2" />
+              </Button>
+            ) : (
+              <Button
+                onClick={() => {
+                  // Handle final order confirmation
+                  alert(`Commande confirmée !\n\nTotal: €${calculateTotal().toFixed(2)}\nLivraison: ${deliveryOptions.find(d => d.id === deliveryInfo.selectedDelivery)?.duration}\n\nVos flyers seront imprimés et expédiés sous 24-48h.`);
+                  onClose();
+                }}
+                className="bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] px-8 py-3 rounded-[25px] font-bold transition-all duration-200"
+              >
+                <Zap className="w-4 h-4 mr-2" />
+                Confirmer la commande
+              </Button>
+            )}
+          </div>
         </div>
       </div>
     </div>
