@@ -553,7 +553,7 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                   </p>
                 </div>
 
-                <div className="space-y-6">
+                <div className="space-y-3">
                   <div>
                     <label className="text-[#2d2d2d] text-[16px] font-semibold block mb-3">
                       Game Name *
@@ -906,7 +906,7 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                     </div>
 
                     {/* Title Background Color */}
-                    <div className="mb-4">
+                    <div>
                       <label className="text-[12px] font-medium text-gray-600 block mb-2">
                         Title Background Color
                       </label>
@@ -929,13 +929,13 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                     <div className="space-y-3">
                       <div>
                         <label className="text-[12px] font-medium text-gray-600 block mb-2">
-                          Button Text
+                          Play Button Text
                         </label>
                         <input
                           type="text"
                           value={gameSettings.playButtonText}
                           onChange={(e) => setGameSettings(prev => ({ ...prev, playButtonText: e.target.value }))}
-                          className="w-full p-2 border border-gray-300 rounded text-[12px]"
+                          className="w-full p-2 border border-gray-300 rounded-lg text-[#2d2d2d] text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
                           placeholder="Enter button text..."
                         />
                       </div>
@@ -1011,109 +1011,116 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                           </button>
                         ))}
                       </div>
+                      
+                      {/* Manual Gradient Editor with Two Color Pickers */}
+                      <div>
+                        <label className="text-[12px] font-medium text-gray-600 block mb-2">
+                          Custom Gradient
+                        </label>
+                        <div className="grid grid-cols-2 gap-3">
+                          <div>
+                            <label className="text-[10px] text-gray-500 block mb-1">Start Color</label>
+                            <div className="relative cursor-pointer group" onClick={() => document.getElementById('gradientColor1Picker')?.click()}>
+                              <input
+                                id="gradientColor1Picker"
+                                type="color"
+                                value={gameSettings.gradientColor1}
+                                onChange={(e) => setGameSettings(prev => ({ 
+                                  ...prev, 
+                                  gradientColor1: e.target.value,
+                                  gradientTemplate: 'custom'
+                                }))}
+                                className="opacity-0 absolute inset-0 w-full h-full cursor-pointer"
+                              />
+                              <div 
+                                className="w-full h-12 rounded-lg border-2 border-gray-300 group-hover:border-[#C4BAD9] transition-all duration-200 shadow-sm group-hover:shadow-md"
+                                style={{ backgroundColor: gameSettings.gradientColor1 }}
+                              />
+                            </div>
+                          </div>
+                          <div>
+                            <label className="text-[10px] text-gray-500 block mb-1">End Color</label>
+                            <div className="relative cursor-pointer group" onClick={() => document.getElementById('gradientColor2Picker')?.click()}>
+                              <input
+                                id="gradientColor2Picker"
+                                type="color"
+                                value={gameSettings.gradientColor2}
+                                onChange={(e) => setGameSettings(prev => ({ 
+                                  ...prev, 
+                                  gradientColor2: e.target.value,
+                                  gradientTemplate: 'custom'
+                                }))}
+                                className="opacity-0 absolute inset-0 w-full h-full cursor-pointer"
+                              />
+                              <div 
+                                className="w-full h-12 rounded-lg border-2 border-gray-300 group-hover:border-[#C4BAD9] transition-all duration-200 shadow-sm group-hover:shadow-md"
+                                style={{ backgroundColor: gameSettings.gradientColor2 }}
+                              />
+                            </div>
+                          </div>
+                        </div>
+                        
+                        {/* Live Gradient Preview */}
+                        <div className="mt-3">
+                          <div 
+                            className="w-full h-8 rounded-lg border border-gray-300 shadow-sm"
+                            style={{ background: `linear-gradient(180deg, ${gameSettings.gradientColor1} 0%, ${gameSettings.gradientColor2} 100%)` }}
+                          />
+                          <p className="text-[10px] text-gray-500 mt-1 text-center">
+                            Aperçu du gradient (180°)
+                          </p>
+                        </div>
+                      </div>
                     </div>
                   </div>
 
-                  {/* Logo and Banner Upload */}
-                  <div className="grid grid-cols-2 gap-4">
-                    {/* Logo Upload */}
-                    <div>
-                      <label className="text-[#6b7280] text-[12px] font-medium block mb-2">
-                        Logo Upload
-                      </label>
-                      <div className="space-y-2">
-                        {gameSettings.customLogoPreview ? (
-                          <div className="space-y-2">
-                            <div className="w-full h-16 bg-gray-50 border-2 border-dashed border-gray-300 rounded-lg flex items-center justify-center">
-                              <img 
-                                src={gameSettings.customLogoPreview} 
-                                alt="Logo Preview" 
-                                className="max-h-14 max-w-full object-contain"
-                              />
-                            </div>
-                            <div className="flex space-x-1">
-                              <label className="flex-1 bg-theme-primary hover:bg-theme-primary-hover text-theme-text px-2 py-1 rounded cursor-pointer text-center transition-colors text-[10px] font-medium">
-                                <Upload className="w-2 h-2 inline mr-1" />
-                                Changer
-                                <input
-                                  type="file"
-                                  accept="image/png,image/jpeg,image/jpg,image/svg+xml"
-                                  onChange={handleLogoUpload}
-                                  className="hidden"
-                                />
-                              </label>
-                              <button
-                                onClick={() => setGameSettings(prev => ({ ...prev, customLogoPreview: '' }))}
-                                className="px-2 py-1 bg-red-600 hover:bg-red-700 text-white rounded transition-colors text-[10px] font-medium"
-                              >
-                                <X className="w-2 h-2" />
-                              </button>
-                            </div>
-                          </div>
-                        ) : (
-                          <label className="w-full h-16 bg-gray-50 border-2 border-dashed border-gray-300 rounded-lg flex flex-col items-center justify-center cursor-pointer hover:border-[#C4BAD9] transition-colors">
-                            <Upload className="w-4 h-4 text-gray-400 mb-1" />
-                            <span className="text-[10px] text-gray-600">Logo</span>
-                            <span className="text-[8px] text-gray-400">PNG/JPG/SVG</span>
-                            <input
-                              type="file"
-                              accept="image/png,image/jpeg,image/jpg,image/svg+xml"
-                              onChange={handleLogoUpload}
-                              className="hidden"
-                            />
-                          </label>
-                        )}
+                  {/* Logo Settings */}
+                  <div>
+                    <label className="text-[#2d2d2d] text-[14px] font-semibold block mb-3">
+                      Logo
+                    </label>
+                    <div className="space-y-3">
+                      <div className="flex space-x-2">
+                        <button
+                          onClick={() => setGameSettings(prev => ({ ...prev, useDefaultLogo: true }))}
+                          className={`px-3 py-2 rounded-lg border text-[12px] font-medium ${
+                            gameSettings.useDefaultLogo
+                              ? 'border-[#C4BAD9] bg-[#C4BAD9] text-white'
+                              : 'border-gray-300'
+                          }`}
+                        >
+                          Default Logo
+                        </button>
+                        <button
+                          onClick={() => setGameSettings(prev => ({ ...prev, useDefaultLogo: false }))}
+                          className={`px-3 py-2 rounded-lg border text-[12px] font-medium ${
+                            !gameSettings.useDefaultLogo
+                              ? 'border-[#C4BAD9] bg-[#C4BAD9] text-white'
+                              : 'border-gray-300'
+                          }`}
+                        >
+                          Custom Logo
+                        </button>
                       </div>
-                    </div>
 
-                    {/* Banner Upload */}
-                    <div>
-                      <label className="text-[#6b7280] text-[12px] font-medium block mb-2">
-                        Banner Upload
-                      </label>
-                      <div className="space-y-2">
-                        {gameSettings.pageBannerPreview ? (
-                          <div className="space-y-2">
-                            <div className="w-full h-16 bg-gray-50 border-2 border-dashed border-gray-300 rounded-lg flex items-center justify-center">
-                              <img 
-                                src={gameSettings.pageBannerPreview} 
-                                alt="Banner Preview" 
-                                className="max-h-14 max-w-full object-cover"
-                              />
-                            </div>
-                            <div className="flex space-x-1">
-                              <label className="flex-1 bg-theme-primary hover:bg-theme-primary-hover text-theme-text px-2 py-1 rounded cursor-pointer text-center transition-colors text-[10px] font-medium">
-                                <Upload className="w-2 h-2 inline mr-1" />
-                                Changer
-                                <input
-                                  type="file"
-                                  accept="image/png,image/jpeg,image/jpg"
-                                  onChange={handleBannerUpload}
-                                  className="hidden"
-                                />
-                              </label>
-                              <button
-                                onClick={() => setGameSettings(prev => ({ ...prev, pageBannerPreview: '' }))}
-                                className="px-2 py-1 bg-red-600 hover:bg-red-700 text-white rounded transition-colors text-[10px] font-medium"
-                              >
-                                <X className="w-2 h-2" />
-                              </button>
-                            </div>
-                          </div>
-                        ) : (
-                          <label className="w-full h-16 bg-gray-50 border-2 border-dashed border-gray-300 rounded-lg flex flex-col items-center justify-center cursor-pointer hover:border-[#C4BAD9] transition-colors">
-                            <Upload className="w-4 h-4 text-gray-400 mb-1" />
-                            <span className="text-[10px] text-gray-600">Bannière</span>
-                            <span className="text-[8px] text-gray-400">PNG/JPG</span>
-                            <input
-                              type="file"
-                              accept="image/png,image/jpeg,image/jpg"
-                              onChange={handleBannerUpload}
-                              className="hidden"
-                            />
-                          </label>
-                        )}
-                      </div>
+                      {!gameSettings.useDefaultLogo && (
+                        <div>
+                          <input
+                            ref={logoInputRef}
+                            type="file"
+                            accept="image/*"
+                            onChange={handleLogoUpload}
+                            className="hidden"
+                          />
+                          <button
+                            onClick={() => logoInputRef.current?.click()}
+                            className="w-full p-3 border-2 border-dashed border-gray-300 rounded-lg text-center hover:border-[#C4BAD9] transition-colors"
+                          >
+                            <Upload className="w-5 h-5 mx-auto mb-1 text-gray-400" />
+                            <span className="text-[12px] text-gray-600">Upload Logo</span>
+                          </button>
+                        </div>
+                      )}
                     </div>
                   </div>
 
