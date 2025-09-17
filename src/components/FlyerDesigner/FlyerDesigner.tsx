@@ -1111,34 +1111,36 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
         {/* Footer */}
         <div className="flex items-center justify-between p-6 border-t border-gray-200">
           <Button
-            onClick={handlePrevious}
-            disabled={currentStep === 1}
+            onClick={onClose}
             variant="outline"
-            className="px-6 py-2 rounded-[25px] disabled:opacity-50"
+            className="text-[#6b7280] border-gray-300 hover:bg-gray-50"
           >
-            <ChevronLeft className="w-4 h-4 mr-2" />
-            Précédent
+            Cancel
           </Button>
           
-          <div className="flex space-x-3">
-            {currentStep < 3 ? (
+          <div className="flex items-center space-x-3">
+            {currentStep > 1 && (
               <Button
-                onClick={handleNext}
-                className="bg-[#C4BAD9] hover:bg-[#B8A8D1] text-white px-6 py-2 rounded-[25px]"
+                onClick={handlePrevious}
+                variant="outline"
+                className="text-[#6b7280] border-gray-300 hover:bg-gray-50"
               >
-                Suivant
-                <ChevronRight className="w-4 h-4 ml-2" />
+                Précédent
+              </Button>
+            )}
+            {currentStep === 3 ? (
+              <Button
+                onClick={handleSave}
+                className="bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] px-8"
+              >
+                Finaliser la Commande
               </Button>
             ) : (
               <Button
-                onClick={() => {
-                  // Handle payment processing
-                  console.log('Processing payment...');
-                }}
-                className="bg-[#C4BAD9] hover:bg-[#B8A8D1] text-white px-6 py-2 rounded-[25px]"
+                onClick={handleNext}
+                className="bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] px-8"
               >
-                Finaliser la commande
-                <CreditCard className="w-4 h-4 ml-2" />
+                Suivant
               </Button>
             )}
           </div>
