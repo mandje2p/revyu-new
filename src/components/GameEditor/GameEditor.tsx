@@ -1104,6 +1104,63 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                       </div>
                     </div>
 
+                    {/* Button Text */}
+                    <div>
+                      <label className="text-[#6b7280] text-[12px] [font-family:'Inter',Helvetica] font-medium block mb-2">
+                        Button Text
+                      </label>
+                      <input
+                        type="text"
+                        value={gameData.buttonText || "SPIN NOW!"}
+                        onChange={(e) => setGameData({...gameData, buttonText: e.target.value})}
+                        className="w-full p-3 border border-gray-300 rounded-lg text-[#2d2d2d] text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                        placeholder="Enter button text"
+                      />
+                    </div>
+
+                    {/* Button Colors */}
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <label className="text-[#6b7280] text-[12px] [font-family:'Inter',Helvetica] font-medium block mb-2">
+                          Button Background Color
+                        </label>
+                        <div className="flex items-center space-x-3">
+                          <input
+                            type="color"
+                            value={gameData.buttonBackgroundColor || "#FFC107"}
+                            onChange={(e) => setGameData({...gameData, buttonBackgroundColor: e.target.value})}
+                            className="w-12 h-10 border border-gray-300 rounded cursor-pointer"
+                          />
+                          <input
+                            type="text"
+                            value={gameData.buttonBackgroundColor || "#FFC107"}
+                            onChange={(e) => setGameData({...gameData, buttonBackgroundColor: e.target.value})}
+                            className="flex-1 p-3 border border-gray-300 rounded-lg text-[#2d2d2d] text-[14px] font-mono focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                            placeholder="#FFC107"
+                          />
+                        </div>
+                      </div>
+                      <div>
+                        <label className="text-[#6b7280] text-[12px] [font-family:'Inter',Helvetica] font-medium block mb-2">
+                          Button Text Color
+                        </label>
+                        <div className="flex items-center space-x-3">
+                          <input
+                            type="color"
+                            value={gameData.buttonTextColor || "#000000"}
+                            onChange={(e) => setGameData({...gameData, buttonTextColor: e.target.value})}
+                            className="w-12 h-10 border border-gray-300 rounded cursor-pointer"
+                          />
+                          <input
+                            type="text"
+                            value={gameData.buttonTextColor || "#000000"}
+                            onChange={(e) => setGameData({...gameData, buttonTextColor: e.target.value})}
+                            className="flex-1 p-3 border border-gray-300 rounded-lg text-[#2d2d2d] text-[14px] font-mono focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                            placeholder="#000000"
+                          />
+                        </div>
+                      </div>
+                    </div>
                     {/* Number of Segments */}
                     <div className="mb-4">
                       <label className="text-[#6b7280] text-[12px] font-medium block mb-2">
@@ -1178,3 +1235,4 @@ export const GameEditor: React.FC<GameEditorProps> = ({
     </div>
   );
 };
+                      {gameData.buttonText || "SPIN NOW!"}
