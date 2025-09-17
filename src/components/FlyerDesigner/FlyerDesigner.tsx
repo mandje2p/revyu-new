@@ -1,8 +1,7 @@
 import React, { useState, useRef } from "react";
 import { Card, CardContent } from "../ui/card";
 import { Button } from "../ui/button";
-import { X, Download, Share2, Palette, Eye, Save, RotateCcw, Upload, Image, Trash2, FileText, Printer, CreditCard, Plus, Minus } from "lucide-react";
-import { useTheme } from "../../contexts/ThemeContext";
+import { X, ChevronLeft, ChevronRight, Palette, Truck, CreditCard, Download, Check, Upload, RotateCcw } from "lucide-react";
 
 interface FlyerDesignerProps {
   isOpen: boolean;
@@ -11,82 +10,230 @@ interface FlyerDesignerProps {
   isAutoOpened?: boolean;
 }
 
+interface FlyerSettings {
+  template: string;
+  primaryColor: string;
+  secondaryColor: string;
+  backgroundColor: string;
+  textColor: string;
+  titleFont: string;
+  titleSize: string;
+  useCustomLogo: boolean;
+  customLogo: File | null;
+  customLogoPreview: string;
+  title: string;
+  subtitle: string;
+  description: string;
+  callToAction: string;
+  qrCodeSize: string;
+  qrCodePosition: string;
+}
+
+interface DeliveryInfo {
+  firstName: string;
+  lastName: string;
+  email: string;
+  phone: string;
+  address: string;
+  city: string;
+  postalCode: string;
+  country: string;
+  deliveryMethod: 'standard' | 'express' | 'pickup';
+  specialInstructions: string;
+}
+
+interface OrderSummary {
+  flyerQuantity: number;
+  flyerPrice: number;
+  deliveryPrice: number;
+  totalPrice: number;
+}
+
+const flyerTemplates = [
+  { id: 'modern', name: 'Modern', primaryColor: '#C4BAD9', secondaryColor: '#B8A8D1' },
+  { id: 'classic', name: 'Classic', primaryColor: '#DC2626', secondaryColor: '#EF4444' },
+  { id: 'elegant', name: 'Elegant', primaryColor: '#1F2937', secondaryColor: '#374151' },
+  { id: 'vibrant', name: 'Vibrant', primaryColor: '#F59E0B', secondaryColor: '#FBBF24' },
+  { id: 'minimal', name: 'Minimal', primaryColor: '#6B7280', secondaryColor: '#9CA3AF' }
+];
+
+const fontOptions = [
+  'Inter', 'Montserrat', 'Roboto', 'Open Sans', 'Lato', 'Poppins'
+];
+
+const sizeOptions = [
+  { value: 'sm', label: 'Small', pixels: '18px' },
+  { value: 'md', label: 'Medium', pixels: '24px' },
+  { value: 'lg', label: 'Large', pixels: '32px' },
+  { value: 'xl', label: 'Extra Large', pixels: '40px' }
+];
+
 export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({ 
   isOpen, 
   onClose, 
   gameData,
-  isAutoOpened = false
+  isAutoOpened = false 
 }) => {
-  const { currentTheme } = useTheme();
-  const [selectedDesign, setSelectedDesign] = useState(0);
-  const [selectedColor, setSelectedColor] = useState(0);
-  const [selectedSize, setSelectedSize] = useState('M');
-  const [quantity, setQuantity] = useState(100);
-  const [step, setStep] = useState(1);
-  const [useDefaultLogo, setUseDefaultLogo] = useState(true);
-  const [customization, setCustomization] = useState({ logoPreview: null });
-  const [includeStand, setIncludeStand] = useState(false);
-  const [shippingCalculated, setShippingCalculated] = useState(false);
-  const defaultLogoUrl = "/revyulogo.png";
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const [uploadError, setUploadError] = useState<string>('');
+  const [currentStep, setCurrentStep] = useState(1);
+  const [errors, setErrors] = useState<{[key: string]: string}>({});
+  const logoInputRef = useRef<HTMLInputElement>(null);
 
-  // New state for gifts accordion and text customization
-  const [isGiftsExpanded, setIsGiftsExpanded] = useState(false);
-  const [gifts, setGifts] = useState([
-    "Gift 1", "Gift 2", "Gift 3", "Gift 4", 
-    "Gift 5", "Gift 6", "Gift 7", "Gift 8"
-  ]);
-  const [flyerTitle, setFlyerTitle] = useState("Spin & Win!");
-  const [flyerSubtitle, setFlyerSubtitle] = useState("Amazing prizes await you");
+  const [flyerSettings, setFlyerSettings] = useState<FlyerSettings>({
+    template: 'modern',
+    primaryColor: '#C4BAD9',
+    secondaryColor: '#B8A8D1',
+    backgroundColor: '#FFFFFF',
+    textColor: '#2D2D2D',
+    titleFont: 'Inter',
+    titleSize: 'lg',
+    useCustomLogo: true,
+    customLogo: null,
+    customLogoPreview: '',
+    title: gameData?.name || 'Spin & Win Amazing Prizes!',
+    subtitle: 'Play our exciting wheel game',
+    description: 'Scan the QR code below to start playing and win incredible rewards!',
+    callToAction: 'SCAN TO PLAY NOW!',
+    qrCodeSize: 'md',
+    qrCodePosition: 'center'
+  });
+
+  const [deliveryInfo, setDeliveryInfo] = useState<DeliveryInfo>({
+    firstName: '',
+    lastName: '',
+    email: '',
+    phone: '',
+    address: '',
+    city: '',
+    postalCode: '',
+    country: 'France',
+    deliveryMethod: 'standard',
+    specialInstructions: ''
+  });
+
+  const [orderSummary, setOrderSummary] = useState<OrderSummary>({
+    flyerQuantity: 100,
+    flyerPrice: 29.99,
+    deliveryPrice: 5.99,
+    totalPrice: 35.98
+  });
+
+  const steps = [
+    { number: 1, title: 'Design', icon: Palette },
+    { number: 2, title: 'Delivery', icon: Truck },
+    { number: 3, title: 'Payment', icon: CreditCard }
+  ];
+
+  // Validation functions
+  const validateStep1 = () => {
+    const newErrors: {[key: string]: string} = {};
+    
+    if (!flyerSettings.title.trim()) {
+      newErrors.title = 'Title is required';
+    }
+    
+    if (!flyerSettings.subtitle.trim()) {
+      newErrors.subtitle = 'Subtitle is required';
+    }
+    
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
+
+  const validateStep2 = () => {
+    const newErrors: {[key: string]: string} = {};
+    
+    if (!deliveryInfo.firstName.trim()) {
+      newErrors.firstName = 'First name is required';
+    }
+    
+    if (!deliveryInfo.lastName.trim()) {
+      newErrors.lastName = 'Last name is required';
+    }
+    
+    if (!deliveryInfo.email.trim()) {
+      newErrors.email = 'Email is required';
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(deliveryInfo.email)) {
+      newErrors.email = 'Invalid email format';
+    }
+    
+    if (!deliveryInfo.address.trim()) {
+      newErrors.address = 'Address is required';
+    }
+    
+    if (!deliveryInfo.city.trim()) {
+      newErrors.city = 'City is required';
+    }
+    
+    if (!deliveryInfo.postalCode.trim()) {
+      newErrors.postalCode = 'Postal code is required';
+    }
+    
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
+
+  // Navigation functions
+  const handleNext = () => {
+    let isValid = true;
+    
+    if (currentStep === 1) {
+      isValid = validateStep1();
+    } else if (currentStep === 2) {
+      isValid = validateStep2();
+    }
+    
+    if (isValid && currentStep < 3) {
+      setCurrentStep(currentStep + 1);
+    }
+  };
+
+  const handlePrevious = () => {
+    if (currentStep > 1) {
+      setCurrentStep(currentStep - 1);
+    }
+  };
+
+  const handleDownload = () => {
+    // Generate and download flyer
+    console.log('Downloading flyer with settings:', flyerSettings);
+    // In real implementation, this would generate the actual flyer file
+  };
 
   const handleLogoUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
-    if (file) {
-      if (file.size > 5 * 1024 * 1024) {
-        setUploadError('Le fichier est trop volumineux (max 5MB)');
-        return;
-      }
-      
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        setCustomization({
-          ...customization,
-          logoPreview: e.target?.result as string
-        });
-        setUploadError('');
-      };
-      reader.readAsDataURL(file);
-    }
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      setFlyerSettings(prev => ({
+        ...prev,
+        customLogo: file,
+        customLogoPreview: e.target?.result as string
+      }));
+    };
+    reader.readAsDataURL(file);
   };
 
-  const handleRemoveLogo = () => {
-    setCustomization({
-      ...customization,
-      logoPreview: null
-    });
-    if (fileInputRef.current) {
-      fileInputRef.current.value = '';
-    }
+  const handleTemplateSelect = (template: any) => {
+    setFlyerSettings(prev => ({
+      ...prev,
+      template: template.id,
+      primaryColor: template.primaryColor,
+      secondaryColor: template.secondaryColor
+    }));
   };
 
-  const generateQRCodeSVG = (url: string, size = 32) => {
+  // Generate QR Code SVG
+  const generateQRCode = (size = 80) => {
     const modules = 21;
     const moduleSize = size / modules;
     
-    const urlHash = url.split('').reduce((hash, char) => {
-      return ((hash << 5) - hash + char.charCodeAt(0)) & 0xffffffff;
-    }, 0);
-    
-    const pattern = Array(modules).fill(null).map((_, y) => 
-      Array(modules).fill(null).map((_, x) => {
-        const seed = urlHash + (y * modules + x);
-        return (seed % 3) !== 0;
-      })
+    const pattern = Array(modules).fill(null).map(() => 
+      Array(modules).fill(null).map(() => Math.random() > 0.5)
     );
     
     return (
-      <svg width={size} height={size} className="rounded border border-gray-300">
+      <svg width={size} height={size} className="border border-gray-300 rounded">
         <rect width={size} height={size} fill="white" />
         {pattern.map((row, y) =>
           row.map((cell, x) => (
@@ -105,330 +252,78 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
         <rect x="0" y="0" width={moduleSize * 7} height={moduleSize * 7} fill="black" />
         <rect x={moduleSize} y={moduleSize} width={moduleSize * 5} height={moduleSize * 5} fill="white" />
         <rect x={moduleSize * 2} y={moduleSize * 2} width={moduleSize * 3} height={moduleSize * 3} fill="black" />
-        
-        <rect x={size - moduleSize * 7} y="0" width={moduleSize * 7} height={moduleSize * 7} fill="black" />
-        <rect x={size - moduleSize * 6} y={moduleSize} width={moduleSize * 5} height={moduleSize * 5} fill="white" />
-        <rect x={size - moduleSize * 5} y={moduleSize * 2} width={moduleSize * 3} height={moduleSize * 3} fill="black" />
-        
-        <rect x="0" y={size - moduleSize * 7} width={moduleSize * 7} height={moduleSize * 7} fill="black" />
-        <rect x={moduleSize} y={size - moduleSize * 6} width={moduleSize * 5} height={moduleSize * 5} fill="white" />
-        <rect x={moduleSize * 2} y={size - moduleSize * 5} width={moduleSize * 3} height={moduleSize * 3} fill="black" />
       </svg>
     );
   };
 
-  const handleDownloadPDF = () => {
-    // Create a canvas to render the flyer
-    const canvas = document.createElement('canvas');
-    const ctx = canvas.getContext('2d');
-    
-    // Set canvas size (A4 proportions)
-    canvas.width = 595; // A4 width in points
-    canvas.height = 842; // A4 height in points
-    
-    if (ctx) {
-      // Fill background
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      
-      // Add template background color based on selected template
-      const templateColors = {
-        1: customization.primaryColor,
-        2: '#FF6B6B',
-        3: '#4ECDC4'
-      };
-      
-      ctx.fillStyle = templateColors[selectedTemplate] || customization.primaryColor;
-      ctx.fillRect(0, 0, canvas.width, 200);
-      
-      // Add business name
-      ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 32px Arial';
-      ctx.textAlign = 'center';
-      ctx.fillText(customization.businessName, canvas.width / 2, 80);
-      
-      // Add game title
-      ctx.fillStyle = customization.secondaryColor;
-      ctx.font = 'bold 28px Arial';
-      ctx.fillText(customization.gameTitle, canvas.width / 2, 280);
-      
-      // Add description
-      ctx.font = '18px Arial';
-      ctx.fillText(customization.description, canvas.width / 2, 320);
-      
-      // Add contact info
-      ctx.font = '16px Arial';
-      ctx.fillText(customization.contactInfo, canvas.width / 2, 400);
-      ctx.fillText(customization.website, canvas.width / 2, 430);
-      
-      // Add QR code placeholder
-      ctx.strokeStyle = customization.secondaryColor;
-      ctx.lineWidth = 2;
-      ctx.strokeRect(canvas.width / 2 - 75, 500, 150, 150);
-      ctx.fillText('QR CODE', canvas.width / 2, 580);
-      
-      // Add call to action
-      ctx.fillStyle = customization.primaryColor;
-      ctx.fillRect(50, 700, canvas.width - 100, 80);
-      ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 24px Arial';
-      ctx.fillText('SCANNEZ ET JOUEZ !', canvas.width / 2, 750);
-    }
-    
-    // Convert canvas to PDF and download
-    canvas.toBlob((blob) => {
-      if (blob) {
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = `flyer-${customization.businessName.toLowerCase().replace(/\s+/g, '-')}.png`;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        URL.revokeObjectURL(url);
-      }
-    }, 'image/png');
-  };
-
-  const handlePrint = () => {
-    // Create a print-friendly version
-    const printWindow = window.open('', '_blank');
-    if (printWindow) {
-      const selectedTemplateData = templates.find(t => t.id === selectedTemplate);
-      
-      printWindow.document.write(`
-        <html>
-          <head>
-            <title>Flyer - ${customization.businessName}</title>
-            <style>
-              @media print {
-                body { margin: 0; padding: 20px; font-family: Arial, sans-serif; }
-                .flyer { width: 210mm; height: 297mm; margin: 0 auto; position: relative; }
-                .header { background: ${customization.primaryColor}; color: white; padding: 40px; text-align: center; }
-                .business-name { font-size: 32px; font-weight: bold; margin-bottom: 10px; }
-                .content { padding: 40px; text-align: center; }
-                .game-title { font-size: 28px; font-weight: bold; color: ${customization.secondaryColor}; margin-bottom: 20px; }
-                .description { font-size: 18px; margin-bottom: 30px; }
-                .contact { font-size: 16px; margin-bottom: 10px; }
-                .qr-placeholder { width: 150px; height: 150px; border: 2px solid ${customization.secondaryColor}; margin: 30px auto; display: flex; align-items: center; justify-content: center; }
-                .cta { background: ${customization.primaryColor}; color: white; padding: 20px; margin-top: 40px; font-size: 24px; font-weight: bold; }
-              }
-            </style>
-          </head>
-          <body>
-            <div class="flyer">
-              <div class="header">
-                <div class="business-name">${customization.businessName}</div>
-              </div>
-              <div class="content">
-                <div class="game-title">${customization.gameTitle}</div>
-                <div class="description">${customization.description}</div>
-                <div class="contact">${customization.contactInfo}</div>
-                <div class="contact">${customization.website}</div>
-                <div class="qr-placeholder">QR CODE</div>
-                <div class="cta">SCANNEZ ET JOUEZ !</div>
-              </div>
-            </div>
-          </body>
-        </html>
-      `);
-      printWindow.document.close();
-      printWindow.print();
-    }
-  };
-
-  const designs = [
-    { 
-      id: 0, 
-      name: "Design Professionnel", 
-      description: "Design professionnel avec logo et QR code",
-      style: "revyu-1",
-      colors: [
-        { name: "Violet Élégant", primary: "#C4BAD9", secondary: "#B8A8D1", image: "/Revyu-flyer-1-1.jpg" },
-        { name: "Bleu Moderne", primary: "#2196F3", secondary: "#1976D2", image: "/Revyu-flyer-1-2.jpg" },
-        { name: "Vert Nature", primary: "#4CAF50", secondary: "#388E3C", image: "/Revyu-flyer-1-3.jpg" }
-      ]
-    },
-    { 
-      id: 1, 
-      name: "Design Épuré", 
-      description: "Design épuré et moderne",
-      style: "revyu-2",
-      colors: [
-        { name: "Bleu Ciel", primary: "#2196F3", secondary: "#1976D2", image: "/Revyu-flyer-2-1.jpg" },
-        { name: "Vert Menthe", primary: "#4CAF50", secondary: "#388E3C", image: "/Revyu-flyer-2-2.jpg" },
-        { name: "Orange Soleil", primary: "#FF9800", secondary: "#F57C00", image: "/Revyu-flyer-2-3.jpg" }
-      ]
-    },
-    { 
-      id: 2, 
-      name: "Design Vibrant", 
-      description: "Design vibrant et accrocheur",
-      style: "revyu-3",
-      colors: [
-        { name: "Rouge Passion", primary: "#F44336", secondary: "#D32F2F", image: "/Revyu-flyer-3-1.jpg" },
-        { name: "Rose Dynamique", primary: "#E91E63", secondary: "#C2185B", image: "/Revyu-flyer-3-2.jpg" },
-        { name: "Violet Royal", primary: "#9C27B0", secondary: "#7B1FA2", image: "/Revyu-flyer-3-3.jpg" }
-      ]
-    },
-    { 
-      id: 3, 
-      name: "Design Festif", 
-      description: "Design festif pour événements spéciaux",
-      style: "revyu-4",
-      colors: [
-        { name: "Or Festif", primary: "#FFD700", secondary: "#FFA500", image: null },
-        { name: "Rouge Noël", primary: "#DC143C", secondary: "#B22222", image: null },
-        { name: "Vert Sapin", primary: "#228B22", secondary: "#006400", image: null }
-      ]
-    },
-    { 
-      id: 4, 
-      name: "Design Minimaliste", 
-      description: "Design minimaliste et élégant",
-      style: "revyu-5",
-      colors: [
-        { name: "Noir Élégant", primary: "#2D2D2D", secondary: "#1A1A1A", image: null },
-        { name: "Gris Sophistiqué", primary: "#6B7280", secondary: "#4B5563", image: null },
-        { name: "Bleu Marine", primary: "#1E3A8A", secondary: "#1E40AF", image: null }
-      ]
-    }
-  ];
-
-  const sizes = [
-    { size: 'M', name: 'Medium', dimensions: '10x15cm', price: 0.50, width: 80, height: 120 },
-    { size: 'L', name: 'Large', dimensions: '15x21cm', price: 0.75, width: 120, height: 180 }
-  ];
-
-  const quantities = [50, 100, 250, 500, 1000];
-
-  const [deliveryInfo, setDeliveryInfo] = useState({
-    firstName: '',
-    lastName: '',
-    address: '',
-    email: '',
-    phone: '',
-    city: '',
-    postalCode: '',
-    country: 'France'
-  });
-
-  const calculateTotal = () => {
-    const sizePrice = sizes.find(s => s.size === selectedSize)?.price || 0;
-    const standPrice = includeStand ? 2.99 : 0;
-    const subtotal = (quantity * sizePrice) + standPrice;
-    
-    let shipping = 0;
-    if (shippingCalculated && deliveryInfo.address && deliveryInfo.city && deliveryInfo.postalCode) {
-      shipping = subtotal > 50 ? 0 : 5.99;
-    }
-    
-    return { subtotal, shipping, total: subtotal + shipping };
-  };
-
-  const handleAddressChange = (field: string, value: string) => {
-    const updatedInfo = { ...deliveryInfo, [field]: value };
-    setDeliveryInfo(updatedInfo);
-    
-    if (updatedInfo.address && updatedInfo.city && updatedInfo.postalCode) {
-      setShippingCalculated(true);
-    } else {
-      setShippingCalculated(false);
-    }
-  };
-
-  const handleGiftChange = (index: number, value: string) => {
-    const updatedGifts = [...gifts];
-    updatedGifts[index] = value;
-    setGifts(updatedGifts);
-  };
-
-  const handleTitleChange = (value: string) => {
-    if (value.length <= 20) {
-      setFlyerTitle(value);
-    }
-  };
-
-  const handleSubtitleChange = (value: string) => {
-    if (value.length <= 28) {
-      setFlyerSubtitle(value);
-    }
-  };
-
+  // Render flyer preview
   const renderFlyerPreview = () => {
-    const design = designs[selectedDesign];
-    const colors = design.colors[selectedColor] || design.colors[0];
-    const sizeInfo = sizes.find(s => s.size === selectedSize);
-    
-    const getDesignElements = () => {
-      if (colors.image) {
-        return (
-          <div className="h-full w-full relative">
-            <img 
-              src={colors.image} 
-              alt={`${design.name} - ${colors.name}`}
-              className="w-full h-full object-cover rounded"
-            />
-            {/* Overlay with custom text */}
-            <div className="absolute inset-0 flex flex-col items-center justify-center p-2 text-center">
-              {(useDefaultLogo || customization.logoPreview) && (
-                <div className="absolute top-1 left-1">
-                  <img 
-                    src={useDefaultLogo ? defaultLogoUrl : customization.logoPreview} 
-                    alt="Logo" 
-                    className="h-4 w-auto object-contain opacity-90"
-                  />
-                </div>
-              )}
-              <div className="text-white font-bold text-[8px] mb-1 drop-shadow-lg">
-                {flyerTitle}
-              </div>
-              <div className="text-white text-[6px] mb-2 drop-shadow-lg">
-                {flyerSubtitle}
-              </div>
-              <div className="w-6 h-6 bg-white rounded flex items-center justify-center p-0.5">
-                {generateQRCodeSVG(gameData?.gameLink || "test", 20)}
-              </div>
-            </div>
-          </div>
-        );
-      }
-      
-      return (
-        <div className="h-full flex flex-col items-center justify-center p-2 text-center">
-          {(useDefaultLogo || customization.logoPreview) && (
-            <div className="absolute top-1 left-1">
-              <img 
-                src={useDefaultLogo ? defaultLogoUrl : customization.logoPreview} 
-                alt="Logo" 
-                className="h-4 w-auto object-contain"
-              />
-            </div>
-          )}
-          <div className="text-white font-bold text-[8px] mb-1">
-            {flyerTitle}
-          </div>
-          <div className="text-white text-[6px] mb-2">
-            {flyerSubtitle}
-          </div>
-          <div className="w-6 h-6 bg-white rounded flex items-center justify-center p-0.5">
-            {generateQRCodeSVG(gameData?.gameLink || "test", 20)}
-          </div>
-        </div>
-      );
-    };
-    
     return (
-      <div className="flex justify-center">
-        <div 
-          className="mx-auto rounded shadow-lg overflow-hidden border border-gray-200 transition-all duration-300 transform scale-150 bg-white relative" 
+      <div 
+        className="w-full h-full rounded-lg border-2 border-gray-200 relative overflow-hidden flex flex-col p-6"
+        style={{ backgroundColor: flyerSettings.backgroundColor }}
+      >
+        {/* Header with Logo */}
+        <div className="flex justify-center mb-4">
+          {flyerSettings.useCustomLogo && flyerSettings.customLogoPreview ? (
+            <img 
+              src={flyerSettings.customLogoPreview} 
+              alt="Custom Logo" 
+              className="h-12 w-auto object-contain"
+            />
+          ) : (
+            <img 
+              src="/revyulogo.png" 
+              alt="Default Logo" 
+              className="h-12 w-auto object-contain"
+            />
+          )}
+        </div>
+
+        {/* Title */}
+        <h1 
+          className="text-center font-bold mb-2"
           style={{ 
-            backgroundColor: colors.primary,
-            width: `${(sizeInfo?.width || 80) * 1.5}px`,
-            height: `${(sizeInfo?.height || 120) * 1.5}px`
+            fontFamily: flyerSettings.titleFont,
+            fontSize: sizeOptions.find(s => s.value === flyerSettings.titleSize)?.pixels,
+            color: flyerSettings.textColor
           }}
         >
-          {getDesignElements()}
+          {flyerSettings.title}
+        </h1>
+
+        {/* Subtitle */}
+        <p 
+          className="text-center mb-4 text-sm"
+          style={{ color: flyerSettings.textColor }}
+        >
+          {flyerSettings.subtitle}
+        </p>
+
+        {/* QR Code */}
+        <div className="flex justify-center mb-4">
+          {generateQRCode(flyerSettings.qrCodeSize === 'sm' ? 60 : flyerSettings.qrCodeSize === 'lg' ? 100 : 80)}
+        </div>
+
+        {/* Description */}
+        <p 
+          className="text-center text-xs mb-4"
+          style={{ color: flyerSettings.textColor }}
+        >
+          {flyerSettings.description}
+        </p>
+
+        {/* Call to Action */}
+        <div className="flex justify-center">
+          <button 
+            className="px-4 py-2 font-bold rounded-full text-sm"
+            style={{ 
+              backgroundColor: flyerSettings.primaryColor,
+              color: '#FFFFFF'
+            }}
+          >
+            {flyerSettings.callToAction}
+          </button>
         </div>
       </div>
     );
@@ -438,755 +333,551 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-[12px] w-full max-w-7xl h-[95vh] flex flex-col shadow-2xl">
+      <div className="bg-white rounded-[20px] w-full max-w-6xl h-[90vh] flex flex-col shadow-2xl">
         {/* Header */}
         <div className="flex items-center justify-between p-6 border-b border-gray-200">
           <div>
-            <h2 className="text-[#2d2d2d] text-[24px] [font-family:'Inter',Helvetica] font-semibold">
-              {isAutoOpened ? "Créer des Flyers pour votre Nouveau Jeu" : "Flyer Designer"}
+            <h2 className="text-[#2d2d2d] text-[24px] font-bold">
+              Flyer Designer
             </h2>
-            <p className="text-[#6b7280] text-[16px] [font-family:'Inter',Helvetica] font-normal mt-1">
-              {isAutoOpened 
-                ? `Félicitations ! Votre jeu "${gameData?.name}" a été créé. Créez maintenant des flyers pour le promouvoir.`
-                : `Create custom flyers with QR codes for ${gameData?.name}`
-              }
+            <p className="text-[#6b7280] text-[14px] mt-1">
+              Step {currentStep} of 3: {steps[currentStep - 1].title}
             </p>
           </div>
-          <Button 
-            variant="outline" 
-            onClick={onClose}
-            className="text-[#6b7280] border-gray-300 hover:bg-gray-50 rounded-[25px]"
-          >
-            {isAutoOpened ? 'Passer cette étape' : 'Close'}
+          <Button variant="ghost" onClick={onClose} className="p-2 hover:bg-gray-100 rounded-lg">
+            <X className="w-5 h-5" />
           </Button>
         </div>
 
-        {/* Steps Indicator */}
-        <div className="flex items-center justify-center p-4 border-b border-gray-200">
-          <div className="flex items-center space-x-6">
-            {[
-              { num: 1, label: "Design" },
-              { num: 2, label: "Delivery" },
-              { num: 3, label: "Payment" }
-            ].map((stepItem) => (
-              <div key={stepItem.num} className="flex items-center">
-                <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-medium transition-colors ${
-                  step >= stepItem.num 
-                    ? 'bg-[#C4BAD9] text-[#2d2d2d]' 
-                    : 'bg-gray-200 text-gray-500'
+        {/* Progress Bar */}
+        <div className="px-6 py-4 border-b border-gray-200">
+          <div className="flex items-center justify-between">
+            {steps.map((step, index) => (
+              <div key={step.number} className="flex items-center">
+                <div className={`flex items-center justify-center w-10 h-10 rounded-full border-2 transition-all duration-200 ${
+                  currentStep >= step.number 
+                    ? 'bg-[#C4BAD9] border-[#C4BAD9] text-white' 
+                    : 'border-gray-300 text-gray-400'
                 }`}>
-                  {stepItem.num}
+                  {currentStep > step.number ? (
+                    <Check className="w-5 h-5" />
+                  ) : (
+                    <step.icon className="w-5 h-5" />
+                  )}
                 </div>
-                <span className={`ml-3 text-sm transition-colors ${
-                  step >= stepItem.num ? 'text-[#2d2d2d]' : 'text-[#6b7280]'
+                <span className={`ml-3 text-sm font-medium ${
+                  currentStep >= step.number ? 'text-[#2d2d2d]' : 'text-gray-400'
                 }`}>
-                  {stepItem.label}
+                  {step.title}
                 </span>
-                {stepItem.num < 3 && <div className="w-8 h-px bg-gray-300 mx-4" />}
+                {index < steps.length - 1 && (
+                  <div className={`w-16 h-0.5 mx-4 ${
+                    currentStep > step.number ? 'bg-[#C4BAD9]' : 'bg-gray-300'
+                  }`} />
+                )}
               </div>
             ))}
           </div>
         </div>
 
-        {step === 1 && (
-          <div className="flex-1 overflow-hidden p-6">
-            <div className="grid grid-cols-2 gap-8 h-full">
-              {/* Left Column - Customization Settings */}
-              <div className="flex flex-col space-y-6 overflow-y-auto pr-2">
-                
-                {/* Top Section: Design Selection (Left) + Color Variants (Right) */}
-                <div className="grid grid-cols-2 gap-4">
-                  {/* Left Block: Design Selection Dropdown */}
-                  <Card className="bg-gray-50 rounded-lg border border-gray-200">
-                    <CardContent className="p-4">
-                      <h3 className="text-[#2d2d2d] text-[16px] [font-family:'Inter',Helvetica] font-semibold mb-3">
-                        Sélection du Design
-                      </h3>
-                      <div className="space-y-3">
-                        <select
-                          value={selectedDesign}
-                          onChange={(e) => {
-                            setSelectedDesign(parseInt(e.target.value));
-                            setSelectedColor(0); // Reset color when design changes
-                          }}
-                          className="w-full p-3 border border-gray-300 rounded-lg text-[#2d2d2d] text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent transition-all duration-200"
-                        >
-                          {designs.map((design, index) => (
-                            <option key={index} value={index}>
-                              {design.name}
-                            </option>
-                          ))}
-                        </select>
-                        <p className="text-[#6b7280] text-[12px] leading-relaxed">
-                          {designs[selectedDesign].description}
-                        </p>
-                      </div>
-                    </CardContent>
-                  </Card>
-
-                  {/* Right Block: Color Variant Selector */}
-                  <Card className="bg-gray-50 rounded-lg border border-gray-200">
-                    <CardContent className="p-4">
-                      <h3 className="text-[#2d2d2d] text-[16px] [font-family:'Inter',Helvetica] font-semibold mb-3">
-                        Variantes de Couleur
-                      </h3>
-                      <div className="space-y-3">
-                        {designs[selectedDesign].colors.map((color, index) => (
-                          <label key={index} className="flex items-center space-x-3 cursor-pointer group">
-                            <input
-                              type="radio"
-                              name="colorVariant"
-                              checked={selectedColor === index}
-                              onChange={() => setSelectedColor(index)}
-                              className="w-4 h-4 text-[#C4BAD9] border-gray-300 focus:ring-[#C4BAD9]"
-                            />
-                            <div className="flex items-center space-x-2 flex-1">
-                              <div 
-                                className="w-6 h-6 rounded-full border-2 border-gray-300 group-hover:border-gray-400 transition-colors"
-                                style={{ backgroundColor: color.primary }}
-                              />
-                              <span className="text-[#2d2d2d] text-[13px] font-medium">
-                                {color.name}
-                              </span>
+        {/* Content */}
+        <div className="flex-1 overflow-hidden">
+          {/* Step 1: Design */}
+          {currentStep === 1 && (
+            <div className="h-full p-6">
+              <div className="grid grid-cols-2 gap-8 h-full">
+                {/* Settings Panel */}
+                <div className="space-y-6 overflow-y-auto">
+                  <div>
+                    <h3 className="text-[#2d2d2d] text-[20px] font-bold mb-4">Flyer Design</h3>
+                    
+                    {/* Flyer Templates */}
+                    <div className="mb-6">
+                      <label className="text-[#2d2d2d] text-[16px] font-semibold block mb-3">
+                        Flyer Templates
+                      </label>
+                      <div className="grid grid-cols-2 gap-3">
+                        {flyerTemplates.map((template) => (
+                          <button
+                            key={template.id}
+                            onClick={() => handleTemplateSelect(template)}
+                            className={`p-3 rounded-lg border-2 transition-all duration-200 ${
+                              flyerSettings.template === template.id
+                                ? 'border-[#C4BAD9] bg-[#C4BAD9] bg-opacity-10'
+                                : 'border-gray-300 hover:border-gray-400'
+                            }`}
+                          >
+                            <div className="flex items-center space-x-3">
+                              <div className="flex space-x-1">
+                                <div className="w-4 h-4 rounded" style={{ backgroundColor: template.primaryColor }} />
+                                <div className="w-4 h-4 rounded" style={{ backgroundColor: template.secondaryColor }} />
+                              </div>
+                              <span className="text-[14px] font-medium">{template.name}</span>
                             </div>
-                          </label>
+                          </button>
                         ))}
                       </div>
-                    </CardContent>
-                  </Card>
-                </div>
+                    </div>
 
-                {/* Gifts Accordion Section */}
-                <Card className="bg-gray-50 rounded-lg border border-gray-200">
-                  <CardContent className="p-4">
-                    <button
-                      onClick={() => setIsGiftsExpanded(!isGiftsExpanded)}
-                      className="w-full flex items-center justify-between text-left focus:outline-none focus:ring-2 focus:ring-[#C4BAD9] rounded-lg p-2 hover:bg-gray-100 transition-colors"
-                      aria-expanded={isGiftsExpanded}
-                      aria-controls="gifts-content"
-                    >
-                      <h3 className="text-[#2d2d2d] text-[16px] [font-family:'Inter',Helvetica] font-semibold flex items-center">
-                        Cadeaux
-                        <span className="ml-2 text-[#6b7280] text-[12px] font-normal">
-                          (8 segments de roue)
-                        </span>
-                      </h3>
-                      <div className="flex items-center space-x-2">
-                        {isGiftsExpanded ? (
-                          <Minus className="w-5 h-5 text-[#6b7280]" />
-                        ) : (
-                          <Plus className="w-5 h-5 text-[#6b7280]" />
+                    {/* Custom Colors */}
+                    <div className="grid grid-cols-2 gap-4 mb-6">
+                      <div>
+                        <label className="text-[#2d2d2d] text-[14px] font-medium block mb-2">
+                          Primary Color
+                        </label>
+                        <div className="relative cursor-pointer" onClick={() => document.getElementById('primaryColorPicker')?.click()}>
+                          <input
+                            id="primaryColorPicker"
+                            type="color"
+                            value={flyerSettings.primaryColor}
+                            onChange={(e) => setFlyerSettings(prev => ({ ...prev, primaryColor: e.target.value }))}
+                            className="opacity-0 absolute inset-0 w-full h-full cursor-pointer"
+                          />
+                          <div 
+                            className="w-full h-10 rounded border-2 border-gray-300 hover:border-gray-400 transition-colors"
+                            style={{ backgroundColor: flyerSettings.primaryColor }}
+                          />
+                        </div>
+                      </div>
+                      <div>
+                        <label className="text-[#2d2d2d] text-[14px] font-medium block mb-2">
+                          Secondary Color
+                        </label>
+                        <div className="relative cursor-pointer" onClick={() => document.getElementById('secondaryColorPicker')?.click()}>
+                          <input
+                            id="secondaryColorPicker"
+                            type="color"
+                            value={flyerSettings.secondaryColor}
+                            onChange={(e) => setFlyerSettings(prev => ({ ...prev, secondaryColor: e.target.value }))}
+                            className="opacity-0 absolute inset-0 w-full h-full cursor-pointer"
+                          />
+                          <div 
+                            className="w-full h-10 rounded border-2 border-gray-300 hover:border-gray-400 transition-colors"
+                            style={{ backgroundColor: flyerSettings.secondaryColor }}
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Typography Settings */}
+                    <div className="mb-6">
+                      <label className="text-[#2d2d2d] text-[16px] font-semibold block mb-3">
+                        Title Typography
+                      </label>
+                      <div className="grid grid-cols-2 gap-3">
+                        <div>
+                          <label className="text-[#6b7280] text-[12px] font-medium block mb-2">
+                            Font Family
+                          </label>
+                          <select
+                            value={flyerSettings.titleFont}
+                            onChange={(e) => setFlyerSettings(prev => ({ ...prev, titleFont: e.target.value }))}
+                            className="w-full p-2 border border-gray-300 rounded text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                          >
+                            {fontOptions.map((font) => (
+                              <option key={font} value={font}>{font}</option>
+                            ))}
+                          </select>
+                        </div>
+                        <div>
+                          <label className="text-[#6b7280] text-[12px] font-medium block mb-2">
+                            Font Size
+                          </label>
+                          <select
+                            value={flyerSettings.titleSize}
+                            onChange={(e) => setFlyerSettings(prev => ({ ...prev, titleSize: e.target.value }))}
+                            className="w-full p-2 border border-gray-300 rounded text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                          >
+                            {sizeOptions.map((size) => (
+                              <option key={size.value} value={size.value}>{size.label}</option>
+                            ))}
+                          </select>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Text Content */}
+                    <div className="space-y-4">
+                      <div>
+                        <label className="text-[#2d2d2d] text-[14px] font-medium block mb-2">
+                          Title *
+                        </label>
+                        <input
+                          type="text"
+                          value={flyerSettings.title}
+                          onChange={(e) => setFlyerSettings(prev => ({ ...prev, title: e.target.value }))}
+                          className={`w-full p-3 border rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent ${
+                            errors.title ? 'border-red-500' : 'border-gray-300'
+                          }`}
+                          placeholder="Enter flyer title"
+                        />
+                        {errors.title && (
+                          <p className="text-red-600 text-[12px] mt-1">{errors.title}</p>
                         )}
                       </div>
-                    </button>
-                    
-                    {/* Expandable Content */}
-                    <div 
-                      id="gifts-content"
-                      className={`transition-all duration-300 ease-in-out overflow-hidden ${
-                        isGiftsExpanded ? 'max-h-96 opacity-100 mt-4' : 'max-h-0 opacity-0'
-                      }`}
-                    >
-                      <div className="grid grid-cols-2 gap-3">
-                        {gifts.map((gift, index) => (
-                          <div key={index}>
-                            <label className="text-[#6b7280] text-[11px] font-medium block mb-1">
-                              Segment {index + 1}
+
+                      <div>
+                        <label className="text-[#2d2d2d] text-[14px] font-medium block mb-2">
+                          Subtitle *
+                        </label>
+                        <input
+                          type="text"
+                          value={flyerSettings.subtitle}
+                          onChange={(e) => setFlyerSettings(prev => ({ ...prev, subtitle: e.target.value }))}
+                          className={`w-full p-3 border rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent ${
+                            errors.subtitle ? 'border-red-500' : 'border-gray-300'
+                          }`}
+                          placeholder="Enter flyer subtitle"
+                        />
+                        {errors.subtitle && (
+                          <p className="text-red-600 text-[12px] mt-1">{errors.subtitle}</p>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Live Preview Panel */}
+                <div className="flex flex-col">
+                  <h4 className="text-[#2d2d2d] text-[18px] font-semibold mb-4">Live Preview</h4>
+                  <div className="flex-1 bg-gray-50 rounded-lg border-2 border-gray-200 flex items-center justify-center">
+                    <div className="w-64 h-80 bg-white shadow-lg rounded-lg overflow-hidden">
+                      {renderFlyerPreview()}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Step 2: Delivery */}
+          {currentStep === 2 && (
+            <div className="h-full p-6">
+              <div className="max-w-4xl mx-auto">
+                <h3 className="text-[#2d2d2d] text-[20px] font-bold mb-6">Delivery Information</h3>
+                
+                <div className="grid grid-cols-2 gap-8">
+                  {/* Personal Information */}
+                  <Card className="bg-gray-50 rounded-lg border border-gray-200">
+                    <CardContent className="p-6">
+                      <h4 className="text-[#2d2d2d] text-[16px] font-semibold mb-4">Personal Information</h4>
+                      
+                      <div className="space-y-4">
+                        <div className="grid grid-cols-2 gap-3">
+                          <div>
+                            <label className="text-[#6b7280] text-[12px] font-medium block mb-2">
+                              First Name *
                             </label>
                             <input
                               type="text"
-                              value={gift}
-                              onChange={(e) => handleGiftChange(index, e.target.value)}
-                              className="w-full p-2 border border-gray-300 rounded-lg text-[#2d2d2d] text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent transition-all duration-200"
-                              placeholder={`Gift ${index + 1}`}
-                              maxLength={15}
+                              value={deliveryInfo.firstName}
+                              onChange={(e) => setDeliveryInfo(prev => ({ ...prev, firstName: e.target.value }))}
+                              className={`w-full p-3 border rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent ${
+                                errors.firstName ? 'border-red-500' : 'border-gray-300'
+                              }`}
+                              placeholder="First name"
                             />
+                            {errors.firstName && (
+                              <p className="text-red-600 text-[10px] mt-1">{errors.firstName}</p>
+                            )}
                           </div>
-                        ))}
-                      </div>
-                      <p className="text-[#6b7280] text-[10px] mt-3 italic">
-                        💡 Conseil : Utilisez des noms courts et attractifs pour vos cadeaux
-                      </p>
-                    </div>
-                  </CardContent>
-                </Card>
+                          <div>
+                            <label className="text-[#6b7280] text-[12px] font-medium block mb-2">
+                              Last Name *
+                            </label>
+                            <input
+                              type="text"
+                              value={deliveryInfo.lastName}
+                              onChange={(e) => setDeliveryInfo(prev => ({ ...prev, lastName: e.target.value }))}
+                              className={`w-full p-3 border rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent ${
+                                errors.lastName ? 'border-red-500' : 'border-gray-300'
+                              }`}
+                              placeholder="Last name"
+                            />
+                            {errors.lastName && (
+                              <p className="text-red-600 text-[10px] mt-1">{errors.lastName}</p>
+                            )}
+                          </div>
+                        </div>
 
-                {/* Text Customization Section */}
-                <div className="grid grid-cols-2 gap-4">
-                  {/* Title Field */}
-                  <Card className="bg-gray-50 rounded-lg border border-gray-200">
-                    <CardContent className="p-4">
-                      <h3 className="text-[#2d2d2d] text-[14px] [font-family:'Inter',Helvetica] font-semibold mb-3">
-                        Titre Principal
-                      </h3>
-                      <div className="space-y-2">
-                        <input
-                          type="text"
-                          value={flyerTitle}
-                          onChange={(e) => handleTitleChange(e.target.value)}
-                          className="w-full p-3 border border-gray-300 rounded-lg text-[#2d2d2d] text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent transition-all duration-200"
-                          placeholder="Titre du flyer"
-                          maxLength={20}
-                        />
-                        <div className="flex items-center justify-between">
-                          <span className="text-[#6b7280] text-[10px]">
-                            Titre principal du flyer
-                          </span>
-                          <span className={`text-[10px] font-medium ${
-                            flyerTitle.length >= 18 ? 'text-orange-600' : 
-                            flyerTitle.length >= 20 ? 'text-red-600' : 'text-[#6b7280]'
-                          }`}>
-                            {flyerTitle.length}/20
-                          </span>
+                        <div>
+                          <label className="text-[#6b7280] text-[12px] font-medium block mb-2">
+                            Email *
+                          </label>
+                          <input
+                            type="email"
+                            value={deliveryInfo.email}
+                            onChange={(e) => setDeliveryInfo(prev => ({ ...prev, email: e.target.value }))}
+                            className={`w-full p-3 border rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent ${
+                              errors.email ? 'border-red-500' : 'border-gray-300'
+                            }`}
+                            placeholder="your.email@example.com"
+                          />
+                          {errors.email && (
+                            <p className="text-red-600 text-[10px] mt-1">{errors.email}</p>
+                          )}
+                        </div>
+
+                        <div>
+                          <label className="text-[#6b7280] text-[12px] font-medium block mb-2">
+                            Phone
+                          </label>
+                          <input
+                            type="tel"
+                            value={deliveryInfo.phone}
+                            onChange={(e) => setDeliveryInfo(prev => ({ ...prev, phone: e.target.value }))}
+                            className="w-full p-3 border border-gray-300 rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                            placeholder="+33 6 12 34 56 78"
+                          />
                         </div>
                       </div>
                     </CardContent>
                   </Card>
 
-                  {/* Subtitle Field */}
+                  {/* Delivery Address */}
                   <Card className="bg-gray-50 rounded-lg border border-gray-200">
-                    <CardContent className="p-4">
-                      <h3 className="text-[#2d2d2d] text-[14px] [font-family:'Inter',Helvetica] font-semibold mb-3">
-                        Sous-titre
-                      </h3>
-                      <div className="space-y-2">
-                        <input
-                          type="text"
-                          value={flyerSubtitle}
-                          onChange={(e) => handleSubtitleChange(e.target.value)}
-                          className="w-full p-3 border border-gray-300 rounded-lg text-[#2d2d2d] text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent transition-all duration-200"
-                          placeholder="Sous-titre du flyer"
-                          maxLength={28}
-                        />
-                        <div className="flex items-center justify-between">
-                          <span className="text-[#6b7280] text-[10px]">
-                            Description courte
-                          </span>
-                          <span className={`text-[10px] font-medium ${
-                            flyerSubtitle.length >= 25 ? 'text-orange-600' : 
-                            flyerSubtitle.length >= 28 ? 'text-red-600' : 'text-[#6b7280]'
-                          }`}>
-                            {flyerSubtitle.length}/28
-                          </span>
+                    <CardContent className="p-6">
+                      <h4 className="text-[#2d2d2d] text-[16px] font-semibold mb-4">Delivery Address</h4>
+                      
+                      <div className="space-y-4">
+                        <div>
+                          <label className="text-[#6b7280] text-[12px] font-medium block mb-2">
+                            Address *
+                          </label>
+                          <input
+                            type="text"
+                            value={deliveryInfo.address}
+                            onChange={(e) => setDeliveryInfo(prev => ({ ...prev, address: e.target.value }))}
+                            className={`w-full p-3 border rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent ${
+                              errors.address ? 'border-red-500' : 'border-gray-300'
+                            }`}
+                            placeholder="123 Rue de la Paix"
+                          />
+                          {errors.address && (
+                            <p className="text-red-600 text-[10px] mt-1">{errors.address}</p>
+                          )}
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-3">
+                          <div>
+                            <label className="text-[#6b7280] text-[12px] font-medium block mb-2">
+                              City *
+                            </label>
+                            <input
+                              type="text"
+                              value={deliveryInfo.city}
+                              onChange={(e) => setDeliveryInfo(prev => ({ ...prev, city: e.target.value }))}
+                              className={`w-full p-3 border rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent ${
+                                errors.city ? 'border-red-500' : 'border-gray-300'
+                              }`}
+                              placeholder="Paris"
+                            />
+                            {errors.city && (
+                              <p className="text-red-600 text-[10px] mt-1">{errors.city}</p>
+                            )}
+                          </div>
+                          <div>
+                            <label className="text-[#6b7280] text-[12px] font-medium block mb-2">
+                              Postal Code *
+                            </label>
+                            <input
+                              type="text"
+                              value={deliveryInfo.postalCode}
+                              onChange={(e) => setDeliveryInfo(prev => ({ ...prev, postalCode: e.target.value }))}
+                              className={`w-full p-3 border rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent ${
+                                errors.postalCode ? 'border-red-500' : 'border-gray-300'
+                              }`}
+                              placeholder="75001"
+                            />
+                            {errors.postalCode && (
+                              <p className="text-red-600 text-[10px] mt-1">{errors.postalCode}</p>
+                            )}
+                          </div>
+                        </div>
+
+                        <div>
+                          <label className="text-[#6b7280] text-[12px] font-medium block mb-2">
+                            Country
+                          </label>
+                          <select
+                            value={deliveryInfo.country}
+                            onChange={(e) => setDeliveryInfo(prev => ({ ...prev, country: e.target.value }))}
+                            className="w-full p-3 border border-gray-300 rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                          >
+                            <option value="France">France</option>
+                            <option value="Belgium">Belgium</option>
+                            <option value="Switzerland">Switzerland</option>
+                            <option value="Luxembourg">Luxembourg</option>
+                          </select>
+                        </div>
+
+                        {/* Delivery Method */}
+                        <div>
+                          <label className="text-[#2d2d2d] text-[14px] font-medium block mb-3">
+                            Delivery Method
+                          </label>
+                          <div className="space-y-2">
+                            {[
+                              { id: 'standard', name: 'Standard (5-7 days)', price: '€5.99' },
+                              { id: 'express', name: 'Express (2-3 days)', price: '€12.99' },
+                              { id: 'pickup', name: 'Pickup (Free)', price: 'Free' }
+                            ].map((method) => (
+                              <label key={method.id} className="flex items-center space-x-3 p-3 border border-gray-300 rounded-lg cursor-pointer hover:border-[#C4BAD9] transition-colors">
+                                <input
+                                  type="radio"
+                                  name="deliveryMethod"
+                                  value={method.id}
+                                  checked={deliveryInfo.deliveryMethod === method.id}
+                                  onChange={(e) => setDeliveryInfo(prev => ({ ...prev, deliveryMethod: e.target.value as any }))}
+                                  className="w-4 h-4 text-[#C4BAD9] border-gray-300 focus:ring-[#C4BAD9]"
+                                />
+                                <div className="flex-1 flex items-center justify-between">
+                                  <span className="text-[14px] font-medium">{method.name}</span>
+                                  <span className="text-[12px] text-[#6b7280]">{method.price}</span>
+                                </div>
+                              </label>
+                            ))}
+                          </div>
                         </div>
                       </div>
                     </CardContent>
                   </Card>
                 </div>
+              </div>
+            </div>
+          )}
 
-                {/* Logo and Flyer Size Section */}
-                <div className="grid grid-cols-2 gap-4">
-                  {/* Logo Container */}
+          {/* Step 3: Payment */}
+          {currentStep === 3 && (
+            <div className="h-full p-6">
+              <div className="grid grid-cols-2 gap-8 h-full">
+                {/* Order Summary */}
+                <div className="space-y-6">
+                  <h3 className="text-[#2d2d2d] text-[20px] font-bold mb-4">Order Summary</h3>
+                  
                   <Card className="bg-gray-50 rounded-lg border border-gray-200">
-                    <CardContent className="p-4">
-                      <h4 className="text-[#2d2d2d] text-[14px] [font-family:'Inter',Helvetica] font-semibold mb-3">
-                        Logo
-                      </h4>
+                    <CardContent className="p-6">
+                      <div className="space-y-4">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[#2d2d2d] text-[14px] font-medium">Flyers (100 units)</span>
+                          <span className="text-[#2d2d2d] text-[14px] font-semibold">€29.99</span>
+                        </div>
+                        <div className="flex items-center justify-between">
+                          <span className="text-[#2d2d2d] text-[14px] font-medium">
+                            Delivery ({deliveryInfo.deliveryMethod === 'standard' ? 'Standard' : deliveryInfo.deliveryMethod === 'express' ? 'Express' : 'Pickup'})
+                          </span>
+                          <span className="text-[#2d2d2d] text-[14px] font-semibold">
+                            {deliveryInfo.deliveryMethod === 'pickup' ? 'Free' : deliveryInfo.deliveryMethod === 'express' ? '€12.99' : '€5.99'}
+                          </span>
+                        </div>
+                        <div className="border-t border-gray-300 pt-4">
+                          <div className="flex items-center justify-between">
+                            <span className="text-[#2d2d2d] text-[16px] font-bold">Total</span>
+                            <span className="text-[#2d2d2d] text-[16px] font-bold">
+                              €{deliveryInfo.deliveryMethod === 'pickup' ? '29.99' : deliveryInfo.deliveryMethod === 'express' ? '42.98' : '35.98'}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  {/* Payment Method */}
+                  <Card className="bg-gray-50 rounded-lg border border-gray-200">
+                    <CardContent className="p-6">
+                      <h4 className="text-[#2d2d2d] text-[16px] font-semibold mb-4">Payment Method</h4>
+                      
                       <div className="space-y-3">
-                        <label className="flex items-center space-x-2 cursor-pointer">
+                        <label className="flex items-center space-x-3 p-4 border-2 border-[#C4BAD9] bg-[#C4BAD9] bg-opacity-10 rounded-lg cursor-pointer">
                           <input
                             type="radio"
-                            name="logoOption"
-                            checked={useDefaultLogo}
-                            onChange={() => setUseDefaultLogo(true)}
-                            className="w-3 h-3 text-[#C4BAD9] border-gray-300 focus:ring-[#C4BAD9]"
+                            name="paymentMethod"
+                            value="stripe"
+                            checked={true}
+                            className="w-4 h-4 text-[#C4BAD9] border-gray-300 focus:ring-[#C4BAD9]"
                           />
-                          <span className="text-[#2d2d2d] text-[12px]">Logo par défaut</span>
+                          <div className="flex items-center space-x-3">
+                            <CreditCard className="w-5 h-5 text-[#C4BAD9]" />
+                            <span className="text-[14px] font-medium">Credit Card (Stripe)</span>
+                          </div>
                         </label>
-                        <div className="space-y-1">
-                          <label className="flex items-center space-x-2 cursor-pointer">
-                            <input
-                              type="radio"
-                              name="logoOption"
-                              checked={!useDefaultLogo}
-                              onChange={() => setUseDefaultLogo(false)}
-                              className="w-3 h-3 text-[#C4BAD9] border-gray-300 focus:ring-[#C4BAD9]"
-                            />
-                            <span className="text-[#2d2d2d] text-[12px]">Logo personnalisé</span>
-                          </label>
-                          <div className="text-[#6b7280] text-[9px] ml-5">
-                            PNG recommandé, min. 200x200px
-                          </div>
-                        </div>
-                        {useDefaultLogo && (
-                          <div className="ml-5 p-1.5 bg-white rounded">
-                            <div className="flex items-center space-x-2">
-                              <img 
-                                src={defaultLogoUrl} 
-                                alt="Logo par défaut" 
-                                className="h-5 w-auto object-contain"
-                              />
-                              <span className="text-[#6b7280] text-[10px]">Logo entreprise</span>
-                            </div>
-                          </div>
-                        )}
-                        {!useDefaultLogo && (
-                          <div className="ml-5 space-y-2">
-                            {customization.logoPreview ? (
-                              <div className="space-y-2">
-                                <div className="p-1.5 bg-white rounded border border-gray-200">
-                                  <img 
-                                    src={customization.logoPreview} 
-                                    alt="Logo personnalisé" 
-                                    className="h-8 w-auto object-contain mx-auto"
-                                  />
-                                </div>
-                                <div className="flex space-x-1">
-                                  <Button
-                                    onClick={() => fileInputRef.current?.click()}
-                                    variant="outline"
-                                    className="flex-1 text-[10px] py-1 px-2 h-auto"
-                                  >
-                                    Changer
-                                  </Button>
-                                  <Button
-                                    onClick={handleRemoveLogo}
-                                    variant="outline"
-                                    className="text-red-600 border-red-300 hover:bg-red-50 text-[10px] py-1 px-2 h-auto"
-                                  >
-                                    Supprimer
-                                  </Button>
-                                </div>
-                              </div>
-                            ) : (
-                              <Button
-                                onClick={() => fileInputRef.current?.click()}
-                                variant="outline"
-                                className="w-full text-[11px] py-2 border-dashed border-gray-300 hover:border-[#C4BAD9]"
-                              >
-                                <Upload className="w-3 h-3 mr-1" />
-                                Télécharger logo
-                              </Button>
-                            )}
-                            
-                            <input
-                              ref={fileInputRef}
-                              type="file"
-                              accept="image/png,image/jpeg,image/jpg,image/svg+xml"
-                              onChange={handleLogoUpload}
-                              className="hidden"
-                            />
-                            
-                            {uploadError && (
-                              <p className="text-red-600 text-[9px]">{uploadError}</p>
-                            )}
-                          </div>
-                        )}
-                      </div>
-                    </CardContent>
-                  </Card>
-
-                  {/* Right Block: Flyer Characteristics */}
-                  <Card className="bg-gray-50 rounded-lg border border-gray-200">
-                    <CardContent className="p-4">
-                      <h4 className="text-[#2d2d2d] text-[14px] [font-family:'Inter',Helvetica] font-semibold mb-3">
-                        Caractéristiques
-                      </h4>
-                      <div className="space-y-3">
-                        {/* Size Dropdown */}
-                        <div>
-                          <label className="text-[#6b7280] text-[11px] font-medium block mb-1">
-                            Taille
-                          </label>
-                          <select
-                            value={selectedSize}
-                            onChange={(e) => setSelectedSize(e.target.value)}
-                            className="w-full p-2 border border-gray-300 rounded-lg text-[#2d2d2d] text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
-                          >
-                            {sizes.map((size) => (
-                              <option key={size.size} value={size.size}>
-                                {size.name} ({size.dimensions}) - €{size.price}/unité
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-                        
-                        {/* Quantity Dropdown */}
-                        <div>
-                          <div className="flex items-center justify-between mb-1">
-                            <label className="text-[#6b7280] text-[11px] font-medium">
-                              Quantité
-                            </label>
-                            <span className="text-[#6b7280] text-[9px] bg-gray-100 px-2 py-1 rounded">
-                              Papier mat 300g
-                            </span>
-                          </div>
-                          <select
-                            value={quantity}
-                            onChange={(e) => setQuantity(parseInt(e.target.value))}
-                            className="w-full p-2 border border-gray-300 rounded-lg text-[#2d2d2d] text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
-                          >
-                            {quantities.map((qty) => (
-                              <option key={qty} value={qty}>
-                                {qty} unités
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-
-                        {/* Support Chevalet */}
-                        <div className="pt-2 border-t border-gray-200">
-                          <div className="flex items-center justify-between mb-1">
-                            <label className="text-[#6b7280] text-[11px] font-medium">
-                              Support chevalet
-                            </label>
-                          </div>
-                          <select
-                            value={includeStand ? 1 : 0}
-                            onChange={(e) => setIncludeStand(parseInt(e.target.value) > 0)}
-                            className="w-full p-2 border border-gray-300 rounded-lg text-[#2d2d2d] text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
-                          >
-                            {[...Array(11)].map((_, i) => (
-                              <option key={i} value={i}>
-                                {i} unité{i > 1 ? 's' : ''}
-                              </option>
-                            ))}
-                          </select>
-                          <p className="text-[#6b7280] text-[9px] mt-1">Pour maintenir le flyer debout</p>
-                        </div>
                       </div>
                     </CardContent>
                   </Card>
                 </div>
-                
-                {/* Order Summary */}
-                <Card className="bg-gray-50 rounded-lg border border-gray-200 flex-shrink-0">
-                  <CardContent className="p-4">
-                    <h4 className="text-[#2d2d2d] text-[14px] font-medium mb-3">Résumé de commande</h4>
-                    <div className="space-y-2 text-[12px]">
-                      <div className="flex justify-between">
-                        <span>Quantité: {quantity} unités</span>
-                        <span>€{(quantity * (sizes.find(s => s.size === selectedSize)?.price || 0)).toFixed(2)}</span>
-                      </div>
-                      {includeStand && (
-                        <div className="flex justify-between">
-                          <span>Support/Chevalet</span>
-                          <span>€2,99</span>
-                        </div>
-                      )}
-                      <div className="border-t pt-2 mt-2">
-                        <div className="flex justify-between font-medium">
-                          <span>Sous-total</span>
-                          <span>€{calculateTotal().subtotal.toFixed(2)}</span>
-                        </div>
-                        {shippingCalculated && (
-                          <div className="flex justify-between text-[11px] text-gray-600 mt-1">
-                            <span>Livraison</span>
-                            <span className={calculateTotal().shipping === 0 ? 'text-green-600' : ''}>
-                              {calculateTotal().shipping === 0 ? 'Gratuite' : `€${calculateTotal().shipping.toFixed(2)}`}
-                            </span>
-                          </div>
-                        )}
-                        {!shippingCalculated && (
-                          <div className="text-[11px] text-gray-500 mt-1">
-                            Frais de livraison calculés après saisie de l'adresse
-                          </div>
-                        )}
-                      </div>
+
+                {/* Live Preview Panel */}
+                <div className="flex flex-col">
+                  <h4 className="text-[#2d2d2d] text-[18px] font-semibold mb-4">Final Preview</h4>
+                  <div className="flex-1 bg-gray-50 rounded-lg border-2 border-gray-200 flex items-center justify-center">
+                    <div className="w-64 h-80 bg-white shadow-lg rounded-lg overflow-hidden">
+                      {renderFlyerPreview()}
                     </div>
-                  </CardContent>
-                </Card>
-              </div>
-
-              {/* Right Column - Live Preview */}
-              <div className="flex flex-col h-full">
-                <h3 className="text-[#2d2d2d] text-[16px] [font-family:'Inter',Helvetica] font-semibold mb-4 flex items-center">
-                  <Eye className="w-5 h-5 mr-2" />
-                  Aperçu en Temps Réel
-                </h3>
-                
-                {/* Preview Container */}
-                <div className="flex-1 flex items-center justify-center mb-4">
-                  <div className="bg-gray-50 rounded-lg p-6 flex justify-center items-center shadow-inner" style={{ minHeight: '400px', maxHeight: '400px' }}>
-                    {renderFlyerPreview()}
-                  </div>
-                </div>
-
-                {/* Preview Info */}
-                <div className="bg-white rounded-lg p-4 border border-gray-200">
-                  <h4 className="text-[#2d2d2d] text-[14px] font-semibold mb-2">Détails du Design</h4>
-                  <div className="space-y-1 text-[12px] text-[#6b7280]">
-                    <p><strong>Design:</strong> {designs[selectedDesign].name}</p>
-                    <p><strong>Couleur:</strong> {designs[selectedDesign].colors[selectedColor]?.name}</p>
-                    <p><strong>Taille:</strong> {sizes.find(s => s.size === selectedSize)?.dimensions}</p>
-                    <p><strong>Titre:</strong> "{flyerTitle}" ({flyerTitle.length}/20)</p>
-                    <p><strong>Sous-titre:</strong> "{flyerSubtitle}" ({flyerSubtitle.length}/28)</p>
                   </div>
                 </div>
               </div>
             </div>
-          </div>
-        )}
-
-        {step === 2 && (
-          <div className="flex-1 overflow-y-auto p-6">
-            <div className="max-w-md mx-auto">
-              <h3 className="text-[#2d2d2d] text-[20px] [font-family:'Inter',Helvetica] font-semibold mb-3">
-                Informations de Livraison
-              </h3>
-              
-              <div className="space-y-4">
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="text-[#2d2d2d] text-[12px] font-medium block mb-1">Prénom *</label>
-                    <input
-                      type="text"
-                      value={deliveryInfo.firstName || ''}
-                      onChange={(e) => handleAddressChange('firstName', e.target.value)}
-                      className="w-full p-2 border border-gray-300 rounded text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
-                      placeholder="Votre prénom"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-[#2d2d2d] text-[12px] font-medium block mb-1">Nom *</label>
-                    <input
-                      type="text"
-                      value={deliveryInfo.lastName || ''}
-                      onChange={(e) => handleAddressChange('lastName', e.target.value)}
-                      className="w-full p-2 border border-gray-300 rounded text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
-                      placeholder="Votre nom"
-                    />
-                  </div>
-                </div>
-                
-                <div>
-                  <label className="text-[#2d2d2d] text-[12px] font-medium block mb-1">Adresse *</label>
-                  <input
-                    type="text"
-                    value={deliveryInfo.address}
-                    onChange={(e) => handleAddressChange('address', e.target.value)}
-                    className="w-full p-2 border border-gray-300 rounded text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
-                    placeholder="Numéro et nom de rue"
-                  />
-                </div>
-                
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="text-[#2d2d2d] text-[12px] font-medium block mb-1">Code Postal *</label>
-                    <input
-                      type="text"
-                      value={deliveryInfo.postalCode}
-                      onChange={(e) => handleAddressChange('postalCode', e.target.value)}
-                      className="w-full p-2 border border-gray-300 rounded text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
-                      placeholder="75001"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-[#2d2d2d] text-[12px] font-medium block mb-1">Ville *</label>
-                    <input
-                      type="text"
-                      value={deliveryInfo.city}
-                      onChange={(e) => handleAddressChange('city', e.target.value)}
-                      className="w-full p-2 border border-gray-300 rounded text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
-                      placeholder="Paris"
-                    />
-                  </div>
-                </div>
-                
-                <div>
-                  <label className="text-[#2d2d2d] text-[12px] font-medium block mb-1">Email *</label>
-                  <input
-                    type="email"
-                    value={deliveryInfo.email || ''}
-                    onChange={(e) => handleAddressChange('email', e.target.value)}
-                    className="w-full p-2 border border-gray-300 rounded text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
-                    placeholder="votre.email@exemple.com"
-                  />
-                </div>
-                
-                <div>
-                  <label className="text-[#2d2d2d] text-[12px] font-medium block mb-1">Téléphone *</label>
-                  <input
-                    type="tel"
-                    value={deliveryInfo.phone || ''}
-                    onChange={(e) => handleAddressChange('phone', e.target.value)}
-                    className="w-full p-2 border border-gray-300 rounded text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
-                    placeholder="+33 6 12 34 56 78"
-                  />
-                </div>
-                
-                <div className="mt-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
-                  <p className="text-blue-800 text-[11px] font-medium mb-1">📦 Informations de livraison</p>
-                  <p className="text-blue-700 text-[10px]">
-                    • Livraison sous 3-5 jours ouvrés<br/>
-                    • Suivi de commande par email<br/>
-                    • Livraison gratuite dès 50€
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {step === 3 && (
-          <div className="flex-1 overflow-y-auto p-6">
-            <div className="max-w-4xl mx-auto">
-              <h3 className="text-[#2d2d2d] text-[20px] [font-family:'Inter',Helvetica] font-semibold mb-3">
-                Paiement
-              </h3>
-              
-              <div className="grid grid-cols-2 gap-8">
-                {/* Left Column - Order Summary with Preview */}
-                <div className="space-y-6">
-                  <Card className="bg-white rounded-lg border border-gray-200 shadow-sm">
-                    <CardContent className="p-6">
-                      <h4 className="text-[#2d2d2d] text-[16px] font-semibold mb-4 flex items-center">
-                        <Eye className="w-5 h-5 mr-2" />
-                        Résumé de commande
-                      </h4>
-                      
-                      <div className="space-y-3 text-[13px] mb-6">
-                        <div className="flex justify-between">
-                          <span>Design: {designs[selectedDesign].name}</span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span>Couleur: {designs[selectedDesign].colors[selectedColor]?.name}</span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span>Taille: {sizes.find(s => s.size === selectedSize)?.name}</span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span>Quantité: {quantity} unités</span>
-                          <span>€{(quantity * (sizes.find(s => s.size === selectedSize)?.price || 0)).toFixed(2)}</span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span>Papier: Mat 300g</span>
-                        </div>
-                        {includeStand && (
-                          <div className="flex justify-between">
-                            <span>Support/Chevalet</span>
-                            <span>€2,99</span>
-                          </div>
-                        )}
-                        <div className="border-t pt-3 mt-3">
-                          <div className="flex justify-between">
-                            <span>Sous-total</span>
-                            <span>€{calculateTotal().subtotal.toFixed(2)}</span>
-                          </div>
-                          <div className="flex justify-between">
-                            <span>Livraison</span>
-                            <span className={calculateTotal().shipping === 0 ? 'text-green-600 font-medium' : ''}>
-                              {calculateTotal().shipping === 0 ? 'Gratuite' : `€${calculateTotal().shipping.toFixed(2)}`}
-                            </span>
-                          </div>
-                        </div>
-                        <div className="border-t pt-3 mt-3 bg-gray-50 rounded-lg p-3 -mx-3">
-                          <div className="flex justify-between text-[16px] font-bold">
-                            <span>Total</span>
-                            <span className="text-[#C4BAD9]">€{calculateTotal().total.toFixed(2)}</span>
-                          </div>
-                        </div>
-                      </div>
-                      
-                      <div className="border-t pt-4">
-                        <h5 className="text-[#2d2d2d] text-[14px] font-semibold mb-3">Adresse de livraison</h5>
-                        <div className="space-y-2 text-[13px]">
-                          <p className="font-medium">{deliveryInfo.firstName} {deliveryInfo.lastName}</p>
-                          <p>{deliveryInfo.address}</p>
-                          <p>{deliveryInfo.postalCode} {deliveryInfo.city}</p>
-                          <p>{deliveryInfo.email}</p>
-                          <p>{deliveryInfo.phone}</p>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                </div>
-                
-                {/* Right Column - Flyer Preview */}
-                <div className="space-y-6">
-                  <Card className="bg-white rounded-lg border border-gray-200 shadow-sm">
-                    <CardContent className="p-6">
-                      <h4 className="text-[#2d2d2d] text-[16px] font-semibold mb-4 flex items-center">
-                        <Eye className="w-5 h-5 mr-2" />
-                        Aperçu de votre flyer
-                      </h4>
-                      <div className="bg-gray-50 rounded-lg p-8 flex justify-center items-center mb-4 min-h-[400px]">
-                        <div className="transform scale-[2.5]">
-                          {renderFlyerPreview()}
-                        </div>
-                      </div>
-                      <div className="text-center">
-                        <p className="text-[#6b7280] text-[12px]">
-                          Design: {designs[selectedDesign].name} - {designs[selectedDesign].colors[selectedColor]?.name}
-                        </p>
-                        <p className="text-[#6b7280] text-[12px]">
-                          Taille: {sizes.find(s => s.size === selectedSize)?.name} ({sizes.find(s => s.size === selectedSize)?.dimensions})
-                        </p>
-                      </div>
-                    </CardContent>
-                  </Card>
-                  
-                  {/* Payment Button */}
-                  <Card className="bg-white rounded-lg border border-gray-200 shadow-sm">
-                    <CardContent className="p-6">
-                      <h4 className="text-[#2d2d2d] text-[16px] font-semibold mb-4">Paiement sécurisé</h4>
-                      <Button className="w-full bg-[#635BFF] hover:bg-[#5A52E8] text-white py-4 text-[16px] font-semibold rounded-lg shadow-lg hover:shadow-xl transition-all duration-200">
-                        <CreditCard className="w-5 h-5 mr-3" />
-                        Payer €{calculateTotal().total.toFixed(2)} avec Stripe
-                      </Button>
-                      
-                      <div className="mt-4 flex items-center justify-center space-x-4 text-[11px] text-[#6b7280]">
-                        <div className="flex items-center">
-                          <div className="w-3 h-3 bg-green-500 rounded-full mr-1"></div>
-                          <span>Paiement sécurisé</span>
-                        </div>
-                        <div className="flex items-center">
-                          <div className="w-3 h-3 bg-blue-500 rounded-full mr-1"></div>
-                          <span>SSL 256-bit</span>
-                        </div>
-                      </div>
-                      
-                      <p className="text-[#6b7280] text-[11px] text-center mt-3">
-                        Vos informations de paiement sont protégées par le cryptage SSL
-                      </p>
-                    </CardContent>
-                  </Card>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
+          )}
+        </div>
 
         {/* Footer */}
         <div className="flex items-center justify-between p-6 border-t border-gray-200">
           <Button
-            onClick={handleDownloadPDF}
-            className="bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] px-8 py-3 rounded-[25px] font-semibold text-[16px] shadow-lg hover:shadow-xl transition-all duration-200 flex items-center"
+            onClick={onClose}
+            variant="outline"
+            className="text-[#6b7280] border-gray-300 hover:bg-gray-50"
           >
-            <FileText className="w-5 h-5 mr-2" />
-            Télécharger
+            Cancel
           </Button>
           
-          <Button
-            onClick={handlePrint}
-            className="bg-[#2a2a2a] hover:bg-[#1a1a1a] text-[#C4BAD9] px-8 py-3 rounded-[25px] font-semibold text-[16px] shadow-lg hover:shadow-xl transition-all duration-200 flex items-center"
-          >
-            <Printer className="w-5 h-5 mr-2" />
-            Imprimer
-          </Button>
-          
-          {step < 3 ? (
+          <div className="flex items-center space-x-3">
+            {/* Download button - visible on all steps */}
             <Button
-              onClick={() => setStep(step + 1)}
-              className="px-8 py-3 rounded-[25px] font-medium text-sm text-[#2d2d2d] transition-colors"
-              style={{ 
-                backgroundColor: currentTheme.colors.primary,
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.backgroundColor = currentTheme.colors.primaryHover;
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.backgroundColor = currentTheme.colors.primary;
-              }}
+              onClick={handleDownload}
+              variant="outline"
+              className="text-[#C4BAD9] border-[#C4BAD9] hover:bg-[#C4BAD9] hover:text-white"
             >
-              Continue
+              <Download className="w-4 h-4 mr-2" />
+              Download
             </Button>
-          ) : (
-            <div className="text-[#6b7280] text-[12px]">
-              Secure payment powered by Stripe
-            </div>
-          )}
+            
+            <Button
+              onClick={handlePrevious}
+              disabled={currentStep === 1}
+              variant="outline"
+              className="text-[#6b7280] border-gray-300 hover:bg-gray-50 disabled:opacity-50"
+            >
+              <ChevronLeft className="w-4 h-4 mr-2" />
+              Previous
+            </Button>
+            {currentStep === 3 ? (
+              <Button
+                onClick={() => console.log('Process Stripe payment')}
+                className="bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] px-8"
+              >
+                <CreditCard className="w-4 h-4 mr-2" />
+                Pay with Stripe
+              </Button>
+            ) : (
+              <Button
+                onClick={handleNext}
+                className="bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] px-8"
+              >
+                Next
+                <ChevronRight className="w-4 h-4 ml-2" />
+              </Button>
+            )}
+          </div>
         </div>
+
+        {/* Hidden file input */}
+        <input
+          ref={logoInputRef}
+          type="file"
+          accept="image/png,image/jpeg,image/jpg,image/svg+xml"
+          onChange={handleLogoUpload}
+          className="hidden"
+        />
       </div>
     </div>
   );
