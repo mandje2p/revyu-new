@@ -991,40 +991,43 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                     </div>
 
                     {/* Button Settings - 3 on same line */}
-                    <div className="grid grid-cols-3 gap-4">
-                      <div>
-                        <label className="text-[#6b7280] text-[12px] font-medium block mb-2">
-                          Button Text
-                        </label>
-                        <input
-                          type="text"
-                          value={gameSettings.buttonText || "SPIN NOW!"}
-                          onChange={(e) => setGameSettings({...gameSettings, buttonText: e.target.value})}
-                          className="w-full p-2 border border-gray-300 rounded text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
-                          placeholder="Button text"
-                        />
-                      </div>
-                      <div>
-                        <label className="text-[#6b7280] text-[12px] font-medium block mb-2">
-                          Button Background
-                        </label>
-                        <input
-                          type="color"
-                          value={gameSettings.buttonBackgroundColor || "#C4BAD9"}
-                          onChange={(e) => setGameSettings({...gameSettings, buttonBackgroundColor: e.target.value})}
-                          className="w-full h-8 rounded border border-gray-300 cursor-pointer"
-                        />
-                      </div>
-                      <div>
-                        <label className="text-[#6b7280] text-[12px] font-medium block mb-2">
-                          Button Text Color
-                        </label>
-                        <input
-                          type="color"
-                          value={gameSettings.buttonTextColor || "#2d2d2d"}
-                          onChange={(e) => setGameSettings({...gameSettings, buttonTextColor: e.target.value})}
-                          className="w-full h-8 rounded border border-gray-300 cursor-pointer"
-                        />
+                    <div className="mb-4">
+                      <h4 className="text-[#595959] text-[14px] font-semibold mb-3">Button Settings</h4>
+                      <div className="grid grid-cols-3 gap-4">
+                        <div>
+                          <label className="text-[#6b7280] text-[12px] font-medium block mb-2">
+                            Button Text
+                          </label>
+                          <input
+                            type="text"
+                            value={gameSettings.playButtonText}
+                            onChange={(e) => setGameSettings(prev => ({...prev, playButtonText: e.target.value}))}
+                            className="w-full p-2 border border-gray-300 rounded text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                            placeholder="Button text"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[#6b7280] text-[12px] font-medium block mb-2">
+                            Button Background
+                          </label>
+                          <input
+                            type="color"
+                            value={gameSettings.playButtonColor}
+                            onChange={(e) => setGameSettings(prev => ({...prev, playButtonColor: e.target.value}))}
+                            className="w-full h-8 rounded border border-gray-300 cursor-pointer"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[#6b7280] text-[12px] font-medium block mb-2">
+                            Button Text Color
+                          </label>
+                          <input
+                            type="color"
+                            value={gameSettings.playButtonTextColor}
+                            onChange={(e) => setGameSettings(prev => ({...prev, playButtonTextColor: e.target.value}))}
+                            className="w-full h-8 rounded border border-gray-300 cursor-pointer"
+                          />
+                        </div>
                       </div>
                     </div>
 
@@ -1072,112 +1075,6 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                       </div>
                     </div>
 
-                    {/* Custom Colors */}
-                    <div className="mb-4">
-                      <h4 className="text-[#595959] text-[14px] font-semibold mb-3">Custom Colors</h4>
-                      <div className="grid grid-cols-2 gap-4">
-                        {/* Ring Color */}
-                        <div>
-                          <label className="text-[#6b7280] text-[12px] font-medium block mb-2">
-                            Ring Color
-                          </label>
-                          <input
-                            type="color"
-                            value={gameSettings.ringColor || "#FFD700"}
-                            onChange={(e) => setGameSettings({...gameSettings, ringColor: e.target.value})}
-                            className="w-full h-8 rounded border border-gray-300 cursor-pointer"
-                          />
-                        </div>
-
-                        {/* Wheel Color */}
-                        <div>
-                          <label className="text-[#6b7280] text-[12px] font-medium block mb-2">
-                            Wheel Color
-                          </label>
-                          <input
-                            type="color"
-                            value={gameSettings.wheelColor || "#DC2626"}
-                            onChange={(e) => setGameSettings({...gameSettings, wheelColor: e.target.value})}
-                            className="w-full h-8 rounded border border-gray-300 cursor-pointer"
-                          />
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Button Text */}
-                    <div>
-                      <label className="text-[#6b7280] text-[12px] [font-family:'Inter',Helvetica] font-medium block mb-2">
-                        Button Text
-                      </label>
-                      <input
-                        type="text"
-                        value={gameSettings.playButtonText}
-                        onChange={(e) => setGameSettings(prev => ({...prev, playButtonText: e.target.value}))}
-                        className="w-full p-3 border border-gray-300 rounded-lg text-[#2d2d2d] text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
-                        placeholder="Enter button text"
-                      />
-                    </div>
-
-                    {/* Button Colors */}
-                    <div className="grid grid-cols-2 gap-4">
-                      <div>
-                        <label className="text-[#6b7280] text-[12px] [font-family:'Inter',Helvetica] font-medium block mb-2">
-                          Button Background Color
-                        </label>
-                        <div className="flex items-center space-x-3">
-                          <input
-                            type="color"
-                            value={gameSettings.playButtonColor}
-                            onChange={(e) => setGameSettings(prev => ({...prev, playButtonColor: e.target.value}))}
-                            className="w-12 h-10 border border-gray-300 rounded cursor-pointer"
-                          />
-                          <input
-                            type="text"
-                            value={gameSettings.playButtonColor}
-                            onChange={(e) => setGameSettings(prev => ({...prev, playButtonColor: e.target.value}))}
-                            className="flex-1 p-3 border border-gray-300 rounded-lg text-[#2d2d2d] text-[14px] font-mono focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
-                            placeholder="#FFC107"
-                          />
-                        </div>
-                      </div>
-                      <div>
-                        <label className="text-[#6b7280] text-[12px] [font-family:'Inter',Helvetica] font-medium block mb-2">
-                          Button Text Color
-                        </label>
-                        <div className="flex items-center space-x-3">
-                          <input
-                            type="color"
-                            value={gameSettings.playButtonTextColor}
-                            onChange={(e) => setGameSettings(prev => ({...prev, playButtonTextColor: e.target.value}))}
-                            className="w-12 h-10 border border-gray-300 rounded cursor-pointer"
-                          />
-                          <input
-                            type="text"
-                            value={gameSettings.playButtonTextColor}
-                            onChange={(e) => setGameSettings(prev => ({...prev, playButtonTextColor: e.target.value}))}
-                            className="flex-1 p-3 border border-gray-300 rounded-lg text-[#2d2d2d] text-[14px] font-mono focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
-                            placeholder="#000000"
-                          />
-                        </div>
-                      </div>
-                    </div>
-                    {/* Number of Segments */}
-                    <div className="mb-4">
-                      <label className="text-[#6b7280] text-[12px] font-medium block mb-2">
-                        Number of Segments
-                      </label>
-                      <select
-                        value={gameSettings.numberOfSegments || 6}
-                        onChange={(e) => setGameSettings({...gameSettings, numberOfSegments: parseInt(e.target.value)})}
-                        className="w-full p-2 border border-gray-300 rounded text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
-                      >
-                        <option value={4}>4 segments</option>
-                        <option value={6}>6 segments</option>
-                        <option value={8}>8 segments</option>
-                        <option value={10}>10 segments</option>
-                        <option value={12}>12 segments</option>
-                      </select>
-                    </div>
                   </div>
                 </div>
 
