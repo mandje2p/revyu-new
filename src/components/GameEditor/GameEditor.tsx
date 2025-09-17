@@ -846,35 +846,7 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                   <div>
                     <h3 className="text-[#2d2d2d] text-[20px] font-bold mb-4">Page Customization</h3>
                     
-                    {/* Page Title & Page Subtitle on same line */}
-                    <div className="grid grid-cols-2 gap-4 mb-4">
-                      <div>
-                        <label className="text-[#2d2d2d] text-[14px] font-semibold block mb-2">
-                          Page Title
-                        </label>
-                        <input
-                          type="text"
-                          value={gameSettings.pageTitle}
-                          onChange={(e) => setGameSettings(prev => ({ ...prev, pageTitle: e.target.value }))}
-                          className="w-full p-3 border border-gray-300 rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
-                          placeholder="Enter page title"
-                        />
-                      </div>
-                      <div>
-                        <label className="text-[#2d2d2d] text-[14px] font-semibold block mb-2">
-                          Page Subtitle
-                        </label>
-                        <input
-                          type="text"
-                          value={gameSettings.pageSubtitle}
-                          onChange={(e) => setGameSettings(prev => ({ ...prev, pageSubtitle: e.target.value }))}
-                          className="w-full p-3 border border-gray-300 rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
-                          placeholder="Enter page subtitle"
-                        />
-                      </div>
-                    </div>
-
-                    {/* Logo Settings & Image Banner on same line */}
+                    {/* Logo Settings & Image Banner - First */}
                     <div className="grid grid-cols-2 gap-6 mb-6">
                       <div>
                         <label className="text-[#2d2d2d] text-[14px] font-semibold block mb-3">
@@ -941,6 +913,34 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                           <Upload className="w-5 h-5 mx-auto mb-1 text-gray-400" />
                           <span className="text-[12px] text-gray-600">Upload Banner</span>
                         </button>
+                      </div>
+                    </div>
+
+                    {/* Page Title & Page Subtitle on same line */}
+                    <div className="grid grid-cols-2 gap-4 mb-4">
+                      <div>
+                        <label className="text-[#2d2d2d] text-[14px] font-semibold block mb-2">
+                          Page Title
+                        </label>
+                        <input
+                          type="text"
+                          value={gameSettings.pageTitle}
+                          onChange={(e) => setGameSettings(prev => ({ ...prev, pageTitle: e.target.value }))}
+                          className="w-full p-3 border border-gray-300 rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                          placeholder="Enter page title"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[#2d2d2d] text-[14px] font-semibold block mb-2">
+                          Page Subtitle
+                        </label>
+                        <input
+                          type="text"
+                          value={gameSettings.pageSubtitle}
+                          onChange={(e) => setGameSettings(prev => ({ ...prev, pageSubtitle: e.target.value }))}
+                          className="w-full p-3 border border-gray-300 rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                          placeholder="Enter page subtitle"
+                        />
                       </div>
                     </div>
 
