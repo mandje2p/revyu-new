@@ -437,45 +437,42 @@ export const GameEditor: React.FC<GameEditorProps> = ({
           </div>
         )}
         
-        {/* Title */}
-        <div className="text-center px-4 py-2">
+        {/* Content */}
+        <div className="flex-1 flex flex-col items-center justify-center px-4 text-center">
           <h1 
-            className="font-bold text-white px-4 py-2 rounded-lg inline-block"
-            style={{
+            className="font-bold mb-2"
+            style={{ 
               fontFamily: gameSettings.titleFont,
-              fontSize: sizeOptions.find(s => s.value === gameSettings.titleSize)?.pixels || '32px',
-              backgroundColor: gameSettings.titleBackgroundColor
+              fontSize: sizeOptions.find(s => s.value === gameSettings.titleSize)?.pixels,
+              color: '#FFFFFF',
+              backgroundColor: gameSettings.titleBackgroundColor,
+              padding: '12px 24px',
+              borderRadius: '25px',
+              display: 'inline-block'
             }}
           >
             {gameSettings.pageTitle}
           </h1>
-        </div>
-        
-        {/* Subtitle */}
-        <div className="text-center px-4 pb-4">
+          
           <p 
-            className="text-white"
-            style={{
+            className="mb-4 text-sm"
+            style={{ 
               fontFamily: gameSettings.subtitleFont,
-              fontSize: sizeOptions.find(s => s.value === gameSettings.subtitleSize)?.pixels || '24px'
+              fontSize: '16px',
+              color: '#E5E7EB'
             }}
           >
             {gameSettings.pageSubtitle}
           </p>
-        </div>
-        
-        {/* Wheel Preview */}
-        <div className="flex-1 flex items-center justify-center">
-          <div className="transform scale-50">
+          
+          {/* Much Larger Wheel in Customize Page */}
+          <div className="mb-4" style={{ transform: 'scale(0.8)' }}>
             {renderWheelPreview()}
           </div>
-        </div>
-        
-        {/* Play Button */}
-        <div className="text-center pb-6">
+          
           <button 
-            className="px-8 py-3 rounded-full font-bold text-lg shadow-lg"
-            style={{
+            className="px-6 py-3 font-bold rounded-full shadow-lg transition-all duration-200"
+            style={{ 
               backgroundColor: gameSettings.playButtonColor,
               color: gameSettings.playButtonTextColor
             }}
@@ -490,50 +487,52 @@ export const GameEditor: React.FC<GameEditorProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-      <div className="bg-white rounded-lg shadow-xl w-[95vw] h-[95vh] max-w-7xl flex flex-col">
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+      <div className="bg-white rounded-[20px] w-full max-w-6xl h-[90vh] flex flex-col shadow-2xl">
         {/* Header */}
         <div className="flex items-center justify-between p-6 border-b border-gray-200">
-          <div className="flex items-center space-x-4">
+          <div>
             <h2 className="text-[#2d2d2d] text-[24px] font-bold">
               {isCreating ? 'Create New Game' : 'Edit Game'}
             </h2>
-            <div className="flex items-center space-x-2">
-              {steps.map((step, index) => (
-                <div key={step.number} className="flex items-center">
-                  <div className={`flex items-center justify-center w-8 h-8 rounded-full text-[12px] font-medium ${
-                    currentStep === step.number
-                      ? 'bg-[#C4BAD9] text-[#2d2d2d]'
-                      : currentStep > step.number
-                      ? 'bg-green-500 text-white'
-                      : 'bg-gray-200 text-gray-600'
-                  }`}>
-                    {currentStep > step.number ? (
-                      <Check className="w-4 h-4" />
-                    ) : (
-                      step.number
-                    )}
-                  </div>
-                  <span className={`ml-2 text-[12px] font-medium ${
-                    currentStep === step.number ? 'text-[#2d2d2d]' : 'text-gray-600'
-                  }`}>
-                    {step.title}
-                  </span>
-                  {index < steps.length - 1 && (
-                    <ChevronRight className="w-4 h-4 mx-2 text-gray-400" />
-                  )}
-                </div>
-              ))}
-            </div>
+            <p className="text-[#6b7280] text-[14px] mt-1">
+              Step {currentStep} of 4: {steps[currentStep - 1].title}
+            </p>
           </div>
-          <Button
-            onClick={onClose}
-            variant="ghost"
-            size="sm"
-            className="text-gray-500 hover:text-gray-700"
-          >
+          <Button variant="ghost" onClick={onClose} className="p-2 hover:bg-gray-100 rounded-lg">
             <X className="w-5 h-5" />
           </Button>
+        </div>
+
+        {/* Progress Bar */}
+        <div className="px-6 py-4 border-b border-gray-200">
+          <div className="flex items-center justify-between">
+            {steps.map((step, index) => (
+              <div key={step.number} className="flex items-center">
+                <div className={`flex items-center justify-center w-10 h-10 rounded-full border-2 transition-all duration-200 ${
+                  currentStep >= step.number 
+                    ? 'bg-[#C4BAD9] border-[#C4BAD9] text-white' 
+                    : 'border-gray-300 text-gray-400'
+                }`}>
+                  {currentStep > step.number ? (
+                    <Check className="w-5 h-5" />
+                  ) : (
+                    <step.icon className="w-5 h-5" />
+                  )}
+                </div>
+                <span className={`ml-3 text-sm font-medium ${
+                  currentStep >= step.number ? 'text-[#2d2d2d]' : 'text-gray-400'
+                }`}>
+                  {step.title}
+                </span>
+                {index < steps.length - 1 && (
+                  <div className={`w-16 h-0.5 mx-4 ${
+                    currentStep > step.number ? 'bg-[#C4BAD9]' : 'bg-gray-300'
+                  }`} />
+                )}
+              </div>
+            ))}
+          </div>
         </div>
 
         {/* Content */}
@@ -541,61 +540,54 @@ export const GameEditor: React.FC<GameEditorProps> = ({
           {/* Step 1: General Settings */}
           {currentStep === 1 && (
             <div className="h-full p-6">
-              <div className="max-w-2xl mx-auto space-y-6">
-                <h3 className="text-[#2d2d2d] text-[20px] font-bold">General Settings</h3>
-                
-                <div className="space-y-4">
+              <div className="max-w-2xl mx-auto">
+                <div className="text-center mb-8">
+                  <div className="w-16 h-16 bg-gradient-to-br from-[#C4BAD9] to-[#B8A8D1] rounded-full flex items-center justify-center mx-auto mb-4">
+                    <Sparkles className="w-8 h-8 text-white" />
+                  </div>
+                  <h3 className="text-[#2d2d2d] text-[28px] font-bold mb-4">
+                    Let's Create Your Game!
+                  </h3>
+                  <p className="text-[#6b7280] text-[16px] leading-relaxed">
+                    Start by giving your game a name and description that will attract players.
+                  </p>
+                </div>
+
+                <div className="space-y-6">
                   <div>
-                    <label className="text-[#2d2d2d] text-[14px] font-semibold block mb-2">
+                    <label className="text-[#2d2d2d] text-[16px] font-semibold block mb-3">
                       Game Name *
                     </label>
                     <input
                       type="text"
                       value={gameSettings.name}
                       onChange={(e) => setGameSettings(prev => ({ ...prev, name: e.target.value }))}
-                      className={`w-full p-3 border rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent ${
+                      className={`w-full p-4 border-2 rounded-lg text-[#2d2d2d] text-[16px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent transition-all duration-200 ${
                         errors.name ? 'border-red-500' : 'border-gray-300'
                       }`}
-                      placeholder="Enter game name..."
+                      placeholder="Enter your game name..."
                     />
                     {errors.name && (
-                      <p className="text-red-600 text-[12px] mt-1">{errors.name}</p>
+                      <p className="text-red-600 text-[14px] mt-2">{errors.name}</p>
                     )}
                   </div>
 
                   <div>
-                    <label className="text-[#2d2d2d] text-[14px] font-semibold block mb-2">
+                    <label className="text-[#2d2d2d] text-[16px] font-semibold block mb-3">
                       Game Description *
                     </label>
                     <textarea
                       value={gameSettings.description}
                       onChange={(e) => setGameSettings(prev => ({ ...prev, description: e.target.value }))}
-                      className={`w-full p-3 border rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent resize-none ${
+                      rows={4}
+                      className={`w-full p-4 border-2 rounded-lg text-[#2d2d2d] text-[16px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent transition-all duration-200 resize-none ${
                         errors.description ? 'border-red-500' : 'border-gray-300'
                       }`}
-                      rows={4}
-                      placeholder="Enter game description..."
+                      placeholder="Describe your game and what players can win..."
                     />
                     {errors.description && (
-                      <p className="text-red-600 text-[12px] mt-1">{errors.description}</p>
+                      <p className="text-red-600 text-[14px] mt-2">{errors.description}</p>
                     )}
-                  </div>
-
-                  <div>
-                    <label className="text-[#2d2d2d] text-[14px] font-semibold block mb-2">
-                      Number of Segments
-                    </label>
-                    <select
-                      value={gameSettings.segments}
-                      onChange={(e) => setGameSettings(prev => ({ ...prev, segments: parseInt(e.target.value) }))}
-                      className="w-full p-3 border border-gray-300 rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
-                    >
-                      <option value={4}>4 segments</option>
-                      <option value={6}>6 segments</option>
-                      <option value={8}>8 segments</option>
-                      <option value={10}>10 segments</option>
-                      <option value={12}>12 segments</option>
-                    </select>
                   </div>
                 </div>
               </div>
@@ -607,56 +599,69 @@ export const GameEditor: React.FC<GameEditorProps> = ({
             <div className="h-full p-6">
               <div className="grid grid-cols-2 gap-8 h-full">
                 {/* Settings Panel */}
-                <div className="space-y-6">
-                  <h3 className="text-[#2d2d2d] text-[20px] font-bold">Wheel Configuration</h3>
-                  
-                  {/* Wheel Themes */}
+                <div className="space-y-6 overflow-y-auto">
                   <div>
-                    <label className="text-[#2d2d2d] text-[14px] font-semibold block mb-3">
-                      Wheel Theme
-                    </label>
-                    <div className="grid grid-cols-1 gap-3">
-                      {wheelThemes.map((theme) => (
-                        <button
-                          key={theme.id}
-                          onClick={() => setGameSettings(prev => ({ 
-                            ...prev, 
-                            wheelTheme: theme.id,
-                            ringColor: theme.ringColor,
-                            wheelColor: theme.wheelColor
-                          }))}
-                          className={`p-3 rounded-lg border-2 text-left transition-all duration-200 ${
-                            gameSettings.wheelTheme === theme.id
-                              ? 'border-[#C4BAD9] bg-[#C4BAD9] bg-opacity-10'
-                              : 'border-gray-300 hover:border-gray-400'
-                          }`}
-                        >
-                          <div className="flex items-center space-x-3">
-                            <div className="flex space-x-1">
-                              <div 
-                                className="w-4 h-4 rounded-full border border-gray-300"
-                                style={{ backgroundColor: theme.ringColor }}
-                              />
-                              <div 
-                                className="w-4 h-4 rounded-full border border-gray-300"
-                                style={{ backgroundColor: theme.wheelColor }}
-                              />
+                    <h3 className="text-[#2d2d2d] text-[20px] font-bold mb-4">Wheel Configuration</h3>
+                    
+                    {/* Wheel Themes */}
+                    <div className="mb-6">
+                      <label className="text-[#2d2d2d] text-[16px] font-semibold block mb-3">
+                        Wheel Color Themes
+                      </label>
+                      <div className="grid grid-cols-2 gap-3">
+                        {wheelThemes.map((theme) => (
+                          <button
+                            key={theme.id}
+                            onClick={() => setGameSettings(prev => ({ 
+                              ...prev, 
+                              wheelTheme: theme.id,
+                              ringColor: theme.ringColor,
+                              wheelColor: theme.wheelColor
+                            }))}
+                            className={`p-3 rounded-lg border-2 transition-all duration-200 ${
+                              gameSettings.wheelTheme === theme.id
+                                ? 'border-[#C4BAD9] bg-[#C4BAD9] bg-opacity-10'
+                                : 'border-gray-300 hover:border-gray-400'
+                            }`}
+                          >
+                            <div className="flex items-center space-x-3">
+                              <div className="flex space-x-1">
+                                <div className="w-4 h-4 rounded" style={{ backgroundColor: theme.ringColor }} />
+                                <div className="w-4 h-4 rounded" style={{ backgroundColor: theme.wheelColor }} />
+                              </div>
+                              <span className="text-[14px] font-medium">{theme.name}</span>
                             </div>
-                            <span className="text-[14px] font-medium">{theme.name}</span>
-                          </div>
-                        </button>
-                      ))}
+                          </button>
+                        ))}
+                      </div>
                     </div>
-                  </div>
 
-                  {/* Custom Colors */}
-                  <div>
-                    <label className="text-[#2d2d2d] text-[14px] font-semibold block mb-3">
-                      Custom Colors
-                    </label>
-                    <div className="grid grid-cols-2 gap-4">
+                    {/* Segments */}
+                    <div className="mb-6">
+                      <label className="text-[#2d2d2d] text-[16px] font-semibold block mb-3">
+                        Number of Segments
+                      </label>
+                      <div className="flex space-x-2">
+                        {[4, 6, 8, 10, 12].map((num) => (
+                          <button
+                            key={num}
+                            onClick={() => setGameSettings(prev => ({ ...prev, segments: num }))}
+                            className={`px-4 py-2 rounded-lg border-2 transition-all duration-200 ${
+                              gameSettings.segments === num
+                                ? 'border-[#C4BAD9] bg-[#C4BAD9] text-white'
+                                : 'border-gray-300 hover:border-gray-400'
+                            }`}
+                          >
+                            {num}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Custom Colors */}
+                    <div className="grid grid-cols-2 gap-4 mb-6">
                       <div>
-                        <label className="text-[12px] font-medium text-gray-600 block mb-2">
+                        <label className="text-[#2d2d2d] text-[14px] font-medium block mb-2">
                           Ring Color
                         </label>
                         <div className="relative cursor-pointer" onClick={() => document.getElementById('ringColorPicker')?.click()}>
@@ -674,7 +679,7 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                         </div>
                       </div>
                       <div>
-                        <label className="text-[12px] font-medium text-gray-600 block mb-2">
+                        <label className="text-[#2d2d2d] text-[14px] font-medium block mb-2">
                           Wheel Color
                         </label>
                         <div className="relative cursor-pointer" onClick={() => document.getElementById('wheelColorPicker')?.click()}>
@@ -695,10 +700,10 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                   </div>
                 </div>
 
-                {/* Wheel Preview */}
+                {/* Live Preview Panel */}
                 <div className="flex flex-col">
-                  <h4 className="text-[#2d2d2d] text-[18px] font-semibold mb-4">Wheel Preview</h4>
-                  <div className="flex-1 flex items-center justify-center">
+                  <h4 className="text-[#2d2d2d] text-[18px] font-semibold mb-4">Live Preview</h4>
+                  <div className="flex-1 bg-gray-50 rounded-lg border-2 border-gray-200 flex items-center justify-center relative">
                     {renderWheelPreview()}
                   </div>
                 </div>
@@ -708,11 +713,11 @@ export const GameEditor: React.FC<GameEditorProps> = ({
 
           {/* Step 3: Prizes & Rewards */}
           {currentStep === 3 && (
-            <div className="h-full flex flex-col">
-              <div className="p-6 border-b border-gray-200">
-                <div className="flex items-center justify-between">
+            <div className="h-full p-6">
+              <div className="h-full flex flex-col">
+                <div className="flex items-center justify-between mb-6">
                   <h3 className="text-[#2d2d2d] text-[20px] font-bold">Prizes & Rewards</h3>
-                  <div className="flex space-x-3">
+                  <div className="flex items-center space-x-3">
                     <Button
                       onClick={autoBalancePrizes}
                       variant="outline"
