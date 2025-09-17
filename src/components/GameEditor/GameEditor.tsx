@@ -1076,22 +1076,22 @@ export const GameEditor: React.FC<GameEditorProps> = ({
         {/* Footer */}
         <div className="flex items-center justify-between p-6 border-t border-gray-200">
           <Button
-            onClick={handlePrevious}
-            disabled={currentStep === 1}
+            onClick={onClose}
             variant="outline"
-            className="text-[#6b7280] border-gray-300 hover:bg-gray-50 disabled:opacity-50"
+            className="text-[#6b7280] border-gray-300 hover:bg-gray-50"
           >
-            <ChevronLeft className="w-4 h-4 mr-2" />
-            Previous
+            Cancel
           </Button>
           
           <div className="flex items-center space-x-3">
             <Button
-              onClick={onClose}
+              onClick={handlePrevious}
+              disabled={currentStep === 1}
               variant="outline"
-              className="text-[#6b7280] border-gray-300 hover:bg-gray-50"
+              className="text-[#6b7280] border-gray-300 hover:bg-gray-50 disabled:opacity-50"
             >
-              Cancel
+              <ChevronLeft className="w-4 h-4 mr-2" />
+              Previous
             </Button>
             {currentStep === 4 ? (
               <Button
