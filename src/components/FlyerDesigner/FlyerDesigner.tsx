@@ -628,3 +628,498 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                                     >
                                       Changer
                                     </Button>
+                                    <Button
+                                      onClick={() => setFlyerSettings(prev => ({ 
+                                        ...prev, 
+                                        customLogo: null, 
+                                        customLogoPreview: '' 
+                                      }))}
+                                      variant="outline"
+                                      className="flex-1 text-[10px] py-1 rounded-[25px]"
+                                    >
+                                      <RotateCcw className="w-3 h-3 mr-1" />
+                                      Supprimer
+                                    </Button>
+                                  </div>
+                                </div>
+                              ) : (
+                                <Button
+                                  onClick={() => logoInputRef.current?.click()}
+                                  variant="outline"
+                                  className="w-full text-[10px] py-2 rounded-[25px] border-dashed"
+                                >
+                                  <Upload className="w-3 h-3 mr-1" />
+                                  Télécharger logo
+                                </Button>
+                              )}
+                              <input
+                                ref={logoInputRef}
+                                type="file"
+                                accept="image/*"
+                                onChange={handleLogoUpload}
+                                className="hidden"
+                              />
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                      
+                      <div>
+                        <label className="text-[#2d2d2d] text-[16px] font-semibold block mb-3">
+                          Caractéristiques
+                        </label>
+                        <div className="space-y-3">
+                          <div>
+                            <label className="text-[#6b7280] text-[12px] font-medium block mb-1">
+                              Police du titre
+                            </label>
+                            <select
+                              value={flyerSettings.titleFont}
+                              onChange={(e) => setFlyerSettings(prev => ({ ...prev, titleFont: e.target.value }))}
+                              className="w-full p-2 border border-gray-300 rounded text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                            >
+                              {fontOptions.map((font) => (
+                                <option key={font} value={font}>
+                                  {font}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                          <div>
+                            <label className="text-[#6b7280] text-[12px] font-medium block mb-1">
+                              Taille du titre
+                            </label>
+                            <select
+                              value={flyerSettings.titleSize}
+                              onChange={(e) => setFlyerSettings(prev => ({ ...prev, titleSize: e.target.value }))}
+                              className="w-full p-2 border border-gray-300 rounded text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                            >
+                              {sizeOptions.map((size) => (
+                                <option key={size.value} value={size.value}>
+                                  {size.label} ({size.pixels})
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                          <div>
+                            <label className="text-[#6b7280] text-[12px] font-medium block mb-1">
+                              Taille QR Code
+                            </label>
+                            <select
+                              value={flyerSettings.qrCodeSize}
+                              onChange={(e) => setFlyerSettings(prev => ({ ...prev, qrCodeSize: e.target.value }))}
+                              className="w-full p-2 border border-gray-300 rounded text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                            >
+                              <option value="sm">Petit (60px)</option>
+                              <option value="md">Moyen (80px)</option>
+                              <option value="lg">Grand (100px)</option>
+                            </select>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Preview Panel */}
+                <div className="flex flex-col">
+                  <div className="flex items-center justify-between mb-4">
+                    <h3 className="text-[#2d2d2d] text-[20px] font-bold">Aperçu</h3>
+                    <Button
+                      onClick={handleDownload}
+                      className="bg-[#C4BAD9] hover:bg-[#B8A8D1] text-white px-4 py-2 rounded-[25px] text-[12px]"
+                    >
+                      <Download className="w-4 h-4 mr-2" />
+                      Télécharger
+                    </Button>
+                  </div>
+                  <div className="flex-1 bg-gray-50 rounded-lg p-4">
+                    <div className="w-full h-full max-w-[300px] mx-auto">
+                      {renderFlyerPreview()}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Step 2: Delivery */}
+          {currentStep === 2 && (
+            <div className="h-full p-6">
+              <div className="max-w-2xl mx-auto space-y-6">
+                <h3 className="text-[#2d2d2d] text-[20px] font-bold mb-6">Informations de livraison</h3>
+                
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="text-[#6b7280] text-[12px] font-medium block mb-1">
+                      Prénom *
+                    </label>
+                    <input
+                      type="text"
+                      value={deliveryInfo.firstName}
+                      onChange={(e) => setDeliveryInfo(prev => ({ ...prev, firstName: e.target.value }))}
+                      className={`w-full p-3 border rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent ${
+                        errors.firstName ? 'border-red-500' : 'border-gray-300'
+                      }`}
+                      placeholder="Votre prénom"
+                    />
+                    {errors.firstName && (
+                      <p className="text-red-600 text-[10px] mt-1">{errors.firstName}</p>
+                    )}
+                  </div>
+                  <div>
+                    <label className="text-[#6b7280] text-[12px] font-medium block mb-1">
+                      Nom *
+                    </label>
+                    <input
+                      type="text"
+                      value={deliveryInfo.lastName}
+                      onChange={(e) => setDeliveryInfo(prev => ({ ...prev, lastName: e.target.value }))}
+                      className={`w-full p-3 border rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent ${
+                        errors.lastName ? 'border-red-500' : 'border-gray-300'
+                      }`}
+                      placeholder="Votre nom"
+                    />
+                    {errors.lastName && (
+                      <p className="text-red-600 text-[10px] mt-1">{errors.lastName}</p>
+                    )}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="text-[#6b7280] text-[12px] font-medium block mb-1">
+                      Email *
+                    </label>
+                    <input
+                      type="email"
+                      value={deliveryInfo.email}
+                      onChange={(e) => setDeliveryInfo(prev => ({ ...prev, email: e.target.value }))}
+                      className={`w-full p-3 border rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent ${
+                        errors.email ? 'border-red-500' : 'border-gray-300'
+                      }`}
+                      placeholder="votre@email.com"
+                    />
+                    {errors.email && (
+                      <p className="text-red-600 text-[10px] mt-1">{errors.email}</p>
+                    )}
+                  </div>
+                  <div>
+                    <label className="text-[#6b7280] text-[12px] font-medium block mb-1">
+                      Téléphone
+                    </label>
+                    <input
+                      type="tel"
+                      value={deliveryInfo.phone}
+                      onChange={(e) => setDeliveryInfo(prev => ({ ...prev, phone: e.target.value }))}
+                      className="w-full p-3 border border-gray-300 rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                      placeholder="+33 1 23 45 67 89"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="text-[#6b7280] text-[12px] font-medium block mb-1">
+                    Adresse *
+                  </label>
+                  <input
+                    type="text"
+                    value={deliveryInfo.address}
+                    onChange={(e) => setDeliveryInfo(prev => ({ ...prev, address: e.target.value }))}
+                    className={`w-full p-3 border rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent ${
+                      errors.address ? 'border-red-500' : 'border-gray-300'
+                    }`}
+                    placeholder="123 Rue de la Paix"
+                  />
+                  {errors.address && (
+                    <p className="text-red-600 text-[10px] mt-1">{errors.address}</p>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-3 gap-4">
+                  <div>
+                    <label className="text-[#6b7280] text-[12px] font-medium block mb-1">
+                      Ville *
+                    </label>
+                    <input
+                      type="text"
+                      value={deliveryInfo.city}
+                      onChange={(e) => setDeliveryInfo(prev => ({ ...prev, city: e.target.value }))}
+                      className={`w-full p-3 border rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent ${
+                        errors.city ? 'border-red-500' : 'border-gray-300'
+                      }`}
+                      placeholder="Paris"
+                    />
+                    {errors.city && (
+                      <p className="text-red-600 text-[10px] mt-1">{errors.city}</p>
+                    )}
+                  </div>
+                  <div>
+                    <label className="text-[#6b7280] text-[12px] font-medium block mb-1">
+                      Code postal *
+                    </label>
+                    <input
+                      type="text"
+                      value={deliveryInfo.postalCode}
+                      onChange={(e) => setDeliveryInfo(prev => ({ ...prev, postalCode: e.target.value }))}
+                      className={`w-full p-3 border rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent ${
+                        errors.postalCode ? 'border-red-500' : 'border-gray-300'
+                      }`}
+                      placeholder="75001"
+                    />
+                    {errors.postalCode && (
+                      <p className="text-red-600 text-[10px] mt-1">{errors.postalCode}</p>
+                    )}
+                  </div>
+                  <div>
+                    <label className="text-[#6b7280] text-[12px] font-medium block mb-1">
+                      Pays
+                    </label>
+                    <select
+                      value={deliveryInfo.country}
+                      onChange={(e) => setDeliveryInfo(prev => ({ ...prev, country: e.target.value }))}
+                      className="w-full p-3 border border-gray-300 rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                    >
+                      <option value="">Sélectionner</option>
+                      <option value="FR">France</option>
+                      <option value="BE">Belgique</option>
+                      <option value="CH">Suisse</option>
+                      <option value="CA">Canada</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="text-[#2d2d2d] text-[16px] font-semibold block mb-3">
+                    Mode de livraison
+                  </label>
+                  <div className="space-y-3">
+                    <label className="flex items-center space-x-3 p-3 border border-gray-300 rounded-lg cursor-pointer hover:border-[#C4BAD9] transition-colors">
+                      <input
+                        type="radio"
+                        name="deliveryMethod"
+                        value="standard"
+                        checked={deliveryInfo.deliveryMethod === 'standard'}
+                        onChange={(e) => setDeliveryInfo(prev => ({ ...prev, deliveryMethod: e.target.value as 'standard' | 'express' | 'pickup' }))}
+                        className="w-4 h-4 text-[#C4BAD9] border-gray-300 focus:ring-[#C4BAD9]"
+                      />
+                      <div className="flex-1">
+                        <div className="flex justify-between items-center">
+                          <span className="text-[#2d2d2d] text-[14px] font-medium">Livraison standard</span>
+                          <span className="text-[#6b7280] text-[14px]">5,99 €</span>
+                        </div>
+                        <p className="text-[#6b7280] text-[12px] mt-1">5-7 jours ouvrés</p>
+                      </div>
+                    </label>
+                    
+                    <label className="flex items-center space-x-3 p-3 border border-gray-300 rounded-lg cursor-pointer hover:border-[#C4BAD9] transition-colors">
+                      <input
+                        type="radio"
+                        name="deliveryMethod"
+                        value="express"
+                        checked={deliveryInfo.deliveryMethod === 'express'}
+                        onChange={(e) => setDeliveryInfo(prev => ({ ...prev, deliveryMethod: e.target.value as 'standard' | 'express' | 'pickup' }))}
+                        className="w-4 h-4 text-[#C4BAD9] border-gray-300 focus:ring-[#C4BAD9]"
+                      />
+                      <div className="flex-1">
+                        <div className="flex justify-between items-center">
+                          <span className="text-[#2d2d2d] text-[14px] font-medium">Livraison express</span>
+                          <span className="text-[#6b7280] text-[14px]">12,99 €</span>
+                        </div>
+                        <p className="text-[#6b7280] text-[12px] mt-1">2-3 jours ouvrés</p>
+                      </div>
+                    </label>
+                    
+                    <label className="flex items-center space-x-3 p-3 border border-gray-300 rounded-lg cursor-pointer hover:border-[#C4BAD9] transition-colors">
+                      <input
+                        type="radio"
+                        name="deliveryMethod"
+                        value="pickup"
+                        checked={deliveryInfo.deliveryMethod === 'pickup'}
+                        onChange={(e) => setDeliveryInfo(prev => ({ ...prev, deliveryMethod: e.target.value as 'standard' | 'express' | 'pickup' }))}
+                        className="w-4 h-4 text-[#C4BAD9] border-gray-300 focus:ring-[#C4BAD9]"
+                      />
+                      <div className="flex-1">
+                        <div className="flex justify-between items-center">
+                          <span className="text-[#2d2d2d] text-[14px] font-medium">Retrait en magasin</span>
+                          <span className="text-[#6b7280] text-[14px]">Gratuit</span>
+                        </div>
+                        <p className="text-[#6b7280] text-[12px] mt-1">Disponible sous 24h</p>
+                      </div>
+                    </label>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="text-[#6b7280] text-[12px] font-medium block mb-1">
+                    Instructions spéciales
+                  </label>
+                  <textarea
+                    value={deliveryInfo.specialInstructions}
+                    onChange={(e) => setDeliveryInfo(prev => ({ ...prev, specialInstructions: e.target.value }))}
+                    className="w-full p-3 border border-gray-300 rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                    rows={3}
+                    placeholder="Instructions particulières pour la livraison..."
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Step 3: Payment */}
+          {currentStep === 3 && (
+            <div className="h-full p-6">
+              <div className="max-w-2xl mx-auto space-y-6">
+                <h3 className="text-[#2d2d2d] text-[20px] font-bold mb-6">Récapitulatif et paiement</h3>
+                
+                {/* Order Summary */}
+                <div className="bg-gray-50 rounded-lg p-6 space-y-4">
+                  <h4 className="text-[#2d2d2d] text-[16px] font-semibold">Récapitulatif de commande</h4>
+                  
+                  <div className="space-y-3">
+                    <div className="flex justify-between items-center">
+                      <span className="text-[#6b7280] text-[14px]">Flyers ({orderSummary.flyerQuantity} unités)</span>
+                      <span className="text-[#2d2d2d] text-[14px] font-medium">{orderSummary.flyerPrice.toFixed(2)} €</span>
+                    </div>
+                    
+                    <div className="flex justify-between items-center">
+                      <span className="text-[#6b7280] text-[14px]">
+                        Livraison ({deliveryInfo.deliveryMethod === 'standard' ? 'Standard' : 
+                                   deliveryInfo.deliveryMethod === 'express' ? 'Express' : 'Retrait'})
+                      </span>
+                      <span className="text-[#2d2d2d] text-[14px] font-medium">
+                        {deliveryInfo.deliveryMethod === 'pickup' ? 'Gratuit' : 
+                         deliveryInfo.deliveryMethod === 'express' ? '12,99 €' : '5,99 €'}
+                      </span>
+                    </div>
+                    
+                    <div className="border-t border-gray-300 pt-3">
+                      <div className="flex justify-between items-center">
+                        <span className="text-[#2d2d2d] text-[16px] font-semibold">Total</span>
+                        <span className="text-[#2d2d2d] text-[16px] font-semibold">{orderSummary.totalPrice.toFixed(2)} €</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Payment Method */}
+                <div className="space-y-4">
+                  <h4 className="text-[#2d2d2d] text-[16px] font-semibold">Mode de paiement</h4>
+                  
+                  <div className="space-y-3">
+                    <label className="flex items-center space-x-3 p-4 border border-gray-300 rounded-lg cursor-pointer hover:border-[#C4BAD9] transition-colors">
+                      <input
+                        type="radio"
+                        name="paymentMethod"
+                        value="card"
+                        defaultChecked
+                        className="w-4 h-4 text-[#C4BAD9] border-gray-300 focus:ring-[#C4BAD9]"
+                      />
+                      <CreditCard className="w-5 h-5 text-[#6b7280]" />
+                      <span className="text-[#2d2d2d] text-[14px] font-medium">Carte bancaire</span>
+                    </label>
+                  </div>
+                </div>
+
+                {/* Card Details */}
+                <div className="space-y-4">
+                  <div>
+                    <label className="text-[#6b7280] text-[12px] font-medium block mb-1">
+                      Numéro de carte
+                    </label>
+                    <input
+                      type="text"
+                      className="w-full p-3 border border-gray-300 rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                      placeholder="1234 5678 9012 3456"
+                    />
+                  </div>
+                  
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="text-[#6b7280] text-[12px] font-medium block mb-1">
+                        Date d'expiration
+                      </label>
+                      <input
+                        type="text"
+                        className="w-full p-3 border border-gray-300 rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                        placeholder="MM/AA"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[#6b7280] text-[12px] font-medium block mb-1">
+                        Code CVV
+                      </label>
+                      <input
+                        type="text"
+                        className="w-full p-3 border border-gray-300 rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                        placeholder="123"
+                      />
+                    </div>
+                  </div>
+                  
+                  <div>
+                    <label className="text-[#6b7280] text-[12px] font-medium block mb-1">
+                      Nom sur la carte
+                    </label>
+                    <input
+                      type="text"
+                      className="w-full p-3 border border-gray-300 rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                      placeholder="Jean Dupont"
+                    />
+                  </div>
+                </div>
+
+                {/* Terms */}
+                <div className="flex items-start space-x-3">
+                  <input
+                    type="checkbox"
+                    className="w-4 h-4 text-[#C4BAD9] border-gray-300 rounded focus:ring-[#C4BAD9] mt-0.5"
+                  />
+                  <span className="text-[#6b7280] text-[12px]">
+                    J'accepte les <a href="#" className="text-[#C4BAD9] hover:underline">conditions générales de vente</a> et la <a href="#" className="text-[#C4BAD9] hover:underline">politique de confidentialité</a>
+                  </span>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Footer */}
+        <div className="flex items-center justify-between p-6 border-t border-gray-200">
+          <Button
+            onClick={handlePrevious}
+            disabled={currentStep === 1}
+            variant="outline"
+            className="px-6 py-2 rounded-[25px] disabled:opacity-50"
+          >
+            <ChevronLeft className="w-4 h-4 mr-2" />
+            Précédent
+          </Button>
+          
+          <div className="flex space-x-3">
+            {currentStep < 3 ? (
+              <Button
+                onClick={handleNext}
+                className="bg-[#C4BAD9] hover:bg-[#B8A8D1] text-white px-6 py-2 rounded-[25px]"
+              >
+                Suivant
+                <ChevronRight className="w-4 h-4 ml-2" />
+              </Button>
+            ) : (
+              <Button
+                onClick={() => {
+                  // Handle payment processing
+                  console.log('Processing payment...');
+                }}
+                className="bg-[#C4BAD9] hover:bg-[#B8A8D1] text-white px-6 py-2 rounded-[25px]"
+              >
+                Finaliser la commande
+                <CreditCard className="w-4 h-4 ml-2" />
+              </Button>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
