@@ -711,8 +711,6 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                               onChange={(e) => setFlyerSettings(prev => ({ ...prev, quantity: parseInt(e.target.value) }))}
                                   {font}
                                 </option>
-                              <option value="100">100 flyers - €15.00</option>
-                              <option value="200">200 flyers - €28.00</option>
                               <option value="500">500 flyers - €65.00</option>
                           </div>
                           <div>
