@@ -102,7 +102,8 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
     { id: 'modern', name: 'Design Moderne' },
     { id: 'elegant', name: 'Design Élégant' },
     { id: 'creative', name: 'Design Créatif' },
-    { id: 'minimalist', name: 'Design Minimaliste' }
+    { id: 'minimalist', name: 'Design Minimaliste' },
+    { id: 'vintage', name: 'Design Vintage' }
   ];
 
   const colorVariants = [
@@ -252,29 +253,29 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
         </div>
 
         {/* Progress Bar with Icons */}
-        <div className="px-6 py-4 border-b border-gray-200">
+        <div className="px-6 py-3 border-b border-gray-200">
           <div className="flex items-center justify-between">
             {steps.map((step, index) => (
               <div key={step.number} className="flex items-center">
                 <div className={`flex items-center justify-center w-10 h-10 rounded-full border-2 transition-all duration-200 ${
-                  currentStep >= step.number 
+                  currentStep >= step.number || orderComplete
                     ? 'bg-[#C4BAD9] border-[#C4BAD9] text-white' 
                     : 'border-gray-300 text-gray-400'
                 }`}>
-                  {currentStep > step.number ? (
+                  {(currentStep > step.number || orderComplete) ? (
                     <Check className="w-5 h-5" />
                   ) : (
                     <step.icon className="w-5 h-5" />
                   )}
                 </div>
                 <span className={`ml-3 text-sm font-medium ${
-                  currentStep >= step.number ? 'text-[#2d2d2d]' : 'text-gray-400'
+                  currentStep >= step.number || orderComplete ? 'text-[#2d2d2d]' : 'text-gray-400'
                 }`}>
                   {step.title}
                 </span>
                 {index < steps.length - 1 && (
                   <div className={`w-16 h-0.5 mx-4 ${
-                    currentStep > step.number ? 'bg-[#C4BAD9]' : 'bg-gray-300'
+                    currentStep > step.number || orderComplete ? 'bg-[#C4BAD9]' : 'bg-gray-300'
                   }`} />
                 )}
               </div>
@@ -320,23 +321,24 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                           Variantes de Couleur
                         </h3>
                         
-                        <div className="space-y-3">
+                        <div className="flex items-center space-x-3">
                           {colorVariants.map((variant) => (
-                            <label key={variant.id} className="flex items-center space-x-2 cursor-pointer">
+                            <label key={variant.id} className="flex items-center space-x-1 cursor-pointer">
                               <input
                                 type="radio"
                                 name="colorVariant"
                                 checked={flyerSettings.colorVariant === variant.id}
                                 onChange={() => setFlyerSettings(prev => ({ ...prev, colorVariant: variant.id }))}
-                                className="w-3 h-3 text-[#C4BAD9] border-gray-300 focus:ring-[#C4BAD9]"
+                                className="w-3 h-3 text-[#C4BAD9] border-gray-300 focus:ring-[#C4BAD9] sr-only"
                               />
                               <div 
-                                className="w-7 h-7 rounded-full border border-gray-300"
+                                className={`w-6 h-6 rounded-full border-2 transition-all duration-200 cursor-pointer ${
+                                  flyerSettings.colorVariant === variant.id 
+                                    ? 'border-gray-800 scale-110' 
+                                    : 'border-gray-300 hover:border-gray-400'
+                                }`}
                                 style={{ backgroundColor: variant.color }}
                               />
-                              <span className="text-[#2d2d2d] text-[13px] font-medium">
-                                {variant.name}
-                              </span>
                             </label>
                           ))}
                         </div>
@@ -466,10 +468,10 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                               name="logoOption"
                               checked={flyerSettings.logoOption === 'custom'}
                               onChange={() => setFlyerSettings(prev => ({ ...prev, logoOption: 'custom' }))}
-                              className="w-3 h-3 text-[#C4BAD9] border-gray-300 focus:ring-[#C4BAD9]"
+                          <div className="grid grid-cols-2 gap-2">
                             />
                             <span className="text-[#2d2d2d] text-[13px] font-medium">
-                              Logo personnalisé
+                                <span className="text-[#6b7280] text-[9px] w-4">#{index + 1}</span>
                             </span>
                           </label>
                           
@@ -478,7 +480,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                           </p>
                           
                           {flyerSettings.logoOption === 'default' && (
-                            <div className="bg-white border border-gray-300 rounded p-2 flex items-center space-x-2">
+                                  className="flex-1 p-1.5 border border-gray-300 rounded text-[9px] focus:ring-1 focus:ring-[#C4BAD9] focus:border-transparent"
                               <div className="w-6 h-6 bg-[#C4BAD9] rounded flex items-center justify-center">
                                 <span className="text-white font-bold text-[8px]">R</span>
                               </div>
