@@ -1,7 +1,7 @@
 import React, { useState, useRef } from "react";
 import { Card, CardContent } from "../ui/card";
 import { Button } from "../ui/button";
-import { X, ChevronLeft, ChevronRight, Upload, Download, Mail, CreditCard, Check, Image, Palette } from "lucide-react";
+import { X, ChevronLeft, ChevronRight, Upload, Download, Mail, CreditCard, Check, Image, Palette, Settings, Truck, FileText } from "lucide-react";
 
 interface FlyerDesignerProps {
   isOpen: boolean;
@@ -106,9 +106,9 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
   ];
 
   const steps = [
-    { number: 1, title: 'Design', completed: false },
-    { number: 2, title: 'Delivery', completed: false },
-    { number: 3, title: 'Payment', completed: false }
+    { number: 1, title: 'Design', icon: Palette },
+    { number: 2, title: 'Delivery', icon: Truck },
+    { number: 3, title: 'Payment', icon: CreditCard }
   ];
 
   const handleLogoUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -263,7 +263,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                   {currentStep > step.number ? (
                     <Check className="w-5 h-5" />
                   ) : (
-                    step.number
+                    <step.icon className="w-5 h-5" />
                   )}
                 </div>
                 <span className={`ml-3 text-sm font-medium ${
@@ -288,205 +288,202 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
             <div className="h-full p-6">
               <div className="grid grid-cols-2 gap-8 h-full">
                 {/* Settings Panel */}
-                <div className="space-y-6">
-                  <h3 className="text-[#2d2d2d] text-[20px] font-bold">Design Your Flyer</h3>
-                  
-                  {/* Template Selection */}
+                <div className="space-y-6 overflow-y-auto">
                   <div>
-                    <label className="text-[#2d2d2d] text-[16px] font-semibold block mb-3">
-                      Choose Template
-                    </label>
-                    <div className="grid grid-cols-3 gap-3">
-                      {templates.map((template) => (
-                        <button
-                          key={template.id}
-                          onClick={() => setFlyerSettings(prev => ({ ...prev, template: template.id }))}
-                          className={`relative rounded-lg overflow-hidden border-2 transition-all duration-200 ${
-                            flyerSettings.template === template.id
-                              ? 'border-[#C4BAD9] ring-2 ring-[#C4BAD9] ring-opacity-50'
-                              : 'border-gray-300 hover:border-gray-400'
-                          }`}
-                        >
-                          <img 
-                            src={template.image} 
-                            alt={template.name}
-                            className="w-full h-24 object-cover"
-                          />
-                          <div className="p-2 bg-white">
-                            <span className="text-[12px] font-medium">{template.name}</span>
-                          </div>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Size and Quantity Row */}
-                  <div className="grid grid-cols-2 gap-4">
-                    {/* Flyer Size */}
-                    <div>
+                    <h3 className="text-[#2d2d2d] text-[20px] font-bold mb-4">Design Your Flyer</h3>
+                    
+                    {/* Template Selection */}
+                    <div className="mb-6">
                       <label className="text-[#2d2d2d] text-[16px] font-semibold block mb-3">
-                        Flyer Size
+                        Choose Template
                       </label>
-                      <div className="space-y-2">
-                        {sizeOptions.map((option) => (
+                      <div className="grid grid-cols-3 gap-3">
+                        {templates.map((template) => (
                           <button
-                            key={option.value}
-                            onClick={() => setFlyerSettings(prev => ({ ...prev, size: option.value }))}
-                            className={`w-full p-3 rounded-lg border-2 text-left transition-all duration-200 ${
-                              flyerSettings.size === option.value
-                                ? 'border-[#C4BAD9] bg-[#C4BAD9] bg-opacity-10'
+                            key={template.id}
+                            onClick={() => setFlyerSettings(prev => ({ ...prev, template: template.id }))}
+                            className={`relative rounded-lg overflow-hidden border-2 transition-all duration-200 ${
+                              flyerSettings.template === template.id
+                                ? 'border-[#C4BAD9] ring-2 ring-[#C4BAD9] ring-opacity-50'
                                 : 'border-gray-300 hover:border-gray-400'
                             }`}
                           >
-                            <div className="font-medium text-[14px]">{option.label}</div>
-                            <div className="text-[12px] text-gray-600">{option.price}</div>
+                            <img 
+                              src={template.image} 
+                              alt={template.name}
+                              className="w-full h-24 object-cover"
+                            />
+                            <div className="p-2 bg-white">
+                              <span className="text-[12px] font-medium">{template.name}</span>
+                            </div>
                           </button>
                         ))}
                       </div>
                     </div>
 
-                    {/* Quantity Dropdown */}
-                    <div>
-                      <label className="text-[#2d2d2d] text-[16px] font-semibold block mb-3">
-                        Quantity
-                      </label>
-                      <div className="space-y-2">
-                        {quantityOptions.map((option) => (
-                          <button
-                            key={option.value}
-                            onClick={() => setFlyerSettings(prev => ({ ...prev, quantity: option.value }))}
-                            className={`w-full p-3 rounded-lg border-2 text-left transition-all duration-200 ${
-                              flyerSettings.quantity === option.value
-                                ? 'border-[#C4BAD9] bg-[#C4BAD9] bg-opacity-10'
-                                : 'border-gray-300 hover:border-gray-400'
-                            }`}
-                          >
-                            <div className="font-medium text-[14px]">{option.label}</div>
-                            <div className="text-[12px] text-gray-600">{option.price}</div>
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Logo and Easel Row */}
-                  <div className="grid grid-cols-2 gap-4">
-                    {/* Logo Field */}
-                    <div>
-                      <label className="text-[#2d2d2d] text-[16px] font-semibold block mb-3">
-                        Logo
-                      </label>
-                      <div className="space-y-3">
-                        {/* Logo Options */}
+                    {/* Size and Quantity Row */}
+                    <div className="grid grid-cols-2 gap-4 mb-6">
+                      {/* Flyer Size */}
+                      <div>
+                        <label className="text-[#2d2d2d] text-[16px] font-semibold block mb-3">
+                          Flyer Size
+                        </label>
                         <div className="space-y-2">
-                          <label className="flex items-center space-x-2 cursor-pointer">
-                            <input
-                              type="radio"
-                              name="logoOption"
-                              checked={flyerSettings.logoOption === 'default'}
-                              onChange={() => setFlyerSettings(prev => ({ ...prev, logoOption: 'default' }))}
-                              className="w-4 h-4 text-[#C4BAD9] border-gray-300 focus:ring-[#C4BAD9]"
-                            />
-                            <span className="text-[#2d2d2d] text-[14px]">Default Logo</span>
-                          </label>
-                          
-                          <label className="flex items-center space-x-2 cursor-pointer">
-                            <input
-                              type="radio"
-                              name="logoOption"
-                              checked={flyerSettings.logoOption === 'custom'}
-                              onChange={() => setFlyerSettings(prev => ({ ...prev, logoOption: 'custom' }))}
-                              className="w-4 h-4 text-[#C4BAD9] border-gray-300 focus:ring-[#C4BAD9]"
-                            />
-                            <span className="text-[#2d2d2d] text-[14px]">Custom Logo</span>
-                          </label>
+                          {sizeOptions.map((option) => (
+                            <button
+                              key={option.value}
+                              onClick={() => setFlyerSettings(prev => ({ ...prev, size: option.value }))}
+                              className={`w-full p-3 rounded-lg border-2 text-left transition-all duration-200 ${
+                                flyerSettings.size === option.value
+                                  ? 'border-[#C4BAD9] bg-[#C4BAD9] bg-opacity-10'
+                                  : 'border-gray-300 hover:border-gray-400'
+                              }`}
+                            >
+                              <div className="font-medium text-[14px]">{option.label}</div>
+                              <div className="text-[12px] text-gray-600">{option.price}</div>
+                            </button>
+                          ))}
                         </div>
+                      </div>
 
-                        {/* Custom Logo Upload */}
-                        {flyerSettings.logoOption === 'custom' && (
-                          <div className="mt-3">
-                            {flyerSettings.customLogoPreview ? (
-                              <div className="space-y-2">
-                                <div className="w-full h-16 bg-gray-50 border-2 border-dashed border-gray-300 rounded-lg flex items-center justify-center">
-                                  <img 
-                                    src={flyerSettings.customLogoPreview} 
-                                    alt="Logo Preview" 
-                                    className="max-h-12 max-w-full object-contain"
-                                  />
-                                </div>
-                                <Button
-                                  onClick={() => logoInputRef.current?.click()}
-                                  variant="outline"
-                                  className="w-full text-[12px] py-2"
-                                >
-                                  Change Logo
-                                </Button>
-                              </div>
-                            ) : (
-                              <div
-                                className="w-full h-16 bg-gray-50 border-2 border-dashed border-gray-300 rounded-lg flex flex-col items-center justify-center cursor-pointer hover:border-[#C4BAD9] transition-colors"
-                                onClick={() => logoInputRef.current?.click()}
-                              >
-                                <Upload className="w-4 h-4 text-gray-400 mb-1" />
-                                <span className="text-[10px] text-gray-600">Upload Logo</span>
-                              </div>
-                            )}
-                            
-                            <input
-                              ref={logoInputRef}
-                              type="file"
-                              accept="image/png,image/jpeg,image/jpg,image/svg+xml"
-                              onChange={handleLogoUpload}
-                              className="hidden"
-                            />
-                          </div>
-                        )}
+                      {/* Quantity Dropdown */}
+                      <div>
+                        <label className="text-[#2d2d2d] text-[16px] font-semibold block mb-3">
+                          Quantity
+                        </label>
+                        <select
+                          value={flyerSettings.quantity}
+                          onChange={(e) => setFlyerSettings(prev => ({ ...prev, quantity: parseInt(e.target.value) }))}
+                          className="w-full p-3 border border-gray-300 rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                        >
+                          {quantityOptions.map((option) => (
+                            <option key={option.value} value={option.value}>
+                              {option.label} - {option.price}
+                            </option>
+                          ))}
+                        </select>
                       </div>
                     </div>
 
-                    {/* Easel Size */}
+                    {/* Logo and Easel Row */}
+                    <div className="grid grid-cols-2 gap-4 mb-6">
+                      {/* Logo Field */}
+                      <div>
+                        <label className="text-[#2d2d2d] text-[16px] font-semibold block mb-3">
+                          Logo
+                        </label>
+                        <div className="space-y-3">
+                          {/* Logo Options */}
+                          <div className="space-y-2">
+                            <label className="flex items-center space-x-2 cursor-pointer">
+                              <input
+                                type="radio"
+                                name="logoOption"
+                                checked={flyerSettings.logoOption === 'default'}
+                                onChange={() => setFlyerSettings(prev => ({ ...prev, logoOption: 'default' }))}
+                                className="w-4 h-4 text-[#C4BAD9] border-gray-300 focus:ring-[#C4BAD9]"
+                              />
+                              <span className="text-[#2d2d2d] text-[14px]">Default Logo</span>
+                            </label>
+                            
+                            <label className="flex items-center space-x-2 cursor-pointer">
+                              <input
+                                type="radio"
+                                name="logoOption"
+                                checked={flyerSettings.logoOption === 'custom'}
+                                onChange={() => setFlyerSettings(prev => ({ ...prev, logoOption: 'custom' }))}
+                                className="w-4 h-4 text-[#C4BAD9] border-gray-300 focus:ring-[#C4BAD9]"
+                              />
+                              <span className="text-[#2d2d2d] text-[14px]">Custom Logo</span>
+                            </label>
+                          </div>
+
+                          {/* Custom Logo Upload */}
+                          {flyerSettings.logoOption === 'custom' && (
+                            <div className="mt-3">
+                              {flyerSettings.customLogoPreview ? (
+                                <div className="space-y-2">
+                                  <div className="w-full h-16 bg-gray-50 border-2 border-dashed border-gray-300 rounded-lg flex items-center justify-center">
+                                    <img 
+                                      src={flyerSettings.customLogoPreview} 
+                                      alt="Logo Preview" 
+                                      className="max-h-12 max-w-full object-contain"
+                                    />
+                                  </div>
+                                  <Button
+                                    onClick={() => logoInputRef.current?.click()}
+                                    variant="outline"
+                                    className="w-full text-[12px] py-2"
+                                  >
+                                    Change Logo
+                                  </Button>
+                                </div>
+                              ) : (
+                                <div
+                                  className="w-full h-16 bg-gray-50 border-2 border-dashed border-gray-300 rounded-lg flex flex-col items-center justify-center cursor-pointer hover:border-[#C4BAD9] transition-colors"
+                                  onClick={() => logoInputRef.current?.click()}
+                                >
+                                  <Upload className="w-4 h-4 text-gray-400 mb-1" />
+                                  <span className="text-[10px] text-gray-600">Upload Logo</span>
+                                </div>
+                              )}
+                              
+                              <input
+                                ref={logoInputRef}
+                                type="file"
+                                accept="image/png,image/jpeg,image/jpg,image/svg+xml"
+                                onChange={handleLogoUpload}
+                                className="hidden"
+                              />
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Easel Size */}
+                      <div>
+                        <label className="text-[#2d2d2d] text-[16px] font-semibold block mb-3">
+                          Easel Size
+                        </label>
+                        <div className="space-y-2">
+                          {easelOptions.map((option) => (
+                            <button
+                              key={option.value}
+                              onClick={() => setFlyerSettings(prev => ({ ...prev, easelSize: option.value }))}
+                              className={`w-full p-3 rounded-lg border-2 text-left transition-all duration-200 ${
+                                flyerSettings.easelSize === option.value
+                                  ? 'border-[#C4BAD9] bg-[#C4BAD9] bg-opacity-10'
+                                  : 'border-gray-300 hover:border-gray-400'
+                              }`}
+                            >
+                              <div className="font-medium text-[14px]">{option.label}</div>
+                              <div className="text-[12px] text-gray-600">{option.price}</div>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Button Color */}
                     <div>
                       <label className="text-[#2d2d2d] text-[16px] font-semibold block mb-3">
-                        Easel Size
+                        Button Color
                       </label>
-                      <div className="space-y-2">
-                        {easelOptions.map((option) => (
-                          <button
-                            key={option.value}
-                            onClick={() => setFlyerSettings(prev => ({ ...prev, easelSize: option.value }))}
-                            className={`w-full p-3 rounded-lg border-2 text-left transition-all duration-200 ${
-                              flyerSettings.easelSize === option.value
-                                ? 'border-[#C4BAD9] bg-[#C4BAD9] bg-opacity-10'
-                                : 'border-gray-300 hover:border-gray-400'
-                            }`}
-                          >
-                            <div className="font-medium text-[14px]">{option.label}</div>
-                            <div className="text-[12px] text-gray-600">{option.price}</div>
-                          </button>
-                        ))}
+                      <div className="flex items-center space-x-3">
+                        <input
+                          type="color"
+                          value={flyerSettings.buttonColor}
+                          onChange={(e) => setFlyerSettings(prev => ({ ...prev, buttonColor: e.target.value }))}
+                          className="w-12 h-12 rounded-lg border-2 border-gray-300 cursor-pointer"
+                        />
+                        <input
+                          type="text"
+                          value={flyerSettings.buttonColor}
+                          onChange={(e) => setFlyerSettings(prev => ({ ...prev, buttonColor: e.target.value }))}
+                          className="flex-1 p-3 border border-gray-300 rounded-lg text-[14px] font-mono"
+                          placeholder="#C4BAD9"
+                        />
                       </div>
-                    </div>
-                  </div>
-
-                  {/* Button Color */}
-                  <div>
-                    <label className="text-[#2d2d2d] text-[16px] font-semibold block mb-3">
-                      Button Color
-                    </label>
-                    <div className="flex items-center space-x-3">
-                      <input
-                        type="color"
-                        value={flyerSettings.buttonColor}
-                        onChange={(e) => setFlyerSettings(prev => ({ ...prev, buttonColor: e.target.value }))}
-                        className="w-12 h-12 rounded-lg border-2 border-gray-300 cursor-pointer"
-                      />
-                      <input
-                        type="text"
-                        value={flyerSettings.buttonColor}
-                        onChange={(e) => setFlyerSettings(prev => ({ ...prev, buttonColor: e.target.value }))}
-                        className="flex-1 p-3 border border-gray-300 rounded-lg text-[14px] font-mono"
-                        placeholder="#C4BAD9"
-                      />
                     </div>
                   </div>
                 </div>
@@ -785,6 +782,13 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                   Précédent
                 </Button>
               )}
+              <Button
+                onClick={onClose}
+                variant="outline"
+                className="text-[#6b7280] border-gray-300 hover:bg-gray-50"
+              >
+                Cancel
+              </Button>
               <Button
                 onClick={handleNext}
                 className="bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] px-8"
