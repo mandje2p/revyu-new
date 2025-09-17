@@ -253,10 +253,10 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
         </div>
 
         {/* Progress Bar with Icons */}
-        <div className="px-6 py-3 border-b border-gray-200">
+        <div className="px-6 py-4 border-b border-gray-200">
           <div className="flex items-center justify-between">
             {steps.map((step, index) => (
-              <div key={step.number} className="flex items-center">
+              <div key={step.number} className="flex items-center flex-1 justify-center">
                 <div className={`flex items-center justify-center w-10 h-10 rounded-full border-2 transition-all duration-200 ${
                   currentStep >= step.number || orderComplete
                     ? 'bg-[#C4BAD9] border-[#C4BAD9] text-white' 
@@ -268,13 +268,13 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                     <step.icon className="w-5 h-5" />
                   )}
                 </div>
-                <span className={`ml-3 text-sm font-medium ${
+                <span className={`ml-2 text-sm font-medium ${
                   currentStep >= step.number || orderComplete ? 'text-[#2d2d2d]' : 'text-gray-400'
                 }`}>
                   {step.title}
                 </span>
                 {index < steps.length - 1 && (
-                  <div className={`w-16 h-0.5 mx-4 ${
+                  <div className={`flex-1 h-0.5 mx-3 ${
                     currentStep > step.number || orderComplete ? 'bg-[#C4BAD9]' : 'bg-gray-300'
                   }`} />
                 )}
@@ -321,25 +321,23 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                           Variantes de Couleur
                         </h3>
                         
-                        <div className="flex items-center space-x-3">
+                        <div className="flex items-center justify-center space-x-3">
                           {colorVariants.map((variant) => (
-                            <label key={variant.id} className="flex items-center space-x-1 cursor-pointer">
-                              <input
-                                type="radio"
-                                name="colorVariant"
-                                checked={flyerSettings.colorVariant === variant.id}
-                                onChange={() => setFlyerSettings(prev => ({ ...prev, colorVariant: variant.id }))}
-                                className="w-3 h-3 text-[#C4BAD9] border-gray-300 focus:ring-[#C4BAD9] sr-only"
-                              />
+                            <button
+                              key={variant.id}
+                              onClick={() => setFlyerSettings(prev => ({ ...prev, colorVariant: variant.id }))}
+                              className="focus:outline-none focus:ring-2 focus:ring-[#C4BAD9] rounded-full"
+                              title={variant.name}
+                            >
                               <div 
-                                className={`w-6 h-6 rounded-full border-2 transition-all duration-200 cursor-pointer ${
+                                className={`w-8 h-8 rounded-full border-2 transition-all duration-200 cursor-pointer ${
                                   flyerSettings.colorVariant === variant.id 
                                     ? 'border-gray-800 scale-110' 
                                     : 'border-gray-300 hover:border-gray-400'
                                 }`}
                                 style={{ backgroundColor: variant.color }}
                               />
-                            </label>
+                            </button>
                           ))}
                         </div>
                       </CardContent>
@@ -365,10 +363,10 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                       </button>
                       
                       {showPrizesSection && (
-                        <div className="grid grid-cols-2 gap-3 max-h-32 overflow-y-auto">
+                        <div className="grid grid-cols-2 gap-2">
                           {flyerPrizes.map((prize, index) => (
                             <div key={index} className="flex items-center space-x-1">
-                              <span className="text-[#6b7280] text-[11px] w-5">#{index + 1}</span>
+                              <span className="text-[#6b7280] text-[9px] w-3 flex-shrink-0">#{index + 1}</span>
                               <input
                                 type="text"
                                 value={prize}
@@ -377,7 +375,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                                   newPrizes[index] = e.target.value;
                                   setFlyerPrizes(newPrizes);
                                 }}
-                                className="flex-1 p-2 border border-gray-300 rounded text-[11px] focus:ring-1 focus:ring-[#C4BAD9] focus:border-transparent"
+                                className="flex-1 p-1 border border-gray-300 rounded text-[9px] focus:ring-1 focus:ring-[#C4BAD9] focus:border-transparent"
                                 placeholder={`Cadeau ${index + 1}`}
                               />
                             </div>
