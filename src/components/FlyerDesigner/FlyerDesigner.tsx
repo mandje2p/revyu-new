@@ -1,7 +1,7 @@
 import React, { useState, useRef } from "react";
 import { Card, CardContent } from "../ui/card";
 import { Button } from "../ui/button";
-import { X, ChevronLeft, ChevronRight, Upload, Download, Mail, CreditCard, Check, Image, Palette, Settings, Truck, FileText } from "lucide-react";
+import { X, ChevronLeft, ChevronRight, Upload, Download, Mail, CreditCard, Check, Palette, Truck, Settings } from "lucide-react";
 
 interface FlyerDesignerProps {
   isOpen: boolean;
