@@ -98,9 +98,11 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
   const logoInputRef = useRef<HTMLInputElement>(null);
 
   const templates = [
-    { id: 'professional', name: 'Design Professionnel', description: 'Design professionnel avec logo et QR code' },
-    { id: 'modern', name: 'Design Moderne', description: 'Design moderne et épuré' },
-    { id: 'elegant', name: 'Design Élégant', description: 'Design élégant et sophistiqué' }
+    { id: 'professional', name: 'Design Professionnel' },
+    { id: 'modern', name: 'Design Moderne' },
+    { id: 'elegant', name: 'Design Élégant' },
+    { id: 'creative', name: 'Design Créatif' },
+    { id: 'minimalist', name: 'Design Minimaliste' }
   ];
 
   const colorVariants = [
@@ -361,9 +363,9 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                       </button>
                       
                       {showPrizesSection && (
-                        <div className="space-y-2 max-h-32 overflow-y-auto">
+                        <div className="grid grid-cols-2 gap-2 max-h-32 overflow-y-auto">
                           {flyerPrizes.map((prize, index) => (
-                            <div key={index} className="flex items-center space-x-2">
+                            <div key={index} className="flex items-center space-x-1">
                               <span className="text-[#6b7280] text-[10px] w-4">#{index + 1}</span>
                               <input
                                 type="text"
@@ -373,7 +375,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                                   newPrizes[index] = e.target.value;
                                   setFlyerPrizes(newPrizes);
                                 }}
-                                className="flex-1 p-1 border border-gray-300 rounded text-[10px] focus:ring-1 focus:ring-[#C4BAD9] focus:border-transparent"
+                                className="flex-1 p-1 border border-gray-300 rounded text-[9px] focus:ring-1 focus:ring-[#C4BAD9] focus:border-transparent"
                                 placeholder={`Cadeau ${index + 1}`}
                               />
                             </div>
@@ -836,9 +838,13 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
         {/* Footer */}
         {!orderComplete && (
           <div className="flex items-center justify-between p-6 border-t border-gray-200">
-            <div className="text-[#6b7280] text-[14px]">
-              Step {currentStep} of 3
-            </div>
+            <Button
+              onClick={onClose}
+              variant="outline"
+              className="text-[#6b7280] border-gray-300 hover:bg-gray-50"
+            >
+              Cancel
+            </Button>
             
             <div className="flex items-center space-x-3">
               {currentStep > 1 && (
@@ -851,13 +857,6 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                   Précédent
                 </Button>
               )}
-              <Button
-                onClick={onClose}
-                variant="outline"
-                className="text-[#6b7280] border-gray-300 hover:bg-gray-50"
-              >
-                Cancel
-              </Button>
               <Button
                 onClick={handleNext}
                 className="bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] px-8"
