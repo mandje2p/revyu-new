@@ -79,6 +79,7 @@ const sizeOptions = [
 export const GameEditor: React.FC<GameEditorProps> = ({ 
   isOpen, 
   onClose, 
+  gameData,
   gameData, 
   isCreating,
   onGameCreated 
