@@ -27,6 +27,9 @@ interface FlyerSettings {
   callToAction: string;
   qrCodeSize: string;
   qrCodePosition: string;
+  flyerSize: string;
+  quantity: number;
+  paperType: string;
 }
 
 interface DeliveryInfo {
@@ -77,6 +80,11 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
   const [currentStep, setCurrentStep] = useState(1);
   const [errors, setErrors] = useState<{[key: string]: string}>({});
   const logoInputRef = useRef<HTMLInputElement>(null);
+  const [showPrizesSection, setShowPrizesSection] = useState(false);
+  const [wheelSegments, setWheelSegments] = useState([
+    '10% Réduction', 'Café Gratuit', '5% Réduction', 'Essayez encore',
+    '20% Réduction', 'Dessert Gratuit', 'Boisson Gratuite', '15% Réduction'
+  ]);
 
   const [flyerSettings, setFlyerSettings] = useState<FlyerSettings>({
     template: 'modern',
@@ -94,7 +102,10 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
     description: 'Scan the QR code below to start playing and win incredible rewards!',
     callToAction: 'SCAN TO PLAY NOW!',
     qrCodeSize: 'md',
-    qrCodePosition: 'center'
+    qrCodePosition: 'center',
+    flyerSize: 'medium',
+    quantity: 100,
+    paperType: 'standard'
   });
 
   const [deliveryInfo, setDeliveryInfo] = useState<DeliveryInfo>({
@@ -391,147 +402,336 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                   <div>
                     <h3 className="text-[#2d2d2d] text-[20px] font-bold mb-4">Flyer Design</h3>
                     
-                    {/* Flyer Templates */}
-                    <div className="mb-6">
-                      <label className="text-[#2d2d2d] text-[16px] font-semibold block mb-3">
-                        Flyer Templates
-                      </label>
-                      <div className="grid grid-cols-2 gap-3">
-                        {flyerTemplates.map((template) => (
-                          <button
-                            key={template.id}
-                            onClick={() => handleTemplateSelect(template)}
-                            className={`p-3 rounded-lg border-2 transition-all duration-200 ${
-                              flyerSettings.template === template.id
-                                ? 'border-[#C4BAD9] bg-[#C4BAD9] bg-opacity-10'
-                                : 'border-gray-300 hover:border-gray-400'
-                            }`}
-                          >
-                            <div className="flex items-center space-x-3">
-                              <div className="flex space-x-1">
-                                <div className="w-4 h-4 rounded" style={{ backgroundColor: template.primaryColor }} />
-                                <div className="w-4 h-4 rounded" style={{ backgroundColor: template.secondaryColor }} />
-                              </div>
-                              <span className="text-[14px] font-medium">{template.name}</span>
-                            </div>
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-
-                    {/* Custom Colors */}
+                    {/* Design Selection and Color Options - Same Line */}
                     <div className="grid grid-cols-2 gap-4 mb-6">
                       <div>
-                        <label className="text-[#2d2d2d] text-[14px] font-medium block mb-2">
-                          Primary Color
+                        <label className="text-[#2d2d2d] text-[16px] font-semibold block mb-3">
+                          Design Selection
                         </label>
-                        <div className="relative cursor-pointer" onClick={() => document.getElementById('primaryColorPicker')?.click()}>
-                          <input
-                            id="primaryColorPicker"
-                            type="color"
-                            value={flyerSettings.primaryColor}
-                            onChange={(e) => setFlyerSettings(prev => ({ ...prev, primaryColor: e.target.value }))}
-                            className="opacity-0 absolute inset-0 w-full h-full cursor-pointer"
-                          />
-                          <div 
-                            className="w-full h-10 rounded border-2 border-gray-300 hover:border-gray-400 transition-colors"
-                            style={{ backgroundColor: flyerSettings.primaryColor }}
-                          />
-                        </div>
+                        <select
+                          value={flyerSettings.template}
+                          onChange={(e) => {
+                            const selectedTemplate = flyerTemplates.find(t => t.id === e.target.value);
+                            if (selectedTemplate) {
+                              handleTemplateSelect(selectedTemplate);
+                            }
+                          }}
+                          className="w-full p-3 border border-gray-300 rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                        >
+                          {flyerTemplates.map((template) => (
+                            <option key={template.id} value={template.id}>
+                              {template.name}
+                            </option>
+                          ))}
+                        </select>
                       </div>
                       <div>
-                        <label className="text-[#2d2d2d] text-[14px] font-medium block mb-2">
-                          Secondary Color
+                        <label className="text-[#2d2d2d] text-[16px] font-semibold block mb-3">
+                          Flyer Colors
                         </label>
-                        <div className="relative cursor-pointer" onClick={() => document.getElementById('secondaryColorPicker')?.click()}>
-                          <input
-                            id="secondaryColorPicker"
-                            type="color"
-                            value={flyerSettings.secondaryColor}
-                            onChange={(e) => setFlyerSettings(prev => ({ ...prev, secondaryColor: e.target.value }))}
-                            className="opacity-0 absolute inset-0 w-full h-full cursor-pointer"
-                          />
-                          <div 
-                            className="w-full h-10 rounded border-2 border-gray-300 hover:border-gray-400 transition-colors"
-                            style={{ backgroundColor: flyerSettings.secondaryColor }}
-                          />
+                        <div className="grid grid-cols-2 gap-2">
+                          <div>
+                            <label className="text-[#6b7280] text-[12px] font-medium block mb-1">
+                              Primary
+                            </label>
+                            <div className="relative cursor-pointer" onClick={() => document.getElementById('primaryColorPicker')?.click()}>
+                              <input
+                                id="primaryColorPicker"
+                                type="color"
+                                value={flyerSettings.primaryColor}
+                                onChange={(e) => setFlyerSettings(prev => ({ ...prev, primaryColor: e.target.value }))}
+                                className="opacity-0 absolute inset-0 w-full h-full cursor-pointer"
+                              />
+                              <div 
+                                className="w-full h-8 rounded border-2 border-gray-300 hover:border-gray-400 transition-colors"
+                                style={{ backgroundColor: flyerSettings.primaryColor }}
+                              />
+                            </div>
+                          </div>
+                          <div>
+                            <label className="text-[#6b7280] text-[12px] font-medium block mb-1">
+                              Secondary
+                            </label>
+                            <div className="relative cursor-pointer" onClick={() => document.getElementById('secondaryColorPicker')?.click()}>
+                              <input
+                                id="secondaryColorPicker"
+                                type="color"
+                                value={flyerSettings.secondaryColor}
+                                onChange={(e) => setFlyerSettings(prev => ({ ...prev, secondaryColor: e.target.value }))}
+                                className="opacity-0 absolute inset-0 w-full h-full cursor-pointer"
+                              />
+                              <div 
+                                className="w-full h-8 rounded border-2 border-gray-300 hover:border-gray-400 transition-colors"
+                                style={{ backgroundColor: flyerSettings.secondaryColor }}
+                              />
+                            </div>
+                          </div>
                         </div>
                       </div>
                     </div>
 
-                    {/* Typography Settings */}
+                    {/* Cadeaux Section - Collapsible */}
                     <div className="mb-6">
-                      <label className="text-[#2d2d2d] text-[16px] font-semibold block mb-3">
-                        Title Typography
-                      </label>
-                      <div className="grid grid-cols-2 gap-3">
-                        <div>
-                          <label className="text-[#6b7280] text-[12px] font-medium block mb-2">
-                            Font Family
-                          </label>
-                          <select
-                            value={flyerSettings.titleFont}
-                            onChange={(e) => setFlyerSettings(prev => ({ ...prev, titleFont: e.target.value }))}
-                            className="w-full p-2 border border-gray-300 rounded text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
-                          >
-                            {fontOptions.map((font) => (
-                              <option key={font} value={font}>{font}</option>
-                            ))}
-                          </select>
+                      <button
+                        onClick={() => setShowPrizesSection(!showPrizesSection)}
+                        className="w-full flex items-center justify-between p-3 bg-gray-50 rounded-lg border border-gray-300 hover:border-gray-400 transition-colors"
+                      >
+                        <span className="text-[#2d2d2d] text-[16px] font-semibold">
+                          Cadeaux (8 segments)
+                        </span>
+                        <ChevronRight className={`w-5 h-5 text-gray-500 transition-transform duration-200 ${showPrizesSection ? 'rotate-90' : ''}`} />
+                      </button>
+                      
+                      {showPrizesSection && (
+                        <div className="mt-3 space-y-2 p-3 bg-gray-50 rounded-lg border border-gray-200">
+                          {wheelSegments.map((segment, index) => (
+                            <div key={index} className="flex items-center space-x-3">
+                              <span className="text-[#6b7280] text-[12px] font-medium w-16">
+                                Segment {index + 1}
+                              </span>
+                              <input
+                                type="text"
+                                value={segment}
+                                onChange={(e) => {
+                                  const newSegments = [...wheelSegments];
+                                  newSegments[index] = e.target.value;
+                                  setWheelSegments(newSegments);
+                                }}
+                                className="flex-1 p-2 border border-gray-300 rounded text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                                placeholder={`Prize ${index + 1}`}
+                              />
+                            </div>
+                          ))}
                         </div>
-                        <div>
-                          <label className="text-[#6b7280] text-[12px] font-medium block mb-2">
-                            Font Size
-                          </label>
-                          <select
-                            value={flyerSettings.titleSize}
-                            onChange={(e) => setFlyerSettings(prev => ({ ...prev, titleSize: e.target.value }))}
-                            className="w-full p-2 border border-gray-300 rounded text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
-                          >
-                            {sizeOptions.map((size) => (
-                              <option key={size.value} value={size.value}>{size.label}</option>
-                            ))}
-                          </select>
+                      )}
+                    </div>
+
+                    {/* Titres principaux et Sous-titres - Same Line */}
+                    <div className="grid grid-cols-2 gap-4 mb-6">
+                      <div>
+                        <label className="text-[#2d2d2d] text-[16px] font-semibold block mb-3">
+                          Titres principaux
+                        </label>
+                        <div className="space-y-3">
+                          <div>
+                            <label className="text-[#6b7280] text-[12px] font-medium block mb-1">
+                              Titre *
+                            </label>
+                            <input
+                              type="text"
+                              value={flyerSettings.title}
+                              onChange={(e) => setFlyerSettings(prev => ({ ...prev, title: e.target.value }))}
+                              className={`w-full p-2 border rounded text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent ${
+                                errors.title ? 'border-red-500' : 'border-gray-300'
+                              }`}
+                              placeholder="Titre du flyer"
+                            />
+                            {errors.title && (
+                              <p className="text-red-600 text-[10px] mt-1">{errors.title}</p>
+                            )}
+                          </div>
+                          <div>
+                            <label className="text-[#6b7280] text-[12px] font-medium block mb-1">
+                              Police
+                            </label>
+                            <select
+                              value={flyerSettings.titleFont}
+                              onChange={(e) => setFlyerSettings(prev => ({ ...prev, titleFont: e.target.value }))}
+                              className="w-full p-2 border border-gray-300 rounded text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                            >
+                              {fontOptions.map((font) => (
+                                <option key={font} value={font}>{font}</option>
+                              ))}
+                            </select>
+                          </div>
+                          <div>
+                            <label className="text-[#6b7280] text-[12px] font-medium block mb-1">
+                              Taille
+                            </label>
+                            <select
+                              value={flyerSettings.titleSize}
+                              onChange={(e) => setFlyerSettings(prev => ({ ...prev, titleSize: e.target.value }))}
+                              className="w-full p-2 border border-gray-300 rounded text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                            >
+                              {sizeOptions.map((size) => (
+                                <option key={size.value} value={size.value}>{size.label}</option>
+                              ))}
+                            </select>
+                          </div>
+                        </div>
+                      </div>
+                      <div>
+                        <label className="text-[#2d2d2d] text-[16px] font-semibold block mb-3">
+                          Sous-titres
+                        </label>
+                        <div className="space-y-3">
+                          <div>
+                            <label className="text-[#6b7280] text-[12px] font-medium block mb-1">
+                              Sous-titre *
+                            </label>
+                            <input
+                              type="text"
+                              value={flyerSettings.subtitle}
+                              onChange={(e) => setFlyerSettings(prev => ({ ...prev, subtitle: e.target.value }))}
+                              className={`w-full p-2 border rounded text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent ${
+                                errors.subtitle ? 'border-red-500' : 'border-gray-300'
+                              }`}
+                              placeholder="Sous-titre du flyer"
+                            />
+                            {errors.subtitle && (
+                              <p className="text-red-600 text-[10px] mt-1">{errors.subtitle}</p>
+                            )}
+                          </div>
+                          <div>
+                            <label className="text-[#6b7280] text-[12px] font-medium block mb-1">
+                              Description
+                            </label>
+                            <textarea
+                              value={flyerSettings.description}
+                              onChange={(e) => setFlyerSettings(prev => ({ ...prev, description: e.target.value }))}
+                              rows={2}
+                              className="w-full p-2 border border-gray-300 rounded text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent resize-none"
+                              placeholder="Description du jeu"
+                            />
+                          </div>
+                          <div>
+                            <label className="text-[#6b7280] text-[12px] font-medium block mb-1">
+                              Call to Action
+                            </label>
+                            <input
+                              type="text"
+                              value={flyerSettings.callToAction}
+                              onChange={(e) => setFlyerSettings(prev => ({ ...prev, callToAction: e.target.value }))}
+                              className="w-full p-2 border border-gray-300 rounded text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                              placeholder="Texte du bouton"
+                            />
+                          </div>
                         </div>
                       </div>
                     </div>
 
-                    {/* Text Content */}
-                    <div className="space-y-4">
+                    {/* Logo et Caractéristiques - Same Line */}
+                    <div className="grid grid-cols-2 gap-4">
                       <div>
-                        <label className="text-[#2d2d2d] text-[14px] font-medium block mb-2">
-                          Title *
+                        <label className="text-[#2d2d2d] text-[16px] font-semibold block mb-3">
+                          Logo
                         </label>
-                        <input
-                          type="text"
-                          value={flyerSettings.title}
-                          onChange={(e) => setFlyerSettings(prev => ({ ...prev, title: e.target.value }))}
-                          className={`w-full p-3 border rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent ${
-                            errors.title ? 'border-red-500' : 'border-gray-300'
-                          }`}
-                          placeholder="Enter flyer title"
-                        />
-                        {errors.title && (
-                          <p className="text-red-600 text-[12px] mt-1">{errors.title}</p>
-                        )}
-                      </div>
+                        <div className="space-y-3">
+                          <div className="space-y-2">
+                            <label className="flex items-center space-x-2 cursor-pointer">
+                              <input
+                                type="radio"
+                                name="logoOption"
+                                checked={!flyerSettings.useCustomLogo}
+                                onChange={() => setFlyerSettings(prev => ({ ...prev, useCustomLogo: false }))}
+                                className="w-3 h-3 text-[#C4BAD9] border-gray-300 focus:ring-[#C4BAD9]"
+                              />
+                              <span className="text-[#2d2d2d] text-[12px]">Logo par défaut</span>
+                            </label>
+                            
+                            <label className="flex items-center space-x-2 cursor-pointer">
+                              <input
+                                type="radio"
+                                name="logoOption"
+                                checked={flyerSettings.useCustomLogo}
+                                onChange={() => setFlyerSettings(prev => ({ ...prev, useCustomLogo: true }))}
+                                className="w-3 h-3 text-[#C4BAD9] border-gray-300 focus:ring-[#C4BAD9]"
+                              />
+                              <span className="text-[#2d2d2d] text-[12px]">Logo personnalisé</span>
+                            </label>
+                          </div>
 
+                          {flyerSettings.useCustomLogo && (
+                            <div>
+                              {flyerSettings.customLogoPreview ? (
+                                <div className="space-y-2">
+                                  <div className="p-2 bg-white rounded border border-gray-200">
+                                    <img 
+                                      src={flyerSettings.customLogoPreview} 
+                                      alt="Custom Logo" 
+                                      className="max-h-12 w-auto object-contain mx-auto"
+                                    />
+                                  </div>
+                                  <div className="flex space-x-1">
+                                    <Button
+                                      onClick={() => logoInputRef.current?.click()}
+                                      variant="outline"
+                                      className="flex-1 text-[10px] py-1 rounded-[25px]"
+                                    >
+                                      Changer
+                                    </Button>
+                                    <Button
+                                      onClick={() => setFlyerSettings(prev => ({ ...prev, customLogoPreview: '', customLogo: null }))}
+                                      variant="outline"
+                                      className="text-red-600 border-red-300 hover:bg-red-50 text-[10px] py-1 rounded-[25px]"
+                                    >
+                                      <X className="w-3 h-3" />
+                                    </Button>
+                                  </div>
+                                </div>
+                              ) : (
+                                <div
+                                  className="border-2 border-dashed border-gray-300 rounded-lg p-3 text-center cursor-pointer hover:border-[#C4BAD9] transition-colors"
+                                  onClick={() => logoInputRef.current?.click()}
+                                >
+                                  <Upload className="w-6 h-6 text-gray-400 mx-auto mb-1" />
+                                  <p className="text-[#6b7280] text-[10px]">
+                                    Télécharger logo
+                                  </p>
+                                </div>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      </div>
                       <div>
-                        <label className="text-[#2d2d2d] text-[14px] font-medium block mb-2">
-                          Subtitle *
+                        <label className="text-[#2d2d2d] text-[16px] font-semibold block mb-3">
+                          Caractéristiques
                         </label>
-                        <input
-                          type="text"
-                          value={flyerSettings.subtitle}
-                          onChange={(e) => setFlyerSettings(prev => ({ ...prev, subtitle: e.target.value }))}
-                          className={`w-full p-3 border rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent ${
-                            errors.subtitle ? 'border-red-500' : 'border-gray-300'
-                          }`}
-                          placeholder="Enter flyer subtitle"
-                        />
-                        {errors.subtitle && (
-                          <p className="text-red-600 text-[12px] mt-1">{errors.subtitle}</p>
-                        )}
+                        <div className="space-y-3">
+                          <div>
+                            <label className="text-[#6b7280] text-[12px] font-medium block mb-1">
+                              Taille du Flyer
+                            </label>
+                            <select
+                              value={flyerSettings.flyerSize}
+                              onChange={(e) => setFlyerSettings(prev => ({ ...prev, flyerSize: e.target.value }))}
+                              className="w-full p-2 border border-gray-300 rounded text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                            >
+                              <option value="medium">Medium (A5)</option>
+                              <option value="large">Large (A4)</option>
+                            </select>
+                          </div>
+                          <div>
+                            <label className="text-[#6b7280] text-[12px] font-medium block mb-1">
+                              Quantité
+                            </label>
+                            <select
+                              value={flyerSettings.quantity}
+                              onChange={(e) => setFlyerSettings(prev => ({ ...prev, quantity: parseInt(e.target.value) }))}
+                              className="w-full p-2 border border-gray-300 rounded text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                            >
+                              <option value="50">50 flyers</option>
+                              <option value="100">100 flyers</option>
+                              <option value="250">250 flyers</option>
+                              <option value="500">500 flyers</option>
+                            </select>
+                          </div>
+                          <div>
+                            <label className="text-[#6b7280] text-[12px] font-medium block mb-1">
+                              Support
+                            </label>
+                            <select
+                              value={flyerSettings.paperType}
+                              onChange={(e) => setFlyerSettings(prev => ({ ...prev, paperType: e.target.value }))}
+                              className="w-full p-2 border border-gray-300 rounded text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                            >
+                              <option value="standard">Papier Standard</option>
+                              <option value="premium">Papier Premium</option>
+                              <option value="glossy">Papier Brillant</option>
+                            </select>
+                          </div>
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -540,9 +740,38 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                 {/* Live Preview Panel */}
                 <div className="flex flex-col">
                   <h4 className="text-[#2d2d2d] text-[18px] font-semibold mb-4">Live Preview</h4>
-                  <div className="flex-1 bg-gray-50 rounded-lg border-2 border-gray-200 flex items-center justify-center">
+                  <div className="flex-1 bg-gray-50 rounded-lg border-2 border-gray-200 flex flex-col items-center justify-center p-4">
                     <div className="w-64 h-80 bg-white shadow-lg rounded-lg overflow-hidden">
                       {renderFlyerPreview()}
+                    </div>
+                    
+                    {/* Options Summary */}
+                    <div className="mt-4 w-full max-w-sm">
+                      <h5 className="text-[#2d2d2d] text-[14px] font-semibold mb-2">Récapitulatif</h5>
+                      <div className="bg-white rounded-lg p-3 border border-gray-200 space-y-1">
+                        <div className="flex justify-between text-[11px]">
+                          <span className="text-[#6b7280]">Design:</span>
+                          <span className="text-[#2d2d2d] font-medium">{flyerTemplates.find(t => t.id === flyerSettings.template)?.name}</span>
+                        </div>
+                        <div className="flex justify-between text-[11px]">
+                          <span className="text-[#6b7280]">Taille:</span>
+                          <span className="text-[#2d2d2d] font-medium">{flyerSettings.flyerSize === 'medium' ? 'Medium (A5)' : 'Large (A4)'}</span>
+                        </div>
+                        <div className="flex justify-between text-[11px]">
+                          <span className="text-[#6b7280]">Quantité:</span>
+                          <span className="text-[#2d2d2d] font-medium">{flyerSettings.quantity} flyers</span>
+                        </div>
+                        <div className="flex justify-between text-[11px]">
+                          <span className="text-[#6b7280]">Support:</span>
+                          <span className="text-[#2d2d2d] font-medium">
+                            {flyerSettings.paperType === 'standard' ? 'Standard' : flyerSettings.paperType === 'premium' ? 'Premium' : 'Brillant'}
+                          </span>
+                        </div>
+                        <div className="flex justify-between text-[11px]">
+                          <span className="text-[#6b7280]">Logo:</span>
+                          <span className="text-[#2d2d2d] font-medium">{flyerSettings.useCustomLogo ? 'Personnalisé' : 'Par défaut'}</span>
+                        </div>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -822,13 +1051,15 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
 
         {/* Footer */}
         <div className="flex items-center justify-between p-6 border-t border-gray-200">
-          <Button
-            onClick={onClose}
-            variant="outline"
-            className="text-[#6b7280] border-gray-300 hover:bg-gray-50"
-          >
-            Cancel
-          </Button>
+          <div>
+            <Button
+              onClick={onClose}
+              variant="outline"
+              className="text-[#6b7280] border-gray-300 hover:bg-gray-50"
+            >
+              Cancel
+            </Button>
+          </div>
           
           <div className="flex items-center space-x-3">
             {/* Download button - visible on all steps */}
@@ -838,34 +1069,36 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
               className="text-[#C4BAD9] border-[#C4BAD9] hover:bg-[#C4BAD9] hover:text-white"
             >
               <Download className="w-4 h-4 mr-2" />
-              Download
+              Télécharger
             </Button>
             
-            <Button
-              onClick={handlePrevious}
-              disabled={currentStep === 1}
-              variant="outline"
-              className="text-[#6b7280] border-gray-300 hover:bg-gray-50 disabled:opacity-50"
-            >
-              <ChevronLeft className="w-4 h-4 mr-2" />
-              Previous
-            </Button>
             {currentStep === 3 ? (
               <Button
                 onClick={() => console.log('Process Stripe payment')}
                 className="bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] px-8"
               >
                 <CreditCard className="w-4 h-4 mr-2" />
-                Pay with Stripe
+                Payer avec Stripe
               </Button>
             ) : (
-              <Button
-                onClick={handleNext}
-                className="bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] px-8"
-              >
-                Next
-                <ChevronRight className="w-4 h-4 ml-2" />
-              </Button>
+              <>
+                <Button
+                  onClick={handlePrevious}
+                  disabled={currentStep === 1}
+                  variant="outline"
+                  className="text-[#6b7280] border-gray-300 hover:bg-gray-50 disabled:opacity-50"
+                >
+                  <ChevronLeft className="w-4 h-4 mr-2" />
+                  Précédent
+                </Button>
+                <Button
+                  onClick={handleNext}
+                  className="bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] px-8"
+                >
+                  Suivant
+                  <ChevronRight className="w-4 h-4 ml-2" />
+                </Button>
+              </>
             )}
           </div>
         </div>
