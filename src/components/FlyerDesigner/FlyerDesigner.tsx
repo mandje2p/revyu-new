@@ -703,26 +703,25 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                               Quantité
                             </label>
                             <select
-                              value={flyerSettings.titleFont}
-                              onChange={(e) => setFlyerSettings(prev => ({ ...prev, titleFont: e.target.value }))}
-                              className="w-full p-2 border border-gray-300 rounded text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
-                            >
                               value={flyerSettings.quantity}
                               onChange={(e) => setFlyerSettings(prev => ({ ...prev, quantity: parseInt(e.target.value) }))}
-                                  {font}
-                                </option>
+                              className="w-full p-2 border border-gray-300 rounded text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                            >
+                              <option value="100">100 flyers - €29.99</option>
+                              <option value="250">250 flyers - €45.00</option>
                               <option value="500">500 flyers - €65.00</option>
+                            </select>
                           </div>
                           <div>
                             <label className="text-[#6b7280] text-[12px] font-medium block mb-1">
-                              Taille du titre
                               Taille du flyer
+                            </label>
                             <select
-                              value={flyerSettings.titleSize}
                               value={flyerSettings.flyerSize}
                               onChange={(e) => setFlyerSettings(prev => ({ ...prev, flyerSize: e.target.value }))}
+                              className="w-full p-2 border border-gray-300 rounded text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
                             >
-                              {sizeOptions.map((size) => (
+                              <option value="small">S (7x10 cm)</option>
                               <option value="medium">M (10x15 cm)</option>
                               <option value="large">L (15x21 cm)</option>
                             </select>
