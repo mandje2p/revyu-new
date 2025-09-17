@@ -846,154 +846,120 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                   <div>
                     <h3 className="text-[#2d2d2d] text-[20px] font-bold mb-4">Page Customization</h3>
                     
-                    {/* Logo Settings & Image Banner - First */}
-                    <div className="grid grid-cols-2 gap-6 mb-6">
-                      <div>
-                        <label className="text-[#2d2d2d] text-[14px] font-semibold block mb-3">
-                          Logo Settings
-                        </label>
-                        <div className="space-y-3">
-                          <div className="flex items-center space-x-3">
-                            <input
-                              type="radio"
-                              id="defaultLogo"
-                              name="logoType"
-                              checked={gameSettings.useDefaultLogo}
-                              onChange={() => setGameSettings(prev => ({ ...prev, useDefaultLogo: true }))}
-                              className="w-4 h-4 text-[#C4BAD9] focus:ring-[#C4BAD9]"
-                            />
-                            <label htmlFor="defaultLogo" className="text-[12px] text-gray-700">
-                              Use Default Logo
-                            </label>
-                          </div>
-                          
-                          <div className="flex items-center space-x-3">
-                            <input
-                              type="radio"
-                              id="customLogo"
-                              name="logoType"
-                              checked={!gameSettings.useDefaultLogo}
-                              onChange={() => setGameSettings(prev => ({ ...prev, useDefaultLogo: false }))}
-                              className="w-4 h-4 text-[#C4BAD9] focus:ring-[#C4BAD9]"
-                            />
-                            <label htmlFor="customLogo" className="text-[12px] text-gray-700">
-                              Upload Custom Logo
-                            </label>
-                          </div>
-                          
-                          {!gameSettings.useDefaultLogo && (
-                            <label className="block">
-                              <input
-                                ref={logoInputRef}
-                                type="file"
-                                accept="image/*"
-                                onChange={handleLogoUpload}
-                                className="hidden"
-                              />
-                            </label>
-                          )}
+                    {/* Page Text Settings */}
+                    <div className="mb-6">
+                      <label className="text-[#2d2d2d] text-[16px] font-semibold block mb-3">
+                        Page Text Settings
+                      </label>
+                      <div className="grid grid-cols-2 gap-3">
+                        <div>
+                          <label className="text-[#6b7280] text-[12px] font-medium block mb-2">
+                            Page Title
+                          </label>
+                          <input
+                            type="text"
+                            value={gameSettings.pageTitle}
+                            onChange={(e) => setGameSettings(prev => ({ ...prev, pageTitle: e.target.value }))}
+                            className="w-full p-2 border border-gray-300 rounded text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                            placeholder="Enter page title"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[#6b7280] text-[12px] font-medium block mb-2">
+                            Page Subtitle
+                          </label>
+                          <input
+                            type="text"
+                            value={gameSettings.pageSubtitle}
+                            onChange={(e) => setGameSettings(prev => ({ ...prev, pageSubtitle: e.target.value }))}
+                            className="w-full p-2 border border-gray-300 rounded text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                            placeholder="Enter page subtitle"
+                          />
                         </div>
                       </div>
-                      
-                      <div>
-                        <label className="text-[#2d2d2d] text-[14px] font-semibold block mb-3">
-                          Banner Image
-                        </label>
-                        <input
-                          ref={bannerInputRef}
-                          type="file"
-                          accept="image/*"
-                          onChange={handleBannerUpload}
-                          className="hidden"
-                        />
-                        <button
-                          onClick={() => bannerInputRef.current?.click()}
-                          className="w-full p-3 border-2 border-dashed border-gray-300 rounded-lg text-center hover:border-[#C4BAD9] transition-colors"
-                        >
-                          <Upload className="w-5 h-5 mx-auto mb-1 text-gray-400" />
-                          <span className="text-[12px] text-gray-600">Upload Banner</span>
-                        </button>
+                    </div>
+
+                    {/* Background Templates */}
+                    <div className="mb-6">
+                      <label className="text-[#2d2d2d] text-[16px] font-semibold block mb-3">
+                        Background Templates
+                      </label>
+                      <div className="grid grid-cols-2 gap-3">
+                        {gradientTemplates.map((template) => (
+                          <button
+                            key={template.id}
+                            onClick={() => {
+                              setGameSettings(prev => ({
+                                ...prev,
+                                gradientTemplate: template.id,
+                                gradientColor1: template.color1,
+                                gradientColor2: template.color2
+                              }));
+                            }}
+                            className={`p-3 rounded-lg border-2 transition-all duration-200 ${
+                              gameSettings.gradientTemplate === template.id
+                                ? 'border-[#C4BAD9] bg-[#C4BAD9] bg-opacity-10'
+                                : 'border-gray-300 hover:border-gray-400'
+                            }`}
+                          >
+                            <div className="flex items-center space-x-3">
+                              <div className="flex space-x-1">
+                                <div className="w-4 h-4 rounded" style={{ backgroundColor: template.color1 }} />
+                                <div className="w-4 h-4 rounded" style={{ backgroundColor: template.color2 }} />
+                              </div>
+                              <span className="text-[14px] font-medium">{template.name}</span>
+                            </div>
+                          </button>
+                        ))}
                       </div>
                     </div>
 
-                    {/* Page Title & Page Subtitle on same line */}
-                    <div className="grid grid-cols-2 gap-4 mb-4">
+                    {/* Custom Background Colors */}
+                    <div className="grid grid-cols-2 gap-4 mb-6">
                       <div>
-                        <label className="text-[#2d2d2d] text-[14px] font-semibold block mb-2">
-                          Page Title
+                        <label className="text-[#2d2d2d] text-[14px] font-medium block mb-2">
+                          Start Color
                         </label>
-                        <input
-                          type="text"
-                          value={gameSettings.pageTitle}
-                          onChange={(e) => setGameSettings(prev => ({ ...prev, pageTitle: e.target.value }))}
-                          className="w-full p-3 border border-gray-300 rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
-                          placeholder="Enter page title"
-                        />
+                        <div className="relative cursor-pointer" onClick={() => document.getElementById('gradientColor1Picker')?.click()}>
+                          <input
+                            id="gradientColor1Picker"
+                            type="color"
+                            value={gameSettings.gradientColor1}
+                            onChange={(e) => setGameSettings(prev => ({ ...prev, gradientColor1: e.target.value }))}
+                            className="opacity-0 absolute inset-0 w-full h-full cursor-pointer"
+                          />
+                          <div 
+                            className="w-full h-10 rounded border-2 border-gray-300 hover:border-gray-400 transition-colors"
+                            style={{ backgroundColor: gameSettings.gradientColor1 }}
+                          />
+                        </div>
                       </div>
                       <div>
-                        <label className="text-[#2d2d2d] text-[14px] font-semibold block mb-2">
-                          Page Subtitle
+                        <label className="text-[#2d2d2d] text-[14px] font-medium block mb-2">
+                          End Color
                         </label>
-                        <input
-                          type="text"
-                          value={gameSettings.pageSubtitle}
-                          onChange={(e) => setGameSettings(prev => ({ ...prev, pageSubtitle: e.target.value }))}
-                          className="w-full p-3 border border-gray-300 rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
-                          placeholder="Enter page subtitle"
-                        />
-                      </div>
-                    </div>
-
-                    {/* Title Settings - 3 on same line */}
-                    <div className="grid grid-cols-3 gap-4">
-                      <div>
-                        <label className="text-[#6b7280] text-[12px] font-medium block mb-2">
-                          Title Font
-                        </label>
-                        <select
-                          value={gameSettings.titleFont || "Inter"}
-                          onChange={(e) => setGameSettings({...gameSettings, titleFont: e.target.value})}
-                          className="w-full p-2 border border-gray-300 rounded text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
-                        >
-                          <option value="Inter">Inter</option>
-                          <option value="Montserrat">Montserrat</option>
-                          <option value="Arial">Arial</option>
-                          <option value="Helvetica">Helvetica</option>
-                        </select>
-                      </div>
-                      <div>
-                        <label className="text-[#6b7280] text-[12px] font-medium block mb-2">
-                          Title Size
-                        </label>
-                        <select
-                          value={gameSettings.titleSize || "24px"}
-                          onChange={(e) => setGameSettings({...gameSettings, titleSize: e.target.value})}
-                          className="w-full p-2 border border-gray-300 rounded text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
-                        >
-                          <option value="18px">18px</option>
-                          <option value="20px">20px</option>
-                          <option value="24px">24px</option>
-                          <option value="28px">28px</option>
-                          <option value="32px">32px</option>
-                        </select>
-                      </div>
-                      <div>
-                        <label className="text-[#6b7280] text-[12px] font-medium block mb-2">
-                          Title Background
-                        </label>
-                        <input
-                          type="color"
-                          value={gameSettings.titleBackgroundColor || "#ffffff"}
-                          onChange={(e) => setGameSettings({...gameSettings, titleBackgroundColor: e.target.value})}
-                          className="w-full h-8 rounded border border-gray-300 cursor-pointer"
-                        />
+                        <div className="relative cursor-pointer" onClick={() => document.getElementById('gradientColor2Picker')?.click()}>
+                          <input
+                            id="gradientColor2Picker"
+                            type="color"
+                            value={gameSettings.gradientColor2}
+                            onChange={(e) => setGameSettings(prev => ({ ...prev, gradientColor2: e.target.value }))}
+                            className="opacity-0 absolute inset-0 w-full h-full cursor-pointer"
+                          />
+                          <div 
+                            className="w-full h-10 rounded border-2 border-gray-300 hover:border-gray-400 transition-colors"
+                            style={{ backgroundColor: gameSettings.gradientColor2 }}
+                          />
+                        </div>
                       </div>
                     </div>
 
-                    {/* Button Settings - 3 on same line */}
-                    <div className="mb-4">
-                      <h4 className="text-[#595959] text-[14px] font-semibold mb-3">Button Settings</h4>
-                      <div className="grid grid-cols-3 gap-4">
+                    {/* Button Settings */}
+                    <div className="mb-6">
+                      <label className="text-[#2d2d2d] text-[16px] font-semibold block mb-3">
+                        Button Settings
+                      </label>
+                      <div className="grid grid-cols-3 gap-3">
                         <div>
                           <label className="text-[#6b7280] text-[12px] font-medium block mb-2">
                             Button Text
@@ -1008,77 +974,37 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                         </div>
                         <div>
                           <label className="text-[#6b7280] text-[12px] font-medium block mb-2">
-                            Button Background
+                            Background Color
                           </label>
-                          <input
-                            type="color"
-                            value={gameSettings.playButtonColor}
-                            onChange={(e) => setGameSettings(prev => ({...prev, playButtonColor: e.target.value}))}
-                            className="w-full h-8 rounded border border-gray-300 cursor-pointer"
-                          />
-                        </div>
-                        <div>
-                          <label className="text-[#6b7280] text-[12px] font-medium block mb-2">
-                            Button Text Color
-                          </label>
-                          <input
-                            type="color"
-                            value={gameSettings.playButtonTextColor}
-                            onChange={(e) => setGameSettings(prev => ({...prev, playButtonTextColor: e.target.value}))}
-                            className="w-full h-8 rounded border border-gray-300 cursor-pointer"
-                          />
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Background Color */}
-                    <div>
-                      <h4 className="text-[#595959] text-[14px] font-semibold mb-3">Background Color</h4>
-                      <div className="grid grid-cols-2 gap-4">
-                        <div>
-                          <label className="text-[#6b7280] text-[12px] font-medium block mb-2">
-                            Background Templates
-                          </label>
-                          <select
-                            value={gameSettings.gradientTemplate}
-                            onChange={(e) => {
-                              const template = gradientTemplates.find(t => t.id === e.target.value);
-                              if (template) {
-                                setGameSettings(prev => ({
-                                  ...prev,
-                                  gradientTemplate: e.target.value,
-                                  gradientColor1: template.color1,
-                                  gradientColor2: template.color2
-                                }));
-                              }
-                            }}
-                            className="w-full p-2 border border-gray-300 rounded text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
-                          >
-                            {gradientTemplates.map((template) => (
-                              <option key={template.id} value={template.id}>
-                                {template.name}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-                        <div>
-                          <label className="text-[#6b7280] text-[12px] font-medium block mb-2">
-                            Custom Gradient Colors
-                          </label>
-                          <div className="flex space-x-2">
+                          <div className="relative cursor-pointer" onClick={() => document.getElementById('buttonColorPicker')?.click()}>
                             <input
+                              id="buttonColorPicker"
                               type="color"
-                              value={gameSettings.gradientColor1}
-                              onChange={(e) => setGameSettings(prev => ({...prev, gradientColor1: e.target.value}))}
-                              className="flex-1 h-8 rounded border border-gray-300 cursor-pointer"
-                              title="Start Color"
+                              value={gameSettings.playButtonColor}
+                              onChange={(e) => setGameSettings(prev => ({...prev, playButtonColor: e.target.value}))}
+                              className="opacity-0 absolute inset-0 w-full h-full cursor-pointer"
                             />
+                            <div 
+                              className="w-full h-8 rounded border-2 border-gray-300 hover:border-gray-400 transition-colors"
+                              style={{ backgroundColor: gameSettings.playButtonColor }}
+                            />
+                          </div>
+                        </div>
+                        <div>
+                          <label className="text-[#6b7280] text-[12px] font-medium block mb-2">
+                            Text Color
+                          </label>
+                          <div className="relative cursor-pointer" onClick={() => document.getElementById('buttonTextColorPicker')?.click()}>
                             <input
+                              id="buttonTextColorPicker"
                               type="color"
-                              value={gameSettings.gradientColor2}
-                              onChange={(e) => setGameSettings(prev => ({...prev, gradientColor2: e.target.value}))}
-                              className="flex-1 h-8 rounded border border-gray-300 cursor-pointer"
-                              title="End Color"
+                              value={gameSettings.playButtonTextColor}
+                              onChange={(e) => setGameSettings(prev => ({...prev, playButtonTextColor: e.target.value}))}
+                              className="opacity-0 absolute inset-0 w-full h-full cursor-pointer"
+                            />
+                            <div 
+                              className="w-full h-8 rounded border-2 border-gray-300 hover:border-gray-400 transition-colors"
+                              style={{ backgroundColor: gameSettings.playButtonTextColor }}
                             />
                           </div>
                         </div>
