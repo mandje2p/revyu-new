@@ -49,6 +49,17 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
   isAutoOpened = false
 }) => {
   const [currentStep, setCurrentStep] = useState(1);
+  const [showPrizesSection, setShowPrizesSection] = useState(false);
+  const [flyerPrizes, setFlyerPrizes] = useState([
+    '10% de réduction',
+    'Café gratuit', 
+    '5% de réduction',
+    'Essayez encore',
+    '20% de réduction',
+    'Dessert gratuit',
+    'Boisson gratuite',
+    'Menu gratuit'
+  ]);
   const [flyerSettings, setFlyerSettings] = useState<FlyerSettings>({
     template: 'professional',
     colorVariant: 'violet',
