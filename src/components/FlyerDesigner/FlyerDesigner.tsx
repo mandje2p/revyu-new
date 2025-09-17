@@ -110,33 +110,27 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
 
   const [deliveryInfo, setDeliveryInfo] = useState<DeliveryInfo>({
     firstName: '',
-      name: 'Modern Gradient', 
+    lastName: '',
     email: '',
     phone: '',
     address: '',
     city: '',
     postalCode: '',
-      name: 'Classic Business', 
+    country: '',
     deliveryMethod: 'standard',
     specialInstructions: ''
   });
 
   const [orderSummary, setOrderSummary] = useState<OrderSummary>({
-      name: 'Vibrant Colors', 
+    flyerQuantity: 100,
     flyerPrice: 29.99,
     deliveryPrice: 5.99,
     totalPrice: 35.98
   });
 
-      name: 'Elegant Dark', 
+  const steps = [
     { number: 1, title: 'Design', icon: Palette },
     { number: 2, title: 'Delivery', icon: Truck },
-    },
-    { 
-      id: 'nature', 
-      name: 'Nature Fresh', 
-      primaryColor: '#059669', 
-      secondaryColor: '#10B981' 
     { number: 3, title: 'Payment', icon: CreditCard }
   ];
 
