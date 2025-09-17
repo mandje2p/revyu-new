@@ -256,7 +256,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
         <div className="px-6 py-4 border-b border-gray-200">
           <div className="flex items-center justify-between">
             {steps.map((step, index) => (
-              <div key={step.number} className="flex items-center flex-1 justify-center">
+              <div key={step.number} className="flex items-center">
                 <div className={`flex items-center justify-center w-10 h-10 rounded-full border-2 transition-all duration-200 ${
                   currentStep >= step.number || orderComplete
                     ? 'bg-[#C4BAD9] border-[#C4BAD9] text-white' 
@@ -268,13 +268,13 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                     <step.icon className="w-5 h-5" />
                   )}
                 </div>
-                <span className={`ml-2 text-sm font-medium ${
+                <span className={`ml-3 text-sm font-medium ${
                   currentStep >= step.number || orderComplete ? 'text-[#2d2d2d]' : 'text-gray-400'
                 }`}>
                   {step.title}
                 </span>
                 {index < steps.length - 1 && (
-                  <div className={`flex-1 h-0.5 mx-3 ${
+                  <div className={`w-16 h-0.5 mx-4 ${
                     currentStep > step.number || orderComplete ? 'bg-[#C4BAD9]' : 'bg-gray-300'
                   }`} />
                 )}
