@@ -636,28 +636,6 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                       </div>
                     </div>
 
-                    {/* Segments */}
-                    <div className="mb-6">
-                      <label className="text-[#2d2d2d] text-[16px] font-semibold block mb-3">
-                        Number of Segments
-                      </label>
-                      <div className="flex space-x-2">
-                        {[4, 6, 8, 10, 12].map((num) => (
-                          <button
-                            key={num}
-                            onClick={() => setGameSettings(prev => ({ ...prev, segments: num }))}
-                            className={`px-4 py-2 rounded-lg border-2 transition-all duration-200 ${
-                              gameSettings.segments === num
-                                ? 'border-[#C4BAD9] bg-[#C4BAD9] text-white'
-                                : 'border-gray-300 hover:border-gray-400'
-                            }`}
-                          >
-                            {num}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-
                     {/* Custom Colors */}
                     <div className="grid grid-cols-2 gap-4 mb-6">
                       <div>
@@ -695,6 +673,28 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                             style={{ backgroundColor: gameSettings.wheelColor }}
                           />
                         </div>
+                      </div>
+                    </div>
+
+                    {/* Segments */}
+                    <div className="mb-6">
+                      <label className="text-[#2d2d2d] text-[16px] font-semibold block mb-3">
+                        Number of Segments
+                      </label>
+                      <div className="flex space-x-2">
+                        {[4, 6, 8, 10, 12].map((num) => (
+                          <button
+                            key={num}
+                            onClick={() => setGameSettings(prev => ({ ...prev, segments: num }))}
+                            className={`px-4 py-2 rounded-lg border-2 transition-all duration-200 ${
+                              gameSettings.segments === num
+                                ? 'border-[#C4BAD9] bg-[#C4BAD9] text-white'
+                                : 'border-gray-300 hover:border-gray-400'
+                            }`}
+                          >
+                            {num}
+                          </button>
+                        ))}
                       </div>
                     </div>
                   </div>
