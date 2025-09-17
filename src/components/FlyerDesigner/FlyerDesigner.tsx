@@ -468,10 +468,10 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                               name="logoOption"
                               checked={flyerSettings.logoOption === 'custom'}
                               onChange={() => setFlyerSettings(prev => ({ ...prev, logoOption: 'custom' }))}
-                          <div className="grid grid-cols-2 gap-2">
+                              className="w-3 h-3 text-[#C4BAD9] border-gray-300 focus:ring-[#C4BAD9]"
                             />
                             <span className="text-[#2d2d2d] text-[13px] font-medium">
-                                <span className="text-[#6b7280] text-[9px] w-4">#{index + 1}</span>
+                              Logo personnalisé
                             </span>
                           </label>
                           
