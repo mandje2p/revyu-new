@@ -480,7 +480,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                           </p>
                           
                           {flyerSettings.logoOption === 'default' && (
-                                  className="flex-1 p-1.5 border border-gray-300 rounded text-[9px] focus:ring-1 focus:ring-[#C4BAD9] focus:border-transparent"
+                            <div className="flex items-center space-x-2">
                               <div className="w-6 h-6 bg-[#C4BAD9] rounded flex items-center justify-center">
                                 <span className="text-white font-bold text-[8px]">R</span>
                               </div>
