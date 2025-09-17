@@ -879,39 +879,86 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                       </div>
                     </div>
 
+                    {/* Title Typography Settings */}
+                    <div className="mb-6">
+                      <label className="text-[#2d2d2d] text-[16px] font-semibold block mb-3">
+                        Title Typography
+                      </label>
+                      <div className="grid grid-cols-3 gap-3">
+                        <div>
+                          <label className="text-[#6b7280] text-[12px] font-medium block mb-2">
+                            Font Family
+                          </label>
+                          <select
+                            value={gameSettings.titleFont}
+                            onChange={(e) => setGameSettings(prev => ({ ...prev, titleFont: e.target.value }))}
+                            className="w-full p-2 border border-gray-300 rounded text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                          >
+                            {fontOptions.map((font) => (
+                              <option key={font} value={font}>{font}</option>
+                            ))}
+                          </select>
+                        </div>
+                        <div>
+                          <label className="text-[#6b7280] text-[12px] font-medium block mb-2">
+                            Font Size
+                          </label>
+                          <select
+                            value={gameSettings.titleSize}
+                            onChange={(e) => setGameSettings(prev => ({ ...prev, titleSize: e.target.value }))}
+                            className="w-full p-2 border border-gray-300 rounded text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                          >
+                            {sizeOptions.map((size) => (
+                              <option key={size.value} value={size.value}>{size.label}</option>
+                            ))}
+                          </select>
+                        </div>
+                        <div>
+                          <label className="text-[#6b7280] text-[12px] font-medium block mb-2">
+                            Title Background
+                          </label>
+                          <div className="relative cursor-pointer" onClick={() => document.getElementById('titleBgColorPicker')?.click()}>
+                            <input
+                              id="titleBgColorPicker"
+                              type="color"
+                              value={gameSettings.titleBackgroundColor}
+                              onChange={(e) => setGameSettings(prev => ({ ...prev, titleBackgroundColor: e.target.value }))}
+                              className="opacity-0 absolute inset-0 w-full h-full cursor-pointer"
+                            />
+                            <div 
+                              className="w-full h-8 rounded border-2 border-gray-300 hover:border-gray-400 transition-colors"
+                              style={{ backgroundColor: gameSettings.titleBackgroundColor }}
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    </div>
                     {/* Background Templates */}
                     <div className="mb-6">
                       <label className="text-[#2d2d2d] text-[16px] font-semibold block mb-3">
-                        Background Templates
+                        Background Template
                       </label>
-                      <div className="grid grid-cols-2 gap-3">
+                      <select
+                        value={gameSettings.gradientTemplate}
+                        onChange={(e) => {
+                          const selectedTemplate = gradientTemplates.find(t => t.id === e.target.value);
+                          if (selectedTemplate) {
+                            setGameSettings(prev => ({
+                              ...prev,
+                              gradientTemplate: e.target.value,
+                              gradientColor1: selectedTemplate.color1,
+                              gradientColor2: selectedTemplate.color2
+                            }));
+                          }
+                        }}
+                        className="w-full p-3 border border-gray-300 rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                      >
                         {gradientTemplates.map((template) => (
-                          <button
-                            key={template.id}
-                            onClick={() => {
-                              setGameSettings(prev => ({
-                                ...prev,
-                                gradientTemplate: template.id,
-                                gradientColor1: template.color1,
-                                gradientColor2: template.color2
-                              }));
-                            }}
-                            className={`p-3 rounded-lg border-2 transition-all duration-200 ${
-                              gameSettings.gradientTemplate === template.id
-                                ? 'border-[#C4BAD9] bg-[#C4BAD9] bg-opacity-10'
-                                : 'border-gray-300 hover:border-gray-400'
-                            }`}
-                          >
-                            <div className="flex items-center space-x-3">
-                              <div className="flex space-x-1">
-                                <div className="w-4 h-4 rounded" style={{ backgroundColor: template.color1 }} />
-                                <div className="w-4 h-4 rounded" style={{ backgroundColor: template.color2 }} />
-                              </div>
-                              <span className="text-[14px] font-medium">{template.name}</span>
-                            </div>
-                          </button>
+                          <option key={template.id} value={template.id}>
+                            {template.name}
+                          </option>
                         ))}
-                      </div>
+                      </select>
                     </div>
 
                     {/* Custom Background Colors */}
