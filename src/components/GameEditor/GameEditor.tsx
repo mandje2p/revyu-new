@@ -1040,15 +1040,25 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                             Background Templates
                           </label>
                           <select
-                            value={gameSettings.backgroundTemplate || "gradient1"}
-                            onChange={(e) => setGameSettings({...gameSettings, backgroundTemplate: e.target.value})}
+                            value={gameSettings.gradientTemplate}
+                            onChange={(e) => {
+                              const template = gradientTemplates.find(t => t.id === e.target.value);
+                              if (template) {
+                                setGameSettings(prev => ({
+                                  ...prev,
+                                  gradientTemplate: e.target.value,
+                                  gradientColor1: template.color1,
+                                  gradientColor2: template.color2
+                                }));
+                              }
+                            }}
                             className="w-full p-2 border border-gray-300 rounded text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
                           >
-                            <option value="gradient1">Red Gradient</option>
-                            <option value="gradient2">Blue Gradient</option>
-                            <option value="gradient3">Purple Gradient</option>
-                            <option value="gradient4">Green Gradient</option>
-                            <option value="custom">Custom Gradient</option>
+                            {gradientTemplates.map((template) => (
+                              <option key={template.id} value={template.id}>
+                                {template.name}
+                              </option>
+                            ))}
                           </select>
                         </div>
                         <div>
@@ -1058,15 +1068,15 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                           <div className="flex space-x-2">
                             <input
                               type="color"
-                              value={gameSettings.gradientStart || "#DC143C"}
-                              onChange={(e) => setGameSettings({...gameSettings, gradientStart: e.target.value})}
+                              value={gameSettings.gradientColor1}
+                              onChange={(e) => setGameSettings(prev => ({...prev, gradientColor1: e.target.value}))}
                               className="flex-1 h-8 rounded border border-gray-300 cursor-pointer"
                               title="Start Color"
                             />
                             <input
                               type="color"
-                              value={gameSettings.gradientEnd || "#8B0000"}
-                              onChange={(e) => setGameSettings({...gameSettings, gradientEnd: e.target.value})}
+                              value={gameSettings.gradientColor2}
+                              onChange={(e) => setGameSettings(prev => ({...prev, gradientColor2: e.target.value}))}
                               className="flex-1 h-8 rounded border border-gray-300 cursor-pointer"
                               title="End Color"
                             />
