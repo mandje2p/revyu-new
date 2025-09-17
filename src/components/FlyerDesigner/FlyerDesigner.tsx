@@ -50,11 +50,11 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
   const [flyerSettings, setFlyerSettings] = useState<FlyerSettings>({
     template: 'template1',
     size: 'A4',
-    quantity: 100,
+    quantity: 1,
     logoOption: 'default',
     customLogo: null,
     customLogoPreview: '',
-    easelSize: 'medium',
+    easelQuantity: 1,
     buttonColor: '#C4BAD9'
   });
 
@@ -88,23 +88,30 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
   ];
 
   const sizeOptions = [
-    { value: 'A4', label: 'A4 (21x29.7cm)', price: '€29.99' },
-    { value: 'A5', label: 'A5 (14.8x21cm)', price: '€24.99' },
-    { value: 'A3', label: 'A3 (29.7x42cm)', price: '€39.99' }
+    { value: 'M', label: 'M (14.8x21cm)', price: '€24.99' },
+    { value: 'L', label: 'L (21x29.7cm)', price: '€29.99' }
   ];
 
   const quantityOptions = [
-    { value: 100, label: '100 flyers', price: '€29.99' },
-    { value: 250, label: '250 flyers', price: '€45.00' },
-    { value: 500, label: '500 flyers', price: '€65.00' }
+    { value: 1, label: '1 flyer', price: '€5.99' },
+    { value: 2, label: '2 flyers', price: '€9.99' },
+    { value: 5, label: '5 flyers', price: '€19.99' }
   ];
 
-  const easelOptions = [
-    { value: 'small', label: 'Small (30cm)', price: '€15.00' },
-    { value: 'medium', label: 'Medium (50cm)', price: '€25.00' },
-    { value: 'large', label: 'Large (70cm)', price: '€35.00' }
+  const easelQuantityOptions = [
+    { value: 1, label: '1 chevalet', price: '€15.00' },
+    { value: 2, label: '2 chevalets', price: '€25.00' },
+    { value: 5, label: '5 chevalets', price: '€35.00' }
   ];
 
+  const colorOptions = [
+    { value: '#C4BAD9', name: 'Purple', color: '#C4BAD9' },
+    { value: '#FCA5A5', name: 'Red', color: '#FCA5A5' },
+    { value: '#93C5FD', name: 'Blue', color: '#93C5FD' },
+    { value: '#86EFAC', name: 'Green', color: '#86EFAC' },
+    { value: '#FBBF24', name: 'Yellow', color: '#FBBF24' },
+    { value: '#F472B6', name: 'Pink', color: '#F472B6' }
+  ];
   const steps = [
     { number: 1, title: 'Design', icon: Palette },
     { number: 2, title: 'Delivery', icon: Truck },
@@ -174,7 +181,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
   const calculateTotal = () => {
     const sizePrice = parseFloat(sizeOptions.find(s => s.value === flyerSettings.size)?.price.replace('€', '') || '0');
     const quantityPrice = parseFloat(quantityOptions.find(q => q.value === flyerSettings.quantity)?.price.replace('€', '') || '0');
-    const easelPrice = parseFloat(easelOptions.find(e => e.value === flyerSettings.easelSize)?.price.replace('€', '') || '0');
+    const easelPrice = parseFloat(easelQuantityOptions.find(e => e.value === flyerSettings.easelQuantity)?.price.replace('€', '') || '0');
     return (sizePrice + quantityPrice + easelPrice).toFixed(2);
   };
 
@@ -182,38 +189,17 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
     const selectedTemplate = templates.find(t => t.id === flyerSettings.template);
     
     return (
-      <div className="relative w-full h-full bg-white rounded-lg shadow-lg overflow-hidden">
+      <div className="relative w-full h-full bg-white rounded-lg shadow-lg overflow-hidden border-2 border-gray-200">
         <img 
           src={selectedTemplate?.image} 
           alt="Flyer Preview"
-          className="w-full h-full object-cover"
+          className="w-full h-full object-contain"
         />
         
-        {/* Logo Overlay */}
-        {flyerSettings.logoOption === 'default' && (
-          <div className="absolute top-4 left-4">
-            <img 
-              src="/revyulogo.png" 
-              alt="Default Logo" 
-              className="h-8 w-auto"
-            />
-          </div>
-        )}
-        
-        {flyerSettings.logoOption === 'custom' && flyerSettings.customLogoPreview && (
-          <div className="absolute top-4 left-4">
-            <img 
-              src={flyerSettings.customLogoPreview} 
-              alt="Custom Logo" 
-              className="h-8 w-auto"
-            />
-          </div>
-        )}
-        
-        {/* Button with live color */}
-        <div className="absolute bottom-6 left-1/2 transform -translate-x-1/2">
+        {/* Button with live color overlay */}
+        <div className="absolute bottom-8 left-1/2 transform -translate-x-1/2">
           <button 
-            className="px-6 py-3 text-white font-bold rounded-full shadow-lg text-sm"
+            className="px-6 py-3 text-white font-bold rounded-full shadow-lg text-sm transition-colors"
             style={{ backgroundColor: flyerSettings.buttonColor }}
           >
             SCAN TO PLAY
@@ -288,58 +274,64 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                     {/* Template Selection */}
                     <div className="mb-6">
                       <label className="text-[#2d2d2d] text-[16px] font-semibold block mb-3">
-                        Choose Template
+                        Template
                       </label>
-                      <div className="grid grid-cols-3 gap-3">
+                      <select
+                        value={flyerSettings.template}
+                        onChange={(e) => setFlyerSettings(prev => ({ ...prev, template: e.target.value }))}
+                        className="w-full p-3 border border-gray-300 rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                      >
                         {templates.map((template) => (
+                          <option key={template.id} value={template.id}>
+                            {template.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    {/* Color Selection Icons */}
+                    <div className="mb-6">
+                      <label className="text-[#2d2d2d] text-[16px] font-semibold block mb-3">
+                        Button Color
+                      </label>
+                      <div className="flex space-x-3">
+                        {colorOptions.map((color) => (
                           <button
-                            key={template.id}
-                            onClick={() => setFlyerSettings(prev => ({ ...prev, template: template.id }))}
-                            className={`relative rounded-lg overflow-hidden border-2 transition-all duration-200 ${
-                              flyerSettings.template === template.id
-                                ? 'border-[#C4BAD9] ring-2 ring-[#C4BAD9] ring-opacity-50'
-                                : 'border-gray-300 hover:border-gray-400'
+                            key={color.value}
+                            onClick={() => setFlyerSettings(prev => ({ ...prev, buttonColor: color.value }))}
+                            className={`w-10 h-10 rounded-full border-3 transition-all duration-200 ${
+                              flyerSettings.buttonColor === color.value
+                                ? 'border-gray-800 scale-110 shadow-lg'
+                                : 'border-gray-300 hover:border-gray-400 hover:scale-105'
                             }`}
-                          >
-                            <img 
-                              src={template.image} 
-                              alt={template.name}
-                              className="w-full h-24 object-cover"
-                            />
-                            <div className="p-2 bg-white">
-                              <span className="text-[12px] font-medium">{template.name}</span>
-                            </div>
-                          </button>
+                            style={{ backgroundColor: color.color }}
+                            title={color.name}
+                          />
                         ))}
                       </div>
                     </div>
 
-                    {/* Size and Quantity Row */}
+                    {/* Size, Quantity and Logo Row */}
                     <div className="grid grid-cols-2 gap-4 mb-6">
                       {/* Flyer Size */}
                       <div>
                         <label className="text-[#2d2d2d] text-[16px] font-semibold block mb-3">
                           Flyer Size
                         </label>
-                        <div className="space-y-2">
+                        <select
+                          value={flyerSettings.size}
+                          onChange={(e) => setFlyerSettings(prev => ({ ...prev, size: e.target.value }))}
+                          className="w-full p-3 border border-gray-300 rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                        >
                           {sizeOptions.map((option) => (
-                            <button
-                              key={option.value}
-                              onClick={() => setFlyerSettings(prev => ({ ...prev, size: option.value }))}
-                              className={`w-full p-3 rounded-lg border-2 text-left transition-all duration-200 ${
-                                flyerSettings.size === option.value
-                                  ? 'border-[#C4BAD9] bg-[#C4BAD9] bg-opacity-10'
-                                  : 'border-gray-300 hover:border-gray-400'
-                              }`}
-                            >
-                              <div className="font-medium text-[14px]">{option.label}</div>
-                              <div className="text-[12px] text-gray-600">{option.price}</div>
-                            </button>
+                            <option key={option.value} value={option.value}>
+                              {option.label} - {option.price}
+                            </option>
                           ))}
-                        </div>
+                        </select>
                       </div>
 
-                      {/* Quantity Dropdown */}
+                      {/* Quantity */}
                       <div>
                         <label className="text-[#2d2d2d] text-[16px] font-semibold block mb-3">
                           Quantity
@@ -358,9 +350,9 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                       </div>
                     </div>
 
-                    {/* Logo and Easel Row */}
+                    {/* Logo and Chevalet Row */}
                     <div className="grid grid-cols-2 gap-4 mb-6">
-                      {/* Logo Field */}
+                      {/* Logo */}
                       <div>
                         <label className="text-[#2d2d2d] text-[16px] font-semibold block mb-3">
                           Logo
@@ -433,27 +425,22 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                         </div>
                       </div>
 
-                      {/* Easel Size */}
+                      {/* Chevalet */}
                       <div>
                         <label className="text-[#2d2d2d] text-[16px] font-semibold block mb-3">
-                          Easel Size
+                          Chevalet
                         </label>
-                        <div className="space-y-2">
-                          {easelOptions.map((option) => (
-                            <button
-                              key={option.value}
-                              onClick={() => setFlyerSettings(prev => ({ ...prev, easelSize: option.value }))}
-                              className={`w-full p-3 rounded-lg border-2 text-left transition-all duration-200 ${
-                                flyerSettings.easelSize === option.value
-                                  ? 'border-[#C4BAD9] bg-[#C4BAD9] bg-opacity-10'
-                                  : 'border-gray-300 hover:border-gray-400'
-                              }`}
-                            >
-                              <div className="font-medium text-[14px]">{option.label}</div>
-                              <div className="text-[12px] text-gray-600">{option.price}</div>
-                            </button>
+                        <select
+                          value={flyerSettings.easelQuantity}
+                          onChange={(e) => setFlyerSettings(prev => ({ ...prev, easelQuantity: parseInt(e.target.value) }))}
+                          className="w-full p-3 border border-gray-300 rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                        >
+                          {easelQuantityOptions.map((option) => (
+                            <option key={option.value} value={option.value}>
+                              {option.label} - {option.price}
+                            </option>
                           ))}
-                        </div>
+                        </select>
                       </div>
                     </div>
                   </div>
@@ -608,8 +595,8 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                         <span>{quantityOptions.find(q => q.value === flyerSettings.quantity)?.price}</span>
                       </div>
                       <div className="flex justify-between">
-                        <span>Easel: {flyerSettings.easelSize}</span>
-                        <span>{easelOptions.find(e => e.value === flyerSettings.easelSize)?.price}</span>
+                        <span>Chevalet: {flyerSettings.easelQuantity}</span>
+                        <span>{easelQuantityOptions.find(e => e.value === flyerSettings.easelQuantity)?.price}</span>
                       </div>
                       <div className="border-t border-gray-300 pt-2 flex justify-between font-semibold">
                         <span>Total:</span>
