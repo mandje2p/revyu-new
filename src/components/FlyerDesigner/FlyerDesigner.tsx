@@ -625,3 +625,6 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                                       onClick={() => logoInputRef.current?.click()}
                                       variant="outline"
                                       className="flex-1 text-[10px] py-1 rounded-[25px]"
+                                    >
+                                      Changer
+                                    </Button>
