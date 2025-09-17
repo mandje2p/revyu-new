@@ -126,11 +126,6 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
     reader.readAsDataURL(file);
   };
 
-  const validateStep2 = (): boolean => {
-    // No validation required - all fields are optional
-    return true;
-  };
-
   const validateStep3 = (): boolean => {
     const newErrors: {[key: string]: string} = {};
     
@@ -157,9 +152,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
   const handleNext = () => {
     let isValid = true;
     
-    if (currentStep === 2) {
-      isValid = validateStep2();
-    } else if (currentStep === 3) {
+    if (currentStep === 3) {
       isValid = validateStep3();
       if (isValid) {
         setOrderComplete(true);
@@ -250,7 +243,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
           </Button>
         </div>
 
-        {/* Progress Bar */}
+        {/* Progress Bar with Icons */}
         <div className="px-6 py-4 border-b border-gray-200">
           <div className="flex items-center justify-between">
             {steps.map((step, index) => (
@@ -288,7 +281,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
             <div className="h-full p-6">
               <div className="grid grid-cols-2 gap-8 h-full">
                 {/* Settings Panel */}
-                <div className="space-y-6 overflow-y-auto">
+                <div className="space-y-6">
                   <div>
                     <h3 className="text-[#2d2d2d] text-[20px] font-bold mb-4">Design Your Flyer</h3>
                     
@@ -373,7 +366,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                           Logo
                         </label>
                         <div className="space-y-3">
-                          {/* Logo Options */}
+                          {/* Radio Options */}
                           <div className="space-y-2">
                             <label className="flex items-center space-x-2 cursor-pointer">
                               <input
@@ -461,28 +454,6 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                             </button>
                           ))}
                         </div>
-                      </div>
-                    </div>
-
-                    {/* Button Color */}
-                    <div>
-                      <label className="text-[#2d2d2d] text-[16px] font-semibold block mb-3">
-                        Button Color
-                      </label>
-                      <div className="flex items-center space-x-3">
-                        <input
-                          type="color"
-                          value={flyerSettings.buttonColor}
-                          onChange={(e) => setFlyerSettings(prev => ({ ...prev, buttonColor: e.target.value }))}
-                          className="w-12 h-12 rounded-lg border-2 border-gray-300 cursor-pointer"
-                        />
-                        <input
-                          type="text"
-                          value={flyerSettings.buttonColor}
-                          onChange={(e) => setFlyerSettings(prev => ({ ...prev, buttonColor: e.target.value }))}
-                          className="flex-1 p-3 border border-gray-300 rounded-lg text-[14px] font-mono"
-                          placeholder="#C4BAD9"
-                        />
                       </div>
                     </div>
                   </div>
