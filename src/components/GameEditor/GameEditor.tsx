@@ -846,8 +846,8 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                   <div>
                     <h3 className="text-[#2d2d2d] text-[20px] font-bold mb-4">Page Customization</h3>
                     
-                    {/* Page Content */}
-                    <div className="space-y-4 mb-6">
+                    {/* Page Title & Page Subtitle on same line */}
+                    <div className="grid grid-cols-2 gap-4 mb-4">
                       <div>
                         <label className="text-[#2d2d2d] text-[14px] font-semibold block mb-2">
                           Page Title
@@ -860,7 +860,6 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                           placeholder="Enter page title"
                         />
                       </div>
-                      
                       <div>
                         <label className="text-[#2d2d2d] text-[14px] font-semibold block mb-2">
                           Page Subtitle
@@ -875,73 +874,74 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                       </div>
                     </div>
 
-                    {/* Logo Settings */}
-                    <div className="mb-6">
-                      <label className="text-[#2d2d2d] text-[14px] font-semibold block mb-3">
-                        Logo Settings
-                      </label>
-                      <div className="space-y-3">
-                        <div className="flex items-center space-x-3">
-                          <input
-                            type="radio"
-                            id="defaultLogo"
-                            name="logoType"
-                            checked={gameSettings.useDefaultLogo}
-                            onChange={() => setGameSettings(prev => ({ ...prev, useDefaultLogo: true }))}
-                            className="w-4 h-4 text-[#C4BAD9] focus:ring-[#C4BAD9]"
-                          />
-                          <label htmlFor="defaultLogo" className="text-[12px] text-gray-700">
-                            Use Default Logo
-                          </label>
-                        </div>
-                        
-                        <div className="flex items-center space-x-3">
-                          <input
-                            type="radio"
-                            id="customLogo"
-                            name="logoType"
-                            checked={!gameSettings.useDefaultLogo}
-                            onChange={() => setGameSettings(prev => ({ ...prev, useDefaultLogo: false }))}
-                            className="w-4 h-4 text-[#C4BAD9] focus:ring-[#C4BAD9]"
-                          />
-                          <label htmlFor="customLogo" className="text-[12px] text-gray-700">
-                            Upload Custom Logo
-                          </label>
-                        </div>
-                        
-                        {!gameSettings.useDefaultLogo && (
-                          <label className="block">
+                    {/* Logo Settings & Image Banner on same line */}
+                    <div className="grid grid-cols-2 gap-6 mb-6">
+                      <div>
+                        <label className="text-[#2d2d2d] text-[14px] font-semibold block mb-3">
+                          Logo Settings
+                        </label>
+                        <div className="space-y-3">
+                          <div className="flex items-center space-x-3">
                             <input
-                              ref={logoInputRef}
-                              type="file"
-                              accept="image/*"
-                              onChange={handleLogoUpload}
-                              className="hidden"
+                              type="radio"
+                              id="defaultLogo"
+                              name="logoType"
+                              checked={gameSettings.useDefaultLogo}
+                              onChange={() => setGameSettings(prev => ({ ...prev, useDefaultLogo: true }))}
+                              className="w-4 h-4 text-[#C4BAD9] focus:ring-[#C4BAD9]"
                             />
-                          </label>
-                        )}
+                            <label htmlFor="defaultLogo" className="text-[12px] text-gray-700">
+                              Use Default Logo
+                            </label>
+                          </div>
+                          
+                          <div className="flex items-center space-x-3">
+                            <input
+                              type="radio"
+                              id="customLogo"
+                              name="logoType"
+                              checked={!gameSettings.useDefaultLogo}
+                              onChange={() => setGameSettings(prev => ({ ...prev, useDefaultLogo: false }))}
+                              className="w-4 h-4 text-[#C4BAD9] focus:ring-[#C4BAD9]"
+                            />
+                            <label htmlFor="customLogo" className="text-[12px] text-gray-700">
+                              Upload Custom Logo
+                            </label>
+                          </div>
+                          
+                          {!gameSettings.useDefaultLogo && (
+                            <label className="block">
+                              <input
+                                ref={logoInputRef}
+                                type="file"
+                                accept="image/*"
+                                onChange={handleLogoUpload}
+                                className="hidden"
+                              />
+                            </label>
+                          )}
+                        </div>
                       </div>
-                    </div>
-
-                    {/* Banner Settings */}
-                    <div>
-                      <label className="text-[#2d2d2d] text-[14px] font-semibold block mb-3">
-                        Banner Image
-                      </label>
-                      <input
-                        ref={bannerInputRef}
-                        type="file"
-                        accept="image/*"
-                        onChange={handleBannerUpload}
-                        className="hidden"
-                      />
-                      <button
-                        onClick={() => bannerInputRef.current?.click()}
-                        className="w-full p-3 border-2 border-dashed border-gray-300 rounded-lg text-center hover:border-[#C4BAD9] transition-colors"
-                      >
-                        <Upload className="w-5 h-5 mx-auto mb-1 text-gray-400" />
-                        <span className="text-[12px] text-gray-600">Upload Banner</span>
-                      </button>
+                      
+                      <div>
+                        <label className="text-[#2d2d2d] text-[14px] font-semibold block mb-3">
+                          Banner Image
+                        </label>
+                        <input
+                          ref={bannerInputRef}
+                          type="file"
+                          accept="image/*"
+                          onChange={handleBannerUpload}
+                          className="hidden"
+                        />
+                        <button
+                          onClick={() => bannerInputRef.current?.click()}
+                          className="w-full p-3 border-2 border-dashed border-gray-300 rounded-lg text-center hover:border-[#C4BAD9] transition-colors"
+                        >
+                          <Upload className="w-5 h-5 mx-auto mb-1 text-gray-400" />
+                          <span className="text-[12px] text-gray-600">Upload Banner</span>
+                        </button>
+                      </div>
                     </div>
 
                     {/* Title Settings - 3 on same line */}
