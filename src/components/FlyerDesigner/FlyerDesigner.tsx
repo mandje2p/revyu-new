@@ -702,14 +702,26 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                             <label className="text-[#6b7280] text-[12px] font-medium block mb-1">
                               Quantité
                             </label>
-                            <select
-                              value={flyerSettings.quantity}
-                              onChange={(e) => setFlyerSettings(prev => ({ ...prev, quantity: parseInt(e.target.value) }))}
-                            >
-                              <option value="100">100 flyers - €29.99</option>
-                              <option value="250">250 flyers - €45.00</option>
-                              <option value="500">500 flyers - €65.00</option>
-                            </select>
+                            <div className="grid grid-cols-3 gap-3">
+                              {[
+                                { value: 100, label: '100', price: '€15.00' },
+                                { value: 200, label: '200', price: '€28.00' },
+                                { value: 500, label: '500', price: '€65.00' }
+                              ].map((option) => (
+                                <button
+                                  key={option.value}
+                                  onClick={() => setFlyerSettings(prev => ({ ...prev, quantity: option.value }))}
+                                  className={`p-3 rounded-lg border-2 transition-all duration-200 text-center ${
+                                    flyerSettings.quantity === option.value
+                                      ? 'border-[#C4BAD9] bg-[#C4BAD9] text-white'
+                                      : 'border-gray-300 hover:border-gray-400'
+                                  }`}
+                                >
+                                  <div className="text-[14px] font-semibold">{option.label}</div>
+                                  <div className="text-[12px] opacity-80">{option.price}</div>
+                                </button>
+                              ))}
+                            </div>
                           </div>
                           <div>
                             <label className="text-[#6b7280] text-[12px] font-medium block mb-1">
