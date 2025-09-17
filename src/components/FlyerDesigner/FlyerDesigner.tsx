@@ -705,8 +705,6 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                             <select
                               value={flyerSettings.quantity}
                               onChange={(e) => setFlyerSettings(prev => ({ ...prev, quantity: parseInt(e.target.value) }))}
-                              className="w-full p-2 border border-gray-300 rounded text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
-                            >
                               <option value="100">100 flyers - €29.99</option>
                               <option value="250">250 flyers - €45.00</option>
                               <option value="500">500 flyers - €65.00</option>
