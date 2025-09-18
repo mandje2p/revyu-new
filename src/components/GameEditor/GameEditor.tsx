@@ -683,4 +683,76 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                               type="text"
                               value={gameSettings.wheelButtonText}
                               onChange={(e) => setGameSettings(prev => ({ ...prev, wheelButtonText: e.target.value }))}
-                               className="w-full p-2 border border-gray-300 rounded-lg text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                              className="w-full p-2 border border-gray-300 rounded-lg text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                              placeholder="LAUNCH THE WHEEL"
+                            />
+                          </div>
+                          
+                          <div>
+                            <label className="text-[#6b7280] text-[11px] font-medium block mb-1">
+                              Background Color
+                            </label>
+                            <input
+                              type="color"
+                              value={gameSettings.wheelButtonColor}
+                              onChange={(e) => setGameSettings(prev => ({ ...prev, wheelButtonColor: e.target.value }))}
+                              className="w-full h-8 border border-gray-300 rounded-lg cursor-pointer"
+                            />
+                          </div>
+                          
+                          <div>
+                            <label className="text-[#6b7280] text-[11px] font-medium block mb-1">
+                              Text Color
+                            </label>
+                            <input
+                              type="color"
+                              value={gameSettings.wheelButtonTextColor}
+                              onChange={(e) => setGameSettings(prev => ({ ...prev, wheelButtonTextColor: e.target.value }))}
+                              className="w-full h-8 border border-gray-300 rounded-lg cursor-pointer"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Footer */}
+        <div className="flex items-center justify-between p-6 border-t border-gray-200">
+          <Button
+            variant="outline"
+            onClick={handlePrevious}
+            disabled={currentStep === 1}
+            className="flex items-center gap-2 px-6 py-3 text-[#6b7280] border-gray-300 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            <ChevronLeft className="w-4 h-4" />
+            Previous
+          </Button>
+
+          <div className="flex items-center gap-3">
+            {currentStep === 4 ? (
+              <Button
+                onClick={handleSave}
+                className="bg-[#C4BAD9] hover:bg-[#B8A8D1] text-white px-8 py-3 rounded-lg font-semibold transition-all duration-200"
+              >
+                {isCreating ? 'Create Game' : 'Save Changes'}
+              </Button>
+            ) : (
+              <Button
+                onClick={handleNext}
+                className="bg-[#C4BAD9] hover:bg-[#B8A8D1] text-white px-6 py-3 rounded-lg font-semibold transition-all duration-200 flex items-center gap-2"
+              >
+                Next
+                <ChevronRight className="w-4 h-4" />
+              </Button>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
