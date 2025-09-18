@@ -683,4 +683,4 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                               type="text"
                               value={gameSettings.wheelButtonText}
                               onChange={(e) => setGameSettings(prev => ({ ...prev, wheelButtonText: e.target.value }))}
-                              className="w-full p-2 border border-gray-300 rounded-lg text-[12px] focus:ring-
+                               className="w-full p-2 border border-gray-300 rounded-lg text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
