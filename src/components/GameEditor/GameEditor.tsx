@@ -465,7 +465,7 @@ export const GameEditor: React.FC<GameEditorProps> = ({
           
           {/* Play Button */}
           <button 
-            className="px-6 py-3 font-bold rounded-full shadow-lg transition-all duration-200 mb-6"
+            className="px-6 py-3 font-bold rounded-full shadow-lg transition-all duration-200 mb-4"
             style={{ 
               backgroundColor: gameSettings.playButtonColor,
               color: gameSettings.playButtonTextColor
@@ -485,17 +485,6 @@ export const GameEditor: React.FC<GameEditorProps> = ({
           >
             {gameSettings.scanHereText}
           </p>
-          
-          {/* Launch Button */}
-          <button 
-            className="px-8 py-3 font-bold rounded-full shadow-lg transition-all duration-200 mt-4"
-            style={{ 
-              backgroundColor: gameSettings.launchButtonColor,
-              color: gameSettings.launchButtonTextColor
-            }}
-          >
-            {gameSettings.launchButtonText}
-          </button>
         </div>
       </div>
     );
@@ -731,7 +720,6 @@ export const GameEditor: React.FC<GameEditorProps> = ({
           {/* Step 3: Prizes & Rewards */}
           {currentStep === 3 && (
             <div className="h-full p-6">
-              <>
               <div className="max-w-6xl mx-auto">
                 <div className="flex items-center justify-between mb-6">
                   <div>
@@ -846,7 +834,6 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                   ))}
                 </div>
               </div>
-              </>
             </div>
           )}
 
@@ -1075,7 +1062,7 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                 onClick={handleNext}
                 className="bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] px-8"
               >
-              <div className={`flex-1 h-0.5 mx-4 ${
+                Next
                 <ChevronRight className="w-4 h-4 ml-2" />
               </Button>
             )}
