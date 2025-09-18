@@ -31,9 +31,9 @@ interface GameSettings {
   prizes: Prize[];
   pageTitle: string;
   pageSubtitle: string;
+  scanHereText: string;
   titleFont: string;
   titleSize: string;
-  titleBackgroundColor: string;
   subtitleFont: string;
   subtitleSize: string;
   backgroundColor: string;
@@ -47,6 +47,7 @@ interface GameSettings {
   customLogoPreview: string;
   pageBanner: File | null;
   pageBannerPreview: string;
+  titleBackgroundColor: string;
 }
 
 const wheelThemes = [
@@ -105,6 +106,7 @@ export const GameEditor: React.FC<GameEditorProps> = ({
     ],
     pageTitle: gameData?.pageTitle || 'Spin & Win Amazing Prizes!',
     pageSubtitle: gameData?.pageSubtitle || 'Play our game and discover incredible rewards',
+    scanHereText: gameData?.scanHereText || 'Scan Here',
     titleFont: gameData?.titleFont || 'Inter',
     titleSize: gameData?.titleSize || 'lg',
     titleBackgroundColor: gameData?.titleBackgroundColor || '#DC2626',
@@ -752,9 +754,17 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                       <CardContent className="p-4">
                         <div className="flex items-center justify-between mb-3">
                           <span className="text-[16px] font-semibold text-[#2d2d2d]">Prize {index + 1}</span>
+                          <Button
+                            onClick={() => removePrize(index)}
+                            variant="ghost"
+                            size="sm"
+                            className="text-red-600 hover:bg-red-50"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
                         </div>
 
-                        <div className="space-y-3">
+                        <div className="grid grid-cols-4 gap-3">
                           {/* Prize Name */}
                           <div>
                             <label className="text-[12px] font-medium text-gray-600 block mb-2">
@@ -828,16 +838,16 @@ export const GameEditor: React.FC<GameEditorProps> = ({
             <div className="h-full p-6">
               <div className="grid grid-cols-2 gap-8 h-full">
                 {/* Settings Panel */}
-                <div className="space-y-4 overflow-y-auto">
+                <div className="space-y-6 overflow-y-auto">
                   <div>
                     <h3 className="text-[#2d2d2d] text-[20px] font-bold mb-4">Page Customization</h3>
                     
-                    {/* Page Text Settings - 3 fields on same line */}
+                    {/* Page Text Settings */}
                     <div className="mb-6">
                       <label className="text-[#2d2d2d] text-[16px] font-semibold block mb-3">
                         Page Text Settings
                       </label>
-                      <div className="grid grid-cols-3 gap-3">
+                      <div className="grid grid-cols-2 gap-3">
                         <div>
                           <label className="text-[#6b7280] text-[12px] font-medium block mb-2">
                             Page Title
@@ -862,21 +872,63 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                             placeholder="Enter page subtitle"
                           />
                         </div>
-                        <div>
-                          <label className="text-[#6b7280] text-[12px] font-medium block mb-2">
-                            Scan Here Text
-                          </label>
-                          <input
-                            type="text"
-                            value={gameSettings.scanHereText}
-                            onChange={(e) => setGameSettings(prev => ({ ...prev, scanHereText: e.target.value }))}
-                            className="w-full p-2 border border-gray-300 rounded text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
-                            placeholder="Scan Here"
-                          />
-                        </div>
                       </div>
                     </div>
 
+                    {/* Title Typography Settings */}
+                    <div className="mb-6">
+                      <label className="text-[#2d2d2d] text-[16px] font-semibold block mb-3">
+                        Title Typography
+                      </label>
+                      <div className="grid grid-cols-3 gap-3">
+                        <div>
+                          <label className="text-[#6b7280] text-[12px] font-medium block mb-2">
+                            Font Family
+                          </label>
+                          <select
+                            value={gameSettings.titleFont}
+                            onChange={(e) => setGameSettings(prev => ({ ...prev, titleFont: e.target.value }))}
+                            className="w-full p-2 border border-gray-300 rounded text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                          >
+                            {fontOptions.map((font) => (
+                              <option key={font} value={font}>{font}</option>
+                            ))}
+                          </select>
+                        </div>
+                        <div>
+                          <label className="text-[#6b7280] text-[12px] font-medium block mb-2">
+                            Font Size
+                          </label>
+                          <select
+                            value={gameSettings.titleSize}
+                            onChange={(e) => setGameSettings(prev => ({ ...prev, titleSize: e.target.value }))}
+                            className="w-full p-2 border border-gray-300 rounded text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                          >
+                            {sizeOptions.map((size) => (
+                              <option key={size.value} value={size.value}>{size.label}</option>
+                            ))}
+                          </select>
+                        </div>
+                        <div>
+                          <label className="text-[#6b7280] text-[12px] font-medium block mb-2">
+                            Title Background
+                          </label>
+                          <div className="relative cursor-pointer" onClick={() => document.getElementById('titleBgColorPicker')?.click()}>
+                            <input
+                              id="titleBgColorPicker"
+                              type="color"
+                              value={gameSettings.titleBackgroundColor}
+                              onChange={(e) => setGameSettings(prev => ({ ...prev, titleBackgroundColor: e.target.value }))}
+                              className="opacity-0 absolute inset-0 w-full h-full cursor-pointer"
+                            />
+                            <div 
+                              className="w-full h-8 rounded border-2 border-gray-300 hover:border-gray-400 transition-colors"
+                              style={{ backgroundColor: gameSettings.titleBackgroundColor }}
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    </div>
                     {/* Background Templates */}
                     <div className="mb-6">
                       <label className="text-[#2d2d2d] text-[16px] font-semibold block mb-3">
@@ -948,7 +1000,7 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                     {/* Button Settings */}
                     <div className="mb-6">
                       <label className="text-[#2d2d2d] text-[16px] font-semibold block mb-3">
-                        Play Button Settings
+                        Button Settings
                       </label>
                       <div className="grid grid-cols-3 gap-3">
                         <div>
@@ -1001,6 +1053,7 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                         </div>
                       </div>
                     </div>
+
                   </div>
                 </div>
 
