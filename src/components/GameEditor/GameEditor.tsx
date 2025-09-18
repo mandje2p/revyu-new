@@ -203,49 +203,10 @@ export const GameEditor: React.FC<GameEditorProps> = ({
     const newPrize: Prize = {
       id: Date.now().toString(),
       name: 'New Prize',
-      probability: 0,
+          <div className="h-full p-6 overflow-y-auto space-y-4">
       type: 'item',
       value: 'New Prize'
-    };
-    
-    setGameSettings(prev => ({
-      ...prev,
-      prizes: [...prev.prizes, newPrize]
-    }));
-  };
-
-  const updatePrize = (index: number, field: keyof Prize, value: any) => {
-    setGameSettings(prev => ({
-      ...prev,
-      prizes: prev.prizes.map((prize, i) => 
-        i === index ? { ...prize, [field]: value } : prize
-      )
-    }));
-  };
-
-  const removePrize = (index: number) => {
-    setGameSettings(prev => ({
-      ...prev,
-      prizes: prev.prizes.filter((_, i) => i !== index)
-    }));
-  };
-
-  const autoBalancePrizes = () => {
-    const prizeCount = gameSettings.prizes.length;
-    const equalProbability = Math.floor(100 / prizeCount);
-    const remainder = 100 - (equalProbability * prizeCount);
-    
-    setGameSettings(prev => ({
-      ...prev,
-      prizes: prev.prizes.map((prize, index) => ({
-        ...prize,
-        probability: index < remainder ? equalProbability + 1 : equalProbability
-      }))
-    }));
-  };
-
-  // File upload handlers
-  const handleLogoUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+              <div className="space-y-4 overflow-y-auto">
     const file = event.target.files?.[0];
     if (!file) return;
 
@@ -314,75 +275,6 @@ export const GameEditor: React.FC<GameEditorProps> = ({
           {[...Array(24)].map((_, i) => {
             const angle = (i * 15) * (Math.PI / 180); // 24 bulbs, 15 degrees apart
             const circleRadius = radius + 13; // Inside the ring border
-            const x = centerX + circleRadius * Math.cos(angle);
-            const y = centerY + circleRadius * Math.sin(angle);
-            return (
-              <g key={i}>
-                {/* Yellow bulb glow effect like real bulbs */}
-                <circle
-                  cx={x}
-                  cy={y}
-                  r="18"
-                  fill="url(#bulbGradient)"
-                  filter="url(#glow)"
-                  opacity="0.35"
-                />
-                {/* Main bulb */}
-                <circle
-                  cx={x}
-                  cy={y}
-                  r="5"
-                  fill="#FFFF99"
-                />
-                {/* Subtle highlight */}
-              </g>
-            );
-          })}
-          
-          {/* Yellow cursor pointing down from top - positioned above bulbs */}
-          <g transform={`translate(${centerX}, ${centerY - radius + 5})`} style={{ zIndex: 10 }}>
-            <polygon
-              points="-15,0 15,0 0,25"
-              fill="#f4c040"
-            />
-          </g>
-          
-          {/* Wheel segments */}
-          {[...Array(gameSettings.segments)].map((_, index) => {
-            const segmentAngle = 360 / gameSettings.segments;
-            const startAngle = (index * segmentAngle) * (Math.PI / 180);
-            const endAngle = ((index + 1) * segmentAngle) * (Math.PI / 180);
-            
-            const x1 = centerX + radius * Math.cos(startAngle);
-            const y1 = centerY + radius * Math.sin(startAngle);
-            const x2 = centerX + radius * Math.cos(endAngle);
-            const y2 = centerY + radius * Math.sin(endAngle);
-            
-            const largeArcFlag = segmentAngle > 180 ? 1 : 0;
-            
-            const pathData = [
-              `M ${centerX} ${centerY}`,
-              `L ${x1} ${y1}`,
-              `A ${radius} ${radius} 0 ${largeArcFlag} 1 ${x2} ${y2}`,
-              'Z'
-            ].join(' ');
-
-            // Alternating pattern: white and wheel color with gradient
-            const segmentColor = index % 2 === 0 ? '#FFFFFF' : gameSettings.wheelColor;
-
-            // Calculate text position
-            const textAngle = startAngle + (segmentAngle * Math.PI / 180) / 2;
-            const textRadius = radius * 0.7;
-            const textX = centerX + textRadius * Math.cos(textAngle);
-            const textY = centerY + textRadius * Math.sin(textAngle);
-
-            return (
-              <g key={index}>
-                <path
-                  d={pathData}
-                  fill={segmentColor}
-                />
-                <text
                   x={textX}
                   y={textY}
                   textAnchor="middle"
@@ -700,7 +592,7 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                       </label>
                       <div className="flex space-x-2">
                         {[4, 6, 8, 10, 12].map((num) => (
-                          <button
+                  <div className="h-full flex flex-col items-center justify-center space-y-1">
                             key={num}
                             onClick={() => setGameSettings(prev => ({ ...prev, segments: num }))}
                             className={`px-4 py-2 rounded-lg border-2 transition-all duration-200 ${
@@ -723,21 +615,6 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                   <div className="flex-1 bg-gray-50 rounded-lg border-2 border-gray-200 flex items-center justify-center relative">
                     {renderWheelPreview()}
                   </div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Step 3: Prizes & Rewards */}
-          {currentStep === 3 && (
-            <div className="h-full p-6">
-              <div className="max-w-4xl mx-auto">
-                <div className="flex items-center justify-between mb-6">
-                  <div>
-                    <h3 className="text-[#2d2d2d] text-[20px] font-bold">Prizes & Rewards</h3>
-                    <p className="text-[#6b7280] text-[14px] mt-1">
-                      Configure {gameSettings.segments} prizes for your wheel segments
-                    </p>
                   </div>
                   <Button
                     onClick={autoBalancePrizes}
@@ -933,9 +810,8 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                         value={gameSettings.gradientTemplate}
                         onChange={(e) => {
                           const selectedTemplate = gradientTemplates.find(t => t.id === e.target.value);
-                          if (selectedTemplate) {
                             setGameSettings(prev => ({
-                              ...prev,
+                    <div className="mb-1">
                               gradientTemplate: e.target.value,
                               gradientColor1: selectedTemplate.color1,
                               gradientColor2: selectedTemplate.color2
@@ -949,7 +825,7 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                             {template.name}
                           </option>
                         ))}
-                      </select>
+                    <div className="mb-1 transform scale-150">
                     </div>
 
                     {/* Custom Background Colors */}
@@ -1097,7 +973,7 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                                 type="color"
                                 value={gameSettings.launchButtonTextColor}
                                 onChange={(e) => setGameSettings(prev => ({...prev, launchButtonTextColor: e.target.value}))}
-                                className="opacity-0 absolute inset-0 w-full h-full cursor-pointer"
+                    <div className="mt-0">
                               />
                               <div 
                                 className="w-full h-10 rounded border-2 border-gray-300 hover:border-gray-400 transition-colors"
