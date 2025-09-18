@@ -733,12 +733,12 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                     </p>
                   </div>
 
-                  {/* Wheel Theme */}
+                  {/* Wheel Themes */}
                   <div>
                     <label className="text-[#2d2d2d] text-[16px] font-semibold block mb-3">
-                      Wheel Theme
+                      Choose a Theme
                     </label>
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid grid-cols-1 gap-3">
                       {wheelThemes.map((theme) => (
                         <button
                           key={theme.id}
@@ -748,25 +748,23 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                             ringColor: theme.ringColor,
                             wheelColor: theme.wheelColor
                           }))}
-                          className={`p-3 border-2 rounded-lg text-left transition-all duration-200 ${
+                          className={`flex items-center p-3 border-2 rounded-lg transition-all duration-200 ${
                             gameSettings.wheelTheme === theme.id
-                              ? 'border-[#C4BAD9] bg-[#C4BAD9]/10'
+                              ? 'border-[#C4BAD9] bg-[#C4BAD9] bg-opacity-10'
                               : 'border-gray-300 hover:border-gray-400'
                           }`}
                         >
-                          <div className="flex items-center space-x-3">
-                            <div className="flex space-x-1">
-                              <div
-                                className="w-4 h-4 rounded-full"
-                                style={{ backgroundColor: theme.ringColor }}
-                              />
-                              <div
-                                className="w-4 h-4 rounded-full"
-                                style={{ backgroundColor: theme.wheelColor }}
-                              />
-                            </div>
-                            <span className="text-[14px] font-medium">{theme.name}</span>
+                          <div className="flex items-center space-x-2 mr-3">
+                            <div 
+                              className="w-4 h-4 rounded-full"
+                              style={{ backgroundColor: theme.ringColor }}
+                            />
+                            <div 
+                              className="w-4 h-4 rounded-full"
+                              style={{ backgroundColor: theme.wheelColor }}
+                            />
                           </div>
+                          <span className="text-[14px] font-medium">{theme.name}</span>
                         </button>
                       ))}
                     </div>
@@ -855,7 +853,7 @@ export const GameEditor: React.FC<GameEditorProps> = ({
 
                 {/* Probability Total */}
                 <div className="mb-4">
-                  <div className={\`inline-flex items-center px-3 py-1 rounded-full text-sm font-medium ${
+                  <div className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-medium ${
                     Math.abs(gameSettings.prizes.reduce((sum, prize) => sum + prize.probability, 0) - 100) < 0.1
                       ? 'bg-green-100 text-green-800'
                       : 'bg-red-100 text-red-800'
