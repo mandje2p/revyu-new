@@ -362,12 +362,12 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                   textAnchor="middle"
                   dominantBaseline="middle"
                   fontSize={index % 2 === 0 ? "28" : "18"}
-                  fill={index % 2 === 0 ? '#000000' : '#FFFFFF'}
+                 fill={index % 2 === 0 ? '#000000' : '#000000'}
                   fontWeight="bold"
                   fontFamily="Arial, sans-serif"
                   transform={`rotate(${(startAngle + endAngle) / 2 * 180 / Math.PI}, ${textX}, ${textY})`}
                 >
-                  {index % 2 === 0 ? "🎁" : "PERDU"}
+                 {index % 2 === 0 ? "🎁" : "PERDU"}
                 </text>
               </g>
             );
