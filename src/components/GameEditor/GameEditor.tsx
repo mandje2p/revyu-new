@@ -606,6 +606,99 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                       <p className="text-red-600 text-[14px] mt-2">{errors.description}</p>
                     )}
                   </div>
+
+                  {/* Button Settings */}
+                  <Card className="bg-gray-50 rounded-lg border border-gray-200">
+                    <CardContent className="p-4">
+                      <h3 className="text-[#2d2d2d] text-[14px] font-semibold mb-3">
+                        Button Settings
+                      </h3>
+                      
+                      <div className="grid grid-cols-2 gap-4">
+                        {/* Play Now Button Settings */}
+                        <div className="space-y-3">
+                          <h4 className="text-[#2d2d2d] text-[12px] font-medium">Play Now Button (Above Wheel)</h4>
+                          <div>
+                            <label className="text-[#6b7280] text-[11px] font-medium block mb-1">
+                              Button Text
+                            </label>
+                            <input
+                              type="text"
+                              value={gameSettings.launchButtonText}
+                              onChange={(e) => setGameSettings(prev => ({ ...prev, launchButtonText: e.target.value }))}
+                              className="w-full p-2 border border-gray-300 rounded-lg text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                              placeholder="PLAY NOW 🚀"
+                            />
+                          </div>
+                          
+                          <div>
+                            <label className="text-[#6b7280] text-[11px] font-medium block mb-1">
+                              Background Color
+                            </label>
+                            <input
+                              type="color"
+                              value={gameSettings.launchButtonColor}
+                              onChange={(e) => setGameSettings(prev => ({ ...prev, launchButtonColor: e.target.value }))}
+                              className="w-full h-8 border border-gray-300 rounded-lg cursor-pointer"
+                            />
+                          </div>
+                          
+                          <div>
+                            <label className="text-[#6b7280] text-[11px] font-medium block mb-1">
+                              Text Color
+                            </label>
+                            <input
+                              type="color"
+                              value={gameSettings.launchButtonTextColor}
+                              onChange={(e) => setGameSettings(prev => ({ ...prev, launchButtonTextColor: e.target.value }))}
+                              className="w-full h-8 border border-gray-300 rounded-lg cursor-pointer"
+                            />
+                          </div>
+                        </div>
+
+                        {/* Launch Wheel Button Settings */}
+                        <div className="space-y-3">
+                          <h4 className="text-[#2d2d2d] text-[12px] font-medium">Launch Button (Below Wheel)</h4>
+                          <div>
+                            <label className="text-[#6b7280] text-[11px] font-medium block mb-1">
+                              Button Text
+                            </label>
+                            <input
+                              type="text"
+                              value={gameSettings.wheelButtonText}
+                              onChange={(e) => setGameSettings(prev => ({ ...prev, wheelButtonText: e.target.value }))}
+                              className="w-full p-2 border border-gray-300 rounded-lg text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                              placeholder="LAUNCH THE WHEEL"
+                            />
+                          </div>
+                          
+                          <div>
+                            <label className="text-[#6b7280] text-[11px] font-medium block mb-1">
+                              Background Color
+                            </label>
+                            <input
+                              type="color"
+                              value={gameSettings.wheelButtonColor}
+                              onChange={(e) => setGameSettings(prev => ({ ...prev, wheelButtonColor: e.target.value }))}
+                              className="w-full h-8 border border-gray-300 rounded-lg cursor-pointer"
+                            />
+                          </div>
+                          
+                          <div>
+                            <label className="text-[#6b7280] text-[11px] font-medium block mb-1">
+                              Text Color
+                            </label>
+                            <input
+                              type="color"
+                              value={gameSettings.wheelButtonTextColor}
+                              onChange={(e) => setGameSettings(prev => ({ ...prev, wheelButtonTextColor: e.target.value }))}
+                              className="w-full h-8 border border-gray-300 rounded-lg cursor-pointer"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
                 </div>
               </div>
             </div>
