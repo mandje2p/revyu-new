@@ -225,7 +225,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
           alt={`Flyer Preview - ${templates.find(t => t.id === flyerSettings.template)?.name}`}
           className="w-full h-full object-contain"
         />
-      }
+      </div>
     );
   };
 
@@ -480,55 +480,6 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                                 <span className="text-white font-bold text-[8px]">R</span>
                               </div>
                               <span className="text-[#2d2d2d] text-[10px]">Logo entreprise</span>
-                            </div>
-                          )}
-                          
-                          {flyerSettings.logoOption === 'custom' && (
-                            <div className="space-y-3">
-                              {flyerSettings.customLogoPreview ? (
-                                <div className="space-y-2">
-                                  <div className="w-full h-16 bg-gray-50 border-2 border-dashed border-gray-300 rounded-lg flex items-center justify-center">
-                                    <img 
-                                      src={flyerSettings.customLogoPreview} 
-                                      alt="Logo Preview" 
-                                      className="max-h-12 max-w-full object-contain"
-                                    />
-                                  </div>
-                                  <div className="flex space-x-2">
-                                    <Button
-                                      onClick={() => logoInputRef.current?.click()}
-                                      variant="outline"
-                                      className="flex-1 text-[10px] py-1 rounded-[25px]"
-                                    >
-                                      Changer
-                                    </Button>
-                                    <Button
-                                      onClick={() => setFlyerSettings(prev => ({ ...prev, customLogo: null, customLogoPreview: '' }))}
-                                      variant="outline"
-                                      className="px-2 py-1 text-[10px] rounded-[25px] text-red-600 border-red-300 hover:bg-red-50"
-                                    >
-                                      <X className="w-3 h-3" />
-                                    </Button>
-                                  </div>
-                                </div>
-                              ) : (
-                                <Button
-                                  onClick={() => logoInputRef.current?.click()}
-                                  variant="outline"
-                                  className="w-full border-2 border-dashed border-gray-300 hover:border-[#C4BAD9] py-3 rounded-lg transition-colors"
-                                >
-                                  <Upload className="w-4 h-4 mr-2" />
-                                  Télécharger logo
-                                </Button>
-                              )}
-                              
-                              <input
-                                ref={logoInputRef}
-                                type="file"
-                                accept="image/png,image/jpeg,image/jpg,image/svg+xml"
-                                onChange={handleLogoUpload}
-                                className="hidden"
-                              />
                             </div>
                           )}
                         </div>
