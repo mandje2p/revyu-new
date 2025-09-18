@@ -31,9 +31,9 @@ interface GameSettings {
   prizes: Prize[];
   pageTitle: string;
   pageSubtitle: string;
-  scanHereText: string;
   titleFont: string;
   titleSize: string;
+  titleBackgroundColor: string;
   subtitleFont: string;
   subtitleSize: string;
   backgroundColor: string;
@@ -101,21 +101,19 @@ export const GameEditor: React.FC<GameEditorProps> = ({
       { id: '1', name: '10% Discount', probability: 25, type: 'percentage', value: '10' },
       { id: '2', name: 'Free Coffee', probability: 20, type: 'item', value: 'Free Coffee' },
       { id: '3', name: '5% Discount', probability: 30, type: 'percentage', value: '5' },
-      { id: '4', name: 'Try Again', probability: 25, type: 'freebie', value: 'Try Again' },
-      { id: '5', name: '20% Discount', probability: 0, type: 'percentage', value: '20' },
-      { id: '6', name: 'Free Dessert', probability: 0, type: 'item', value: 'Free Dessert' }
+      { id: '4', name: 'Try Again', probability: 25, type: 'freebie', value: 'Try Again' }
     ],
     pageTitle: gameData?.pageTitle || 'Spin & Win Amazing Prizes!',
     pageSubtitle: gameData?.pageSubtitle || 'Play our game and discover incredible rewards',
-    scanHereText: gameData?.scanHereText || 'Scan Here',
     titleFont: gameData?.titleFont || 'Inter',
     titleSize: gameData?.titleSize || 'lg',
+    titleBackgroundColor: gameData?.titleBackgroundColor || '#DC2626',
     subtitleFont: gameData?.subtitleFont || 'Inter',
     subtitleSize: gameData?.subtitleSize || 'md',
     backgroundColor: gameData?.backgroundColor || '#ffffff',
     backgroundType: gameData?.backgroundType || 'solid',
     gradientTemplate: gameData?.gradientTemplate || 'purple',
-    playButtonText: gameData?.playButtonText || 'PLAY NOW 🚀',
+    playButtonText: gameData?.playButtonText || 'PLAY NOW!',
     playButtonColor: gameData?.playButtonColor || '#FFC107',
     playButtonTextColor: gameData?.playButtonTextColor || '#000000',
     useDefaultLogo: gameData?.useDefaultLogo !== false,
@@ -442,28 +440,38 @@ export const GameEditor: React.FC<GameEditorProps> = ({
         {/* Content */}
         <div className="flex-1 flex flex-col items-center justify-center px-4 text-center">
           <h1 
-            className="font-bold mb-2 text-white"
+            className="font-bold mb-2"
             style={{ 
               fontFamily: gameSettings.titleFont,
-              fontSize: sizeOptions.find(s => s.value === gameSettings.titleSize)?.pixels
+              fontSize: sizeOptions.find(s => s.value === gameSettings.titleSize)?.pixels,
+              color: '#FFFFFF',
+              backgroundColor: gameSettings.titleBackgroundColor,
+              padding: '12px 24px',
+              borderRadius: '25px',
+              display: 'inline-block'
             }}
           >
             {gameSettings.pageTitle}
           </h1>
           
           <p 
-            className="mb-2 text-sm text-white"
+            className="mb-4 text-sm"
             style={{ 
               fontFamily: gameSettings.subtitleFont,
-              fontSize: '16px'
+              fontSize: '16px',
+              color: '#E5E7EB'
             }}
           >
             {gameSettings.pageSubtitle}
           </p>
           
-          {/* Play Button */}
+          {/* Much Larger Wheel in Customize Page */}
+          <div className="mb-4" style={{ transform: 'scale(0.8)' }}>
+            {renderWheelPreview()}
+          </div>
+          
           <button 
-            className="px-6 py-3 font-bold rounded-full shadow-lg transition-all duration-200 mb-4"
+            className="px-6 py-3 font-bold rounded-full shadow-lg transition-all duration-200"
             style={{ 
               backgroundColor: gameSettings.playButtonColor,
               color: gameSettings.playButtonTextColor
@@ -471,18 +479,6 @@ export const GameEditor: React.FC<GameEditorProps> = ({
           >
             {gameSettings.playButtonText}
           </button>
-          
-          {/* Wheel */}
-          <div className="mb-2" style={{ transform: 'scale(0.6)' }}>
-            {renderWheelPreview()}
-          </div>
-          
-          {/* Scan Here Text */}
-          <p 
-            className="text-white text-sm font-medium"
-          >
-            {gameSettings.scanHereText}
-          </p>
         </div>
       </div>
     );
