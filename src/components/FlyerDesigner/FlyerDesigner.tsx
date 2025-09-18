@@ -223,7 +223,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
         <img 
           src={getTemplateImage()} 
           alt={`Flyer Preview - ${templates.find(t => t.id === flyerSettings.template)?.name}`}
-          className="w-full h-full object-contain"
+          className="w-full h-full object-contain scale-75"
         />
       </div>
     );
