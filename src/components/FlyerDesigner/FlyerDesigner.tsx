@@ -13,7 +13,7 @@ interface FlyerDesignerProps {
 
 interface FlyerSettings {
   template: string;
-  colorVariant: string;
+  colorVariant: number;
   size: string;
   quantity: number;
   logoOption: 'default' | 'custom';
@@ -63,7 +63,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
   ]);
   const [flyerSettings, setFlyerSettings] = useState<FlyerSettings>({
     template: 'professional',
-    colorVariant: 'violet',
+    colorVariant: 1,
     size: 'M',
     quantity: 100,
     logoOption: 'default',
@@ -105,9 +105,11 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
   ];
 
   const colorVariants = [
-    { id: 'violet', name: 'Violet Élégant', color: '#C4BAD9' },
-    { id: 'blue', name: 'Bleu Moderne', color: '#3B82F6' },
-    { id: 'green', name: 'Vert Nature', color: '#10B981' }
+    { id: 1, name: 'Violet', color: '#9B59B6', image: '/Revyu-flyer-1-6.jpg' },
+    { id: 2, name: 'Bleu', color: '#3498DB', image: '/Revyu-flyer-1-2.jpg' },
+    { id: 3, name: 'Vert', color: '#27AE60', image: '/Revyu-flyer-1-3.jpg' },
+    { id: 4, name: 'Orange', color: '#E67E22', image: '/Revyu-flyer-1-4.jpg' },
+    { id: 5, name: 'Gris', color: '#95A5A6', image: '/Revyu-flyer-1-5.jpg' }
   ];
 
   const sizeOptions = [
@@ -204,25 +206,15 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
   };
 
   const renderFlyerPreview = () => {
-    const selectedTemplate = templates.find(t => t.id === flyerSettings.template);
-    const selectedColor = colorVariants.find(c => c.id === flyerSettings.colorVariant);
+    const selectedColorVariant = colorVariants.find(c => c.id === flyerSettings.colorVariant);
     
-    // Map template to actual flyer image
-    const getTemplateImage = () => {
-      const templateMap = {
-        'professional': '/Revyu-flyer-1.jpg',
-        'modern': '/Revyu-flyer-2.jpg',
-        'elegant': '/Revyu-flyer-3.jpg',
-        'creative': '/Revyu-flyer-4.jpg'
-      };
-      return templateMap[flyerSettings.template] || '/Revyu-flyer-1.jpg';
-    };
+    const flyerImage = selectedColorVariant?.image || '/Revyu-flyer-1-6.jpg';
     
     return (
       <div className="relative w-full h-full bg-white rounded-lg shadow-lg overflow-hidden border-2 border-gray-200">
         <img 
-          src={getTemplateImage()} 
-          alt={`Flyer Preview - ${templates.find(t => t.id === flyerSettings.template)?.name}`}
+          src={flyerImage} 
+          alt={`Flyer Preview - ${selectedColorVariant?.name}`}
           className="w-full h-full object-contain scale-75"
         />
       </div>
@@ -318,18 +310,22 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                           Variantes de Couleur
                         </h3>
                         
-                        <div className="flex items-center justify-center space-x-3">
+                        <div className="flex items-center justify-center space-x-2">
                           {colorVariants.map((variant) => (
                             <button
                               key={variant.id}
                               onClick={() => setFlyerSettings(prev => ({ ...prev, colorVariant: variant.id }))}
-                              className="focus:outline-none focus:ring-2 focus:ring-[#C4BAD9] rounded-full"
+                              className={`focus:outline-none focus:ring-2 focus:ring-[#C4BAD9] rounded-full transition-all duration-200 ${
+                                flyerSettings.colorVariant === variant.id 
+                                  ? 'ring-2 ring-gray-800 scale-110' 
+                                  : 'hover:scale-105'
+                              }`}
                               title={variant.name}
                             >
                               <div 
-                                className={`w-8 h-8 rounded-full border-2 transition-all duration-200 cursor-pointer ${
+                                className={`w-6 h-6 rounded-full border-2 transition-all duration-200 cursor-pointer ${
                                   flyerSettings.colorVariant === variant.id 
-                                    ? 'border-gray-800 scale-110' 
+                                    ? 'border-white shadow-lg' 
                                     : 'border-gray-300 hover:border-gray-400'
                                 }`}
                                 style={{ backgroundColor: variant.color }}
@@ -741,8 +737,10 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                       <div className="flex justify-between">
                         <span>Template: {templates.find(t => t.id === flyerSettings.template)?.name}</span>
                       </div>
-                      <div className="flex justify-between">
-                        <span>Color: {colorVariants.find(c => c.id === flyerSettings.colorVariant)?.name}</span>
+                      <div className="flex items-center justify-between py-2 border-b border-[#f0f0f0]">
+                        <span className="text-[#6b7280] text-[12px] [font-family:'Inter',Helvetica] font-normal">
+                          Color: {colorVariants.find(c => c.id === flyerSettings.colorVariant)?.name}
+                        </span>
                       </div>
                       <div className="flex justify-between">
                         <span>Size: {flyerSettings.size}</span>
