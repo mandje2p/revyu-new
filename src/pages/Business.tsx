@@ -311,6 +311,92 @@ export default function Business() {
                   )}
                 </div>
 
+                {/* Company Banner */}
+                <div>
+                  <label className="text-[#6b7280] text-[12px] [font-family:'Inter',Helvetica] font-medium block mb-2">
+                    Bannière de Jeu
+                  </label>
+                  
+                  {/* Banner Requirements Notice */}
+                  <div className="mb-3 p-3 bg-purple-50 border border-purple-200 rounded-lg">
+                    <p className="text-purple-700 text-[11px] font-medium flex items-center">
+                      <Image className="w-3 h-3 mr-1" />
+                      Bannière affichée en haut du jeu (optionnel)
+                    </p>
+                    <p className="text-purple-600 text-[10px] mt-1">
+                      Format recommandé : 1200x300px, JPG/PNG (max 5MB)
+                    </p>
+                  </div>
+                  
+                  {isEditing ? (
+                    <div>
+                      {bannerPreview ? (
+                        <div className="space-y-3">
+                          <div className="w-full h-32 bg-gray-50 border-2 border-dashed border-gray-300 rounded-lg flex items-center justify-center overflow-hidden">
+                            <img 
+                              src={bannerPreview} 
+                              alt="Banner Preview" 
+                              className="max-h-full max-w-full object-cover"
+                            />
+                          </div>
+                          <div className="flex space-x-2">
+                            <label className="flex-1 bg-theme-primary hover:bg-theme-primary-hover text-theme-text px-3 py-2 rounded-lg cursor-pointer text-center transition-colors text-[12px] font-medium">
+                              <Upload className="w-3 h-3 inline mr-1" />
+                              Changer
+                              <input
+                                type="file"
+                                accept="image/png,image/jpeg,image/jpg"
+                                onChange={handleBannerUpload}
+                                className="hidden"
+                              />
+                            </label>
+                            <button
+                              onClick={removeBanner}
+                              className="px-3 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors text-[12px] font-medium"
+                            >
+                              <X className="w-3 h-3" />
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <label className="w-full h-32 bg-gray-50 border-2 border-dashed border-gray-300 rounded-lg flex flex-col items-center justify-center cursor-pointer hover:border-[#C4BAD9] transition-colors">
+                          <Upload className="w-6 h-6 text-gray-400 mb-1" />
+                          <span className="text-[12px] text-gray-600">Télécharger bannière</span>
+                          <span className="text-[10px] text-gray-400">Format recommandé : 1200x300px</span>
+                          <span className="text-[9px] text-gray-400">PNG, JPG (max 5MB)</span>
+                          <input
+                            type="file"
+                            accept="image/png,image/jpeg,image/jpg"
+                            onChange={handleBannerUpload}
+                            className="hidden"
+                          />
+                        </label>
+                      )}
+                      
+                      {bannerUploadError && (
+                        <p className="text-red-600 text-[11px] mt-1 flex items-center">
+                          <AlertCircle className="w-3 h-3 mr-1" />
+                          {bannerUploadError}
+                        </p>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="p-3 bg-gray-50 rounded-lg">
+                      {bannerPreview ? (
+                        <img 
+                          src={bannerPreview} 
+                          alt="Company Banner" 
+                          className="h-20 w-full object-cover rounded"
+                        />
+                      ) : (
+                        <div className="flex items-center text-[#6b7280] text-[14px]">
+                          <Image className="w-4 h-4 mr-2" />
+                          Aucune bannière téléchargée
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
                 {/* Default Language Setting */}
                 <div>
                   <label className="text-[#6b7280] text-[12px] [font-family:'Inter',Helvetica] font-medium block mb-2">
