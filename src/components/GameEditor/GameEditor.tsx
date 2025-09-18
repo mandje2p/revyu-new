@@ -48,6 +48,9 @@ interface GameSettings {
   pageBanner: File | null;
   pageBannerPreview: string;
   titleBackgroundColor: string;
+  launchButtonText: string;
+  launchButtonColor: string;
+  launchButtonTextColor: string;
 }
 
 const wheelThemes = [
@@ -124,7 +127,10 @@ export const GameEditor: React.FC<GameEditorProps> = ({
     customLogoPreview: gameData?.customLogoPreview || '',
     pageBanner: null,
     pageBannerPreview: gameData?.pageBannerPreview || '',
-    titleBackgroundColor: gameData?.titleBackgroundColor || '#ffffff'
+    titleBackgroundColor: gameData?.titleBackgroundColor || '#ffffff',
+    launchButtonText: gameData?.launchButtonText || 'LAUNCH THE WHEEL',
+    launchButtonColor: gameData?.launchButtonColor || '#FFC107',
+    launchButtonTextColor: gameData?.launchButtonTextColor || '#000000'
   });
 
   const steps = [
@@ -962,55 +968,120 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                     {/* Button Settings */}
                     <div className="mb-6">
                       <label className="text-[#2d2d2d] text-[16px] font-semibold block mb-3">
-                        Play Button Settings
+                        Button Settings
                       </label>
-                      <div className="grid grid-cols-3 gap-3">
+                      <div className="space-y-4">
+                        {/* Play Button Settings */}
                         <div>
-                          <label className="text-[#6b7280] text-[12px] font-medium block mb-2">
-                            Button Text
+                          <label className="text-[#2d2d2d] text-[14px] font-medium block mb-2">
+                            Play Button (above wheel)
                           </label>
-                          <input
-                            type="text"
-                            value={gameSettings.playButtonText}
-                            onChange={(e) => setGameSettings(prev => ({...prev, playButtonText: e.target.value}))}
-                            className="w-full p-2 border border-gray-300 rounded text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
-                            placeholder="Button text"
-                          />
-                        </div>
-                        <div>
-                          <label className="text-[#6b7280] text-[12px] font-medium block mb-2">
-                            Background Color
-                          </label>
-                          <div className="relative cursor-pointer" onClick={() => document.getElementById('buttonColorPicker')?.click()}>
-                            <input
-                              id="buttonColorPicker"
-                              type="color"
-                              value={gameSettings.playButtonColor}
-                              onChange={(e) => setGameSettings(prev => ({...prev, playButtonColor: e.target.value}))}
-                              className="opacity-0 absolute inset-0 w-full h-full cursor-pointer"
-                            />
-                            <div 
-                              className="w-full h-8 rounded border-2 border-gray-300 hover:border-gray-400 transition-colors"
-                              style={{ backgroundColor: gameSettings.playButtonColor }}
-                            />
+                          <div className="grid grid-cols-3 gap-3">
+                            <div>
+                              <label className="text-[#6b7280] text-[12px] font-medium block mb-2">
+                                Text
+                              </label>
+                              <input
+                                type="text"
+                                value={gameSettings.playButtonText}
+                                onChange={(e) => setGameSettings(prev => ({...prev, playButtonText: e.target.value}))}
+                                className="w-full p-2 border border-gray-300 rounded text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                                placeholder="PLAY NOW 🚀"
+                              />
+                            </div>
+                            <div>
+                              <label className="text-[#6b7280] text-[12px] font-medium block mb-2">
+                                Background Color
+                              </label>
+                              <div className="relative cursor-pointer" onClick={() => document.getElementById('playButtonColorPicker')?.click()}>
+                                <input
+                                  id="playButtonColorPicker"
+                                  type="color"
+                                  value={gameSettings.playButtonColor}
+                                  onChange={(e) => setGameSettings(prev => ({...prev, playButtonColor: e.target.value}))}
+                                  className="opacity-0 absolute inset-0 w-full h-full cursor-pointer"
+                                />
+                                <div 
+                                  className="w-full h-8 rounded border-2 border-gray-300 hover:border-gray-400 transition-colors"
+                                  style={{ backgroundColor: gameSettings.playButtonColor }}
+                                />
+                              </div>
+                            </div>
+                            <div>
+                              <label className="text-[#6b7280] text-[12px] font-medium block mb-2">
+                                Text Color
+                              </label>
+                              <div className="relative cursor-pointer" onClick={() => document.getElementById('playButtonTextColorPicker')?.click()}>
+                                <input
+                                  id="playButtonTextColorPicker"
+                                  type="color"
+                                  value={gameSettings.playButtonTextColor}
+                                  onChange={(e) => setGameSettings(prev => ({...prev, playButtonTextColor: e.target.value}))}
+                                  className="opacity-0 absolute inset-0 w-full h-full cursor-pointer"
+                                />
+                                <div 
+                                  className="w-full h-8 rounded border-2 border-gray-300 hover:border-gray-400 transition-colors"
+                                  style={{ backgroundColor: gameSettings.playButtonTextColor }}
+                                />
+                              </div>
+                            </div>
                           </div>
                         </div>
+                        
+                        {/* Launch Button Settings */}
                         <div>
-                          <label className="text-[#6b7280] text-[12px] font-medium block mb-2">
-                            Text Color
+                          <label className="text-[#2d2d2d] text-[14px] font-medium block mb-2">
+                            Launch Button (below wheel)
                           </label>
-                          <div className="relative cursor-pointer" onClick={() => document.getElementById('buttonTextColorPicker')?.click()}>
-                            <input
-                              id="buttonTextColorPicker"
-                              type="color"
-                              value={gameSettings.playButtonTextColor}
-                              onChange={(e) => setGameSettings(prev => ({...prev, playButtonTextColor: e.target.value}))}
-                              className="opacity-0 absolute inset-0 w-full h-full cursor-pointer"
-                            />
-                            <div 
-                              className="w-full h-8 rounded border-2 border-gray-300 hover:border-gray-400 transition-colors"
-                              style={{ backgroundColor: gameSettings.playButtonTextColor }}
-                            />
+                          <div className="grid grid-cols-3 gap-3">
+                            <div>
+                              <label className="text-[#6b7280] text-[12px] font-medium block mb-2">
+                                Text
+                              </label>
+                              <input
+                                type="text"
+                                value={gameSettings.launchButtonText}
+                                onChange={(e) => setGameSettings(prev => ({...prev, launchButtonText: e.target.value}))}
+                                className="w-full p-2 border border-gray-300 rounded text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                                placeholder="LAUNCH THE WHEEL"
+                              />
+                            </div>
+                            <div>
+                              <label className="text-[#6b7280] text-[12px] font-medium block mb-2">
+                                Background Color
+                              </label>
+                              <div className="relative cursor-pointer" onClick={() => document.getElementById('launchButtonColorPicker')?.click()}>
+                                <input
+                                  id="launchButtonColorPicker"
+                                  type="color"
+                                  value={gameSettings.launchButtonColor}
+                                  onChange={(e) => setGameSettings(prev => ({...prev, launchButtonColor: e.target.value}))}
+                                  className="opacity-0 absolute inset-0 w-full h-full cursor-pointer"
+                                />
+                                <div 
+                                  className="w-full h-8 rounded border-2 border-gray-300 hover:border-gray-400 transition-colors"
+                                  style={{ backgroundColor: gameSettings.launchButtonColor }}
+                                />
+                              </div>
+                            </div>
+                            <div>
+                              <label className="text-[#6b7280] text-[12px] font-medium block mb-2">
+                                Text Color
+                              </label>
+                              <div className="relative cursor-pointer" onClick={() => document.getElementById('launchButtonTextColorPicker')?.click()}>
+                                <input
+                                  id="launchButtonTextColorPicker"
+                                  type="color"
+                                  value={gameSettings.launchButtonTextColor}
+                                  onChange={(e) => setGameSettings(prev => ({...prev, launchButtonTextColor: e.target.value}))}
+                                  className="opacity-0 absolute inset-0 w-full h-full cursor-pointer"
+                                />
+                                <div 
+                                  className="w-full h-8 rounded border-2 border-gray-300 hover:border-gray-400 transition-colors"
+                                  style={{ backgroundColor: gameSettings.launchButtonTextColor }}
+                                />
+                              </div>
+                            </div>
                           </div>
                         </div>
                       </div>
