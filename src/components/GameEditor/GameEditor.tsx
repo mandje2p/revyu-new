@@ -756,11 +756,11 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                         >
                           <div className="flex items-center space-x-3">
                             <div className="flex space-x-1">
-                              <div
+                              <div 
                                 className="w-4 h-4 rounded-full"
                                 style={{ backgroundColor: theme.ringColor }}
                               />
-                              <div
+                              <div 
                                 className="w-4 h-4 rounded-full"
                                 style={{ backgroundColor: theme.wheelColor }}
                               />
