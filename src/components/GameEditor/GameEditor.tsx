@@ -720,7 +720,7 @@ export const GameEditor: React.FC<GameEditorProps> = ({
           {/* Step 3: Prizes & Rewards */}
           {currentStep === 3 && (
             <div className="h-full p-6">
-              <div className="max-w-6xl mx-auto">
+              <div className="max-w-4xl mx-auto">
                 <div className="flex items-center justify-between mb-6">
                   <div>
                     <h3 className="text-[#2d2d2d] text-[20px] font-bold">Prizes & Rewards</h3>
@@ -752,23 +752,15 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                 </div>
 
                 {/* Prizes Grid */}
-                <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-4 max-h-96 overflow-y-auto">
                   {gameSettings.prizes.slice(0, gameSettings.segments).map((prize, index) => (
-                    <Card key={prize.id} className="border border-gray-200">
+                    <Card key={prize.id} className="border border-gray-200 w-full">
                       <CardContent className="p-4">
                         <div className="flex items-center justify-between mb-3">
                           <span className="text-[16px] font-semibold text-[#2d2d2d]">Prize {index + 1}</span>
-                          <Button
-                            onClick={() => removePrize(index)}
-                            variant="ghost"
-                            size="sm"
-                            className="text-red-600 hover:bg-red-50"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </Button>
                         </div>
 
-                        <div className="space-y-3">
+                        <div className="grid grid-cols-2 gap-3">
                           {/* Prize Name */}
                           <div>
                             <label className="text-[12px] font-medium text-gray-600 block mb-2">
