@@ -703,23 +703,21 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                             ringColor: theme.ringColor,
                             wheelColor: theme.wheelColor
                           }))}
-                          className={`p-3 rounded-lg border-2 transition-all duration-200 text-left ${
+                          className={`p-3 rounded-lg border-2 transition-all duration-200 ${
                             gameSettings.wheelTheme === theme.id
                               ? 'border-[#C4BAD9] bg-[#C4BAD9] bg-opacity-10'
                               : 'border-gray-300 hover:border-gray-400'
                           }`}
                         >
-                          <div className="flex items-center space-x-3">
-                            <div className="flex space-x-1">
-                              <div 
-                                className="w-4 h-4 rounded-full"
-                                style={{ backgroundColor: theme.ringColor }}
-                              />
-                              <div 
-                                className="w-4 h-4 rounded-full"
-                                style={{ backgroundColor: theme.wheelColor }}
-                              />
-                            </div>
+                          <div className="flex items-center space-x-2">
+                            <div 
+                              className="w-4 h-4 rounded-full border"
+                              style={{ backgroundColor: theme.ringColor }}
+                            />
+                            <div 
+                              className="w-4 h-4 rounded-full border"
+                              style={{ backgroundColor: theme.wheelColor }}
+                            />
                             <span className="text-[14px] font-medium">{theme.name}</span>
                           </div>
                         </button>
