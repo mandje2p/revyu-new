@@ -720,6 +720,7 @@ export const GameEditor: React.FC<GameEditorProps> = ({
           {/* Step 3: Prizes & Rewards */}
           {currentStep === 3 && (
             <div className="h-full p-6">
+              <>
               <div className="max-w-6xl mx-auto">
                 <div className="flex items-center justify-between mb-6">
                   <div>
@@ -834,6 +835,7 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                   ))}
                 </div>
               </div>
+              </>
             </div>
           )}
 
