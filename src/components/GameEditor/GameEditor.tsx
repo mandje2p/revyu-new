@@ -123,8 +123,8 @@ export const GameEditor: React.FC<GameEditorProps> = ({
     customLogo: null,
     customLogoPreview: gameData?.customLogoPreview || '',
     pageBanner: null,
-    pageBannerPreview: gameData?.pageBannerPreview || '',
-    titleBackgroundColor: gameData?.titleBackgroundColor || '#ffffff'
+    launchButtonColor: '#FFC107',
+    launchButtonTextColor: '#000000',
   });
 
   const steps = [
