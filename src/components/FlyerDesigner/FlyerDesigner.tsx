@@ -599,7 +599,23 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
 
                 {/* Right Panel - Preview */}
                 <div className="flex flex-col">
-                  <h4 className="text-[#2d2d2d] text-[18px] font-semibold mb-6">Preview</h4>
+                  <div className="flex items-center justify-between mb-6">
+                    <h4 className="text-[#2d2d2d] text-[18px] font-semibold">Preview</h4>
+                    <Button
+                      onClick={() => {
+                        // Create download link for the current flyer variant
+                        const selectedVariant = colorVariants.find(c => c.id === flyerSettings.colorVariant);
+                        const link = document.createElement('a');
+                        link.href = selectedVariant?.image || '/Revyu-flyer-1-6.jpg';
+                        link.download = `flyer-${gameData?.name || 'game'}-${selectedVariant?.name || 'variant'}.jpg`;
+                        link.click();
+                      }}
+                      className="bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] px-4 py-2 rounded-[25px] font-medium text-[14px] transition-all duration-200 flex items-center"
+                    >
+                      <Download className="w-4 h-4 mr-2" />
+                      Télécharger
+                    </Button>
+                  </div>
                   <div className="flex-1 bg-gray-100 rounded-lg border-2 border-gray-200 p-4">
                     {renderFlyerPreview()}
                   </div>
