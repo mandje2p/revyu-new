@@ -1064,7 +1064,7 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                 onClick={handleNext}
                 className="bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] px-8"
               >
-                Next
+              <div className={`flex-1 h-0.5 mx-4 ${
                 <ChevronRight className="w-4 h-4 ml-2" />
               </Button>
             )}
