@@ -48,6 +48,9 @@ interface GameSettings {
   pageBanner: File | null;
   pageBannerPreview: string;
   titleBackgroundColor: string;
+  launchButtonText: string;
+  launchButtonColor: string;
+  launchButtonTextColor: string;
 }
 
 const wheelThemes = [
@@ -124,7 +127,10 @@ export const GameEditor: React.FC<GameEditorProps> = ({
     customLogoPreview: gameData?.customLogoPreview || '',
     pageBanner: null,
     pageBannerPreview: gameData?.pageBannerPreview || '',
-    titleBackgroundColor: gameData?.titleBackgroundColor || '#ffffff'
+    titleBackgroundColor: gameData?.titleBackgroundColor || '#ffffff',
+    launchButtonText: gameData?.launchButtonText || 'LAUNCH WHEEL',
+    launchButtonColor: gameData?.launchButtonColor || '#FFC107',
+    launchButtonTextColor: gameData?.launchButtonTextColor || '#000000'
   });
 
   const steps = [
@@ -203,10 +209,38 @@ export const GameEditor: React.FC<GameEditorProps> = ({
     const newPrize: Prize = {
       id: Date.now().toString(),
       name: 'New Prize',
-          <div className="h-full p-6 overflow-y-auto space-y-4">
+      probability: 0,
       type: 'item',
       value: 'New Prize'
-              <div className="space-y-4 overflow-y-auto">
+    };
+    
+    setGameSettings(prev => ({
+      ...prev,
+      prizes: [...prev.prizes, newPrize]
+    }));
+  };
+
+  const updatePrize = (index: number, field: keyof Prize, value: any) => {
+    setGameSettings(prev => ({
+      ...prev,
+      prizes: prev.prizes.map((prize, i) => 
+        i === index ? { ...prize, [field]: value } : prize
+      )
+    }));
+  };
+
+  const autoBalancePrizes = () => {
+    const equalProbability = 100 / gameSettings.prizes.length;
+    setGameSettings(prev => ({
+      ...prev,
+      prizes: prev.prizes.map(prize => ({
+        ...prize,
+        probability: equalProbability
+      }))
+    }));
+  };
+
+  const handleLogoUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
 
@@ -275,6 +309,54 @@ export const GameEditor: React.FC<GameEditorProps> = ({
           {[...Array(24)].map((_, i) => {
             const angle = (i * 15) * (Math.PI / 180); // 24 bulbs, 15 degrees apart
             const circleRadius = radius + 13; // Inside the ring border
+            const x = centerX + circleRadius * Math.cos(angle);
+            const y = centerY + circleRadius * Math.sin(angle);
+            
+            return (
+              <circle
+                key={i}
+                cx={x}
+                cy={y}
+                r="4"
+                fill="url(#bulbGradient)"
+                filter="url(#glow)"
+              />
+            );
+          })}
+          
+          {/* Wheel segments */}
+          {[...Array(6)].map((_, index) => {
+            const startAngle = (index * anglePerSegment - 90) * (Math.PI / 180);
+            const endAngle = ((index + 1) * anglePerSegment - 90) * (Math.PI / 180);
+            
+            const x1 = centerX + radius * Math.cos(startAngle);
+            const y1 = centerY + radius * Math.sin(startAngle);
+            const x2 = centerX + radius * Math.cos(endAngle);
+            const y2 = centerY + radius * Math.sin(endAngle);
+            
+            const largeArcFlag = anglePerSegment > 180 ? 1 : 0;
+            
+            const pathData = [
+              `M ${centerX} ${centerY}`,
+              `L ${x1} ${y1}`,
+              `A ${radius} ${radius} 0 ${largeArcFlag} 1 ${x2} ${y2}`,
+              'Z'
+            ].join(' ');
+            
+            const textAngle = (startAngle + endAngle) / 2;
+            const textRadius = radius * 0.7;
+            const textX = centerX + textRadius * Math.cos(textAngle);
+            const textY = centerY + textRadius * Math.sin(textAngle);
+            
+            return (
+              <g key={index}>
+                <path
+                  d={pathData}
+                  fill={index % 2 === 0 ? gameSettings.wheelColor : '#FFFFFF'}
+                  stroke="#ffca4f"
+                  strokeWidth="2"
+                />
+                <text
                   x={textX}
                   y={textY}
                   textAnchor="middle"
@@ -592,7 +674,7 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                       </label>
                       <div className="flex space-x-2">
                         {[4, 6, 8, 10, 12].map((num) => (
-                  <div className="h-full flex flex-col items-center justify-center space-y-1">
+                          <button
                             key={num}
                             onClick={() => setGameSettings(prev => ({ ...prev, segments: num }))}
                             className={`px-4 py-2 rounded-lg border-2 transition-all duration-200 ${
@@ -615,133 +697,147 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                   <div className="flex-1 bg-gray-50 rounded-lg border-2 border-gray-200 flex items-center justify-center relative">
                     {renderWheelPreview()}
                   </div>
-                  </div>
-                  <Button
-                    onClick={autoBalancePrizes}
-                    variant="outline"
-                    className="text-[#C4BAD9] border-[#C4BAD9] hover:bg-[#C4BAD9] hover:text-white"
-                  >
-                    <RotateCcw className="w-4 h-4 mr-2" />
-                    Auto Balance
-                  </Button>
                 </div>
+              </div>
+            </div>
+          )}
 
-                {/* Probability Total */}
-                <div className="mb-4">
-                  <div className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-medium ${
-                    Math.abs(gameSettings.prizes.reduce((sum, prize) => sum + prize.probability, 0) - 100) < 0.1
-                      ? 'bg-green-100 text-green-800'
-                      : 'bg-red-100 text-red-800'
-                  }`}>
-                    Total: {gameSettings.prizes.reduce((sum, prize) => sum + prize.probability, 0).toFixed(1)}%
+          {/* Step 3: Prizes & Rewards */}
+          {currentStep === 3 && (
+            <div className="h-full p-6">
+              <div className="h-full flex flex-col items-center justify-center space-y-1">
+                <div className="h-full flex flex-col">
+                  <div className="flex items-center justify-between mb-4">
+                    <h3 className="text-[#2d2d2d] text-[20px] font-bold">Prizes & Rewards</h3>
+                    <Button
+                      onClick={autoBalancePrizes}
+                      variant="outline"
+                      className="text-[#C4BAD9] border-[#C4BAD9] hover:bg-[#C4BAD9] hover:text-white"
+                    >
+                      <RotateCcw className="w-4 h-4 mr-2" />
+                      Auto Balance
+                    </Button>
                   </div>
-                  {errors.prizes && (
-                    <p className="text-red-600 text-[14px] mt-2">{errors.prizes}</p>
-                  )}
-                </div>
 
-                {/* Prizes Grid */}
-                <div className="space-y-4 max-h-96 overflow-y-auto">
-                  {(() => {
-                    // Ensure we have exactly the same number of prizes as segments
-                    const currentPrizes = [...gameSettings.prizes];
-                    
-                    // Add missing prizes if we have fewer than segments
-                    while (currentPrizes.length < gameSettings.segments) {
-                      currentPrizes.push({
-                        id: Date.now().toString() + currentPrizes.length,
-                        name: `Prize ${currentPrizes.length + 1}`,
-                        probability: 0,
-                        type: 'item',
-                        value: `Prize ${currentPrizes.length + 1}`
-                      });
-                    }
-                    
-                    // Remove extra prizes if we have more than segments
-                    const adjustedPrizes = currentPrizes.slice(0, gameSettings.segments);
-                    
-                    // Update gameSettings if prizes array changed
-                    if (adjustedPrizes.length !== gameSettings.prizes.length) {
-                      setTimeout(() => {
-                        setGameSettings(prev => ({
-                          ...prev,
-                          prizes: adjustedPrizes
-                        }));
-                      }, 0);
-                    }
-                    
-                    return adjustedPrizes.map((prize, index) => (
-                    <Card key={prize.id} className="border border-gray-200 w-full">
-                      <CardContent className="p-4">
-                        <div className="flex items-center justify-between mb-3">
-                          <span className="text-[16px] font-semibold text-[#2d2d2d]">Prize {index + 1}</span>
-                        </div>
+                  {/* Probability Total */}
+                  <div className="mb-4">
+                    <div className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-medium ${
+                      Math.abs(gameSettings.prizes.reduce((sum, prize) => sum + prize.probability, 0) - 100) < 0.1
+                        ? 'bg-green-100 text-green-800'
+                        : 'bg-red-100 text-red-800'
+                    }`}>
+                      Total: {gameSettings.prizes.reduce((sum, prize) => sum + prize.probability, 0).toFixed(1)}%
+                    </div>
+                    {errors.prizes && (
+                      <p className="text-red-600 text-[14px] mt-2">{errors.prizes}</p>
+                    )}
+                  </div>
 
-                        <div className="grid grid-cols-4 gap-3">
-                          {/* Prize Name */}
-                          <div>
-                            <label className="text-[12px] font-medium text-gray-600 block mb-2">
-                              Prize Name
-                            </label>
-                            <input
-                              type="text"
-                              value={prize.name}
-                              onChange={(e) => updatePrize(index, 'name', e.target.value)}
-                              className="w-full p-3 border border-gray-300 rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
-                              placeholder="Prize name"
-                            />
-                          </div>
+                  {/* Prizes Grid */}
+                  <div className="space-y-4 overflow-y-auto">
+                    <div className="space-y-4 max-h-96 overflow-y-auto">
+                      {(() => {
+                        // Ensure we have exactly the same number of prizes as segments
+                        const currentPrizes = [...gameSettings.prizes];
+                        
+                        // Add missing prizes if we have fewer than segments
+                        while (currentPrizes.length < gameSettings.segments) {
+                          currentPrizes.push({
+                            id: Date.now().toString() + currentPrizes.length,
+                            name: `Prize ${currentPrizes.length + 1}`,
+                            probability: 0,
+                            type: 'item',
+                            value: `Prize ${currentPrizes.length + 1}`
+                          });
+                        }
+                        
+                        // Remove extra prizes if we have more than segments
+                        const adjustedPrizes = currentPrizes.slice(0, gameSettings.segments);
+                        
+                        // Update gameSettings if prizes array changed
+                        if (adjustedPrizes.length !== gameSettings.prizes.length) {
+                          setTimeout(() => {
+                            setGameSettings(prev => ({
+                              ...prev,
+                              prizes: adjustedPrizes
+                            }));
+                          }, 0);
+                        }
+                        
+                        return adjustedPrizes.map((prize, index) => (
+                          <Card key={prize.id} className="border border-gray-200 w-full">
+                            <CardContent className="p-4">
+                              <div className="flex items-center justify-between mb-3">
+                                <span className="text-[16px] font-semibold text-[#2d2d2d]">Prize {index + 1}</span>
+                              </div>
 
-                          {/* Prize Type */}
-                          <div>
-                            <label className="text-[12px] font-medium text-gray-600 block mb-2">
-                              Type
-                            </label>
-                            <select
-                              value={prize.type}
-                              onChange={(e) => updatePrize(index, 'type', e.target.value as 'percentage' | 'item' | 'freebie')}
-                              className="w-full p-3 border border-gray-300 rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
-                            >
-                              <option value="percentage">Percentage</option>
-                              <option value="item">Item</option>
-                              <option value="freebie">Freebie</option>
-                            </select>
-                          </div>
+                              <div className="grid grid-cols-4 gap-3">
+                                {/* Prize Name */}
+                                <div>
+                                  <label className="text-[12px] font-medium text-gray-600 block mb-2">
+                                    Prize Name
+                                  </label>
+                                  <input
+                                    type="text"
+                                    value={prize.name}
+                                    onChange={(e) => updatePrize(index, 'name', e.target.value)}
+                                    className="w-full p-3 border border-gray-300 rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                                    placeholder="Prize name"
+                                  />
+                                </div>
 
-                          {/* Prize Value */}
-                          <div>
-                            <label className="text-[12px] font-medium text-gray-600 block mb-2">
-                              Value
-                            </label>
-                            <input
-                              type="text"
-                              value={prize.value}
-                              onChange={(e) => updatePrize(index, 'value', e.target.value)}
-                              className="w-full p-3 border border-gray-300 rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
-                              placeholder="Prize value"
-                            />
-                          </div>
+                                {/* Prize Type */}
+                                <div>
+                                  <label className="text-[12px] font-medium text-gray-600 block mb-2">
+                                    Type
+                                  </label>
+                                  <select
+                                    value={prize.type}
+                                    onChange={(e) => updatePrize(index, 'type', e.target.value as 'percentage' | 'item' | 'freebie')}
+                                    className="w-full p-3 border border-gray-300 rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                                  >
+                                    <option value="percentage">Percentage</option>
+                                    <option value="item">Item</option>
+                                    <option value="freebie">Freebie</option>
+                                  </select>
+                                </div>
 
-                          {/* Probability */}
-                          <div>
-                            <label className="text-[12px] font-medium text-gray-600 block mb-2">
-                              Probability (%)
-                            </label>
-                            <input
-                              type="number"
-                              value={prize.probability}
-                              onChange={(e) => updatePrize(index, 'probability', parseFloat(e.target.value) || 0)}
-                              className="w-full p-3 border border-gray-300 rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
-                              min="0"
-                              max="100"
-                              step="0.1"
-                            />
-                          </div>
-                        </div>
-                      </CardContent>
-                    </Card>
-                    ));
-                  })()}
+                                {/* Prize Value */}
+                                <div>
+                                  <label className="text-[12px] font-medium text-gray-600 block mb-2">
+                                    Value
+                                  </label>
+                                  <input
+                                    type="text"
+                                    value={prize.value}
+                                    onChange={(e) => updatePrize(index, 'value', e.target.value)}
+                                    className="w-full p-3 border border-gray-300 rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                                    placeholder="Prize value"
+                                  />
+                                </div>
+
+                                {/* Probability */}
+                                <div>
+                                  <label className="text-[12px] font-medium text-gray-600 block mb-2">
+                                    Probability (%)
+                                  </label>
+                                  <input
+                                    type="number"
+                                    value={prize.probability}
+                                    onChange={(e) => updatePrize(index, 'probability', parseFloat(e.target.value) || 0)}
+                                    className="w-full p-3 border border-gray-300 rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                                    min="0"
+                                    max="100"
+                                    step="0.1"
+                                  />
+                                </div>
+                              </div>
+                            </CardContent>
+                          </Card>
+                        ));
+                      })()}
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -810,8 +906,9 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                         value={gameSettings.gradientTemplate}
                         onChange={(e) => {
                           const selectedTemplate = gradientTemplates.find(t => t.id === e.target.value);
+                          if (selectedTemplate) {
                             setGameSettings(prev => ({
-                    <div className="mb-1">
+                              ...prev,
                               gradientTemplate: e.target.value,
                               gradientColor1: selectedTemplate.color1,
                               gradientColor2: selectedTemplate.color2
@@ -825,7 +922,7 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                             {template.name}
                           </option>
                         ))}
-                    <div className="mb-1 transform scale-150">
+                      </select>
                     </div>
 
                     {/* Custom Background Colors */}
@@ -872,58 +969,58 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                     <div className="grid grid-cols-2 gap-6 mb-6">
                       {/* Play Button Settings */}
                       <div>
-                      <label className="text-[#2d2d2d] text-[16px] font-semibold block mb-3">
+                        <label className="text-[#2d2d2d] text-[16px] font-semibold block mb-3">
                           Play Button Settings (Above Wheel)
-                      </label>
+                        </label>
                         <div className="space-y-3">
-                        <div>
+                          <div>
                             <label className="text-[#6b7280] text-[12px] font-medium block mb-2">
-                            Button Text
+                              Button Text
                             </label>
-                          <input
-                            type="text"
-                            value={gameSettings.playButtonText}
-                            onChange={(e) => setGameSettings(prev => ({...prev, playButtonText: e.target.value}))}
+                            <input
+                              type="text"
+                              value={gameSettings.playButtonText}
+                              onChange={(e) => setGameSettings(prev => ({...prev, playButtonText: e.target.value}))}
                               className="w-full p-3 border border-gray-300 rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
-                            placeholder="Button text"
-                          />
-                        </div>
-                        <div>
-                            <label className="text-[#6b7280] text-[12px] font-medium block mb-2">
-                            Background Color
-                            </label>
-                          <div className="relative cursor-pointer" onClick={() => document.getElementById('buttonColorPicker')?.click()}>
-                            <input
-                              id="buttonColorPicker"
-                              type="color"
-                              value={gameSettings.playButtonColor}
-                              onChange={(e) => setGameSettings(prev => ({...prev, playButtonColor: e.target.value}))}
-                              className="opacity-0 absolute inset-0 w-full h-full cursor-pointer"
-                            />
-                            <div 
-                                className="w-full h-10 rounded border-2 border-gray-300 hover:border-gray-400 transition-colors"
-                              style={{ backgroundColor: gameSettings.playButtonColor }}
+                              placeholder="Button text"
                             />
                           </div>
-                        </div>
-                        <div>
+                          <div>
                             <label className="text-[#6b7280] text-[12px] font-medium block mb-2">
-                            Text Color
+                              Background Color
                             </label>
-                          <div className="relative cursor-pointer" onClick={() => document.getElementById('buttonTextColorPicker')?.click()}>
-                            <input
-                              id="buttonTextColorPicker"
-                              type="color"
-                              value={gameSettings.playButtonTextColor}
-                              onChange={(e) => setGameSettings(prev => ({...prev, playButtonTextColor: e.target.value}))}
-                              className="opacity-0 absolute inset-0 w-full h-full cursor-pointer"
-                            />
-                            <div 
+                            <div className="relative cursor-pointer" onClick={() => document.getElementById('buttonColorPicker')?.click()}>
+                              <input
+                                id="buttonColorPicker"
+                                type="color"
+                                value={gameSettings.playButtonColor}
+                                onChange={(e) => setGameSettings(prev => ({...prev, playButtonColor: e.target.value}))}
+                                className="opacity-0 absolute inset-0 w-full h-full cursor-pointer"
+                              />
+                              <div 
                                 className="w-full h-10 rounded border-2 border-gray-300 hover:border-gray-400 transition-colors"
-                              style={{ backgroundColor: gameSettings.playButtonTextColor }}
-                            />
+                                style={{ backgroundColor: gameSettings.playButtonColor }}
+                              />
+                            </div>
                           </div>
-                        </div>
+                          <div>
+                            <label className="text-[#6b7280] text-[12px] font-medium block mb-2">
+                              Text Color
+                            </label>
+                            <div className="relative cursor-pointer" onClick={() => document.getElementById('buttonTextColorPicker')?.click()}>
+                              <input
+                                id="buttonTextColorPicker"
+                                type="color"
+                                value={gameSettings.playButtonTextColor}
+                                onChange={(e) => setGameSettings(prev => ({...prev, playButtonTextColor: e.target.value}))}
+                                className="opacity-0 absolute inset-0 w-full h-full cursor-pointer"
+                              />
+                              <div 
+                                className="w-full h-10 rounded border-2 border-gray-300 hover:border-gray-400 transition-colors"
+                                style={{ backgroundColor: gameSettings.playButtonTextColor }}
+                              />
+                            </div>
+                          </div>
                         </div>
                       </div>
                       
@@ -973,7 +1070,7 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                                 type="color"
                                 value={gameSettings.launchButtonTextColor}
                                 onChange={(e) => setGameSettings(prev => ({...prev, launchButtonTextColor: e.target.value}))}
-                    <div className="mt-0">
+                                className="opacity-0 absolute inset-0 w-full h-full cursor-pointer"
                               />
                               <div 
                                 className="w-full h-10 rounded border-2 border-gray-300 hover:border-gray-400 transition-colors"
@@ -991,7 +1088,9 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                 <div className="flex flex-col">
                   <h4 className="text-[#2d2d2d] text-[18px] font-semibold mb-4">Live Preview</h4>
                   <div className="flex-1 overflow-hidden">
-                    {renderPagePreview()}
+                    <div className="mt-0">
+                      {renderPagePreview()}
+                    </div>
                   </div>
                 </div>
               </div>
