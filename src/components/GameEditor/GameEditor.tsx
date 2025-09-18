@@ -465,7 +465,7 @@ export const GameEditor: React.FC<GameEditorProps> = ({
           
           {/* Play Button */}
           <button 
-            className="px-6 py-3 font-bold rounded-full shadow-lg transition-all duration-200 mb-6"
+            className="px-6 py-3 font-bold rounded-full shadow-lg transition-all duration-200 mb-4"
             style={{ 
               backgroundColor: gameSettings.playButtonColor,
               color: gameSettings.playButtonTextColor
@@ -485,17 +485,6 @@ export const GameEditor: React.FC<GameEditorProps> = ({
           >
             {gameSettings.scanHereText}
           </p>
-          
-          {/* Launch Button */}
-          <button 
-            className="px-8 py-3 font-bold rounded-full shadow-lg transition-all duration-200 mt-4"
-            style={{ 
-              backgroundColor: gameSettings.launchButtonColor,
-              color: gameSettings.launchButtonTextColor
-            }}
-          >
-            {gameSettings.launchButtonText}
-          </button>
         </div>
       </div>
     );
