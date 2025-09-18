@@ -48,6 +48,12 @@ interface GameSettings {
   pageBanner: File | null;
   pageBannerPreview: string;
   titleBackgroundColor: string;
+  launchButtonText: string;
+  launchButtonColor: string;
+  launchButtonTextColor: string;
+  wheelButtonText: string;
+  wheelButtonColor: string;
+  wheelButtonTextColor: string;
 }
 
 const wheelThemes = [
@@ -123,8 +129,14 @@ export const GameEditor: React.FC<GameEditorProps> = ({
     customLogo: null,
     customLogoPreview: gameData?.customLogoPreview || '',
     pageBanner: null,
-    launchButtonColor: '#FFC107',
-    launchButtonTextColor: '#000000',
+    pageBannerPreview: gameData?.pageBannerPreview || '',
+    titleBackgroundColor: gameData?.titleBackgroundColor || '#ffffff',
+    launchButtonText: gameData?.launchButtonText || 'LAUNCH THE WHEEL',
+    launchButtonColor: gameData?.launchButtonColor || '#FFC107',
+    launchButtonTextColor: gameData?.launchButtonTextColor || '#000000',
+    wheelButtonText: gameData?.wheelButtonText || 'LAUNCH THE WHEEL',
+    wheelButtonColor: gameData?.wheelButtonColor || '#FFC107',
+    wheelButtonTextColor: gameData?.wheelButtonTextColor || '#000000'
   });
 
   const steps = [
@@ -285,7 +297,7 @@ export const GameEditor: React.FC<GameEditorProps> = ({
     return (
       <div className="flex justify-center">
         <svg width="400" height="400" className="drop-shadow-lg">
-          {/* Definitions for effects */}
+        <svg width="320" height="320" className="drop-shadow-lg">
           <defs>
             <filter id="glow" x="-100%" y="-100%" width="300%" height="300%">
               <feGaussianBlur stdDeviation="8" result="coloredBlur"/>
@@ -409,6 +421,7 @@ export const GameEditor: React.FC<GameEditorProps> = ({
               fill="#FFD700"
             />
           </g>
+        </svg>
         </svg>
       </div>
     );
