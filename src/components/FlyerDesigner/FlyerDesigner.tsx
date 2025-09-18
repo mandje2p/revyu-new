@@ -11,37 +11,6 @@ interface FlyerDesignerProps {
   isAutoOpened?: boolean;
 }
 
-interface GameSettings {
-  name: string;
-  description: string;
-  scanHereText: string;
-  segments: number;
-  wheelTheme: string;
-  ringColor: string;
-  wheelColor: string;
-  gradientColor1: string;
-  gradientColor2: string;
-  prizes: any[];
-  pageTitle: string;
-  pageSubtitle: string;
-  titleFont: string;
-  titleSize: string;
-  titleBackgroundColor: string;
-  subtitleFont: string;
-  subtitleSize: string;
-  backgroundColor: string;
-  backgroundType: string;
-  gradientTemplate: string;
-  playButtonText: string;
-  playButtonColor: string;
-  playButtonTextColor: string;
-  useDefaultLogo: boolean;
-  customLogo: File | null;
-  customLogoPreview: string;
-  pageBanner: File | null;
-  pageBannerPreview: string;
-}
-
 interface FlyerSettings {
   template: string;
   colorVariant: number;
@@ -53,9 +22,6 @@ interface FlyerSettings {
   easelQuantity: number;
   mainTitle: string;
   subtitle: string;
-  pageTitle: string;
-  pageSubtitle: string;
-  scanHereText: string;
 }
 
 interface DeliveryInfo {
@@ -105,10 +71,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
     customLogoPreview: '',
     easelQuantity: 0,
     mainTitle: 'Spin & Win!',
-    subtitle: 'Amazing prizes await you',
-    pageTitle: gameData?.pageTitle || 'Spin & Win Amazing Prizes!',
-    pageSubtitle: gameData?.pageSubtitle || 'Play our game and discover incredible rewards',
-    scanHereText: gameData?.scanHereText || 'Scan Here'
+    subtitle: 'Amazing prizes await you'
   });
 
   const [deliveryInfo, setDeliveryInfo] = useState<DeliveryInfo>({
@@ -142,7 +105,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
   ];
 
   const colorVariants = [
-    { id: 1, name: 'Violet', color: '#9B59B6', image: '/Revyu-flyer-0.jpg' },
+    { id: 1, name: 'Violet', color: '#9B59B6', image: '/Revyu-flyer-1-6.jpg' },
     { id: 2, name: 'Bleu', color: '#3498DB', image: '/Revyu-flyer-1-2.jpg' },
     { id: 3, name: 'Vert', color: '#27AE60', image: '/Revyu-flyer-1-3.jpg' },
     { id: 4, name: 'Orange', color: '#E67E22', image: '/Revyu-flyer-1-4.jpg' },
@@ -245,68 +208,15 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
   const renderFlyerPreview = () => {
     const selectedColorVariant = colorVariants.find(c => c.id === flyerSettings.colorVariant);
     
+    const flyerImage = selectedColorVariant?.image || '/Revyu-flyer-1-6.jpg';
+    
     return (
-      <div className="relative w-full h-full rounded-lg shadow-lg overflow-hidden border-2 border-gray-200">
-        {/* Background image from uploaded flyer */}
-        <div 
-          className="absolute inset-0 bg-cover bg-center bg-no-repeat"
-          style={{
-            backgroundImage: `url(${selectedColorVariant?.image || '/Revyu-flyer-0.jpg'})`
-          }}
+      <div className="relative w-full h-full bg-white rounded-lg shadow-lg overflow-hidden border-2 border-gray-200">
+        <img 
+          src={flyerImage} 
+          alt={`Flyer Preview - ${selectedColorVariant?.name}`}
+          className="w-full h-full object-contain scale-75"
         />
-        
-        {/* Text overlays positioned exactly like in the uploaded image */}
-        
-        {/* Main title in the yellow rounded rectangle area */}
-        <div className="absolute top-[25%] left-1/2 transform -translate-x-1/2 z-10">
-          <div className="bg-yellow-400 text-black px-8 py-4 rounded-full text-lg font-bold shadow-lg text-center min-w-[300px]">
-            {flyerSettings.mainTitle}
-          </div>
-        </div>
-        
-        {/* Subtitle below the main title */}
-        <div className="absolute top-[35%] left-1/2 transform -translate-x-1/2 z-10">
-          <div className="text-white text-base font-medium text-center bg-black bg-opacity-30 px-4 py-2 rounded-lg">
-            {flyerSettings.subtitle}
-          </div>
-        </div>
-        
-        {/* Prize text overlays on the wheel segments - positioned to match the uploaded image */}
-        {flyerPrizes.slice(0, 6).map((prize, index) => {
-          // Calculate positions for each segment based on the wheel in the image
-          const positions = [
-            { top: '45%', left: '35%' }, // Top-left segment
-            { top: '45%', left: '65%' }, // Top-right segment  
-            { top: '60%', left: '75%' }, // Right segment
-            { top: '75%', left: '65%' }, // Bottom-right segment
-            { top: '75%', left: '35%' }, // Bottom-left segment
-            { top: '60%', left: '25%' }, // Left segment
-          ];
-          
-          const position = positions[index];
-          
-          return (
-            <div 
-              key={index}
-              className="absolute z-10 transform -translate-x-1/2 -translate-y-1/2"
-              style={{ 
-                top: position.top, 
-                left: position.left 
-              }}
-            >
-              <div className="text-white text-xs font-bold text-center bg-black bg-opacity-50 px-2 py-1 rounded shadow-lg">
-                {prize.length > 10 ? prize.substring(0, 10) + '...' : prize}
-              </div>
-            </div>
-          );
-        })}
-        
-        {/* "Scan Here" text above the curved arrow - positioned based on the uploaded image */}
-        <div className="absolute top-[85%] left-1/2 transform -translate-x-1/2 z-10">
-          <div className="text-white text-sm font-bold text-center bg-black bg-opacity-50 px-3 py-1 rounded-lg shadow-lg">
-            {flyerSettings.scanHereText}
-          </div>
-        </div>
       </div>
     );
   };
@@ -469,11 +379,10 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                   </Card>
 
                   {/* Ligne 2: Titre Principal + Sous-titre */}
-                  <div className="grid grid-cols-3 gap-4">
-                    {/* Titre Principal */}
+                  <div className="grid grid-cols-2 gap-4">
                     <Card className="bg-gray-50 rounded-[15px] border border-gray-200">
-                      <CardContent className="p-3">
-                        <h3 className="text-[#2d2d2d] text-[12px] font-semibold mb-1">
+                      <CardContent className="p-4">
+                        <h3 className="text-[#2d2d2d] text-[14px] font-semibold mb-2">
                           Titre Principal
                         </h3>
                         
@@ -481,16 +390,24 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                           type="text"
                           value={flyerSettings.mainTitle}
                           onChange={(e) => setFlyerSettings(prev => ({ ...prev, mainTitle: e.target.value }))}
-                          className="w-full p-2 border border-gray-300 rounded text-[11px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent bg-white"
+                          className="w-full p-3 border border-gray-300 rounded-lg text-[13px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent bg-white mb-2"
                           placeholder="Spin & Win!"
                         />
+                        
+                        <div className="flex items-center justify-between">
+                          <span className="text-[#6b7280] text-[11px]">
+                            Titre principal du flyer
+                          </span>
+                          <span className="text-[#6b7280] text-[11px]">
+                            {flyerSettings.mainTitle.length}/20
+                          </span>
+                        </div>
                       </CardContent>
                     </Card>
 
-                    {/* Sous-titre */}
                     <Card className="bg-gray-50 rounded-[15px] border border-gray-200">
-                      <CardContent className="p-3">
-                        <h3 className="text-[#2d2d2d] text-[12px] font-semibold mb-1">
+                      <CardContent className="p-4">
+                        <h3 className="text-[#2d2d2d] text-[14px] font-semibold mb-2">
                           Sous-titre
                         </h3>
                         
@@ -498,26 +415,18 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                           type="text"
                           value={flyerSettings.subtitle}
                           onChange={(e) => setFlyerSettings(prev => ({ ...prev, subtitle: e.target.value }))}
-                          className="w-full p-2 border border-gray-300 rounded text-[11px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent bg-white"
+                          className="w-full p-3 border border-gray-300 rounded-lg text-[13px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent bg-white mb-2"
                           placeholder="Amazing prizes await you"
                         />
-                      </CardContent>
-                    </Card>
-
-                    {/* Scan Here Text */}
-                    <Card className="bg-gray-50 rounded-[15px] border border-gray-200">
-                      <CardContent className="p-3">
-                        <h3 className="text-[#2d2d2d] text-[12px] font-semibold mb-1">
-                          Scan Here
-                        </h3>
                         
-                        <input
-                          type="text"
-                          value={flyerSettings.scanHereText}
-                          onChange={(e) => setFlyerSettings(prev => ({ ...prev, scanHereText: e.target.value }))}
-                          className="w-full p-2 border border-gray-300 rounded text-[11px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent bg-white"
-                          placeholder="Scan Here"
-                        />
+                        <div className="flex items-center justify-between">
+                          <span className="text-[#6b7280] text-[11px]">
+                            Description courte
+                          </span>
+                          <span className="text-[#6b7280] text-[11px]">
+                            {flyerSettings.subtitle.length}/28
+                          </span>
+                        </div>
                       </CardContent>
                     </Card>
                   </div>
@@ -697,7 +606,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                         // Create download link for the current flyer variant
                         const selectedVariant = colorVariants.find(c => c.id === flyerSettings.colorVariant);
                         const link = document.createElement('a');
-                        link.href = selectedVariant?.image || '/Revyu-flyer-0.jpg';
+                        link.href = selectedVariant?.image || '/Revyu-flyer-1-6.jpg';
                         link.download = `flyer-${gameData?.name || 'game'}-${selectedVariant?.name || 'variant'}.jpg`;
                         link.click();
                       }}
