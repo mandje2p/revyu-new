@@ -732,9 +732,10 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                     onClick={autoBalancePrizes}
                     variant="outline"
                     className="text-[#C4BAD9] border-[#C4BAD9] hover:bg-[#C4BAD9] hover:text-white"
-                  <div className={`flex-1 h-0.5 mx-4 ${
-                    currentStep > step.number ? 'bg-[#C4BAD9]' : 'bg-gray-300'
-                  }`} />
+                  >
+                    <RotateCcw className="w-4 h-4 mr-2" />
+                    Auto Balance
+                  </Button>
                 </div>
 
                 {/* Probability Total */}
