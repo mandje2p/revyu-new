@@ -80,6 +80,13 @@ const sizeOptions = [
   { value: 'xl', label: 'Extra Large', pixels: '40px' }
 ];
 
+const steps = [
+  { number: 1, title: 'General Settings', icon: Settings },
+  { number: 2, title: 'Wheel Configuration', icon: Gift },
+  { number: 3, title: 'Prizes & Rewards', icon: Sparkles },
+  { number: 4, title: 'Customize Page', icon: Palette }
+];
+
 export const GameEditor: React.FC<GameEditorProps> = ({ 
   isOpen, 
   onClose, 
@@ -135,14 +142,7 @@ export const GameEditor: React.FC<GameEditorProps> = ({
     launchButtonTextColor: gameData?.launchButtonTextColor || '#000000'
   });
 
-  const steps = [
-    { number: 1, title: 'General Settings', icon: Settings },
-    { number: 2, title: 'Wheel Configuration', icon: Settings },
-    { number: 3, title: 'Prizes & Rewards', icon: Gift },
-    { number: 4, title: 'Customize Page', icon: Palette }
-  ];
-
-  const colorVariants = [
+  const wheelColors = [
     { id: 1, name: 'Rouge', color: '#DC2626', image: '/Revyu-0.jpg' },
     { id: 2, name: 'Violet', color: '#9B59B6', image: '/Revyu-flyer-1-6.jpg' },
     { id: 3, name: 'Bleu', color: '#3498DB', image: '/Revyu-flyer-1-2.jpg' },
@@ -378,7 +378,7 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                   fontFamily="Arial, sans-serif"
                   transform={`rotate(${(startAngle + endAngle) / 2 * 180 / Math.PI}, ${textX}, ${textY})`}
                 >
-                 {index % 2 === 0 ? "🎁" : "PERDU"}
+                  {index % 2 === 0 ? "🎁" : "PERDU"}
                 </text>
               </g>
             );
@@ -547,11 +547,11 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                   <div className="w-16 h-16 bg-gradient-to-br from-[#C4BAD9] to-[#B8A8D1] rounded-full flex items-center justify-center mx-auto mb-4">
                     <Sparkles className="w-8 h-8 text-white" />
                   </div>
-                  <h3 className="text-[#2d2d2d] text-[28px] font-bold mb-4">
-                    Let's Create Your Game!
-                  </h3>
-                  <p className="text-[#6b7280] text-[16px] leading-relaxed">
-                    Start by giving your game a name and description that will attract players.
+                  <h2 className="text-black text-[18px] font-bold mb-1 uppercase">
+                    {gameSettings.title}
+                  </h2>
+                  <p className="text-black text-[12px] font-medium uppercase">
+                    {gameSettings.subtitle}
                   </p>
                 </div>
 
