@@ -101,6 +101,8 @@ export const GameEditor: React.FC<GameEditorProps> = ({
     wheelColor: gameData?.wheelColor || '#DC2626',
     gradientColor1: gameData?.gradientColor1 || '#667eea',
     gradientColor2: gameData?.gradientColor2 || '#764ba2',
+    title: gameData?.title || "SPIN & WIN",
+    subtitle: gameData?.subtitle || "AMAZING PRIZES AWAIT",
     prizes: gameData?.prizes || [
       { id: '1', name: '10% Discount', probability: 25, type: 'percentage', value: '10' },
       { id: '2', name: 'Free Coffee', probability: 20, type: 'item', value: 'Free Coffee' },
@@ -133,11 +135,12 @@ export const GameEditor: React.FC<GameEditorProps> = ({
     launchButtonTextColor: gameData?.launchButtonTextColor || '#000000'
   });
 
-  const steps = [
-    { number: 1, title: 'General Settings', icon: Settings },
-    { number: 2, title: 'Wheel Configuration', icon: Settings },
-    { number: 3, title: 'Prizes & Rewards', icon: Gift },
-    { number: 4, title: 'Customize Page', icon: Palette }
+    { id: 1, name: 'Rouge', color: '#DC2626', image: '/Revyu-0.jpg' },
+    { id: 2, name: 'Violet', color: '#9B59B6', image: '/Revyu-flyer-1-6.jpg' },
+    { id: 3, name: 'Bleu', color: '#3498DB', image: '/Revyu-flyer-1-2.jpg' },
+    { id: 4, name: 'Vert', color: '#27AE60', image: '/Revyu-flyer-1-3.jpg' },
+    { id: 5, name: 'Orange', color: '#E67E22', image: '/Revyu-flyer-1-4.jpg' },
+    { id: 6, name: 'Gris', color: '#95A5A6', image: '/Revyu-flyer-1-5.jpg' }
   ];
 
   // Validation functions
