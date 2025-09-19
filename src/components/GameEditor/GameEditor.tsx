@@ -135,6 +135,14 @@ export const GameEditor: React.FC<GameEditorProps> = ({
     launchButtonTextColor: gameData?.launchButtonTextColor || '#000000'
   });
 
+  const steps = [
+    { number: 1, title: 'General Settings', icon: Settings },
+    { number: 2, title: 'Wheel Configuration', icon: Settings },
+    { number: 3, title: 'Prizes & Rewards', icon: Gift },
+    { number: 4, title: 'Customize Page', icon: Palette }
+  ];
+
+  const colorVariants = [
     { id: 1, name: 'Rouge', color: '#DC2626', image: '/Revyu-0.jpg' },
     { id: 2, name: 'Violet', color: '#9B59B6', image: '/Revyu-flyer-1-6.jpg' },
     { id: 3, name: 'Bleu', color: '#3498DB', image: '/Revyu-flyer-1-2.jpg' },
@@ -365,7 +373,7 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                   textAnchor="middle"
                   dominantBaseline="middle"
                   fontSize={index % 2 === 0 ? "28" : "18"}
-                 fill={index % 2 === 0 ? '#000000' : '#000000'}
+                  fill={index % 2 === 0 ? '#000000' : '#000000'}
                   fontWeight="bold"
                   fontFamily="Arial, sans-serif"
                   transform={`rotate(${(startAngle + endAngle) / 2 * 180 / Math.PI}, ${textX}, ${textY})`}
