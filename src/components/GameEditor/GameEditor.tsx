@@ -110,6 +110,8 @@ export const GameEditor: React.FC<GameEditorProps> = ({
     gradientColor2: gameData?.gradientColor2 || '#764ba2',
     title: gameData?.title || "SPIN & WIN",
     subtitle: gameData?.subtitle || "AMAZING PRIZES AWAIT",
+    title: gameData?.title || "SPIN & WIN",
+    subtitle: gameData?.subtitle || "AMAZING PRIZES AWAIT",
     prizes: gameData?.prizes || [
       { id: '1', name: '10% Discount', probability: 25, type: 'percentage', value: '10' },
       { id: '2', name: 'Free Coffee', probability: 20, type: 'item', value: 'Free Coffee' },
@@ -142,8 +144,6 @@ export const GameEditor: React.FC<GameEditorProps> = ({
     launchButtonTextColor: gameData?.launchButtonTextColor || '#000000'
   });
 
-  const wheelColors = [
-  ];
   const colorVariants = [
     { id: 1, name: 'Rouge', color: '#DC2626', image: '/Revyu-0.jpg' },
     { id: 2, name: 'Violet', color: '#9B59B6', image: '/Revyu-flyer-1-6.jpg' },
