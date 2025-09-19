@@ -237,9 +237,93 @@ export const GameEditor: React.FC<GameEditorProps> = ({
     setGameSettings(prev => ({
       ...prev,
       prizes: prev.prizes.map((prize, i) =>
+        i === index ? { ...prize, [field]: value } : prize
       )
-    }
-    )
-    )
-  }
-}
+    }));
+  };
+
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+      <div className="bg-white rounded-lg shadow-xl w-full max-w-6xl h-[90vh] flex">
+        {/* Left Panel - Settings */}
+        <div className="w-1/2 p-6 border-r overflow-y-auto">
+          {/* Step Navigation */}
+          <div className="flex items-center justify-between mb-6">
+            <h2 className="text-2xl font-bold text-gray-800">
+              {isCreating ? 'Create New Game' : 'Edit Game'}
+            </h2>
+            <Button variant="ghost" size="sm" onClick={onClose}>
+              <X className="w-4 h-4" />
+            </Button>
+          </div>
+
+          <div className="flex items-center mb-8">
+            {steps.map((step, index) => (
+              <div key={step.number} className="flex items-center">
+                <div
+                  className={`flex items-center justify-center w-8 h-8 rounded-full text-sm font-medium ${
+                    currentStep === step.number
+                      ? 'bg-blue-600 text-white'
+                      : currentStep > step.number
+                      ? 'bg-green-600 text-white'
+                      : 'bg-gray-200 text-gray-600'
+                  }`}
+                >
+                  {currentStep > step.number ? (
+                    <Check className="w-4 h-4" />
+                  ) : (
+                    step.number
+                  )}
+                </div>
+                {index < steps.length - 1 && (
+                  <div
+                    className={`w-12 h-0.5 mx-2 ${
+                      currentStep > step.number ? 'bg-green-600' : 'bg-gray-200'
+                    }`}
+                  />
+                )}
+              </div>
+            ))}
+          </div>
+
+          {/* Step Content */}
+          {currentStep === 1 && (
+            <div className="space-y-6">
+              <h3 className="text-lg font-semibold text-gray-800 flex items-center">
+                <Settings className="w-5 h-5 mr-2" />
+                General Settings
+              </h3>
+              
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Game Name *
+                </label>
+                <input
+                  type="text"
+                  value={gameSettings.name}
+                  onChange={(e) => setGameSettings(prev => ({ ...prev, name: e.target.value }))}
+                  className={`w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+                    errors.name ? 'border-red-500' : 'border-gray-300'
+                  }`}
+                  placeholder="Enter game name"
+                />
+                {errors.name && <p className="text-red-500 text-sm mt-1">{errors.name}</p>}
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Description *
+                </label>
+                <textarea
+                  value={gameSettings.description}
+                  onChange={(e) => setGameSettings(prev => ({ ...prev, description: e.target.value }))}
+                  className={`w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+                    errors.description ? 'border-red-500' : 'border-gray-300'
+                  }`}
+                  rows={3}
+                  placeholder="Describe your game"
+                />
+                {errors.description && <p className="text-red-500 text-sm mt-1">{errors.description}</p>}
+              </div>
