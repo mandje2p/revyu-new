@@ -1144,6 +1144,63 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                 className="bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] px-8"
               >
                 Next
+
+                  {/* Title and Subtitle Configuration */}
+                  <Card className="bg-gray-50 rounded-[15px] border border-gray-200">
+                    <CardContent className="p-4">
+                      <h3 className="text-[#2d2d2d] text-[14px] font-semibold mb-3">
+                        Titre et Sous-titre
+                      </h3>
+                      
+                      <div className="space-y-4">
+                        {/* Main Title */}
+                        <div>
+                          <label className="text-[#6b7280] text-[12px] font-medium block mb-2">
+                            Titre Principal
+                          </label>
+                          <input
+                            type="text"
+                            value={gameData.title}
+                            onChange={(e) => setGameData(prev => ({ ...prev, title: e.target.value }))}
+                            className="w-full p-3 border border-gray-300 rounded-lg text-[13px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                            placeholder="SPIN & WIN"
+                            maxLength={20}
+                          />
+                          <div className="flex items-center justify-between mt-1">
+                            <span className="text-[#6b7280] text-[10px]">
+                              Affiché en haut du rectangle jaune
+                            </span>
+                            <span className="text-[#6b7280] text-[10px]">
+                              {gameData.title.length}/20
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Subtitle */}
+                        <div>
+                          <label className="text-[#6b7280] text-[12px] font-medium block mb-2">
+                            Sous-titre
+                          </label>
+                          <input
+                            type="text"
+                            value={gameData.subtitle}
+                            onChange={(e) => setGameData(prev => ({ ...prev, subtitle: e.target.value }))}
+                            className="w-full p-3 border border-gray-300 rounded-lg text-[13px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                            placeholder="AMAZING PRIZES AWAIT"
+                            maxLength={30}
+                          />
+                          <div className="flex items-center justify-between mt-1">
+                            <span className="text-[#6b7280] text-[10px]">
+                              Affiché sous le titre principal
+                            </span>
+                            <span className="text-[#6b7280] text-[10px]">
+                              {gameData.subtitle.length}/30
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
                 <ChevronRight className="w-4 h-4 ml-2" />
               </Button>
             )}
