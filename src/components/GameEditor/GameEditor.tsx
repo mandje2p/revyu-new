@@ -143,6 +143,7 @@ export const GameEditor: React.FC<GameEditorProps> = ({
   });
 
   const wheelColors = [
+  const colorVariants = [
     { id: 1, name: 'Rouge', color: '#DC2626', image: '/Revyu-0.jpg' },
     { id: 2, name: 'Violet', color: '#9B59B6', image: '/Revyu-flyer-1-6.jpg' },
     { id: 3, name: 'Bleu', color: '#3498DB', image: '/Revyu-flyer-1-2.jpg' },
@@ -1148,6 +1149,6 @@ export const GameEditor: React.FC<GameEditorProps> = ({
           </div>
         </div>
       </div>
-    </div>
+    </>
   );
 };
