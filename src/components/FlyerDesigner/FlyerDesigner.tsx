@@ -105,7 +105,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
   ];
 
   const colorVariants = [
-    { id: 1, name: 'Violet', color: '#DC2626', image: '/Revyu-00.jpg', badge: 'Design Professionnel' },
+    { id: 1, name: 'Rouge', color: '#DC2626', image: '/Revyu-00.jpg', badge: 'Design Professionnel' },
     { id: 2, name: 'Bleu', color: '#3498DB', image: '/Revyu-flyer-1-2.jpg' },
     { id: 3, name: 'Vert', color: '#27AE60', image: '/Revyu-flyer-1-3.jpg' },
     { id: 4, name: 'Orange', color: '#E67E22', image: '/Revyu-flyer-1-4.jpg' },
@@ -208,29 +208,33 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
   const renderFlyerPreview = () => {
     const selectedColorVariant = colorVariants.find(c => c.id === flyerSettings.colorVariant);
     
-    const flyerImage = selectedColorVariant?.image || '/Revyu-flyer-1-6.jpg';
+    const flyerImage = selectedColorVariant?.image || '/Revyu-00.jpg';
     
     return (
       <div className="relative w-full h-full bg-white rounded-lg shadow-lg overflow-hidden border-2 border-gray-200 font-montserrat">
         {/* Red Badge for Design Professionnel */}
-        {selectedColorVariant?.badge && (
+        {flyerSettings.colorVariant === 1 && (
           <div className="absolute top-3 right-3 bg-red-600 text-white px-3 py-1 rounded-full text-[10px] font-semibold z-10 shadow-lg">
-            {selectedColorVariant.badge}
+            Design Professionnel
           </div>
         )}
         
         <img 
           src={flyerImage} 
-          alt={`Flyer Preview - ${selectedColorVariant?.name}`}
-          className="w-full h-full object-contain scale-75"
+          alt={`Flyer Preview - ${selectedColorVariant?.name || 'Design Professionnel'}`}
+          className="w-full h-full object-cover"
+          onError={(e) => {
+            console.log('Image failed to load:', flyerImage);
+            e.currentTarget.src = '/Revyu-0.jpg'; // Fallback image
+          }}
         />
         
         {/* Title and Subtitle Overlay on Yellow Rectangle */}
-        <div className="absolute top-[15%] left-1/2 transform -translate-x-1/2 text-center z-20 w-[80%]">
+        <div className="absolute top-[20%] left-1/2 transform -translate-x-1/2 text-center z-20 w-[80%]">
           <h1 
             className="font-montserrat font-bold text-black mb-1 leading-tight"
             style={{ 
-              fontSize: 'clamp(14px, 2.5vw, 18px)',
+              fontSize: 'clamp(16px, 3vw, 22px)',
               textShadow: '1px 1px 2px rgba(0,0,0,0.1)'
             }}
           >
@@ -239,7 +243,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
           <p 
             className="font-montserrat font-medium text-black leading-tight"
             style={{ 
-              fontSize: 'clamp(10px, 1.8vw, 12px)',
+              fontSize: 'clamp(12px, 2vw, 16px)',
               textShadow: '1px 1px 2px rgba(0,0,0,0.1)'
             }}
           >
