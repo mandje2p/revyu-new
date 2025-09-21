@@ -105,7 +105,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
   ];
 
   const colorVariants = [
-    { id: 1, name: 'Rouge', color: '#DC2626', image: '/Revyu-00.jpg', badge: 'Design Professionnel' },
+    { id: 1, name: 'Rouge', color: '#DC2626', image: '/Revyu-00.jpg' },
     { id: 2, name: 'Bleu', color: '#3498DB', image: '/Revyu-flyer-1-2.jpg' },
     { id: 3, name: 'Vert', color: '#27AE60', image: '/Revyu-flyer-1-3.jpg' },
     { id: 4, name: 'Orange', color: '#E67E22', image: '/Revyu-flyer-1-4.jpg' },
@@ -208,23 +208,16 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
   const renderFlyerPreview = () => {
     const selectedColorVariant = colorVariants.find(c => c.id === flyerSettings.colorVariant);
     
-    const flyerImage = selectedColorVariant?.image || '/Revyu-00.jpg';
+    const flyerImage = selectedColorVariant?.image || '/Revyu-0.jpg';
     
     return (
       <div className="relative w-full h-full bg-white rounded-lg shadow-lg overflow-hidden border-2 border-gray-200 font-montserrat">
-        {/* Red Badge for Design Professionnel */}
-        {flyerSettings.colorVariant === 1 && (
-          <div className="absolute top-3 right-3 bg-red-600 text-white px-3 py-1 rounded-full text-[10px] font-semibold z-10 shadow-lg">
-            Design Professionnel
-          </div>
-        )}
-        
         <img 
           src={flyerImage} 
-          alt={`Flyer Preview - ${selectedColorVariant?.name || 'Design Professionnel'}`}
+          alt={`Flyer Preview - ${selectedColorVariant?.name || 'Rouge'}`}
           className="w-full h-full object-cover"
           onError={(e) => {
-            console.log('Image failed to load:', flyerImage);
+            console.log('Image failed to load, trying fallback:', flyerImage);
             e.currentTarget.src = '/Revyu-0.jpg'; // Fallback image
           }}
         />
