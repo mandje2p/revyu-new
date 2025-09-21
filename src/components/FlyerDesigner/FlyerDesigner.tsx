@@ -316,17 +316,39 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                           Sélection du Design
                         </h3>
                         
-                        <select
-                          value={flyerSettings.template}
-                          onChange={(e) => setFlyerSettings(prev => ({ ...prev, template: e.target.value }))}
-                          className="w-full p-3 border border-gray-300 rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent bg-white"
-                        >
-                          {templates.map((template) => (
-                            <option key={template.id} value={template.id}>
-                              {template.name}
-                            </option>
-                          ))}
-                        </select>
+                        <div className="space-y-3">
+                          <select
+                            value={flyerSettings.template}
+                            onChange={(e) => setFlyerSettings(prev => ({ ...prev, template: e.target.value }))}
+                            className="w-full p-2 border border-gray-300 rounded-lg text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent bg-white"
+                          >
+                            {templates.map((template) => (
+                              <option key={template.id} value={template.id}>
+                                {template.name}
+                              </option>
+                            ))}
+                          </select>
+                          
+                          {/* Red Badge with Preview Image for Professional Design */}
+                          {flyerSettings.template === 'professional' && (
+                            <div className="relative">
+                              <div className="absolute -top-2 -right-2 bg-red-600 text-white text-[10px] font-bold px-2 py-1 rounded-full z-10 shadow-lg">
+                                Design Professionnel
+                              </div>
+                              <div className="w-full h-32 rounded-lg overflow-hidden border-2 border-gray-200 bg-white">
+                                <img 
+                                  src="/Revyu-00 copy.jpg" 
+                                  alt="Design Professionnel Preview"
+                                  className="w-full h-full object-cover"
+                                  onError={(e) => {
+                                    console.log('Failed to load preview image:', '/Revyu-00 copy.jpg');
+                                    e.currentTarget.src = '/Revyu-00.jpg'; // Fallback
+                                  }}
+                                />
+                              </div>
+                            </div>
+                          )}
+                        </div>
                       </CardContent>
                     </Card>
 
