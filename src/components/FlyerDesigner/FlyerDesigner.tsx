@@ -336,7 +336,6 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                                 POPULAIRE
                               </div>
                             </div>
-                              </div>
                             </div>
                           )}
                         </div>
