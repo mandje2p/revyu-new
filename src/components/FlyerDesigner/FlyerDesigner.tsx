@@ -105,7 +105,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
   ];
 
   const colorVariants = [
-    { id: 1, name: 'Rouge', color: '#DC2626', image: '/Revyu-00.jpg' },
+    { id: 1, name: 'Rouge', color: '#DC2626', image: '/Revyu-sample.jpg' },
     { id: 2, name: 'Bleu', color: '#3498DB', image: '/Revyu-flyer-1-2.jpg' },
     { id: 3, name: 'Vert', color: '#27AE60', image: '/Revyu-flyer-1-3.jpg' },
     { id: 4, name: 'Orange', color: '#E67E22', image: '/Revyu-flyer-1-4.jpg' },
@@ -208,7 +208,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
   const renderFlyerPreview = () => {
     const selectedColorVariant = colorVariants.find(c => c.id === flyerSettings.colorVariant);
     
-    const flyerImage = selectedColorVariant?.image || '/Revyu-00.jpg';
+    const flyerImage = selectedColorVariant?.image || '/Revyu-sample.jpg';
     
     return (
       <div className="relative w-full h-full bg-white rounded-lg shadow-lg overflow-hidden border-2 border-gray-200 font-montserrat">
@@ -217,9 +217,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
           alt={`Flyer Preview - ${selectedColorVariant?.name || 'Rouge'}`}
           className="w-full h-full object-cover"
           onError={(e) => {
-            console.log('Image failed to load:', flyerImage);
-            console.log('Trying fallback image...');
-            e.currentTarget.src = '/Revyu-00.jpg'; // Fallback image
+            e.currentTarget.src = '/Revyu-sample.jpg'; // Fallback image
           }}
         />
         
@@ -333,21 +331,6 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                           {flyerSettings.template === 'professional' && (
                             <div className="relative">
                               <div className="absolute -top-2 -right-2 bg-red-600 text-white text-[10px] font-bold px-2 py-1 rounded-full z-10 shadow-lg">
-                                Design Professionnel
-                              </div>
-                              <div className="w-full h-32 rounded-lg overflow-hidden border-2 border-gray-200 bg-white">
-                                <img 
-                                  src="/Revyu-00 copy.jpg" 
-                                  alt="Design Professionnel Preview"
-                                  className="w-full h-full object-cover"
-                                  onError={(e) => {
-                                    console.log('Failed to load preview image:', '/Revyu-00 copy.jpg');
-                                    e.currentTarget.src = '/Revyu-00.jpg'; // Fallback
-                                  }}
-                                />
-                              </div>
-                            </div>
-                          )}
                         </div>
                       </CardContent>
                     </Card>
