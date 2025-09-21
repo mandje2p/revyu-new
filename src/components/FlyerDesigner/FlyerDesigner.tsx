@@ -208,7 +208,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
   const renderFlyerPreview = () => {
     const selectedColorVariant = colorVariants.find(c => c.id === flyerSettings.colorVariant);
     
-    const flyerImage = selectedColorVariant?.image || '/Revyu-0.jpg';
+    const flyerImage = selectedColorVariant?.image || '/Revyu-00.jpg';
     
     return (
       <div className="relative w-full h-full bg-white rounded-lg shadow-lg overflow-hidden border-2 border-gray-200 font-montserrat">
@@ -217,8 +217,9 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
           alt={`Flyer Preview - ${selectedColorVariant?.name || 'Rouge'}`}
           className="w-full h-full object-cover"
           onError={(e) => {
-            console.log('Image failed to load, trying fallback:', flyerImage);
-            e.currentTarget.src = '/Revyu-0.jpg'; // Fallback image
+            console.log('Image failed to load:', flyerImage);
+            console.log('Trying fallback image...');
+            e.currentTarget.src = '/Revyu-00.jpg'; // Fallback image
           }}
         />
         
