@@ -105,7 +105,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
   ];
 
   const colorVariants = [
-    { id: 1, name: 'Violet', color: '#9B59B6', image: '/Revyu-flyer-1-6.jpg' },
+    { id: 1, name: 'Violet', color: '#DC2626', image: '/Revyu-00.jpg', badge: 'Design Professionnel' },
     { id: 2, name: 'Bleu', color: '#3498DB', image: '/Revyu-flyer-1-2.jpg' },
     { id: 3, name: 'Vert', color: '#27AE60', image: '/Revyu-flyer-1-3.jpg' },
     { id: 4, name: 'Orange', color: '#E67E22', image: '/Revyu-flyer-1-4.jpg' },
@@ -211,12 +211,41 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
     const flyerImage = selectedColorVariant?.image || '/Revyu-flyer-1-6.jpg';
     
     return (
-      <div className="relative w-full h-full bg-white rounded-lg shadow-lg overflow-hidden border-2 border-gray-200">
+      <div className="relative w-full h-full bg-white rounded-lg shadow-lg overflow-hidden border-2 border-gray-200 font-montserrat">
+        {/* Red Badge for Design Professionnel */}
+        {selectedColorVariant?.badge && (
+          <div className="absolute top-3 right-3 bg-red-600 text-white px-3 py-1 rounded-full text-[10px] font-semibold z-10 shadow-lg">
+            {selectedColorVariant.badge}
+          </div>
+        )}
+        
         <img 
           src={flyerImage} 
           alt={`Flyer Preview - ${selectedColorVariant?.name}`}
           className="w-full h-full object-contain scale-75"
         />
+        
+        {/* Title and Subtitle Overlay on Yellow Rectangle */}
+        <div className="absolute top-[15%] left-1/2 transform -translate-x-1/2 text-center z-20 w-[80%]">
+          <h1 
+            className="font-montserrat font-bold text-black mb-1 leading-tight"
+            style={{ 
+              fontSize: 'clamp(14px, 2.5vw, 18px)',
+              textShadow: '1px 1px 2px rgba(0,0,0,0.1)'
+            }}
+          >
+            {flyerSettings.mainTitle.toUpperCase()}
+          </h1>
+          <p 
+            className="font-montserrat font-medium text-black leading-tight"
+            style={{ 
+              fontSize: 'clamp(10px, 1.8vw, 12px)',
+              textShadow: '1px 1px 2px rgba(0,0,0,0.1)'
+            }}
+          >
+            {flyerSettings.subtitle.toUpperCase()}
+          </p>
+        </div>
       </div>
     );
   };
@@ -599,7 +628,46 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
 
                 {/* Right Panel - Preview */}
                 <div className="flex flex-col">
-                  <h4 className="text-[#2d2d2d] text-[18px] font-semibold mb-6">Preview</h4>
+                  <div className="flex items-center justify-between mb-6">
+                    <h4 className="text-[#2d2d2d] text-[18px] font-semibold">Preview</h4>
+                    <Button
+                      onClick={() => {
+                        // Generate high-res flyer for download
+                        const canvas = document.createElement('canvas');
+                        const ctx = canvas.getContext('2d');
+                        canvas.width = 800;
+                        canvas.height = 1200;
+                        
+                        if (ctx) {
+                          // Create downloadable flyer
+                          const img = new Image();
+                          img.onload = () => {
+                            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                            
+                            // Add title and subtitle overlay
+                            ctx.font = 'bold 36px Montserrat, Arial, sans-serif';
+                            ctx.fillStyle = '#000000';
+                            ctx.textAlign = 'center';
+                            ctx.fillText(flyerSettings.mainTitle.toUpperCase(), canvas.width / 2, 200);
+                            
+                            ctx.font = '24px Montserrat, Arial, sans-serif';
+                            ctx.fillText(flyerSettings.subtitle.toUpperCase(), canvas.width / 2, 240);
+                            
+                            // Download
+                            const link = document.createElement('a');
+                            link.download = `${gameData?.name || 'flyer'}-design-professionnel.png`;
+                            link.href = canvas.toDataURL('image/png');
+                            link.click();
+                          };
+                          img.src = colorVariants.find(c => c.id === flyerSettings.colorVariant)?.image || '/Revyu-00.jpg';
+                        }
+                      }}
+                      className="bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] px-4 py-2 rounded-[25px] text-[12px] font-medium transition-colors"
+                    >
+                      <Download className="w-4 h-4 mr-2" />
+                      Télécharger
+                    </Button>
+                  </div>
                   <div className="flex-1 bg-gray-100 rounded-lg border-2 border-gray-200 p-4">
                     {renderFlyerPreview()}
                   </div>
