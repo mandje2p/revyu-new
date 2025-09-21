@@ -331,6 +331,9 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                           {flyerSettings.template === 'professional' && (
                             <div className="relative">
                               <div className="absolute -top-2 -right-2 bg-red-600 text-white text-[10px] font-bold px-2 py-1 rounded-full z-10 shadow-lg">
+                              </div>
+                            </div>
+                          )}
                         </div>
                       </CardContent>
                     </Card>
@@ -676,7 +679,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                   </div>
                 </div>
               </div>
-              </div>
+            </div>
           )}
 
           {/* Step 2: Delivery */}
