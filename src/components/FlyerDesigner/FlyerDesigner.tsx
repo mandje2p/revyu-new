@@ -219,12 +219,12 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
         />
         
         {/* Title overlay in yellow banner */}
-        <div className="absolute top-[12%] left-0 right-0 text-center px-4">
+        <div className="absolute top-[18%] left-0 right-0 text-center px-4">
           <h1 
             className="text-white font-montserrat font-bold text-xl mb-1 uppercase tracking-wide"
             style={{ 
               textShadow: '2px 2px 4px rgba(0,0,0,0.3)',
-              fontSize: 'clamp(18px, 4vw, 28px)'
+              fontSize: 'clamp(16px, 3.5vw, 24px)'
             }}
           >
             {flyerSettings.mainTitle}
@@ -232,12 +232,12 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
         </div>
         
         {/* Subtitle below yellow banner */}
-        <div className="absolute top-[22%] left-0 right-0 text-center px-4">
+        <div className="absolute top-[32%] left-0 right-0 text-center px-4">
           <p 
             className="text-white font-montserrat font-medium text-sm uppercase tracking-wide"
             style={{ 
               textShadow: '1px 1px 2px rgba(0,0,0,0.3)',
-              fontSize: 'clamp(14px, 3vw, 18px)'
+              fontSize: 'clamp(12px, 2.5vw, 16px)'
             }}
           >
             {flyerSettings.subtitle}
@@ -625,7 +625,22 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
 
                 {/* Right Panel - Preview */}
                 <div className="flex flex-col">
-                  <h4 className="text-[#2d2d2d] text-[18px] font-semibold mb-6">Preview</h4>
+                  <div className="flex items-center justify-between mb-6">
+                    <h4 className="text-[#2d2d2d] text-[18px] font-semibold">Preview</h4>
+                    <Button
+                      onClick={() => {
+                        // Create a download link for the flyer
+                        const link = document.createElement('a');
+                        link.download = `${gameData?.name || 'flyer'}-design.jpg`;
+                        link.href = colorVariants.find(c => c.id === flyerSettings.colorVariant)?.image || '/Revyu-sample.jpg';
+                        link.click();
+                      }}
+                      className="bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] px-4 py-2 rounded-[25px] font-medium text-[12px] transition-all duration-200"
+                    >
+                      <Download className="w-4 h-4 mr-2" />
+                      Télécharger
+                    </Button>
+                  </div>
                   <div className="flex-1 bg-gray-100 rounded-lg border-2 border-gray-200 p-4">
                     {renderFlyerPreview()}
                   </div>
