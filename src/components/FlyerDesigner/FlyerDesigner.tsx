@@ -219,7 +219,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
         />
         
         {/* Title overlay in yellow banner */}
-        <div className="absolute top-[18%] left-0 right-0 text-center px-4">
+        <div className="absolute left-0 right-0 text-center px-4" style={{ top: 'calc(18% - 3px)' }}>
           <h1 
             className="text-white font-montserrat font-bold text-xl mb-1 uppercase tracking-wide"
             style={{ 
