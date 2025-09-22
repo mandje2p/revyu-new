@@ -224,7 +224,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
             className="text-white font-montserrat font-bold text-xl mb-1 uppercase tracking-wide"
             style={{ 
               textShadow: '2px 2px 4px rgba(0,0,0,0.3)',
-              fontSize: 'clamp(16px, 3.5vw, 24px)'
+              fontSize: 'clamp(18px, 4vw, 28px)'
             }}
           >
             {flyerSettings.mainTitle}
@@ -232,7 +232,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
         </div>
         
         {/* Subtitle below yellow banner */}
-        <div className="absolute top-[32%] left-0 right-0 text-center px-4">
+        <div className="absolute top-[30%] left-0 right-0 text-center px-4">
           <p 
             className="text-white font-montserrat font-medium text-sm uppercase tracking-wide"
             style={{ 
