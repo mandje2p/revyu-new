@@ -211,12 +211,34 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
     const flyerImage = selectedColorVariant?.image || '/Revyu-flyer-1-6.jpg';
     
     return (
-      <div className="relative w-full h-full bg-white rounded-lg shadow-lg overflow-hidden border-2 border-gray-200">
+      <div className="relative w-full h-full bg-white rounded-lg shadow-lg overflow-hidden border-2 border-gray-200 flex flex-col">
         <img 
           src={flyerImage} 
           alt={`Flyer Preview - ${selectedColorVariant?.name}`}
-          className="w-full h-full object-contain scale-75"
+          className="w-full h-full object-cover"
         />
+        
+        {/* Title and Subtitle overlay on yellow banner */}
+        <div className="absolute top-[15%] left-0 right-0 text-center px-4">
+          <h1 
+            className="text-white font-montserrat font-bold text-xl mb-1 uppercase tracking-wide"
+            style={{ 
+              textShadow: '2px 2px 4px rgba(0,0,0,0.3)',
+              fontSize: 'clamp(16px, 4vw, 24px)'
+            }}
+          >
+            {flyerSettings.mainTitle}
+          </h1>
+          <p 
+            className="text-white font-montserrat font-medium text-sm uppercase tracking-wide"
+            style={{ 
+              textShadow: '1px 1px 2px rgba(0,0,0,0.3)',
+              fontSize: 'clamp(12px, 3vw, 16px)'
+            }}
+          >
+            {flyerSettings.subtitle}
+          </p>
+        </div>
       </div>
     );
   };
