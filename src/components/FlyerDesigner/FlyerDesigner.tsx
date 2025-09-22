@@ -63,7 +63,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
   ]);
   const [flyerSettings, setFlyerSettings] = useState<FlyerSettings>({
     template: 'professional',
-    colorVariant: 1,
+    colorVariant: 0,
     size: 'M',
     quantity: 100,
     logoOption: 'default',
@@ -105,6 +105,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
   ];
 
   const colorVariants = [
+    { id: 0, name: 'Rouge', color: '#DC2626', image: '/Revyu-sample.jpg' },
     { id: 1, name: 'Violet', color: '#9B59B6', image: '/Revyu-sample.jpg' },
     { id: 2, name: 'Bleu', color: '#3498DB', image: '/Revyu-flyer-1-2.jpg' },
     { id: 3, name: 'Vert', color: '#27AE60', image: '/Revyu-flyer-1-3.jpg' },
