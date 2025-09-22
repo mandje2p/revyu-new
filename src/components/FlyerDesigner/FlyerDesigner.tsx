@@ -105,7 +105,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
   ];
 
   const colorVariants = [
-    { id: 1, name: 'Violet', color: '#9B59B6', image: '/Revyu-flyer-1-6.jpg' },
+    { id: 1, name: 'Violet', color: '#9B59B6', image: '/Revyu-sample.jpg' },
     { id: 2, name: 'Bleu', color: '#3498DB', image: '/Revyu-flyer-1-2.jpg' },
     { id: 3, name: 'Vert', color: '#27AE60', image: '/Revyu-flyer-1-3.jpg' },
     { id: 4, name: 'Orange', color: '#E67E22', image: '/Revyu-flyer-1-4.jpg' },
