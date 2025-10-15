@@ -368,26 +368,26 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
                 </div>
                 
                 <h2 className="text-[#2d2d2d] text-[24px] font-bold mb-6">
-                  {t('game.popup.beforePlaying')}
+                  Avant de jouer...
                 </h2>
 
                 <div className="space-y-4 text-left mb-8">
                   <div className="flex items-start space-x-3">
                     <Target className="w-5 h-5 text-blue-600 mt-1 flex-shrink-0" />
                     <p className="text-[#2d2d2d] text-[16px]">
-                      <strong>1/</strong> {t('game.popup.step1')} 🎯
+                      <strong>1/</strong> Cliquez sur le bouton "Laisser un avis" 🎯
                     </p>
                   </div>
                   <div className="flex items-start space-x-3">
                     <Star className="w-5 h-5 text-yellow-500 mt-1 flex-shrink-0" />
                     <p className="text-[#2d2d2d] text-[16px]">
-                      <strong>2/</strong> {t('game.popup.step2')} ⭐️
+                      <strong>2/</strong> Laissez votre avis Google ⭐️
                     </p>
                   </div>
                   <div className="flex items-start space-x-3">
                     <Gift className="w-5 h-5 text-green-600 mt-1 flex-shrink-0" />
                     <p className="text-[#2d2d2d] text-[16px]">
-                      <strong>3/</strong> {t('game.popup.step3')} 🎁
+                      <strong>3/</strong> Revenez sur cette page et profitez de votre cadeau 🎁
                     </p>
                   </div>
                 </div>
@@ -397,7 +397,7 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
                   className="w-full bg-blue-600 hover:bg-blue-700 text-white px-6 py-4 rounded-[25px] font-semibold text-[16px] transition-all duration-200"
                 >
                   <ExternalLink className="w-5 h-5 mr-2" />
-                  {t('game.popup.leaveReview')}
+                  Laisser un avis
                 </Button>
               </CardContent>
             </Card>
@@ -436,14 +436,14 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
             {/* Main Title */}
             <div className="flex justify-center mb-6">
               <h1 className="text-white text-4xl font-bold text-center">
-                {t('game.welcome.title')}
+                Bienvenue au Jeu !
               </h1>
             </div>
 
             {/* Subtitle */}
             <div className="text-center mb-8">
               <p className="text-white text-xl">
-                {t('game.welcome.subtitle')}
+                Tournez la roue et gagnez des prix incroyables !
               </p>
             </div>
 
@@ -453,7 +453,7 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
                 onClick={handlePlayClick}
                 className="pulse-button bg-yellow-400 hover:bg-yellow-500 text-black px-8 py-4 text-xl font-bold shadow-lg hover:shadow-xl transition-all duration-200 transform hover:scale-105 animate-vibrate"
               >
-                {t('game.welcome.playNow')}
+                JOUER MAINTENANT !
               </Button>
             </div>
             
@@ -467,7 +467,7 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
               <Card className="bg-white rounded-[20px] shadow-xl max-w-md w-full mx-auto">
                 <CardContent className="p-6">
                   <h2 className="text-[#2d2d2d] text-[24px] font-bold mb-6 text-center">
-                    {t('game.welcome.infoTitle')}
+                    Vos informations
                   </h2>
                   
                   <div className="space-y-4">
@@ -626,7 +626,7 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
                     disabled={isSpinning}
                     className="w-auto mx-auto mt-6 bg-yellow-400 hover:bg-yellow-500 text-black px-8 py-4 text-[18px] font-bold rounded-[25px] shadow-lg hover:shadow-xl transition-all duration-200 disabled:opacity-50 transform hover:scale-105 block text-center flex items-center justify-center"
                   >
-                    {isSpinning ? `🎲 ${t('game.form.spinning')}` : `${t('game.form.launchGame')} 🚀`}
+                    {isSpinning ? '🎲 La roue tourne...' : 'LANCER LE JEU 🚀'}
                   </Button>
                 </CardContent>
               </Card>
@@ -642,11 +642,11 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
                 <div className="text-6xl mb-6">🎉</div>
                 
                 <h2 className="text-[#2d2d2d] text-[32px] font-bold mb-4">
-                  {t('game.result.congrats')}
+                  Félicitations !
                 </h2>
 
                 <p className="text-[#2d2d2d] text-[20px] font-semibold mb-6">
-                  {t('game.result.youWon')} <span className="text-green-600">{wonPrize}</span>
+                  Vous avez gagné : <span className="text-green-600">{wonPrize}</span>
                 </p>
                 
                 {qrCodeGenerated ? (
@@ -655,11 +655,11 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
                       <div className="flex items-center justify-center mb-3">
                         <CheckCircle className="w-6 h-6 text-green-600 mr-2" />
                         <span className="text-green-800 font-semibold text-[16px]">
-                          {t('game.result.qrSent')}
+                          QR Code envoyé !
                         </span>
                       </div>
                       <p className="text-green-700 text-[14px] mb-4">
-                        {t('game.result.qrSentTo')} <strong>{formData.email}</strong>
+                        Votre code QR a été envoyé à <strong>{formData.email}</strong>
                       </p>
 
                       <div className="flex justify-center mb-4">
@@ -667,7 +667,7 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
                       </div>
 
                       <p className="text-green-600 text-[12px]">
-                        {t('game.result.presentCode')}
+                        Présentez ce code pour récupérer votre prix dans les 30 jours.
                       </p>
                     </div>
                     
@@ -675,7 +675,7 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
                       onClick={onClose}
                       className="w-full bg-yellow-400 hover:bg-yellow-500 text-black px-6 py-3 text-[16px] font-semibold rounded-[25px] shadow-lg"
                     >
-                      {t('game.result.close')}
+                      Fermer
                     </Button>
                   </div>
                 ) : (
@@ -683,11 +683,11 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
                     <div className="flex items-center justify-center mb-2">
                       <Mail className="w-5 h-5 text-blue-600 mr-2 animate-pulse" />
                       <span className="text-blue-800 font-semibold text-[16px]">
-                        {t('game.result.generating')}
+                        Génération du QR Code...
                       </span>
                     </div>
                     <p className="text-blue-700 text-[14px]">
-                      {t('game.result.generatingDesc')}
+                      Votre code QR est en cours de génération.
                     </p>
                   </div>
                 )}
@@ -704,8 +704,8 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
           <span className="text-gray-600 text-lg">×</span>
         </button>
         
-        {/* Language Switcher - Fixed top left */}
-        <div className="fixed top-4 left-4 z-50">
+        {/* Language Switcher - Inside modal top left */}
+        <div className="absolute top-4 left-4 z-40">
           <LanguageSwitcher
             position="inline"
             size="sm"
