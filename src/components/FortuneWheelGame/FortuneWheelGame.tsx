@@ -14,6 +14,8 @@ interface UserFormData {
   firstName: string;
   phone: string;
   email: string;
+  acceptsMarketing: boolean;
+  confirmationEmailLanguage: 'fr' | 'en' | 'es';
 }
 
 export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({ 
@@ -35,7 +37,9 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
   const [formData, setFormData] = useState<UserFormData>({
     firstName: '',
     phone: '',
-    email: ''
+    email: '',
+    acceptsMarketing: false,
+    confirmationEmailLanguage: 'fr'
   });
   
   const [formErrors, setFormErrors] = useState<Partial<UserFormData>>({});
@@ -532,6 +536,69 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
                       {formErrors.email && (
                         <p className="text-red-600 text-[12px] mt-1">{formErrors.email}</p>
                       )}
+                    </div>
+
+                    {/* Marketing Consent */}
+                    <div className="flex items-start space-x-3 pt-2">
+                      <input
+                        type="checkbox"
+                        id="marketing-consent"
+                        checked={formData.acceptsMarketing}
+                        onChange={(e) => setFormData(prev => ({ ...prev, acceptsMarketing: e.target.checked }))}
+                        className="mt-1 w-4 h-4 text-yellow-400 bg-gray-100 border-gray-300 rounded focus:ring-yellow-400 focus:ring-2"
+                        disabled={isSpinning}
+                      />
+                      <label htmlFor="marketing-consent" className="text-[#2d2d2d] text-[14px] cursor-pointer">
+                        Je souhaite recevoir des offres commerciales de l'entreprise
+                      </label>
+                    </div>
+
+                    {/* Confirmation Email Language */}
+                    <div>
+                      <label className="text-[#2d2d2d] text-[14px] font-medium block mb-2">
+                        Je veux recevoir mon mail de confirmation en :
+                      </label>
+                      <div className="flex space-x-4">
+                        <button
+                          type="button"
+                          onClick={() => setFormData(prev => ({ ...prev, confirmationEmailLanguage: 'fr' }))}
+                          disabled={isSpinning}
+                          className={`flex-1 py-3 px-4 border rounded-lg transition-all duration-200 flex items-center justify-center space-x-2 ${
+                            formData.confirmationEmailLanguage === 'fr'
+                              ? 'border-yellow-400 bg-yellow-50'
+                              : 'border-gray-300 hover:border-yellow-400'
+                          }`}
+                        >
+                          <span className="text-2xl">🇫🇷</span>
+                          <span className="text-[14px] font-medium">Français</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setFormData(prev => ({ ...prev, confirmationEmailLanguage: 'en' }))}
+                          disabled={isSpinning}
+                          className={`flex-1 py-3 px-4 border rounded-lg transition-all duration-200 flex items-center justify-center space-x-2 ${
+                            formData.confirmationEmailLanguage === 'en'
+                              ? 'border-yellow-400 bg-yellow-50'
+                              : 'border-gray-300 hover:border-yellow-400'
+                          }`}
+                        >
+                          <span className="text-2xl">🇬🇧</span>
+                          <span className="text-[14px] font-medium">English</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setFormData(prev => ({ ...prev, confirmationEmailLanguage: 'es' }))}
+                          disabled={isSpinning}
+                          className={`flex-1 py-3 px-4 border rounded-lg transition-all duration-200 flex items-center justify-center space-x-2 ${
+                            formData.confirmationEmailLanguage === 'es'
+                              ? 'border-yellow-400 bg-yellow-50'
+                              : 'border-gray-300 hover:border-yellow-400'
+                          }`}
+                        >
+                          <span className="text-2xl">🇪🇸</span>
+                          <span className="text-[14px] font-medium">Español</span>
+                        </button>
+                      </div>
                     </div>
                   </div>
 
