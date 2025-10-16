@@ -275,7 +275,7 @@ export const GameEditor: React.FC<GameEditorProps> = ({
     const centerX = 200;
     const centerY = 200;
     const radius = 160;
-    const anglePerSegment = 360 / 6; // Fixed 6 segments exactly like the image
+    const anglePerSegment = 360 / gameSettings.segments; // Use dynamic segments
 
     return (
       <div className="flex justify-center">
@@ -325,7 +325,7 @@ export const GameEditor: React.FC<GameEditorProps> = ({
           })}
           
           {/* Wheel segments */}
-          {[...Array(6)].map((_, index) => {
+          {[...Array(gameSettings.segments)].map((_, index) => {
             const startAngle = (index * anglePerSegment - 90) * (Math.PI / 180);
             const endAngle = ((index + 1) * anglePerSegment - 90) * (Math.PI / 180);
             
