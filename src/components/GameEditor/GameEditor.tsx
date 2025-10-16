@@ -693,7 +693,12 @@ export const GameEditor: React.FC<GameEditorProps> = ({
 
                 {/* Live Preview Panel */}
                 <div className="flex flex-col">
-                  <h4 className="text-[#2d2d2d] text-[18px] font-semibold mb-4">Live Preview</h4>
+                  <div className="flex items-center justify-between mb-4">
+                    <h4 className="text-[#2d2d2d] text-[18px] font-semibold">Live Preview</h4>
+                    <div className="text-[#6b7280] text-[14px] font-medium bg-gray-100 px-3 py-1 rounded-full">
+                      {gameSettings.segments} segments
+                    </div>
+                  </div>
                   <div className="flex-1 bg-gray-50 rounded-lg border-2 border-gray-200 flex items-center justify-center relative">
                     {renderWheelPreview()}
                   </div>
@@ -704,38 +709,36 @@ export const GameEditor: React.FC<GameEditorProps> = ({
 
           {/* Step 3: Prizes & Rewards */}
           {currentStep === 3 && (
-            <div className="h-full p-6">
-              <div className="h-full flex flex-col items-center justify-center space-y-1">
-                <div className="h-full flex flex-col">
-                  <div className="flex items-center justify-between mb-4">
-                    <h3 className="text-[#2d2d2d] text-[20px] font-bold">Prizes & Rewards</h3>
-                    <Button
-                      onClick={autoBalancePrizes}
-                      variant="outline"
-                      className="text-[#C4BAD9] border-[#C4BAD9] hover:bg-[#C4BAD9] hover:text-white"
-                    >
-                      <RotateCcw className="w-4 h-4 mr-2" />
-                      Auto Balance
-                    </Button>
-                  </div>
+            <div className="h-full p-6 flex flex-col">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-[#2d2d2d] text-[20px] font-bold">Prizes & Rewards</h3>
+                <Button
+                  onClick={autoBalancePrizes}
+                  variant="outline"
+                  className="text-[#C4BAD9] border-[#C4BAD9] hover:bg-[#C4BAD9] hover:text-white"
+                >
+                  <RotateCcw className="w-4 h-4 mr-2" />
+                  Auto Balance
+                </Button>
+              </div>
 
-                  {/* Probability Total */}
-                  <div className="mb-4">
-                    <div className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-medium ${
-                      Math.abs(gameSettings.prizes.reduce((sum, prize) => sum + prize.probability, 0) - 100) < 0.1
-                        ? 'bg-green-100 text-green-800'
-                        : 'bg-red-100 text-red-800'
-                    }`}>
-                      Total: {gameSettings.prizes.reduce((sum, prize) => sum + prize.probability, 0).toFixed(1)}%
-                    </div>
-                    {errors.prizes && (
-                      <p className="text-red-600 text-[14px] mt-2">{errors.prizes}</p>
-                    )}
-                  </div>
+              {/* Probability Total */}
+              <div className="mb-4">
+                <div className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-medium ${
+                  Math.abs(gameSettings.prizes.reduce((sum, prize) => sum + prize.probability, 0) - 100) < 0.1
+                    ? 'bg-green-100 text-green-800'
+                    : 'bg-red-100 text-red-800'
+                }`}>
+                  Total: {gameSettings.prizes.reduce((sum, prize) => sum + prize.probability, 0).toFixed(1)}%
+                </div>
+                {errors.prizes && (
+                  <p className="text-red-600 text-[14px] mt-2">{errors.prizes}</p>
+                )}
+              </div>
 
-                  {/* Prizes Grid */}
-                  <div className="space-y-4 overflow-y-auto">
-                    <div className="space-y-4 max-h-96 overflow-y-auto">
+              {/* Prizes Grid - Full height */}
+              <div className="flex-1 overflow-y-auto">
+                <div className="space-y-4">
                       {(() => {
                         // Ensure we have exactly the same number of prizes as segments
                         const currentPrizes = [...gameSettings.prizes];
@@ -834,10 +837,8 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                               </div>
                             </CardContent>
                           </Card>
-                        ));
-                      })()}
-                    </div>
-                  </div>
+                      ));
+                    })()}
                 </div>
               </div>
             </div>
@@ -852,12 +853,12 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                   <div>
                     <h3 className="text-[#2d2d2d] text-[20px] font-bold mb-4">Page Customization</h3>
                     
-                    {/* Page Text Settings - 3 fields on same line */}
+                    {/* Page Text Settings - 2 fields only */}
                     <div className="mb-6">
                       <label className="text-[#2d2d2d] text-[16px] font-semibold block mb-3">
                         Page Text Settings
                       </label>
-                      <div className="grid grid-cols-3 gap-3">
+                      <div className="grid grid-cols-2 gap-3">
                         <div>
                           <label className="text-[#6b7280] text-[12px] font-medium block mb-2">
                             Page Title
@@ -880,18 +881,6 @@ export const GameEditor: React.FC<GameEditorProps> = ({
                             onChange={(e) => setGameSettings(prev => ({ ...prev, pageSubtitle: e.target.value }))}
                             className="w-full p-2 border border-gray-300 rounded text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
                             placeholder="Enter page subtitle"
-                          />
-                        </div>
-                        <div>
-                          <label className="text-[#6b7280] text-[12px] font-medium block mb-2">
-                            Scan Here Text
-                          </label>
-                          <input
-                            type="text"
-                            value={gameSettings.scanHereText}
-                            onChange={(e) => setGameSettings(prev => ({ ...prev, scanHereText: e.target.value }))}
-                            className="w-full p-2 border border-gray-300 rounded text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
-                            placeholder="Scan Here"
                           />
                         </div>
                       </div>

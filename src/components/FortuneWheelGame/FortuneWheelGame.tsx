@@ -540,83 +540,19 @@ export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
                       )}
                     </div>
 
-                    {/* Marketing Consent - Radio buttons */}
-                    <div className="pt-2">
-                      <label className="text-[#2d2d2d] text-[14px] font-medium block mb-3">
-                        {t('game.form.marketingConsent')}
+                    {/* Marketing Opt-out - Checkbox */}
+                    <div className="flex items-start space-x-3 pt-2">
+                      <input
+                        type="checkbox"
+                        id="marketing-optout"
+                        checked={!formData.acceptsMarketing}
+                        onChange={(e) => setFormData(prev => ({ ...prev, acceptsMarketing: !e.target.checked }))}
+                        className="mt-1 w-4 h-4 text-yellow-400 bg-gray-100 border-gray-300 rounded focus:ring-yellow-400 focus:ring-2"
+                        disabled={isSpinning}
+                      />
+                      <label htmlFor="marketing-optout" className="text-[#2d2d2d] text-[14px] cursor-pointer">
+                        En cochant cette case j'indique ne pas vouloir recevoir d'offres commercial de l'entreprise
                       </label>
-                      <div className="flex space-x-6">
-                        <label className="flex items-center space-x-2 cursor-pointer">
-                          <input
-                            type="radio"
-                            name="marketing-consent"
-                            checked={formData.acceptsMarketing === true}
-                            onChange={() => setFormData(prev => ({ ...prev, acceptsMarketing: true }))}
-                            className="w-4 h-4 text-yellow-400 bg-gray-100 border-gray-300 focus:ring-yellow-400 focus:ring-2"
-                            disabled={isSpinning}
-                          />
-                          <span className="text-[#2d2d2d] text-[14px] font-medium">Oui</span>
-                        </label>
-                        <label className="flex items-center space-x-2 cursor-pointer">
-                          <input
-                            type="radio"
-                            name="marketing-consent"
-                            checked={formData.acceptsMarketing === false}
-                            onChange={() => setFormData(prev => ({ ...prev, acceptsMarketing: false }))}
-                            className="w-4 h-4 text-yellow-400 bg-gray-100 border-gray-300 focus:ring-yellow-400 focus:ring-2"
-                            disabled={isSpinning}
-                          />
-                          <span className="text-[#2d2d2d] text-[14px] font-medium">Non</span>
-                        </label>
-                      </div>
-                    </div>
-
-                    {/* Confirmation Email Language */}
-                    <div>
-                      <label className="text-[#2d2d2d] text-[14px] font-medium block mb-2">
-                        {t('game.form.emailLanguage')}
-                      </label>
-                      <div className="flex space-x-4">
-                        <button
-                          type="button"
-                          onClick={() => setFormData(prev => ({ ...prev, confirmationEmailLanguage: 'fr' }))}
-                          disabled={isSpinning}
-                          className={`flex-1 py-3 px-4 border rounded-lg transition-all duration-200 flex items-center justify-center space-x-2 ${
-                            formData.confirmationEmailLanguage === 'fr'
-                              ? 'border-yellow-400 bg-yellow-50'
-                              : 'border-gray-300 hover:border-yellow-400'
-                          }`}
-                        >
-                          <span className="text-2xl">🇫🇷</span>
-                          <span className="text-[14px] font-medium">Français</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setFormData(prev => ({ ...prev, confirmationEmailLanguage: 'en' }))}
-                          disabled={isSpinning}
-                          className={`flex-1 py-3 px-4 border rounded-lg transition-all duration-200 flex items-center justify-center space-x-2 ${
-                            formData.confirmationEmailLanguage === 'en'
-                              ? 'border-yellow-400 bg-yellow-50'
-                              : 'border-gray-300 hover:border-yellow-400'
-                          }`}
-                        >
-                          <span className="text-2xl">🇬🇧</span>
-                          <span className="text-[14px] font-medium">English</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setFormData(prev => ({ ...prev, confirmationEmailLanguage: 'es' }))}
-                          disabled={isSpinning}
-                          className={`flex-1 py-3 px-4 border rounded-lg transition-all duration-200 flex items-center justify-center space-x-2 ${
-                            formData.confirmationEmailLanguage === 'es'
-                              ? 'border-yellow-400 bg-yellow-50'
-                              : 'border-gray-300 hover:border-yellow-400'
-                          }`}
-                        >
-                          <span className="text-2xl">🇪🇸</span>
-                          <span className="text-[14px] font-medium">Español</span>
-                        </button>
-                      </div>
                     </div>
                   </div>
 

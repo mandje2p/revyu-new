@@ -320,23 +320,14 @@ Revyu Team
               </div>
             </div>
 
-            {/* Download & Print Buttons */}
-            <div className="grid grid-cols-2 gap-4">
+            {/* Download Button */}
+            <div className="w-full">
               <Button
                 onClick={downloadQRCode}
-                className="bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] py-3 rounded-[25px] font-semibold transition-all duration-200 shadow-md hover:shadow-lg"
+                className="w-full bg-[#C4BAD9] hover:bg-[#B8A8D1] text-[#2d2d2d] py-3 rounded-[25px] font-semibold transition-all duration-200 shadow-md hover:shadow-lg"
               >
                 <Download className="w-5 h-5 mr-2" />
                 Download
-              </Button>
-              
-              <Button
-                onClick={handlePrintQR}
-                variant="outline"
-                className="border-2 border-gray-300 text-[#6b7280] hover:bg-gray-50 py-3 rounded-[25px] font-semibold transition-all duration-200"
-              >
-                <Printer className="w-5 h-5 mr-2" />
-                Print
               </Button>
             </div>
             
@@ -375,34 +366,17 @@ Revyu Team
               )}
             </div>
 
-            {/* Email & Open Buttons */}
-            <div className="grid grid-cols-2 gap-4">
-              <Button
-                onClick={handleEmailQR}
-                variant="outline"
-                className="border-2 border-gray-300 text-[#6b7280] hover:bg-gray-50 py-3 rounded-[25px] font-semibold transition-all duration-200"
-              >
-                <Mail className="w-5 h-5 mr-2" />
-                Email
-              </Button>
-              
+            {/* Open Button */}
+            <div className="w-full">
               <Button
                 onClick={() => window.open(gameLink, '_blank')}
                 variant="outline"
-                className="border-2 border-gray-300 text-[#6b7280] hover:bg-gray-50 py-3 rounded-[25px] font-semibold transition-all duration-200"
+                className="w-full border-2 border-gray-300 text-[#6b7280] hover:bg-gray-50 py-3 rounded-[25px] font-semibold transition-all duration-200"
               >
                 <ExternalLink className="w-5 h-5 mr-2" />
                 Open
               </Button>
             </div>
-            
-            {/* Email Success Message */}
-            {emailMessage && (
-              <div className="flex items-center justify-center p-3 bg-blue-50 border border-blue-200 rounded-[25px]">
-                <Check className="w-4 h-4 text-blue-600 mr-2" />
-                <span className="text-blue-700 text-sm font-medium">{emailMessage}</span>
-              </div>
-            )}
           </div>
         </div>
         

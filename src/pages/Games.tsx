@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { PlusIcon, CopyIcon, QrCodeIcon, Edit3, Archive, X } from "lucide-react";
 import { Card, CardContent } from "../components/ui/card";
 import { Button } from "../components/ui/button";
+import { LoadingOverlay } from "../components/ui/spinner";
 import { useLanguage } from "../contexts/LanguageContext";
 import { useTheme } from "../contexts/ThemeContext";
 import { GameEditor } from "../components/GameEditor/GameEditor";
@@ -36,6 +37,7 @@ export const Games = (): JSX.Element => {
   const [autoOpenFlyer, setAutoOpenFlyer] = useState(false);
   const [newlyCreatedGame, setNewlyCreatedGame] = useState(null);
   const [isFlyerInvitationOpen, setIsFlyerInvitationOpen] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
 
   // Interactive Functionality: Game status management
   const [gameStatuses, setGameStatuses] = useState<{[key: string]: string}>({
@@ -188,30 +190,36 @@ export const Games = (): JSX.Element => {
 
   // Fonction pour gérer la création réussie d'un jeu
   const handleGameCreated = (gameData: any) => {
-    // Ajouter le nouveau jeu à la liste
-    const newGame = {
-      ...gameData,
-      participants: 0,
-      giftRedeemed: 0,
-      prizes: gameData.prizes?.length || 6,
-      gameLink: `https://zp1v56uxy8rdx5ypatb${Math.random().toString(36).substr(2, 9)}...`,
-    };
-    
-    setGames(prev => [newGame, ...prev]);
-    setGameStatuses(prev => ({
-      ...prev,
-      [newGame.id]: "active"
-    }));
-    
-    // Fermer l'éditeur
-    setIsEditorOpen(false);
-    
-    // Lancer automatiquement l'invitation flyer après un court délai
+    setIsLoading(true);
+
+    // Simuler un délai de chargement
     setTimeout(() => {
-      setNewlyCreatedGame(newGame);
-      setEditingGame(newGame);
-      setIsFlyerInvitationOpen(true);
-    }, 500);
+      // Ajouter le nouveau jeu à la liste
+      const newGame = {
+        ...gameData,
+        participants: 0,
+        giftRedeemed: 0,
+        prizes: gameData.prizes?.length || 6,
+        gameLink: `https://zp1v56uxy8rdx5ypatb${Math.random().toString(36).substr(2, 9)}...`,
+      };
+
+      setGames(prev => [newGame, ...prev]);
+      setGameStatuses(prev => ({
+        ...prev,
+        [newGame.id]: "active"
+      }));
+
+      // Fermer l'éditeur
+      setIsEditorOpen(false);
+      setIsLoading(false);
+
+      // Lancer automatiquement l'invitation flyer après un court délai
+      setTimeout(() => {
+        setNewlyCreatedGame(newGame);
+        setEditingGame(newGame);
+        setIsFlyerInvitationOpen(true);
+      }, 500);
+    }, 1500);
   };
 
   // Handle flyer invitation response
@@ -839,6 +847,8 @@ export const Games = (): JSX.Element => {
         onClose={() => setIsFortuneWheelOpen(false)}
         gameData={editingGame}
       />
+
+      {isLoading && <LoadingOverlay message="Création du jeu en cours..." />}
     </>
   );
 };

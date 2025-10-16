@@ -158,20 +158,31 @@ export const GameAnalytics: React.FC<GameAnalyticsProps> = ({
                             strokeLinecap="round"
                             strokeLinejoin="round"
                           />
-                          {/* Data points */}
+                          {/* Data points with labels */}
                           {currentChartData.map((data, index) => {
                             const x = (index / (currentChartData.length - 1)) * 350 + 25;
                             const y = 220 - ((data.plays / maxPlays) * 180);
                             return (
-                              <circle
-                                key={index}
-                                cx={x}
-                                cy={y}
-                                r="4"
-                                fill="var(--theme-chart-color)"
-                                stroke="white"
-                                strokeWidth="2"
-                              />
+                              <g key={index}>
+                                <circle
+                                  cx={x}
+                                  cy={y}
+                                  r="4"
+                                  fill="var(--theme-chart-color)"
+                                  stroke="white"
+                                  strokeWidth="2"
+                                />
+                                <text
+                                  x={x}
+                                  y={y - 10}
+                                  textAnchor="middle"
+                                  fill="var(--theme-chart-color)"
+                                  fontSize="12"
+                                  fontWeight="bold"
+                                >
+                                  {data.plays}
+                                </text>
+                              </g>
                             );
                           })}
                         </>

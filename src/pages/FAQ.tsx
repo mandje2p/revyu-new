@@ -198,7 +198,7 @@ export const FAQ = (): JSX.Element => {
                   
                   {/* Video Info */}
                   <div className="p-4">
-                    <h3 className="text-[#2d2d2d] text-[16px] [font-family:'Inter',Helvetica] font-semibold mb-2 line-clamp-2 group-hover:text-[#C0FF3C] transition-colors duration-200">
+                    <h3 className="text-[#2d2d2d] text-[16px] [font-family:'Inter',Helvetica] font-semibold mb-2 line-clamp-2 group-hover:text-theme-icon transition-colors duration-200">
                       {tutorial.title}
                     </h3>
                     
