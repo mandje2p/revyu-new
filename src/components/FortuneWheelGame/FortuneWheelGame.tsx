@@ -1,9 +1,6 @@
-import React, { useState, useEffect, useRef } from "react";
-import { Card, CardContent } from "../ui/card";
+import { useMemo, useState } from "react";
+import { XIcon } from "lucide-react";
 import { Button } from "../ui/button";
-import { Star, Gift, Target, Mail, Phone, User, CheckCircle, ExternalLink } from "lucide-react";
-import { LanguageSwitcher } from "../LanguageSwitcher/LanguageSwitcher";
-import { useLanguage } from "../../contexts/LanguageContext";
 
 interface FortuneWheelGameProps {
   isOpen: boolean;
@@ -11,642 +8,262 @@ interface FortuneWheelGameProps {
   gameData?: any;
 }
 
-interface UserFormData {
-  firstName: string;
-  phone: string;
-  email: string;
-  acceptsMarketing: boolean;
-  confirmationEmailLanguage: 'fr' | 'en' | 'es';
-}
+type Prize = {
+  id: string;
+  name: string;
+  probability: number;
+  type: "percentage" | "item" | "freebie";
+  value: string;
+};
 
-export const FortuneWheelGame: React.FC<FortuneWheelGameProps> = ({
-  isOpen,
-  onClose,
-  gameData
-}) => {
-  const { t, language } = useLanguage();
-  const [showPopup, setShowPopup] = useState(true);
-  const [gameState, setGameState] = useState<'welcome' | 'form' | 'spinning' | 'result'>('welcome');
-  const [isSpinning, setIsSpinning] = useState(false);
+const normalizeRotation = (rotation: number) => {
+  const r = rotation % 360;
+  return r < 0 ? r + 360 : r;
+};
+
+const pickWeightedIndex = (items: Prize[]) => {
+  const weights = items.map((p) => Math.max(0, Number.isFinite(p.probability) ? p.probability : 0));
+  const total = weights.reduce((a, b) => a + b, 0);
+  if (total <= 0) return Math.floor(Math.random() * items.length);
+  const r = Math.random() * total;
+  let acc = 0;
+  for (let i = 0; i < weights.length; i += 1) {
+    acc += weights[i];
+    if (r <= acc) return i;
+  }
+  return items.length - 1;
+};
+
+const getPrizeLabel = (prize: Prize) => {
+  if (prize.type === "percentage") {
+    if (prize.name?.includes("%")) return prize.name;
+    return `${prize.value}%`;
+  }
+  if (prize.value?.trim()) return prize.value;
+  return prize.name;
+};
+
+export const FortuneWheelGame = ({ isOpen, onClose, gameData }: FortuneWheelGameProps): JSX.Element | null => {
+  const prizes = useMemo<Prize[]>(() => {
+    const p = Array.isArray(gameData?.prizes) ? (gameData.prizes as Prize[]) : [];
+    if (p.length) return p;
+    return [
+      { id: "1", name: "Boisson", probability: 20, type: "item", value: "Boisson" },
+      { id: "2", name: "Burger", probability: 20, type: "item", value: "Burger" },
+      { id: "3", name: "-15%", probability: 15, type: "percentage", value: "15" },
+      { id: "4", name: "-10%", probability: 15, type: "percentage", value: "10" },
+      { id: "5", name: "Dessert", probability: 15, type: "item", value: "Dessert" },
+      { id: "6", name: "Perdu", probability: 15, type: "freebie", value: "Perdu" },
+    ];
+  }, [gameData?.prizes]);
+
+  const segmentCount = Math.max(2, prizes.length);
+  const segmentAngle = 360 / segmentCount;
+
   const [rotation, setRotation] = useState(0);
-  const [wonPrize, setWonPrize] = useState("");
-  const [showConfetti, setShowConfetti] = useState(false);
-  const [qrCodeGenerated, setQrCodeGenerated] = useState(false);
-  
-  const formRef = useRef<HTMLDivElement>(null);
-  const wheelRef = useRef<HTMLDivElement>(null);
-  
-  const [formData, setFormData] = useState<UserFormData>({
-    firstName: '',
-    phone: '',
-    email: '',
-    acceptsMarketing: false,
-    confirmationEmailLanguage: 'fr'
-  });
-  
-  const [formErrors, setFormErrors] = useState<Partial<UserFormData>>({});
+  const [isSpinning, setIsSpinning] = useState(false);
+  const [winnerIndex, setWinnerIndex] = useState<number | null>(null);
 
-  // Exact prizes from the image - translatable
-  const prizes = [
-    "🎁",
-    t('game.wheel.lost'),
-    "🎁",
-    t('game.wheel.lost'),
-    "🎁",
-    t('game.wheel.lost')
-  ];
+  const wheelColor = typeof gameData?.wheelColor === "string" ? gameData.wheelColor : "#ff0000";
 
-  // Actual prizes (hidden from wheel display)
-  const actualPrizes = [
-    "10% COMMANDE",
-    "1 BOISSON", 
-    "1 BURGER",
-    "NO GAIN",
-    "10% COMMANDE",
-    "1 DESSERT",
-    "-50% COMMANDE",
-    "10% COMMANDE"
-  ];
+  const currentHighlightedIndex = useMemo(() => {
+    const normalized = normalizeRotation(rotation);
+    const idx = Math.floor((360 - normalized + segmentAngle / 2) / segmentAngle) % segmentCount;
+    return idx;
+  }, [rotation, segmentAngle, segmentCount]);
 
-  // Handle Google Review button click
-  const handleGoogleReview = () => {
-    window.open('https://g.page/r/YOUR_BUSINESS_ID/review', '_blank');
-    setShowPopup(false);
-  };
+  const highlightedPrize = prizes[winnerIndex ?? currentHighlightedIndex];
+  const highlightedLabel = highlightedPrize ? getPrizeLabel(highlightedPrize) : "";
 
-  // Handle Play button - scroll to form
-  const handlePlayClick = () => {
-    setTimeout(() => {
-      formRef.current?.scrollIntoView({ 
-        behavior: 'smooth',
-        block: 'start'
-      });
-    }, 100);
-  };
-
-  // Validate form
-  const validateForm = (): boolean => {
-    const errors: Partial<UserFormData> = {};
-    
-    if (!formData.firstName.trim()) {
-      errors.firstName = 'Le prénom est requis';
-    }
-    
-    if (!formData.phone.trim()) {
-      errors.phone = 'Le numéro de téléphone est requis';
-    } else if (!/^[\+]?[0-9\s\-\(\)]{10,}$/.test(formData.phone)) {
-      errors.phone = 'Numéro de téléphone invalide';
-    }
-    
-    if (!formData.email.trim()) {
-      errors.email = 'L\'email est requis';
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
-      errors.email = 'Email invalide';
-    }
-    
-    setFormErrors(errors);
-    return Object.keys(errors).length === 0;
-  };
-
-  // Handle form input change
-  const handleInputChange = (field: keyof UserFormData, value: string) => {
-    setFormData(prev => ({ ...prev, [field]: value }));
-    if (formErrors[field]) {
-      setFormErrors(prev => ({ ...prev, [field]: undefined }));
-    }
-  };
-
-  // Spin the wheel
   const spinWheel = () => {
-    if (!validateForm()) return;
-    
+    if (isSpinning || segmentCount < 2) return;
+
+    const targetIndex = pickWeightedIndex(prizes);
+    const desiredNormalized = normalizeRotation(360 - targetIndex * segmentAngle);
+    const currentNormalized = normalizeRotation(rotation);
+    const delta = normalizeRotation(desiredNormalized - currentNormalized);
+    const spins = 7 + Math.floor(Math.random() * 3);
+    const finalRotation = rotation + spins * 360 + delta;
+
     setIsSpinning(true);
-    setGameState('spinning');
-    
-    setTimeout(() => {
-      wheelRef.current?.scrollIntoView({ 
-        behavior: 'smooth',
-        block: 'center'
-      });
-    }, 200);
-    
-    setTimeout(() => {
-      const spins = 5 + Math.random() * 5;
-      const finalRotation = rotation + (spins * 360) + Math.random() * 360;
-      setRotation(finalRotation);
-      
-      setTimeout(() => {
-        const normalizedRotation = finalRotation % 360;
-        const segmentAngle = 360 / prizes.length;
-        const winningIndex = Math.floor((360 - normalizedRotation + segmentAngle/2) / segmentAngle) % prizes.length;
-        const actualPrize = actualPrizes[winningIndex];
-        
-        setWonPrize(actualPrize);
-        setIsSpinning(false);
-        setGameState('result');
-        
-        setShowConfetti(true);
-        setTimeout(() => setShowConfetti(false), 3000);
-        
-        setTimeout(() => {
-          setQrCodeGenerated(true);
-        }, 2000);
-      }, 4000);
-    }, 800);
+    setWinnerIndex(null);
+    setRotation(finalRotation);
+
+    window.setTimeout(() => {
+      setIsSpinning(false);
+      setWinnerIndex(targetIndex);
+    }, 4100);
   };
 
-  // Render wheel exactly like the image
-  const renderWheel = () => {
-    const centerX = 200;
-    const centerY = 200;
-    const radius = 160;
-    const anglePerSegment = 360 / 6; // Fixed 6 segments exactly like GameEditor
+  const centerX = 200;
+  const centerY = 200;
+  const radius = 155;
 
-    return (
-      <div className="relative flex justify-center" ref={wheelRef}>
-        <svg 
-          width="400" 
-          height="400" 
-          className={`transition-transform duration-[4000ms] ease-out ${isSpinning ? '' : 'animate-none'}`}
-          style={{ transform: `rotate(${rotation}deg)` }}
-        >
-          {/* Definitions for effects */}
-          <defs>
-            <filter id="glow" x="-100%" y="-100%" width="300%" height="300%">
-              <feGaussianBlur stdDeviation="8" result="coloredBlur"/>
-              <feMerge> 
-                <feMergeNode in="coloredBlur"/>
-                <feMergeNode in="SourceGraphic"/>
-              </feMerge>
-            </filter>
-            <radialGradient id="bulbGradient" cx="50%" cy="50%" r="60%">
-              <stop offset="0%" stopColor="#FFFF99" stopOpacity="1"/>
-              <stop offset="50%" stopColor="#FFD700" stopOpacity="0.8"/>
-              <stop offset="100%" stopColor="#FFA500" stopOpacity="0.2"/>
-            </radialGradient>
-            <linearGradient id="wheelGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#DC2626" stopOpacity="1"/>
-              <stop offset="100%" stopColor="#DC2626" stopOpacity="0.7"/>
-            </linearGradient>
-          </defs>
+  const selectorWedgePath = useMemo(() => {
+    const wedge = Math.min(segmentAngle, 60);
+    const startDeg = -90 - wedge / 2;
+    const endDeg = -90 + wedge / 2;
+    const start = (startDeg * Math.PI) / 180;
+    const end = (endDeg * Math.PI) / 180;
+    const x1 = centerX + radius * Math.cos(start);
+    const y1 = centerY + radius * Math.sin(start);
+    const x2 = centerX + radius * Math.cos(end);
+    const y2 = centerY + radius * Math.sin(end);
+    const largeArcFlag = wedge > 180 ? 1 : 0;
+    return `M ${centerX} ${centerY} L ${x1} ${y1} A ${radius} ${radius} 0 ${largeArcFlag} 1 ${x2} ${y2} Z`;
+  }, [segmentAngle]);
 
-          {/* Ring Color with external and internal yellow borders - enlarged */}
-          <circle cx={centerX} cy={centerY} r={radius + 20} fill="none" stroke="#ffca4f" strokeWidth="3" />
-          <circle cx={centerX} cy={centerY} r={radius + 17} fill="#FFD700" />
-          <circle cx={centerX} cy={centerY} r={radius} fill="none" stroke="#ffca4f" strokeWidth="7" />
-          
-          {/* Scintillating bulbs inside the ring - larger and more diffuse */}
-          {[...Array(24)].map((_, i) => {
-            const angle = (i * 15) * (Math.PI / 180); // 24 bulbs, 15 degrees apart
-            const circleRadius = radius + 8; // Inside the ring border
-            const x = centerX + circleRadius * Math.cos(angle);
-            const y = centerY + circleRadius * Math.sin(angle);
-            return (
-              <g key={i}>
-                {/* Yellow bulb glow effect like real bulbs */}
-                <circle
-                  cx={x}
-                  cy={y}
-                  r="18"
-                  fill="url(#bulbGradient)"
-                  filter="url(#glow)"
-                  opacity="0.35"
-                />
-                {/* Main bulb */}
-                <circle
-                  cx={x}
-                  cy={y}
-                  r="5"
-                  fill="#FFFF99"
-                />
-                {/* Subtle highlight */}
-              </g>
-            );
-          })}
-          
-          {/* Yellow cursor pointing down from top - positioned above bulbs */}
-          <g transform={`translate(${centerX}, ${centerY - radius + 15})`} style={{ zIndex: 10 }}>
-            <polygon
-              points="-15,0 15,0 0,25"
-              fill="#f4c040"
-            />
-          </g>
-          
-          {/* Wheel segments */}
-          {prizes.map((prize, index) => {
-            const segmentAngle = 360 / 6;
-            const startAngle = (index * segmentAngle) * (Math.PI / 180);
-            const endAngle = ((index + 1) * segmentAngle) * (Math.PI / 180);
-            
-            const x1 = centerX + radius * Math.cos(startAngle);
-            const y1 = centerY + radius * Math.sin(startAngle);
-            const x2 = centerX + radius * Math.cos(endAngle);
-            const y2 = centerY + radius * Math.sin(endAngle);
-            
-            const largeArcFlag = segmentAngle > 180 ? 1 : 0;
-            
-            const pathData = [
-              `M ${centerX} ${centerY}`,
-              `L ${x1} ${y1}`,
-              `A ${radius} ${radius} 0 ${largeArcFlag} 1 ${x2} ${y2}`,
-              'Z'
-            ].join(' ');
-
-            // Alternating pattern: white and wheel color with gradient
-            const segmentColor = index % 2 === 0 ? '#FFFFFF' : '#DC2626';
-
-            // Calculate text position
-            const textAngle = startAngle + (segmentAngle * Math.PI / 180) / 2;
-            const textRadius = radius * 0.7;
-            const textX = centerX + textRadius * Math.cos(textAngle);
-            const textY = centerY + textRadius * Math.sin(textAngle);
-
-            return (
-              <g key={index}>
-                <path
-                  d={pathData}
-                  fill={segmentColor}
-                />
-                <text
-                  x={textX}
-                  y={textY}
-                  textAnchor="middle"
-                  dominantBaseline="middle"
-                  fontSize={index % 2 === 0 ? "28" : "18"}
-                  fill={index % 2 === 0 ? '#000000' : '#FFFFFF'}
-                  fontWeight="bold"
-                  fontFamily="Arial, sans-serif"
-                  transform={`rotate(${(startAngle + endAngle) / 2 * 180 / Math.PI}, ${textX}, ${textY})`}
-                >
-                  {index % 2 === 0 ? "🎁" : "PERDU"}
-                </text>
-              </g>
-            );
-          })}
-          
-          {/* Smaller center circle (Ring Color) */}
-          <circle cx={centerX} cy={centerY} r="12" fill="#FFD700" />
-          
-          {/* Golden triangle cursor pointing down from top - above segments */}
-          <g transform={`translate(${centerX}, ${centerY - radius})`}>
-            <polygon
-              points="-15,0 15,0 0,25"
-              fill="#FFD700"
-            />
-          </g>
-        </svg>
-        
-        {/* Confetti Animation */}
-        {showConfetti && (
-          <div className="absolute inset-0 pointer-events-none overflow-hidden">
-            {[...Array(50)].map((_, i) => (
-              <div
-                key={i}
-                className="absolute w-2 h-2 confetti-particle"
-                style={{
-                  left: `${Math.random() * 100}%`,
-                  top: `${Math.random() * 100}%`,
-                  backgroundColor: ['#FFD700', '#FF6B6B', '#4ECDC4', '#45B7D1', '#96CEB4'][Math.floor(Math.random() * 5)],
-                  animationDelay: `${Math.random() * 0.5}s`,
-                  animationDuration: `${1.5 + Math.random() * 1}s`
-                }}
-              />
-            ))}
-          </div>
-        )}
-      </div>
-    );
-  };
-
-  // Generate QR Code SVG
-  const generateQRCode = () => {
-    const size = 120;
-    const modules = 21;
-    const moduleSize = size / modules;
-    
-    const pattern = Array(modules).fill(null).map(() => 
-      Array(modules).fill(null).map(() => Math.random() > 0.5)
-    );
-    
-    return (
-      <svg width={size} height={size} className="border border-gray-300 rounded-lg">
-        <rect width={size} height={size} fill="white" />
-        {pattern.map((row, y) =>
-          row.map((cell, x) => (
-            cell && (
-              <rect
-                key={`${x}-${y}`}
-                x={x * moduleSize}
-                y={y * moduleSize}
-                width={moduleSize}
-                height={moduleSize}
-                fill="black"
-              />
-            )
-          ))
-        )}
-        <rect x="0" y="0" width={moduleSize * 7} height={moduleSize * 7} fill="black" />
-        <rect x={moduleSize} y={moduleSize} width={moduleSize * 5} height={moduleSize * 5} fill="white" />
-        <rect x={moduleSize * 2} y={moduleSize * 2} width={moduleSize * 3} height={moduleSize * 3} fill="black" />
-      </svg>
-    );
-  };
+  const dashedArcPath = useMemo(() => {
+    const arcRadius = radius + 18;
+    const startDeg = 210;
+    const endDeg = 330;
+    const start = (startDeg * Math.PI) / 180;
+    const end = (endDeg * Math.PI) / 180;
+    const x1 = centerX + arcRadius * Math.cos(start);
+    const y1 = centerY + arcRadius * Math.sin(start);
+    const x2 = centerX + arcRadius * Math.cos(end);
+    const y2 = centerY + arcRadius * Math.sin(end);
+    return `M ${x1} ${y1} A ${arcRadius} ${arcRadius} 0 0 1 ${x2} ${y2}`;
+  }, []);
 
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-      <div className="w-full max-w-4xl h-[90vh] rounded-[20px] shadow-2xl overflow-hidden relative">
-        
-        {/* Google Review Popup */}
-        {showPopup && (
-          <div className="absolute inset-0 bg-black bg-opacity-70 flex items-center justify-center z-50">
-            <Card className="bg-white rounded-[20px] shadow-2xl max-w-md mx-4 animate-fade-in">
-              <CardContent className="p-8 text-center">
-                <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-6">
-                  <Star className="w-8 h-8 text-blue-600" />
-                </div>
-                
-                <h2 className="text-[#2d2d2d] text-[24px] font-bold mb-6">
-                  Avant de jouer...
-                </h2>
-
-                <div className="space-y-4 text-left mb-8">
-                  <div className="flex items-start space-x-3">
-                    <Target className="w-5 h-5 text-blue-600 mt-1 flex-shrink-0" />
-                    <p className="text-[#2d2d2d] text-[16px]">
-                      <strong>1/</strong> Cliquez sur le bouton "Laisser un avis" 🎯
-                    </p>
-                  </div>
-                  <div className="flex items-start space-x-3">
-                    <Star className="w-5 h-5 text-yellow-500 mt-1 flex-shrink-0" />
-                    <p className="text-[#2d2d2d] text-[16px]">
-                      <strong>2/</strong> Laissez votre avis Google ⭐️
-                    </p>
-                  </div>
-                  <div className="flex items-start space-x-3">
-                    <Gift className="w-5 h-5 text-green-600 mt-1 flex-shrink-0" />
-                    <p className="text-[#2d2d2d] text-[16px]">
-                      <strong>3/</strong> Revenez sur cette page et profitez de votre cadeau 🎁
-                    </p>
-                  </div>
-                </div>
-
-                <Button
-                  onClick={handleGoogleReview}
-                  className="w-full bg-blue-600 hover:bg-blue-700 text-white px-6 py-4 rounded-[25px] font-semibold text-[16px] transition-all duration-200"
-                >
-                  <ExternalLink className="w-5 h-5 mr-2" />
-                  Laisser un avis
-                </Button>
-              </CardContent>
-            </Card>
-          </div>
-        )}
-
-        {/* Main Game Interface - Exact replica of the image */}
-        <div className="h-full overflow-y-auto">
-          {/* Red gradient background exactly like the image */}
-          <div 
-            className="min-h-full"
-            style={{
-              background: 'linear-gradient(135deg, #DC143C 0%, #8B0000 50%, #000000 100%)'
-            }}
+    <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
+      <div className="w-full max-w-md rounded-[24px] bg-white shadow-2xl overflow-hidden">
+        <div className="px-4 py-3 flex items-center justify-between">
+          <div className="text-[14px] font-semibold text-[#2d2d2d] truncate">{gameData?.name ?? "Roue de la Fortune"}</div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="w-10 h-10 rounded-full hover:bg-gray-100 flex items-center justify-center"
           >
-            
-            {/* Banner at the top */}
-            <div className="w-full h-32 bg-gradient-to-r from-red-600 to-red-800 flex items-center justify-center relative overflow-hidden">
-              <img 
-                src="https://images.pexels.com/photos/1640777/pexels-photo-1640777.jpeg?auto=compress&cs=tinysrgb&w=1200&h=300&fit=crop"
-                alt="Game Banner"
-                className="absolute inset-0 w-full h-full object-cover"
-              />
-              <div className="absolute inset-0 w-full h-full bg-black bg-opacity-40"></div>
-            </div>
-            
-            {/* Authentic Revyu Logo */}
-            <div className="text-center py-8">
-              <img 
-                src="/revyulogo.png" 
-                alt="Revyu Logo" 
-                className="h-16 w-auto mx-auto"
-              />
-            </div>
-            
-            {/* Main Title */}
-            <div className="flex justify-center mb-6">
-              <h1 className="text-white text-4xl font-bold text-center">
-                Bienvenue au Jeu !
-              </h1>
-            </div>
-
-            {/* Subtitle */}
-            <div className="text-center mb-8">
-              <p className="text-white text-xl">
-                Tournez la roue et gagnez des prix incroyables !
-              </p>
-            </div>
-
-            {/* Call-to-Action Button */}
-            <div className="flex justify-center mb-8">
-              <Button
-                onClick={handlePlayClick}
-                className="pulse-button bg-yellow-400 hover:bg-yellow-500 text-black px-8 py-4 text-xl font-bold shadow-lg hover:shadow-xl transition-all duration-200 transform hover:scale-105 animate-vibrate"
-              >
-                JOUER MAINTENANT !
-              </Button>
-            </div>
-            
-            {/* The wheel - exactly like the image */}
-            <div className="flex justify-center mb-12">
-              {renderWheel()}
-            </div>
-            
-            {/* Form Section */}
-            <div ref={formRef} className="px-4 md:px-6 pb-8">
-              <Card className="bg-white rounded-[20px] shadow-xl max-w-md w-full mx-auto">
-                <CardContent className="p-6">
-                  <h2 className="text-[#2d2d2d] text-[24px] font-bold mb-6 text-center">
-                    Vos informations
-                  </h2>
-                  
-                  <div className="space-y-4">
-                    {/* First Name */}
-                    <div>
-                      <label className="text-[#2d2d2d] text-[14px] font-medium block mb-2">
-                        {t('game.form.firstName')} *
-                      </label>
-                      <div className="relative">
-                        <User className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-[#6b7280]" />
-                        <input
-                          type="text"
-                          value={formData.firstName}
-                          onChange={(e) => handleInputChange('firstName', e.target.value)}
-                          className={`w-full pl-10 pr-4 py-3 border rounded-[25px] text-[#2d2d2d] text-[16px] focus:ring-2 focus:ring-yellow-400 focus:border-transparent transition-all duration-200 ${
-                            formErrors.firstName ? 'border-red-500' : 'border-gray-300'
-                          }`}
-                          placeholder={t('game.form.firstNamePlaceholder')}
-                          disabled={isSpinning}
-                        />
-                      </div>
-                      {formErrors.firstName && (
-                        <p className="text-red-600 text-[12px] mt-1">{formErrors.firstName}</p>
-                      )}
-                    </div>
-
-                    {/* Phone */}
-                    <div>
-                      <label className="text-[#2d2d2d] text-[14px] font-medium block mb-2">
-                        {t('game.form.phone')} *
-                      </label>
-                      <div className="relative">
-                        <Phone className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-[#6b7280]" />
-                        <input
-                          type="tel"
-                          value={formData.phone}
-                          onChange={(e) => handleInputChange('phone', e.target.value)}
-                          className={`w-full pl-10 pr-4 py-3 border rounded-[25px] text-[#2d2d2d] text-[16px] focus:ring-2 focus:ring-yellow-400 focus:border-transparent transition-all duration-200 ${
-                            formErrors.phone ? 'border-red-500' : 'border-gray-300'
-                          }`}
-                          placeholder={t('game.form.phonePlaceholder')}
-                          disabled={isSpinning}
-                        />
-                      </div>
-                      {formErrors.phone && (
-                        <p className="text-red-600 text-[12px] mt-1">{formErrors.phone}</p>
-                      )}
-                    </div>
-
-                    {/* Email */}
-                    <div>
-                      <label className="text-[#2d2d2d] text-[14px] font-medium block mb-2">
-                        {t('game.form.email')} *
-                      </label>
-                      <div className="relative">
-                        <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-[#6b7280]" />
-                        <input
-                          type="email"
-                          value={formData.email}
-                          onChange={(e) => handleInputChange('email', e.target.value)}
-                          className={`w-full pl-10 pr-4 py-3 border rounded-[25px] text-[#2d2d2d] text-[16px] focus:ring-2 focus:ring-yellow-400 focus:border-transparent transition-all duration-200 ${
-                            formErrors.email ? 'border-red-500' : 'border-gray-300'
-                          }`}
-                          placeholder={t('game.form.emailPlaceholder')}
-                          disabled={isSpinning}
-                        />
-                      </div>
-                      {formErrors.email && (
-                        <p className="text-red-600 text-[12px] mt-1">{formErrors.email}</p>
-                      )}
-                    </div>
-
-                    {/* Marketing Opt-out - Checkbox */}
-                    <div className="flex items-start space-x-3 pt-2">
-                      <input
-                        type="checkbox"
-                        id="marketing-optout"
-                        checked={!formData.acceptsMarketing}
-                        onChange={(e) => setFormData(prev => ({ ...prev, acceptsMarketing: !e.target.checked }))}
-                        className="mt-1 w-4 h-4 text-yellow-400 bg-gray-100 border-gray-300 rounded focus:ring-yellow-400 focus:ring-2"
-                        disabled={isSpinning}
-                      />
-                      <label htmlFor="marketing-optout" className="text-[#2d2d2d] text-[14px] cursor-pointer">
-                        En cochant cette case j'indique ne pas vouloir recevoir d'offres commercial de l'entreprise
-                      </label>
-                    </div>
-                  </div>
-
-                  {/* Launch Game Button */}
-                  <Button
-                    onClick={spinWheel}
-                    disabled={isSpinning}
-                    className="w-auto mx-auto mt-6 bg-yellow-400 hover:bg-yellow-500 text-black px-8 py-4 text-[18px] font-bold rounded-[25px] shadow-lg hover:shadow-xl transition-all duration-200 disabled:opacity-50 transform hover:scale-105 block text-center flex items-center justify-center"
-                  >
-                    {isSpinning ? '🎲 La roue tourne...' : 'LANCER LE JEU 🚀'}
-                  </Button>
-                </CardContent>
-              </Card>
-            </div>
-          </div>
+            <XIcon className="w-5 h-5 text-[#2d2d2d]" />
+          </button>
         </div>
 
-        {/* Victory Modal */}
-        {gameState === 'result' && (
-          <div className="absolute inset-0 bg-black bg-opacity-70 flex items-center justify-center z-50">
-            <Card className="bg-white rounded-[20px] shadow-2xl max-w-lg mx-4 animate-fade-in">
-              <CardContent className="p-8 text-center">
-                <div className="text-6xl mb-6">🎉</div>
-                
-                <h2 className="text-[#2d2d2d] text-[32px] font-bold mb-4">
-                  Félicitations !
-                </h2>
-
-                <p className="text-[#2d2d2d] text-[20px] font-semibold mb-6">
-                  Vous avez gagné : <span className="text-green-600">{wonPrize}</span>
-                </p>
-                
-                {qrCodeGenerated ? (
-                  <div className="space-y-6">
-                    <div className="bg-green-50 border border-green-200 rounded-lg p-4">
-                      <div className="flex items-center justify-center mb-3">
-                        <CheckCircle className="w-6 h-6 text-green-600 mr-2" />
-                        <span className="text-green-800 font-semibold text-[16px]">
-                          QR Code envoyé !
-                        </span>
-                      </div>
-                      <p className="text-green-700 text-[14px] mb-4">
-                        Votre code QR a été envoyé à <strong>{formData.email}</strong>
-                      </p>
-
-                      <div className="flex justify-center mb-4">
-                        {generateQRCode()}
-                      </div>
-
-                      <p className="text-green-600 text-[12px]">
-                        Présentez ce code pour récupérer votre prix dans les 30 jours.
-                      </p>
-                    </div>
-                    
-                    <Button
-                      onClick={onClose}
-                      className="w-full bg-yellow-400 hover:bg-yellow-500 text-black px-6 py-3 text-[16px] font-semibold rounded-[25px] shadow-lg"
-                    >
-                      Fermer
-                    </Button>
-                  </div>
-                ) : (
-                  <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-                    <div className="flex items-center justify-center mb-2">
-                      <Mail className="w-5 h-5 text-blue-600 mr-2 animate-pulse" />
-                      <span className="text-blue-800 font-semibold text-[16px]">
-                        Génération du QR Code...
-                      </span>
-                    </div>
-                    <p className="text-blue-700 text-[14px]">
-                      Votre code QR est en cours de génération.
-                    </p>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
+        <div className="px-6 pb-6">
+          <div className="text-center">
+            <div className="text-[22px] font-extrabold text-[#111827]">
+              Bienvenue sur la
+            </div>
+            <div className="mt-1 text-[22px] font-extrabold text-[#111827] underline decoration-black decoration-2 underline-offset-4">
+              Roue de la Fortune !
+            </div>
+            <div className="mt-4 text-[13px] text-[#111827] leading-5">
+              Tournez la roue pour découvrir votre récompense !
+              <br />
+              Cliquez sur “{gameData?.launchButtonText ?? "Lancer"}” et attendez que la roue s’arrête.
+            </div>
           </div>
-        )}
 
-        {/* Close button */}
-        <button
-          onClick={onClose}
-          className="absolute top-4 right-4 w-8 h-8 bg-white bg-opacity-80 hover:bg-opacity-100 rounded-full flex items-center justify-center transition-all duration-200 z-40"
-        >
-          <span className="text-gray-600 text-lg">×</span>
-        </button>
-        
-        {/* Language Switcher - Inside modal top left */}
-        <div className="absolute top-4 left-4 z-40">
-          <LanguageSwitcher
-            position="inline"
-            size="sm"
-            showText={true}
-          />
+          <div className="mt-6 flex items-center justify-center">
+            <div className="relative w-[340px] h-[340px]">
+              <svg viewBox="0 0 400 400" className="w-full h-full">
+                <defs>
+                  <filter id="wheelShadow" x="-50%" y="-50%" width="200%" height="200%">
+                    <feDropShadow dx="0" dy="6" stdDeviation="10" floodColor="#000000" floodOpacity="0.12" />
+                  </filter>
+                </defs>
+
+                <circle cx={centerX} cy={centerY} r={radius + 28} fill="#ffffff" filter="url(#wheelShadow)" />
+                <circle cx={centerX} cy={centerY} r={radius + 22} fill="none" stroke="#e5e7eb" strokeWidth="2" />
+
+                <path d={dashedArcPath} fill="none" stroke="#111827" strokeWidth="8" strokeDasharray="18 18" strokeLinecap="round" />
+
+                <g
+                  style={{
+                    transformOrigin: `${centerX}px ${centerY}px`,
+                    transform: `rotate(${rotation}deg)`,
+                    transition: isSpinning ? "transform 4000ms cubic-bezier(0.12, 0.9, 0.12, 1)" : undefined,
+                  }}
+                >
+                  {Array.from({ length: segmentCount }).map((_, index) => {
+                    const startAngle = (index * segmentAngle * Math.PI) / 180;
+                    const endAngle = ((index + 1) * segmentAngle * Math.PI) / 180;
+                    const x1 = centerX + radius * Math.cos(startAngle);
+                    const y1 = centerY + radius * Math.sin(startAngle);
+                    const x2 = centerX + radius * Math.cos(endAngle);
+                    const y2 = centerY + radius * Math.sin(endAngle);
+                    const largeArcFlag = segmentAngle > 180 ? 1 : 0;
+                    const pathData = `M ${centerX} ${centerY} L ${x1} ${y1} A ${radius} ${radius} 0 ${largeArcFlag} 1 ${x2} ${y2} Z`;
+
+                    const label = prizes[index] ? getPrizeLabel(prizes[index]) : "";
+                    const mid = startAngle + (endAngle - startAngle) / 2;
+                    const textRadius = radius * 0.72;
+                    const tx = centerX + textRadius * Math.cos(mid);
+                    const ty = centerY + textRadius * Math.sin(mid);
+                    const rotateDeg = (mid * 180) / Math.PI + 90;
+
+                    return (
+                      <g key={index}>
+                        <path d={pathData} fill={index % 2 === 0 ? "#ffffff" : "#d1d5db"} />
+                        <text
+                          x={tx}
+                          y={ty}
+                          textAnchor="middle"
+                          dominantBaseline="middle"
+                          fontSize={label.length > 8 ? 18 : 22}
+                          fill="#111827"
+                          fontWeight={800}
+                          fontFamily="Montserrat, ui-sans-serif, system-ui"
+                          transform={`rotate(${rotateDeg}, ${tx}, ${ty})`}
+                        >
+                          {label}
+                        </text>
+                      </g>
+                    );
+                  })}
+                </g>
+
+                <path d={selectorWedgePath} fill={wheelColor} />
+                <text
+                  x={centerX}
+                  y={centerY - radius * 0.48}
+                  textAnchor="middle"
+                  dominantBaseline="middle"
+                  fontSize={22}
+                  fill="#ffffff"
+                  fontWeight={900}
+                  fontFamily="Montserrat, ui-sans-serif, system-ui"
+                  transform={`rotate(90, ${centerX}, ${centerY - radius * 0.48})`}
+                >
+                  {highlightedLabel}
+                </text>
+
+                <g transform={`translate(${centerX}, ${centerY + radius - 6})`}>
+                  <polygon points="-18,0 18,0 0,28" fill="#ffffff" />
+                </g>
+              </svg>
+
+              <button
+                type="button"
+                onClick={spinWheel}
+                disabled={isSpinning}
+                className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[104px] h-[104px] rounded-full bg-black text-white font-extrabold text-[16px] shadow-lg disabled:opacity-60 disabled:cursor-not-allowed"
+              >
+                {gameData?.launchButtonText ?? "Lancer"}
+              </button>
+              <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[126px] h-[126px] rounded-full border-[10px] border-white pointer-events-none shadow-md" />
+            </div>
+          </div>
+
+          {winnerIndex !== null && (
+            <div className="mt-5 rounded-[18px] border border-gray-200 bg-white px-4 py-3 text-center">
+              <div className="text-[12px] text-[#6b7280]">Résultat</div>
+              <div className="text-[18px] font-extrabold text-[#111827]">{highlightedLabel}</div>
+            </div>
+          )}
+
+          <div className="mt-6 flex justify-center">
+            <Button
+              onClick={spinWheel}
+              disabled={isSpinning}
+              className="bg-[#2a2a2a] hover:bg-[#1a1a1a] text-theme-primary rounded-[18px] px-6 py-3 h-auto"
+            >
+              {isSpinning ? "En cours..." : "Relancer"}
+            </Button>
+          </div>
         </div>
       </div>
     </div>

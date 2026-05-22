@@ -271,14 +271,6 @@ export const BusinessCustomization: React.FC<BusinessCustomizationProps> = ({
               fill="#FFD700"
             />
           </g>
-          
-          {/* Yellow cursor pointing down from top */}
-          <g transform={`translate(${centerX}, ${centerY - radius + 5})`} style={{ zIndex: 10 }}>
-            <polygon
-              points="-15,0 15,0 0,25"
-              fill="#f4c040"
-            />
-          </g>
         </svg>
       </div>
     );

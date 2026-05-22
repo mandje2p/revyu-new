@@ -1,5 +1,6 @@
-import React, { useState } from "react";
-import { PlusIcon, CopyIcon, QrCodeIcon, Edit3, Archive, X } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { Archive, CopyIcon, Edit3, EyeIcon, PlusIcon, QrCodeIcon, UsersIcon, BarChart3Icon, Palette } from "lucide-react";
 import { Card, CardContent } from "../components/ui/card";
 import { Button } from "../components/ui/button";
 import { LoadingOverlay } from "../components/ui/spinner";
@@ -7,179 +8,108 @@ import { useLanguage } from "../contexts/LanguageContext";
 import { useTheme } from "../contexts/ThemeContext";
 import { GameEditor } from "../components/GameEditor/GameEditor";
 import { ParticipantsList } from "../components/ParticipantsList/ParticipantsList";
-import { GamePreview } from "../components/GamePreview/GamePreview";
 import { FlyerDesigner } from "../components/FlyerDesigner/FlyerDesigner";
-import { QRCodeModal } from "../components/QRCodeModal/QRCodeModal.tsx";
+import { QRCodeModal } from "../components/QRCodeModal/QRCodeModal";
 import { GameAnalytics } from "../components/GameAnalytics/GameAnalytics";
 import { BusinessCustomization } from "../components/BusinessCustomization/BusinessCustomization";
-import { GameDisclaimer } from "../components/GameDisclaimer/GameDisclaimer";
-import { FortuneWheelGame } from "../components/FortuneWheelGame/FortuneWheelGame";
-import { Palette } from "lucide-react";
+import { FortuneWheelGame } from "../components/FortuneWheelGame/FortuneWheelGame.tsx";
 import { FlyerInvitation } from "../components/FlyerInvitation/FlyerInvitation";
+
+type Game = {
+  id: string;
+  name: string;
+  participants: number;
+  giftRedeemed: number;
+  prizes: number;
+  gameLink: string;
+  status: "active" | "pause";
+  config?: any;
+};
+
+type ArchivedGame = Game & { archivedDate: string };
+
+const getStatusBadge = (status: Game["status"]) => {
+  if (status === "active") return { label: "Actif", className: "bg-green-100 text-green-700" };
+  return { label: "En pause", className: "bg-red-100 text-red-700" };
+};
 
 export const Games = (): JSX.Element => {
   const { t } = useLanguage();
   const { currentTheme } = useTheme();
+  const [searchParams, setSearchParams] = useSearchParams();
+
   const [isEditorOpen, setIsEditorOpen] = useState(false);
   const [isParticipantsOpen, setIsParticipantsOpen] = useState(false);
-  const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const [isFlyerOpen, setIsFlyerOpen] = useState(false);
   const [isQRModalOpen, setIsQRModalOpen] = useState(false);
   const [isAnalyticsOpen, setIsAnalyticsOpen] = useState(false);
-  const [editingGame, setEditingGame] = useState(null);
-  const [isCreating, setIsCreating] = useState(false);
   const [isCustomizationOpen, setIsCustomizationOpen] = useState(false);
-  const [isArchivedModalOpen, setIsArchivedModalOpen] = useState(false);
-  const [copyMessage, setCopyMessage] = useState("");
-  const [isDisclaimerOpen, setIsDisclaimerOpen] = useState(false);
-  const [selectedGameForDisclaimer, setSelectedGameForDisclaimer] = useState(null);
   const [isFortuneWheelOpen, setIsFortuneWheelOpen] = useState(false);
-  const [autoOpenFlyer, setAutoOpenFlyer] = useState(false);
-  const [newlyCreatedGame, setNewlyCreatedGame] = useState(null);
+  const [isArchivedModalOpen, setIsArchivedModalOpen] = useState(false);
   const [isFlyerInvitationOpen, setIsFlyerInvitationOpen] = useState(false);
+  const [autoOpenFlyer, setAutoOpenFlyer] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [copyMessage, setCopyMessage] = useState("");
 
-  // Interactive Functionality: Game status management
-  const [gameStatuses, setGameStatuses] = useState<{[key: string]: string}>({
-    "1": "active",
-    "2": "active", 
-    "3": "pause",
-    "4": "pause",
-    "5": "pause",
-    "6": "pause"
+  const [editingGame, setEditingGame] = useState<Game | null>(null);
+  const [isCreating, setIsCreating] = useState(false);
+  const [selectedGameId, setSelectedGameId] = useState<string>("1");
+
+  const makeDefaultGameConfig = (name: string, segments: number) => ({
+    name,
+    segments,
+    ringColor: "#ffca4f",
+    wheelColor: "#ff0000",
+    prizes: Array.from({ length: segments }).map((_, idx) => {
+      const defaults = [
+        { name: "Boisson", probability: 20, type: "item", value: "Boisson" },
+        { name: "Burger", probability: 15, type: "item", value: "Burger" },
+        { name: "-15%", probability: 15, type: "percentage", value: "15" },
+        { name: "-10%", probability: 15, type: "percentage", value: "10" },
+        { name: "Dessert", probability: 15, type: "item", value: "Dessert" },
+        { name: "Perdu", probability: 20, type: "freebie", value: "Perdu" },
+      ];
+      const d = defaults[idx % defaults.length];
+      const base = Math.floor(100 / segments);
+      const remainder = 100 - base * segments;
+      const probability = base + (idx < remainder ? 1 : 0);
+      return { id: String(idx + 1), ...d, probability };
+    }),
+    launchButtonText: "Lancer",
   });
 
-  // Function to toggle game status between active and pause
-  const handleToggleGameStatus = (gameId: string) => {
-    setGameStatuses(prev => ({
-      ...prev,
-      [gameId]: prev[gameId] === "active" ? "pause" : "active"
-    }));
-  };
-
-  const [games, setGames] = useState([
-    {
-      id: "1",
-      name: "Roue de Noël Magique",
-      participants: 124,
-      giftRedeemed: 87,
-      prizes: 6,
-      gameLink: "https://zp1v56uxy8rdx5ypatb...",
-      get status() { return gameStatuses["1"] || "active"; },
-    },
-    {
-      id: "2", 
-      name: "Défi Gourmand Hiver",
-      participants: 156,
-      giftRedeemed: 92,
-      prizes: 8,
-      gameLink: "https://zp1v56uxy8rdx5ypatb...",
-      get status() { return gameStatuses["2"] || "pause"; },
-    },
-    {
-      id: "3",
-      name: "Tournoi des Saveurs", 
-      participants: 98,
-      giftRedeemed: 74,
-      prizes: 5,
-      gameLink: "https://zp1v56uxy8rdx5ypatb...",
-      get status() { return gameStatuses["3"] || "pause"; },
-    },
-    {
-      id: "4",
-      name: "Roulette Café Premium", 
-      participants: 67,
-      giftRedeemed: 83,
-      prizes: 4,
-      gameLink: "https://zp1v56uxy8rdx5ypatb...",
-      get status() { return gameStatuses["4"] || "pause"; },
-    },
-    {
-      id: "5",
-      name: "Jeu des Délices Sucrés", 
-      participants: 134,
-      giftRedeemed: 89,
-      prizes: 7,
-      gameLink: "https://zp1v56uxy8rdx5ypatb...",
-      get status() { return gameStatuses["5"] || "pause"; },
-    },
-    {
-      id: "6",
-      name: "Aventure Culinaire", 
-      participants: 78,
-      giftRedeemed: 95,
-      prizes: 6,
-      gameLink: "https://zp1v56uxy8rdx5ypatb...",
-      get status() { return gameStatuses["6"] || "active"; },
-    },
-    {
-      id: "7",
-      name: "Quiz Mystère", 
-      participants: 112,
-      giftRedeemed: 88,
-      prizes: 5,
-      gameLink: "https://zp1v56uxy8rdx5ypatb...",
-      get status() { return gameStatuses["7"] || "active"; },
-    },
+  const [games, setGames] = useState<Game[]>([
+    { id: "1", name: "Roue de Noël Magique", participants: 124, giftRedeemed: 87, prizes: 6, gameLink: "https://zp1v56uxy8rdx5ypatb...", status: "active", config: makeDefaultGameConfig("Roue de Noël Magique", 6) },
+    { id: "2", name: "Défi Gourmand Hiver", participants: 156, giftRedeemed: 92, prizes: 8, gameLink: "https://zp1v56uxy8rdx5ypatb...", status: "active", config: makeDefaultGameConfig("Défi Gourmand Hiver", 8) },
+    { id: "3", name: "Tournoi des Saveurs", participants: 98, giftRedeemed: 74, prizes: 5, gameLink: "https://zp1v56uxy8rdx5ypatb...", status: "pause", config: makeDefaultGameConfig("Tournoi des Saveurs", 5) },
+    { id: "4", name: "Roulette Café Premium", participants: 67, giftRedeemed: 83, prizes: 4, gameLink: "https://zp1v56uxy8rdx5ypatb...", status: "pause", config: makeDefaultGameConfig("Roulette Café Premium", 4) },
   ]);
 
-  const [archivedGames, setArchivedGames] = useState([
-    {
-      id: "7",
-      name: "Summer Festival 2023", 
-      participants: 345,
-      giftRedeemed: 94,
-      prizes: 12,
-      gameLink: "https://zp1v56uxy8rdx5ypatb...",
-      status: "archived",
-      archivedDate: "2023-09-15",
-    },
-    {
-      id: "8",
-      name: "Back to School 2023", 
-      participants: 278,
-      giftRedeemed: 86,
-      prizes: 9,
-      gameLink: "https://zp1v56uxy8rdx5ypatb...",
-      status: "archived",
-      archivedDate: "2023-10-30",
-    },
-    {
-      id: "9",
-      name: "Halloween Spooktacular", 
-      participants: 412,
-      giftRedeemed: 92,
-      prizes: 15,
-      gameLink: "https://zp1v56uxy8rdx5ypatb...",
-      status: "archived",
-      archivedDate: "2023-11-05",
-    },
-    {
-      id: "10",
-      name: "Black Friday Deals", 
-      participants: 567,
-      giftRedeemed: 89,
-      prizes: 20,
-      gameLink: "https://zp1v56uxy8rdx5ypatb...",
-      status: "archived",
-      archivedDate: "2023-12-01",
-    },
+  const [archivedGames, setArchivedGames] = useState<ArchivedGame[]>([
+    { id: "7", name: "Summer Festival 2023", participants: 345, giftRedeemed: 94, prizes: 12, gameLink: "https://zp1v56uxy8rdx5ypatb...", status: "pause", archivedDate: "2023-09-15" },
+    { id: "8", name: "Back to School 2023", participants: 278, giftRedeemed: 86, prizes: 9, gameLink: "https://zp1v56uxy8rdx5ypatb...", status: "pause", archivedDate: "2023-10-30" },
   ]);
 
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case 'active': return 'bg-green-100 text-green-700';
-      case 'pause': return 'bg-red-100 text-red-700';
-      default: return 'bg-gray-100 text-gray-700';
-    }
-  };
+  const selectedGame = useMemo(
+    () => games.find((g) => g.id === selectedGameId) || games[0],
+    [games, selectedGameId],
+  );
 
-  const getStatusText = (status: string) => {
-    switch (status) {
-      case 'active': return 'Active';
-      case 'pause': return 'Pause';
-      default: return 'Unknown';
-    }
+  useEffect(() => {
+    const shouldCreate = searchParams.get("create") === "1";
+    if (!shouldCreate) return;
+    setIsCreating(true);
+    setEditingGame(null);
+    setIsEditorOpen(true);
+    const next = new URLSearchParams(searchParams);
+    next.delete("create");
+    setSearchParams(next, { replace: true });
+  }, [searchParams, setSearchParams]);
+
+  const toggleStatus = (gameId: string) => {
+    setGames((prev) =>
+      prev.map((g) => (g.id === gameId ? { ...g, status: g.status === "active" ? "pause" : "active" } : g)),
+    );
   };
 
   const handleCreateGame = () => {
@@ -188,41 +118,31 @@ export const Games = (): JSX.Element => {
     setIsEditorOpen(true);
   };
 
-  // Fonction pour gérer la création réussie d'un jeu
   const handleGameCreated = (gameData: any) => {
     setIsLoading(true);
 
-    // Simuler un délai de chargement
-    setTimeout(() => {
-      // Ajouter le nouveau jeu à la liste
-      const newGame = {
-        ...gameData,
+    window.setTimeout(() => {
+      const newGame: Game = {
+        id: String(Date.now()),
+        name: gameData?.name ?? "Nouveau jeu",
         participants: 0,
         giftRedeemed: 0,
-        prizes: gameData.prizes?.length || 6,
-        gameLink: `https://zp1v56uxy8rdx5ypatb${Math.random().toString(36).substr(2, 9)}...`,
+        prizes: Array.isArray(gameData?.prizes) ? gameData.prizes.length : 6,
+        gameLink: `https://zp1v56uxy8rdx5ypatb${Math.random().toString(36).slice(2, 9)}...`,
+        status: "active",
+        config: gameData,
       };
 
-      setGames(prev => [newGame, ...prev]);
-      setGameStatuses(prev => ({
-        ...prev,
-        [newGame.id]: "active"
-      }));
-
-      // Fermer l'éditeur
+      setGames((prev) => [newGame, ...prev]);
+      setSelectedGameId(newGame.id);
+      setEditingGame(newGame);
       setIsEditorOpen(false);
       setIsLoading(false);
 
-      // Lancer automatiquement l'invitation flyer après un court délai
-      setTimeout(() => {
-        setNewlyCreatedGame(newGame);
-        setEditingGame(newGame);
-        setIsFlyerInvitationOpen(true);
-      }, 500);
-    }, 1500);
+      window.setTimeout(() => setIsFlyerInvitationOpen(true), 300);
+    }, 900);
   };
 
-  // Handle flyer invitation response
   const handleFlyerInvitationAccept = () => {
     setIsFlyerInvitationOpen(false);
     setAutoOpenFlyer(true);
@@ -232,621 +152,320 @@ export const Games = (): JSX.Element => {
   const handleFlyerInvitationDecline = () => {
     setIsFlyerInvitationOpen(false);
     setAutoOpenFlyer(false);
-    setNewlyCreatedGame(null);
-  };
-
-  const handleEditGame = (game: any) => {
-    setIsCreating(false);
-    setEditingGame(game);
-    setIsEditorOpen(true);
-  };
-
-  const handleViewParticipants = (game: any) => {
-    setEditingGame(game);
-    setIsParticipantsOpen(true);
-  };
-
-  const handleViewGame = (game: any) => {
-    // Open the Fortune Wheel Game directly
-    setEditingGame(game);
-    setIsFortuneWheelOpen(true);
-  };
-
-  const handleStartGameFromDisclaimer = () => {
-    if (selectedGameForDisclaimer) {
-      setEditingGame(selectedGameForDisclaimer);
-      setIsPreviewOpen(true);
-    }
-  };
-
-  const handleFlyerDesign = (game: any) => {
-    setEditingGame(game);
-    setIsFlyerOpen(true);
-  };
-
-  const handleQRCode = (game: any) => {
-    setEditingGame(game);
-    setIsQRModalOpen(true);
-  };
-
-  const handleAnalytics = (game: any) => {
-    setEditingGame(game);
-    setIsAnalyticsOpen(true);
-  };
-
-  const handleCustomization = (game: any) => {
-    setEditingGame(game);
-    setIsCustomizationOpen(true);
-  };
-
-  const handleReactivateGame = (game: any) => {
-    // Remove from archived games
-    setArchivedGames(prev => prev.filter(g => g.id !== game.id));
-    
-    // Add to active games at the beginning with active status
-    const reactivatedGame = {
-      ...game,
-      status: "active"
-    };
-    setGames(prev => [reactivatedGame, ...prev]);
-    setGameStatuses(prev => ({
-      ...prev,
-      [game.id]: "active"
-    }));
-    
-    setIsArchivedModalOpen(false);
   };
 
   const handleCopyLink = async (link: string) => {
     try {
       await navigator.clipboard.writeText(link);
-      setCopyMessage("Link copied!");
-      setTimeout(() => setCopyMessage(""), 3000);
-    } catch (err) {
-      console.error('Failed to copy link:', err);
-      setCopyMessage("Failed to copy");
-      setTimeout(() => setCopyMessage(""), 3000);
+      setCopyMessage("Lien copié !");
+    } catch {
+      setCopyMessage("Copie impossible");
+    } finally {
+      window.setTimeout(() => setCopyMessage(""), 2500);
     }
   };
 
-  // Function to get game colors based on game ID
-  const getGameColors = (gameId: number) => {
-    const colorSchemes = [
-      { primary: '#DC2626', secondary: '#EF4444' }, // Red
-      { primary: '#2563EB', secondary: '#3B82F6' }, // Blue  
-      { primary: '#059669', secondary: '#10B981' }, // Green
-      { primary: '#7C3AED', secondary: '#8B5CF6' }, // Purple
-      { primary: '#EA580C', secondary: '#F97316' }, // Orange
-      { primary: '#DB2777', secondary: '#EC4899' }, // Pink
-    ];
-    return colorSchemes[(gameId - 1) % colorSchemes.length];
-  };
-
-  // Function to render wheel preview
-  const renderWheelPreview = (game: any, gameId: number) => {
-    const centerX = 130;
-    const centerY = 130;
-    const radius = 100;
-    const anglePerSegment = 360 / 6;
-    const prizes = ["10%", "Coffee", "5%", "Again", "20%", "Dessert"];
-    const colors = getGameColors(gameId);
-
-    return (
-      <div className="w-full h-full flex items-center justify-center">
-        <svg width="260" height="260" className="drop-shadow-lg">
-          <defs>
-            <filter id="glow" x="-300%" y="-300%" width="700%" height="700%">
-              <feGaussianBlur stdDeviation="8" result="coloredBlur"/>
-              <feMerge> 
-                <feMergeNode in="coloredBlur"/>
-                <feMergeNode in="SourceGraphic"/>
-              </feMerge>
-            </filter>
-            <radialGradient id="bulbGradient" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stopColor="#FFFF99" stopOpacity="1"/>
-              <stop offset="40%" stopColor="#FFD700" stopOpacity="0.8"/>
-              <stop offset="100%" stopColor="#FFA500" stopOpacity="0.3"/>
-            </radialGradient>
-            <linearGradient id="wheelGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor={colors.primary} stopOpacity="1"/>
-              <stop offset="100%" stopColor={colors.primary} stopOpacity="0.7"/>
-            </linearGradient>
-          </defs>
-
-          {/* Ring Color with external and internal yellow borders */}
-          <circle cx={centerX} cy={centerY} r={radius + 20} fill="none" stroke="#ffca4f" strokeWidth="3" />
-          <circle cx={centerX} cy={centerY} r={radius + 17} fill="#000000" />
-          <circle cx={centerX} cy={centerY} r={radius} fill="none" stroke="#ffca4f" strokeWidth="7" />
-          
-          {/* Yellow bulb lights inside the ring - larger */}
-          {[...Array(24)].map((_, i) => {
-            const angle = (i * 15) * (Math.PI / 180); // 24 bulbs, 15 degrees apart
-            const circleRadius = radius + 8;
-            const x = centerX + circleRadius * Math.cos(angle);
-            const y = centerY + circleRadius * Math.sin(angle);
-            return (
-              <g key={i}>
-                {/* Yellow ampoule glow */}
-                <circle
-                  cx={x}
-                  cy={y}
-                  r="18"
-                  fill="url(#bulbGradient)"
-                  filter="url(#glow)"
-                  opacity="0.3"
-                />
-                {/* Main bulb */}
-                <circle
-                  cx={x}
-                  cy={y}
-                  r="5"
-                  fill="#FFFF99"
-                />
-              </g>
-            );
-          })}
-
-          {prizes.map((prize, index) => {
-            const startAngle = (index * anglePerSegment) * (Math.PI / 180);
-            const endAngle = ((index + 1) * anglePerSegment) * (Math.PI / 180);
-            
-            const x1 = centerX + radius * Math.cos(startAngle);
-            const y1 = centerY + radius * Math.sin(startAngle);
-            const x2 = centerX + radius * Math.cos(endAngle);
-            const y2 = centerY + radius * Math.sin(endAngle);
-            
-            const largeArcFlag = anglePerSegment > 180 ? 1 : 0;
-            
-            const pathData = [
-              `M ${centerX} ${centerY}`,
-              `L ${x1} ${y1}`,
-              `A ${radius} ${radius} 0 ${largeArcFlag} 1 ${x2} ${y2}`,
-              'Z'
-            ].join(' ');
-
-            const segmentColor = index % 2 === 0 ? '#FFFFFF' : colors.primary;
-
-            // Calculate text position
-            const textAngle = startAngle + (anglePerSegment * Math.PI / 180) / 2;
-            const textRadius = radius * 0.7;
-            const textX = centerX + textRadius * Math.cos(textAngle);
-            const textY = centerY + textRadius * Math.sin(textAngle);
-
-            return (
-              <g key={index}>
-                <path
-                  d={pathData}
-                  fill={segmentColor}
-                />
-                <text
-                  x={textX}
-                  y={textY}
-                  textAnchor="middle"
-                  dominantBaseline="middle"
-                  fontSize={index % 2 === 0 ? "20" : "12"}
-                  fill={index % 2 === 0 ? '#000000' : '#FFFFFF'}
-                  fontWeight="bold"
-                  fontFamily="Arial, sans-serif"
-                  transform={`rotate(${(startAngle + endAngle) / 2 * 180 / Math.PI}, ${textX}, ${textY})`}
-                >
-                  {index % 2 === 0 ? "🎁" : "PERDU"}
-                </text>
-              </g>
-            );
-          })}
-          
-          {/* Center circle (Ring Color) */}
-          <circle cx={centerX} cy={centerY} r="12" fill="#000000" />
-          
-          {/* Golden triangle cursor pointing down from top - above segments */}
-          <g transform={`translate(${centerX}, ${centerY - radius})`}>
-            <polygon
-              points="-15,0 15,0 0,25"
-              fill="#FFD700"
-            />
-          </g>
-          
-          {/* Yellow cursor pointing down from top */}
-          <g transform={`translate(${centerX}, ${centerY - radius + 5})`} style={{ zIndex: 10 }}>
-            <polygon
-              points="-15,0 15,0 0,25"
-              fill="#f4c040"
-            />
-          </g>
-        </svg>
-      </div>
-    );
+  const handleReactivateGame = (game: ArchivedGame) => {
+    setArchivedGames((prev) => prev.filter((g) => g.id !== game.id));
+    setGames((prev) => [{ ...game, status: "active" }, ...prev]);
+    setIsArchivedModalOpen(false);
   };
 
   return (
     <>
-      <div className="w-full h-full flex gap-6">
-        {/* Main Content */}
-      <div 
-        className="flex-1 bg-theme-gradient rounded-[25px] shadow-xl p-6 min-h-[calc(100vh-32px)]"
+      <div
+        className="w-full bg-theme-gradient rounded-[25px] shadow-xl p-6"
+        style={{ background: currentTheme.colors.backgroundGradient }}
       >
-      {/* Header */}
-      <header className="mb-6">
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-[#595959] text-[22px] font-montserrat font-medium tracking-[0] leading-[normal] mb-2 transition-all duration-200">
-              {t('games.title')}
-            </h1>
-            <p className="text-[#aeafae] text-[13.5px] [font-family:'Inter',Helvetica] font-normal tracking-[0] leading-[normal]">
-              {t('games.subtitle')}
-            </p>
-          </div>
-          {/* Button Layout: Position buttons directly adjacent for better visual hierarchy */}
-          <div className="flex items-center space-x-2">
-            <Button 
-              onClick={handleCreateGame}
-              className="bg-[#2a2a2a] hover:bg-[#1a1a1a] text-theme-primary font-medium px-6 py-3 rounded-[25px] shadow-sm transition-colors"
-            >
-              <PlusIcon className="w-4 h-4 mr-2" />
-              {t('games.createGame')}
-            </Button>
-          </div>
-        </div>
-      </header>
-
-      {/* Games Grid */}
-      <div className="relative">
-        <div className="grid grid-cols-4 gap-3 mt-8 pb-4 px-3 flex-1 content-center">
-        {games.map((game) => (
-          <div key={game.id} className="relative flex flex-col items-center">
-            {/* Wheel Background */}
-            <div className="w-72 h-72 flex items-center justify-center relative z-0 mb-[-160px]">
-              <div className="w-full h-full flex items-center justify-center">
-                {renderWheelPreview(game, parseInt(game.id))}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <Card className="rounded-[22px] border-0" style={{ backgroundColor: currentTheme.colors.cardBackground }}>
+            <CardContent className="p-6">
+              <div className="flex items-start justify-between gap-3 mb-4">
+                <div>
+                  <h2 className="text-[#2d2d2d] text-[16px] font-semibold">{t("games.title")}</h2>
+                  <p className="text-[#6b7280] text-[12px]">{t("games.subtitle")}</p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Button
+                    onClick={() => setIsArchivedModalOpen(true)}
+                    className="bg-white hover:bg-gray-50 text-[#2d2d2d] rounded-[18px] px-3 py-2 h-auto border border-gray-200"
+                    title={t("games.archivedGames")}
+                    aria-label={t("games.archivedGames")}
+                  >
+                    <Archive className="w-4 h-4" />
+                  </Button>
+                  <Button
+                    onClick={handleCreateGame}
+                    className="bg-[#2a2a2a] hover:bg-[#1a1a1a] text-theme-primary rounded-[18px] px-4 py-2 h-auto"
+                  >
+                    <PlusIcon className="w-4 h-4 mr-2" />
+                    {t("games.createGame")}
+                  </Button>
+                </div>
               </div>
-            </div>
-            
-            {/* White Card Content */}
-            <Card className="bg-white rounded-[16px] border-0 hover:shadow-lg transition-all duration-200 w-full pt-2 pb-4 px-2 relative z-20 -mt-200">
-              <CardContent className="px-6 pt-0 pb-[10px] flex-1 flex flex-col">
-                {/* Title with Edit Button */}
-                <div className="flex items-center mb-0.5">
-                  <h3 className="text-[#2d2d2d] text-[17px] [font-family:'Inter',Helvetica] font-semibold truncate">
-                    {game.name}
-                  </h3>
-                  <div className="ml-auto pl-4">
-                    <Button
-                      onClick={() => handleEditGame(game)}
-                      className="bg-[#2a2a2a] hover:bg-[#1a1a1a] text-theme-primary px-6 py-1 rounded-[25px] text-[10px] font-medium shadow-sm transition-all duration-200 flex-shrink-0 h-6"
+
+              <div className="space-y-2">
+                {games.map((game) => {
+                  const badge = getStatusBadge(game.status);
+                  const isSelected = game.id === selectedGameId;
+                  return (
+                    <button
+                      key={game.id}
+                      type="button"
+                      onClick={() => setSelectedGameId(game.id)}
+                      className={`w-full text-left rounded-[18px] border px-4 py-3 transition-colors ${
+                        isSelected ? "bg-white border-gray-200" : "bg-white/70 border-transparent hover:bg-white"
+                      }`}
                     >
-                      Edit
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <div className="text-[13px] font-semibold text-[#2d2d2d] truncate">{game.name}</div>
+                          <div className="text-[11px] text-[#6b7280] mt-1">
+                            {game.participants} participants · {game.prizes} lots
+                          </div>
+                        </div>
+                        <span className={`text-[10px] font-medium px-2 py-1 rounded-full ${badge.className}`}>{badge.label}</span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </CardContent>
+          </Card>
+
+          <div className="lg:col-span-2 space-y-6">
+            <Card className="rounded-[22px] border-0" style={{ backgroundColor: currentTheme.colors.cardBackground }}>
+              <CardContent className="p-6">
+                <div className="flex items-start justify-between gap-4">
+                  <div className="min-w-0">
+                    <h3 className="text-[#2d2d2d] text-[16px] font-semibold truncate">{selectedGame?.name}</h3>
+                    <p className="text-[#6b7280] text-[12px] mt-1 line-clamp-1">
+                      Lien : <span className="font-mono">{selectedGame?.gameLink}</span>
+                    </p>
+                    <div className="flex items-center gap-2 mt-3">
+                      <button
+                        type="button"
+                        onClick={() => toggleStatus(selectedGame.id)}
+                        className={`text-[11px] font-medium px-3 py-1 rounded-full ${getStatusBadge(selectedGame.status).className}`}
+                        aria-label="Toggle game status"
+                      >
+                        {getStatusBadge(selectedGame.status).label}
+                      </button>
+                      <div className="text-[11px] text-[#6b7280]">
+                        {selectedGame.participants} participants · {selectedGame.giftRedeemed}% gift redeemed
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <Button
+                      onClick={() => handleCopyLink(selectedGame.gameLink)}
+                      className="bg-white hover:bg-gray-50 text-[#2d2d2d] rounded-[18px] px-3 py-2 h-auto border border-gray-200"
+                      title="Copier le lien"
+                    >
+                      <CopyIcon className="w-4 h-4" />
+                    </Button>
+                    <Button
+                      onClick={() => {
+                        setEditingGame(selectedGame);
+                        setIsQRModalOpen(true);
+                      }}
+                      className="bg-white hover:bg-gray-50 text-[#2d2d2d] rounded-[18px] px-3 py-2 h-auto border border-gray-200"
+                      title="QR Code"
+                    >
+                      <QrCodeIcon className="w-4 h-4" />
+                    </Button>
+                    <Button
+                      onClick={() => {
+                        setEditingGame(selectedGame);
+                        setIsFortuneWheelOpen(true);
+                      }}
+                      className="bg-[#2a2a2a] hover:bg-[#1a1a1a] text-theme-primary rounded-[18px] px-4 py-2 h-auto"
+                    >
+                      <EyeIcon className="w-4 h-4 mr-2" />
+                      Démo
                     </Button>
                   </div>
                 </div>
-
-                {/* Stats */}
-                <div className="grid grid-cols-3 gap-1 mb-1">
-                  <div className="text-center">
-                    <div className="text-[#2d2d2d] text-[16px] [font-family:'Inter',Helvetica] font-bold">
-                      {game.participants}
-                    </div>
-                    <div className="text-[#9ca3af] text-[10px] [font-family:'Inter',Helvetica] font-normal">
-                      Participants
-                    </div>
-                  </div>
-                  <div className="text-center">
-                    <div className="text-[#2d2d2d] text-[16px] [font-family:'Inter',Helvetica] font-bold">
-                      {game.giftRedeemed}%
-                    </div>
-                    <div className="text-[#9ca3af] text-[10px] [font-family:'Inter',Helvetica] font-normal">
-                      Gift redeemed
-                    </div>
-                  </div>
-                  <div className="text-center">
-                    <div className="text-[#2d2d2d] text-[16px] [font-family:'Inter',Helvetica] font-bold">
-                      {game.prizes}
-                    </div>
-                    <div className="text-[#9ca3af] text-[10px] [font-family:'Inter',Helvetica] font-normal">
-                      Prizes
-                    </div>
-                  </div>
-                </div>
-
-                {/* Game Link */}
-                <div className="mb-1">
-                  <div className="text-[#9ca3af] text-[13px] [font-family:'Inter',Helvetica] font-normal mb-1">
-                    Game Link :
-                  </div>
-                  <div className="flex items-center justify-between bg-[#f8f9fa] rounded-[6px] p-1">
-                    <span className="text-[#6b7280] text-[12px] [font-family:'Inter',Helvetica] font-normal truncate">
-                      {game.gameLink}
-                    </span>
-                    <div className="flex items-center space-x-1 ml-1">
-                      <Button variant="ghost" size="sm" className="p-0.5 h-auto hover:bg-gray-200 rounded">
-                        <CopyIcon
-                          className="w-2.5 h-2.5 text-[#6b7280]"
-                          onClick={() => handleCopyLink(game.gameLink)}
-                        />
-                      </Button>
-                      <Button 
-                        variant="ghost" 
-                        className="p-0.5 h-auto hover:bg-gray-200 rounded"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleQRCode(game);
-                        }}
-                      >
-                        <QrCodeIcon className="w-2.5 h-2.5 text-[#6b7280]" />
-                      </Button>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Status */}
-                {/* Interactive Functionality: Clickable status button */}
-                <button 
-                  onClick={() => handleToggleGameStatus(game.id)}
-                  className={`w-full text-center py-1 rounded-[25px] my-2 text-[12px] [font-family:'Inter',Helvetica] font-medium transition-all duration-200 hover:opacity-80 cursor-pointer ${getStatusColor(game.status)}`}
-                >
-                  {getStatusText(game.status)}
-                </button>
-
-                {/* Action Buttons */}
-                <div className="flex items-center justify-between space-x-0.5 mt-auto pt-3">
-                  <Button 
-                    variant="ghost" 
-                    size="sm" 
-                    onClick={() => handleViewParticipants(game)}
-                    className="group flex flex-col items-center space-y-1 text-[#6b7280] text-[8px] px-0.5 py-1 flex-1 hover:text-[#2d2d2d] transition-all duration-300 mt-2 hover:bg-transparent"
-                  >
-                    <img 
-                      src="/players.png" 
-                      alt="Players" 
-                      className="w-8 h-8 transition-all duration-300 group-hover:transform group-hover:-translate-y-2 group-hover:scale-110 group-hover:drop-shadow-lg"
-                    />
-                    <span>{t('games.players')}</span>
-                  </Button>
-                  <Button 
-                    variant="ghost" 
-                    size="sm" 
-                    onClick={() => handleViewGame(game)}
-                    className="group flex flex-col items-center space-y-1 text-[#6b7280] text-[8px] px-0.5 py-1 flex-1 hover:text-[#2d2d2d] transition-all duration-300 mt-2 hover:bg-transparent"
-                  >
-                    <img 
-                      src="/preview.png" 
-                      alt="Preview" 
-                      className="w-8 h-8 transition-all duration-300 group-hover:transform group-hover:-translate-y-2 group-hover:scale-110 group-hover:drop-shadow-lg"
-                    />
-                    <span>{t('games.view')}</span>
-                  </Button>
-                  <Button 
-                    variant="ghost" 
-                    size="sm" 
-                    onClick={() => handleFlyerDesign(game)}
-                    className="group flex flex-col items-center space-y-1 text-[#6b7280] text-[8px] px-0.5 py-1 flex-1 hover:text-[#2d2d2d] transition-all duration-300 mt-2 hover:bg-transparent"
-                  >
-                    <img 
-                      src="/flyer.png" 
-                      alt="Flyer" 
-                      className="w-8 h-8 transition-all duration-300 group-hover:transform group-hover:-translate-y-2 group-hover:scale-110 group-hover:drop-shadow-lg"
-                    />
-                    <span>{t('games.flyer')}</span>
-                  </Button>
-                  <Button 
-                    variant="ghost" 
-                    size="sm" 
-                    onClick={() => handleAnalytics(game)}
-                    className="group flex flex-col items-center space-y-1 text-[#6b7280] text-[8px] px-0.5 py-1 flex-1 hover:text-[#2d2d2d] transition-all duration-300 mt-2 hover:bg-transparent"
-                  >
-                    <img 
-                      src="/stats.png" 
-                      alt="Analytics" 
-                      className="w-8 h-8 transition-all duration-300 group-hover:transform group-hover:-translate-y-2 group-hover:scale-110 group-hover:drop-shadow-lg"
-                    />
-                    <span>{t('games.analytics')}</span>
-                  </Button>
-                </div>
               </CardContent>
             </Card>
-          </div>
-        ))}
-        </div>
-        
-        {/* Bouton "Voir plus" aligné centré avec le 4ème jeu */}
-        <div className="flex justify-center mt-[-200px] ml-[calc(75%)] relative z-30">
-          <Button 
-            onClick={() => setIsArchivedModalOpen(true)}
-            className="bg-[#2a2a2a] hover:bg-[#1a1a1a] text-theme-primary font-medium px-6 py-3 rounded-[25px] shadow-sm transition-all duration-200 flex items-center"
-          >
-            <Archive className="w-4 h-4 mr-2" />
-            Voir plus
-          </Button>
-        </div>
-      </div>
 
-      {/* Copy Message */}
-      {copyMessage && (
-        <div 
-          className="fixed bottom-4 right-4 bg-theme-primary text-theme-text px-6 py-3 rounded-lg shadow-lg z-50 animate-fade-in"
-        >
-          {copyMessage}
-        </div>
-        )}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <Card className="rounded-[22px] border-0" style={{ backgroundColor: currentTheme.colors.cardBackground }}>
+                <CardContent className="p-6">
+                  <div className="text-[11px] text-[#6b7280]">1. Workflow</div>
+                  <h4 className="text-[#2d2d2d] text-[14px] font-semibold mt-1 mb-3">Configurer</h4>
+                  <div className="space-y-2">
+                    <Button
+                      onClick={() => {
+                        setIsCreating(false);
+                        setEditingGame(selectedGame);
+                        setIsEditorOpen(true);
+                      }}
+                      className="w-full bg-[#2a2a2a] hover:bg-[#1a1a1a] text-theme-primary rounded-[18px] px-4 py-3 h-auto justify-start"
+                    >
+                      <Edit3 className="w-4 h-4 mr-2" />
+                      {t("games.edit")}
+                    </Button>
+                    <Button
+                      onClick={() => {
+                        setEditingGame(selectedGame);
+                        setIsCustomizationOpen(true);
+                      }}
+                      className="w-full bg-white hover:bg-gray-50 text-[#2d2d2d] rounded-[18px] px-4 py-3 h-auto justify-start border border-gray-200"
+                    >
+                      <Palette className="w-4 h-4 mr-2" />
+                      {t("games.customizePage")}
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
 
-        {/* Archived Games Modal */}
-        {isArchivedModalOpen && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-            <div className="bg-white rounded-[12px] w-full max-w-6xl h-[85vh] flex flex-col shadow-2xl">
-              {/* Header */}
-              <div className="flex items-center justify-between p-6 border-b border-gray-200">
-                <div>
-                  <h2 className="text-[#2d2d2d] text-[20px] [font-family:'Inter',Helvetica] font-semibold">
-                    {t('games.archivedGames')}
-                  </h2>
-                  <p className="text-[#6b7280] text-[14px] [font-family:'Inter',Helvetica] font-normal mt-1">
-                    {archivedGames.length} archived games
-                  </p>
-                </div>
-                <Button 
-                  variant="outline" 
-                  onClick={() => setIsArchivedModalOpen(false)}
-                  className="text-[#6b7280] border-gray-300 hover:bg-gray-50"
-                >
-                  <X className="w-4 h-4" />
-                </Button>
-              </div>
+              <Card className="rounded-[22px] border-0" style={{ backgroundColor: currentTheme.colors.cardBackground }}>
+                <CardContent className="p-6">
+                  <div className="text-[11px] text-[#6b7280]">2. Workflow</div>
+                  <h4 className="text-[#2d2d2d] text-[14px] font-semibold mt-1 mb-3">Diffuser</h4>
+                  <div className="space-y-2">
+                    <Button
+                      onClick={() => {
+                        setEditingGame(selectedGame);
+                        setIsFlyerOpen(true);
+                      }}
+                      className="w-full bg-[#2a2a2a] hover:bg-[#1a1a1a] text-theme-primary rounded-[18px] px-4 py-3 h-auto justify-start"
+                    >
+                      Créer un flyer
+                    </Button>
+                    <Button
+                      onClick={() => {
+                        setEditingGame(selectedGame);
+                        setIsQRModalOpen(true);
+                      }}
+                      className="w-full bg-white hover:bg-gray-50 text-[#2d2d2d] rounded-[18px] px-4 py-3 h-auto justify-start border border-gray-200"
+                    >
+                      <QrCodeIcon className="w-4 h-4 mr-2" />
+                      QR Code
+                    </Button>
+                    <Button
+                      onClick={() => handleCopyLink(selectedGame.gameLink)}
+                      className="w-full bg-white hover:bg-gray-50 text-[#2d2d2d] rounded-[18px] px-4 py-3 h-auto justify-start border border-gray-200"
+                    >
+                      <CopyIcon className="w-4 h-4 mr-2" />
+                      Copier le lien
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
 
-              {/* Archived Games Grid */}
-              <div className="flex-1 p-6 overflow-y-auto">
-                <div className="grid grid-cols-3 gap-6">
-                  {archivedGames.map((game) => (
-                    <Card key={game.id} className="bg-gray-50 rounded-[16px] border-0 hover:shadow-lg transition-all duration-200 h-fit">
-                      <CardContent className="p-0">
-                        {/* Game Preview Area */}
-                        <div className="h-32 bg-gray-200 rounded-t-[16px] flex items-center justify-center relative overflow-hidden opacity-75">
-                          {renderWheelPreview(game, parseInt(game.id))}
-                          <div className="absolute top-2 left-2 bg-gray-600 text-white px-2 py-1 rounded text-[10px] font-medium">
-                            Archived
-                          </div>
-                        </div>
-
-                        {/* Game Info */}
-                        <div className="p-4">
-                          <h3 className="text-[#595959] text-[17px] [font-family:'Inter',Helvetica] font-semibold mb-3">
-                            {game.name}
-                          </h3>
-
-                          {/* Stats */}
-                          <div className="grid grid-cols-3 gap-3 mb-3">
-                            <div className="text-center">
-                              <div className="text-[#595959] text-[19px] [font-family:'Inter',Helvetica] font-bold">
-                                {game.participants}
-                              </div>
-                              <div className="text-[#aeafae] text-[10px] [font-family:'Inter',Helvetica] font-normal">
-                                Participants
-                              </div>
-                            </div>
-                            <div className="text-center">
-                              <div className="text-[#595959] text-[19px] [font-family:'Inter',Helvetica] font-bold">
-                                {game.giftRedeemed}%
-                              </div>
-                              <div className="text-[#aeafae] text-[10px] [font-family:'Inter',Helvetica] font-normal">
-                                Gift redeemed
-                              </div>
-                            </div>
-                            <div className="text-center">
-                              <div className="text-[#595959] text-[19px] [font-family:'Inter',Helvetica] font-bold">
-                                {game.prizes}
-                              </div>
-                              <div className="text-[#aeafae] text-[10px] [font-family:'Inter',Helvetica] font-normal">
-                                Prizes
-                              </div>
-                            </div>
-                          </div>
-
-                          {/* Archived Date */}
-                          <div className="mb-3">
-                            <div className="text-[#aeafae] text-[10px] [font-family:'Inter',Helvetica] font-normal mb-1">
-                              Archived on: {new Date(game.archivedDate).toLocaleDateString()}
-                            </div>
-                          </div>
-
-                          {/* Action Buttons */}
-                          <div className="flex items-center justify-between space-x-2">
-                            <Button 
-                              onClick={() => handleReactivateGame(game)}
-                              className="flex-1 bg-theme-primary hover:bg-theme-primary-hover text-theme-text text-[11px] px-2 py-2 rounded-[25px] font-medium"
-                            >
-                              {t('games.reactivate')}
-                            </Button>
-                            <Button 
-                              onClick={() => handleEditGame(game)}
-                              variant="outline"
-                              className="flex-1 border-gray-300 text-[#595959] hover:bg-gray-50 text-[11px] px-2 py-2 rounded-[25px]"
-                            >
-                              {t('games.edit')}
-                            </Button>
-                          </div>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  ))}
-                </div>
-              </div>
+              <Card className="rounded-[22px] border-0" style={{ backgroundColor: currentTheme.colors.cardBackground }}>
+                <CardContent className="p-6">
+                  <div className="text-[11px] text-[#6b7280]">3. Workflow</div>
+                  <h4 className="text-[#2d2d2d] text-[14px] font-semibold mt-1 mb-3">Suivre</h4>
+                  <div className="space-y-2">
+                    <Button
+                      onClick={() => {
+                        setEditingGame(selectedGame);
+                        setIsParticipantsOpen(true);
+                      }}
+                      className="w-full bg-white hover:bg-gray-50 text-[#2d2d2d] rounded-[18px] px-4 py-3 h-auto justify-start border border-gray-200"
+                    >
+                      <UsersIcon className="w-4 h-4 mr-2" />
+                      {t("games.players")}
+                    </Button>
+                    <Button
+                      onClick={() => {
+                        setEditingGame(selectedGame);
+                        setIsAnalyticsOpen(true);
+                      }}
+                      className="w-full bg-[#2a2a2a] hover:bg-[#1a1a1a] text-theme-primary rounded-[18px] px-4 py-3 h-auto justify-start"
+                    >
+                      <BarChart3Icon className="w-4 h-4 mr-2" />
+                      {t("games.analytics")}
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
             </div>
           </div>
-        )}
         </div>
       </div>
 
-      {/* Modals */}
+      {copyMessage && (
+        <div className="fixed bottom-4 right-4 bg-theme-primary text-theme-text px-6 py-3 rounded-lg shadow-lg z-50 animate-fade-in">
+          {copyMessage}
+        </div>
+      )}
+
+      {isArchivedModalOpen && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-[12px] w-full max-w-4xl max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
+            <div className="flex items-center justify-between p-6 border-b border-gray-200">
+              <div>
+                <h2 className="text-[#2d2d2d] text-[18px] font-semibold">{t("games.archivedGames")}</h2>
+                <p className="text-[#6b7280] text-[12px] mt-1">{archivedGames.length} jeux archivés</p>
+              </div>
+              <Button variant="outline" onClick={() => setIsArchivedModalOpen(false)} className="rounded-[18px] h-auto px-3 py-2">
+                Fermer
+              </Button>
+            </div>
+
+            <div className="p-6 overflow-y-auto space-y-3">
+              {archivedGames.map((game) => (
+                <div key={game.id} className="flex items-center justify-between bg-gray-50 rounded-[16px] p-4">
+                  <div className="min-w-0">
+                    <div className="text-[#2d2d2d] text-[13px] font-semibold truncate">{game.name}</div>
+                    <div className="text-[#6b7280] text-[11px] mt-1">
+                      Archivé le {new Date(game.archivedDate).toLocaleDateString()}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      onClick={() => handleReactivateGame(game)}
+                      className="bg-[#2a2a2a] hover:bg-[#1a1a1a] text-theme-primary rounded-[18px] px-4 py-2 h-auto"
+                    >
+                      {t("games.reactivate")}
+                    </Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
       <GameEditor
         isOpen={isEditorOpen}
         onClose={() => setIsEditorOpen(false)}
-        gameData={editingGame}
+        gameData={editingGame?.config}
         isCreating={isCreating}
         onGameCreated={handleGameCreated}
       />
-      
-      <ParticipantsList
-        isOpen={isParticipantsOpen}
-        onClose={() => setIsParticipantsOpen(false)}
-        gameData={editingGame}
-      />
-      
-      <GamePreview
-        isOpen={isPreviewOpen}
-        onClose={() => setIsPreviewOpen(false)}
-        gameData={editingGame}
-      />
-      
+
+      <ParticipantsList isOpen={isParticipantsOpen} onClose={() => setIsParticipantsOpen(false)} gameData={editingGame} />
+
       <FlyerDesigner
         isOpen={isFlyerOpen}
         onClose={() => {
           setIsFlyerOpen(false);
-          // Reset de l'état auto-open après fermeture
           setAutoOpenFlyer(false);
-          setNewlyCreatedGame(null);
         }}
         gameData={editingGame}
         isAutoOpened={autoOpenFlyer}
       />
-      
+
       <FlyerInvitation
         isOpen={isFlyerInvitationOpen}
         onAccept={handleFlyerInvitationAccept}
         onDecline={handleFlyerInvitationDecline}
         gameData={editingGame}
       />
-      
-      <QRCodeModal
-        isOpen={isQRModalOpen}
-        onClose={() => setIsQRModalOpen(false)}
-        gameData={editingGame}
-      />
-      
-      <GameAnalytics
-        isOpen={isAnalyticsOpen}
-        onClose={() => setIsAnalyticsOpen(false)}
-        gameData={editingGame}
-      />
-      
-      <BusinessCustomization
-        isOpen={isCustomizationOpen}
-        onClose={() => setIsCustomizationOpen(false)}
-        businessData={editingGame}
-      />
-      
-      <GameDisclaimer
-        isOpen={isDisclaimerOpen}
-        onClose={() => {
-          setIsDisclaimerOpen(false);
-          setSelectedGameForDisclaimer(null);
-        }}
-        gameData={selectedGameForDisclaimer}
-        onStartGame={handleStartGameFromDisclaimer}
-      />
-      
-      <FortuneWheelGame
-        isOpen={isFortuneWheelOpen}
-        onClose={() => setIsFortuneWheelOpen(false)}
-        gameData={editingGame}
-      />
+
+      <QRCodeModal isOpen={isQRModalOpen} onClose={() => setIsQRModalOpen(false)} gameData={editingGame} />
+
+      <GameAnalytics isOpen={isAnalyticsOpen} onClose={() => setIsAnalyticsOpen(false)} gameData={editingGame} />
+
+      <BusinessCustomization isOpen={isCustomizationOpen} onClose={() => setIsCustomizationOpen(false)} businessData={editingGame} />
+
+      <FortuneWheelGame isOpen={isFortuneWheelOpen} onClose={() => setIsFortuneWheelOpen(false)} gameData={editingGame?.config} />
 
       {isLoading && <LoadingOverlay message="Création du jeu en cours..." />}
     </>

@@ -1,4 +1,3 @@
-import React from "react";
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import { LanguageProvider } from "./contexts/LanguageContext";
 import { ThemeProvider } from "./contexts/ThemeContext";
@@ -8,6 +7,16 @@ import { Games } from "./pages/Games";
 import Business from "./pages/Business";
 import { FAQ } from "./pages/FAQ";
 import { Settings } from "./pages/Settings";
+import { GoogleReviews } from "./pages/GoogleReviews";
+import { LoyaltyPerformance } from "./pages/LoyaltyPerformance";
+import { LoyaltyGameConfig } from "./pages/LoyaltyGameConfig";
+import { LoyaltyActions } from "./pages/LoyaltyActions";
+import { LoyaltyCustomization } from "./pages/LoyaltyCustomization";
+import { LoyaltyGains } from "./pages/LoyaltyGains";
+import { LoyaltyPreview } from "./pages/LoyaltyPreview";
+import { Communications } from "./pages/Communications";
+import { Users } from "./pages/Users";
+import { TodoNow } from "./pages/TodoNow";
 import { AuthLanding } from "./pages/AuthLanding";
 import { AuthLogin } from "./pages/AuthLogin";
 import { AuthSignup } from "./pages/AuthSignup";
@@ -19,16 +28,24 @@ function App() {
       <LanguageProvider>
         <Router>
           <Routes>
-            {/* Authentication Routes */}
             <Route path="/auth" element={<AuthLanding />} />
             <Route path="/auth/login" element={<AuthLogin />} />
             <Route path="/auth/signup" element={<AuthSignup />} />
             <Route path="/auth/forgot-password" element={<AuthForgotPassword />} />
-            
-            {/* Main Application Routes */}
+
             <Route path="/" element={<Layout />}>
               <Route index element={<Dashboard />} />
               <Route path="games" element={<Games />} />
+              <Route path="todo-now" element={<TodoNow />} />
+              <Route path="loyalty/performance" element={<LoyaltyPerformance />} />
+              <Route path="loyalty/game-config" element={<LoyaltyGameConfig />} />
+              <Route path="loyalty/actions" element={<LoyaltyActions />} />
+              <Route path="loyalty/customization" element={<LoyaltyCustomization />} />
+              <Route path="loyalty/gains" element={<LoyaltyGains />} />
+              <Route path="loyalty/preview" element={<LoyaltyPreview />} />
+              <Route path="google-reviews" element={<GoogleReviews />} />
+              <Route path="communications" element={<Communications />} />
+              <Route path="users" element={<Users />} />
               <Route path="business" element={<Business />} />
               <Route path="faq" element={<FAQ />} />
               <Route path="settings" element={<Settings />} />

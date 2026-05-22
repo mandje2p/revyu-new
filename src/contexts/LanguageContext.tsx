@@ -1,11 +1,13 @@
 import React, { createContext, useContext, useState, ReactNode } from 'react';
 
+type LanguageCode = "en" | "fr" | "es";
+
 interface LanguageContextType {
-  language: 'en' | 'fr' | 'es';
-  setLanguage: (lang: 'en' | 'fr' | 'es') => void;
+  language: LanguageCode;
+  setLanguage: (lang: LanguageCode) => void;
   t: (key: string) => string;
-  getLanguageInfo: (code: 'en' | 'fr' | 'es') => { name: string; flag: string; code: string };
-  availableLanguages: Array<{ code: 'en' | 'fr' | 'es'; name: string; flag: string }>;
+  getLanguageInfo: (code: LanguageCode) => { name: string; flag: string; code: string };
+  availableLanguages: Array<{ code: LanguageCode; name: string; flag: string }>;
 }
 
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
@@ -15,7 +17,10 @@ const availableLanguages = [
   { code: 'en' as const, name: 'English', flag: '🇺🇸' },
   { code: 'es' as const, name: 'Español', flag: '🇪🇸' },
 ];
-const translations = {
+
+type Translations = Record<LanguageCode, Record<string, string>>;
+
+const translations: Translations = {
   en: {
     // Dashboard
     'dashboard.title': 'Dashboard',
@@ -67,11 +72,37 @@ const translations = {
     
     // Sidebar Navigation
     'nav.dashboard': 'Dashboard',
+    'nav.googleReviews': 'Google Reviews',
     'nav.games': 'Games',
     'nav.business': 'Business',
     'nav.faq': 'FAQ',
     'nav.language': 'Language',
     'nav.logout': 'Log out',
+
+    // Topbar
+    'topbar.subtitle': 'Accès rapide et actions clés',
+    'topbar.actions.createGame': 'Créer un jeu',
+    'topbar.actions.googleReviews': 'Avis Google',
+    'topbar.actions.settings': 'Paramètres',
+
+    // Google Reviews (UI stub)
+    'googleReviews.inbox.title': 'Avis Google',
+    'googleReviews.inbox.subtitle': 'Boîte de réception (stub UI) — à connecter à Google Business Profile',
+    'googleReviews.inbox.sync': 'Synchroniser',
+    'googleReviews.inbox.replied': 'Répondu',
+    'googleReviews.inbox.toReply': 'À répondre',
+    'googleReviews.inbox.reply': 'Répondre',
+    'googleReviews.inbox.openOnGoogle': 'Ouvrir sur Google',
+    'googleReviews.autoReply.title': 'Réponse automatique',
+    'googleReviews.autoReply.subtitle': 'Configurez une réponse standard pour gagner du temps',
+    'googleReviews.autoReply.enable': 'Activer la réponse auto',
+    'googleReviews.autoReply.enableHint': 'Répond automatiquement aux nouveaux avis éligibles (à brancher côté API)',
+    'googleReviews.autoReply.minRating': 'Seuil minimum',
+    'googleReviews.autoReply.minRatingValue': 'Avis ≥ {rating}★',
+    'googleReviews.autoReply.template': 'Modèle de réponse',
+    'googleReviews.autoReply.variablesHint': 'Variables disponibles : {name}',
+    'googleReviews.autoReply.save': 'Enregistrer',
+    'googleReviews.autoReply.saved': 'Enregistré',
     
     // Games Page
     'games.title': 'My Games',
@@ -207,11 +238,37 @@ const translations = {
     
     // Sidebar Navigation
     'nav.dashboard': 'Dashboard',
+    'nav.googleReviews': 'Avis Google',
     'nav.games': 'Jeux',
     'nav.business': 'Entreprise',
     'nav.faq': 'FAQ',
     'nav.language': 'Langue',
     'nav.logout': 'Se déconnecter',
+
+    // Topbar
+    'topbar.subtitle': 'Accès rapide et actions clés',
+    'topbar.actions.createGame': 'Créer un jeu',
+    'topbar.actions.googleReviews': 'Avis Google',
+    'topbar.actions.settings': 'Paramètres',
+
+    // Google Reviews (UI stub)
+    'googleReviews.inbox.title': 'Avis Google',
+    'googleReviews.inbox.subtitle': 'Boîte de réception (stub UI) — à connecter à Google Business Profile',
+    'googleReviews.inbox.sync': 'Synchroniser',
+    'googleReviews.inbox.replied': 'Répondu',
+    'googleReviews.inbox.toReply': 'À répondre',
+    'googleReviews.inbox.reply': 'Répondre',
+    'googleReviews.inbox.openOnGoogle': 'Ouvrir sur Google',
+    'googleReviews.autoReply.title': 'Réponse automatique',
+    'googleReviews.autoReply.subtitle': 'Configurez une réponse standard pour gagner du temps',
+    'googleReviews.autoReply.enable': 'Activer la réponse auto',
+    'googleReviews.autoReply.enableHint': 'Répond automatiquement aux nouveaux avis éligibles (à brancher côté API)',
+    'googleReviews.autoReply.minRating': 'Seuil minimum',
+    'googleReviews.autoReply.minRatingValue': 'Avis ≥ {rating}★',
+    'googleReviews.autoReply.template': 'Modèle de réponse',
+    'googleReviews.autoReply.variablesHint': 'Variables disponibles : {name}',
+    'googleReviews.autoReply.save': 'Enregistrer',
+    'googleReviews.autoReply.saved': 'Enregistré',
     
     // Games Page
     'games.title': 'Mes jeux',
@@ -347,11 +404,37 @@ const translations = {
     
     // Sidebar Navigation
     'nav.dashboard': 'Panel',
+    'nav.googleReviews': 'Reseñas Google',
     'nav.games': 'Juegos',
     'nav.business': 'Empresa',
     'nav.faq': 'FAQ',
     'nav.language': 'Idioma',
     'nav.logout': 'Cerrar sesión',
+
+    // Topbar
+    'topbar.subtitle': 'Accesos rápidos y acciones',
+    'topbar.actions.createGame': 'Crear juego',
+    'topbar.actions.googleReviews': 'Reseñas Google',
+    'topbar.actions.settings': 'Ajustes',
+
+    // Google Reviews (UI stub)
+    'googleReviews.inbox.title': 'Reseñas Google',
+    'googleReviews.inbox.subtitle': 'Bandeja de entrada (stub UI) — por conectar con Google Business Profile',
+    'googleReviews.inbox.sync': 'Sincronizar',
+    'googleReviews.inbox.replied': 'Respondido',
+    'googleReviews.inbox.toReply': 'Por responder',
+    'googleReviews.inbox.reply': 'Responder',
+    'googleReviews.inbox.openOnGoogle': 'Abrir en Google',
+    'googleReviews.autoReply.title': 'Respuesta automática',
+    'googleReviews.autoReply.subtitle': 'Configura una respuesta estándar para ahorrar tiempo',
+    'googleReviews.autoReply.enable': 'Activar auto respuesta',
+    'googleReviews.autoReply.enableHint': 'Responde automáticamente a nuevas reseñas elegibles (pendiente de API)',
+    'googleReviews.autoReply.minRating': 'Valoración mínima',
+    'googleReviews.autoReply.minRatingValue': 'Reseñas ≥ {rating}★',
+    'googleReviews.autoReply.template': 'Plantilla de respuesta',
+    'googleReviews.autoReply.variablesHint': 'Variables disponibles: {name}',
+    'googleReviews.autoReply.save': 'Guardar',
+    'googleReviews.autoReply.saved': 'Guardado',
     
     // Games Page
     'games.title': 'Mis Juegos',
@@ -439,7 +522,7 @@ const translations = {
 };
 
 export const LanguageProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  const [language, setLanguage] = useState<'en' | 'fr' | 'es'>('fr');
+  const [language, setLanguage] = useState<LanguageCode>('fr');
 
   const t = (key: string): string => {
     return translations[language][key] || key;
