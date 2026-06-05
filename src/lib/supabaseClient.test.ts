@@ -50,6 +50,19 @@ const createThrowingStorage = (
 
 const AUTH_STORAGE_MODE_KEY = "revyu_auth_storage_mode";
 
+const getPkceCookieName = (key: string): string => `revyu_pkce_${key.replace(/[^A-Za-z0-9_-]/g, "_")}`;
+
+const clearAllCookies = () => {
+  // JSDOM ne fournit pas d'API pour "clear cookies" : on les expire une à une.
+  const cookie = document.cookie;
+  if (!cookie) return;
+  for (const part of cookie.split("; ")) {
+    const name = part.split("=")[0];
+    if (!name) continue;
+    document.cookie = `${name}=; Max-Age=0; Path=/`;
+  }
+};
+
 describe("supabaseClient (storage dynamique)", () => {
   const originalLocalStorage = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
   const originalSessionStorage = Object.getOwnPropertyDescriptor(globalThis, "sessionStorage");
@@ -58,9 +71,11 @@ describe("supabaseClient (storage dynamique)", () => {
     vi.resetModules();
     process.env.VITE_SUPABASE_URL = "https://example.supabase.co";
     process.env.VITE_SUPABASE_ANON_KEY = "anon";
+    clearAllCookies();
   });
 
   afterEach(() => {
+    clearAllCookies();
     // Important: le setup global appelle window.localStorage.clear() après chaque test.
     // On restaure donc localStorage/sessionStorage avant les hooks globaux.
     if (originalLocalStorage) Object.defineProperty(globalThis, "localStorage", originalLocalStorage);
@@ -173,5 +188,76 @@ describe("supabaseClient (storage dynamique)", () => {
     storage.setItem("sb-key", "value");
     expect(session.getItem("sb-key")).toBe("value");
   });
-});
 
+  it("getItem (PKCE): cas nominal retourne la valeur du storage même si un cookie existe", async () => {
+    const pkceKey = "sb-example-auth-token-code-verifier";
+    const local = createMemoryStorage();
+    const session = createMemoryStorage();
+    local.setItem(pkceKey, "from-local");
+
+    // Cookie présent, mais ne doit pas être utilisé si le storage a déjà une valeur.
+    document.cookie = `${getPkceCookieName(pkceKey)}=${encodeURIComponent("from-cookie")}; Path=/`;
+
+    Object.defineProperty(globalThis, "localStorage", { value: local, configurable: true });
+    Object.defineProperty(globalThis, "sessionStorage", { value: session, configurable: true });
+
+    const storage = await loadDynamicStorage();
+    expect(storage.getItem(pkceKey)).toBe("from-local");
+  });
+
+  it("getItem (PKCE): cas d'erreur fallback sur cookie si les storages sont inaccessibles/vides", async () => {
+    const pkceKey = "sb-example-auth-token-code-verifier";
+    const local = createThrowingStorage(createMemoryStorage(), ["getItem"]);
+    const session = createThrowingStorage(createMemoryStorage(), ["getItem"]);
+    Object.defineProperty(globalThis, "localStorage", { value: local, configurable: true });
+    Object.defineProperty(globalThis, "sessionStorage", { value: session, configurable: true });
+
+    document.cookie = `${getPkceCookieName(pkceKey)}=${encodeURIComponent("from-cookie")}; Path=/`;
+
+    const storage = await loadDynamicStorage();
+    expect(storage.getItem(pkceKey)).toBe("from-cookie");
+  });
+
+  it("setItem (PKCE): cas nominal n'écrit pas de cookie si le storage accepte l'écriture", async () => {
+    const pkceKey = "sb-example-auth-token-code-verifier";
+    const local = createMemoryStorage();
+    const session = createMemoryStorage();
+    Object.defineProperty(globalThis, "localStorage", { value: local, configurable: true });
+    Object.defineProperty(globalThis, "sessionStorage", { value: session, configurable: true });
+
+    const storage = await loadDynamicStorage();
+    storage.setItem(pkceKey, "value");
+
+    expect(local.getItem(pkceKey)).toBe("value");
+    expect(document.cookie).not.toContain(`${getPkceCookieName(pkceKey)}=`);
+  });
+
+  it("setItem (PKCE): cas d'erreur écrit dans un cookie si l'écriture storage échoue", async () => {
+    const pkceKey = "sb-example-auth-token-code-verifier";
+    const local = createThrowingStorage(createMemoryStorage(), ["setItem"]);
+    const session = createThrowingStorage(createMemoryStorage(), ["setItem"]);
+    Object.defineProperty(globalThis, "localStorage", { value: local, configurable: true });
+    Object.defineProperty(globalThis, "sessionStorage", { value: session, configurable: true });
+
+    const storage = await loadDynamicStorage();
+    storage.setItem(pkceKey, "from-cookie");
+
+    expect(document.cookie).toContain(`${getPkceCookieName(pkceKey)}=${encodeURIComponent("from-cookie")}`);
+  });
+
+  it("removeItem (PKCE): cas d'erreur supprime le cookie même si removeItem throw", async () => {
+    const pkceKey = "sb-example-auth-token-code-verifier";
+    const local = createThrowingStorage(createMemoryStorage(), ["removeItem"]);
+    const session = createThrowingStorage(createMemoryStorage(), ["removeItem"]);
+    Object.defineProperty(globalThis, "localStorage", { value: local, configurable: true });
+    Object.defineProperty(globalThis, "sessionStorage", { value: session, configurable: true });
+
+    document.cookie = `${getPkceCookieName(pkceKey)}=${encodeURIComponent("value")}; Path=/`;
+    expect(document.cookie).toContain(`${getPkceCookieName(pkceKey)}=`);
+
+    const storage = await loadDynamicStorage();
+    storage.removeItem(pkceKey);
+
+    expect(document.cookie).not.toContain(`${getPkceCookieName(pkceKey)}=`);
+  });
+});

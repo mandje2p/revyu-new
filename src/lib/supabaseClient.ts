@@ -85,6 +85,71 @@ function safeRemoveItem(storage: Storage, key: string): boolean {
   }
 }
 
+function isPkceStorageKey(key: string): boolean {
+  return (
+    key.includes("code-verifier") ||
+    key.includes("code_verifier") ||
+    key.includes("oauth_state") ||
+    key.includes("oauth-state")
+  );
+}
+
+function getPkceCookieName(key: string): string {
+  return `revyu_pkce_${key.replace(/[^A-Za-z0-9_-]/g, "_")}`;
+}
+
+function getCookie(name: string): string | null {
+  try {
+    const needle = `${name}=`;
+    const parts = document.cookie.split("; ");
+    for (const part of parts) {
+      if (!part.startsWith(needle)) continue;
+      return decodeURIComponent(part.slice(needle.length));
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function setCookie(name: string, value: string): void {
+  try {
+    const secure = (() => {
+      try {
+        return window.location.protocol === "https:";
+      } catch {
+        return false;
+      }
+    })();
+    document.cookie = `${name}=${encodeURIComponent(value)}; Path=/; SameSite=Lax${secure ? "; Secure" : ""}`;
+  } catch {}
+}
+
+function deleteCookie(name: string): void {
+  try {
+    const secure = (() => {
+      try {
+        return window.location.protocol === "https:";
+      } catch {
+        return false;
+      }
+    })();
+    document.cookie = `${name}=; Max-Age=0; Path=/; SameSite=Lax${secure ? "; Secure" : ""}`;
+  } catch {}
+}
+
+function getPkceCookieValue(key: string): string | null {
+  return getCookie(getPkceCookieName(key));
+}
+
+function setPkceCookieValue(key: string, value: string): void {
+  setCookie(getPkceCookieName(key), value);
+}
+
+function deletePkceCookieValue(key: string): void {
+  deleteCookie(getPkceCookieName(key));
+}
+
 function getSafeLocalStorage(): Storage {
   try {
     return localStorage;
@@ -172,27 +237,78 @@ export function purgeSupabaseAuthTokens(): void {
 }
 
 const dynamicStorage: SupportedStorage = {
+  /**
+   * Lit une valeur depuis le storage actif (local/session) avec un fallback cookie limité au PKCE.
+   *
+   * Le fallback cookie ne s'applique qu'aux clés liées au flux PKCE (ex. `code_verifier`, `oauth_state`)
+   * et uniquement lorsque l'accès au Web Storage échoue (mode privé strict, bloqueur, sandbox, etc.).
+   * Il ne sert pas à persister des tokens de session Supabase.
+   *
+   * @param {string} key Clé lue par Supabase Auth.
+   * @returns {string | null} Valeur associée, ou `null` si absente/inaccessible.
+   * @throws {never} Ne lève pas d'erreur ; retourne `null` en cas d'échec.
+   * @example
+   * // Utilisé indirectement par Supabase Auth
+   * const value = dynamicStorage.getItem("supabase.auth.token");
+   */
   getItem: (key) => {
     const local = getSafeLocalStorage();
     const activeStorage = getActiveWebStorage();
-    const value = safeGetItem(activeStorage, key);
+    let value = safeGetItem(activeStorage, key);
+    if (value === undefined && activeStorage !== local) value = safeGetItem(local, key);
+
+    if (isPkceStorageKey(key) && (value === undefined || value === null)) {
+      const cookieValue = getPkceCookieValue(key);
+      if (cookieValue !== null) return cookieValue;
+    }
+
     if (value !== undefined) return value;
-    if (activeStorage !== local) return safeGetItem(local, key) ?? null;
     return null;
   },
+  /**
+   * Écrit une valeur dans le storage actif (local/session) avec un fallback cookie limité au PKCE.
+   *
+   * Si l'écriture dans le Web Storage échoue et que la clé correspond au PKCE, la valeur est stockée
+   * en cookie `revyu_pkce_*` (cookie de session, `SameSite=Lax`, `Path=/`, `Secure` si HTTPS).
+   * Ce fallback est volontairement à portée limitée : il vise uniquement à permettre au redirect PKCE
+   * de se terminer quand le storage navigateur est indisponible.
+   *
+   * @param {string} key Clé écrite par Supabase Auth.
+   * @param {string} value Valeur à stocker.
+   * @returns {void}
+   * @throws {never} Ne lève pas d'erreur ; ignore les échecs d'écriture.
+   * @example
+   * // Utilisé indirectement par Supabase Auth
+   * dynamicStorage.setItem("sb-foo-auth-token", "...");
+   */
   setItem: (key, value) => {
     const local = getSafeLocalStorage();
     const activeStorage = getActiveWebStorage();
-    if (!safeSetItem(activeStorage, key, value) && activeStorage !== local) {
-      safeSetItem(local, key, value);
+    let ok = safeSetItem(activeStorage, key, value);
+    if (!ok && activeStorage !== local) ok = safeSetItem(local, key, value);
+    if (isPkceStorageKey(key) && !ok) {
+      setPkceCookieValue(key, value);
     }
   },
+  /**
+   * Supprime une valeur du storage actif (local/session) et du fallback cookie PKCE le cas échéant.
+   *
+   * La suppression du cookie ne s'applique qu'aux clés PKCE (ex. `code_verifier`, `oauth_state`).
+   *
+   * @param {string} key Clé à supprimer.
+   * @returns {void}
+   * @throws {never} Ne lève pas d'erreur ; ignore les échecs de suppression.
+   * @example
+   * // Utilisé indirectement par Supabase Auth
+   * dynamicStorage.removeItem("supabase.auth.code_verifier");
+   */
   removeItem: (key) => {
     const local = getSafeLocalStorage();
     const activeStorage = getActiveWebStorage();
     if (!safeRemoveItem(activeStorage, key) && activeStorage !== local) {
       safeRemoveItem(local, key);
     }
+    if (isPkceStorageKey(key)) deletePkceCookieValue(key);
   },
 };
 
@@ -213,6 +329,11 @@ export const isSupabaseConfigured = Boolean(supabaseUrl && supabaseAnonKey);
  * Le storage est sélectionné dynamiquement en fonction du mode (clé {@link AUTH_STORAGE_MODE_KEY} dans
  * `localStorage`). Les accès aux storages navigateur sont encapsulés avec des `try/catch` et retombent
  * sur un fallback afin d'éviter de casser l'application quand `localStorage`/`sessionStorage` sont bloqués.
+ *
+ * Fallback cookie (portée limitée) : si le Web Storage est indisponible, les valeurs strictement
+ * nécessaires au flux PKCE (ex. `code_verifier`, `oauth_state`) peuvent être stockées en cookie de session
+ * (`revyu_pkce_*`) pour permettre de finaliser un redirect OAuth. Les tokens de session Supabase ne sont
+ * pas censés être persistés via ce mécanisme.
  *
  * Peut être `null` si les variables d'environnement `VITE_SUPABASE_URL` ou `VITE_SUPABASE_ANON_KEY`
  * ne sont pas fournies.
