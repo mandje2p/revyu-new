@@ -239,6 +239,31 @@ describe("useAuth / AuthProvider", () => {
     expect(latest.user?.id).toBe("u3");
   });
 
+  it("exchangeCodeForSession: remonte un message explicite si le PKCE verifier est introuvable dans le storage", async () => {
+    const supabaseClient = (await import("../lib/supabaseClient")) as any;
+    supabaseClient.__auth.getSession.mockResolvedValueOnce({ data: { session: null }, error: null });
+    supabaseClient.__auth.exchangeCodeForSession.mockResolvedValueOnce({
+      data: { session: null },
+      error: new Error("PKCE code verifier not found in storage"),
+    });
+
+    let latest: any;
+    render(
+      <AuthProvider>
+        <CaptureAuth onChange={(v) => (latest = v)} />
+      </AuthProvider>,
+    );
+    await waitFor(() => expect(latest?.isLoading).toBe(false));
+
+    await expect(
+      act(async () => {
+        await latest.exchangeCodeForSession("https://example.com/auth/callback?code=bad");
+      }),
+    ).rejects.toThrow(/PKCE code verifier introuvable dans le storage/i);
+
+    expect(latest.isLoading).toBe(false);
+  });
+
   it("exchangeCodeForSession: échoue si Supabase n'est pas configuré", async () => {
     const supabaseClient = (await import("../lib/supabaseClient")) as any;
     supabaseClient.__setConfigured(false);

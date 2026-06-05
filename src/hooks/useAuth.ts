@@ -8,6 +8,11 @@ import { isSupabaseConfigured, purgeSupabaseAuthTokens, setAuthStorageMode, supa
  * Les méthodes peuvent lever :
  * - une `Error` si Supabase n'est pas configuré,
  * - une erreur Supabase (ex: `AuthApiError`) en cas d'échec réseau/credentials.
+ *
+ * Notes sur la persistance :
+ * - `rememberMe` pilote un mode stocké dans `localStorage` (local vs session) via `setAuthStorageMode()`.
+ * - `setAuthStorageMode()` et `purgeSupabaseAuthTokens()` sont best-effort (elles catchent et fallback) ;
+ *   si le storage navigateur est bloqué, certaines opérations PKCE peuvent échouer lors du callback.
  */
 type AuthContextType = {
   user: User | null;
@@ -107,10 +112,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }): JSX.Element
    *
    * @param {string} email Email de connexion.
    * @param {string} password Mot de passe.
-   * @param {boolean} [rememberMe=true] Si `false`, persiste la session en `sessionStorage` (non persistante).
+   * @param {boolean} [rememberMe=true] Si `false`, configure le mode "session" (stocké dans `localStorage`) pour utiliser `sessionStorage`.
    * @returns {Promise<void>}
    * @throws {Error} Si Supabase n'est pas configuré.
-   * @throws {unknown} Si Supabase renvoie une erreur (identifiants invalides, réseau, etc.).
+   * @throws {unknown} Si `signInWithPassword()` échoue (identifiants invalides, réseau, etc.).
    * @example
    * await login("alice@example.com", "correct-horse-battery-staple", false);
    */
@@ -166,7 +171,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }): JSX.Element
   /**
    * Démarre une authentification OAuth Google via Supabase (redirection externe).
    *
-   * @param {boolean} [rememberMe=true] Si `false`, persiste la session en `sessionStorage` après le callback PKCE.
+   * @param {boolean} [rememberMe=true] Si `false`, configure le mode "session" (stocké dans `localStorage`) pour utiliser `sessionStorage` après le callback PKCE.
    * @returns {Promise<void>}
    * @throws {Error} Si Supabase n'est pas configuré.
    * @throws {unknown} Si Supabase renvoie une erreur au démarrage de l'OAuth.
@@ -194,6 +199,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }): JSX.Element
    * @param {string} callbackUrl URL complète de callback (souvent `window.location.href`).
    * @returns {Promise<void>}
    * @throws {Error} Si Supabase n'est pas configuré.
+   * @throws {Error} Si le PKCE code verifier est introuvable dans le storage (souvent storage bloqué/vidé).
    * @throws {unknown} Si l'échange de code échoue (code invalide/expiré, réseau, etc.).
    * @example
    * await exchangeCodeForSession(window.location.href);
@@ -209,6 +215,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }): JSX.Element
       if (error) throw error;
       setSession(data.session ?? null);
       setUser(data.session?.user ?? null);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      if (message.includes("PKCE code verifier not found in storage")) {
+        throw new Error(
+          "Échec de l'échange du code OAuth : PKCE code verifier introuvable dans le storage. Autorisez le stockage navigateur (cookies/localStorage/sessionStorage) puis réessayez.",
+        );
+      }
+      throw error;
     } finally {
       setIsLoading(false);
     }
@@ -220,7 +234,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }): JSX.Element
    * Assure le nettoyage même si l'appel réseau `signOut()` échoue.
    *
    * @returns {Promise<void>}
-   * @throws {unknown} Si `supabase.auth.signOut()` échoue ; la session locale est tout de même nettoyée.
+   * @throws {unknown} Si `supabase.auth.signOut()` échoue ; la session locale est tout de même nettoyée (best-effort).
    * @example
    * await logout();
    */
