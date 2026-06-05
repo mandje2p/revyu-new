@@ -2,7 +2,6 @@ import {
   Building2Icon,
   ChevronLeftIcon,
   ChevronRightIcon,
-  CheckCircleIcon,
   HelpCircleIcon,
   LayoutDashboardIcon,
   LogOutIcon,
@@ -12,12 +11,12 @@ import {
   UserIcon,
   StarIcon,
   ChevronUpIcon,
-  MessageSquareIcon,
 } from "lucide-react";
 import React, { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Button } from "../ui/button";
 import { useLanguage } from "../../contexts/LanguageContext";
+import { useAuth } from "../../hooks/useAuth";
 
 type IconType = React.ComponentType<{ className?: string }>;
 
@@ -33,10 +32,22 @@ type BottomItem = {
   action: "logout";
 };
 
+/**
+ * Barre latérale de navigation principale (collapsible) affichant les entrées clés et le sous-menu Fidélité.
+ *
+ * @param {{ onCollapseChange: (collapsed: boolean) => void }} props Propriétés du composant.
+ * @param {(collapsed: boolean) => void} props.onCollapseChange Callback déclenché lors du toggle de réduction/extension.
+ * @returns {JSX.Element} Le rendu de la sidebar (fixe à gauche).
+ * @throws {Error} Si le composant est rendu hors d'un `Router` (hooks `useLocation`/`useNavigate`).
+ * @throws {Error} Si le composant est rendu hors d'un `LanguageProvider` (hook `useLanguage`).
+ * @example
+ * <Sidebar onCollapseChange={(collapsed) => setSidebarCollapsed(collapsed)} />
+ */
 export const Sidebar = ({ onCollapseChange }: { onCollapseChange: (collapsed: boolean) => void }): JSX.Element => {
   const location = useLocation();
   const navigate = useNavigate();
   const { language, setLanguage, t } = useLanguage();
+  const { logout } = useAuth();
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [showLanguageDropdown, setShowLanguageDropdown] = useState(false);
   const [showLoyaltyMenu, setShowLoyaltyMenu] = useState(true);
@@ -44,7 +55,6 @@ export const Sidebar = ({ onCollapseChange }: { onCollapseChange: (collapsed: bo
   const navigationItems: NavItem[] = [
     { icon: LayoutDashboardIcon, label: "Mon tableau de bord", path: "/" },
     { icon: StarIcon, label: "Gérer les avis (réputation)", path: "/google-reviews" },
-    { icon: MessageSquareIcon, label: "Communications clients", path: "/communications" },
     { icon: UserIcon, label: "Mes utilisateurs", path: "/users" },
     { icon: Building2Icon, label: t('nav.business'), path: "/business" },
     { icon: HelpCircleIcon, label: t('nav.faq'), path: "/faq" },
@@ -52,16 +62,25 @@ export const Sidebar = ({ onCollapseChange }: { onCollapseChange: (collapsed: bo
 
   const loyaltyItems: Array<{ label: string; path: string }> = [
     { label: "Accueil & performance", path: "/loyalty/performance" },
-    { label: "Configuration du jeu", path: "/loyalty/game-config" },
     { label: "Actions à réaliser", path: "/loyalty/actions" },
     { label: "Jeu & personnalisation", path: "/loyalty/customization" },
     { label: "Gains & Conditions", path: "/loyalty/gains" },
     { label: "Aperçu & test", path: "/loyalty/preview" },
   ];
 
-  const handleNavigation = (item: NavItem | BottomItem) => {
+  /**
+   * Gère le clic sur un item de navigation (route) ou d'action (déconnexion).
+   *
+   * @param {NavItem | BottomItem} item Item cliqué.
+   * @returns {void}
+   * @throws {Error} Si `navigate` n'est pas disponible (composant hors `Router`).
+   * @example
+   * handleNavigation({ icon: LogOutIcon, label: "Déconnexion", action: "logout" });
+   */
+  const handleNavigation = async (item: NavItem | BottomItem) => {
     if ("action" in item && item.action === "logout") {
-      navigate('/auth');
+      await logout();
+      navigate("/auth", { replace: true });
       return;
     }
     if ("path" in item) {
@@ -69,6 +88,14 @@ export const Sidebar = ({ onCollapseChange }: { onCollapseChange: (collapsed: bo
     }
   };
 
+  /**
+   * Détermine si une route doit être considérée active, en supportant les sous-routes.
+   *
+   * @param {string} path Préfixe/route de référence (ex: `/loyalty`).
+   * @returns {boolean} `true` si la route courante correspond au chemin.
+   * @example
+   * isActive("/"); // true si location.pathname === "/"
+   */
   const isActive = (path: string) => {
     if (path === "/") {
       return location.pathname === "/";
@@ -82,11 +109,28 @@ export const Sidebar = ({ onCollapseChange }: { onCollapseChange: (collapsed: bo
     { code: 'es', name: 'Español', flag: '🇪🇸' },
   ];
 
+  /**
+   * Applique la langue sélectionnée et ferme le dropdown.
+   *
+   * @param {{ code: string }} selectedLang Langue sélectionnée (au minimum un `code`).
+   * @returns {void}
+   * @throws {Error} Si `setLanguage` n'est pas disponible (composant hors `LanguageProvider`).
+   * @example
+   * handleLanguageSelect({ code: "en" });
+   */
   const handleLanguageSelect = (selectedLang: any) => {
     setLanguage(selectedLang.code);
     setShowLanguageDropdown(false);
   };
 
+  /**
+   * Alterne l'état réduit/étendu de la sidebar et notifie le parent.
+   *
+   * @returns {void}
+   * @throws {Error} Si `onCollapseChange` lève une exception (prop invalide).
+   * @example
+   * handleToggleCollapse();
+   */
   const handleToggleCollapse = () => {
     const newCollapsedState = !isCollapsed;
     setIsCollapsed(newCollapsedState);
@@ -138,25 +182,6 @@ export const Sidebar = ({ onCollapseChange }: { onCollapseChange: (collapsed: bo
 
         <div className="px-4 flex-1 overflow-y-auto">
           <div className="space-y-1">
-            <Button
-              variant="ghost"
-              onClick={() => navigate("/todo-now")}
-              className={`w-full ${isCollapsed ? "justify-center px-2" : "justify-between px-3"} h-auto py-2.5 text-[#ababaa] hover:text-white hover:bg-[#323231] ${
-                isActive("/todo-now") ? "bg-[#323231] rounded-[19px]" : "hover:rounded-[19px]"
-              }`}
-              title={isCollapsed ? "À faire maintenant" : undefined}
-            >
-              <span className={`inline-flex items-center ${isCollapsed ? "" : "gap-3"} min-w-0`}>
-                <CheckCircleIcon className={`w-5 h-5 ${isActive("/todo-now") ? "text-theme-icon" : ""}`} />
-                {!isCollapsed && <span className="text-[12.7px] truncate">À faire maintenant</span>}
-              </span>
-              {!isCollapsed && (
-                <span className="text-[10px] font-semibold text-white bg-red-500 rounded-full w-5 h-5 flex items-center justify-center">
-                  1
-                </span>
-              )}
-            </Button>
-
             <Button
               variant="ghost"
               onClick={() => navigate("/")}
@@ -217,15 +242,6 @@ export const Sidebar = ({ onCollapseChange }: { onCollapseChange: (collapsed: bo
                 {!isCollapsed && <span className="text-[12.7px]">{item.label}</span>}
               </Button>
             ))}
-
-            {!isCollapsed && (
-              <div className="mt-2 px-3 py-2.5 rounded-[19px] text-[#6b7280] flex items-center justify-between bg-[#1a1a1a] border border-[#2b2b2b]">
-                <span className="text-[12px]">Whatsapp Order</span>
-                <span className="text-[10px] px-2 py-1 rounded-full bg-[#2a2a2a] text-[#9ca3af]">
-                  Bientôt disponible
-                </span>
-              </div>
-            )}
           </div>
         </div>
 

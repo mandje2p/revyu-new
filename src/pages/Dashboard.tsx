@@ -6,9 +6,7 @@ import { Progress } from "../components/ui/progress";
 import {
   BotIcon,
   CalendarIcon,
-  KeyRoundIcon,
   MailIcon,
-  MessageSquareIcon,
   PlusIcon,
   QrCodeIcon,
   StarIcon,
@@ -283,22 +281,10 @@ export const Dashboard = (): JSX.Element => {
                     onClick: () => navigate("/games"),
                   },
                   {
-                    label: "Lancer une campagne SMS",
-                    hint: "Relancez vos clients",
-                    icon: <MessageSquareIcon className="w-4 h-4" />,
-                    onClick: () => navigate("/settings"),
-                  },
-                  {
                     label: "Contactez-nous",
                     hint: "On répond vite",
                     icon: <MailIcon className="w-4 h-4" />,
                     onClick: () => navigate("/faq"),
-                  },
-                  {
-                    label: "Modifier mon code PIN",
-                    hint: "Sécuriser l’accès",
-                    icon: <KeyRoundIcon className="w-4 h-4" />,
-                    onClick: () => navigate("/settings"),
                   },
                 ].map((action) => (
                   <button

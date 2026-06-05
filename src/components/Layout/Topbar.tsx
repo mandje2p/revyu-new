@@ -4,6 +4,14 @@ import { CalendarIcon, KeyRoundIcon, MailIcon, QrCodeIcon } from "lucide-react";
 import { Button } from "../ui/button";
 import { useTheme } from "../../contexts/ThemeContext";
 
+/**
+ * Résout le libellé affiché dans la Topbar à partir du pathname React Router.
+ *
+ * @param pathname Chemin courant (ex: `/loyalty/actions`).
+ * @returns Le titre à afficher dans l'entête.
+ * @example
+ * getTopbarTitleKey("/loyalty/actions"); // "Actions à réaliser"
+ */
 const getTopbarTitleKey = (pathname: string): string => {
   if (pathname.startsWith("/todo-now")) return "À faire maintenant";
   if (pathname === "/") return "Tableau de bord";
@@ -23,6 +31,18 @@ const getTopbarTitleKey = (pathname: string): string => {
   return "Tableau de bord";
 };
 
+/**
+ * Affiche une barre de navigation haute (Topbar) avec un titre et quelques raccourcis.
+ *
+ * @deprecated La Topbar n'est plus rendue par le [Layout](file:///Users/mandjelebel/Documents/2%20Points/Revyu/revyu/src/components/Layout/Layout.tsx)
+ * global. Chaque page est désormais responsable de son entête si nécessaire.
+ *
+ * @returns Un composant React (header) contenant le titre courant et des boutons de navigation.
+ * @throws {Error} Si `useTheme()` est utilisé en dehors d'un `ThemeProvider`.
+ * @example
+ * // Si vous devez la réutiliser localement sur une page :
+ * <Topbar />
+ */
 export const Topbar = (): JSX.Element => {
   const location = useLocation();
   const navigate = useNavigate();

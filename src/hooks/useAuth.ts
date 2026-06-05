@@ -1,171 +1,292 @@
-import { useState, useEffect, createContext, useContext, ReactNode } from 'react';
+import { useEffect, useMemo, useState, createContext, useContext, createElement, type ReactNode } from "react";
+import type { Session, User } from "@supabase/supabase-js";
+import { isSupabaseConfigured, purgeSupabaseAuthTokens, setAuthStorageMode, supabase } from "../lib/supabaseClient";
 
-interface User {
-  id: string;
-  email: string;
-  firstName: string;
-  lastName: string;
-  businessName: string;
-}
-
-interface AuthContextType {
+/**
+ * Contrat exposé par le contexte d'authentification (session, utilisateur et actions).
+ *
+ * Les méthodes peuvent lever :
+ * - une `Error` si Supabase n'est pas configuré,
+ * - une erreur Supabase (ex: `AuthApiError`) en cas d'échec réseau/credentials.
+ */
+type AuthContextType = {
   user: User | null;
+  session: Session | null;
   isLoading: boolean;
   isAuthenticated: boolean;
   login: (email: string, password: string, rememberMe?: boolean) => Promise<void>;
-  signup: (userData: SignupData) => Promise<void>;
-  logout: () => void;
+  signup: (email: string, password: string) => Promise<void>;
+  signInWithGoogle: (rememberMe?: boolean) => Promise<void>;
+  exchangeCodeForSession: (callbackUrl: string) => Promise<void>;
+  logout: () => Promise<void>;
   forgotPassword: (email: string) => Promise<void>;
-}
-
-interface SignupData {
-  firstName: string;
-  lastName: string;
-  email: string;
-  password: string;
-  businessName: string;
-}
+};
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-export const useAuth = () => {
+/**
+ * Accède au contexte d'authentification Supabase (session, user et helpers).
+ *
+ * @returns {AuthContextType} L'état d'auth et les actions (login, signup, logout, etc.).
+ * @throws {Error} Si le hook est utilisé en dehors d'un `AuthProvider`.
+ * @example
+ * const { user, isAuthenticated, login, logout } = useAuth();
+ * if (!isAuthenticated) await login("a@b.com", "secret", true);
+ */
+export const useAuth = (): AuthContextType => {
   const context = useContext(AuthContext);
-  if (context === undefined) {
-    throw new Error('useAuth must be used within an AuthProvider');
+  if (!context) {
+    throw new Error("useAuth must be used within an AuthProvider");
   }
   return context;
 };
 
-export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
+/**
+ * Fournit le contexte d'authentification (Supabase) à l'application.
+ *
+ * Le provider charge la session au montage, s'abonne aux changements (`onAuthStateChange`)
+ * et expose des actions prêtes à l'emploi.
+ *
+ * @param {{ children: ReactNode }} props Propriétés du provider.
+ * @param {ReactNode} props.children Arbre React à envelopper.
+ * @returns {JSX.Element} Provider React injectant le contexte d'auth.
+ * @throws {never} Ne lève pas d'erreur ; les erreurs Supabase sont gérées dans les actions exposées.
+ * @example
+ * <AuthProvider>
+ *   <App />
+ * </AuthProvider>
+ */
+export const AuthProvider = ({ children }: { children: ReactNode }): JSX.Element => {
+  const [session, setSession] = useState<Session | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    // Check for existing session on app load
-    const checkAuthStatus = async () => {
-      try {
-        const token = localStorage.getItem('authToken') || sessionStorage.getItem('authToken');
-        if (token) {
-          // Validate token and get user data
-          const userData = await validateToken(token);
-          setUser(userData);
+    if (!isSupabaseConfigured || !supabase) {
+      setIsLoading(false);
+      return;
+    }
+
+    let isMounted = true;
+
+    supabase.auth
+      .getSession()
+      .then(({ data, error }) => {
+        if (!isMounted) return;
+        if (error) {
+          setSession(null);
+          setUser(null);
+          return;
         }
-      } catch (error) {
-        console.error('Auth check failed:', error);
-        // Clear invalid tokens
-        localStorage.removeItem('authToken');
-        sessionStorage.removeItem('authToken');
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    checkAuthStatus();
-  }, []);
-
-  const login = async (email: string, password: string, rememberMe = false) => {
-    setIsLoading(true);
-    try {
-      const response = await fetch('/api/auth/login', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ email, password }),
+        setSession(data.session ?? null);
+        setUser(data.session?.user ?? null);
+      })
+      .catch(() => {
+        if (!isMounted) return;
+        setSession(null);
+        setUser(null);
+      })
+      .finally(() => {
+        if (isMounted) setIsLoading(false);
       });
 
-      if (!response.ok) {
-        throw new Error('Invalid credentials');
-      }
-
-      const { user, token } = await response.json();
-      
-      // Store token based on remember me preference
-      if (rememberMe) {
-        localStorage.setItem('authToken', token);
-      } else {
-        sessionStorage.setItem('authToken', token);
-      }
-
-      setUser(user);
-    } catch (error) {
-      throw error;
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const signup = async (userData: SignupData) => {
-    setIsLoading(true);
-    try {
-      const response = await fetch('/api/auth/signup', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(userData),
-      });
-
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || 'Signup failed');
-      }
-
-      // Don't auto-login after signup, redirect to login
-    } catch (error) {
-      throw error;
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const logout = () => {
-    localStorage.removeItem('authToken');
-    sessionStorage.removeItem('authToken');
-    setUser(null);
-  };
-
-  const forgotPassword = async (email: string) => {
-    try {
-      const response = await fetch('/api/auth/forgot-password', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ email }),
-      });
-
-      if (!response.ok) {
-        throw new Error('Failed to send reset email');
-      }
-    } catch (error) {
-      throw error;
-    }
-  };
-
-  const validateToken = async (token: string): Promise<User> => {
-    const response = await fetch('/api/auth/validate', {
-      headers: {
-        'Authorization': `Bearer ${token}`,
-      },
+    const { data } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      if (!isMounted) return;
+      setSession(nextSession);
+      setUser(nextSession?.user ?? null);
     });
 
-    if (!response.ok) {
-      throw new Error('Invalid token');
+    return () => {
+      isMounted = false;
+      data.subscription.unsubscribe();
+    };
+  }, []);
+
+  /**
+   * Authentifie un utilisateur avec email/mot de passe (Supabase Auth).
+   *
+   * @param {string} email Email de connexion.
+   * @param {string} password Mot de passe.
+   * @param {boolean} [rememberMe=true] Si `false`, persiste la session en `sessionStorage` (non persistante).
+   * @returns {Promise<void>}
+   * @throws {Error} Si Supabase n'est pas configuré.
+   * @throws {unknown} Si Supabase renvoie une erreur (identifiants invalides, réseau, etc.).
+   * @example
+   * await login("alice@example.com", "correct-horse-battery-staple", false);
+   */
+  const login = async (email: string, password: string, rememberMe = true) => {
+    if (!isSupabaseConfigured || !supabase) {
+      throw new Error("Supabase n'est pas configuré");
     }
 
-    return response.json();
+    setIsLoading(true);
+    try {
+      setAuthStorageMode(rememberMe ? "local" : "session");
+      purgeSupabaseAuthTokens();
+      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) throw error;
+      setSession(data.session ?? null);
+      setUser(data.session?.user ?? null);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
-  const value = {
-    user,
-    isLoading,
-    isAuthenticated: !!user,
-    login,
-    signup,
-    logout,
-    forgotPassword,
+  /**
+   * Crée un compte utilisateur via Supabase Auth (signup email/mot de passe).
+   *
+   * @param {string} email Email à enregistrer.
+   * @param {string} password Mot de passe.
+   * @returns {Promise<void>}
+   * @throws {Error} Si Supabase n'est pas configuré.
+   * @throws {unknown} Si Supabase renvoie une erreur (email déjà utilisé, politique password, réseau, etc.).
+   * @example
+   * await signup("alice@example.com", "S3cur3Passw0rd");
+   */
+  const signup = async (email: string, password: string) => {
+    if (!isSupabaseConfigured || !supabase) {
+      throw new Error("Supabase n'est pas configuré");
+    }
+
+    setIsLoading(true);
+    try {
+      const { data, error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
+      });
+      if (error) throw error;
+      setSession(data.session ?? null);
+      setUser(data.session?.user ?? null);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  /**
+   * Démarre une authentification OAuth Google via Supabase (redirection externe).
+   *
+   * @param {boolean} [rememberMe=true] Si `false`, persiste la session en `sessionStorage` après le callback PKCE.
+   * @returns {Promise<void>}
+   * @throws {Error} Si Supabase n'est pas configuré.
+   * @throws {unknown} Si Supabase renvoie une erreur au démarrage de l'OAuth.
+   * @example
+   * // Typiquement depuis un bouton "Continuer avec Google"
+   * await signInWithGoogle(true);
+   */
+  const signInWithGoogle = async (rememberMe = true) => {
+    if (!isSupabaseConfigured || !supabase) {
+      throw new Error("Supabase n'est pas configuré");
+    }
+
+    setAuthStorageMode(rememberMe ? "local" : "session");
+    purgeSupabaseAuthTokens();
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: `${window.location.origin}/auth/callback` },
+    });
+    if (error) throw error;
+  };
+
+  /**
+   * Échange un code PKCE contre une session Supabase (étape callback OAuth / magic link).
+   *
+   * @param {string} callbackUrl URL complète de callback (souvent `window.location.href`).
+   * @returns {Promise<void>}
+   * @throws {Error} Si Supabase n'est pas configuré.
+   * @throws {unknown} Si l'échange de code échoue (code invalide/expiré, réseau, etc.).
+   * @example
+   * await exchangeCodeForSession(window.location.href);
+   */
+  const exchangeCodeForSession = async (callbackUrl: string) => {
+    if (!isSupabaseConfigured || !supabase) {
+      throw new Error("Supabase n'est pas configuré");
+    }
+
+    setIsLoading(true);
+    try {
+      const { data, error } = await supabase.auth.exchangeCodeForSession(callbackUrl);
+      if (error) throw error;
+      setSession(data.session ?? null);
+      setUser(data.session?.user ?? null);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  /**
+   * Déconnecte l'utilisateur (Supabase signOut) et purge les tokens locaux.
+   *
+   * Assure le nettoyage même si l'appel réseau `signOut()` échoue.
+   *
+   * @returns {Promise<void>}
+   * @throws {unknown} Si `supabase.auth.signOut()` échoue ; la session locale est tout de même nettoyée.
+   * @example
+   * await logout();
+   */
+  const logout = async () => {
+    if (!isSupabaseConfigured || !supabase) {
+      purgeSupabaseAuthTokens();
+      setSession(null);
+      setUser(null);
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      let signOutError: unknown = null;
+      try {
+        const { error } = await supabase.auth.signOut();
+        if (error) signOutError = error;
+      } catch (error) {
+        signOutError = error;
+      }
+      purgeSupabaseAuthTokens();
+      setSession(null);
+      setUser(null);
+      setAuthStorageMode("local");
+      if (signOutError) throw signOutError;
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  /**
+   * Déclenche l'envoi d'un email de réinitialisation de mot de passe via Supabase.
+   *
+   * @param {string} email Email du compte à réinitialiser.
+   * @returns {Promise<void>}
+   * @throws {Error} Si Supabase n'est pas configuré.
+   * @throws {unknown} Si Supabase renvoie une erreur (email invalide, rate limit, réseau, etc.).
+   * @example
+   * await forgotPassword("alice@example.com");
+   */
+  const forgotPassword = async (email: string) => {
+    if (!isSupabaseConfigured || !supabase) {
+      throw new Error("Supabase n'est pas configuré");
+    }
+
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: `${window.location.origin}/auth/callback`,
+    });
+    if (error) throw error;
+  };
+
+  const value = useMemo(
+    () => ({
+      user,
+      session,
+      isLoading,
+      isAuthenticated: Boolean(session),
+      login,
+      signup,
+      signInWithGoogle,
+      exchangeCodeForSession,
+      logout,
+      forgotPassword,
+    }),
+    [user, session, isLoading],
+  );
+
+  return createElement(AuthContext.Provider, { value }, children);
 };

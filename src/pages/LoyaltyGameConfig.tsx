@@ -3,6 +3,14 @@ import { Card, CardContent } from "../components/ui/card";
 import { Button } from "../components/ui/button";
 import { PlusIcon } from "lucide-react";
 
+/**
+ * Page "Configuration du jeu" du module fidélité (placeholder) : affiche un résumé et des actions rapides.
+ *
+ * @returns {JSX.Element} L'interface de configuration du jeu.
+ * @throws {Error} Si le composant est rendu en dehors d'un `ThemeProvider` (hook `useTheme`).
+ * @example
+ * <Route path="/loyalty/game-config" element={<LoyaltyGameConfig />} />
+ */
 export const LoyaltyGameConfig = (): JSX.Element => {
   const { currentTheme } = useTheme();
 

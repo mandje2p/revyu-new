@@ -28,11 +28,30 @@ type Game = {
 
 type ArchivedGame = Game & { archivedDate: string };
 
+/**
+ * Retourne le libellé et les classes Tailwind du badge de statut d'un jeu.
+ *
+ * @param {Game["status"]} status Statut logique du jeu.
+ * @returns {{ label: string; className: string }} Métadonnées d'affichage du badge.
+ * @throws {never} Ne lève pas d'erreur (valeurs inattendues retombent sur "pause").
+ * @example
+ * getStatusBadge("active"); // => { label: "Actif", className: "bg-green-100 text-green-700" }
+ */
 const getStatusBadge = (status: Game["status"]) => {
   if (status === "active") return { label: "Actif", className: "bg-green-100 text-green-700" };
   return { label: "En pause", className: "bg-red-100 text-red-700" };
 };
 
+/**
+ * Page "Jeux" : liste des jeux, actions rapides (éditer/diffuser/suivre) et modales associées.
+ *
+ * @returns {JSX.Element} L'interface principale de gestion des jeux.
+ * @throws {Error} Si le composant est rendu en dehors d'un `Router` (hook `useSearchParams`).
+ * @throws {Error} Si le composant est rendu en dehors d'un `LanguageProvider` (hook `useLanguage`).
+ * @throws {Error} Si le composant est rendu en dehors d'un `ThemeProvider` (hook `useTheme`).
+ * @example
+ * <Route path="/games" element={<Games />} />
+ */
 export const Games = (): JSX.Element => {
   const { t } = useLanguage();
   const { currentTheme } = useTheme();
@@ -55,6 +74,16 @@ export const Games = (): JSX.Element => {
   const [isCreating, setIsCreating] = useState(false);
   const [selectedGameId, setSelectedGameId] = useState<string>("1");
 
+  /**
+   * Construit une configuration par défaut pour un jeu (roue de fortune) à partir d'un nom et d'un nombre de segments.
+   *
+   * @param {string} name Nom du jeu.
+   * @param {number} segments Nombre de segments/parts de la roue.
+   * @returns {{ name: string; segments: number; ringColor: string; wheelColor: string; prizes: Array<{ id: string; name: string; probability: number; type: string; value: string }>; launchButtonText: string }} Configuration initiale.
+   * @throws {never} Ne lève pas d'erreur ; un `segments <= 0` produira simplement une config incohérente (probabilités `NaN/Infinity`).
+   * @example
+   * const cfg = makeDefaultGameConfig("Roue", 6);
+   */
   const makeDefaultGameConfig = (name: string, segments: number) => ({
     name,
     segments,
@@ -106,18 +135,42 @@ export const Games = (): JSX.Element => {
     setSearchParams(next, { replace: true });
   }, [searchParams, setSearchParams]);
 
+  /**
+   * Alterne le statut d'un jeu (actif/pause) dans la liste en mémoire.
+   *
+   * @param {string} gameId Identifiant du jeu ciblé.
+   * @returns {void}
+   * @example
+   * toggleStatus("1");
+   */
   const toggleStatus = (gameId: string) => {
     setGames((prev) =>
       prev.map((g) => (g.id === gameId ? { ...g, status: g.status === "active" ? "pause" : "active" } : g)),
     );
   };
 
+  /**
+   * Ouvre l'éditeur en mode création de jeu.
+   *
+   * @returns {void}
+   * @example
+   * handleCreateGame();
+   */
   const handleCreateGame = () => {
     setIsCreating(true);
     setEditingGame(null);
     setIsEditorOpen(true);
   };
 
+  /**
+   * Ajoute un jeu nouvellement créé, puis déclenche l'invitation à créer un flyer.
+   *
+   * @param {any} gameData Données remontées par `GameEditor` (schéma libre).
+   * @returns {void}
+   * @throws {Error} Si `window` n'est pas disponible (rendu SSR) ou si `setTimeout` est indisponible.
+   * @example
+   * handleGameCreated({ name: "Mon jeu", prizes: [] });
+   */
   const handleGameCreated = (gameData: any) => {
     setIsLoading(true);
 
@@ -143,17 +196,40 @@ export const Games = (): JSX.Element => {
     }, 900);
   };
 
+  /**
+   * Ferme l'invitation et ouvre automatiquement le designer de flyer.
+   *
+   * @returns {void}
+   * @example
+   * handleFlyerInvitationAccept();
+   */
   const handleFlyerInvitationAccept = () => {
     setIsFlyerInvitationOpen(false);
     setAutoOpenFlyer(true);
     setIsFlyerOpen(true);
   };
 
+  /**
+   * Ferme l'invitation à créer un flyer.
+   *
+   * @returns {void}
+   * @example
+   * handleFlyerInvitationDecline();
+   */
   const handleFlyerInvitationDecline = () => {
     setIsFlyerInvitationOpen(false);
     setAutoOpenFlyer(false);
   };
 
+  /**
+   * Copie un lien dans le presse-papiers et affiche un toast temporaire.
+   *
+   * @param {string} link Lien à copier.
+   * @returns {Promise<void>} Promesse résolue après la mise à jour des états.
+   * @throws {DOMException} Peut être levée par `navigator.clipboard.writeText` (permission refusée, contexte non sécurisé).
+   * @example
+   * await handleCopyLink("https://example.com/play");
+   */
   const handleCopyLink = async (link: string) => {
     try {
       await navigator.clipboard.writeText(link);
@@ -165,6 +241,14 @@ export const Games = (): JSX.Element => {
     }
   };
 
+  /**
+   * Réactive un jeu archivé : le retire des archives et le remet dans la liste active.
+   *
+   * @param {ArchivedGame} game Jeu archivé à réactiver.
+   * @returns {void}
+   * @example
+   * handleReactivateGame({ id: "7", name: "...", archivedDate: "2023-09-15", ... });
+   */
   const handleReactivateGame = (game: ArchivedGame) => {
     setArchivedGames((prev) => prev.filter((g) => g.id !== game.id));
     setGames((prev) => [{ ...game, status: "active" }, ...prev]);

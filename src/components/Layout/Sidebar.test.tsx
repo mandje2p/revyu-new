@@ -1,0 +1,60 @@
+import React from "react";
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+import { MemoryRouter } from "react-router-dom";
+
+import { LanguageProvider } from "../../contexts/LanguageContext";
+import { Sidebar } from "./Sidebar";
+import { AuthProvider } from "../../hooks/useAuth";
+
+describe("Sidebar", () => {
+  it("masque les libellés quand la sidebar est repliée (et conserve un title pour l'accessibilité)", async () => {
+    const user = userEvent.setup();
+    const onCollapseChange = vi.fn();
+
+    render(
+      <AuthProvider>
+        <LanguageProvider>
+          <MemoryRouter initialEntries={["/"]}>
+            <Sidebar onCollapseChange={onCollapseChange} />
+          </MemoryRouter>
+        </LanguageProvider>
+      </AuthProvider>,
+    );
+
+    // Libellés visibles en mode étendu
+    expect(screen.getByText("Mon tableau de bord")).toBeInTheDocument();
+    expect(screen.getByText("Gérer les avis (réputation)")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Collapse sidebar" }));
+
+    expect(onCollapseChange).toHaveBeenCalledWith(true);
+
+    // Les libellés ne sont plus rendus (sidebar icon-only)
+    expect(screen.queryByText("Gérer les avis (réputation)")).not.toBeInTheDocument();
+
+    // Le label reste disponible via l'attribut title (tooltip)
+    expect(screen.getByTitle("Mon tableau de bord")).toBeInTheDocument();
+
+    // Le bouton de toggle reflète l'état
+    expect(screen.getByRole("button", { name: "Expand sidebar" })).toBeInTheDocument();
+  });
+
+  it("lève une erreur si utilisé hors LanguageProvider (erreur de contexte)", () => {
+    const onCollapseChange = vi.fn();
+    const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    expect(() =>
+      render(
+        <AuthProvider>
+          <MemoryRouter initialEntries={["/"]}>
+            <Sidebar onCollapseChange={onCollapseChange} />
+          </MemoryRouter>
+        </AuthProvider>,
+      ),
+    ).toThrowError("useLanguage must be used within a LanguageProvider");
+
+    consoleErrorSpy.mockRestore();
+  });
+});

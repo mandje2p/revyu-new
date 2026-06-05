@@ -1,15 +1,62 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTheme } from "../contexts/ThemeContext";
 import { Card, CardContent } from "../components/ui/card";
 import { Button } from "../components/ui/button";
-import { CopyIcon, DownloadIcon, LockIcon, XIcon } from "lucide-react";
+import { CopyIcon, DownloadIcon } from "lucide-react";
+import QRCode from "qrcode";
 
+/**
+ * Page "Aperçu & test" du module fidélité : génération du lien de jeu, QR code et actions de partage.
+ *
+ * @returns {JSX.Element} L'interface d'aperçu avec lien et QR code téléchargeable.
+ * @throws {Error} Si le composant est rendu en dehors d'un `ThemeProvider` (hook `useTheme`).
+ * @throws {Error} Si `window` n'est pas disponible (rendu SSR) et qu'une action utilisateur tente d'ouvrir/copier.
+ * @example
+ * <Route path="/loyalty/preview" element={<LoyaltyPreview />} />
+ */
 export const LoyaltyPreview = (): JSX.Element => {
   const { currentTheme } = useTheme();
-  const [showBanner, setShowBanner] = useState(true);
   const [copied, setCopied] = useState(false);
-  const link = "https://play.thegiftsclub.io/?id=f89074b5-f0a1-45d1-8349-5c0141861197";
+  const [qrCodeDataUrl, setQrCodeDataUrl] = useState<string | null>(null);
+  const [qrCodeError, setQrCodeError] = useState<string | null>(null);
+  const link = useMemo(() => {
+    if (typeof window === "undefined") return "/play";
+    return `${window.location.origin}/play`;
+  }, []);
 
+  useEffect(() => {
+    let cancelled = false;
+    setQrCodeError(null);
+    setQrCodeDataUrl(null);
+
+    QRCode.toDataURL(link, {
+      errorCorrectionLevel: "M",
+      margin: 1,
+      width: 220,
+      color: { dark: "#000000", light: "#ffffff" },
+    })
+      .then((dataUrl) => {
+        if (cancelled) return;
+        setQrCodeDataUrl(dataUrl);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setQrCodeError("Impossible de générer le QR code.");
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [link]);
+
+  /**
+   * Copie le lien du jeu dans le presse-papiers et affiche un indicateur temporaire.
+   *
+   * @returns {Promise<void>} Promesse résolue après la mise à jour des états.
+   * @throws {DOMException} Peut être levée par `navigator.clipboard.writeText` (permission refusée, contexte non sécurisé).
+   * @example
+   * await handleCopy();
+   */
   const handleCopy = async () => {
     try {
       await navigator.clipboard.writeText(link);
@@ -18,6 +65,22 @@ export const LoyaltyPreview = (): JSX.Element => {
     } catch {
       setCopied(false);
     }
+  };
+
+  /**
+   * Télécharge le QR code généré sous forme de fichier PNG (via un `<a download>`).
+   *
+   * @returns {void}
+   * @throws {Error} Si le DOM n'est pas disponible (rendu SSR) ou si la création d'élément échoue.
+   * @example
+   * handleDownloadQrCode();
+   */
+  const handleDownloadQrCode = () => {
+    if (!qrCodeDataUrl) return;
+    const anchor = document.createElement("a");
+    anchor.href = qrCodeDataUrl;
+    anchor.download = "qr-code.png";
+    anchor.click();
   };
 
   return (
@@ -31,32 +94,6 @@ export const LoyaltyPreview = (): JSX.Element => {
             <h2 className="text-[#2d2d2d] text-[20px] font-semibold">Aperçu & test</h2>
           </div>
         </div>
-
-        {showBanner && (
-          <div className="bg-[#fff4c2] border border-[#ffd36a] rounded-[14px] px-4 py-3 flex items-start justify-between gap-4">
-            <div className="flex items-start gap-3">
-              <div className="w-8 h-8 rounded-full bg-white flex items-center justify-center border border-[#ffd36a]">
-                <LockIcon className="w-4 h-4 text-[#b45309]" />
-              </div>
-              <div>
-                <div className="text-[12px] font-semibold text-[#2d2d2d]">
-                  Votre code PIN est toujours celui par défaut (1234)
-                </div>
-                <div className="text-[11px] text-[#6b7280] mt-1">
-                  Pour plus de sécurité, nous vous recommandons de le personnaliser avant que vos clients récupèrent leurs cadeaux.
-                </div>
-              </div>
-            </div>
-            <button
-              type="button"
-              className="p-1 rounded hover:bg-white/60"
-              onClick={() => setShowBanner(false)}
-              aria-label="Fermer"
-            >
-              <XIcon className="w-4 h-4 text-[#6b7280]" />
-            </button>
-          </div>
-        )}
 
         <Card className="rounded-[22px] border-0" style={{ backgroundColor: currentTheme.colors.cardBackground }}>
           <CardContent className="p-6 space-y-4">
@@ -84,19 +121,33 @@ export const LoyaltyPreview = (): JSX.Element => {
             <div className="border border-[#3d5afe] rounded-[16px] bg-[#f1f4ff] p-4 flex items-center justify-between gap-4">
               <div className="flex items-center gap-4">
                 <div className="w-[110px] h-[110px] bg-white border border-gray-200 flex items-center justify-center">
-                  <div className="w-[88px] h-[88px] bg-[linear-gradient(90deg,#000_0_10%,transparent_10_20%,#000_20_30%,transparent_30_40%,#000_40_50%,transparent_50_60%,#000_60_70%,transparent_70_80%,#000_80_90%,transparent_90_100%)] opacity-40" />
+                  {qrCodeDataUrl ? (
+                    <img src={qrCodeDataUrl} alt="QR code du jeu" className="w-[96px] h-[96px] object-contain" />
+                  ) : (
+                    <div className="w-[88px] h-[88px] bg-gray-100 rounded" aria-label="QR code en cours de génération" />
+                  )}
                 </div>
                 <div>
                   <div className="text-[12px] font-medium text-[#2d2d2d]">Vous pouvez télécharger votre QR Code ici</div>
+                  {qrCodeError ? <div className="text-[11px] text-red-600 mt-1">{qrCodeError}</div> : null}
                 </div>
               </div>
-              <button type="button" className="p-2 rounded hover:bg-white/60" aria-label="Télécharger">
+              <button
+                type="button"
+                onClick={handleDownloadQrCode}
+                disabled={!qrCodeDataUrl}
+                className="p-2 rounded hover:bg-white/60 disabled:opacity-40 disabled:cursor-not-allowed"
+                aria-label="Télécharger"
+              >
                 <DownloadIcon className="w-5 h-5 text-[#3d5afe]" />
               </button>
             </div>
 
             <div className="flex flex-col items-center gap-3 pt-2">
-              <Button className="bg-[#3d5afe] hover:bg-[#2f46d9] text-white rounded-[14px] px-10 py-3 h-auto w-full max-w-[420px]">
+              <Button
+                onClick={() => window.open(link, "_blank", "noopener,noreferrer")}
+                className="bg-[#3d5afe] hover:bg-[#2f46d9] text-white rounded-[14px] px-10 py-3 h-auto w-full max-w-[420px]"
+              >
                 Tester mon jeu
               </Button>
               <Button variant="ghost" className="rounded-[14px] h-auto px-6 py-2 text-[12px] text-[#6b7280]">

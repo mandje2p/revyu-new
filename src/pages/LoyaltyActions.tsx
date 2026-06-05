@@ -1,34 +1,329 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useTheme } from "../contexts/ThemeContext";
 import { Card, CardContent } from "../components/ui/card";
 import { Button } from "../components/ui/button";
 import { BrandLogo } from "../components/BrandLogo";
-import { BadgeCheckIcon, LockIcon, PlusIcon, XIcon } from "lucide-react";
+import { ChevronDownIcon, PlusIcon, Trash2Icon, XIcon } from "lucide-react";
+import { getEnabledActions, type LoyaltyActionSource } from "../lib/actionsEnabled";
 
-type ActionRow = {
+const GAMES_STORAGE_KEY = "revyu.games.v1";
+const SELECTED_GAME_ID_KEY = "revyu.games.selectedId";
+
+type StoredAction = {
   id: string;
-  order: string;
-  action: string;
+  source: LoyaltyActionSource;
   target: string;
-  verified: boolean;
 };
 
+type ActionDefinition = {
+  id: LoyaltyActionSource;
+  title: string;
+  domain?: string;
+  defaultTarget: string;
+};
+
+type StoredGame = {
+  id: string;
+  config?: {
+    actions?: StoredAction[];
+  };
+};
+
+/**
+ * Parse une valeur JSON attendue sous forme de tableau.
+ *
+ * @param raw Chaîne JSON (souvent issue de `localStorage.getItem`) ou `null`.
+ * @returns Le tableau parsé si le JSON est valide et que la valeur est un tableau, sinon `null`.
+ * @throws {never} Les erreurs de parsing JSON sont interceptées et converties en `null`.
+ * @example
+ * const rows = parseJsonArray('[{"id":"a","source":"google","target":"..."}]');
+ * // => [{ id: "a", source: "google", target: "..." }]
+ */
+const parseJsonArray = (raw: string | null): unknown[] | null => {
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : null;
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * Lit l'identifiant du jeu sélectionné depuis `localStorage`.
+ *
+ * @returns L'id du jeu sélectionné (trim) ou `null` si absent/invalide.
+ * @throws {never} Toute erreur d'accès à `localStorage` est interceptée et convertie en `null`.
+ * @example
+ * window.localStorage.setItem("revyu.games.selectedId", "game-1");
+ * readSelectedGameId(); // "game-1"
+ */
+const readSelectedGameId = (): string | null => {
+  try {
+    const selected = window.localStorage.getItem(SELECTED_GAME_ID_KEY);
+    return selected && selected.trim() ? selected.trim() : null;
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * Lit la liste des jeux persistée dans `localStorage` (`revyu.games.v1`).
+ *
+ * @returns Un tableau de jeux (peut être vide si absent ou invalide).
+ * @throws {never} Les erreurs (JSON invalide, quota, accès interdit) sont interceptées et converties en tableau vide.
+ * @example
+ * const games = readGames();
+ * // => [{ id: "game-1", config: { actions: [...] } }, ...]
+ */
+const readGames = (): StoredGame[] => {
+  try {
+    const parsed = parseJsonArray(window.localStorage.getItem(GAMES_STORAGE_KEY));
+    if (!parsed) return [];
+    return parsed.filter((g) => g && typeof g === "object") as StoredGame[];
+  } catch {
+    return [];
+  }
+};
+
+/**
+ * Récupère les actions configurées pour le jeu actuellement sélectionné.
+ *
+ * La sélection est basée sur `revyu.games.selectedId` et les données sont lues depuis `revyu.games.v1`.
+ *
+ * @returns La liste des actions du jeu sélectionné (tableau vide si aucun jeu n'est sélectionné).
+ * @example
+ * const actions = readActionsForSelectedGame();
+ * // => [{ id: "action-1", source: "google", target: "https://..." }]
+ */
+const readActionsForSelectedGame = (): StoredAction[] => {
+  const selectedId = readSelectedGameId();
+  if (!selectedId) return [];
+  const games = readGames();
+  const selected = games.find((g) => String(g.id) === selectedId);
+  const actions = (selected?.config?.actions ?? []) as StoredAction[];
+  return Array.isArray(actions) ? actions : [];
+};
+
+/**
+ * Persiste les actions configurées dans la config du jeu sélectionné.
+ *
+ * La persistance se fait dans `localStorage` (`revyu.games.v1`). Si aucun jeu n'est sélectionné
+ * (`revyu.games.selectedId` absent), la fonction ne fait rien.
+ *
+ * @param actions Liste des actions à enregistrer pour le jeu sélectionné.
+ * @returns void
+ * @throws {never} Les erreurs `localStorage` (quota, accès interdit, JSON invalide) sont ignorées.
+ * @example
+ * writeActionsForSelectedGame([{ id: "a1", source: "google", target: "https://..." }]);
+ */
+const writeActionsForSelectedGame = (actions: StoredAction[]) => {
+  const selectedId = readSelectedGameId();
+  if (!selectedId) return;
+
+  try {
+    const games = readGames();
+    const idx = games.findIndex((g) => String(g.id) === selectedId);
+    if (idx === -1) return;
+
+    const current = games[idx] ?? { id: selectedId };
+    const nextGame: StoredGame = {
+      ...current,
+      config: {
+        ...(current.config ?? {}),
+        actions,
+      },
+    };
+
+    const nextGames = [...games];
+    nextGames[idx] = nextGame;
+    window.localStorage.setItem(GAMES_STORAGE_KEY, JSON.stringify(nextGames));
+  } catch {
+    return;
+  }
+};
+
+/**
+ * Page "Actions à réaliser" du module fidélité : gestion de l'ordre des actions (plateforme + cible) par jeu.
+ *
+ * Lit/écrit la configuration dans `localStorage` via les helpers du fichier afin de rester synchronisé avec
+ * le jeu sélectionné (clé `revyu.games.selectedId`).
+ *
+ * Note UI : la suppression d'une action se fait via un bouton icône (corbeille) sans libellé visible.
+ * L'accessibilité est assurée via `aria-label="Supprimer"` et un tooltip natif via `title="Supprimer"`.
+ *
+ * @returns {JSX.Element} L'interface de configuration des actions.
+ * @throws {Error} Si le composant est rendu en dehors d'un `Router` (hook `useSearchParams`).
+ * @throws {Error} Si le composant est rendu en dehors d'un `ThemeProvider` (hook `useTheme`).
+ * @example
+ * <Route path="/loyalty/actions" element={<LoyaltyActions />} />
+ */
 export const LoyaltyActions = (): JSX.Element => {
   const { currentTheme } = useTheme();
-  const [showBanner, setShowBanner] = useState(true);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [enabledActions, setEnabledActions] = useState<LoyaltyActionSource[]>(() => getEnabledActions());
+  const source = (searchParams.get("source") || "").trim() as LoyaltyActionSource;
 
-  const rows = useMemo<ActionRow[]>(
+  const actionDefinitions = useMemo<ActionDefinition[]>(
     () => [
-      {
-        id: "1",
-        order: "Action 1",
-        action: "Avis Google",
-        target: "https://search.google.com/local/writereview?placeid=...",
-        verified: true,
-      },
+      { id: "google", title: "Avis Google", domain: "google.com", defaultTarget: "https://search.google.com/local/writereview?placeid=..." },
+      { id: "instagram", title: "Instagram", domain: "instagram.com", defaultTarget: "https://instagram.com/votre-compte" },
+      { id: "tiktok", title: "TikTok", domain: "tiktok.com", defaultTarget: "https://tiktok.com/@votre-compte" },
+      { id: "facebook", title: "Facebook", domain: "facebook.com", defaultTarget: "https://facebook.com/votre-page" },
+      { id: "tripadvisor", title: "Tripadvisor", domain: "tripadvisor.com", defaultTarget: "https://tripadvisor.com" },
     ],
     [],
   );
+
+  const [rows, setRows] = useState<StoredAction[]>(() => {
+    if (typeof window === "undefined") return [];
+    const stored = readActionsForSelectedGame();
+    if (stored.length > 0) return stored;
+    const googleDef = actionDefinitions.find((def) => def.id === "google");
+    if (!googleDef) return [];
+    return [{ id: "action-1", source: "google", target: googleDef.defaultTarget }];
+  });
+
+  const [newActionSource, setNewActionSource] = useState<LoyaltyActionSource | "">("");
+  const [newActionTarget, setNewActionTarget] = useState("");
+
+  /**
+   * Met à jour l'état des actions affichées et persiste immédiatement la configuration.
+   *
+   * @param next Nouvelle liste d'actions (ordre inclus) à appliquer au jeu sélectionné.
+   * @returns void
+   * @throws {never} Les erreurs de persistance sont gérées par `writeActionsForSelectedGame`.
+   * @example
+   * updateRows([{ id: "a1", source: "google", target: "https://..." }]);
+   */
+  const updateRows = (next: StoredAction[]) => {
+    setRows(next);
+    writeActionsForSelectedGame(next);
+  };
+
+  useEffect(() => {
+    const next = readActionsForSelectedGame();
+    if (next.length > 0) setRows(next);
+
+    const onStorage = (event: StorageEvent) => {
+      if (event.key && event.key !== GAMES_STORAGE_KEY && event.key !== SELECTED_GAME_ID_KEY) return;
+      const updated = readActionsForSelectedGame();
+      setRows(updated);
+    };
+
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
+
+  /**
+   * Ouvre la modale d'ajout d'action en synchronisant les plateformes activées et la sélection initiale.
+   *
+   * La liste affichée dans le `<select>` contient toutes les plateformes connues, mais les options sont
+   * désactivées si la plateforme n'est pas activée (config “Performance”) ou si elle est déjà utilisée
+   * dans les actions existantes.
+   *
+   * @returns void
+   * @throws {never} Toute erreur potentielle (lecture de l'URL ou du `localStorage`) est gérée en amont par les helpers utilisés.
+   * @example
+   * // Ouvre la modale et pré-sélectionne la première plateforme disponible.
+   * openModal();
+   */
+  const openModal = () => {
+    const enabled = getEnabledActions();
+    setEnabledActions(enabled);
+
+    const enabledSet = new Set(enabled);
+    const alreadySelected = new Set(rows.map((row) => row.source));
+    const selectable = actionDefinitions
+      .filter((def) => enabledSet.has(def.id) && !alreadySelected.has(def.id))
+      .sort((a, b) => a.title.localeCompare(b.title));
+
+    const initialSource =
+      source && enabledSet.has(source) && !alreadySelected.has(source) ? source : selectable[0]?.id ?? "";
+
+    if (initialSource) {
+      const def = actionDefinitions.find((item) => item.id === initialSource);
+      setNewActionSource(initialSource);
+      setNewActionTarget(def?.defaultTarget ?? "");
+    } else {
+      setNewActionSource("");
+      setNewActionTarget("");
+    }
+
+    setIsModalOpen(true);
+  };
+
+  useEffect(() => {
+    const shouldOpen = searchParams.get("addAction") === "1";
+    if (!shouldOpen) return;
+    openModal();
+  }, [searchParams]);
+
+  /**
+   * Ferme la modale d'ajout d'action et nettoie les paramètres d'URL associés.
+   *
+   * @returns void
+   * @throws {never} Les erreurs liées à la mise à jour des `searchParams` sont gérées par React Router.
+   * @example
+   * // Ferme la modale et supprime ?addAction=1&source=...
+   * closeModal();
+   */
+  const closeModal = () => {
+    setIsModalOpen(false);
+    const next = new URLSearchParams(searchParams);
+    next.delete("addAction");
+    next.delete("source");
+    setSearchParams(next, { replace: true });
+  };
+
+  const sortedActionDefinitions = useMemo(() => {
+    return [...actionDefinitions].sort((a, b) => a.title.localeCompare(b.title));
+  }, [actionDefinitions]);
+
+  const enabledActionSet = useMemo(() => new Set(enabledActions), [enabledActions]);
+
+  const selectableActionDefinitions = useMemo(() => {
+    const alreadySelected = new Set(rows.map((row) => row.source));
+    return sortedActionDefinitions.filter((def) => enabledActionSet.has(def.id) && !alreadySelected.has(def.id));
+  }, [enabledActionSet, rows, sortedActionDefinitions]);
+
+  /**
+   * Ajoute une action (plateforme + cible) au jeu sélectionné, puis persiste la configuration.
+   *
+   * Les soumissions invalides sont ignorées (plateforme absente, déjà sélectionnée, ou non activée),
+   * ce qui reflète le comportement de la modale où les options non activées sont désactivées.
+   *
+   * @param event Événement de soumission du formulaire de la modale.
+   * @returns void
+   * @throws {never} Les erreurs de persistance sont gérées par `writeActionsForSelectedGame`.
+   * @example
+   * <form onSubmit={handleSubmitNewAction}>
+   *   ...
+   * </form>
+   */
+  const handleSubmitNewAction = (event: FormEvent) => {
+    event.preventDefault();
+    if (!newActionSource) return;
+
+    const alreadySelected = rows.some((row) => row.source === newActionSource);
+    if (alreadySelected) return;
+
+    if (!enabledActions.includes(newActionSource)) return;
+
+    const next: StoredAction[] = [
+      ...rows,
+      {
+        id: `${Date.now()}-${newActionSource}`,
+        source: newActionSource,
+        target: newActionTarget.trim(),
+      },
+    ];
+
+    updateRows(next);
+    closeModal();
+  };
 
   return (
     <div
@@ -38,51 +333,9 @@ export const LoyaltyActions = (): JSX.Element => {
       <div className="space-y-6">
         <div className="flex items-center justify-between gap-4">
           <div className="min-w-0">
-            <h2 className="text-[#2d2d2d] text-[20px] font-semibold">Configuration</h2>
-          </div>
-          <div className="flex items-center gap-2">
-            <Button variant="outline" className="rounded-[18px] h-auto px-4 py-2 text-[12px]">
-              Mon code PIN
-            </Button>
-            <Button className="bg-[#ffb800] hover:bg-[#f0a900] text-[#2d2d2d] rounded-[18px] px-4 py-2 h-auto text-[12px]">
-              QR CODE
-            </Button>
-            <Button className="bg-[#3d5afe] hover:bg-[#2f46d9] text-white rounded-[18px] px-4 py-2 h-auto text-[12px]">
-              SAUVEGARDER
-            </Button>
+            <h2 className="text-[#2d2d2d] text-[20px] font-semibold">Actions à réaliser</h2>
           </div>
         </div>
-
-        {showBanner && (
-          <div className="bg-[#fff4c2] border border-[#ffd36a] rounded-[14px] px-4 py-3 flex items-start justify-between gap-4">
-            <div className="flex items-start gap-3">
-              <div className="w-8 h-8 rounded-full bg-white flex items-center justify-center border border-[#ffd36a]">
-                <LockIcon className="w-4 h-4 text-[#b45309]" />
-              </div>
-              <div>
-                <div className="text-[12px] font-semibold text-[#2d2d2d]">
-                  Votre code PIN est toujours celui par défaut (1234)
-                </div>
-                <div className="text-[11px] text-[#6b7280] mt-1">
-                  Pour plus de sécurité, nous vous recommandons de le personnaliser avant que vos clients récupèrent leurs cadeaux.
-                </div>
-              </div>
-            </div>
-            <div className="flex items-center gap-2">
-              <Button className="bg-[#ffb800] hover:bg-[#f0a900] text-[#2d2d2d] rounded-[12px] px-3 py-2 h-auto text-[11px]">
-                MODIFIER MON CODE PIN
-              </Button>
-              <button
-                type="button"
-                className="p-1 rounded hover:bg-white/60"
-                onClick={() => setShowBanner(false)}
-                aria-label="Fermer"
-              >
-                <XIcon className="w-4 h-4 text-[#6b7280]" />
-              </button>
-            </div>
-          </div>
-        )}
 
         <Card className="rounded-[22px] border-0" style={{ backgroundColor: currentTheme.colors.cardBackground }}>
           <CardContent className="p-6">
@@ -96,7 +349,12 @@ export const LoyaltyActions = (): JSX.Element => {
                   </div>
                 </div>
               </div>
-              <Button className="bg-[#3d5afe] hover:bg-[#2f46d9] text-white rounded-[18px] px-4 py-2 h-auto text-[12px]">
+              <Button
+                onClick={() => {
+                  openModal();
+                }}
+                className="bg-[#3d5afe] hover:bg-[#2f46d9] text-white rounded-[18px] px-4 py-2 h-auto text-[12px]"
+              >
                 AJOUTER UNE ACTION +
               </Button>
             </div>
@@ -112,35 +370,45 @@ export const LoyaltyActions = (): JSX.Element => {
                   </tr>
                 </thead>
                 <tbody>
-                  {rows.map((row) => (
+                  {rows.map((row, index) => {
+                    const def = actionDefinitions.find((item) => item.id === row.source);
+                    return (
                     <tr key={row.id} className="border-t border-gray-100 text-[12px]">
-                      <td className="px-4 py-3 text-[#2d2d2d]">{row.order}</td>
+                      <td className="px-4 py-3 text-[#2d2d2d]">{`Action ${index + 1}`}</td>
                       <td className="px-4 py-3 text-[#2d2d2d]">
                         <div className="flex items-center gap-2">
-                          {row.action === "Avis Google" && (
+                          {def?.domain ? (
                             <span className="w-6 h-6 rounded-full bg-white border border-gray-100 flex items-center justify-center">
-                              <BrandLogo domain="google.com" alt="Google" className="w-4 h-4" />
+                              <BrandLogo domain={def.domain} alt={def.title} className="w-4 h-4" />
                             </span>
-                          )}
-                          <span>{row.action}</span>
+                          ) : null}
+                          <span>{def?.title ?? row.source}</span>
                         </div>
                       </td>
                       <td className="px-4 py-3 text-[#3d5afe] truncate max-w-[440px]">{row.target}</td>
-                      <td className="px-4 py-3">
-                        <div className="flex items-center justify-end gap-2">
-                          {row.verified && (
-                            <span className="inline-flex items-center gap-1 text-[11px] px-2 py-1 rounded-full bg-green-100 text-green-700">
-                              <BadgeCheckIcon className="w-4 h-4" />
-                              Vérifié
-                            </span>
-                          )}
-                        </div>
+                      <td className="px-4 py-3 text-right">
+                        <button
+                          type="button"
+                          aria-label="Supprimer"
+                          title="Supprimer"
+                          className="inline-flex items-center justify-center text-[#6b7280] hover:text-[#2d2d2d]"
+                          onClick={() => updateRows(rows.filter((item) => item.id !== row.id))}
+                        >
+                          <Trash2Icon className="w-4 h-4" />
+                        </button>
                       </td>
                     </tr>
-                  ))}
+                    );
+                  })}
                   <tr className="border-t border-gray-100">
                     <td colSpan={4} className="px-4 py-3">
-                      <button type="button" className="text-[12px] text-[#3d5afe] inline-flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          openModal();
+                        }}
+                        className="text-[12px] text-[#3d5afe] inline-flex items-center gap-2"
+                      >
                         <PlusIcon className="w-4 h-4" />
                         Ajouter une action
                       </button>
@@ -152,6 +420,88 @@ export const LoyaltyActions = (): JSX.Element => {
           </CardContent>
         </Card>
       </div>
+
+      {isModalOpen ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="fixed inset-0 bg-black/50" onClick={closeModal} />
+          <div className="relative w-full max-w-lg bg-white rounded-[18px] shadow-xl border border-gray-100">
+            <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-gray-100">
+              <div>
+                <div className="text-[#2d2d2d] text-[14px] font-semibold">Ajouter une action</div>
+                <div className="text-[#6b7280] text-[12px] mt-1">
+                  Choisissez une plateforme à ajouter. Les plateformes grisées doivent être activées dans “Performance” pour être sélectionnables.
+                </div>
+              </div>
+              <Button variant="ghost" onClick={closeModal} className="h-auto p-2 rounded-full hover:bg-gray-100" aria-label="Fermer">
+                <XIcon className="w-4 h-4 text-[#6b7280]" />
+              </Button>
+            </div>
+
+            <div className="px-5 py-4">
+              {selectableActionDefinitions.length === 0 ? (
+                <div className="text-[12px] text-[#6b7280] mb-4">
+                  Aucune action activée disponible à ajouter. Activez une plateforme dans “Performance” ou supprimez une action existante.
+                </div>
+              ) : null}
+
+              <form onSubmit={handleSubmitNewAction} className="space-y-4">
+                <div className="space-y-2">
+                  <label className="text-[12px] text-[#6b7280]">Plateforme</label>
+                  <div className="relative">
+                    <select
+                      value={newActionSource}
+                      onChange={(e) => {
+                        const nextSource = (e.target.value || "").trim() as LoyaltyActionSource;
+                        const def = actionDefinitions.find((item) => item.id === nextSource);
+                        setNewActionSource(nextSource);
+                        setNewActionTarget(def?.defaultTarget ?? "");
+                      }}
+                      className="w-full rounded-[12px] border border-gray-200 px-3 py-2 text-[12px] text-[#2d2d2d] bg-white appearance-none pr-8"
+                    >
+                      <option value="" disabled>
+                        Choisir une plateforme
+                      </option>
+                      {sortedActionDefinitions.map((def) => (
+                        <option
+                          key={def.id}
+                          value={def.id}
+                          disabled={!enabledActionSet.has(def.id) || rows.some((row) => row.source === def.id)}
+                        >
+                          {def.title}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDownIcon className="w-4 h-4 text-[#6b7280] absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <label className="text-[12px] text-[#6b7280]">Cible</label>
+                  <input
+                    value={newActionTarget}
+                    onChange={(e) => setNewActionTarget(e.target.value)}
+                    className="w-full rounded-[12px] border border-gray-200 px-3 py-2 text-[12px] text-[#2d2d2d] bg-white"
+                    placeholder="https://..."
+                  />
+                </div>
+
+                <div className="flex items-center justify-end gap-2">
+                  <Button variant="outline" type="button" onClick={closeModal} className="rounded-[18px] h-auto px-4 py-2 text-[12px]">
+                    Annuler
+                  </Button>
+                  <Button
+                    type="submit"
+                    className="bg-[#3d5afe] hover:bg-[#2f46d9] text-white rounded-[18px] px-4 py-2 h-auto text-[12px]"
+                    disabled={!newActionSource || !enabledActionSet.has(newActionSource) || rows.some((row) => row.source === newActionSource)}
+                  >
+                    Ajouter
+                  </Button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 };

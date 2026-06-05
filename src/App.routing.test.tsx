@@ -1,0 +1,109 @@
+import React from "react";
+import { render, screen, waitFor } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("./contexts/ThemeContext", () => ({
+  ThemeProvider: ({ children }: any) => <>{children}</>,
+}));
+
+vi.mock("./contexts/LanguageContext", () => ({
+  LanguageProvider: ({ children }: any) => <>{children}</>,
+}));
+
+vi.mock("./hooks/useAuth", () => ({
+  AuthProvider: ({ children }: any) => <>{children}</>,
+  useAuth: vi.fn(),
+}));
+
+vi.mock("./components/Layout/Layout", () => ({
+  Layout: () => <div>LayoutMock</div>,
+}));
+
+vi.mock("./pages/AuthLanding", () => ({
+  AuthLanding: () => <div>AuthLandingMock</div>,
+}));
+vi.mock("./pages/AuthLogin", () => ({
+  AuthLogin: () => <div>AuthLoginMock</div>,
+}));
+vi.mock("./pages/AuthSignup", () => ({
+  AuthSignup: () => <div>AuthSignupMock</div>,
+}));
+vi.mock("./pages/AuthForgotPassword", () => ({
+  AuthForgotPassword: () => <div>AuthForgotPasswordMock</div>,
+}));
+vi.mock("./pages/AuthCallback", () => ({
+  AuthCallback: () => <div>AuthCallbackMock</div>,
+}));
+
+vi.mock("./pages/Dashboard", () => ({
+  Dashboard: () => <div>DashboardMock</div>,
+}));
+vi.mock("./pages/Games", () => ({
+  Games: () => <div>GamesMock</div>,
+}));
+vi.mock("./pages/Business", () => ({
+  default: () => <div>BusinessMock</div>,
+}));
+vi.mock("./pages/FAQ", () => ({
+  FAQ: () => <div>FAQMock</div>,
+}));
+vi.mock("./pages/Settings", () => ({
+  Settings: () => <div>SettingsMock</div>,
+}));
+vi.mock("./pages/GoogleReviews", () => ({
+  GoogleReviews: () => <div>GoogleReviewsMock</div>,
+}));
+vi.mock("./pages/LoyaltyPerformance", () => ({
+  LoyaltyPerformance: () => <div>LoyaltyPerformanceMock</div>,
+}));
+vi.mock("./pages/LoyaltyGameConfig", () => ({
+  LoyaltyGameConfig: () => <div>LoyaltyGameConfigMock</div>,
+}));
+vi.mock("./pages/LoyaltyActions", () => ({
+  LoyaltyActions: () => <div>LoyaltyActionsMock</div>,
+}));
+vi.mock("./pages/LoyaltyCustomization", () => ({
+  LoyaltyCustomization: () => <div>LoyaltyCustomizationMock</div>,
+}));
+vi.mock("./pages/LoyaltyGains", () => ({
+  LoyaltyGains: () => <div>LoyaltyGainsMock</div>,
+}));
+vi.mock("./pages/LoyaltyPreview", () => ({
+  LoyaltyPreview: () => <div>LoyaltyPreviewMock</div>,
+}));
+vi.mock("./pages/Communications", () => ({
+  Communications: () => <div>CommunicationsMock</div>,
+}));
+vi.mock("./pages/Users", () => ({
+  Users: () => <div>UsersMock</div>,
+}));
+vi.mock("./pages/TodoNow", () => ({
+  TodoNow: () => <div>TodoNowMock</div>,
+}));
+vi.mock("./pages/FortuneWheelPlay", () => ({
+  FortuneWheelPlay: () => <div>FortuneWheelPlayMock</div>,
+}));
+
+import App from "./App";
+
+describe("App routing (auth)", () => {
+  it("rend /auth -> AuthLanding", async () => {
+    const { useAuth } = (await import("./hooks/useAuth")) as any;
+    useAuth.mockReturnValue({ isAuthenticated: false, isLoading: false });
+
+    window.history.pushState({}, "", "/auth");
+    render(<App />);
+
+    expect(screen.getByText("AuthLandingMock")).toBeInTheDocument();
+  });
+
+  it("redirige / vers /auth quand non authentifié (cas d'erreur)", async () => {
+    const { useAuth } = (await import("./hooks/useAuth")) as any;
+    useAuth.mockReturnValue({ isAuthenticated: false, isLoading: false });
+
+    window.history.pushState({}, "", "/");
+    render(<App />);
+
+    await waitFor(() => expect(screen.getByText("AuthLandingMock")).toBeInTheDocument());
+  });
+});

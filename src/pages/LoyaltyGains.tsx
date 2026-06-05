@@ -1,39 +1,254 @@
-import { useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useTheme } from "../contexts/ThemeContext";
 import { Card, CardContent } from "../components/ui/card";
 import { Button } from "../components/ui/button";
 import { ToggleSwitch } from "../components/ui/toggle-switch";
-import { ChevronDownIcon, LockIcon, PlusIcon, XIcon } from "lucide-react";
+import { ChevronDownIcon, PlusIcon, Trash2Icon } from "lucide-react";
 
 type GainRow = {
   id: string;
   name: string;
   category: string;
+  probability: number;
   stockInitial: string;
   stockUnlimited: boolean;
 };
 
 const categories = ["Nourriture", "Codes promo", "Boisson", "Autre"];
 
+const GAMES_STORAGE_KEY = "revyu.games.v1";
+const SELECTED_GAME_ID_KEY = "revyu.games.selectedId";
+/**
+ * Clé `localStorage` dédiée aux gains de la roue (consommée par `fortune-wheel.html`).
+ *
+ * Le payload attendu est de la forme `{ prizes: GainRow[] }`.
+ *
+ * @example
+ * window.localStorage.setItem("revyu.wheelPrizes.v1", JSON.stringify({ prizes: [] }));
+ */
+const WHEEL_PRIZES_STORAGE_KEY = "revyu.wheelPrizes.v1";
+
+type StoredGame = {
+  id: string;
+  config?: {
+    prizes?: GainRow[];
+  };
+  prizes?: GainRow[];
+};
+
+/**
+ * Parse une valeur JSON attendue sous forme de tableau.
+ *
+ * @param raw Chaîne JSON (souvent issue de `localStorage.getItem`) ou `null`.
+ * @returns Le tableau parsé si le JSON est valide et que la valeur est un tableau, sinon `null`.
+ * @throws {never} Les erreurs de parsing JSON sont interceptées et converties en `null`.
+ * @example
+ * parseJsonArray('[{"id":"1","name":"Boisson"}]'); // => [{ id: "1", name: "Boisson" }]
+ */
+const parseJsonArray = (raw: string | null): unknown[] | null => {
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : null;
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * Lit l'identifiant du jeu sélectionné depuis `localStorage`.
+ *
+ * @returns L'id du jeu sélectionné (trim) ou `null` si absent/invalide.
+ * @throws {never} Toute erreur d'accès à `localStorage` est interceptée et convertie en `null`.
+ * @example
+ * window.localStorage.setItem("revyu.games.selectedId", "game-1");
+ * readSelectedGameId(); // "game-1"
+ */
+const readSelectedGameId = (): string | null => {
+  try {
+    const selected = window.localStorage.getItem(SELECTED_GAME_ID_KEY);
+    return selected && selected.trim() ? selected.trim() : null;
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * Lit la liste des jeux persistée dans `localStorage` (`revyu.games.v1`).
+ *
+ * @returns Un tableau de jeux (peut être vide si absent ou invalide).
+ * @throws {never} Les erreurs (JSON invalide, quota, accès interdit) sont interceptées et converties en tableau vide.
+ * @example
+ * const games = readGames();
+ * // => [{ id: "game-1", config: { prizes: [...] } }, ...]
+ */
+const readGames = (): StoredGame[] => {
+  try {
+    const parsed = parseJsonArray(window.localStorage.getItem(GAMES_STORAGE_KEY));
+    if (!parsed) return [];
+    return parsed.filter((g) => g && typeof g === "object") as StoredGame[];
+  } catch {
+    return [];
+  }
+};
+
+/**
+ * Récupère les gains (prizes) configurés pour le jeu actuellement sélectionné.
+ *
+ * La sélection est basée sur `revyu.games.selectedId` et les données sont lues depuis `revyu.games.v1`.
+ * Cette lecture supporte l'ancien format où les gains pouvaient être stockés directement sur la racine du jeu (`game.prizes`).
+ *
+ * @returns La liste des gains du jeu sélectionné (tableau vide si aucun jeu n'est sélectionné).
+ * @example
+ * const prizes = readPrizesForSelectedGame();
+ * // => [{ id: "1", name: "Boisson", ... }, ...]
+ */
+const readPrizesForSelectedGame = (): GainRow[] => {
+  const selectedId = readSelectedGameId();
+  if (!selectedId) return [];
+  const games = readGames();
+  const selected = games.find((g) => String(g.id) === selectedId);
+  const prizes = (selected?.config?.prizes ?? selected?.prizes ?? []) as GainRow[];
+  return Array.isArray(prizes) ? prizes : [];
+};
+
+/**
+ * Persiste les gains (prizes) configurés dans la config du jeu sélectionné.
+ *
+ * La persistance se fait dans `localStorage` (`revyu.games.v1`). Si aucun jeu n'est sélectionné
+ * (`revyu.games.selectedId` absent), la fonction ne fait rien.
+ *
+ * @param prizes Liste des gains à enregistrer pour le jeu sélectionné.
+ * @returns void
+ * @throws {never} Les erreurs `localStorage` (quota, accès interdit, JSON invalide) sont ignorées.
+ * @example
+ * writePrizesForSelectedGame([{ id: "1", name: "Boisson", category: "Boisson", probability: 25, stockInitial: "-", stockUnlimited: true }]);
+ */
+const writePrizesForSelectedGame = (prizes: GainRow[]) => {
+  const selectedId = readSelectedGameId();
+  if (!selectedId) return;
+
+  try {
+    const games = readGames();
+    const idx = games.findIndex((g) => String(g.id) === selectedId);
+    if (idx === -1) return;
+
+    const current = games[idx] ?? { id: selectedId };
+    const nextGame: StoredGame = {
+      ...current,
+      config: {
+        ...(current.config ?? {}),
+        prizes,
+      },
+    };
+
+    const nextGames = [...games];
+    nextGames[idx] = nextGame;
+    window.localStorage.setItem(GAMES_STORAGE_KEY, JSON.stringify(nextGames));
+  } catch {
+    // ignore
+  }
+};
+
+/**
+ * Persiste une liste de gains dans la clé dédiée à la roue (`revyu.wheelPrizes.v1`), consommée par `fortune-wheel.html`.
+ *
+ * Le format persisté est `{ prizes: GainRow[] }` (et non un tableau brut), afin de permettre des évolutions futures
+ * du schéma sans casser les clients.
+ *
+ * @param prizes Liste des gains à enregistrer.
+ * @returns void
+ * @throws {never} Les erreurs `localStorage` (quota, accès interdit) sont ignorées.
+ * @example
+ * writeWheelPrizes([{ id: "1", name: "Boisson", category: "Boisson", probability: 25, stockInitial: "-", stockUnlimited: true }]);
+ */
+const writeWheelPrizes = (prizes: GainRow[]) => {
+  try {
+    window.localStorage.setItem(WHEEL_PRIZES_STORAGE_KEY, JSON.stringify({ prizes }));
+  } catch {
+    // ignore
+  }
+};
+
+/**
+ * Page "Gains & conditions" du module fidélité : édition des lots/probabilités et sauvegarde dans `localStorage`.
+ *
+ * La page persiste les gains dans :
+ * - la config du jeu sélectionné (`revyu.games.v1`)
+ * - la clé dédiée à la roue (`revyu.wheelPrizes.v1`) consommée par `fortune-wheel.html`
+ *
+ * Note UI : la suppression d'un gain se fait via un bouton icône (corbeille) sans libellé visible.
+ * L'accessibilité est assurée via `aria-label="Supprimer"` sur le bouton.
+ *
+ * @returns {JSX.Element} L'interface d'édition des gains.
+ * @throws {Error} Si le composant est rendu en dehors d'un `ThemeProvider` (hook `useTheme`).
+ * @example
+ * <Route path="/loyalty/gains" element={<LoyaltyGains />} />
+ */
 export const LoyaltyGains = (): JSX.Element => {
   const { currentTheme } = useTheme();
-  const [showBanner, setShowBanner] = useState(true);
   const [alwaysWin, setAlwaysWin] = useState(false);
+  const [isSaved, setIsSaved] = useState(false);
 
-  const [gains, setGains] = useState<GainRow[]>(() => [
-    { id: "1", name: "Boisson", category: "Boisson", stockInitial: "-", stockUnlimited: true },
-    { id: "2", name: "Burger", category: "Nourriture", stockInitial: "-", stockUnlimited: true },
-    { id: "3", name: "-15%", category: "Codes promo", stockInitial: "-", stockUnlimited: true },
-    { id: "4", name: "-10%", category: "Codes promo", stockInitial: "-", stockUnlimited: true },
-  ]);
+  const [gains, setGains] = useState<GainRow[]>(() => {
+    if (typeof window === "undefined") return [];
+    const stored = readPrizesForSelectedGame();
+    return stored.length > 0
+      ? stored
+      : [
+          { id: "1", name: "Boisson", category: "Boisson", probability: 25, stockInitial: "-", stockUnlimited: true },
+          { id: "2", name: "Burger", category: "Nourriture", probability: 25, stockInitial: "-", stockUnlimited: true },
+          { id: "3", name: "-15%", category: "Codes promo", probability: 25, stockInitial: "-", stockUnlimited: true },
+          { id: "4", name: "-10%", category: "Codes promo", probability: 25, stockInitial: "-", stockUnlimited: true },
+        ];
+  });
 
-  const promos = useMemo(
-    () => [
-      { code: "WELCOME10", statut: "Actif", expiration: "—" },
-      { code: "SPRING15", statut: "Actif", expiration: "—" },
-    ],
-    [],
-  );
+  useEffect(() => {
+    const next = readPrizesForSelectedGame();
+    if (next.length > 0) setGains(next);
+
+    const onStorage = (event: StorageEvent) => {
+      if (event.key && event.key !== GAMES_STORAGE_KEY && event.key !== SELECTED_GAME_ID_KEY) return;
+      const updated = readPrizesForSelectedGame();
+      setGains(updated);
+    };
+
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
+
+  /**
+   * Met à jour l'état des gains affichés et persiste immédiatement la configuration.
+   *
+   * @param next Nouvelle liste de gains à appliquer au jeu sélectionné.
+   * @returns void
+   * @throws {never} Les erreurs de persistance sont gérées par `writePrizesForSelectedGame`.
+   * @example
+   * updateGains([{ id: "1", name: "Boisson", category: "Boisson", probability: 25, stockInitial: "-", stockUnlimited: true }]);
+   */
+  const updateGains = (next: GainRow[]) => {
+    setGains(next);
+    setIsSaved(false);
+    writePrizesForSelectedGame(next);
+  };
+
+  /**
+   * Enregistre la configuration courante des gains via le bouton "ENREGISTRER".
+   *
+   * La sauvegarde persiste :
+   * - les gains dans la config du jeu sélectionné (`revyu.games.v1`)
+   * - les gains dans la clé dédiée à la roue (`revyu.wheelPrizes.v1`) pour `fortune-wheel.html`
+   *
+   * @returns void
+   * @throws {never} Les erreurs `localStorage` sont gérées/ignorées par `writePrizesForSelectedGame` et `writeWheelPrizes`.
+   * @example
+   * // Dans le composant : <Button onClick={handleSave}>ENREGISTRER</Button>
+   */
+  const handleSave = () => {
+    writePrizesForSelectedGame(gains);
+    writeWheelPrizes(gains);
+    setIsSaved(true);
+  };
 
   return (
     <div
@@ -43,46 +258,19 @@ export const LoyaltyGains = (): JSX.Element => {
       <div className="space-y-6">
         <div className="flex items-center justify-between gap-4">
           <div className="min-w-0">
-            <h2 className="text-[#2d2d2d] text-[20px] font-semibold">Configuration</h2>
+            <h2 className="text-[#2d2d2d] text-[20px] font-semibold">Gains &amp; conditions</h2>
           </div>
-          <div className="flex items-center gap-2">
-            <Button variant="outline" className="rounded-[18px] h-auto px-4 py-2 text-[12px]">
-              Mon code PIN
-            </Button>
-            <Button className="bg-[#ffb800] hover:bg-[#f0a900] text-[#2d2d2d] rounded-[18px] px-4 py-2 h-auto text-[12px]">
-              QR CODE
-            </Button>
-            <Button className="bg-[#3d5afe] hover:bg-[#2f46d9] text-white rounded-[18px] px-4 py-2 h-auto text-[12px]">
-              SAUVEGARDER
+          <div className="flex items-center gap-3">
+            {isSaved ? <div className="text-[12px] text-[#6b7280]">Enregistré</div> : null}
+            <Button
+              variant="outline"
+              className="rounded-[18px] h-auto px-4 py-2 text-[12px] text-[#2d2d2d]"
+              onClick={handleSave}
+            >
+              ENREGISTRER
             </Button>
           </div>
         </div>
-
-        {showBanner && (
-          <div className="bg-[#fff4c2] border border-[#ffd36a] rounded-[14px] px-4 py-3 flex items-start justify-between gap-4">
-            <div className="flex items-start gap-3">
-              <div className="w-8 h-8 rounded-full bg-white flex items-center justify-center border border-[#ffd36a]">
-                <LockIcon className="w-4 h-4 text-[#b45309]" />
-              </div>
-              <div>
-                <div className="text-[12px] font-semibold text-[#2d2d2d]">
-                  Votre code PIN est toujours celui par défaut (1234)
-                </div>
-                <div className="text-[11px] text-[#6b7280] mt-1">
-                  Pour plus de sécurité, nous vous recommandons de le personnaliser avant que vos clients récupèrent leurs cadeaux.
-                </div>
-              </div>
-            </div>
-            <button
-              type="button"
-              className="p-1 rounded hover:bg-white/60"
-              onClick={() => setShowBanner(false)}
-              aria-label="Fermer"
-            >
-              <XIcon className="w-4 h-4 text-[#6b7280]" />
-            </button>
-          </div>
-        )}
 
         <Card className="rounded-[22px] border-0" style={{ backgroundColor: currentTheme.colors.cardBackground }}>
           <CardContent className="p-6">
@@ -112,7 +300,20 @@ export const LoyaltyGains = (): JSX.Element => {
                   >
                     LANCER LE TIRAGE AU SORT
                   </Button>
-                  <Button className="bg-[#3d5afe] hover:bg-[#2f46d9] text-white rounded-[18px] px-4 py-2 h-auto text-[12px]">
+                  <Button
+                    onClick={() => {
+                      const next: GainRow = {
+                        id: `p-${Date.now()}`,
+                        name: "Nouveau gain",
+                        category: "Autre",
+                        probability: 0,
+                        stockInitial: "-",
+                        stockUnlimited: true,
+                      };
+                      updateGains([...gains, next]);
+                    }}
+                    className="bg-[#3d5afe] hover:bg-[#2f46d9] text-white rounded-[18px] px-4 py-2 h-auto text-[12px]"
+                  >
                     AJOUTER UN GAIN +
                   </Button>
                 </div>
@@ -123,6 +324,7 @@ export const LoyaltyGains = (): JSX.Element => {
                       <tr className="text-[11px] text-[#6b7280]">
                         <th className="px-4 py-3 font-medium">Nom du gain</th>
                         <th className="px-4 py-3 font-medium">Catégorie</th>
+                        <th className="px-4 py-3 font-medium">Probabilité (%)</th>
                         <th className="px-4 py-3 font-medium">Stock initial</th>
                         <th className="px-4 py-3 font-medium">Stock restant</th>
                         <th className="px-4 py-3 font-medium text-right"> </th>
@@ -131,15 +333,22 @@ export const LoyaltyGains = (): JSX.Element => {
                     <tbody>
                       {gains.map((row) => (
                         <tr key={row.id} className="border-t border-gray-100 text-[12px]">
-                          <td className="px-4 py-3 text-[#2d2d2d]">{row.name}</td>
+                          <td className="px-4 py-3">
+                            <input
+                              value={row.name}
+                              onChange={(e) => {
+                                const next = gains.map((g) => (g.id === row.id ? { ...g, name: e.target.value } : g));
+                                updateGains(next);
+                              }}
+                              className="w-full rounded-[12px] border border-gray-200 px-3 py-2 text-[12px] text-[#2d2d2d] bg-white"
+                            />
+                          </td>
                           <td className="px-4 py-3">
                             <div className="relative">
                               <select
                                 value={row.category}
                                 onChange={(e) =>
-                                  setGains((prev) =>
-                                    prev.map((g) => (g.id === row.id ? { ...g, category: e.target.value } : g)),
-                                  )
+                                  updateGains(gains.map((g) => (g.id === row.id ? { ...g, category: e.target.value } : g)))
                                 }
                                 className="w-full rounded-[12px] border border-gray-200 px-3 py-2 text-[12px] text-[#2d2d2d] bg-white appearance-none pr-8"
                               >
@@ -152,6 +361,18 @@ export const LoyaltyGains = (): JSX.Element => {
                               <ChevronDownIcon className="w-4 h-4 text-[#6b7280] absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
                             </div>
                           </td>
+                          <td className="px-4 py-3">
+                            <input
+                              type="number"
+                              value={row.probability}
+                              onChange={(e) => {
+                                const parsed = Number(e.target.value);
+                                const prob = Number.isFinite(parsed) ? parsed : 0;
+                                updateGains(gains.map((g) => (g.id === row.id ? { ...g, probability: prob } : g)));
+                              }}
+                              className="w-[92px] rounded-[12px] border border-gray-200 px-3 py-2 text-[12px] text-[#2d2d2d] bg-white"
+                            />
+                          </td>
                           <td className="px-4 py-3 text-[#2d2d2d]">{row.stockInitial}</td>
                           <td className="px-4 py-3">
                             <div className="flex items-center gap-2">
@@ -160,20 +381,25 @@ export const LoyaltyGains = (): JSX.Element => {
                                 size="sm"
                                 checked={row.stockUnlimited}
                                 onCheckedChange={(checked) =>
-                                  setGains((prev) => prev.map((g) => (g.id === row.id ? { ...g, stockUnlimited: checked } : g)))
+                                  updateGains(gains.map((g) => (g.id === row.id ? { ...g, stockUnlimited: checked } : g)))
                                 }
                               />
                             </div>
                           </td>
                           <td className="px-4 py-3 text-right">
-                            <button type="button" className="text-[12px] text-[#6b7280] hover:text-[#2d2d2d]">
-                              Supprimer
+                            <button
+                              type="button"
+                              onClick={() => updateGains(gains.filter((g) => g.id !== row.id))}
+                              aria-label="Supprimer"
+                              className="inline-flex items-center justify-center text-[12px] text-[#6b7280] hover:text-[#2d2d2d]"
+                            >
+                              <Trash2Icon className="w-4 h-4" aria-hidden="true" focusable="false" />
                             </button>
                           </td>
                         </tr>
                       ))}
                       <tr className="border-t border-gray-100">
-                        <td colSpan={5} className="px-4 py-3">
+                        <td colSpan={6} className="px-4 py-3">
                           <button type="button" className="text-[12px] text-[#3d5afe] inline-flex items-center gap-2">
                             <PlusIcon className="w-4 h-4" />
                             Ajouter un gain
@@ -182,55 +408,6 @@ export const LoyaltyGains = (): JSX.Element => {
                       </tr>
                     </tbody>
                   </table>
-                </div>
-
-                <div className="mt-6 border border-gray-200 rounded-[16px] overflow-hidden bg-white">
-                  <div className="px-4 py-3 flex items-center justify-between">
-                    <div className="text-[12px] font-semibold text-[#2d2d2d]">VOS CODES PROMOS</div>
-                    <button type="button" className="p-1 rounded hover:bg-gray-50" aria-label="Ouvrir">
-                      <ChevronDownIcon className="w-4 h-4 text-[#6b7280]" />
-                    </button>
-                  </div>
-                  <div className="px-4 pb-4">
-                    <div className="flex items-center justify-between">
-                      <div className="text-[12px] text-[#6b7280]">Codes Promo</div>
-                      <div className="flex items-center gap-2">
-                        <Button variant="outline" className="rounded-[18px] h-auto px-3 py-2 text-[12px]">
-                          IMPORTER
-                        </Button>
-                        <Button className="bg-[#3d5afe] hover:bg-[#2f46d9] text-white rounded-[18px] px-3 py-2 h-auto text-[12px]">
-                          + AJOUTER UN CODE
-                        </Button>
-                      </div>
-                    </div>
-
-                    <div className="mt-4 overflow-x-auto">
-                      <table className="w-full text-left border border-gray-200 rounded-[14px] overflow-hidden">
-                        <thead className="bg-gray-50">
-                          <tr className="text-[11px] text-[#6b7280]">
-                            <th className="px-4 py-3 font-medium">Code Promo</th>
-                            <th className="px-4 py-3 font-medium">Statut</th>
-                            <th className="px-4 py-3 font-medium">Date d’expiration</th>
-                            <th className="px-4 py-3 font-medium text-right"> </th>
-                          </tr>
-                        </thead>
-                        <tbody className="bg-white">
-                          {promos.map((promo) => (
-                            <tr key={promo.code} className="border-t border-gray-100 text-[12px]">
-                              <td className="px-4 py-3 text-[#2d2d2d]">{promo.code}</td>
-                              <td className="px-4 py-3 text-[#2d2d2d]">{promo.statut}</td>
-                              <td className="px-4 py-3 text-[#2d2d2d]">{promo.expiration}</td>
-                              <td className="px-4 py-3 text-right">
-                                <button type="button" className="text-[12px] text-[#6b7280] hover:text-[#2d2d2d]">
-                                  Supprimer
-                                </button>
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
                 </div>
               </div>
             </div>

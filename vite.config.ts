@@ -11,4 +11,12 @@ export default defineConfig({
       plugins: [tailwind()],
     },
   },
+  test: {
+    environment: "jsdom",
+    setupFiles: ["./src/test/setup.ts"],
+    coverage: {
+      provider: "v8",
+      all: false,
+    },
+  },
 } as any);

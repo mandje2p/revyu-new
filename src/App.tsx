@@ -21,37 +21,52 @@ import { AuthLanding } from "./pages/AuthLanding";
 import { AuthLogin } from "./pages/AuthLogin";
 import { AuthSignup } from "./pages/AuthSignup";
 import { AuthForgotPassword } from "./pages/AuthForgotPassword";
+import { FortuneWheelPlay } from "./pages/FortuneWheelPlay";
+import { AuthProvider } from "./hooks/useAuth";
+import { ProtectedRoute } from "./components/ProtectedRoute";
+import { AuthCallback } from "./pages/AuthCallback";
 
 function App() {
   return (
     <ThemeProvider>
       <LanguageProvider>
-        <Router>
-          <Routes>
-            <Route path="/auth" element={<AuthLanding />} />
-            <Route path="/auth/login" element={<AuthLogin />} />
-            <Route path="/auth/signup" element={<AuthSignup />} />
-            <Route path="/auth/forgot-password" element={<AuthForgotPassword />} />
+        <AuthProvider>
+          <Router>
+            <Routes>
+              <Route path="/auth" element={<AuthLanding />} />
+              <Route path="/auth/login" element={<AuthLogin />} />
+              <Route path="/auth/signup" element={<AuthSignup />} />
+              <Route path="/auth/forgot-password" element={<AuthForgotPassword />} />
+              <Route path="/auth/callback" element={<AuthCallback />} />
+              <Route path="/play" element={<FortuneWheelPlay />} />
 
-            <Route path="/" element={<Layout />}>
-              <Route index element={<Dashboard />} />
-              <Route path="games" element={<Games />} />
-              <Route path="todo-now" element={<TodoNow />} />
-              <Route path="loyalty/performance" element={<LoyaltyPerformance />} />
-              <Route path="loyalty/game-config" element={<LoyaltyGameConfig />} />
-              <Route path="loyalty/actions" element={<LoyaltyActions />} />
-              <Route path="loyalty/customization" element={<LoyaltyCustomization />} />
-              <Route path="loyalty/gains" element={<LoyaltyGains />} />
-              <Route path="loyalty/preview" element={<LoyaltyPreview />} />
-              <Route path="google-reviews" element={<GoogleReviews />} />
-              <Route path="communications" element={<Communications />} />
-              <Route path="users" element={<Users />} />
-              <Route path="business" element={<Business />} />
-              <Route path="faq" element={<FAQ />} />
-              <Route path="settings" element={<Settings />} />
-            </Route>
-          </Routes>
-        </Router>
+              <Route
+                path="/"
+                element={
+                  <ProtectedRoute>
+                    <Layout />
+                  </ProtectedRoute>
+                }
+              >
+                <Route index element={<Dashboard />} />
+                <Route path="games" element={<Games />} />
+                <Route path="todo-now" element={<TodoNow />} />
+                <Route path="loyalty/performance" element={<LoyaltyPerformance />} />
+                <Route path="loyalty/game-config" element={<LoyaltyGameConfig />} />
+                <Route path="loyalty/actions" element={<LoyaltyActions />} />
+                <Route path="loyalty/customization" element={<LoyaltyCustomization />} />
+                <Route path="loyalty/gains" element={<LoyaltyGains />} />
+                <Route path="loyalty/preview" element={<LoyaltyPreview />} />
+                <Route path="google-reviews" element={<GoogleReviews />} />
+                <Route path="communications" element={<Communications />} />
+                <Route path="users" element={<Users />} />
+                <Route path="business" element={<Business />} />
+                <Route path="faq" element={<FAQ />} />
+                <Route path="settings" element={<Settings />} />
+              </Route>
+            </Routes>
+          </Router>
+        </AuthProvider>
       </LanguageProvider>
     </ThemeProvider>
   );

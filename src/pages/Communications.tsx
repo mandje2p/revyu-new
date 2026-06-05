@@ -1,6 +1,20 @@
 import { useTheme } from "../contexts/ThemeContext";
 import { Card, CardContent } from "../components/ui/card";
 
+/**
+ * Affiche la page "Communications clients" (placeholder SMS/email) sans le bloc "WhatsApp Order".
+ *
+ * @returns Le composant React de la page Communications.
+ *
+ * @throws Ne lève pas d'erreur intentionnellement ; peut échouer si le `ThemeContext` n'est pas fourni.
+ *
+ * @example
+ * import { Communications } from "./pages/Communications";
+ *
+ * export function App() {
+ *   return <Communications />;
+ * }
+ */
 export const Communications = (): JSX.Element => {
   const { currentTheme } = useTheme();
 

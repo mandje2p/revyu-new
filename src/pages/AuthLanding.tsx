@@ -1,32 +1,37 @@
 import React from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { CustomLogin } from "../components/ui/custom-login";
+import { useAuth } from "../hooks/useAuth";
 
 export const AuthLanding = (): JSX.Element => {
   const navigate = useNavigate();
+  const location = useLocation();
+  const { login, signInWithGoogle, forgotPassword } = useAuth();
+
+  const getSafeRedirectPath = (): string => {
+    const candidate = (location.state as any)?.from?.pathname;
+    if (typeof candidate !== "string") return "/";
+    if (!candidate.startsWith("/")) return "/";
+    if (candidate.startsWith("//")) return "/";
+    if (candidate.includes("://")) return "/";
+    if (candidate.includes("\\") || candidate.includes("\n") || candidate.includes("\r")) return "/";
+    return candidate;
+  };
 
   const handleSignIn = async (email: string, password: string, rememberMe: boolean) => {
-    // Mock authentication - replace with your actual auth logic
-    if (email === 'demo@revyu.com' && password === 'password') {
-      // Store token based on remember me preference
-      const storage = rememberMe ? localStorage : sessionStorage;
-      storage.setItem('authToken', 'mock-token');
-      navigate('/');
-    } else {
-      throw new Error('Invalid credentials. Use demo@revyu.com / password');
-    }
+    await login(email, password, rememberMe);
+    const from = getSafeRedirectPath();
+    navigate(from, { replace: true });
   };
 
   const handleGoogleSignIn = async () => {
-    // Mock Google sign in - replace with your actual Google auth logic
-    sessionStorage.setItem('authToken', 'mock-google-token');
-    navigate('/');
+    const from = getSafeRedirectPath();
+    sessionStorage.setItem("revyu_oauth_redirect", from);
+    await signInWithGoogle(true);
   };
 
   const handleResetPassword = async (email: string) => {
-    // Mock password reset - replace with your actual reset logic
-    console.log('Password reset requested for:', email);
-    // In real implementation, you would call your API here
+    await forgotPassword(email);
   };
 
   const handleCreateAccount = () => {
