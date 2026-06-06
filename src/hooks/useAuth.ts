@@ -171,6 +171,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }): JSX.Element
   /**
    * Démarre une authentification OAuth Google via Supabase (redirection externe).
    *
+   * Important (PKCE) : ne purge pas les tokens/clé de stockage avant la redirection, car Supabase
+   * y conserve le `code_verifier` PKCE nécessaire à `exchangeCodeForSession()` sur la route de callback.
+   * Une purge (ou un storage navigateur bloqué/vidé) peut provoquer l'erreur "PKCE code verifier not found in storage".
+   *
    * @param {boolean} [rememberMe=true] Si `false`, configure le mode "session" (stocké dans `localStorage`) pour utiliser `sessionStorage` après le callback PKCE.
    * @returns {Promise<void>}
    * @throws {Error} Si Supabase n'est pas configuré.
@@ -185,7 +189,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }): JSX.Element
     }
 
     setAuthStorageMode(rememberMe ? "local" : "session");
-    purgeSupabaseAuthTokens();
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: { redirectTo: `${window.location.origin}/auth/callback` },

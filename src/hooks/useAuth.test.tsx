@@ -1,6 +1,6 @@
 import React from "react";
 import { render, waitFor } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { AuthProvider, useAuth } from "./useAuth";
@@ -56,6 +56,10 @@ const CaptureAuth = ({ onChange }: { onChange: (value: ReturnType<typeof useAuth
 };
 
 describe("useAuth / AuthProvider", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
   it("lève une erreur si useAuth est utilisé hors AuthProvider", () => {
     const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     const BrokenConsumer = () => {
@@ -177,7 +181,7 @@ describe("useAuth / AuthProvider", () => {
     supabaseClient.__setConfigured(true);
   });
 
-  it("signInWithGoogle: lance l'OAuth et purge les tokens", async () => {
+  it("signInWithGoogle: lance l'OAuth (sans purger les tokens pour préserver le PKCE)", async () => {
     const supabaseClient = (await import("../lib/supabaseClient")) as any;
     supabaseClient.__auth.getSession.mockResolvedValueOnce({ data: { session: null }, error: null });
     supabaseClient.__auth.signInWithOAuth.mockResolvedValueOnce({ error: null });
@@ -195,7 +199,7 @@ describe("useAuth / AuthProvider", () => {
     });
 
     expect(supabaseClient.setAuthStorageMode).toHaveBeenCalledWith("session");
-    expect(supabaseClient.purgeSupabaseAuthTokens).toHaveBeenCalled();
+    expect(supabaseClient.purgeSupabaseAuthTokens).not.toHaveBeenCalled();
     expect(supabaseClient.__auth.signInWithOAuth).toHaveBeenCalledWith(
       expect.objectContaining({ provider: "google", options: expect.objectContaining({ redirectTo: expect.any(String) }) }),
     );
