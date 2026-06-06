@@ -287,6 +287,18 @@ describe("supabaseClient (storage dynamique)", () => {
     expect(storage.getItem(pkceKey)).toBe("from-cookie");
   });
 
+  it("getItem (PKCE): supporte la clé oauth-state (rétrocompatibilité)", async () => {
+    const pkceKey = "sb-example-auth-token-oauth-state";
+    const local = createThrowingStorage(createMemoryStorage(), ["getItem"]);
+    const session = createThrowingStorage(createMemoryStorage(), ["getItem"]);
+    Object.defineProperty(globalThis, "localStorage", { value: local, configurable: true });
+    Object.defineProperty(globalThis, "sessionStorage", { value: session, configurable: true });
+    document.cookie = `${getPkceCookieName(pkceKey)}=${encodeURIComponent("from-cookie")}; Path=/`;
+
+    const storage = await loadDynamicStorage();
+    expect(storage.getItem(pkceKey)).toBe("from-cookie");
+  });
+
   it("setItem (PKCE): best-effort écrit dans localStorage, sessionStorage et cookie", async () => {
     const pkceKey = "sb-example-auth-token-code-verifier";
     const local = createMemoryStorage();
@@ -431,8 +443,14 @@ describe("supabaseClient (storage dynamique)", () => {
     const local = createMemoryStorage();
     const session = createMemoryStorage();
     local.setItem("sb-foo-auth-token", "token");
+    local.setItem("sb-example-auth-token-code-verifier", "pkce");
+    local.setItem("sb-example-auth-token-oauth_state", "state");
+    local.setItem("sb-example-auth-token-oauth-state", "state2");
     local.setItem("keep", "value");
     session.setItem("sb-bar-auth-token", "token");
+    session.setItem("sb-example-auth-token-code-verifier", "pkce");
+    session.setItem("sb-example-auth-token-oauth_state", "state");
+    session.setItem("sb-example-auth-token-oauth-state", "state2");
     session.setItem("keep2", "value2");
     Object.defineProperty(globalThis, "localStorage", { value: local, configurable: true });
     Object.defineProperty(globalThis, "sessionStorage", { value: session, configurable: true });
@@ -442,6 +460,12 @@ describe("supabaseClient (storage dynamique)", () => {
 
     expect(local.getItem("sb-foo-auth-token")).toBe(null);
     expect(session.getItem("sb-bar-auth-token")).toBe(null);
+    expect(local.getItem("sb-example-auth-token-code-verifier")).toBe("pkce");
+    expect(local.getItem("sb-example-auth-token-oauth_state")).toBe("state");
+    expect(local.getItem("sb-example-auth-token-oauth-state")).toBe("state2");
+    expect(session.getItem("sb-example-auth-token-code-verifier")).toBe("pkce");
+    expect(session.getItem("sb-example-auth-token-oauth_state")).toBe("state");
+    expect(session.getItem("sb-example-auth-token-oauth-state")).toBe("state2");
     expect(local.getItem("keep")).toBe("value");
     expect(session.getItem("keep2")).toBe("value2");
   });

@@ -89,8 +89,8 @@ function safeRemoveItem(storage: Storage, key: string): boolean {
  * Indique si une clé Supabase Auth correspond strictement à une clé PKCE.
  *
  * La détection est volontairement stricte : seules les clés au format
- * `sb-<projectRef>-auth-token-code-verifier` et `sb-<projectRef>-auth-token-oauth_state`
- * sont considérées comme PKCE.
+ * `sb-<projectRef>-auth-token-code-verifier` et `sb-<projectRef>-auth-token-oauth_state` (ou
+ * `sb-<projectRef>-auth-token-oauth-state`) sont considérées comme PKCE.
  *
  * @param {string} key Clé candidate lue/écrite par Supabase Auth.
  * @returns {boolean} `true` si la clé est reconnue comme PKCE, sinon `false`.
@@ -99,7 +99,7 @@ function safeRemoveItem(storage: Storage, key: string): boolean {
  * isPkceStorageKey("sb-abc123-auth-token-code-verifier"); // true
  */
 function isPkceStorageKey(key: string): boolean {
-  return /^sb-[A-Za-z0-9]+-auth-token-(code-verifier|oauth_state)$/.test(key);
+  return /^sb-[A-Za-z0-9]+-auth-token-(code-verifier|oauth[-_]state)$/.test(key);
 }
 
 function getPkceCookieName(key: string): string {
@@ -380,11 +380,11 @@ export const isSupabaseConfigured = Boolean(supabaseUrl && supabaseAnonKey);
  * sur un fallback afin d'éviter de casser l'application quand `localStorage`/`sessionStorage` sont bloqués.
  *
  * Stockage PKCE (portée limitée) : les valeurs strictement nécessaires au flux PKCE (ex. `code_verifier`,
- * `oauth_state`) sont gérées de façon multi-storages (lecture localStorage → sessionStorage → cookie, écriture
- * localStorage + sessionStorage + cookie) afin de permettre de finaliser un redirect OAuth même si un storage
- * est indisponible ou si le mode de persistance change. Le cookie `revyu_pkce_*` est créé avec `Max-Age=600`
- * (10 minutes), `SameSite=Lax`, `Path=/` et `Secure` si HTTPS. Les tokens de session Supabase ne sont pas censés
- * être persistés via ce mécanisme.
+ * `oauth_state` / `oauth-state`) sont gérées de façon multi-storages (lecture localStorage → sessionStorage →
+ * cookie, écriture localStorage + sessionStorage + cookie) afin de permettre de finaliser un redirect OAuth
+ * même si un storage est indisponible ou si le mode de persistance change. Le cookie `revyu_pkce_*` est créé
+ * avec `Max-Age=600` (10 minutes), `SameSite=Lax`, `Path=/` et `Secure` si HTTPS. Les tokens de session Supabase
+ * ne sont pas censés être persistés via ce mécanisme.
  *
  * Peut être `null` si les variables d'environnement `VITE_SUPABASE_URL` ou `VITE_SUPABASE_ANON_KEY`
  * ne sont pas fournies.
