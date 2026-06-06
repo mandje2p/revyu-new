@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, createContext, useContext, createElement, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, createContext, useContext, createElement, type ReactNode } from "react";
 import type { Session, User } from "@supabase/supabase-js";
 import { isSupabaseConfigured, purgeSupabaseAuthTokens, setAuthStorageMode, supabase } from "../lib/supabaseClient";
 
@@ -65,6 +65,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }): JSX.Element
   const [session, setSession] = useState<Session | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const exchangeInFlightRef = useRef<Promise<void> | null>(null);
 
   useEffect(() => {
     if (!isSupabaseConfigured || !supabase) {
@@ -199,12 +200,18 @@ export const AuthProvider = ({ children }: { children: ReactNode }): JSX.Element
   /**
    * Échange un code PKCE contre une session Supabase (étape callback OAuth / magic link).
    *
+   * Anti double exchange :
+   * - si une session est déjà présente/hydratée côté client, la fonction retourne immédiatement (aucun échange),
+   * - si plusieurs appels arrivent en parallèle (ex: double exécution en React Strict Mode), un seul échange est exécuté ;
+   *   les autres appels attendent la promesse en cours.
+   *
    * @param {string} callbackUrl URL complète de callback (souvent `window.location.href`).
    * @returns {Promise<void>}
    * @throws {Error} Si Supabase n'est pas configuré.
    * @throws {Error} Si le PKCE code verifier est introuvable dans le storage (souvent storage bloqué/vidé).
    * @throws {unknown} Si l'échange de code échoue (code invalide/expiré, réseau, etc.).
    * @example
+   * // Sûr à appeler même si une session existe déjà (retourne sans échanger).
    * await exchangeCodeForSession(window.location.href);
    */
   const exchangeCodeForSession = async (callbackUrl: string) => {
@@ -212,22 +219,60 @@ export const AuthProvider = ({ children }: { children: ReactNode }): JSX.Element
       throw new Error("Supabase n'est pas configuré");
     }
 
-    setIsLoading(true);
-    try {
-      const { data, error } = await supabase.auth.exchangeCodeForSession(callbackUrl);
-      if (error) throw error;
-      setSession(data.session ?? null);
-      setUser(data.session?.user ?? null);
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      if (message.includes("PKCE code verifier not found in storage")) {
-        throw new Error(
-          "Échec de l'échange du code OAuth : PKCE code verifier introuvable dans le storage. Autorisez le stockage navigateur (cookies/localStorage/sessionStorage) puis réessayez.",
-        );
+    if (exchangeInFlightRef.current) {
+      await exchangeInFlightRef.current;
+      return;
+    }
+
+    const operation = (async () => {
+      const syncFromClientSession = async (): Promise<Session | null> => {
+        try {
+          const { data, error } = await supabase.auth.getSession();
+          if (error) return null;
+          const nextSession = data.session ?? null;
+          setSession(nextSession);
+          setUser(nextSession?.user ?? null);
+          return nextSession;
+        } catch {
+          return null;
+        }
+      };
+
+      setIsLoading(true);
+      try {
+        const existingSession = await syncFromClientSession();
+        if (existingSession) return;
+
+        const { data, error } = await supabase.auth.exchangeCodeForSession(callbackUrl);
+        if (error) {
+          const hydratedSession = await syncFromClientSession();
+          if (hydratedSession) return;
+          throw error;
+        }
+
+        setSession(data.session ?? null);
+        setUser(data.session?.user ?? null);
+      } catch (error) {
+        const hydratedSession = await syncFromClientSession();
+        if (hydratedSession) return;
+
+        const message = error instanceof Error ? error.message : String(error);
+        if (message.includes("PKCE code verifier not found in storage")) {
+          throw new Error(
+            "Échec de l'échange du code OAuth : PKCE code verifier introuvable dans le storage. Autorisez le stockage navigateur (cookies/localStorage/sessionStorage) puis réessayez.",
+          );
+        }
+        throw error;
+      } finally {
+        setIsLoading(false);
       }
-      throw error;
+    })();
+
+    exchangeInFlightRef.current = operation;
+    try {
+      await operation;
     } finally {
-      setIsLoading(false);
+      exchangeInFlightRef.current = null;
     }
   };
 

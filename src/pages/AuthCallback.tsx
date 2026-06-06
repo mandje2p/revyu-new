@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
 
@@ -19,7 +19,9 @@ const isSafeRelativeRedirect = (value: string | null): value is string =>
  * Page de callback OAuth/PKCE : échange le code contre une session puis redirige l'utilisateur.
  *
  * La page :
- * - appelle `exchangeCodeForSession(window.location.href)`,
+ * - évite les doubles échanges (ex: React Strict Mode) grâce à un `ref` local qui n'exécute le traitement qu'une fois,
+ * - n'appelle pas l'échange si une session est déjà disponible (session déjà hydratée au chargement),
+ * - sinon, appelle `exchangeCodeForSession(window.location.href)` (qui déduplique aussi côté hook),
  * - lit `sessionStorage.revyu_oauth_redirect` (si présent) pour revenir sur la page d'origine,
  * - affiche une erreur utilisateur en cas d'échec.
  *
@@ -31,13 +33,20 @@ const isSafeRelativeRedirect = (value: string | null): value is string =>
  */
 export const AuthCallback = (): JSX.Element => {
   const navigate = useNavigate();
-  const { exchangeCodeForSession } = useAuth();
+  const { exchangeCodeForSession, session, isLoading } = useAuth();
   const [error, setError] = useState<string | null>(null);
+  const hasHandledRef = useRef(false);
 
   useEffect(() => {
+    if (hasHandledRef.current || error) return;
+    if (isLoading) return;
+
     const run = async () => {
       try {
-        await exchangeCodeForSession(window.location.href);
+        if (!session) {
+          await exchangeCodeForSession(window.location.href);
+        }
+        hasHandledRef.current = true;
         const rawRedirect = sessionStorage.getItem("revyu_oauth_redirect");
         sessionStorage.removeItem("revyu_oauth_redirect");
         const redirect = isSafeRelativeRedirect(rawRedirect) ? rawRedirect : "/";
@@ -47,7 +56,7 @@ export const AuthCallback = (): JSX.Element => {
       }
     };
     run();
-  }, [exchangeCodeForSession, navigate]);
+  }, [exchangeCodeForSession, navigate, session, isLoading, error]);
 
   if (error) {
     return (

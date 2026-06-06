@@ -3,6 +3,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import type { Session } from "@supabase/supabase-js";
 
 import { AuthCallback } from "./AuthCallback";
 
@@ -27,7 +28,7 @@ describe("AuthCallback", () => {
   it("échange le code, supprime la clé sessionStorage et redirige vers la route stockée (cas nominal)", async () => {
     const exchangeCodeForSession = vi.fn().mockResolvedValue(undefined);
     const { useAuth } = (await import("../hooks/useAuth")) as any;
-    useAuth.mockReturnValue({ exchangeCodeForSession });
+    useAuth.mockReturnValue({ exchangeCodeForSession, session: null, isLoading: false });
 
     sessionStorage.setItem("revyu_oauth_redirect", "/users");
 
@@ -49,7 +50,7 @@ describe("AuthCallback", () => {
   it("redirige vers / si la valeur sessionStorage n'est pas un chemin relatif sûr (cas d'erreur/fallback)", async () => {
     const exchangeCodeForSession = vi.fn().mockResolvedValue(undefined);
     const { useAuth } = (await import("../hooks/useAuth")) as any;
-    useAuth.mockReturnValue({ exchangeCodeForSession });
+    useAuth.mockReturnValue({ exchangeCodeForSession, session: null, isLoading: false });
 
     sessionStorage.setItem("revyu_oauth_redirect", "https://evil.example/path");
 
@@ -72,7 +73,7 @@ describe("AuthCallback", () => {
     const user = userEvent.setup();
     const exchangeCodeForSession = vi.fn().mockRejectedValue(new Error("Invalid code"));
     const { useAuth } = (await import("../hooks/useAuth")) as any;
-    useAuth.mockReturnValue({ exchangeCodeForSession });
+    useAuth.mockReturnValue({ exchangeCodeForSession, session: null, isLoading: false });
 
     render(
       <MemoryRouter initialEntries={["/auth/callback"]}>
@@ -87,5 +88,31 @@ describe("AuthCallback", () => {
     expect(await screen.findByText("Invalid code")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Revenir à la connexion" }));
     expect(screen.getByTestId("location")).toHaveTextContent("/auth");
+  });
+
+  it("redirige sans appeler exchangeCodeForSession si une session est déjà disponible (anti double exchange)", async () => {
+    const exchangeCodeForSession = vi.fn().mockResolvedValue(undefined);
+    const { useAuth } = (await import("../hooks/useAuth")) as any;
+    useAuth.mockReturnValue({
+      exchangeCodeForSession,
+      session: { user: { id: "u1" } } as unknown as Session,
+      isLoading: false,
+    });
+
+    sessionStorage.setItem("revyu_oauth_redirect", "/users");
+
+    render(
+      <MemoryRouter initialEntries={["/auth/callback"]}>
+        <LocationDisplay />
+        <Routes>
+          <Route path="/auth/callback" element={<AuthCallback />} />
+          <Route path="/users" element={<div>Users</div>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent("/users"));
+    expect(exchangeCodeForSession).not.toHaveBeenCalled();
+    expect(sessionStorage.getItem("revyu_oauth_redirect")).toBe(null);
   });
 });

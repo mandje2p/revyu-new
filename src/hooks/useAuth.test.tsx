@@ -5,6 +5,16 @@ import { act } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { AuthProvider, useAuth } from "./useAuth";
 
+const createDeferred = <T,>() => {
+  let resolve!: (value: T | PromiseLike<T>) => void;
+  let reject!: (reason?: unknown) => void;
+  const promise = new Promise<T>((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
+  return { promise, resolve, reject };
+};
+
 vi.mock("../lib/supabaseClient", () => {
   let configured = true;
 
@@ -243,6 +253,60 @@ describe("useAuth / AuthProvider", () => {
     expect(latest.user?.id).toBe("u3");
   });
 
+  it("exchangeCodeForSession: n'effectue pas de double exchange si une session existe déjà (no-op)", async () => {
+    const supabaseClient = (await import("../lib/supabaseClient")) as any;
+    const mockSession = { user: { id: "u3b" } } as unknown as Session;
+
+    supabaseClient.__auth.getSession
+      .mockResolvedValueOnce({ data: { session: mockSession }, error: null })
+      .mockResolvedValueOnce({ data: { session: mockSession }, error: null });
+
+    let latest: any;
+    render(
+      <AuthProvider>
+        <CaptureAuth onChange={(v) => (latest = v)} />
+      </AuthProvider>,
+    );
+    await waitFor(() => expect(latest?.isLoading).toBe(false));
+    await waitFor(() => expect(latest?.isAuthenticated).toBe(true));
+
+    await act(async () => {
+      await latest.exchangeCodeForSession("https://example.com/auth/callback?code=already");
+    });
+
+    expect(supabaseClient.__auth.exchangeCodeForSession).not.toHaveBeenCalled();
+    expect(latest.user?.id).toBe("u3b");
+  });
+
+  it("exchangeCodeForSession: considère l'auth réussie si l'échange échoue mais qu'une session est déjà persistée", async () => {
+    const supabaseClient = (await import("../lib/supabaseClient")) as any;
+    const mockSession = { user: { id: "u3c" } } as unknown as Session;
+
+    supabaseClient.__auth.getSession
+      .mockResolvedValueOnce({ data: { session: null }, error: null })
+      .mockResolvedValueOnce({ data: { session: null }, error: null })
+      .mockResolvedValueOnce({ data: { session: mockSession }, error: null });
+    supabaseClient.__auth.exchangeCodeForSession.mockResolvedValueOnce({
+      data: { session: null },
+      error: new Error("PKCE code verifier not found in storage"),
+    });
+
+    let latest: any;
+    render(
+      <AuthProvider>
+        <CaptureAuth onChange={(v) => (latest = v)} />
+      </AuthProvider>,
+    );
+    await waitFor(() => expect(latest?.isLoading).toBe(false));
+
+    await act(async () => {
+      await latest.exchangeCodeForSession("https://example.com/auth/callback?code=pkce");
+    });
+
+    expect(latest.isAuthenticated).toBe(true);
+    expect(latest.user?.id).toBe("u3c");
+  });
+
   it("exchangeCodeForSession: remonte un message explicite si le PKCE verifier est introuvable dans le storage", async () => {
     const supabaseClient = (await import("../lib/supabaseClient")) as any;
     supabaseClient.__auth.getSession.mockResolvedValueOnce({ data: { session: null }, error: null });
@@ -266,6 +330,42 @@ describe("useAuth / AuthProvider", () => {
     ).rejects.toThrow(/PKCE code verifier introuvable dans le storage/i);
 
     expect(latest.isLoading).toBe(false);
+  });
+
+  it("exchangeCodeForSession: n'effectue qu'un seul échange si appelée deux fois en parallèle (anti double exchange)", async () => {
+    const supabaseClient = (await import("../lib/supabaseClient")) as any;
+    const deferred = createDeferred<{ data: { session: Session | null }; error: Error | null }>();
+    const mockSession = { user: { id: "u-parallel" } } as unknown as Session;
+
+    supabaseClient.__auth.getSession.mockResolvedValue({ data: { session: null }, error: null });
+    supabaseClient.__auth.exchangeCodeForSession.mockImplementation(() => deferred.promise);
+
+    let latest: any;
+    render(
+      <AuthProvider>
+        <CaptureAuth onChange={(v) => (latest = v)} />
+      </AuthProvider>,
+    );
+    await waitFor(() => expect(latest?.isLoading).toBe(false));
+
+    let p1!: Promise<void>;
+    let p2!: Promise<void>;
+    await act(async () => {
+      p1 = latest.exchangeCodeForSession("https://example.com/auth/callback?code=first");
+      p2 = latest.exchangeCodeForSession("https://example.com/auth/callback?code=second");
+    });
+
+    // L'appel parallèle doit être dé-dupliqué côté hook.
+    expect(supabaseClient.__auth.exchangeCodeForSession).toHaveBeenCalledTimes(1);
+    expect(supabaseClient.__auth.exchangeCodeForSession).toHaveBeenCalledWith("https://example.com/auth/callback?code=first");
+
+    deferred.resolve({ data: { session: mockSession }, error: null });
+    await act(async () => {
+      await Promise.all([p1, p2]);
+    });
+
+    expect(latest.isAuthenticated).toBe(true);
+    expect(latest.user?.id).toBe("u-parallel");
   });
 
   it("exchangeCodeForSession: échoue si Supabase n'est pas configuré", async () => {
