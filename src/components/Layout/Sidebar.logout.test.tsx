@@ -41,6 +41,30 @@ describe("Sidebar (logout)", () => {
     expect(screen.getByTestId("location")).toHaveTextContent("/auth");
   });
 
+  it("redirige vers /auth même si logout échoue (cas d'erreur)", async () => {
+    const user = userEvent.setup();
+    const logout = vi.fn().mockRejectedValue(new Error("logout failed"));
+    const { useAuth } = (await import("../../hooks/useAuth")) as any;
+    useAuth.mockReturnValue({ logout });
+
+    render(
+      <LanguageProvider>
+        <MemoryRouter initialEntries={["/settings"]}>
+          <LocationDisplay />
+          <Routes>
+            <Route path="*" element={<Sidebar onCollapseChange={vi.fn()} />} />
+            <Route path="/auth" element={<div>Auth</div>} />
+          </Routes>
+        </MemoryRouter>
+      </LanguageProvider>,
+    );
+
+    await user.click(screen.getByText("Se déconnecter"));
+
+    expect(logout).toHaveBeenCalled();
+    expect(screen.getByTestId("location")).toHaveTextContent("/auth");
+  });
+
   it("lève une erreur si rendu hors Router (cas d'erreur)", async () => {
     const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     const logout = vi.fn().mockResolvedValue(undefined);

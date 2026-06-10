@@ -1,22 +1,79 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Card, CardContent } from "../components/ui/card";
 import { Button } from "../components/ui/button";
 import { useLanguage } from "../contexts/LanguageContext";
+import { useAuth } from "../hooks/useAuth";
 import { UserIcon, ShieldIcon, CreditCardIcon, EyeIcon, EyeOffIcon } from "lucide-react";
 
+/**
+ * Page Paramètres affichant les informations de profil (issues de Supabase), la gestion du mot de passe et la facturation.
+ *
+ * @returns {JSX.Element} L'UI de la page Settings.
+ * @throws {Error} Si le composant est rendu hors d'un `LanguageProvider` (hook `useLanguage`).
+ * @throws {Error} Si le composant est rendu hors d'un `AuthProvider` (hook `useAuth`).
+ * @example
+ * // Route React Router
+ * <Route path="/settings" element={<Settings />} />
+ */
 export const Settings = (): JSX.Element => {
   const { t } = useLanguage();
-  const [settings, setSettings] = useState({
+  const { user } = useAuth();
+  const [settings, setSettings] = useState(() => ({
     profile: {
-      name: "Lingkan",
-      email: "lingkan@example.com",
+      name: "",
+      email: "",
     },
     billing: {
       plan: "Professional",
       nextBilling: "2025-01-15",
       amount: "€49.99",
     },
-  });
+  }));
+
+  /**
+   * Métadonnées utilisateur Supabase (provider OAuth, profil, etc.) utilisées pour enrichir l'UI.
+   * Les champs observés ici sont notamment `full_name`, `name`, `picture` et `avatar_url`.
+   *
+   * @type {Record<string, unknown>}
+   */
+  const userMetadata = (user?.user_metadata ?? {}) as Record<string, unknown>;
+
+  /**
+   * Nom d'affichage dérivé des métadonnées Supabase (`full_name` ou `name`).
+   *
+   * @type {string}
+   */
+  const userDisplayName = (() => {
+    const fullName = userMetadata.full_name;
+    if (typeof fullName === "string" && fullName.trim()) return fullName;
+    const name = userMetadata.name;
+    if (typeof name === "string" && name.trim()) return name;
+    return "";
+  })();
+
+  /**
+   * URL d'avatar dérivée des métadonnées Supabase (`picture` ou `avatar_url`).
+   *
+   * @type {string | null}
+   */
+  const userAvatarUrl = (() => {
+    const picture = userMetadata.picture;
+    if (typeof picture === "string" && picture.trim()) return picture;
+    const avatarUrl = userMetadata.avatar_url;
+    if (typeof avatarUrl === "string" && avatarUrl.trim()) return avatarUrl;
+    return null;
+  })();
+
+  useEffect(() => {
+    if (!user) return;
+    setSettings((prev) => ({
+      ...prev,
+      profile: {
+        name: userDisplayName || prev.profile.name,
+        email: user.email ?? prev.profile.email,
+      },
+    }));
+  }, [user?.id]);
 
   // Password change state management
   const [passwordData, setPasswordData] = useState({
@@ -40,7 +97,15 @@ export const Settings = (): JSX.Element => {
 
   const [passwordSuccess, setPasswordSuccess] = useState("");
 
-  // Password validation function
+  /**
+   * Valide un mot de passe selon des règles minimales (longueur, minuscules, majuscules, chiffres).
+   *
+   * @param {string} password Mot de passe à valider.
+   * @returns {string} Message d'erreur si invalide, sinon une chaîne vide.
+   * @example
+   * const error = validatePassword("Test1234");
+   * if (error) console.error(error);
+   */
   const validatePassword = (password: string) => {
     if (password.length < 8) {
       return "Password must be at least 8 characters long";
@@ -57,7 +122,17 @@ export const Settings = (): JSX.Element => {
     return "";
   };
 
-  // Handle password change
+  /**
+   * Lance la procédure de changement de mot de passe côté UI (validation puis feedback utilisateur).
+   *
+   * @returns {void}
+   * @remarks
+   * Actuellement, le changement est simulé via `setTimeout`. Dans une implémentation réelle,
+   * cette fonction doit appeler une API (ex: Supabase `updateUser`) et renseigner `passwordErrors.general`
+   * en cas d'échec serveur.
+   * @example
+   * <Button onClick={handlePasswordChange}>Change Password</Button>
+   */
   const handlePasswordChange = () => {
     // Reset previous errors and success messages
     setPasswordErrors({
@@ -107,7 +182,14 @@ export const Settings = (): JSX.Element => {
     }, 1000);
   };
 
-  // Toggle password visibility
+  /**
+   * Alterne l'affichage (masqué/visible) d'un champ mot de passe.
+   *
+   * @param {'current' | 'new' | 'confirm'} field Le champ concerné.
+   * @returns {void}
+   * @example
+   * togglePasswordVisibility("new");
+   */
   const togglePasswordVisibility = (field: 'current' | 'new' | 'confirm') => {
     setShowPasswords(prev => ({
       ...prev,
@@ -146,8 +228,17 @@ export const Settings = (): JSX.Element => {
                     
                     {/* Profile Picture Section - Integrated */}
                     <div className="flex flex-col items-center space-y-3 mb-6 p-4 bg-gray-50 rounded-lg">
-                      <div className="w-16 h-16 bg-[#C4BAD9] rounded-full flex items-center justify-center">
-                        <UserIcon className="w-8 h-8 text-[#2d2d2d]" />
+                      <div className="w-16 h-16 bg-[#C4BAD9] rounded-full flex items-center justify-center overflow-hidden">
+                        {userAvatarUrl ? (
+                          <img
+                            src={userAvatarUrl}
+                            alt="Avatar"
+                            className="w-full h-full object-cover"
+                            referrerPolicy="no-referrer"
+                          />
+                        ) : (
+                          <UserIcon className="w-8 h-8 text-[#2d2d2d]" />
+                        )}
                       </div>
                       
                       <div className="text-center">

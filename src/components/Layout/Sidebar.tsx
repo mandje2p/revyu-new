@@ -47,10 +47,28 @@ export const Sidebar = ({ onCollapseChange }: { onCollapseChange: (collapsed: bo
   const location = useLocation();
   const navigate = useNavigate();
   const { language, setLanguage, t } = useLanguage();
-  const { logout } = useAuth();
+  const { logout, user } = useAuth();
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [showLanguageDropdown, setShowLanguageDropdown] = useState(false);
   const [showLoyaltyMenu, setShowLoyaltyMenu] = useState(true);
+
+  const userMetadata = (user?.user_metadata ?? {}) as Record<string, unknown>;
+  const userDisplayName = (() => {
+    const fullName = userMetadata.full_name;
+    if (typeof fullName === "string" && fullName.trim()) return fullName;
+    const name = userMetadata.name;
+    if (typeof name === "string" && name.trim()) return name;
+    if (typeof user?.email === "string" && user.email.trim()) return user.email;
+    return "Compte";
+  })();
+
+  const userAvatarUrl = (() => {
+    const picture = userMetadata.picture;
+    if (typeof picture === "string" && picture.trim()) return picture;
+    const avatarUrl = userMetadata.avatar_url;
+    if (typeof avatarUrl === "string" && avatarUrl.trim()) return avatarUrl;
+    return null;
+  })();
 
   const navigationItems: NavItem[] = [
     { icon: LayoutDashboardIcon, label: "Mon tableau de bord", path: "/" },
@@ -72,15 +90,24 @@ export const Sidebar = ({ onCollapseChange }: { onCollapseChange: (collapsed: bo
    * Gère le clic sur un item de navigation (route) ou d'action (déconnexion).
    *
    * @param {NavItem | BottomItem} item Item cliqué.
-   * @returns {void}
+   * @returns {Promise<void>} Résout une fois la navigation (ou la déconnexion + redirection) traitée.
    * @throws {Error} Si `navigate` n'est pas disponible (composant hors `Router`).
+   *
+   * @remarks
+   * La déconnexion est exécutée dans un `try/finally` afin de garantir la redirection vers `/auth`
+   * même si `logout()` échoue (erreur réseau, session déjà expirée, etc.). L'erreur est volontairement
+   * ignorée ici pour éviter de bloquer l'utilisateur dans un état intermédiaire.
    * @example
    * handleNavigation({ icon: LogOutIcon, label: "Déconnexion", action: "logout" });
    */
   const handleNavigation = async (item: NavItem | BottomItem) => {
     if ("action" in item && item.action === "logout") {
-      await logout();
-      navigate("/auth", { replace: true });
+      try {
+        await logout();
+      } catch {
+      } finally {
+        navigate("/auth", { replace: true });
+      }
       return;
     }
     if ("path" in item) {
@@ -248,11 +275,20 @@ export const Sidebar = ({ onCollapseChange }: { onCollapseChange: (collapsed: bo
         {!isCollapsed ? (
           <div className="px-4 pb-4 space-y-3">
             <div className="flex items-center space-x-3 p-3 bg-[#323231] rounded-lg">
-              <div className="w-8 h-8 bg-[#C4BAD9] rounded-full flex items-center justify-center">
-                <UserIcon className="w-4 h-4 text-[#2d2d2d]" />
+              <div className="w-8 h-8 bg-[#C4BAD9] rounded-full flex items-center justify-center overflow-hidden">
+                {userAvatarUrl ? (
+                  <img
+                    src={userAvatarUrl}
+                    alt="Avatar"
+                    className="w-full h-full object-cover"
+                    referrerPolicy="no-referrer"
+                  />
+                ) : (
+                  <UserIcon className="w-4 h-4 text-[#2d2d2d]" />
+                )}
               </div>
               <div className="flex-1">
-                <div className="text-white text-[12px] font-medium">Lingkan</div>
+                <div className="text-white text-[12px] font-medium">{userDisplayName}</div>
                 <div className="text-[#ababaa] text-[10px]">Admin</div>
               </div>
               <Button
@@ -327,8 +363,17 @@ export const Sidebar = ({ onCollapseChange }: { onCollapseChange: (collapsed: bo
         ) : (
           <div className="px-2 pb-4">
             <div className="flex justify-center">
-              <div className="w-8 h-8 bg-[#C4BAD9] rounded-full flex items-center justify-center">
-                <UserIcon className="w-4 h-4 text-[#2d2d2d]" />
+              <div className="w-8 h-8 bg-[#C4BAD9] rounded-full flex items-center justify-center overflow-hidden">
+                {userAvatarUrl ? (
+                  <img
+                    src={userAvatarUrl}
+                    alt="Avatar"
+                    className="w-full h-full object-cover"
+                    referrerPolicy="no-referrer"
+                  />
+                ) : (
+                  <UserIcon className="w-4 h-4 text-[#2d2d2d]" />
+                )}
               </div>
             </div>
           </div>
