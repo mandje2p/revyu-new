@@ -1,7 +1,8 @@
-import React, { useState, useRef } from "react";
-import { Card, CardContent } from "../ui/card";
+import React, { useEffect, useMemo, useState } from "react";
 import { Button } from "../ui/button";
-import { X, Copy, Share2, Download, ExternalLink, QrCode, Smartphone, Printer, Mail, Check } from "lucide-react";
+import { X, Copy, Download, ExternalLink, Check } from "lucide-react";
+import QRCode from "qrcode";
+import { buildPlayLink } from "../../lib/playLink";
 
 interface QRCodeModalProps {
   isOpen: boolean;
@@ -17,129 +18,69 @@ export const QRCodeModal: React.FC<QRCodeModalProps> = ({
   const [copyMessage, setCopyMessage] = useState("");
   const [downloadMessage, setDownloadMessage] = useState("");
   const [emailMessage, setEmailMessage] = useState("");
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [qrCodeDataUrl, setQrCodeDataUrl] = useState<string | null>(null);
+  const [qrCodeError, setQrCodeError] = useState<string | null>(null);
 
-  const gameLink = gameData?.gameLink || "https://zp1v56uxy8rdx5ypatb0ockcb9tr6a.local-credentialless.webcontainer-api.io/game/123";
-  
-  // Generate high-quality QR Code SVG
-  const generateQRCodeSVG = (size = 200) => {
-    const modules = 25;
-    const moduleSize = size / modules;
-    
-    // Enhanced QR code pattern with better visual structure
-    const pattern = Array(modules).fill(null).map(() => 
-      Array(modules).fill(null).map(() => Math.random() > 0.5)
-    );
-    
-    return (
-      <svg 
-        width={size} 
-        height={size} 
-        className="border-2 border-gray-300 rounded-xl shadow-lg bg-white"
-        xmlns="http://www.w3.org/2000/svg"
-      >
-        <rect width={size} height={size} fill="white" />
-        {pattern.map((row, y) =>
-          row.map((cell, x) => (
-            cell && (
-              <rect
-                key={`${x}-${y}`}
-                x={x * moduleSize}
-                y={y * moduleSize}
-                width={moduleSize}
-                height={moduleSize}
-                fill="black"
-              />
-            )
-          ))
-        )}
-        {/* Finder patterns (corners) */}
-        {/* Top-left finder pattern */}
-        <rect x="0" y="0" width={moduleSize * 7} height={moduleSize * 7} fill="black" rx="2" />
-        <rect x={moduleSize} y={moduleSize} width={moduleSize * 5} height={moduleSize * 5} fill="white" rx="1" />
-        <rect x={moduleSize * 2} y={moduleSize * 2} width={moduleSize * 3} height={moduleSize * 3} fill="black" rx="1" />
-        
-        {/* Top-right finder pattern */}
-        <rect x={size - moduleSize * 7} y="0" width={moduleSize * 7} height={moduleSize * 7} fill="black" rx="2" />
-        <rect x={size - moduleSize * 6} y={moduleSize} width={moduleSize * 5} height={moduleSize * 5} fill="white" rx="1" />
-        <rect x={size - moduleSize * 5} y={moduleSize * 2} width={moduleSize * 3} height={moduleSize * 3} fill="black" rx="1" />
-        
-        {/* Bottom-left finder pattern */}
-        <rect x="0" y={size - moduleSize * 7} width={moduleSize * 7} height={moduleSize * 7} fill="black" rx="2" />
-        <rect x={moduleSize} y={size - moduleSize * 6} width={moduleSize * 5} height={moduleSize * 5} fill="white" rx="1" />
-        <rect x={moduleSize * 2} y={size - moduleSize * 5} width={moduleSize * 3} height={moduleSize * 3} fill="black" rx="1" />
-        
-        {/* Center logo area */}
-        <rect x={size/2 - 15} y={size/2 - 15} width="30" height="30" fill="white" stroke="black" strokeWidth="2" rx="4" />
-        <text x={size/2} y={size/2 + 4} textAnchor="middle" fontSize="10" fontWeight="bold" fill="black">QR</text>
-      </svg>
-    );
-  };
-  
-  // Generate high-resolution QR code for download
-  const generateHighResQRCode = () => {
-    const canvas = canvasRef.current;
-    if (!canvas) return null;
-    
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return null;
-    
-    const size = 400; // High resolution
-    canvas.width = size;
-    canvas.height = size;
-    
-    // White background
-    ctx.fillStyle = '#FFFFFF';
-    ctx.fillRect(0, 0, size, size);
-    
-    // Generate QR pattern
-    const modules = 25;
-    const moduleSize = size / modules;
-    const pattern = Array(modules).fill(null).map(() => 
-      Array(modules).fill(null).map(() => Math.random() > 0.5)
-    );
-    
-    // Draw QR code pattern
-    ctx.fillStyle = '#000000';
-    pattern.forEach((row, y) => {
-      row.forEach((cell, x) => {
-        if (cell) {
-          ctx.fillRect(x * moduleSize, y * moduleSize, moduleSize, moduleSize);
-        }
-      });
+  const gameId = useMemo(() => {
+    const raw = (gameData?.id ?? gameData?.gameId ?? gameData?.game_id) as unknown;
+    return typeof raw === "string" && raw.trim() ? raw.trim() : null;
+  }, [gameData?.gameId, gameData?.game_id, gameData?.id]);
+
+  const gameLink = useMemo(() => {
+    if (typeof window === "undefined") return "/play";
+    return buildPlayLink({
+      origin: window.location.origin,
+      gameId,
+      sbUrl: (import.meta.env.VITE_SUPABASE_URL as string | undefined) ?? null,
+      sbAnonKey: (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined) ?? null,
     });
-    
-    // Draw finder patterns
-    const drawFinderPattern = (x: number, y: number) => {
-      // Outer square
-      ctx.fillRect(x, y, moduleSize * 7, moduleSize * 7);
-      // Inner white square
-      ctx.fillStyle = '#FFFFFF';
-      ctx.fillRect(x + moduleSize, y + moduleSize, moduleSize * 5, moduleSize * 5);
-      // Center black square
-      ctx.fillStyle = '#000000';
-      ctx.fillRect(x + moduleSize * 2, y + moduleSize * 2, moduleSize * 3, moduleSize * 3);
+  }, [gameId]);
+  
+  useEffect(() => {
+    if (!isOpen) return;
+    let cancelled = false;
+    setQrCodeDataUrl(null);
+    setQrCodeError(null);
+
+    QRCode.toDataURL(gameLink, {
+      errorCorrectionLevel: "M",
+      margin: 1,
+      width: 240,
+      color: { dark: "#000000", light: "#ffffff" },
+    })
+      .then((dataUrl) => {
+        if (cancelled) return;
+        setQrCodeDataUrl(dataUrl);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setQrCodeError("Impossible de générer le QR code.");
+      });
+
+    return () => {
+      cancelled = true;
     };
-    
-    drawFinderPattern(0, 0); // Top-left
-    drawFinderPattern(size - moduleSize * 7, 0); // Top-right
-    drawFinderPattern(0, size - moduleSize * 7); // Bottom-left
-    
-    // Add game info text
-    ctx.fillStyle = '#FFFFFF';
-    ctx.fillRect(size/2 - 60, size/2 - 20, 120, 40);
-    ctx.strokeStyle = '#000000';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(size/2 - 60, size/2 - 20, 120, 40);
-    
-    ctx.fillStyle = '#000000';
-    ctx.font = 'bold 14px Arial';
-    ctx.textAlign = 'center';
-    ctx.fillText(gameData?.name || 'Game', size/2, size/2 - 5);
-    ctx.font = '12px Arial';
-    ctx.fillText('Scan to Play', size/2, size/2 + 10);
-    
-    return canvas.toDataURL('image/png');
+  }, [gameLink, isOpen]);
+
+  /**
+   * Génère un QR code PNG haute résolution (data URL) pour le lien du jeu.
+   *
+   * @returns {Promise<string | null>} Data URL (`data:image/png;base64,...`) ou `null` si génération impossible.
+   * @throws {never} Ne lève pas d'erreur ; retourne `null` en cas d'échec.
+   * @example
+   * const dataUrl = await generateHighResQRCodeDataUrl();
+   */
+  const generateHighResQRCodeDataUrl = async (): Promise<string | null> => {
+    try {
+      return await QRCode.toDataURL(gameLink, {
+        errorCorrectionLevel: "M",
+        margin: 1,
+        width: 800,
+        color: { dark: "#000000", light: "#ffffff" },
+      });
+    } catch {
+      return null;
+    }
   };
   
   const handleCopyLink = async () => {
@@ -162,15 +103,15 @@ export const QRCodeModal: React.FC<QRCodeModalProps> = ({
           url: gameLink,
         });
       } catch (err) {
-        console.log('Error sharing:', err);
+        // ignore (annulation utilisateur, permission refusée, etc.)
       }
     } else {
       handleCopyLink();
     }
   };
 
-  const downloadQRCode = () => {
-    const dataUrl = generateHighResQRCode();
+  const downloadQRCode = async () => {
+    const dataUrl = await generateHighResQRCodeDataUrl();
     if (!dataUrl) {
       setDownloadMessage("Failed to generate QR code");
       setTimeout(() => setDownloadMessage(""), 3000);
@@ -221,13 +162,6 @@ export const QRCodeModal: React.FC<QRCodeModalProps> = ({
   };
 
   const handleEmailQR = async () => {
-    const dataUrl = generateHighResQRCode();
-    if (!dataUrl) {
-      setEmailMessage("Failed to generate QR code");
-      setTimeout(() => setEmailMessage(""), 3000);
-      return;
-    }
-    
     const subject = encodeURIComponent(`QR Code for ${gameData?.name || 'Game'}`);
     const body = encodeURIComponent(`
 Hello,
@@ -240,8 +174,6 @@ Instructions:
 1. Scan the QR code with your phone's camera
 2. Or click the link above to play directly
 3. Enjoy the game and win amazing prizes!
-
-The QR code image is attached to this email.
 
 Best regards,
 Revyu Team
@@ -316,7 +248,19 @@ Revyu Team
             {/* QR Code Display */}
             <div className="flex justify-center">
               <div className="p-6 bg-gradient-to-br from-gray-50 to-gray-100 rounded-[25px] shadow-xl">
-                {generateQRCodeSVG(240)}
+                {qrCodeDataUrl ? (
+                  <img
+                    src={qrCodeDataUrl}
+                    alt="QR code du jeu"
+                    className="border-2 border-gray-300 rounded-xl shadow-lg bg-white"
+                    width={240}
+                    height={240}
+                  />
+                ) : (
+                  <div className="w-[240px] h-[240px] border-2 border-gray-300 rounded-xl bg-white flex items-center justify-center">
+                    <span className="text-sm text-gray-500">{qrCodeError ?? "Génération..."}</span>
+                  </div>
+                )}
               </div>
             </div>
 
@@ -379,9 +323,6 @@ Revyu Team
             </div>
           </div>
         </div>
-        
-        {/* Hidden canvas for high-res QR generation */}
-        <canvas ref={canvasRef} style={{ display: 'none' }} />
       </div>
     </div>
   );

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, createContext, useContext, create
 import type { Session, User } from "@supabase/supabase-js";
 import { isSupabaseConfigured, purgeSupabaseAuthTokens, setAuthStorageMode, supabase } from "../lib/supabaseClient";
 import { ensureDefaultOrgForUser } from "../lib/org";
+import { ensureDefaultGameForOrg, seedGamesStorage } from "../lib/gamesBootstrap";
 
 /**
  * Contrat exposé par le contexte d'authentification (session, utilisateur et actions).
@@ -114,7 +115,16 @@ export const AuthProvider = ({ children }: { children: ReactNode }): JSX.Element
     if (!supabase || !user?.id) return;
     if (ensureOrgForUserIdRef.current === user.id) return;
     ensureOrgForUserIdRef.current = user.id;
-    ensureDefaultOrgForUser(supabase, user).catch(() => null);
+    (async () => {
+      const orgId = await ensureDefaultOrgForUser(supabase, user);
+      if (!orgId) return;
+
+      const gameId = await ensureDefaultGameForOrg(supabase, orgId);
+      if (!gameId) return;
+
+      if (typeof window === "undefined") return;
+      seedGamesStorage(window.localStorage, gameId);
+    })().catch(() => null);
   }, [user?.id]);
 
   /**

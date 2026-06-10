@@ -4,8 +4,8 @@ import { useLocation } from "react-router-dom";
 /**
  * Page `/play` : affiche le jeu en iframe plein écran, basé sur un HTML standalone (`/fortune-wheel.html`).
  *
- * Les query params sont propagés au fichier HTML afin de conserver le comportement existant
- * (ex: `instagram`, `webhookUrl`, etc.).
+ * Les query params sont propagés au fichier HTML afin de permettre l'appel direct à l'Edge Function Supabase `log-spin`
+ * (ex: `gameId`, `sbUrl`, `sbAnonKey`).
  *
  * @returns {JSX.Element} L'iframe plein écran du jeu.
  * @throws {Error} Si le composant est rendu en dehors d'un `Router` (contexte `react-router-dom` manquant).

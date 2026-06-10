@@ -19,6 +19,9 @@ describe("LoyaltyPreview", () => {
     const user = userEvent.setup();
 
     toDataURLMock.mockResolvedValueOnce("data:image/png;base64,TEST");
+    vi.stubEnv("VITE_SUPABASE_URL", "https://test.supabase.co");
+    vi.stubEnv("VITE_SUPABASE_ANON_KEY", "anon-key");
+    window.localStorage.setItem("revyu.games.selectedId", "550e8400-e29b-41d4-a716-446655440000");
 
     const originalCreateElement = document.createElement.bind(document);
     const createElementSpy = vi.spyOn(document, "createElement");
@@ -40,6 +43,12 @@ describe("LoyaltyPreview", () => {
       expect(toDataURLMock).toHaveBeenCalled();
     });
 
+    const linkArg = toDataURLMock.mock.calls[0]?.[0];
+    expect(String(linkArg)).toContain("/play?");
+    expect(String(linkArg)).toContain("gameId=550e8400-e29b-41d4-a716-446655440000");
+    expect(String(linkArg)).toContain(encodeURIComponent("https://test.supabase.co"));
+    expect(String(linkArg)).toContain("sbAnonKey=anon-key");
+
     const qrImg = await screen.findByAltText("QR code du jeu");
     expect(qrImg).toHaveAttribute("src", "data:image/png;base64,TEST");
 
@@ -49,5 +58,6 @@ describe("LoyaltyPreview", () => {
     expect(anchorClick).toHaveBeenCalledTimes(1);
 
     createElementSpy.mockRestore();
+    window.localStorage.removeItem("revyu.games.selectedId");
   });
 });

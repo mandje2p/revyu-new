@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useTheme } from "../contexts/ThemeContext";
 import { Card, CardContent } from "../components/ui/card";
 import { Button } from "../components/ui/button";
+import { resolvePlayLink } from "../lib/playLink";
 import { UploadCloudIcon } from "lucide-react";
 
 type GameChoice = {
@@ -338,7 +339,7 @@ export const LoyaltyCustomization = (): JSX.Element => {
                     asChild
                     className="bg-[#3d5afe] hover:bg-[#2f46d9] text-white rounded-[14px] px-5 py-2 h-auto text-[12px] font-semibold shrink-0"
                   >
-                    <a href="/play" target="_blank" rel="noopener noreferrer">
+                    <a href={resolvePlayLink()} target="_blank" rel="noopener noreferrer">
                       Voir l’aperçu
                     </a>
                   </Button>

@@ -34,7 +34,7 @@ describe("LoyaltyCustomization", () => {
     expect(screen.getByText("ROUE DE LA FORTUNE")).toBeInTheDocument();
 
     const previewLink = screen.getByRole("link", { name: /Voir/i });
-    expect(previewLink).toHaveAttribute("href", "/play");
+    expect(previewLink).toHaveAttribute("href", "http://localhost:3000/play");
     expect(previewLink).toHaveAttribute("target", "_blank");
     expect(previewLink).toHaveAttribute("rel", "noopener noreferrer");
   });

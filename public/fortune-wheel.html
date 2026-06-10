@@ -806,6 +806,70 @@
     </div>
 
     <script>
+      const QUERY = (function () {
+        try {
+          const params = new URLSearchParams(window.location.search || "");
+          const out = {};
+          params.forEach(function (v, k) {
+            out[k] = v;
+          });
+          return out;
+        } catch (e) {
+          return {};
+        }
+      })();
+
+      const SB_URL = typeof QUERY.sbUrl === "string" && QUERY.sbUrl.trim() ? QUERY.sbUrl.trim() : null;
+      const SB_ANON_KEY = typeof QUERY.sbAnonKey === "string" && QUERY.sbAnonKey.trim() ? QUERY.sbAnonKey.trim() : null;
+      const GAME_ID = typeof QUERY.gameId === "string" && QUERY.gameId.trim() ? QUERY.gameId.trim() : null;
+
+      const EDGE_LOG_SPIN_URL = SB_URL ? SB_URL.replace(/\/+$/, "") + "/functions/v1/log-spin" : null;
+
+      function getOrCreateExternalId() {
+        const KEY = "revyu.playerExternalId.v1";
+        try {
+          const existing = window.localStorage.getItem(KEY);
+          if (existing && String(existing).trim()) return String(existing).trim();
+        } catch (e) {}
+
+        const created =
+          (window.crypto && typeof window.crypto.randomUUID === "function" && window.crypto.randomUUID()) ||
+          "ex_" + Math.random().toString(16).slice(2) + Date.now().toString(16);
+
+        try {
+          window.localStorage.setItem(KEY, created);
+        } catch (e) {}
+        return created;
+      }
+
+      const PLAYER_EXTERNAL_ID = getOrCreateExternalId();
+
+      function callLogSpinEdgeFunction(payload) {
+        if (!EDGE_LOG_SPIN_URL || !GAME_ID) return Promise.resolve(null);
+
+        const headers = { "Content-Type": "application/json" };
+        if (SB_ANON_KEY) {
+          headers["apikey"] = SB_ANON_KEY;
+          headers["Authorization"] = "Bearer " + SB_ANON_KEY;
+        }
+
+        return fetch(EDGE_LOG_SPIN_URL, {
+          method: "POST",
+          headers: headers,
+          body: JSON.stringify(
+            Object.assign(
+              {
+                gameId: GAME_ID,
+                externalId: PLAYER_EXTERNAL_ID,
+              },
+              payload || {},
+            ),
+          ),
+        }).catch(function () {
+          return null;
+        });
+      }
+
       const CONFIG = {
         logoText: "MON\nLOGO",
         logoImageSrc: null,
@@ -1342,6 +1406,14 @@
           if (lossEmojiEl) lossEmojiEl.textContent = seg && typeof seg.emoji === "string" ? seg.emoji : "";
           document.getElementById("ov-loss").classList.add("show");
         }
+
+        callLogSpinEdgeFunction({
+          spin: {
+            win: Boolean(seg && seg.win),
+            prizeLabel: seg && typeof seg.label === "string" ? seg.label : null,
+            segmentIndex: idx,
+          },
+        });
       }
 
       function resetGame() {
@@ -1365,6 +1437,12 @@
           alert("Merci de remplir tous les champs 😊");
           return;
         }
+
+        callLogSpinEdgeFunction({
+          email: email,
+          fullName: name,
+          phone: phone,
+        });
 
         if (CONFIG.webhookUrl) {
           fetch(CONFIG.webhookUrl, {

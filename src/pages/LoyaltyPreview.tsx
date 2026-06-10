@@ -4,6 +4,7 @@ import { Card, CardContent } from "../components/ui/card";
 import { Button } from "../components/ui/button";
 import { CopyIcon, DownloadIcon } from "lucide-react";
 import QRCode from "qrcode";
+import { resolvePlayLink } from "../lib/playLink";
 
 /**
  * Page "Aperçu & test" du module fidélité : génération du lien de jeu, QR code et actions de partage.
@@ -20,8 +21,7 @@ export const LoyaltyPreview = (): JSX.Element => {
   const [qrCodeDataUrl, setQrCodeDataUrl] = useState<string | null>(null);
   const [qrCodeError, setQrCodeError] = useState<string | null>(null);
   const link = useMemo(() => {
-    if (typeof window === "undefined") return "/play";
-    return `${window.location.origin}/play`;
+    return resolvePlayLink();
   }, []);
 
   useEffect(() => {
