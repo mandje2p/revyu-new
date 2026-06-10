@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, createContext, useContext, createElement, type ReactNode } from "react";
 import type { Session, User } from "@supabase/supabase-js";
 import { isSupabaseConfigured, purgeSupabaseAuthTokens, setAuthStorageMode, supabase } from "../lib/supabaseClient";
+import { ensureDefaultOrgForUser } from "../lib/org";
 
 /**
  * Contrat exposé par le contexte d'authentification (session, utilisateur et actions).
@@ -66,6 +67,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }): JSX.Element
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const exchangeInFlightRef = useRef<Promise<void> | null>(null);
+  const ensureOrgForUserIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (!isSupabaseConfigured || !supabase) {
@@ -107,6 +109,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }): JSX.Element
       data.subscription.unsubscribe();
     };
   }, []);
+
+  useEffect(() => {
+    if (!supabase || !user?.id) return;
+    if (ensureOrgForUserIdRef.current === user.id) return;
+    ensureOrgForUserIdRef.current = user.id;
+    ensureDefaultOrgForUser(supabase, user).catch(() => null);
+  }, [user?.id]);
 
   /**
    * Authentifie un utilisateur avec email/mot de passe (Supabase Auth).
