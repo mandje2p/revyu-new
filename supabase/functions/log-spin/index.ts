@@ -52,6 +52,11 @@ function isUniqueEmailViolation(error: unknown): boolean {
  * - upsert d'un player via (org_id, external_id) ; l'email est optionnel
  * - insertion d'un spin et, si `spin.win=true`, insertion d'un win (avec résolution optionnelle de `prize_id` via `prizeLabel`)
  *
+ * Variables d'environnement :
+ * - SUPABASE_URL : URL du projet Supabase
+ * - SERVICE_ROLE_KEY : service role key (secret user-defined, recommandé)
+ * - SUPABASE_SERVICE_ROLE_KEY : fallback (legacy)
+ *
  * Entrée (JSON) :
  * {
  *   "gameId": "<uuid>",
@@ -68,9 +73,13 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return jsonResponse(405, { error: "Method not allowed" });
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
-  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  // `SERVICE_ROLE_KEY` est un secret user-defined (recommandé).
+  // Fallback : ancienne clé stockée dans `SUPABASE_SERVICE_ROLE_KEY`.
+  const serviceRoleKey = Deno.env.get("SERVICE_ROLE_KEY") ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!supabaseUrl || !serviceRoleKey) {
-    return jsonResponse(500, { error: "Missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY" });
+    return jsonResponse(500, {
+      error: "Missing SUPABASE_URL or SERVICE_ROLE_KEY (fallback: SUPABASE_SERVICE_ROLE_KEY)",
+    });
   }
 
   let body: LogSpinRequestBody;
@@ -223,4 +232,3 @@ Deno.serve(async (req) => {
     winId,
   });
 });
-
