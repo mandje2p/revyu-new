@@ -1,0 +1,194 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const { sendMailMock, createTransportMock } = vi.hoisted(() => {
+  const sendMail = vi.fn();
+  return {
+    sendMailMock: sendMail,
+    createTransportMock: vi.fn(() => ({
+      sendMail,
+    })),
+  };
+});
+
+vi.mock("nodemailer", () => ({
+  default: {
+    createTransport: createTransportMock,
+  },
+}));
+
+import handler, { parseSendGainEmailBody } from "./send-gain-email";
+
+type MockResponse = {
+  statusCode: number;
+  jsonBody: unknown;
+  ended: boolean;
+  headers: Record<string, string>;
+  setHeader: (name: string, value: string) => void;
+  status: (code: number) => MockResponse;
+  json: (body: unknown) => void;
+  end: (body?: string) => void;
+};
+
+function createMockResponse(): MockResponse {
+  return {
+    statusCode: 200,
+    jsonBody: null,
+    ended: false,
+    headers: {},
+    setHeader(name, value) {
+      this.headers[name] = value;
+    },
+    status(code) {
+      this.statusCode = code;
+      return this;
+    },
+    json(body) {
+      this.jsonBody = body;
+    },
+    end() {
+      this.ended = true;
+    },
+  };
+}
+
+describe("send-gain-email API", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.stubEnv("SUPABASE_URL", "https://test.supabase.co");
+    vi.stubEnv("SUPABASE_ANON_KEY", "anon-key");
+    vi.stubEnv("IONOS_SMTP_HOST", "smtp.ionos.fr");
+    vi.stubEnv("IONOS_SMTP_PORT", "465");
+    vi.stubEnv("IONOS_SMTP_USER", "smtp-user");
+    vi.stubEnv("IONOS_SMTP_PASSWORD", "smtp-password");
+    vi.stubEnv("IONOS_SMTP_FROM", "Revyu <gain@revyu.fr>");
+    vi.stubEnv("APP_ORIGIN", "https://app.revyu.fr");
+    sendMailMock.mockResolvedValue({ messageId: "msg_123" });
+  });
+
+  it("parseSendGainEmailBody valide un payload minimal avec gameId/externalId (cas nominal)", () => {
+    const parsed = parseSendGainEmailBody({
+      gameId: "game-1",
+      externalId: "player-1",
+      email: "client@revyu.fr",
+    });
+
+    expect(parsed).toEqual({
+      ok: true,
+      value: {
+        email: "client@revyu.fr",
+        winId: null,
+        gameId: "game-1",
+        externalId: "player-1",
+        fullName: null,
+        phone: null,
+      },
+    });
+  });
+
+  it("parseSendGainEmailBody rejette un payload sans identifiant exploitable (cas d'erreur)", () => {
+    expect(parseSendGainEmailBody({ email: "client@revyu.fr" })).toEqual({
+      ok: false,
+      error: "winId or (gameId and externalId) is required",
+    });
+  });
+
+  it("envoie un email SMTP après émission du token via Supabase issue (cas nominal)", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: vi.fn().mockResolvedValue({
+        ok: true,
+        winId: "win-1",
+        token: "tok_123",
+        redeemUrl: "https://app.revyu.fr/redeem?token=tok_123",
+        qrDataUrl: "data:image/png;base64,AAA",
+        prizeLabel: "Café offert",
+      }),
+    });
+
+    vi.stubGlobal("fetch", fetchMock);
+
+    const res = createMockResponse();
+    await handler(
+      {
+        method: "POST",
+        body: {
+          gameId: "game-1",
+          externalId: "player-1",
+          email: "client@revyu.fr",
+          fullName: "Alice",
+          phone: "0600000000",
+        },
+        headers: {
+          "x-forwarded-proto": "https",
+          "x-forwarded-host": "preview.revyu.fr",
+        },
+      },
+      res,
+    );
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      "https://test.supabase.co/functions/v1/issue",
+      expect.objectContaining({
+        method: "POST",
+        headers: expect.objectContaining({
+          apikey: "anon-key",
+          Authorization: "Bearer anon-key",
+          Origin: "https://preview.revyu.fr",
+        }),
+      }),
+    );
+    expect(createTransportMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        host: "smtp.ionos.fr",
+        port: 465,
+        secure: true,
+      }),
+    );
+    expect(sendMailMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        to: "client@revyu.fr",
+        subject: "Votre gain : Café offert",
+      }),
+    );
+    expect(res.statusCode).toBe(200);
+    expect(res.jsonBody).toEqual(
+      expect.objectContaining({
+        ok: true,
+        winId: "win-1",
+        token: "tok_123",
+        redeemUrl: "https://app.revyu.fr/redeem?token=tok_123",
+      }),
+    );
+  });
+
+  it("retourne une erreur quand Supabase issue répond un payload invalide (cas d'erreur)", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: vi.fn().mockResolvedValue({ ok: true, token: "tok_123" }),
+      }),
+    );
+
+    const res = createMockResponse();
+    await handler(
+      {
+        method: "POST",
+        body: {
+          winId: "win-1",
+          email: "client@revyu.fr",
+        },
+        headers: {
+          host: "localhost:3000",
+        },
+      },
+      res,
+    );
+
+    expect(sendMailMock).not.toHaveBeenCalled();
+    expect(res.statusCode).toBe(502);
+    expect(res.jsonBody).toEqual({ error: "Invalid response from Supabase issue function" });
+  });
+});

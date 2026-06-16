@@ -93,8 +93,8 @@ const sampleWins: WinRow[] = [
 ];
 
 const samplePrizes: PrizeRow[] = [
-  { id: "prize-1", name: "Dessert offert" },
-  { id: "prize-2", name: "Café offert" },
+  { id: "prize-1", label: "Dessert offert" },
+  { id: "prize-2", label: "Café offert" },
 ];
 
 describe("users helpers", () => {

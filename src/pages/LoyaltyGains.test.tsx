@@ -103,7 +103,9 @@ describe("LoyaltyGains", () => {
     expect(screen.getByDisplayValue("Gain Game 2")).toBeInTheDocument();
     expect(screen.queryByDisplayValue("Gain Game 1")).not.toBeInTheDocument();
 
-    const probabilityInputs = screen.getAllByRole<HTMLInputElement>("spinbutton");
+    const probabilityInputs = screen
+      .getAllByRole<HTMLInputElement>("spinbutton")
+      .filter((input) => input.getAttribute("aria-label") !== "Probabilité PERDU");
     expect(probabilityInputs).toHaveLength(1);
     expect(probabilityInputs[0]).toHaveValue(42);
   });

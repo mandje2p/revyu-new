@@ -11,6 +11,15 @@ describe("public/fortune-wheel.html", () => {
     expect(html).not.toContain("/functions/v1/play");
   });
 
+  it("passe par l'API Vercel pour l'envoi SMTP du gain", () => {
+    const filePath = path.resolve(process.cwd(), "public", "fortune-wheel.html");
+    const html = readFileSync(filePath, "utf-8");
+
+    expect(html).toContain('const GAIN_EMAIL_API_URL = "/api/send-gain-email"');
+    expect(html).toContain("callGainEmailApi");
+    expect(html).not.toContain('"/functions/v1/issue"');
+  });
+
   it("envoie les champs player attendus (fullName/phone)", () => {
     const filePath = path.resolve(process.cwd(), "public", "fortune-wheel.html");
     const html = readFileSync(filePath, "utf-8");
@@ -18,5 +27,13 @@ describe("public/fortune-wheel.html", () => {
     expect(html).toContain("fullName");
     expect(html).toContain("phone");
     expect(html).toContain("externalId");
+  });
+
+  it("n'affiche le succès qu'après une réponse API valide", () => {
+    const filePath = path.resolve(process.cwd(), "public", "fortune-wheel.html");
+    const html = readFileSync(filePath, "utf-8");
+
+    expect(html).toContain("issued && issued.ok === true && issued.redeemUrl");
+    expect(html).toContain('submitBtn.textContent = "ENVOI EN COURS..."');
   });
 });

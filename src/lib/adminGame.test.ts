@@ -305,6 +305,7 @@ const snapshotFixture = (): AdminGameSnapshot => ({
   configVersion: 2,
   theme: { wheel: "#112233", segment: "#445566", page: "#778899" },
   branding: { logoDataUrl: "data:image/png;base64,AAAA" },
+  wheel: { lossProbabilityPct: 50 },
   prizes: [
     { id: "prize-1", name: "Boisson", category: "Autre", probability: 25, stockInitial: "-", stockUnlimited: true },
     { id: "prize-2", name: "Dessert", category: "Autre", probability: 15, stockInitial: "4", stockUnlimited: false },
@@ -358,7 +359,9 @@ describe("adminGame", () => {
 
     expect(window.localStorage.getItem(WHEEL_THEME_STORAGE_KEY)).toBe(JSON.stringify(snapshot.theme));
     expect(window.localStorage.getItem(WHEEL_BRANDING_STORAGE_KEY)).toBe(JSON.stringify(snapshot.branding));
-    expect(window.localStorage.getItem(WHEEL_PRIZES_STORAGE_KEY)).toBe(JSON.stringify({ prizes: snapshot.prizes }));
+    expect(window.localStorage.getItem(WHEEL_PRIZES_STORAGE_KEY)).toBe(
+      JSON.stringify({ prizes: snapshot.prizes, lossProbabilityPct: snapshot.wheel.lossProbabilityPct }),
+    );
 
     const storedGames = JSON.parse(window.localStorage.getItem(GAMES_STORAGE_KEY) ?? "[]") as Array<Record<string, unknown>>;
     expect(storedGames[0]?.id).toBe("game-1");
@@ -376,6 +379,7 @@ describe("adminGame", () => {
     expect(snapshot?.name).toBe("Jeu DB");
     expect(snapshot?.theme).toEqual({ wheel: "#112233", segment: "#445566", page: "#778899" });
     expect(snapshot?.branding.logoDataUrl).toBe("data:image/png;base64,AAAA");
+    expect(snapshot?.wheel.lossProbabilityPct).toBe(50);
     expect(snapshot?.prizes.map((prize) => prize.name)).toEqual(["Boisson", "Dessert"]);
     expect(snapshot?.actions.map((action) => action.source)).toEqual(["google", "instagram"]);
     expect(snapshot?.enabledActions).toEqual(["google", "instagram"]);

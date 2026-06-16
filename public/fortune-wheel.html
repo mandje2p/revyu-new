@@ -777,7 +777,19 @@
         <div class="w-label" id="win-label">Félicitations !</div>
         <div class="w-prize"><span id="win-prize">—</span></div>
         <div class="w-sub" id="win-sub">Montre cet écran à la caisse</div>
-        <button class="w-btn" id="win-btn" onclick="resetGame()">REJOUER</button>
+        <div class="l-box" style="margin-top: 14px">
+          <div class="l-box-t" id="win-form-title">RÉCUPÉRER MON LOT</div>
+          <div class="l-box-s" id="win-form-sub">Laisse tes coordonnées pour recevoir ton gain 🎁</div>
+        </div>
+        <input class="f-field" type="text" placeholder="Ton prénom" id="f-name" />
+        <input class="f-field" type="tel" placeholder="06 ou 07..." id="f-phone" />
+        <input class="f-field" type="email" placeholder="ton@email.com" id="f-email" />
+        <p class="f-legal" id="f-legal">
+          En cliquant sur « Retenter ma chance », j'accepte que mes informations soient collectées et utilisées pour
+          m'envoyer mon lot par email. Je pourrai me désinscrire à tout moment.
+        </p>
+        <button class="f-submit" id="f-submit-btn" onclick="submitForm()">ENVOYER &amp; REJOUER</button>
+        <button class="f-dismiss" onclick="resetGame(true)">Non merci, au revoir</button>
       </div>
     </div>
 
@@ -793,15 +805,7 @@
           <div class="l-box-t" id="loss-box-title">RETENTE TA CHANCE !</div>
           <div class="l-box-s" id="loss-box-sub">Laisse tes coordonnées pour un 2e spin 🎰</div>
         </div>
-        <input class="f-field" type="text" placeholder="Ton prénom" id="f-name" />
-        <input class="f-field" type="tel" placeholder="06 ou 07..." id="f-phone" />
-        <input class="f-field" type="email" placeholder="ton@email.com" id="f-email" />
-        <p class="f-legal" id="f-legal">
-          En cliquant sur « Retenter ma chance », j'accepte que mes informations soient collectées et utilisées pour
-          m'envoyer mon lot par email. Je pourrai me désinscrire à tout moment.
-        </p>
-        <button class="f-submit" id="f-submit-btn" onclick="submitForm()">RETENTER MA CHANCE 🎰</button>
-        <button class="f-dismiss" onclick="resetGame()">Non merci, au revoir 👋</button>
+        <button class="w-btn" id="loss-btn" onclick="resetGame(true)">REJOUER</button>
       </div>
     </div>
 
@@ -824,6 +828,10 @@
       const GAME_ID = typeof QUERY.gameId === "string" && QUERY.gameId.trim() ? QUERY.gameId.trim() : null;
 
       const EDGE_LOG_SPIN_URL = SB_URL ? SB_URL.replace(/\/+$/, "") + "/functions/v1/log-spin" : null;
+      const GAIN_EMAIL_API_URL = "/api/send-gain-email";
+
+      let LAST_WIN_ID = null;
+      let LAST_PRIZE_LABEL = null;
 
       function getOrCreateExternalId() {
         const KEY = "revyu.playerExternalId.v1";
@@ -865,6 +873,16 @@
               payload || {},
             ),
           ),
+        }).catch(function () {
+          return null;
+        });
+      }
+
+      function callGainEmailApi(payload) {
+        return fetch(GAIN_EMAIL_API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload || {}),
         }).catch(function () {
           return null;
         });
@@ -923,6 +941,9 @@
           { label: "TIRAMISU", emoji: "🍰", win: true },
         ],
 
+        lossProbabilityPct: 50,
+        actions: [],
+
         btnInstagramUrl: "https://instagram.com/moncompte",
         btnInstagramText: "SUIVEZ-NOUS SUR INSTAGRAM",
         btnInstagramSub: "pour débloquer l'arrêt de la roue",
@@ -946,12 +967,16 @@
       (function applyStoredPrizes() {
         try {
           var prizes = null;
+          var storedLossProbabilityPct = null;
 
           var wheelPrizesRaw = window.localStorage.getItem("revyu.wheelPrizes.v1");
           if (wheelPrizesRaw) {
             var wheelParsed = JSON.parse(wheelPrizesRaw);
             if (Array.isArray(wheelParsed)) prizes = wheelParsed;
-            else if (wheelParsed && typeof wheelParsed === "object" && Array.isArray(wheelParsed.prizes)) prizes = wheelParsed.prizes;
+            else if (wheelParsed && typeof wheelParsed === "object") {
+              if (Array.isArray(wheelParsed.prizes)) prizes = wheelParsed.prizes;
+              if (typeof wheelParsed.lossProbabilityPct === "number") storedLossProbabilityPct = wheelParsed.lossProbabilityPct;
+            }
           }
 
           if (!Array.isArray(prizes) || prizes.length === 0) {
@@ -985,23 +1010,29 @@
 
           if (!Array.isArray(prizes) || prizes.length === 0) return;
 
-          var gains = prizes
+          if (typeof storedLossProbabilityPct === "number" && Number.isFinite(storedLossProbabilityPct)) {
+            CONFIG.lossProbabilityPct = Math.max(0, Math.min(100, Math.round(storedLossProbabilityPct)));
+          }
+
+          var winSegments = prizes
             .map(function (p) {
               if (!p || typeof p !== "object") return null;
-              var name = typeof p.name === "string" ? p.name : null;
-              if (!name || !name.trim()) return null;
-              if (name.trim().toLowerCase() === "perdu") return null;
-              return name.trim();
+              var name = typeof p.name === "string" ? p.name.trim() : "";
+              if (!name) return null;
+              if (name.toLowerCase() === "perdu") return null;
+              var probRaw = typeof p.probability === "number" ? p.probability : null;
+              var prob = typeof probRaw === "number" && Number.isFinite(probRaw) ? Math.max(0, Math.min(100, probRaw)) : 0;
+              return { label: name.toUpperCase(), win: true, probabilityPct: prob };
             })
             .filter(Boolean);
 
-          var segments = [];
-          gains.forEach(function (gainName) {
-            segments.push({ label: gainName, win: true });
-            segments.push({ label: "PERDU", emoji: "😞", win: false });
-          });
-
-          if (segments.length > 0) CONFIG.segments = segments;
+          if (winSegments.length > 0) {
+            var segments = winSegments.slice();
+            if (CONFIG.lossProbabilityPct > 0) {
+              segments.push({ label: "PERDU", emoji: "😞", win: false, probabilityPct: CONFIG.lossProbabilityPct });
+            }
+            CONFIG.segments = segments;
+          }
         } catch (e) {}
       })();
 
@@ -1092,11 +1123,11 @@
         document.documentElement.style.setProperty("--primary-dark", CONFIG.primaryDark);
         document.documentElement.style.setProperty("--primary-light", CONFIG.primaryLight);
 
-        var pageDark = shadeHex(CONFIG.pageTint, -0.45);
-        var pageLight = shadeHex(CONFIG.pageTint, 0.35);
-        var pageBg0 = mixHex("#0a0a1a", CONFIG.pageTint, 0.08);
-        var pageBg1 = mixHex("#0d1433", CONFIG.pageTint, 0.1);
-        var pageBg2 = mixHex("#080818", CONFIG.pageTint, 0.06);
+        var pageDark = shadeHex(CONFIG.pageTint, -0.18);
+        var pageLight = shadeHex(CONFIG.pageTint, 0.18);
+        var pageBg0 = CONFIG.pageTint;
+        var pageBg1 = CONFIG.pageTint;
+        var pageBg2 = CONFIG.pageTint;
         document.documentElement.style.setProperty("--page-tint", CONFIG.pageTint);
         document.documentElement.style.setProperty("--page-tint-dark", pageDark);
         document.documentElement.style.setProperty("--page-tint-light", pageLight);
@@ -1184,13 +1215,16 @@
 
         document.getElementById("win-label").textContent = CONFIG.winTitle;
         document.getElementById("win-sub").textContent = CONFIG.winSub;
-        document.getElementById("win-btn").textContent = CONFIG.winBtnText;
+        var winBtn = document.getElementById("win-btn");
+        if (winBtn) winBtn.textContent = CONFIG.winBtnText;
 
         document.getElementById("loss-title").textContent = CONFIG.lossTitleText;
         document.getElementById("loss-box-title").textContent = CONFIG.lossBoxTitle;
         document.getElementById("loss-box-sub").textContent = CONFIG.lossBoxSub;
         document.getElementById("f-submit-btn").textContent = CONFIG.lossSubmitText;
         document.getElementById("f-legal").textContent = CONFIG.formLegal;
+        var lossBtn = document.getElementById("loss-btn");
+        if (lossBtn) lossBtn.textContent = CONFIG.winBtnText;
 
         document.getElementById("b-icon").textContent = CONFIG.bannerIcon;
         document.getElementById("b-t1").textContent = CONFIG.bannerTitle;
@@ -1252,33 +1286,90 @@
           if (typeof display.bannerSubtitle === "string" && display.bannerSubtitle.trim()) CONFIG.bannerSubtitle = display.bannerSubtitle.trim();
         }
 
+        var wheel = payload.wheel && typeof payload.wheel === "object" ? payload.wheel : null;
+        if (wheel && typeof wheel.lossProbabilityPct === "number" && Number.isFinite(wheel.lossProbabilityPct)) {
+          CONFIG.lossProbabilityPct = Math.max(0, Math.min(100, Math.round(wheel.lossProbabilityPct)));
+        }
+
         if (Array.isArray(payload.prizes) && payload.prizes.length > 0) {
-          var segments = payload.prizes
+          var winSegments = payload.prizes
             .map(function (prize) {
               if (!prize || typeof prize !== "object") return null;
               var name = typeof prize.name === "string" ? prize.name.trim() : "";
               if (!name) return null;
-              return [
-                { label: name.toUpperCase(), win: true },
-                { label: "PERDU", emoji: "😞", win: false },
-              ];
+              var probRaw = typeof prize.probability === "number" ? prize.probability : null;
+              var prob = typeof probRaw === "number" && Number.isFinite(probRaw) ? Math.max(0, Math.min(100, probRaw)) : 0;
+              return { label: name.toUpperCase(), win: true, probabilityPct: prob };
             })
-            .filter(Boolean)
-            .flat();
-          if (segments.length > 0) CONFIG.segments = segments;
-        }
+            .filter(Boolean);
 
-        if (Array.isArray(payload.actions) && payload.actions.length > 0) {
-          var firstAction = payload.actions.find(function (action) {
-            return action && typeof action === "object" && typeof action.target === "string" && action.target.trim();
-          });
-          if (firstAction) {
-            CONFIG.btnInstagramUrl = firstAction.target.trim();
-            CONFIG.btnInstagramText = getActionButtonText(firstAction.source);
+          if (winSegments.length > 0) {
+            var segments = winSegments.slice();
+            if (CONFIG.lossProbabilityPct > 0) {
+              segments.push({ label: "PERDU", emoji: "😞", win: false, probabilityPct: CONFIG.lossProbabilityPct });
+            }
+            CONFIG.segments = segments;
           }
         }
 
+        if (Array.isArray(payload.actions) && payload.actions.length > 0) {
+          var nextActions = payload.actions
+            .map(function (action, index) {
+              if (!action || typeof action !== "object") return null;
+              var source = typeof action.source === "string" ? action.source.trim() : "";
+              var target = typeof action.target === "string" ? action.target.trim() : "";
+              if (!source) return null;
+              return { id: "action-" + index, source: source, target: target };
+            })
+            .filter(Boolean);
+
+          if (nextActions.length > 0) {
+            CONFIG.actions = nextActions;
+            applyCurrentActionFromStorage();
+          }
+        } else {
+          CONFIG.actions = [];
+        }
+
         return true;
+      }
+
+      function getActionIndexStorageKey() {
+        var suffix = GAME_ID && String(GAME_ID).trim() ? String(GAME_ID).trim() : "default";
+        return "revyu.wheelActionIndex.v1." + suffix;
+      }
+
+      function readActionIndex() {
+        try {
+          var raw = window.localStorage.getItem(getActionIndexStorageKey());
+          var parsed = raw ? Number(raw) : 0;
+          if (!Number.isFinite(parsed) || parsed < 0) return 0;
+          return Math.floor(parsed);
+        } catch (e) {
+          return 0;
+        }
+      }
+
+      function writeActionIndex(next) {
+        try {
+          window.localStorage.setItem(getActionIndexStorageKey(), String(next));
+        } catch (e) {}
+      }
+
+      function applyCurrentActionFromStorage() {
+        if (!Array.isArray(CONFIG.actions) || CONFIG.actions.length === 0) return;
+        var idx = readActionIndex();
+        var current = CONFIG.actions[idx % CONFIG.actions.length];
+        if (!current || typeof current !== "object") return;
+        if (typeof current.target === "string" && current.target.trim()) CONFIG.btnInstagramUrl = current.target.trim();
+        if (typeof current.source === "string" && current.source.trim()) CONFIG.btnInstagramText = getActionButtonText(current.source.trim());
+      }
+
+      function advanceActionAndApply() {
+        if (!Array.isArray(CONFIG.actions) || CONFIG.actions.length === 0) return;
+        var idx = readActionIndex();
+        writeActionIndex(idx + 1);
+        applyCurrentActionFromStorage();
       }
 
       applyConfig();
@@ -1348,7 +1439,7 @@
           const start = ang + i * ARC;
           const end = start + ARC;
           const isWin = Boolean(seg && seg.win);
-          const fill = isWin ? "#e53935" : "#ffffff";
+          const fill = isWin ? CONFIG.segmentEven : "#ffffff";
           const tc = isWin ? "#ffffff" : "#0a0a14";
 
           ctx.beginPath();
@@ -1470,8 +1561,14 @@
         setUI("result");
 
         var from = angle;
-        var extra = (2 + Math.random() * 3) * 2 * Math.PI;
-        var total = from + extra;
+        refreshWheelGeometry();
+        var targetIdx = pickTargetSegmentIndex();
+        var ptr = (3 * Math.PI) / 2;
+        var targetNorm = (targetIdx + 0.5) * ARC;
+        var angleFinal = ((ptr - targetNorm) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI);
+        var spins = 3 + Math.floor(Math.random() * 3);
+        var delta = ((angleFinal - from) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI);
+        var total = from + spins * 2 * Math.PI + delta;
         var duration = 3000 + Math.random() * 1200;
         var t0 = performance.now();
 
@@ -1486,16 +1583,65 @@
           }
 
           angle = total % (2 * Math.PI);
-          var ptr = (3 * Math.PI) / 2;
-          var norm = ((ptr - angle) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI);
-          refreshWheelGeometry();
-          var idx = Math.floor(norm / ARC) % N;
-
           setTimeout(function () {
-            showResult(idx);
+            showResult(targetIdx);
           }, 400);
         }
         requestAnimationFrame(decel);
+      }
+
+      function pickTargetSegmentIndex() {
+        if (!Array.isArray(CONFIG.segments) || CONFIG.segments.length === 0) return 0;
+        var lossWeight = Math.max(0, Math.min(1, Number(CONFIG.lossProbabilityPct) / 100));
+        var winIndices = [];
+        var winProbs = [];
+
+        CONFIG.segments.forEach(function (seg, index) {
+          if (seg && seg.win) {
+            winIndices.push(index);
+            var prob = typeof seg.probabilityPct === "number" && Number.isFinite(seg.probabilityPct) ? seg.probabilityPct : 0;
+            winProbs.push(Math.max(0, Math.min(100, prob)));
+          }
+        });
+
+        var weights = new Array(CONFIG.segments.length).fill(0);
+        var winCount = winIndices.length;
+
+        if (winCount === 0) {
+          return Math.floor(Math.random() * CONFIG.segments.length);
+        }
+
+        var sumProb = winProbs.reduce(function (acc, v) {
+          return acc + v;
+        }, 0);
+
+        var winTotal = 1 - lossWeight;
+        winIndices.forEach(function (segIndex, idx) {
+          if (sumProb > 0) weights[segIndex] = winTotal * (winProbs[idx] / sumProb);
+          else weights[segIndex] = winTotal / winCount;
+        });
+
+        var lossIndex = CONFIG.segments.findIndex(function (seg) {
+          return seg && seg.win === false;
+        });
+        if (lossIndex >= 0) weights[lossIndex] = lossWeight;
+
+        return selectWeightedIndex(weights);
+      }
+
+      function selectWeightedIndex(weights) {
+        var total = weights.reduce(function (acc, w) {
+          return acc + (typeof w === "number" && Number.isFinite(w) ? w : 0);
+        }, 0);
+        if (total <= 0) return Math.floor(Math.random() * Math.max(1, weights.length));
+
+        var r = Math.random() * total;
+        for (var i = 0; i < weights.length; i++) {
+          var w = typeof weights[i] === "number" && Number.isFinite(weights[i]) ? weights[i] : 0;
+          if (r <= w) return i;
+          r -= w;
+        }
+        return Math.max(0, weights.length - 1);
       }
 
       function showResult(idx) {
@@ -1504,6 +1650,7 @@
           document.getElementById("win-prize").textContent = seg.label;
           document.getElementById("ov-win").classList.add("show");
           spawnConfetti();
+          LAST_PRIZE_LABEL = seg.label;
         } else {
           var lossLabelEl = document.getElementById("loss-result-label");
           if (lossLabelEl) lossLabelEl.textContent = seg && typeof seg.label === "string" ? seg.label : "";
@@ -1518,12 +1665,33 @@
             prizeLabel: seg && typeof seg.label === "string" ? seg.label : null,
             segmentIndex: idx,
           },
-        });
+        })
+          .then(function (resp) {
+            if (!resp || !resp.ok) return null;
+            return resp
+              .json()
+              .then(function (json) {
+                if (json && typeof json.winId === "string") LAST_WIN_ID = json.winId;
+                return null;
+              })
+              .catch(function () {
+                return null;
+              });
+          })
+          .catch(function () {
+            return null;
+          });
       }
 
-      function resetGame() {
+      function resetGame(advanceAction) {
         document.getElementById("ov-win").classList.remove("show");
         document.getElementById("ov-loss").classList.remove("show");
+
+        if (advanceAction === true) {
+          advanceActionAndApply();
+          applyConfig();
+        }
+
         state = "idle";
         angle = 0;
         drawWheel(0);
@@ -1531,6 +1699,8 @@
         document.getElementById("f-name").value = "";
         document.getElementById("f-phone").value = "";
         document.getElementById("f-email").value = "";
+        LAST_WIN_ID = null;
+        LAST_PRIZE_LABEL = null;
       }
       window.resetGame = resetGame;
 
@@ -1539,25 +1709,67 @@
         var phone = document.getElementById("f-phone").value.trim();
         var email = document.getElementById("f-email").value.trim();
         if (!name || !phone || !email) {
-          alert("Merci de remplir tous les champs 😊");
+          alert("Merci de remplir tous les champs.");
           return;
         }
 
-        callLogSpinEdgeFunction({
-          email: email,
-          fullName: name,
-          phone: phone,
-        });
-
-        if (CONFIG.webhookUrl) {
-          fetch(CONFIG.webhookUrl, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ name: name, phone: phone, email: email }),
-          }).catch(function (e) {});
+        var submitBtn = document.getElementById("f-submit-btn");
+        if (submitBtn) {
+          submitBtn.disabled = true;
+          submitBtn.style.opacity = "0.7";
+          submitBtn.textContent = "ENVOI EN COURS...";
         }
 
-        resetGame();
+        Promise.resolve()
+          .then(function () {
+            return callLogSpinEdgeFunction({
+              email: email,
+              fullName: name,
+              phone: phone,
+            });
+          })
+          .then(function () {
+            if (CONFIG.webhookUrl) {
+              fetch(CONFIG.webhookUrl, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ name: name, phone: phone, email: email }),
+              }).catch(function () {
+                return null;
+              });
+            }
+            return callGainEmailApi({
+              winId: LAST_WIN_ID,
+              gameId: GAME_ID,
+              externalId: PLAYER_EXTERNAL_ID,
+              email: email,
+              fullName: name,
+              phone: phone,
+            }).then(function (resp) {
+              if (!resp || !resp.ok) throw new Error("EMAIL_FAILED");
+              return resp.json().catch(function () {
+                return null;
+              });
+            });
+          })
+          .then(function (issued) {
+            if (issued && issued.ok === true && issued.redeemUrl) {
+              alert("Ton QR code vient de t'être envoyé par email.");
+            } else {
+              throw new Error("EMAIL_FAILED");
+            }
+          })
+          .catch(function () {
+            alert("Impossible d'envoyer l'email pour le moment.");
+          })
+          .finally(function () {
+            if (submitBtn) {
+              submitBtn.disabled = false;
+              submitBtn.style.opacity = "";
+              submitBtn.textContent = CONFIG.lossSubmitText;
+            }
+            resetGame(true);
+          });
       }
       window.submitForm = submitForm;
 
@@ -1608,7 +1820,7 @@
         if (!applySupabasePayload(payload)) return;
         applyConfig();
         refreshWheelGeometry();
-        resetGame();
+        resetGame(false);
       });
     </script>
   </body>

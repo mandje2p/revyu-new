@@ -25,7 +25,7 @@ export type WinRow = {
 
 export type PrizeRow = {
   id: string;
-  name: string;
+  label: string;
 };
 
 export type UserGainFilter = "all" | "withGains" | "withoutGains" | "redeemed";
@@ -71,7 +71,7 @@ export function buildUsersWithGains(
   prizes: PrizeRow[],
 ): UserWithGains[] {
   const spinPlayerMap = new Map(spins.map((spin) => [spin.id, spin.player_id]));
-  const prizeNameMap = new Map(prizes.map((prize) => [prize.id, prize.name]));
+  const prizeNameMap = new Map(prizes.map((prize) => [prize.id, prize.label]));
   const gainsByPlayerId = new Map<
     string,
     Array<{ createdAt: string; redeemed: boolean; label: string }>
@@ -199,7 +199,7 @@ export async function loadUsersWithGains(client: SupabaseClient, userId: string)
     client.from("players").select("id, display_name, full_name, email, phone, created_at").eq("org_id", orgId),
     client.from("spins").select("id, player_id").eq("org_id", orgId),
     client.from("wins").select("id, spin_id, prize_id, status, created_at, redeemed_at").eq("org_id", orgId),
-    client.from("prizes").select("id, name").eq("org_id", orgId),
+    client.from("prizes").select("id, label").eq("org_id", orgId),
   ]);
 
   if (playersResult.error) throw playersResult.error;

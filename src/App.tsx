@@ -22,6 +22,7 @@ import { AuthLogin } from "./pages/AuthLogin";
 import { AuthSignup } from "./pages/AuthSignup";
 import { AuthForgotPassword } from "./pages/AuthForgotPassword";
 import { FortuneWheelPlay } from "./pages/FortuneWheelPlay";
+import { Redeem } from "./pages/Redeem";
 import { AuthProvider } from "./hooks/useAuth";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { AuthCallback } from "./pages/AuthCallback";
@@ -39,6 +40,7 @@ function App() {
               <Route path="/auth/forgot-password" element={<AuthForgotPassword />} />
               <Route path="/auth/callback" element={<AuthCallback />} />
               <Route path="/play" element={<FortuneWheelPlay />} />
+              <Route path="/redeem" element={<Redeem />} />
 
               <Route
                 path="/"

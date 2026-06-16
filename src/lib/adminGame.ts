@@ -45,6 +45,10 @@ const DEFAULT_DISPLAY = {
   bannerSubtitle: "Reviens chaque jour pour gagner",
 };
 
+const DEFAULT_WHEEL = {
+  lossProbabilityPct: 50,
+};
+
 type JsonObject = Record<string, unknown>;
 
 type GameRow = {
@@ -105,6 +109,13 @@ export type GameBrandingSettings = {
   logoDataUrl: string | null;
 };
 
+export type GameWheelSettings = {
+  /**
+   * Probabilité de tomber sur "PERDU", en pourcentage (0-100).
+   */
+  lossProbabilityPct: number;
+};
+
 export type GamePrizeSettings = {
   id: string;
   name: string;
@@ -139,6 +150,7 @@ export type AdminGameSnapshot = {
   configVersion: number;
   theme: GameThemeSettings;
   branding: GameBrandingSettings;
+  wheel: GameWheelSettings;
   prizes: GamePrizeSettings[];
   actions: GameActionSettings[];
   enabledActions: LoyaltyActionSource[];
@@ -204,6 +216,20 @@ function getDisplayFromConfig(data: JsonObject): GameDisplaySettings {
     bannerIcon: trimString(display.bannerIcon) ?? DEFAULT_DISPLAY.bannerIcon,
     bannerTitle: trimString(display.bannerTitle) ?? DEFAULT_DISPLAY.bannerTitle,
     bannerSubtitle: trimString(display.bannerSubtitle) ?? DEFAULT_DISPLAY.bannerSubtitle,
+  };
+}
+
+function clampLossProbabilityPct(value: unknown): number {
+  const parsed = typeof value === "string" ? Number(value) : typeof value === "number" ? value : Number.NaN;
+  if (!Number.isFinite(parsed)) return DEFAULT_WHEEL.lossProbabilityPct;
+  return Math.max(0, Math.min(100, Math.round(parsed)));
+}
+
+function getWheelFromConfig(data: JsonObject): GameWheelSettings {
+  const wheel = isRecord(data.wheel) ? data.wheel : {};
+  return {
+    lossProbabilityPct:
+      "lossProbabilityPct" in wheel ? clampLossProbabilityPct(wheel.lossProbabilityPct) : clampLossProbabilityPct(data.lossProbabilityPct),
   };
 }
 
@@ -285,6 +311,7 @@ function buildGameStoragePayload(snapshot: AdminGameSnapshot): JsonObject {
     actions: snapshot.actions,
     prizes: snapshot.prizes,
     display: snapshot.display,
+    wheel: snapshot.wheel,
   };
 }
 
@@ -316,13 +343,17 @@ function mergeStoredGamesWithSnapshot(storage: Storage, snapshot: AdminGameSnaps
   }
 }
 
-function buildNextConfigData(snapshot: AdminGameSnapshot, patch: Partial<Pick<AdminGameSnapshot, "theme" | "branding" | "actions" | "prizes" | "display">>): JsonObject {
+function buildNextConfigData(
+  snapshot: AdminGameSnapshot,
+  patch: Partial<Pick<AdminGameSnapshot, "theme" | "branding" | "actions" | "prizes" | "display" | "wheel">>,
+): JsonObject {
   return {
     theme: patch.theme ?? snapshot.theme,
     branding: patch.branding ?? snapshot.branding,
     actions: patch.actions ?? snapshot.actions,
     prizes: patch.prizes ?? snapshot.prizes,
     display: patch.display ?? snapshot.display,
+    wheel: patch.wheel ?? snapshot.wheel,
   };
 }
 
@@ -404,7 +435,7 @@ export function syncSnapshotToLocalStorage(storage: Storage, snapshot: AdminGame
   try {
     storage.setItem(WHEEL_THEME_STORAGE_KEY, JSON.stringify(snapshot.theme));
     storage.setItem(WHEEL_BRANDING_STORAGE_KEY, JSON.stringify(snapshot.branding));
-    storage.setItem(WHEEL_PRIZES_STORAGE_KEY, JSON.stringify({ prizes: snapshot.prizes }));
+    storage.setItem(WHEEL_PRIZES_STORAGE_KEY, JSON.stringify({ prizes: snapshot.prizes, lossProbabilityPct: snapshot.wheel.lossProbabilityPct }));
     mergeStoredGamesWithSnapshot(storage, snapshot);
   } catch {
     // ignore
@@ -469,6 +500,7 @@ export async function loadSelectedGameSnapshot(client: SupabaseClient, storage: 
     configVersion: latestConfig?.version ?? 0,
     theme: getThemeFromConfig(configData),
     branding: getBrandingFromConfig(configData),
+    wheel: getWheelFromConfig(configData),
     prizes: normalizePrizeRows((prizesResponse.data ?? []) as PrizeRow[], configPrizes),
     actions: normalizeConfiguredActions(configActions, enabledActions),
     enabledActions,
@@ -480,7 +512,7 @@ export async function loadSelectedGameSnapshot(client: SupabaseClient, storage: 
 async function insertNextConfig(
   client: SupabaseClient,
   snapshot: AdminGameSnapshot,
-  patch: Partial<Pick<AdminGameSnapshot, "theme" | "branding" | "actions" | "prizes" | "display">>,
+  patch: Partial<Pick<AdminGameSnapshot, "theme" | "branding" | "actions" | "prizes" | "display" | "wheel">>,
 ): Promise<ConfigRow | null> {
   const { data, error } = await client
     .from("configs")
@@ -501,7 +533,7 @@ async function refreshSnapshotAfterConfigWrite(
   client: SupabaseClient,
   storage: Storage,
   snapshot: AdminGameSnapshot,
-  patch: Partial<Pick<AdminGameSnapshot, "theme" | "branding" | "actions" | "prizes" | "display">>,
+  patch: Partial<Pick<AdminGameSnapshot, "theme" | "branding" | "actions" | "prizes" | "display" | "wheel">>,
 ): Promise<AdminGameSnapshot | null> {
   const insertedConfig = await insertNextConfig(client, snapshot, patch);
   if (!insertedConfig) return null;
@@ -614,6 +646,7 @@ export async function savePrizesConfiguration(
   storage: Storage,
   snapshot: AdminGameSnapshot,
   prizes: GamePrizeSettings[],
+  wheelPatch?: Partial<GameWheelSettings>,
 ): Promise<AdminGameSnapshot | null> {
   const { error: deleteError } = await client.from("prizes").delete().eq("game_id", snapshot.gameId);
   if (deleteError) return null;
@@ -636,7 +669,8 @@ export async function savePrizesConfiguration(
     if (insertError) return null;
   }
 
-  return refreshSnapshotAfterConfigWrite(client, storage, snapshot, { prizes });
+  const nextWheel = wheelPatch ? { ...snapshot.wheel, ...wheelPatch } : snapshot.wheel;
+  return refreshSnapshotAfterConfigWrite(client, storage, snapshot, { prizes, wheel: nextWheel });
 }
 
 /**

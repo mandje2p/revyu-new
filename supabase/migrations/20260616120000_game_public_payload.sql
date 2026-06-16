@@ -97,6 +97,7 @@ begin
     'theme', coalesce(v_config -> 'theme', '{}'::jsonb),
     'branding', coalesce(v_config -> 'branding', '{}'::jsonb),
     'display', coalesce(v_config -> 'display', '{}'::jsonb),
+    'wheel', coalesce(v_config -> 'wheel', '{}'::jsonb),
     'prizes', v_prizes,
     'actions', v_actions
   );

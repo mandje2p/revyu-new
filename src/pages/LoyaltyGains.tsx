@@ -23,17 +23,22 @@ const SELECTED_GAME_ID_KEY = "revyu.games.selectedId";
 /**
  * Clé `localStorage` dédiée aux gains de la roue (consommée par `fortune-wheel.html`).
  *
- * Le payload attendu est de la forme `{ prizes: GainRow[] }`.
+ * Le payload attendu est de la forme `{ prizes: GainRow[]; lossProbabilityPct?: number }`.
  *
  * @example
- * window.localStorage.setItem("revyu.wheelPrizes.v1", JSON.stringify({ prizes: [] }));
+ * window.localStorage.setItem("revyu.wheelPrizes.v1", JSON.stringify({ prizes: [], lossProbabilityPct: 50 }));
  */
 const WHEEL_PRIZES_STORAGE_KEY = "revyu.wheelPrizes.v1";
+
+const DEFAULT_LOSS_PROBABILITY_PCT = 50;
 
 type StoredGame = {
   id: string;
   config?: {
     prizes?: GainRow[];
+    wheel?: {
+      lossProbabilityPct?: number;
+    };
   };
   prizes?: GainRow[];
 };
@@ -115,6 +120,37 @@ const readPrizesForSelectedGame = (): GainRow[] => {
 };
 
 /**
+ * Lit la probabilité de tomber sur "PERDU" depuis la config du jeu sélectionné (ou en fallback depuis `revyu.wheelPrizes.v1`).
+ *
+ * @returns Probabilité en pourcentage, bornée entre 0 et 100.
+ * @example
+ * const lossProbabilityPct = readLossProbabilityPctForSelectedGame();
+ */
+const readLossProbabilityPctForSelectedGame = (): number => {
+  const selectedId = readSelectedGameId();
+  if (!selectedId) return DEFAULT_LOSS_PROBABILITY_PCT;
+  const games = readGames();
+  const selected = games.find((g) => String(g.id) === selectedId);
+  const configured = selected?.config?.wheel?.lossProbabilityPct;
+  if (typeof configured === "number" && Number.isFinite(configured)) return Math.max(0, Math.min(100, Math.round(configured)));
+
+  try {
+    const raw = window.localStorage.getItem(WHEEL_PRIZES_STORAGE_KEY);
+    if (!raw) return DEFAULT_LOSS_PROBABILITY_PCT;
+    const parsed = JSON.parse(raw) as unknown;
+    if (parsed && typeof parsed === "object" && "lossProbabilityPct" in parsed) {
+      const value = (parsed as { lossProbabilityPct?: unknown }).lossProbabilityPct;
+      const numeric = typeof value === "string" ? Number(value) : typeof value === "number" ? value : Number.NaN;
+      if (Number.isFinite(numeric)) return Math.max(0, Math.min(100, Math.round(numeric)));
+    }
+  } catch {
+    // ignore
+  }
+
+  return DEFAULT_LOSS_PROBABILITY_PCT;
+};
+
+/**
  * Persiste les gains (prizes) configurés dans la config du jeu sélectionné.
  *
  * La persistance se fait dans `localStorage` (`revyu.games.v1`). Si aucun jeu n'est sélectionné
@@ -153,20 +189,58 @@ const writePrizesForSelectedGame = (prizes: GainRow[]) => {
 };
 
 /**
+ * Persiste la configuration "roue" du jeu sélectionné dans `revyu.games.v1`.
+ *
+ * @param lossProbabilityPct Probabilité de tomber sur "PERDU" (0-100).
+ * @returns void
+ * @example
+ * writeWheelSettingsForSelectedGame(40);
+ */
+const writeWheelSettingsForSelectedGame = (lossProbabilityPct: number) => {
+  const selectedId = readSelectedGameId();
+  if (!selectedId) return;
+
+  try {
+    const games = readGames();
+    const idx = games.findIndex((g) => String(g.id) === selectedId);
+    if (idx === -1) return;
+
+    const current = games[idx] ?? { id: selectedId };
+    const nextGame: StoredGame = {
+      ...current,
+      config: {
+        ...(current.config ?? {}),
+        wheel: {
+          ...(current.config?.wheel ?? {}),
+          lossProbabilityPct,
+        },
+      },
+    };
+
+    const nextGames = [...games];
+    nextGames[idx] = nextGame;
+    window.localStorage.setItem(GAMES_STORAGE_KEY, JSON.stringify(nextGames));
+  } catch {
+    // ignore
+  }
+};
+
+/**
  * Persiste une liste de gains dans la clé dédiée à la roue (`revyu.wheelPrizes.v1`), consommée par `fortune-wheel.html`.
  *
- * Le format persisté est `{ prizes: GainRow[] }` (et non un tableau brut), afin de permettre des évolutions futures
+ * Le format persisté est `{ prizes: GainRow[]; lossProbabilityPct?: number }` (et non un tableau brut), afin de permettre des évolutions futures
  * du schéma sans casser les clients.
  *
  * @param prizes Liste des gains à enregistrer.
+ * @param lossProbabilityPct Probabilité de tomber sur "PERDU" en pourcentage (0-100).
  * @returns void
  * @throws {never} Les erreurs `localStorage` (quota, accès interdit) sont ignorées.
  * @example
- * writeWheelPrizes([{ id: "1", name: "Boisson", category: "Boisson", probability: 25, stockInitial: "-", stockUnlimited: true }]);
+ * writeWheelPrizes([{ id: "1", name: "Boisson", category: "Boisson", probability: 25, stockInitial: "-", stockUnlimited: true }], 50);
  */
-const writeWheelPrizes = (prizes: GainRow[]) => {
+const writeWheelPrizes = (prizes: GainRow[], lossProbabilityPct: number) => {
   try {
-    window.localStorage.setItem(WHEEL_PRIZES_STORAGE_KEY, JSON.stringify({ prizes }));
+    window.localStorage.setItem(WHEEL_PRIZES_STORAGE_KEY, JSON.stringify({ prizes, lossProbabilityPct }));
   } catch {
     // ignore
   }
@@ -189,7 +263,11 @@ const writeWheelPrizes = (prizes: GainRow[]) => {
  */
 export const LoyaltyGains = (): JSX.Element => {
   const { currentTheme } = useTheme();
-  const [alwaysWin, setAlwaysWin] = useState(false);
+  const [lossProbabilityPct, setLossProbabilityPct] = useState(() => {
+    if (typeof window === "undefined") return DEFAULT_LOSS_PROBABILITY_PCT;
+    return readLossProbabilityPctForSelectedGame();
+  });
+  const [alwaysWin, setAlwaysWin] = useState(() => lossProbabilityPct === 0);
   const [isSaved, setIsSaved] = useState(false);
   const [remoteSnapshot, setRemoteSnapshot] = useState<AdminGameSnapshot | null>(null);
 
@@ -209,11 +287,13 @@ export const LoyaltyGains = (): JSX.Element => {
   useEffect(() => {
     const next = readPrizesForSelectedGame();
     if (next.length > 0) setGains(next);
+    setLossProbabilityPct(readLossProbabilityPctForSelectedGame());
 
     const onStorage = (event: StorageEvent) => {
       if (event.key && event.key !== GAMES_STORAGE_KEY && event.key !== SELECTED_GAME_ID_KEY) return;
       const updated = readPrizesForSelectedGame();
       setGains(updated);
+      setLossProbabilityPct(readLossProbabilityPctForSelectedGame());
     };
 
     window.addEventListener("storage", onStorage);
@@ -232,6 +312,7 @@ export const LoyaltyGains = (): JSX.Element => {
         if (snapshot.prizes.length > 0) {
           setGains(snapshot.prizes);
         }
+        setLossProbabilityPct(snapshot.wheel.lossProbabilityPct);
       })
       .catch(() => null);
 
@@ -255,6 +336,14 @@ export const LoyaltyGains = (): JSX.Element => {
     writePrizesForSelectedGame(next);
   };
 
+  const updateLossProbability = (next: number) => {
+    const normalized = Math.max(0, Math.min(100, Math.round(next)));
+    setLossProbabilityPct(normalized);
+    setAlwaysWin(normalized === 0);
+    setIsSaved(false);
+    writeWheelSettingsForSelectedGame(normalized);
+  };
+
   /**
    * Enregistre la configuration courante des gains via le bouton "ENREGISTRER".
    *
@@ -269,14 +358,16 @@ export const LoyaltyGains = (): JSX.Element => {
    */
   const handleSave = () => {
     writePrizesForSelectedGame(gains);
-    writeWheelPrizes(gains);
+    writeWheelSettingsForSelectedGame(lossProbabilityPct);
+    writeWheelPrizes(gains, lossProbabilityPct);
     setIsSaved(true);
     if (!remoteSnapshot || !isSupabaseConfigured || !supabase || typeof window === "undefined") return;
-    savePrizesConfiguration(supabase, window.localStorage, remoteSnapshot, gains)
+    savePrizesConfiguration(supabase, window.localStorage, remoteSnapshot, gains, { lossProbabilityPct })
       .then((snapshot) => {
         if (!snapshot) return;
         setRemoteSnapshot(snapshot);
         setGains(snapshot.prizes);
+        setLossProbabilityPct(snapshot.wheel.lossProbabilityPct);
       })
       .catch(() => null);
   };
@@ -316,12 +407,41 @@ export const LoyaltyGains = (): JSX.Element => {
                 <div className="mt-4 flex items-center gap-3">
                   <div className="inline-flex items-center gap-3 text-[12px] text-[#2d2d2d] font-medium">
                     <span>Jeu 100% gagnant</span>
-                    <ToggleSwitch checked={alwaysWin} onCheckedChange={setAlwaysWin} />
+                    <ToggleSwitch
+                      checked={alwaysWin}
+                      onCheckedChange={(checked) => {
+                        setAlwaysWin(checked);
+                        if (checked) {
+                          updateLossProbability(0);
+                        } else if (lossProbabilityPct === 0) {
+                          updateLossProbability(DEFAULT_LOSS_PROBABILITY_PCT);
+                        }
+                      }}
+                    />
                   </div>
                   <div className="text-[11px] text-[#6b7280]">
                     Si décoché, une case “Perdu” sera automatiquement ajoutée au jeu.
                   </div>
                 </div>
+
+                {!alwaysWin ? (
+                  <div className="mt-4 flex flex-wrap items-center gap-3">
+                    <div className="text-[12px] text-[#2d2d2d] font-medium">Probabilité “PERDU” (%)</div>
+                    <input
+                      type="number"
+                      min={0}
+                      max={100}
+                      value={lossProbabilityPct}
+                      onChange={(e) => {
+                        const parsed = Number(e.target.value);
+                        updateLossProbability(Number.isFinite(parsed) ? parsed : DEFAULT_LOSS_PROBABILITY_PCT);
+                      }}
+                      className="w-[92px] rounded-[12px] border border-gray-200 px-3 py-2 text-[12px] text-[#2d2d2d] bg-white"
+                      aria-label="Probabilité PERDU"
+                    />
+                    <div className="text-[11px] text-[#6b7280]">Définit la chance de tomber sur une case “PERDU”.</div>
+                  </div>
+                ) : null}
 
                 <div className="mt-5 flex items-center justify-end gap-2">
                   <Button
