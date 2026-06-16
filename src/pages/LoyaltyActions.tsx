@@ -6,6 +6,8 @@ import { Button } from "../components/ui/button";
 import { BrandLogo } from "../components/BrandLogo";
 import { ChevronDownIcon, PlusIcon, Trash2Icon, XIcon } from "lucide-react";
 import { getEnabledActions, type LoyaltyActionSource } from "../lib/actionsEnabled";
+import { loadSelectedGameSnapshot, saveActionsConfiguration, syncSnapshotToLocalStorage, type AdminGameSnapshot } from "../lib/adminGame";
+import { isSupabaseConfigured, supabase } from "../lib/supabaseClient";
 
 const GAMES_STORAGE_KEY = "revyu.games.v1";
 const SELECTED_GAME_ID_KEY = "revyu.games.selectedId";
@@ -164,6 +166,7 @@ export const LoyaltyActions = (): JSX.Element => {
   const [searchParams, setSearchParams] = useSearchParams();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [enabledActions, setEnabledActions] = useState<LoyaltyActionSource[]>(() => getEnabledActions());
+  const [remoteSnapshot, setRemoteSnapshot] = useState<AdminGameSnapshot | null>(null);
   const source = (searchParams.get("source") || "").trim() as LoyaltyActionSource;
 
   const actionDefinitions = useMemo<ActionDefinition[]>(
@@ -201,6 +204,14 @@ export const LoyaltyActions = (): JSX.Element => {
   const updateRows = (next: StoredAction[]) => {
     setRows(next);
     writeActionsForSelectedGame(next);
+    if (!remoteSnapshot || !isSupabaseConfigured || !supabase || typeof window === "undefined") return;
+    saveActionsConfiguration(supabase, window.localStorage, remoteSnapshot, next, enabledActions)
+      .then((snapshot) => {
+        if (!snapshot) return;
+        setRemoteSnapshot(snapshot);
+        setEnabledActions(snapshot.enabledActions);
+      })
+      .catch(() => null);
   };
 
   useEffect(() => {
@@ -215,6 +226,27 @@ export const LoyaltyActions = (): JSX.Element => {
 
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);
+  }, []);
+
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase || typeof window === "undefined") return;
+
+    let isMounted = true;
+    loadSelectedGameSnapshot(supabase, window.localStorage)
+      .then((snapshot) => {
+        if (!isMounted || !snapshot) return;
+        syncSnapshotToLocalStorage(window.localStorage, snapshot);
+        setRemoteSnapshot(snapshot);
+        setEnabledActions(snapshot.enabledActions);
+        if (snapshot.actions.length > 0) {
+          setRows(snapshot.actions);
+        }
+      })
+      .catch(() => null);
+
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
   /**

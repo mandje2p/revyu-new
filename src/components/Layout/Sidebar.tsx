@@ -49,6 +49,7 @@ export const Sidebar = ({ onCollapseChange }: { onCollapseChange: (collapsed: bo
   const { language, setLanguage, t } = useLanguage();
   const { logout, user } = useAuth();
   const [isCollapsed, setIsCollapsed] = useState(false);
+  const [showAccountMenu, setShowAccountMenu] = useState(false);
   const [showLanguageDropdown, setShowLanguageDropdown] = useState(false);
   const [showLoyaltyMenu, setShowLoyaltyMenu] = useState(true);
 
@@ -161,6 +162,10 @@ export const Sidebar = ({ onCollapseChange }: { onCollapseChange: (collapsed: bo
   const handleToggleCollapse = () => {
     const newCollapsedState = !isCollapsed;
     setIsCollapsed(newCollapsedState);
+    if (newCollapsedState) {
+      setShowAccountMenu(false);
+      setShowLanguageDropdown(false);
+    }
     onCollapseChange(newCollapsedState);
   };
 
@@ -274,57 +279,77 @@ export const Sidebar = ({ onCollapseChange }: { onCollapseChange: (collapsed: bo
 
         {!isCollapsed ? (
           <div className="px-4 pb-4 space-y-3">
-            <div className="flex items-center space-x-3 p-3 bg-[#323231] rounded-lg">
-              <div className="w-8 h-8 bg-[#C4BAD9] rounded-full flex items-center justify-center overflow-hidden">
-                {userAvatarUrl ? (
-                  <img
-                    src={userAvatarUrl}
-                    alt="Avatar"
-                    className="w-full h-full object-cover"
-                    referrerPolicy="no-referrer"
-                  />
-                ) : (
-                  <UserIcon className="w-4 h-4 text-[#2d2d2d]" />
-                )}
+            <div className="relative">
+              <div className="flex items-center space-x-3 p-3 bg-[#323231] rounded-lg">
+                <div className="w-8 h-8 bg-[#C4BAD9] rounded-full flex items-center justify-center overflow-hidden">
+                  {userAvatarUrl ? (
+                    <img
+                      src={userAvatarUrl}
+                      alt="Avatar"
+                      className="w-full h-full object-cover"
+                      referrerPolicy="no-referrer"
+                    />
+                  ) : (
+                    <UserIcon className="w-4 h-4 text-[#2d2d2d]" />
+                  )}
+                </div>
+                <button
+                  type="button"
+                  className="flex-1 text-left"
+                  onClick={() => setShowAccountMenu((value) => !value)}
+                  aria-label="Ouvrir le menu compte"
+                >
+                  <div className="text-white text-[12px] font-medium">{userDisplayName}</div>
+                  <div className="text-[#ababaa] text-[10px]">Admin</div>
+                </button>
+                <Button
+                  variant="ghost"
+                  onClick={() => setShowAccountMenu((value) => !value)}
+                  className="p-1 h-auto hover:bg-[#404040] rounded"
+                  title="Menu compte"
+                  aria-label="Basculer le menu compte"
+                >
+                  {showAccountMenu ? (
+                    <ChevronUpIcon className="w-4 h-4 text-[#ababaa] hover:text-white" />
+                  ) : (
+                    <ChevronDownIcon className="w-4 h-4 text-[#ababaa] hover:text-white" />
+                  )}
+                </Button>
               </div>
-              <div className="flex-1">
-                <div className="text-white text-[12px] font-medium">{userDisplayName}</div>
-                <div className="text-[#ababaa] text-[10px]">Admin</div>
-              </div>
-              <Button
-                variant="ghost"
-                onClick={() => navigate('/settings')}
-                className="p-1 h-auto hover:bg-[#404040] rounded"
-                title="Settings"
-              >
-                <SettingsIcon className="w-4 h-4 text-[#ababaa] hover:text-white" />
-              </Button>
-            </div>
-            
-            <div className="space-y-1">
-              <Button
-                variant="ghost"
-                onClick={() => navigate('/settings')}
-                className="w-full justify-between px-3 py-2 text-[#ababaa] hover:text-white hover:bg-[#323231] rounded-lg"
-              >
-                <span className="inline-flex items-center gap-3">
-                  <UserIcon className="w-4 h-4" />
-                  <span className="text-[12px]">Compte</span>
-                </span>
-                <ChevronRightIcon className="w-4 h-4" />
-              </Button>
 
-              <Button
-                variant="ghost"
-                onClick={() => navigate('/settings')}
-                className="w-full justify-between px-3 py-2 text-[#ababaa] hover:text-white hover:bg-[#323231] rounded-lg"
-              >
-                <span className="inline-flex items-center gap-3">
-                  <SettingsIcon className="w-4 h-4" />
-                  <span className="text-[12px]">Paramètres</span>
-                </span>
-                <ChevronRightIcon className="w-4 h-4" />
-              </Button>
+              {showAccountMenu && (
+                <div className="mt-2 bg-[#323231] rounded-lg p-1 border border-[#3a3a39]">
+                  <Button
+                    variant="ghost"
+                    onClick={() => {
+                      setShowAccountMenu(false);
+                      navigate('/settings');
+                    }}
+                    className="w-full justify-between px-3 py-2 text-[#ababaa] hover:text-white hover:bg-[#404040] rounded-lg"
+                  >
+                    <span className="inline-flex items-center gap-3">
+                      <UserIcon className="w-4 h-4" />
+                      <span className="text-[12px]">Compte</span>
+                    </span>
+                    <ChevronRightIcon className="w-4 h-4" />
+                  </Button>
+
+                  <Button
+                    variant="ghost"
+                    onClick={() => {
+                      setShowAccountMenu(false);
+                      navigate('/settings');
+                    }}
+                    className="w-full justify-between px-3 py-2 text-[#ababaa] hover:text-white hover:bg-[#404040] rounded-lg"
+                  >
+                    <span className="inline-flex items-center gap-3">
+                      <SettingsIcon className="w-4 h-4" />
+                      <span className="text-[12px]">Paramètres</span>
+                    </span>
+                    <ChevronRightIcon className="w-4 h-4" />
+                  </Button>
+                </div>
+              )}
             </div>
 
             <div className="relative">

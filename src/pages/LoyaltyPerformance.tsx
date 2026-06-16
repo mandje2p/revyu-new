@@ -1,11 +1,13 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Card, CardContent } from "../components/ui/card";
 import { Button } from "../components/ui/button";
 import { BrandLogo } from "../components/BrandLogo";
 import { useTheme } from "../contexts/ThemeContext";
 import { BadgeCheckIcon, PlusIcon } from "lucide-react";
-import { enableAction, getEnabledActions, type LoyaltyActionSource } from "../lib/actionsEnabled";
+import { getEnabledActions, setEnabledActions as persistEnabledActions, type LoyaltyActionSource } from "../lib/actionsEnabled";
+import { loadSelectedGameSnapshot, saveEnabledActions, syncSnapshotToLocalStorage, type AdminGameSnapshot } from "../lib/adminGame";
+import { isSupabaseConfigured, supabase } from "../lib/supabaseClient";
 
 type ActionCard = {
   id: string;
@@ -26,6 +28,14 @@ export const LoyaltyPerformance = (): JSX.Element => {
   const navigate = useNavigate();
   const { currentTheme } = useTheme();
   const [enabledActions, setEnabledActions] = useState<Set<LoyaltyActionSource>>(() => new Set(getEnabledActions()));
+  const [remoteSnapshot, setRemoteSnapshot] = useState<AdminGameSnapshot | null>(null);
+  const [kpis, setKpis] = useState(() => ({
+    plays: 0,
+    contacts: 0,
+    gainsDistributed: 0,
+    giftsRedeemed: 0,
+    follows: 0,
+  }));
 
   const actionIcons = useMemo(() => {
     return {
@@ -58,6 +68,31 @@ export const LoyaltyPerformance = (): JSX.Element => {
     [],
   );
 
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase || typeof window === "undefined") return;
+
+    let isMounted = true;
+    loadSelectedGameSnapshot(supabase, window.localStorage)
+      .then((snapshot) => {
+        if (!isMounted || !snapshot) return;
+        syncSnapshotToLocalStorage(window.localStorage, snapshot);
+        setRemoteSnapshot(snapshot);
+        setEnabledActions(new Set(snapshot.enabledActions));
+        setKpis({
+          plays: snapshot.performance.plays,
+          contacts: snapshot.performance.contacts,
+          gainsDistributed: snapshot.performance.gainsDistributed,
+          giftsRedeemed: snapshot.performance.giftsRedeemed,
+          follows: snapshot.performance.follows,
+        });
+      })
+      .catch(() => null);
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
   return (
     <div
       className="w-full bg-theme-gradient rounded-[25px] shadow-xl p-6"
@@ -74,11 +109,11 @@ export const LoyaltyPerformance = (): JSX.Element => {
           <div className="lg:col-span-9 space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {[
-                { title: "Parties jouées", value: "0" },
-                { title: "Nouveaux contacts", value: "0" },
-                { title: "Gains distribués", value: "0" },
-                { title: "Cadeaux récupérés", value: "0" },
-                { title: "Total follows/abonnés", value: "+0", wide: true, showIcons: true },
+                { title: "Parties jouées", value: String(kpis.plays) },
+                { title: "Nouveaux contacts", value: String(kpis.contacts) },
+                { title: "Gains distribués", value: String(kpis.gainsDistributed) },
+                { title: "Cadeaux récupérés", value: String(kpis.giftsRedeemed) },
+                { title: "Total follows/abonnés", value: `+${kpis.follows}`, wide: true, showIcons: true },
               ].map((kpi) => (
                 <Card
                   key={kpi.title}
@@ -159,8 +194,25 @@ export const LoyaltyPerformance = (): JSX.Element => {
                               return;
                             }
 
-                            const nextEnabled = enableAction(actionId);
+                            const nextEnabled = [...new Set([...enabledActions, actionId])];
+                            persistEnabledActions(nextEnabled);
                             setEnabledActions(new Set(nextEnabled));
+                            if (remoteSnapshot && isSupabaseConfigured && supabase && typeof window !== "undefined") {
+                              saveEnabledActions(supabase, window.localStorage, remoteSnapshot, nextEnabled)
+                                .then((snapshot) => {
+                                  if (!snapshot) return;
+                                  setRemoteSnapshot(snapshot);
+                                  setEnabledActions(new Set(snapshot.enabledActions));
+                                  setKpis({
+                                    plays: snapshot.performance.plays,
+                                    contacts: snapshot.performance.contacts,
+                                    gainsDistributed: snapshot.performance.gainsDistributed,
+                                    giftsRedeemed: snapshot.performance.giftsRedeemed,
+                                    follows: snapshot.performance.follows,
+                                  });
+                                })
+                                .catch(() => null);
+                            }
                             navigate(`/loyalty/actions?addAction=1&source=${actionId}`);
                           }}
                           className={`mt-3 text-[11px] font-medium text-left ${isActive ? "text-green-700" : "text-[#3d5afe]"}`}

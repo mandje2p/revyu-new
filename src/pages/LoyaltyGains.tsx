@@ -4,6 +4,8 @@ import { Card, CardContent } from "../components/ui/card";
 import { Button } from "../components/ui/button";
 import { ToggleSwitch } from "../components/ui/toggle-switch";
 import { ChevronDownIcon, PlusIcon, Trash2Icon } from "lucide-react";
+import { loadSelectedGameSnapshot, savePrizesConfiguration, syncSnapshotToLocalStorage, type AdminGameSnapshot } from "../lib/adminGame";
+import { isSupabaseConfigured, supabase } from "../lib/supabaseClient";
 
 type GainRow = {
   id: string;
@@ -189,6 +191,7 @@ export const LoyaltyGains = (): JSX.Element => {
   const { currentTheme } = useTheme();
   const [alwaysWin, setAlwaysWin] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
+  const [remoteSnapshot, setRemoteSnapshot] = useState<AdminGameSnapshot | null>(null);
 
   const [gains, setGains] = useState<GainRow[]>(() => {
     if (typeof window === "undefined") return [];
@@ -215,6 +218,26 @@ export const LoyaltyGains = (): JSX.Element => {
 
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);
+  }, []);
+
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase || typeof window === "undefined") return;
+
+    let isMounted = true;
+    loadSelectedGameSnapshot(supabase, window.localStorage)
+      .then((snapshot) => {
+        if (!isMounted || !snapshot) return;
+        syncSnapshotToLocalStorage(window.localStorage, snapshot);
+        setRemoteSnapshot(snapshot);
+        if (snapshot.prizes.length > 0) {
+          setGains(snapshot.prizes);
+        }
+      })
+      .catch(() => null);
+
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
   /**
@@ -248,6 +271,14 @@ export const LoyaltyGains = (): JSX.Element => {
     writePrizesForSelectedGame(gains);
     writeWheelPrizes(gains);
     setIsSaved(true);
+    if (!remoteSnapshot || !isSupabaseConfigured || !supabase || typeof window === "undefined") return;
+    savePrizesConfiguration(supabase, window.localStorage, remoteSnapshot, gains)
+      .then((snapshot) => {
+        if (!snapshot) return;
+        setRemoteSnapshot(snapshot);
+        setGains(snapshot.prizes);
+      })
+      .catch(() => null);
   };
 
   return (

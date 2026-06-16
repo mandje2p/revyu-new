@@ -1,0 +1,169 @@
+import { describe, expect, it, vi } from "vitest";
+import {
+  buildUsersWithGains,
+  filterUsersWithGains,
+  loadUsersWithGains,
+  type PlayerRow,
+  type PrizeRow,
+  type SpinRow,
+  type UserWithGains,
+  type WinRow,
+} from "./users";
+
+const createAwaitableQuery = <T,>(result: T) => {
+  const chain: {
+    eq: ReturnType<typeof vi.fn>;
+    limit: ReturnType<typeof vi.fn>;
+    maybeSingle: ReturnType<typeof vi.fn>;
+    then: Promise<T>["then"];
+    catch: Promise<T>["catch"];
+    finally: Promise<T>["finally"];
+  } = {
+    eq: vi.fn(() => chain),
+    limit: vi.fn(() => chain),
+    maybeSingle: vi.fn(async () => result),
+    then: Promise.resolve(result).then.bind(Promise.resolve(result)),
+    catch: Promise.resolve(result).catch.bind(Promise.resolve(result)),
+    finally: Promise.resolve(result).finally.bind(Promise.resolve(result)),
+  };
+
+  return {
+    select: vi.fn(() => chain),
+    chain,
+  };
+};
+
+const samplePlayers: PlayerRow[] = [
+  {
+    id: "player-1",
+    display_name: "Marie",
+    full_name: "Marie Dupont",
+    email: "marie@example.com",
+    phone: "+33600000001",
+    created_at: "2026-06-15T10:00:00.000Z",
+  },
+  {
+    id: "player-2",
+    display_name: null,
+    full_name: null,
+    email: null,
+    phone: "+33600000002",
+    created_at: "2026-06-14T10:00:00.000Z",
+  },
+];
+
+const sampleSpins: SpinRow[] = [
+  { id: "spin-1", player_id: "player-1" },
+  { id: "spin-2", player_id: "player-1" },
+];
+
+const sampleWins: WinRow[] = [
+  {
+    id: "win-1",
+    spin_id: "spin-1",
+    prize_id: "prize-1",
+    status: "won",
+    created_at: "2026-06-16T12:00:00.000Z",
+    redeemed_at: null,
+  },
+  {
+    id: "win-2",
+    spin_id: "spin-2",
+    prize_id: "prize-2",
+    status: "redeemed",
+    created_at: "2026-06-17T12:00:00.000Z",
+    redeemed_at: "2026-06-18T09:00:00.000Z",
+  },
+  {
+    id: "win-3",
+    spin_id: "spin-missing",
+    prize_id: "prize-1",
+    status: "won",
+    created_at: "2026-06-19T12:00:00.000Z",
+    redeemed_at: null,
+  },
+  {
+    id: "win-4",
+    spin_id: "spin-1",
+    prize_id: "prize-1",
+    status: "canceled",
+    created_at: "2026-06-20T12:00:00.000Z",
+    redeemed_at: null,
+  },
+];
+
+const samplePrizes: PrizeRow[] = [
+  { id: "prize-1", name: "Dessert offert" },
+  { id: "prize-2", name: "Café offert" },
+];
+
+describe("users helpers", () => {
+  it("buildUsersWithGains agrège les gains et applique les fallbacks de nom (cas nominal)", () => {
+    const users = buildUsersWithGains(samplePlayers, sampleSpins, sampleWins, samplePrizes);
+
+    expect(users).toHaveLength(2);
+    expect(users[0]).toMatchObject({
+      id: "player-1",
+      displayName: "Marie Dupont",
+      totalGains: 2,
+      redeemedGains: 1,
+      lastGainLabel: "Café offert",
+    });
+    expect(users[1]).toMatchObject({
+      id: "player-2",
+      displayName: "+33600000002",
+      totalGains: 0,
+      redeemedGains: 0,
+      lastGainLabel: "Aucun gain",
+    });
+  });
+
+  it("filterUsersWithGains combine recherche et filtres métiers (cas nominal + erreur)", () => {
+    const users: UserWithGains[] = buildUsersWithGains(samplePlayers, sampleSpins, sampleWins, samplePrizes);
+
+    expect(filterUsersWithGains(users, "café", "withGains")).toHaveLength(1);
+    expect(filterUsersWithGains(users, "", "redeemed")).toHaveLength(1);
+    expect(filterUsersWithGains(users, "introuvable", "all")).toHaveLength(0);
+    expect(filterUsersWithGains(users, "", "withoutGains")[0]?.id).toBe("player-2");
+  });
+
+  it("loadUsersWithGains charge les données Supabase et les transforme (cas nominal)", async () => {
+    const responses = {
+      profiles: createAwaitableQuery({ data: { default_org_id: "org-1" }, error: null }),
+      players: createAwaitableQuery({ data: samplePlayers, error: null }),
+      spins: createAwaitableQuery({ data: sampleSpins, error: null }),
+      wins: createAwaitableQuery({ data: sampleWins, error: null }),
+      prizes: createAwaitableQuery({ data: samplePrizes, error: null }),
+    };
+
+    const client = {
+      from: vi.fn((table: keyof typeof responses) => responses[table]),
+    } as any;
+
+    const users = await loadUsersWithGains(client, "user-1");
+
+    expect(client.from).toHaveBeenCalledWith("profiles");
+    expect(client.from).toHaveBeenCalledWith("players");
+    expect(users[0]).toMatchObject({
+      id: "player-1",
+      totalGains: 2,
+      redeemedGains: 1,
+    });
+  });
+
+  it("loadUsersWithGains propage une erreur de lecture Supabase (cas d'erreur)", async () => {
+    const responses = {
+      profiles: createAwaitableQuery({ data: { default_org_id: "org-1" }, error: null }),
+      players: createAwaitableQuery({ data: null, error: new Error("players failed") }),
+      spins: createAwaitableQuery({ data: [], error: null }),
+      wins: createAwaitableQuery({ data: [], error: null }),
+      prizes: createAwaitableQuery({ data: [], error: null }),
+    };
+
+    const client = {
+      from: vi.fn((table: keyof typeof responses) => responses[table]),
+    } as any;
+
+    await expect(loadUsersWithGains(client, "user-1")).rejects.toThrow("players failed");
+  });
+});

@@ -21,6 +21,15 @@ type AutoReplySettings = {
   template: string;
 };
 
+type BusinessProfileSummary = {
+  businessName: string;
+  category: string;
+  address: string;
+  placeId: string;
+  statusLabel: string;
+  lastSyncLabel: string;
+};
+
 const STORAGE_KEY = "revyu:autoReplySettings";
 
 const defaultSettings: AutoReplySettings = {
@@ -30,7 +39,16 @@ const defaultSettings: AutoReplySettings = {
     "Merci {name} pour votre avis ! Nous sommes ravis que votre expérience ait été positive. À très bientôt.",
 };
 
-const parseStoredSettings = (value: string | null): AutoReplySettings | null => {
+/**
+ * Parse les réglages de réponse automatique stockés en localStorage.
+ *
+ * @param {string | null} value Valeur JSON brute lue depuis le stockage navigateur.
+ * @returns {AutoReplySettings | null} Réglages valides ou `null` si le payload est absent/invalide.
+ * @throws {never} Ne lève pas d'erreur ; tout JSON invalide ou schéma incomplet retourne `null`.
+ * @example
+ * parseStoredSettings('{"enabled":true,"minRating":5,"template":"Merci {name}"}');
+ */
+export const parseStoredSettings = (value: string | null): AutoReplySettings | null => {
   if (!value) return null;
   try {
     const parsed = JSON.parse(value) as Partial<AutoReplySettings>;
@@ -47,6 +65,17 @@ const parseStoredSettings = (value: string | null): AutoReplySettings | null => 
 export const GoogleReviews = (): JSX.Element => {
   const { currentTheme } = useTheme();
   const { t } = useLanguage();
+  const businessProfile = useMemo<BusinessProfileSummary>(
+    () => ({
+      businessName: "Revyu Paris Centre",
+      category: "Restaurant · Google Business Profile",
+      address: "123 Rue de la Paix, 75001 Paris",
+      placeId: "ChIJ-example-google-business",
+      statusLabel: "Connecté",
+      lastSyncLabel: "Dernière synchro il y a 5 min",
+    }),
+    [],
+  );
 
   const reviews: Review[] = useMemo(
     () => [
@@ -98,6 +127,49 @@ export const GoogleReviews = (): JSX.Element => {
       style={{ background: currentTheme.colors.backgroundGradient }}
     >
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <Card className="rounded-[22px] border-0 lg:col-span-3" style={{ backgroundColor: currentTheme.colors.cardBackground }}>
+          <CardContent className="p-6">
+            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="w-8 h-8 rounded-full bg-white border border-gray-100 flex items-center justify-center">
+                    <BrandLogo domain="google.com" alt="Google Business" className="w-4 h-4" />
+                  </span>
+                  <div>
+                    <h2 className="text-[#2d2d2d] text-[16px] font-semibold">Google Business Profile</h2>
+                    <p className="text-[#6b7280] text-[12px]">
+                      Vos avis et réponses sont rattachés à la fiche établissement connectée.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-3 lg:min-w-[720px]">
+                <div className="rounded-[18px] border border-gray-100 bg-white px-4 py-3">
+                  <div className="text-[10px] uppercase tracking-wide text-[#9ca3af]">Établissement</div>
+                  <div className="mt-1 text-[12px] font-semibold text-[#2d2d2d]">{businessProfile.businessName}</div>
+                  <div className="mt-1 text-[11px] text-[#6b7280]">{businessProfile.category}</div>
+                </div>
+                <div className="rounded-[18px] border border-gray-100 bg-white px-4 py-3">
+                  <div className="text-[10px] uppercase tracking-wide text-[#9ca3af]">Adresse</div>
+                  <div className="mt-1 text-[12px] font-medium text-[#2d2d2d]">{businessProfile.address}</div>
+                </div>
+                <div className="rounded-[18px] border border-gray-100 bg-white px-4 py-3">
+                  <div className="text-[10px] uppercase tracking-wide text-[#9ca3af]">Statut</div>
+                  <div className="mt-1 inline-flex items-center rounded-full bg-green-100 px-2 py-1 text-[11px] font-medium text-green-700">
+                    {businessProfile.statusLabel}
+                  </div>
+                  <div className="mt-2 text-[11px] text-[#6b7280]">{businessProfile.lastSyncLabel}</div>
+                </div>
+                <div className="rounded-[18px] border border-gray-100 bg-white px-4 py-3">
+                  <div className="text-[10px] uppercase tracking-wide text-[#9ca3af]">Place ID</div>
+                  <div className="mt-1 text-[12px] font-medium text-[#2d2d2d] break-all">{businessProfile.placeId}</div>
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
         <Card className="rounded-[22px] border-0 lg:col-span-2" style={{ backgroundColor: currentTheme.colors.cardBackground }}>
           <CardContent className="p-6">
             <div className="flex items-start justify-between mb-4">
@@ -123,6 +195,9 @@ export const GoogleReviews = (): JSX.Element => {
                       <div className="flex items-center gap-2">
                         <span className="text-[#2d2d2d] text-[13px] font-semibold truncate">
                           {review.author}
+                        </span>
+                        <span className="rounded-full bg-[#f3f4f6] px-2 py-1 text-[10px] font-medium text-[#6b7280]">
+                          Google Business
                         </span>
                         <span className="text-[#ffac00] text-[12px]">
                           {"★".repeat(review.rating)}

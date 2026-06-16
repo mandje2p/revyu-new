@@ -4,6 +4,8 @@ import { Card, CardContent } from "../components/ui/card";
 import { Button } from "../components/ui/button";
 import { resolvePlayLink } from "../lib/playLink";
 import { UploadCloudIcon } from "lucide-react";
+import { loadSelectedGameSnapshot, saveThemeAndBranding, syncSnapshotToLocalStorage, type AdminGameSnapshot } from "../lib/adminGame";
+import { isSupabaseConfigured, supabase } from "../lib/supabaseClient";
 
 type GameChoice = {
   id: string;
@@ -188,6 +190,8 @@ export const LoyaltyCustomization = (): JSX.Element => {
   const [logoDataUrl, setLogoDataUrl] = useState<string | null>(null);
   const hasLoadedStoredWheelBranding = useRef(false);
   const logoInputRef = useRef<HTMLInputElement | null>(null);
+  const [remoteSnapshot, setRemoteSnapshot] = useState<AdminGameSnapshot | null>(null);
+  const lastRemoteVisualPayloadRef = useRef("");
 
   useEffect(() => {
     try {
@@ -262,6 +266,64 @@ export const LoyaltyCustomization = (): JSX.Element => {
     } catch (e) {
     }
   }, [logoDataUrl]);
+
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase || typeof window === "undefined") return;
+
+    let isMounted = true;
+    loadSelectedGameSnapshot(supabase, window.localStorage)
+      .then((snapshot) => {
+        if (!isMounted || !snapshot) return;
+        syncSnapshotToLocalStorage(window.localStorage, snapshot);
+        setRemoteSnapshot(snapshot);
+        setWheelColor(snapshot.theme.wheel);
+        setWheelColorText(snapshot.theme.wheel);
+        setSegmentColor(snapshot.theme.segment);
+        setSegmentColorText(snapshot.theme.segment);
+        setPageTint(snapshot.theme.page);
+        setPageTintText(snapshot.theme.page);
+        setLogoDataUrl(snapshot.branding.logoDataUrl);
+        lastRemoteVisualPayloadRef.current = JSON.stringify({
+          theme: snapshot.theme,
+          branding: snapshot.branding,
+        });
+      })
+      .catch(() => null);
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!remoteSnapshot || !isSupabaseConfigured || !supabase || !hasLoadedStoredWheelTheme.current || !hasLoadedStoredWheelBranding.current) {
+      return;
+    }
+
+    const nextPayload = JSON.stringify({
+      theme: { wheel: wheelColor, segment: segmentColor, page: pageTint },
+      branding: { logoDataUrl },
+    });
+    if (nextPayload === lastRemoteVisualPayloadRef.current) return;
+
+    const timer = window.setTimeout(() => {
+      saveThemeAndBranding(supabase, window.localStorage, remoteSnapshot, {
+        theme: { wheel: wheelColor, segment: segmentColor, page: pageTint },
+        branding: { logoDataUrl },
+      })
+        .then((snapshot) => {
+          if (!snapshot) return;
+          setRemoteSnapshot(snapshot);
+          lastRemoteVisualPayloadRef.current = JSON.stringify({
+            theme: snapshot.theme,
+            branding: snapshot.branding,
+          });
+        })
+        .catch(() => null);
+    }, 300);
+
+    return () => window.clearTimeout(timer);
+  }, [logoDataUrl, pageTint, remoteSnapshot, segmentColor, wheelColor]);
 
   const games = useMemo<GameChoice[]>(
     () => [

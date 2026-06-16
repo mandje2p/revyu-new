@@ -870,6 +870,28 @@
         });
       }
 
+      function callPublicGamePayloadRpc() {
+        if (!SB_URL || !SB_ANON_KEY || !GAME_ID) return Promise.resolve(null);
+        return fetch(SB_URL.replace(/\/+$/, "") + "/rest/v1/rpc/get_public_game_payload", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            apikey: SB_ANON_KEY,
+            Authorization: "Bearer " + SB_ANON_KEY,
+          },
+          body: JSON.stringify({ p_game_id: GAME_ID }),
+        })
+          .then(function (response) {
+            if (!response.ok) return null;
+            return response.json().catch(function () {
+              return null;
+            });
+          })
+          .catch(function () {
+            return null;
+          });
+      }
+
       const CONFIG = {
         logoText: "MON\nLOGO",
         logoImageSrc: null,
@@ -1065,7 +1087,7 @@
         } catch (e) {}
       })();
 
-      (function applyConfig() {
+      function applyConfig() {
         document.documentElement.style.setProperty("--primary", CONFIG.primary);
         document.documentElement.style.setProperty("--primary-dark", CONFIG.primaryDark);
         document.documentElement.style.setProperty("--primary-light", CONFIG.primaryLight);
@@ -1182,7 +1204,84 @@
         )}`;
 
         document.querySelector(".ptr").style.filter = `drop-shadow(0 4px 10px ${hexToRgba(CONFIG.primary, 0.6)})`;
-      })();
+      }
+
+      function getActionButtonText(source) {
+        if (source === "google") return "LAISSEZ UN AVIS GOOGLE";
+        if (source === "facebook") return "SUIVEZ-NOUS SUR FACEBOOK";
+        if (source === "tiktok") return "SUIVEZ-NOUS SUR TIKTOK";
+        if (source === "tripadvisor") return "LAISSEZ UN AVIS TRIPADVISOR";
+        return "SUIVEZ-NOUS SUR INSTAGRAM";
+      }
+
+      function applySupabasePayload(payload) {
+        if (!payload || typeof payload !== "object") return false;
+
+        var theme = payload.theme && typeof payload.theme === "object" ? payload.theme : null;
+        if (theme) {
+          if (isHexColor(theme.wheel)) CONFIG.primary = theme.wheel;
+          if (isHexColor(theme.segment)) CONFIG.segmentEven = theme.segment;
+          if (isHexColor(theme.page)) CONFIG.pageTint = theme.page;
+          if (isHexColor(CONFIG.primary)) CONFIG.primaryDark = shadeHex(CONFIG.primary, -0.45);
+          CONFIG.primaryLight = shadeHex(CONFIG.primary, 0.35);
+        }
+
+        var branding = payload.branding && typeof payload.branding === "object" ? payload.branding : null;
+        if (branding && isAllowedLogoDataUrl(branding.logoDataUrl)) {
+          CONFIG.logoImageSrc = branding.logoDataUrl.trim();
+        }
+
+        var display = payload.display && typeof payload.display === "object" ? payload.display : null;
+        if (display) {
+          if (typeof display.subLabel === "string" && display.subLabel.trim()) CONFIG.subLabel = display.subLabel.trim();
+          if (typeof display.gameTitle === "string" && display.gameTitle.trim()) CONFIG.gameTitle = display.gameTitle.trim();
+          if (typeof display.gameSubtitle === "string" && display.gameSubtitle.trim()) CONFIG.gameSubtitle = display.gameSubtitle.trim();
+          if (typeof display.btnInstagramText === "string" && display.btnInstagramText.trim()) CONFIG.btnInstagramText = display.btnInstagramText.trim();
+          if (typeof display.btnInstagramSub === "string" && display.btnInstagramSub.trim()) CONFIG.btnInstagramSub = display.btnInstagramSub.trim();
+          if (typeof display.btnStopText === "string" && display.btnStopText.trim()) CONFIG.btnStopText = display.btnStopText.trim();
+          if (typeof display.winTitle === "string" && display.winTitle.trim()) CONFIG.winTitle = display.winTitle.trim();
+          if (typeof display.winSub === "string" && display.winSub.trim()) CONFIG.winSub = display.winSub.trim();
+          if (typeof display.winBtnText === "string" && display.winBtnText.trim()) CONFIG.winBtnText = display.winBtnText.trim();
+          if (typeof display.lossTitleText === "string" && display.lossTitleText.trim()) CONFIG.lossTitleText = display.lossTitleText.trim();
+          if (typeof display.lossBoxTitle === "string" && display.lossBoxTitle.trim()) CONFIG.lossBoxTitle = display.lossBoxTitle.trim();
+          if (typeof display.lossBoxSub === "string" && display.lossBoxSub.trim()) CONFIG.lossBoxSub = display.lossBoxSub.trim();
+          if (typeof display.lossSubmitText === "string" && display.lossSubmitText.trim()) CONFIG.lossSubmitText = display.lossSubmitText.trim();
+          if (typeof display.formLegal === "string" && display.formLegal.trim()) CONFIG.formLegal = display.formLegal.trim();
+          if (typeof display.bannerIcon === "string" && display.bannerIcon.trim()) CONFIG.bannerIcon = display.bannerIcon.trim();
+          if (typeof display.bannerTitle === "string" && display.bannerTitle.trim()) CONFIG.bannerTitle = display.bannerTitle.trim();
+          if (typeof display.bannerSubtitle === "string" && display.bannerSubtitle.trim()) CONFIG.bannerSubtitle = display.bannerSubtitle.trim();
+        }
+
+        if (Array.isArray(payload.prizes) && payload.prizes.length > 0) {
+          var segments = payload.prizes
+            .map(function (prize) {
+              if (!prize || typeof prize !== "object") return null;
+              var name = typeof prize.name === "string" ? prize.name.trim() : "";
+              if (!name) return null;
+              return [
+                { label: name.toUpperCase(), win: true },
+                { label: "PERDU", emoji: "😞", win: false },
+              ];
+            })
+            .filter(Boolean)
+            .flat();
+          if (segments.length > 0) CONFIG.segments = segments;
+        }
+
+        if (Array.isArray(payload.actions) && payload.actions.length > 0) {
+          var firstAction = payload.actions.find(function (action) {
+            return action && typeof action === "object" && typeof action.target === "string" && action.target.trim();
+          });
+          if (firstAction) {
+            CONFIG.btnInstagramUrl = firstAction.target.trim();
+            CONFIG.btnInstagramText = getActionButtonText(firstAction.source);
+          }
+        }
+
+        return true;
+      }
+
+      applyConfig();
 
       const webEl = document.getElementById("web");
       for (let i = 0; i < 12; i++) {
@@ -1216,11 +1315,16 @@
         disableGameInteractions();
       }
 
-      const N = CONFIG.segments.length;
-      const ARC = (2 * Math.PI) / N;
+      let N = Math.max(1, CONFIG.segments.length);
+      let ARC = (2 * Math.PI) / N;
       const CX = SZ / 2;
       const CY = SZ / 2;
       const R = SZ / 2 - 2;
+
+      function refreshWheelGeometry() {
+        N = Math.max(1, CONFIG.segments.length);
+        ARC = (2 * Math.PI) / N;
+      }
 
       const N_BOLTS = 14;
       for (let i = 0; i < N_BOLTS; i++) {
@@ -1384,6 +1488,7 @@
           angle = total % (2 * Math.PI);
           var ptr = (3 * Math.PI) / 2;
           var norm = ((ptr - angle) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI);
+          refreshWheelGeometry();
           var idx = Math.floor(norm / ARC) % N;
 
           setTimeout(function () {
@@ -1498,6 +1603,13 @@
 
       drawWheel(0);
       setUI("idle");
+
+      callPublicGamePayloadRpc().then(function (payload) {
+        if (!applySupabasePayload(payload)) return;
+        applyConfig();
+        refreshWheelGeometry();
+        resetGame();
+      });
     </script>
   </body>
 </html>

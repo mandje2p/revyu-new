@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, ReactNode } from 'react';
+import React, { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 
 type LanguageCode = "en" | "fr" | "es";
 
@@ -11,6 +11,7 @@ interface LanguageContextType {
 }
 
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
+const LANGUAGE_STORAGE_KEY = "revyu.language";
 
 const availableLanguages = [
   { code: 'fr' as const, name: 'Français', flag: '🇫🇷' },
@@ -521,8 +522,33 @@ const translations: Translations = {
   }
 };
 
+/**
+ * Fournit la langue active de l'application avec persistance locale et fallback FR.
+ *
+ * @param {{ children: ReactNode }} props Propriétés du provider.
+ * @param {ReactNode} props.children Arbre React à envelopper.
+ * @returns {JSX.Element} Provider React exposant langue, traducteur et helpers.
+ * @throws {never} Ne lève pas d'erreur ; retombe sur `fr` si le storage est absent ou invalide.
+ * @example
+ * <LanguageProvider>
+ *   <App />
+ * </LanguageProvider>
+ */
 export const LanguageProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  const [language, setLanguage] = useState<LanguageCode>('fr');
+  const [language, setLanguage] = useState<LanguageCode>(() => {
+    try {
+      const stored = localStorage.getItem(LANGUAGE_STORAGE_KEY);
+      return stored === "en" || stored === "fr" || stored === "es" ? stored : "fr";
+    } catch {
+      return "fr";
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(LANGUAGE_STORAGE_KEY, language);
+    } catch {}
+  }, [language]);
 
   const t = (key: string): string => {
     return translations[language][key] || key;
