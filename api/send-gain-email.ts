@@ -1,5 +1,5 @@
 import nodemailer from "nodemailer";
-import { buildGainEmailHtml, buildGainEmailText, resolveAppOriginFromHeaders } from "../src/lib/gainEmail";
+import { buildGainEmailHtml, buildGainEmailText, resolveAppOriginFromHeaders } from "./gainEmail";
 
 type SendGainEmailRequestBody = {
   winId?: string | null;
