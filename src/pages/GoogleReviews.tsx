@@ -5,8 +5,6 @@ import { ToggleSwitch } from "../components/ui/toggle-switch";
 import { BrandLogo } from "../components/BrandLogo";
 import { useTheme } from "../contexts/ThemeContext";
 import { useLanguage } from "../contexts/LanguageContext";
-import { useAuth } from "../hooks/useAuth";
-import { isSupabaseConfigured, supabase } from "../lib/supabaseClient";
 
 type Review = {
   id: string;
@@ -16,6 +14,15 @@ type Review = {
   createdAt: string | null;
 };
 
+type PlacesSyncPayload = {
+  averageRating: number | null;
+  totalReviewCount: number | null;
+  reviews: Review[];
+  placeId: string | null;
+  placeName: string | null;
+  url: string | null;
+};
+
 type AutoReplySettings = {
   enabled: boolean;
   minRating: 4 | 5;
@@ -23,7 +30,6 @@ type AutoReplySettings = {
 };
 
 const STORAGE_KEY = "revyu:autoReplySettings";
-const GOOGLE_SYNC_PENDING_KEY = "revyu:googleBusinessSyncPending";
 
 const defaultSettings: AutoReplySettings = {
   enabled: false,
@@ -58,15 +64,9 @@ export const parseStoredSettings = (value: string | null): AutoReplySettings | n
 export const GoogleReviews = (): JSX.Element => {
   const { currentTheme } = useTheme();
   const { t } = useLanguage();
-  const { session } = useAuth();
   const [syncError, setSyncError] = useState<string | null>(null);
   const [isSyncing, setIsSyncing] = useState(false);
-  const [syncPayload, setSyncPayload] = useState<{
-    averageRating: number | null;
-    totalReviewCount: number | null;
-    reviews: Review[];
-    locationName: string | null;
-  } | null>(null);
+  const [syncPayload, setSyncPayload] = useState<PlacesSyncPayload | null>(null);
 
   const [settings, setSettings] = useState<AutoReplySettings>(defaultSettings);
   const [saved, setSaved] = useState(false);
@@ -83,39 +83,21 @@ export const GoogleReviews = (): JSX.Element => {
     return new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", year: "numeric" }).format(date);
   };
 
-  const startGoogleOAuth = async () => {
-    if (!isSupabaseConfigured || !supabase) {
-      throw new Error("Supabase n'est pas configuré");
-    }
-
-    sessionStorage.setItem("revyu_oauth_redirect", `${window.location.pathname}${window.location.search}`);
-    sessionStorage.setItem(GOOGLE_SYNC_PENDING_KEY, "1");
-
-    const oauthOptions = {
-      redirectTo: `${window.location.origin}/auth/callback`,
-      scopes: "https://www.googleapis.com/auth/business.manage",
-      queryParams: {
-        access_type: "offline",
-        prompt: "consent",
-        include_granted_scopes: "true",
-      },
-    };
-
-    const authAny = supabase.auth as unknown as {
-      signInWithOAuth: (input: { provider: "google"; options: typeof oauthOptions }) => Promise<{ error: unknown }>;
-    };
-
-    const { error } = await authAny.signInWithOAuth({ provider: "google", options: oauthOptions });
-    if (error) throw error;
-  };
-
-  const syncGoogleBusiness = async (googleAccessToken: string) => {
-    const response = await fetch("/api/google-business-sync", {
+  /**
+   * Déclenche une synchro Google Places via l'API interne.
+   *
+   * @returns {Promise<void>}
+   * @throws {Error} Erreur métier si l'API répond en erreur.
+   * @example
+   * await syncGooglePlaces();
+   */
+  const syncGooglePlaces = async (): Promise<void> => {
+    const response = await fetch("/api/google-places-details", {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${googleAccessToken}`,
         "Content-Type": "application/json",
       },
+      body: JSON.stringify({}),
     });
 
     if (!response.ok) {
@@ -128,44 +110,13 @@ export const GoogleReviews = (): JSX.Element => {
       const errorMessage =
         typeof payload === "object" && payload !== null && "error" in payload && typeof (payload as any).error === "string"
           ? (payload as any).error
-          : `Erreur lors de la synchronisation Google (HTTP ${response.status})`;
+          : `Erreur lors de la synchronisation Google Places (HTTP ${response.status})`;
       throw new Error(errorMessage);
     }
 
-    const payload = (await response.json()) as {
-      averageRating: number | null;
-      totalReviewCount: number | null;
-      locationName: string | null;
-      reviews: Review[];
-    };
+    const payload = (await response.json()) as PlacesSyncPayload;
     setSyncPayload(payload);
   };
-
-  useEffect(() => {
-    const pending = sessionStorage.getItem(GOOGLE_SYNC_PENDING_KEY) === "1";
-    if (!pending) return;
-
-    const googleAccessToken = session?.provider_token ?? null;
-    if (!googleAccessToken) {
-      setSyncError(
-        "Connexion Google réussie, mais Supabase n'a pas renvoyé le jeton Google. Vérifie que le provider Google est bien activé avec les scopes Business Profile, puis resynchronise.",
-      );
-      sessionStorage.removeItem(GOOGLE_SYNC_PENDING_KEY);
-      return;
-    }
-
-    setIsSyncing(true);
-    setSyncError(null);
-    syncGoogleBusiness(googleAccessToken)
-      .catch((error) => {
-        setSyncPayload(null);
-        setSyncError(error instanceof Error ? error.message : "Erreur lors de la synchronisation Google");
-      })
-      .finally(() => {
-        setIsSyncing(false);
-        sessionStorage.removeItem(GOOGLE_SYNC_PENDING_KEY);
-      });
-  }, [session?.provider_token]);
 
   const handleSave = () => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
@@ -188,9 +139,12 @@ export const GoogleReviews = (): JSX.Element => {
                     <BrandLogo domain="google.com" alt="Google Business" className="w-4 h-4" />
                   </span>
                   <div>
-                    <h2 className="text-[#2d2d2d] text-[16px] font-semibold">Google Business Profile</h2>
+                    <h2 className="text-[#2d2d2d] text-[16px] font-semibold">Google Places (Plan B)</h2>
                     <p className="text-[#6b7280] text-[12px]">
-                      Connectez votre compte Google Business Profile pour synchroniser la note et les derniers avis réels.
+                      Synchronisez la note et les derniers avis publics via Google Places Details.
+                    </p>
+                    <p className="mt-1 text-[#9ca3af] text-[11px]">
+                      Pré-requis : variables d'environnement GOOGLE_PLACES_API_KEY + (GOOGLE_PLACES_PLACE_ID ou placeId dans le body).
                     </p>
                   </div>
                 </div>
@@ -202,13 +156,14 @@ export const GoogleReviews = (): JSX.Element => {
                   onClick={() => {
                     setSyncError(null);
                     setIsSyncing(true);
-                    startGoogleOAuth()
+                    syncGooglePlaces()
                       .catch((error) => {
                         setIsSyncing(false);
-                        setSyncError(error instanceof Error ? error.message : "Impossible de démarrer la connexion Google");
+                        setSyncPayload(null);
+                        setSyncError(error instanceof Error ? error.message : "Impossible de synchroniser Google Places");
                       })
                       .finally(() => {
-                        // Le flux OAuth redirige ; le state local n'a pas besoin d'être maintenu.
+                        setIsSyncing(false);
                       });
                   }}
                   disabled={isSyncing}
@@ -252,8 +207,10 @@ export const GoogleReviews = (): JSX.Element => {
                         : "Nombre d'avis indisponible"}
                     </div>
                   </div>
-                  {syncPayload.locationName ? (
-                    <div className="mt-2 text-[11px] text-[#9ca3af] break-all">{syncPayload.locationName}</div>
+                  {syncPayload.placeName || syncPayload.placeId ? (
+                    <div className="mt-2 text-[11px] text-[#9ca3af] break-all">
+                      {syncPayload.placeName ? syncPayload.placeName : syncPayload.placeId}
+                    </div>
                   ) : null}
                 </div>
 
