@@ -819,7 +819,7 @@
         <input class="f-field" type="email" placeholder="ton@email.com" id="f-email" />
         <div class="f-error" id="f-error" role="status" aria-live="polite"></div>
         <label class="f-consent" for="f-consent">
-          <input type="checkbox" id="f-consent" />
+          <input type="checkbox" id="f-consent" checked />
           <p class="f-legal" id="f-legal">
             En cliquant sur « Retenter ma chance », j'accepte que mes informations soient collectées et utilisées pour
             m'envoyer mon lot par email. Je pourrai me désinscrire à tout moment.
@@ -1038,7 +1038,7 @@
         logoText: "MON\nLOGO",
         logoImageSrc: null,
         subLabel: "Premier Berliner — Hauts de France",
-        gameTitle: "TOURNE &amp; GAGNE !",
+        gameTitle: "TOURNE & GAGNE !",
         gameSubtitle: "100% Gratuit — Tente ta chance !",
 
         pageTint: "#1a4bcc",
@@ -1928,7 +1928,7 @@
         document.getElementById("f-phone").value = "";
         document.getElementById("f-email").value = "";
         var consent = document.getElementById("f-consent");
-        if (consent) consent.checked = false;
+        if (consent) consent.checked = true;
         LAST_WIN_ID = null;
         LAST_PRIZE_LABEL = null;
         LAST_WIN_REQUEST = Promise.resolve(null);
