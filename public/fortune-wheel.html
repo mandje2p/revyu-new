@@ -40,6 +40,7 @@
         --page-bg-0: #0a0a1a;
         --page-bg-1: #0d1433;
         --page-bg-2: #080818;
+        --segment-even: #0a0a14;
       }
 
       /* ════════════════════════════════════════════════
@@ -500,7 +501,7 @@
         position: fixed;
         inset: 0;
         z-index: 100;
-        background: rgba(0, 0, 0, 0.85);
+        background: radial-gradient(circle at 50% 10%, var(--page-tint-30) 0%, rgba(0, 0, 0, 0.88) 65%);
         align-items: flex-start;
         justify-content: center;
         overflow-y: auto;
@@ -511,14 +512,14 @@
       }
 
       .win-card {
-        background: linear-gradient(160deg, #0e2a80 0%, #0a0a1a 100%);
-        border: 2px solid #1a4bcc;
+        background: linear-gradient(160deg, var(--page-tint-dark) 0%, var(--page-bg-0) 100%);
+        border: 2px solid var(--segment-even);
         border-radius: 24px;
         padding: 36px 28px;
         text-align: center;
         width: 100%;
         max-width: 320px;
-        box-shadow: 0 0 0 6px rgba(26, 75, 204, 0.1), 0 24px 80px rgba(0, 0, 0, 0.7);
+        box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.08), 0 24px 80px rgba(0, 0, 0, 0.7);
         animation: card-pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
         margin-top: 30px;
       }
@@ -531,7 +532,7 @@
         font-family: "Anton", sans-serif;
         font-size: 11px;
         letter-spacing: 4px;
-        color: rgba(58, 127, 255, 0.4);
+        color: rgba(255, 255, 255, 0.65);
         text-transform: uppercase;
         margin-bottom: 6px;
       }
@@ -545,16 +546,16 @@
         line-height: 1.1;
       }
       .w-prize span {
-        color: var(--page-tint-light);
+        color: #fff;
       }
       .w-sub {
         font-size: 12px;
-        color: rgba(58, 127, 255, 0.5);
+        color: rgba(255, 255, 255, 0.75);
         margin-bottom: 22px;
       }
       .w-btn {
         padding: 14px 40px;
-        background: #1a4bcc;
+        background: var(--segment-even);
         color: #fff;
         font-family: "Anton", sans-serif;
         font-size: 17px;
@@ -563,7 +564,7 @@
         border: none;
         border-radius: 12px;
         cursor: pointer;
-        box-shadow: 0 4px 0 #0e2a80, 0 8px 20px rgba(26, 75, 204, 0.3);
+        box-shadow: 0 4px 0 rgba(0, 0, 0, 0.55), 0 8px 20px rgba(0, 0, 0, 0.35);
       }
 
       .loss-card {
@@ -617,7 +618,7 @@
       }
       .l-box {
         background: rgba(255, 255, 255, 0.06);
-        border: 1px solid rgba(26, 75, 204, 0.25);
+        border: 1px solid rgba(255, 255, 255, 0.18);
         border-radius: 14px;
         padding: 16px;
         margin-bottom: 18px;
@@ -631,7 +632,7 @@
       }
       .l-box-s {
         font-size: 12px;
-        color: rgba(58, 127, 255, 0.5);
+        color: rgba(255, 255, 255, 0.78);
         letter-spacing: 0.5px;
       }
 
@@ -640,7 +641,7 @@
         padding: 14px 16px;
         margin-bottom: 10px;
         background: rgba(255, 255, 255, 0.08);
-        border: 1px solid rgba(26, 75, 204, 0.25);
+        border: 1px solid rgba(255, 255, 255, 0.18);
         border-radius: 12px;
         color: #fff;
         font-size: 14px;
@@ -652,27 +653,41 @@
         color: rgba(200, 190, 255, 0.35);
       }
       .f-field:focus {
-        border-color: #3a7fff;
-        background: rgba(26, 75, 204, 0.1);
+        border-color: var(--segment-even);
+        background: rgba(255, 255, 255, 0.1);
       }
 
       .f-legal {
         font-size: 10px;
-        color: rgba(180, 160, 255, 0.35);
+        color: rgba(255, 255, 255, 0.62);
         line-height: 1.5;
         margin: 10px 0 16px;
+        text-align: center;
+      }
+
+      .f-error {
+        display: none;
+        width: 100%;
+        margin: 0 0 12px;
+        padding: 10px 12px;
+        border-radius: 12px;
+        border: 1px solid rgba(255, 84, 84, 0.55);
+        background: rgba(255, 84, 84, 0.14);
+        color: #fff;
+        font-size: 12px;
+        line-height: 1.4;
         text-align: center;
       }
       .f-submit {
         width: 100%;
         padding: 16px;
-        background: rgba(14, 42, 128, 0.6);
-        color: rgba(58, 127, 255, 0.5);
+        background: var(--segment-even);
+        color: #fff;
         font-family: "Anton", sans-serif;
         font-size: 17px;
         letter-spacing: 3px;
         text-transform: uppercase;
-        border: 1px solid rgba(26, 75, 204, 0.3);
+        border: 1px solid rgba(255, 255, 255, 0.15);
         border-radius: 12px;
         cursor: pointer;
         outline: none;
@@ -680,8 +695,7 @@
         transition: background 0.2s, color 0.2s;
       }
       .f-submit:hover {
-        background: #1a4bcc;
-        color: #fff;
+        filter: brightness(1.08);
       }
       .f-dismiss {
         font-size: 13px;
@@ -778,17 +792,17 @@
         <div class="w-prize"><span id="win-prize">—</span></div>
         <div class="w-sub" id="win-sub">Montre cet écran à la caisse</div>
         <div class="l-box" style="margin-top: 14px">
-          <div class="l-box-t" id="win-form-title">RÉCUPÉRER MON LOT</div>
           <div class="l-box-s" id="win-form-sub">Laisse tes coordonnées pour recevoir ton gain 🎁</div>
         </div>
         <input class="f-field" type="text" placeholder="Ton prénom" id="f-name" />
         <input class="f-field" type="tel" placeholder="06 ou 07..." id="f-phone" />
         <input class="f-field" type="email" placeholder="ton@email.com" id="f-email" />
+        <div class="f-error" id="f-error" role="status" aria-live="polite"></div>
         <p class="f-legal" id="f-legal">
           En cliquant sur « Retenter ma chance », j'accepte que mes informations soient collectées et utilisées pour
           m'envoyer mon lot par email. Je pourrai me désinscrire à tout moment.
         </p>
-        <button class="f-submit" id="f-submit-btn" onclick="submitForm()">ENVOYER &amp; REJOUER</button>
+        <button class="f-submit" id="f-submit-btn" onclick="submitForm()">RÉCUPÉRER MON LOT</button>
         <button class="f-dismiss" onclick="resetGame(true)">Non merci, au revoir</button>
       </div>
     </div>
@@ -955,6 +969,7 @@
         lossBoxTitle: "RETENTE TA CHANCE !",
         lossBoxSub: "Laisse tes coordonnées pour un 2e spin 🎰",
         lossSubmitText: "RETENTER MA CHANCE 🎰",
+        winSubmitText: "RÉCUPÉRER MON LOT",
         formLegal: "En cliquant, j'accepte que mes informations soient collectées pour m'envoyer mon lot par email.",
 
         webhookUrl: null,
@@ -1119,6 +1134,7 @@
       })();
 
       function applyConfig() {
+        document.documentElement.style.setProperty("--segment-even", CONFIG.segmentEven);
         document.documentElement.style.setProperty("--primary", CONFIG.primary);
         document.documentElement.style.setProperty("--primary-dark", CONFIG.primaryDark);
         document.documentElement.style.setProperty("--primary-light", CONFIG.primaryLight);
@@ -1221,7 +1237,7 @@
         document.getElementById("loss-title").textContent = CONFIG.lossTitleText;
         document.getElementById("loss-box-title").textContent = CONFIG.lossBoxTitle;
         document.getElementById("loss-box-sub").textContent = CONFIG.lossBoxSub;
-        document.getElementById("f-submit-btn").textContent = CONFIG.lossSubmitText;
+        document.getElementById("f-submit-btn").textContent = CONFIG.winSubmitText;
         document.getElementById("f-legal").textContent = CONFIG.formLegal;
         var lossBtn = document.getElementById("loss-btn");
         if (lossBtn) lossBtn.textContent = CONFIG.winBtnText;
@@ -1647,6 +1663,7 @@
       function showResult(idx) {
         var seg = CONFIG.segments[idx];
         if (seg.win) {
+          setFormError(null);
           document.getElementById("win-prize").textContent = seg.label;
           document.getElementById("ov-win").classList.add("show");
           spawnConfetti();
@@ -1713,6 +1730,8 @@
           return;
         }
 
+        setFormError(null);
+
         var submitBtn = document.getElementById("f-submit-btn");
         if (submitBtn) {
           submitBtn.disabled = true;
@@ -1746,32 +1765,57 @@
               fullName: name,
               phone: phone,
             }).then(function (resp) {
-              if (!resp || !resp.ok) throw new Error("EMAIL_FAILED");
-              return resp.json().catch(function () {
-                return null;
-              });
+              if (!resp) throw new Error("Impossible de contacter le serveur.");
+              return resp
+                .json()
+                .catch(function () {
+                  return null;
+                })
+                .then(function (payload) {
+                  if (!resp.ok) {
+                    var serverMessage =
+                      payload && typeof payload === "object" && (payload.error || payload.message) ? String(payload.error || payload.message) : "";
+                    throw new Error(serverMessage || "Impossible d'envoyer l'email pour le moment.");
+                  }
+                  return payload;
+                });
             });
           })
           .then(function (issued) {
             if (issued && issued.ok === true && issued.redeemUrl) {
               alert("Ton QR code vient de t'être envoyé par email.");
+              resetGame(true);
             } else {
-              throw new Error("EMAIL_FAILED");
+              var serverMessage =
+                issued && typeof issued === "object" && (issued.error || issued.message) ? String(issued.error || issued.message) : "";
+              throw new Error(serverMessage || "Réponse serveur invalide.");
             }
           })
-          .catch(function () {
-            alert("Impossible d'envoyer l'email pour le moment.");
+          .catch(function (error) {
+            var message = error instanceof Error ? error.message : "Impossible d'envoyer l'email pour le moment.";
+            setFormError(message);
           })
           .finally(function () {
             if (submitBtn) {
               submitBtn.disabled = false;
               submitBtn.style.opacity = "";
-              submitBtn.textContent = CONFIG.lossSubmitText;
+              submitBtn.textContent = CONFIG.winSubmitText;
             }
-            resetGame(true);
           });
       }
       window.submitForm = submitForm;
+
+      function setFormError(message) {
+        var errorEl = document.getElementById("f-error");
+        if (!errorEl) return;
+        if (typeof message === "string" && message.trim()) {
+          errorEl.textContent = message.trim();
+          errorEl.style.display = "block";
+          return;
+        }
+        errorEl.textContent = "";
+        errorEl.style.display = "none";
+      }
 
       function spawnConfetti() {
         var colors = [CONFIG.primary, "#ffffff", CONFIG.primaryLight, CONFIG.bgColor, CONFIG.primaryDark];

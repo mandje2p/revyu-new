@@ -110,6 +110,7 @@ export function parseSendGainEmailBody(
 
 /**
  * Point d'entrée Vercel Node chargé de déléguer l'émission du token à Supabase puis d'envoyer l'email via SMTP Ionos.
+ * Nécessite les variables d'environnement `SUPABASE_URL` + `SUPABASE_ANON_KEY` (ou leurs variantes `VITE_*`) ainsi que la configuration SMTP Ionos.
  *
  * @param {ApiRequest} req Requête HTTP Vercel/Node.
  * @param {ApiResponse} res Réponse HTTP Vercel/Node.
@@ -151,6 +152,11 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
     return;
   }
 
+  if (!anonKey) {
+    res.status(500).json({ error: "Missing SUPABASE_ANON_KEY (or VITE_SUPABASE_ANON_KEY)" });
+    return;
+  }
+
   if (!smtp.host || !smtp.user || !smtp.pass || !smtp.from) {
     res.status(500).json({
       error: "Missing IONOS_SMTP_HOST/USER/PASSWORD/FROM configuration",
@@ -168,7 +174,8 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        ...(anonKey ? { apikey: anonKey, Authorization: `Bearer ${anonKey}` } : {}),
+        apikey: anonKey,
+        Authorization: `Bearer ${anonKey}`,
         Origin: appOrigin,
         Referer: `${appOrigin}/`,
       },

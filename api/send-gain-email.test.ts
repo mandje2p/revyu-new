@@ -191,4 +191,28 @@ describe("send-gain-email API", () => {
     expect(res.statusCode).toBe(502);
     expect(res.jsonBody).toEqual({ error: "Invalid response from Supabase issue function" });
   });
+
+  it("retourne une erreur explicite quand SUPABASE_ANON_KEY est absent (cas d'erreur)", async () => {
+    vi.stubEnv("SUPABASE_ANON_KEY", "");
+
+    const res = createMockResponse();
+    await handler(
+      {
+        method: "POST",
+        body: {
+          winId: "win-1",
+          email: "client@revyu.fr",
+        },
+        headers: {
+          host: "localhost:3000",
+        },
+      },
+      res,
+    );
+
+    expect(res.statusCode).toBe(500);
+    expect(res.jsonBody).toEqual({ error: "Missing SUPABASE_ANON_KEY (or VITE_SUPABASE_ANON_KEY)" });
+    expect(createTransportMock).not.toHaveBeenCalled();
+    expect(sendMailMock).not.toHaveBeenCalled();
+  });
 });
