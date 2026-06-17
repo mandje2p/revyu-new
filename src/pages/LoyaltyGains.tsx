@@ -1,12 +1,18 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTheme } from "../contexts/ThemeContext";
 import { Card, CardContent } from "../components/ui/card";
 import { Button } from "../components/ui/button";
 import { ToggleSwitch } from "../components/ui/toggle-switch";
 import { ChevronDownIcon, PlusIcon, Trash2Icon } from "lucide-react";
-import { loadSelectedGameSnapshot, savePrizesConfiguration, syncSnapshotToLocalStorage, type AdminGameSnapshot } from "../lib/adminGame";
+import {
+  buildSnapshotPlayLink,
+  loadSelectedGameSnapshot,
+  savePrizesConfiguration,
+  syncSnapshotToLocalStorage,
+  type AdminGameSnapshot,
+} from "../lib/adminGame";
+import { resolvePlayLink } from "../lib/playLink";
 import { isSupabaseConfigured, supabase } from "../lib/supabaseClient";
-import { FortuneWheelCanvas, type FortuneWheelHandle, type FortuneWheelPrize } from "../components/FortuneWheelCanvas/FortuneWheelCanvas";
 
 type GainRow = {
   id: string;
@@ -295,10 +301,6 @@ export const LoyaltyGains = (): JSX.Element => {
   const [alwaysWin, setAlwaysWin] = useState(() => lossProbabilityPct === 0);
   const [isSaved, setIsSaved] = useState(false);
   const [remoteSnapshot, setRemoteSnapshot] = useState<AdminGameSnapshot | null>(null);
-  const [isPreviewOpen, setIsPreviewOpen] = useState(false);
-  const [previewIsSpinning, setPreviewIsSpinning] = useState(false);
-  const [previewResult, setPreviewResult] = useState<FortuneWheelPrize | null>(null);
-  const wheelRef = useRef<FortuneWheelHandle | null>(null);
 
   const [gains, setGains] = useState<GainRow[]>(() => {
     if (typeof window === "undefined") return [];
@@ -409,28 +411,21 @@ export const LoyaltyGains = (): JSX.Element => {
       .catch(() => null);
   };
 
-  const previewPrizes = useMemo<FortuneWheelPrize[]>(() => {
-    const winPrizes: FortuneWheelPrize[] = gains
-      .map((gain) => ({
-        id: gain.id,
-        name: gain.name,
-        probability: Number.isFinite(gain.probability) ? gain.probability : 0,
-      }))
-      .filter((p) => p.name && p.name.trim() && p.name.trim().toLowerCase() !== "perdu");
-
-    if (lossProbabilityPct > 0) {
-      return [
-        ...winPrizes,
-        {
-          id: "loss",
-          name: "Perdu",
-          probability: lossProbabilityPct,
-        },
-      ];
-    }
-
-    return winPrizes.length > 0 ? winPrizes : [{ id: "fallback", name: "Perdu", probability: 100 }];
-  }, [gains, lossProbabilityPct]);
+  /**
+   * Construit le lien réel vers la route publique `/play` utilisée par la roue de production.
+   *
+   * Le lien inclut le `gameId` et les paramètres Supabase quand ils sont disponibles, afin que les
+   * ouvertures depuis l'admin utilisent exactement le même parcours que les joueurs.
+   *
+   * @returns {string} URL absolue vers `/play` si possible, sinon fallback sur `resolvePlayLink()`.
+   * @throws {never} Ne lève pas d'erreur ; retourne toujours un fallback exploitable.
+   * @example
+   * const playLink = getPlayLink();
+   */
+  const playLink = useMemo(() => {
+    if (remoteSnapshot) return buildSnapshotPlayLink(remoteSnapshot);
+    return resolvePlayLink();
+  }, [remoteSnapshot]);
 
   return (
     <div
@@ -504,17 +499,10 @@ export const LoyaltyGains = (): JSX.Element => {
                 ) : null}
 
                 <div className="mt-5 flex items-center justify-end gap-2">
-                  <Button
-                    variant="outline"
-                    className="rounded-[18px] h-auto px-4 py-2 text-[12px] text-[#6b7280]"
-                    onClick={() => {
-                      setIsPreviewOpen(true);
-                      setPreviewResult(null);
-                      setPreviewIsSpinning(false);
-                      window.setTimeout(() => wheelRef.current?.reset(), 0);
-                    }}
-                  >
-                    LANCER LE TIRAGE AU SORT
+                  <Button asChild variant="outline" className="rounded-[18px] h-auto px-4 py-2 text-[12px] text-[#6b7280]">
+                    <a href={playLink} target="_blank" rel="noopener noreferrer">
+                      LANCER LE TIRAGE AU SORT
+                    </a>
                   </Button>
                   <Button
                     onClick={() => {
@@ -616,76 +604,6 @@ export const LoyaltyGains = (): JSX.Element => {
         </Card>
       </div>
 
-      {isPreviewOpen ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div
-            className="fixed inset-0 bg-black/50"
-            onClick={() => {
-              if (previewIsSpinning) return;
-              setIsPreviewOpen(false);
-            }}
-          />
-          <div className="relative w-full max-w-xl bg-white rounded-[22px] shadow-xl border border-gray-100 p-5">
-            <div className="flex items-center justify-between gap-3">
-              <div className="text-[14px] font-semibold text-[#2d2d2d]">Aperçu du tirage au sort</div>
-              <Button
-                variant="ghost"
-                onClick={() => {
-                  if (previewIsSpinning) return;
-                  setIsPreviewOpen(false);
-                }}
-                className="h-auto px-3 py-2 rounded-[12px]"
-              >
-                Fermer
-              </Button>
-            </div>
-
-            <div className="mt-5 flex flex-col items-center gap-4">
-              <FortuneWheelCanvas
-                ref={wheelRef}
-                prizes={previewPrizes}
-                className="w-[320px] h-[320px]"
-                onStateChange={(state) => setPreviewIsSpinning(state !== "IDLE")}
-                onSpinEnd={({ prize }) => setPreviewResult(prize)}
-              />
-
-              {previewResult ? (
-                <div className="text-[12px] text-[#6b7280]">
-                  Résultat : <span className="font-semibold text-[#2d2d2d]">{previewResult.name}</span>
-                </div>
-              ) : (
-                <div className="text-[12px] text-[#6b7280]">Cliquez sur “Lancer” pour simuler un tirage.</div>
-              )}
-
-              <div className="flex items-center gap-2">
-                <Button
-                  onClick={() => {
-                    if (previewIsSpinning) return;
-                    setPreviewResult(null);
-                    wheelRef.current?.startSlow();
-                    window.setTimeout(() => wheelRef.current?.startFast(), 600);
-                    window.setTimeout(() => wheelRef.current?.stop(), 1700);
-                  }}
-                  className="bg-[#3d5afe] hover:bg-[#2f46d9] text-white rounded-[18px] px-6 py-3 h-auto text-[12px]"
-                >
-                  Lancer
-                </Button>
-                <Button
-                  variant="outline"
-                  onClick={() => {
-                    if (previewIsSpinning) return;
-                    setPreviewResult(null);
-                    wheelRef.current?.reset();
-                  }}
-                  className="rounded-[18px] h-auto px-6 py-3 text-[12px]"
-                >
-                  Réinitialiser
-                </Button>
-              </div>
-            </div>
-          </div>
-        </div>
-      ) : null}
     </div>
   );
 };

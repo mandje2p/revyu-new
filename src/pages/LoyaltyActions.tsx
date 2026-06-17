@@ -5,7 +5,7 @@ import { Card, CardContent } from "../components/ui/card";
 import { Button } from "../components/ui/button";
 import { BrandLogo } from "../components/BrandLogo";
 import { ChevronDownIcon, PencilIcon, PlusIcon, Trash2Icon, XIcon } from "lucide-react";
-import { getEnabledActions, type LoyaltyActionSource } from "../lib/actionsEnabled";
+import { getEnabledActions, setEnabledActions as persistEnabledActions, type LoyaltyActionSource } from "../lib/actionsEnabled";
 import { loadSelectedGameSnapshot, saveActionsConfiguration, syncSnapshotToLocalStorage, type AdminGameSnapshot } from "../lib/adminGame";
 import { isSupabaseConfigured, supabase } from "../lib/supabaseClient";
 
@@ -235,17 +235,18 @@ export const LoyaltyActions = (): JSX.Element => {
    * Met à jour l'état des actions affichées et persiste immédiatement la configuration.
    *
    * @param next Nouvelle liste d'actions (ordre inclus) à appliquer au jeu sélectionné.
+   * @param nextEnabledActions Liste des plateformes activées à persister/synchroniser (ex: quand on ajoute une action sur une plateforme jusque-là inactive).
    * @returns void
    * @throws {never} Les erreurs de persistance sont gérées par `writeActionsForSelectedGame`.
    * @example
    * updateRows([{ id: "a1", source: "google", target: "https://..." }]);
    */
-  const updateRows = (next: StoredAction[]) => {
+  const updateRows = (next: StoredAction[], nextEnabledActions: LoyaltyActionSource[] = enabledActions) => {
     setRows(next);
     writeActionsForSelectedGame(next);
     writeWheelActions(next);
     if (!remoteSnapshot || !isSupabaseConfigured || !supabase || typeof window === "undefined") return;
-    saveActionsConfiguration(supabase, window.localStorage, remoteSnapshot, next, enabledActions)
+    saveActionsConfiguration(supabase, window.localStorage, remoteSnapshot, next, nextEnabledActions)
       .then((snapshot) => {
         if (!snapshot) return;
         setRemoteSnapshot(snapshot);
@@ -297,9 +298,9 @@ export const LoyaltyActions = (): JSX.Element => {
   /**
    * Ouvre la modale d'ajout d'action en synchronisant les plateformes activées et la sélection initiale.
    *
-   * La liste affichée dans le `<select>` contient toutes les plateformes connues, mais les options sont
-   * désactivées si la plateforme n'est pas activée (config “Performance”) ou si elle est déjà utilisée
-   * dans les actions existantes.
+   * La liste affichée dans le `<select>` contient toutes les plateformes encore disponibles pour ce jeu
+   * (sans option grisée). Si l'utilisateur ajoute une action sur une plateforme encore inactive, elle sera
+   * automatiquement activée (et reflétée dans “Accueil & performance” via `revyu.actions.enabled.v1`).
    *
    * @returns void
    * @throws {never} Toute erreur potentielle (lecture de l'URL ou du `localStorage`) est gérée en amont par les helpers utilisés.
@@ -312,14 +313,14 @@ export const LoyaltyActions = (): JSX.Element => {
     const enabled = getEnabledActions();
     setEnabledActions(enabled);
 
-    const enabledSet = new Set(enabled);
     const alreadySelected = new Set(rows.map((row) => row.source));
     const selectable = actionDefinitions
-      .filter((def) => enabledSet.has(def.id) && !alreadySelected.has(def.id))
+      .filter((def) => !alreadySelected.has(def.id))
       .sort((a, b) => a.title.localeCompare(b.title));
 
+    const isKnownSource = actionDefinitions.some((def) => def.id === source);
     const initialSource =
-      source && enabledSet.has(source) && !alreadySelected.has(source) ? source : selectable[0]?.id ?? "";
+      source && isKnownSource && !alreadySelected.has(source) ? source : selectable[0]?.id ?? "";
 
     if (initialSource) {
       const def = actionDefinitions.find((item) => item.id === initialSource);
@@ -360,18 +361,16 @@ export const LoyaltyActions = (): JSX.Element => {
     return [...actionDefinitions].sort((a, b) => a.title.localeCompare(b.title));
   }, [actionDefinitions]);
 
-  const enabledActionSet = useMemo(() => new Set(enabledActions), [enabledActions]);
-
   const selectableActionDefinitions = useMemo(() => {
     const alreadySelected = new Set(rows.map((row) => row.source));
-    return sortedActionDefinitions.filter((def) => enabledActionSet.has(def.id) && !alreadySelected.has(def.id));
-  }, [enabledActionSet, rows, sortedActionDefinitions]);
+    return sortedActionDefinitions.filter((def) => !alreadySelected.has(def.id));
+  }, [rows, sortedActionDefinitions]);
 
   /**
    * Ajoute une action (plateforme + cible) au jeu sélectionné, puis persiste la configuration.
    *
-   * Les soumissions invalides sont ignorées (plateforme absente, déjà sélectionnée, ou non activée),
-   * ce qui reflète le comportement de la modale où les options non activées sont désactivées.
+   * Les soumissions invalides sont ignorées (plateforme absente ou déjà sélectionnée).
+   * Si la plateforme n'est pas encore active dans “Performance”, elle est automatiquement activée.
    *
    * @param event Événement de soumission du formulaire de la modale.
    * @returns void
@@ -386,10 +385,18 @@ export const LoyaltyActions = (): JSX.Element => {
     if (!newActionSource) return;
     if (rows.length >= MAX_ACTIONS) return;
 
+    if (!actionDefinitions.some((def) => def.id === newActionSource)) return;
+
     const alreadySelected = rows.some((row) => row.source === newActionSource);
     if (alreadySelected) return;
 
-    if (!enabledActions.includes(newActionSource)) return;
+    const nextEnabledActions = enabledActions.includes(newActionSource)
+      ? enabledActions
+      : [...new Set([...enabledActions, newActionSource])];
+    if (nextEnabledActions !== enabledActions) {
+      persistEnabledActions(nextEnabledActions);
+      setEnabledActions(nextEnabledActions);
+    }
 
     const next: StoredAction[] = [
       ...rows,
@@ -400,7 +407,7 @@ export const LoyaltyActions = (): JSX.Element => {
       },
     ];
 
-    updateRows(next);
+    updateRows(next, nextEnabledActions);
     closeModal();
   };
 
@@ -543,7 +550,7 @@ export const LoyaltyActions = (): JSX.Element => {
               <div>
                 <div className="text-[#2d2d2d] text-[14px] font-semibold">Ajouter une action</div>
                 <div className="text-[#6b7280] text-[12px] mt-1">
-                  Choisissez une plateforme à ajouter. Les plateformes grisées doivent être activées dans “Performance” pour être sélectionnables.
+                  Choisissez une plateforme à ajouter. Si elle n'est pas encore active, elle sera activée automatiquement dans “Accueil &amp; performance”.
                 </div>
               </div>
               <Button variant="ghost" onClick={closeModal} className="h-auto p-2 rounded-full hover:bg-gray-100" aria-label="Fermer">
@@ -554,7 +561,7 @@ export const LoyaltyActions = (): JSX.Element => {
             <div className="px-5 py-4">
               {selectableActionDefinitions.length === 0 ? (
                 <div className="text-[12px] text-[#6b7280] mb-4">
-                  Aucune action activée disponible à ajouter. Activez une plateforme dans “Performance” ou supprimez une action existante.
+                  Aucune plateforme disponible à ajouter. Supprimez une action existante pour en ajouter une autre.
                 </div>
               ) : null}
 
@@ -575,12 +582,8 @@ export const LoyaltyActions = (): JSX.Element => {
                       <option value="" disabled>
                         Choisir une plateforme
                       </option>
-                      {sortedActionDefinitions.map((def) => (
-                        <option
-                          key={def.id}
-                          value={def.id}
-                          disabled={!enabledActionSet.has(def.id) || rows.some((row) => row.source === def.id)}
-                        >
+                      {selectableActionDefinitions.map((def) => (
+                        <option key={def.id} value={def.id}>
                           {def.title}
                         </option>
                       ))}
@@ -609,7 +612,6 @@ export const LoyaltyActions = (): JSX.Element => {
                     disabled={
                       rows.length >= MAX_ACTIONS ||
                       !newActionSource ||
-                      !enabledActionSet.has(newActionSource) ||
                       rows.some((row) => row.source === newActionSource)
                     }
                   >

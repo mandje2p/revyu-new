@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
-    <title>Fortune Wheel</title>
+    <title>TOURNE &amp; GAGNE !</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;700&display=swap" rel="stylesheet" />
     <style>
@@ -124,21 +124,34 @@
         margin-bottom: 10px;
       }
       .logo-circle {
+        min-width: 90px;
+        min-height: 90px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+      }
+      .logo-circle.has-text {
         width: 90px;
         height: 90px;
         border-radius: 50%;
         background: linear-gradient(135deg, #0e2a80, #1a4bcc);
         border: 4px solid #fff;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        overflow: hidden;
         box-shadow: 0 0 0 3px #1a4bcc, 0 8px 32px rgba(0, 0, 0, 0.5), 0 0 28px rgba(26, 75, 204, 0.4);
       }
       .logo-circle img {
-        width: 85%;
-        height: 85%;
+        width: auto;
+        max-width: 132px;
+        height: 78px;
         object-fit: contain;
+      }
+      .logo-circle.has-image {
+        min-width: 132px;
+        min-height: 78px;
+        background: transparent;
+        border: none;
+        border-radius: 0;
+        box-shadow: none;
       }
       .logo-txt {
         font-family: "Anton", sans-serif;
@@ -150,14 +163,6 @@
         letter-spacing: 1px;
       }
 
-      .sub-label {
-        font-size: 10px;
-        font-weight: 600;
-        letter-spacing: 2.5px;
-        color: var(--page-tint-sub);
-        text-transform: uppercase;
-        margin-bottom: 5px;
-      }
       .main-title {
         font-family: "Anton", sans-serif;
         font-size: clamp(34px, 9vw, 50px);
@@ -172,8 +177,9 @@
         font-size: 11px;
         font-weight: 600;
         letter-spacing: 2px;
-        color: var(--page-tint-sub-2);
+        color: var(--wheel-outline-color, #1a4bcc);
         text-transform: uppercase;
+        text-shadow: 0 0 14px rgba(0, 0, 0, 0.28);
       }
 
       /* ════════════════════════════════════════════════
@@ -306,6 +312,15 @@
         object-fit: contain;
         pointer-events: none;
       }
+      .hub.has-image {
+        background: transparent;
+        border: none;
+        box-shadow: none;
+      }
+      .hub.has-image img {
+        width: 100%;
+        height: 100%;
+      }
       .hub-lbl {
         font-family: "Anton", sans-serif;
         font-size: clamp(8px, 2.3vw, 12px);
@@ -331,20 +346,21 @@
       .btn-jouer {
         width: 100%;
         padding: 20px;
-        background: #0a0a12;
+        background: linear-gradient(135deg, var(--segment-even) 0%, var(--page-tint-light) 55%, var(--wheel-outline-color, #1a4bcc) 100%);
         color: #fff;
         font-family: "Anton", sans-serif;
         font-size: 26px;
         letter-spacing: 6px;
         text-transform: uppercase;
-        border: none;
+        border: 1px solid rgba(255, 255, 255, 0.22);
         border-radius: 50px;
         cursor: pointer;
         outline: none;
-        box-shadow: 0 6px 0 #000, 0 8px 32px rgba(0, 0, 0, 0.6);
+        box-shadow: 0 6px 0 rgba(8, 8, 24, 0.95), 0 12px 32px rgba(0, 0, 0, 0.48);
         transition: transform 0.1s, box-shadow 0.1s;
         position: relative;
         overflow: hidden;
+        text-shadow: 0 2px 6px rgba(0, 0, 0, 0.38);
       }
       .btn-jouer::after {
         content: "";
@@ -364,7 +380,7 @@
       .btn-sub {
         text-align: center;
         font-size: 11px;
-        color: var(--page-tint-sub-3);
+        color: #fff;
         letter-spacing: 1.5px;
         margin-top: 8px;
         text-transform: uppercase;
@@ -460,45 +476,10 @@
         }
       }
 
-      /* ════════════════════════════════════════════════
-         BANNER BAS
-      ════════════════════════════════════════════════ */
-      .banner {
-        width: 100%;
-        max-width: 360px;
-        margin-top: 20px;
-        background: rgba(0, 0, 0, 0.6);
-        border-radius: 16px;
-        padding: 14px 18px;
-        display: flex;
-        align-items: center;
-        gap: 14px;
-        box-shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
-        border: 1px solid var(--page-tint-30);
-      }
-      .b-icon {
-        font-size: 28px;
-        flex-shrink: 0;
-      }
-      .b-t1 {
-        font-family: "Anton", sans-serif;
-        font-size: 16px;
-        color: var(--page-tint-light);
-        letter-spacing: 1px;
-        line-height: 1;
-      }
-      .b-t2 {
-        font-size: 10px;
-        color: var(--page-tint-sub-3);
-        letter-spacing: 1px;
-        text-transform: uppercase;
-        margin-top: 3px;
-      }
-
       .footer {
         width: 100%;
         max-width: 360px;
-        margin-top: 12px;
+        margin-top: 18px;
         text-align: center;
         color: rgba(255, 255, 255, 0.75);
         font-size: 10px;
@@ -754,12 +735,11 @@
     <div class="page">
       <div class="header">
         <div class="logo-wrap">
-          <div class="logo-circle" id="logo-circle">
+          <div class="logo-circle has-text" id="logo-circle">
             <span class="logo-txt" id="logo-txt">MON<br />LOGO</span>
           </div>
         </div>
-        <div class="sub-label" id="sub-label">Premier Berliner — Hauts de France</div>
-        <div class="main-title" id="main-title">SPIN &amp; WIN</div>
+        <div class="main-title" id="main-title">TOURNE &amp; GAGNE !</div>
         <div class="subtitle" id="subtitle">100% Gratuit — Tente ta chance !</div>
       </div>
 
@@ -791,14 +771,6 @@
           <div class="stop-dot"></div>
           <span id="stop-txt">J'ARRÊTE LA ROUE</span>
         </button>
-      </div>
-
-      <div class="banner">
-        <div class="b-icon" id="b-icon">🏆</div>
-        <div>
-          <div class="b-t1" id="b-t1">#1 SPIN &amp; WIN</div>
-          <div class="b-t2" id="b-t2">Reviens chaque jour pour gagner</div>
-        </div>
       </div>
 
       <div class="footer" id="business-footer" style="display: none">
@@ -1038,7 +1010,7 @@
         logoText: "MON\nLOGO",
         logoImageSrc: null,
         subLabel: "Premier Berliner — Hauts de France",
-        gameTitle: "SPIN &amp; WIN",
+        gameTitle: "TOURNE &amp; GAGNE !",
         gameSubtitle: "100% Gratuit — Tente ta chance !",
 
         pageTint: "#1a4bcc",
@@ -1088,9 +1060,6 @@
 
         webhookUrl: null,
 
-        bannerIcon: "🏆",
-        bannerTitle: "#1 SPIN & WIN",
-        bannerSubtitle: "Reviens chaque jour pour gagner",
       };
 
       (function applyBusinessFromQuery() {
@@ -1381,7 +1350,6 @@
           document.querySelector(".bg-img").style.display = "none";
         }
 
-        document.getElementById("sub-label").textContent = CONFIG.subLabel;
         document.getElementById("main-title").innerHTML = CONFIG.gameTitle;
         document.getElementById("subtitle").textContent = CONFIG.gameSubtitle;
 
@@ -1397,35 +1365,43 @@
         }
 
         const logoCircle = document.getElementById("logo-circle");
-        logoCircle.style.background = `linear-gradient(135deg, ${CONFIG.primaryDark}, ${CONFIG.primary})`;
-        logoCircle.style.boxShadow = `0 0 0 3px ${CONFIG.primary}, 0 8px 32px rgba(0,0,0,.5), 0 0 28px ${hexToRgba(
-          CONFIG.primary,
-          0.4,
-        )}`;
+        const hub = document.getElementById("hub");
         var safeLogoSrc = isAllowedLogoDataUrl(CONFIG.logoImageSrc) ? CONFIG.logoImageSrc : null;
         if (safeLogoSrc) {
-          while (logoCircle.firstChild) logoCircle.removeChild(logoCircle.firstChild);
+          logoCircle.classList.remove("has-text");
+          logoCircle.classList.add("has-image");
+          logoCircle.style.background = "transparent";
+          logoCircle.style.boxShadow = "none";
+          logoCircle.innerHTML = "";
           const logoImg = document.createElement("img");
           logoImg.setAttribute("src", safeLogoSrc);
           logoImg.setAttribute("alt", "logo");
           logoCircle.appendChild(logoImg);
 
-          const hub = document.getElementById("hub");
-          while (hub.firstChild) hub.removeChild(hub.firstChild);
+          hub.classList.add("has-image");
+          hub.style.background = "transparent";
+          hub.style.boxShadow = "none";
+          hub.innerHTML = "";
           const hubImg = document.createElement("img");
           hubImg.setAttribute("src", safeLogoSrc);
           hubImg.setAttribute("alt", "logo");
           hub.appendChild(hubImg);
         } else {
+          logoCircle.classList.remove("has-image");
+          logoCircle.classList.add("has-text");
+          logoCircle.innerHTML = '<span class="logo-txt" id="logo-txt"></span>';
           document.getElementById("logo-txt").innerHTML = CONFIG.logoText.replace("\n", "<br>");
+          hub.classList.remove("has-image");
+          hub.innerHTML = '<div class="hub-lbl" id="hub-lbl"></div>';
           document.getElementById("hub-lbl").innerHTML = CONFIG.logoText.replace("\n", "<br>");
+          logoCircle.style.background = `linear-gradient(135deg, ${CONFIG.primaryDark}, ${CONFIG.primary})`;
+          logoCircle.style.boxShadow = `0 0 0 3px ${CONFIG.primary}, 0 8px 32px rgba(0,0,0,.5), 0 0 28px ${hexToRgba(
+            CONFIG.primary,
+            0.4,
+          )}`;
+          hub.style.background = `radial-gradient(circle at 40% 35%, ${CONFIG.primary}, ${CONFIG.primaryDark})`;
+          hub.style.boxShadow = `0 0 0 3px ${CONFIG.primary}, 0 0 24px ${hexToRgba(CONFIG.primary, 0.5)}, inset 0 2px 4px rgba(255,255,255,.15)`;
         }
-
-        document.getElementById("hub").style.background = `radial-gradient(circle at 40% 35%, ${CONFIG.primary}, ${CONFIG.primaryDark})`;
-        document.getElementById("hub").style.boxShadow = `0 0 0 3px ${CONFIG.primary}, 0 0 24px ${hexToRgba(
-          CONFIG.primary,
-          0.5,
-        )}, inset 0 2px 4px rgba(255,255,255,.15)`;
 
         document.getElementById("ring-mid").style.background = CONFIG.bgColor;
 
@@ -1452,11 +1428,6 @@
         document.getElementById("f-legal").textContent = CONFIG.formLegal;
         var lossBtn = document.getElementById("loss-btn");
         if (lossBtn) lossBtn.textContent = CONFIG.winBtnText;
-
-        document.getElementById("b-icon").textContent = CONFIG.bannerIcon;
-        document.getElementById("b-t1").textContent = CONFIG.bannerTitle;
-        document.getElementById("b-t2").textContent = CONFIG.bannerSubtitle;
-
         const ri = document.querySelector(".ring-inner");
         ri.style.borderColor = CONFIG.wheelOutlineColor;
         ri.style.boxShadow = `0 0 20px ${hexToRgba(CONFIG.primary, 0.5)}, inset 0 0 20px ${hexToRgba(
@@ -1496,8 +1467,6 @@
 
         var display = payload.display && typeof payload.display === "object" ? payload.display : null;
         if (display) {
-          if (typeof display.subLabel === "string" && display.subLabel.trim()) CONFIG.subLabel = display.subLabel.trim();
-          if (typeof display.gameTitle === "string" && display.gameTitle.trim()) CONFIG.gameTitle = display.gameTitle.trim();
           if (typeof display.gameSubtitle === "string" && display.gameSubtitle.trim()) CONFIG.gameSubtitle = display.gameSubtitle.trim();
           if (typeof display.btnInstagramText === "string" && display.btnInstagramText.trim()) CONFIG.btnInstagramText = display.btnInstagramText.trim();
           if (typeof display.btnInstagramSub === "string" && display.btnInstagramSub.trim()) CONFIG.btnInstagramSub = display.btnInstagramSub.trim();
@@ -1510,10 +1479,6 @@
           if (typeof display.lossBoxSub === "string" && display.lossBoxSub.trim()) CONFIG.lossBoxSub = display.lossBoxSub.trim();
           if (typeof display.lossSubmitText === "string" && display.lossSubmitText.trim()) CONFIG.lossSubmitText = display.lossSubmitText.trim();
           if (typeof display.formLegal === "string" && display.formLegal.trim()) CONFIG.formLegal = display.formLegal.trim();
-          if (typeof display.bannerIcon === "string" && display.bannerIcon.trim()) CONFIG.bannerIcon = display.bannerIcon.trim();
-          if (typeof display.bannerTitle === "string" && display.bannerTitle.trim()) CONFIG.bannerTitle = display.bannerTitle.trim();
-          if (typeof display.bannerSubtitle === "string" && display.bannerSubtitle.trim()) CONFIG.bannerSubtitle = display.bannerSubtitle.trim();
-
           var businessName = typeof display.businessName === "string" ? display.businessName.trim() : typeof display.companyName === "string" ? display.companyName.trim() : "";
           var businessAddress =
             typeof display.businessAddress === "string"

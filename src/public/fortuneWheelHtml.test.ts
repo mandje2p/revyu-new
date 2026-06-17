@@ -55,4 +55,21 @@ describe("public/fortune-wheel.html", () => {
     expect(html).toContain('getQueryValue(PARENT_SEARCH, "sbUrl")');
     expect(html).toContain('getQueryValue(PARENT_SEARCH, "sbAnonKey")');
   });
+
+  it("applique le nouveau habillage demandé pour la roue publique", () => {
+    const filePath = path.resolve(process.cwd(), "public", "fortune-wheel.html");
+    const html = readFileSync(filePath, "utf-8");
+
+    expect(html).toContain("<title>TOURNE &amp; GAGNE !</title>");
+    expect(html).toContain('id="main-title">TOURNE &amp; GAGNE !</div>');
+    expect(html).not.toContain('class="sub-label"');
+    expect(html).toContain("color: var(--wheel-outline-color, #1a4bcc);");
+    expect(html).toContain("background: linear-gradient(135deg, var(--segment-even) 0%, var(--page-tint-light) 55%, var(--wheel-outline-color, #1a4bcc) 100%);");
+    expect(html).toContain("color: #fff;");
+    expect(html).not.toContain('class="banner"');
+    expect(html).toContain('id="business-address"');
+    expect(html).toContain('logoCircle.classList.add("has-image")');
+    expect(html).toContain('hub.classList.add("has-image")');
+    expect(html).not.toContain("CONFIG.gameTitle = display.gameTitle.trim()");
+  });
 });

@@ -156,14 +156,15 @@ describe("LoyaltyActions", () => {
 
     expect(await screen.findByText(/Choisissez une plateforme à ajouter\./)).toBeInTheDocument();
 
-    // "Avis Google" est déjà dans le tableau => Instagram doit être sélectionnable
+    // "Avis Google" est déjà dans le tableau => elle n'apparaît plus dans la liste, et aucune plateforme
+    // disponible n'est grisée.
     const platformSelect = screen.getByRole<HTMLSelectElement>("combobox");
     expect(within(platformSelect).getByRole("option", { name: "Choisir une plateforme" })).toBeDisabled();
-    expect(within(platformSelect).getByRole("option", { name: "Avis Google" })).toBeDisabled();
+    expect(within(platformSelect).queryByRole("option", { name: "Avis Google" })).not.toBeInTheDocument();
     expect(within(platformSelect).getByRole("option", { name: "Instagram" })).not.toBeDisabled();
-    expect(within(platformSelect).getByRole("option", { name: "TikTok" })).toBeDisabled();
-    expect(within(platformSelect).getByRole("option", { name: "Facebook" })).toBeDisabled();
-    expect(within(platformSelect).getByRole("option", { name: "Tripadvisor" })).toBeDisabled();
+    expect(within(platformSelect).getByRole("option", { name: "TikTok" })).not.toBeDisabled();
+    expect(within(platformSelect).getByRole("option", { name: "Facebook" })).not.toBeDisabled();
+    expect(within(platformSelect).getByRole("option", { name: "Tripadvisor" })).not.toBeDisabled();
 
     await user.selectOptions(platformSelect, "instagram");
     await user.click(screen.getByRole("button", { name: "Ajouter" }));
@@ -182,6 +183,45 @@ describe("LoyaltyActions", () => {
 
     // Les query params sont nettoyés
     expect(screen.getByTestId("location")).toHaveTextContent("/loyalty/actions");
+  });
+
+  it("active automatiquement une plateforme inactive quand on l'ajoute via la modale", async () => {
+    const user = userEvent.setup();
+    window.localStorage.setItem(ACTIONS_ENABLED_STORAGE_KEY, JSON.stringify(["google"]));
+    setStoredGames(
+      [
+        {
+          id: "game-1",
+          config: {
+            actions: [{ id: "action-1", source: "google", target: "https://search.google.com/local/writereview?placeid=..." }],
+          },
+        },
+      ],
+      "game-1",
+    );
+
+    render(
+      <ThemeProvider>
+        <MemoryRouter initialEntries={["/loyalty/actions?addAction=1&source=tiktok"]}>
+          <Routes>
+            <Route path="/loyalty/actions" element={<LoyaltyActions />} />
+          </Routes>
+        </MemoryRouter>
+      </ThemeProvider>,
+    );
+
+    expect(await screen.findByText(/Choisissez une plateforme à ajouter\./)).toBeInTheDocument();
+
+    const platformSelect = screen.getByRole<HTMLSelectElement>("combobox");
+    await user.selectOptions(platformSelect, "tiktok");
+    await user.click(screen.getByRole("button", { name: "Ajouter" }));
+
+    await waitFor(() => {
+      expect(screen.queryByText(/Choisissez une plateforme à ajouter\./)).not.toBeInTheDocument();
+    });
+
+    // La plateforme choisie est activée automatiquement dans la config "Performance"
+    expect(window.localStorage.getItem(ACTIONS_ENABLED_STORAGE_KEY)).toBe(JSON.stringify(["google", "tiktok"]));
   });
 
   it("supprime une action via 'Supprimer' et persiste dans localStorage", async () => {

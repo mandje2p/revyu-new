@@ -260,6 +260,17 @@ describe("LoyaltyGains", () => {
     expect(wheelPrizes.map((p) => p.name)).toEqual(expect.arrayContaining(["Boisson", "Burger", "-15%", "-10%"]));
   });
 
+  it("ouvre la vraie roue via le lien /play au lieu d'une popup d'aperçu", () => {
+    setStoredGames([{ id: "game-1", config: { prizes: [] } }], "game-1");
+    renderPage();
+
+    const playLink = screen.getByRole("link", { name: "LANCER LE TIRAGE AU SORT" });
+    expect(playLink).toHaveAttribute("href", "http://localhost:3000/play?gameId=game-1");
+    expect(playLink).toHaveAttribute("target", "_blank");
+    expect(playLink).toHaveAttribute("rel", "noopener noreferrer");
+    expect(screen.queryByText("Aperçu du tirage au sort")).not.toBeInTheDocument();
+  });
+
   it("retombe sur les gains par défaut si le JSON de revyu.games.v1 est invalide", () => {
     window.localStorage.setItem(GAMES_STORAGE_KEY, "{ invalid json");
     window.localStorage.setItem(SELECTED_GAME_ID_KEY, "game-1");
