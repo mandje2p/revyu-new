@@ -1,5 +1,5 @@
 import React from "react";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
@@ -38,7 +38,7 @@ describe("Sidebar (logout)", () => {
     await user.click(screen.getByText("Se déconnecter"));
 
     expect(logout).toHaveBeenCalled();
-    expect(screen.getByTestId("location")).toHaveTextContent("/auth");
+    await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent("/auth"));
   });
 
   it("redirige vers /auth même si logout échoue (cas d'erreur)", async () => {

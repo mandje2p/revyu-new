@@ -88,7 +88,7 @@ const translations: Translations = {
 
     // Google Reviews (UI stub)
     'googleReviews.inbox.title': 'Avis Google',
-    'googleReviews.inbox.subtitle': 'Boîte de réception (stub UI) — à connecter à Google Business Profile',
+    'googleReviews.inbox.subtitle': 'Suivez votre note et vos derniers avis Google',
     'googleReviews.inbox.sync': 'Synchroniser',
     'googleReviews.inbox.replied': 'Répondu',
     'googleReviews.inbox.toReply': 'À répondre',
@@ -254,7 +254,7 @@ const translations: Translations = {
 
     // Google Reviews (UI stub)
     'googleReviews.inbox.title': 'Avis Google',
-    'googleReviews.inbox.subtitle': 'Boîte de réception (stub UI) — à connecter à Google Business Profile',
+    'googleReviews.inbox.subtitle': 'Suivez votre note et vos derniers avis Google',
     'googleReviews.inbox.sync': 'Synchroniser',
     'googleReviews.inbox.replied': 'Répondu',
     'googleReviews.inbox.toReply': 'À répondre',
@@ -420,7 +420,7 @@ const translations: Translations = {
 
     // Google Reviews (UI stub)
     'googleReviews.inbox.title': 'Reseñas Google',
-    'googleReviews.inbox.subtitle': 'Bandeja de entrada (stub UI) — por conectar con Google Business Profile',
+    'googleReviews.inbox.subtitle': 'Sigue tu calificación y tus últimas reseñas de Google',
     'googleReviews.inbox.sync': 'Sincronizar',
     'googleReviews.inbox.replied': 'Respondido',
     'googleReviews.inbox.toReply': 'Por responder',

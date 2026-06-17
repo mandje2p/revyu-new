@@ -4,6 +4,7 @@ import { Building2, Phone, Edit3, Save, X } from 'lucide-react';
 import { getSelectedGameId } from "../lib/adminGame";
 import { isSupabaseConfigured, supabase } from "../lib/supabaseClient";
 import { loadGooglePlaceIdForOrg, saveGooglePlaceIdForOrg } from "../lib/orgConfigs";
+import { GooglePlaceSearchInput } from "../components/GooglePlaceSearchInput";
 
 export default function Business() {
   const { t } = useLanguage();
@@ -175,12 +176,12 @@ export default function Business() {
                     Optionnel : utilisé pour synchroniser les avis via Google Places.
                   </p>
                   {isEditing ? (
-                    <input
-                      type="text"
-                      value={businessInfo.googlePlaceId}
-                      onChange={(e) => setBusinessInfo({ ...businessInfo, googlePlaceId: e.target.value })}
-                      className="w-full p-3 border border-gray-300 rounded-lg text-[#2d2d2d] text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
-                      placeholder="Ex: ChIJN1t_tDeuEmsRUsoyG83frY4"
+                    <GooglePlaceSearchInput
+                      id="business-google-place-search"
+                      label="Rechercher un établissement"
+                      placeholder="Tapez un nom, une adresse…"
+                      placeId={businessInfo.googlePlaceId}
+                      onPlaceIdChange={(placeId) => setBusinessInfo((prev) => ({ ...prev, googlePlaceId: placeId }))}
                     />
                   ) : (
                     <div className="p-3 bg-gray-50 rounded-lg text-[#2d2d2d] text-[14px] break-all">

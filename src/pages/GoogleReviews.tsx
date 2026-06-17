@@ -8,6 +8,7 @@ import { useLanguage } from "../contexts/LanguageContext";
 import { getSelectedGameId } from "../lib/adminGame";
 import { isSupabaseConfigured, supabase } from "../lib/supabaseClient";
 import { loadGooglePlaceIdForOrg, saveGooglePlaceIdForOrg } from "../lib/orgConfigs";
+import { GooglePlaceSearchInput } from "../components/GooglePlaceSearchInput";
 
 type Review = {
   id: string;
@@ -72,6 +73,7 @@ export const GoogleReviews = (): JSX.Element => {
   const [syncPayload, setSyncPayload] = useState<PlacesSyncPayload | null>(null);
   const [placeIdInput, setPlaceIdInput] = useState("");
   const [orgContext, setOrgContext] = useState<{ orgId: string; gameId: string } | null>(null);
+  const [placeIdSaveError, setPlaceIdSaveError] = useState<string | null>(null);
 
   const [settings, setSettings] = useState<AutoReplySettings>(defaultSettings);
   const [saved, setSaved] = useState(false);
@@ -121,17 +123,6 @@ export const GoogleReviews = (): JSX.Element => {
       if (placeIdToUse) setPlaceIdInput(placeIdToUse);
     }
 
-    if (trimmedInput && isSupabaseConfigured && supabase && orgContext) {
-      const ok = await saveGooglePlaceIdForOrg(supabase, {
-        orgId: orgContext.orgId,
-        gameId: orgContext.gameId,
-        placeId: trimmedInput,
-      });
-      if (!ok) {
-        throw new Error("Impossible de sauvegarder le Google Place ID");
-      }
-    }
-
     const response = await fetch("/api/google-places-details", {
       method: "POST",
       headers: {
@@ -158,6 +149,31 @@ export const GoogleReviews = (): JSX.Element => {
     setSyncPayload(payload);
   };
 
+  /**
+   * Met à jour le `placeId` actif et le persiste côté org (configs) si disponible.
+   *
+   * @param {string} placeId PlaceId Google sélectionné.
+   * @returns {Promise<void>}
+   * @throws {never} N'émet pas d'exception : en cas d'échec, renseigne `placeIdSaveError`.
+   * @example
+   * await handlePlaceIdChange("ChIJ...");
+   */
+  const handlePlaceIdChange = async (placeId: string) => {
+    setPlaceIdSaveError(null);
+    setPlaceIdInput(placeId);
+
+    if (isSupabaseConfigured && supabase && orgContext) {
+      const ok = await saveGooglePlaceIdForOrg(supabase, {
+        orgId: orgContext.orgId,
+        gameId: orgContext.gameId,
+        placeId,
+      });
+      if (!ok) {
+        setPlaceIdSaveError("Impossible de sauvegarder le Google Place ID");
+      }
+    }
+  };
+
   const handleSave = () => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
     setSaved(true);
@@ -179,12 +195,9 @@ export const GoogleReviews = (): JSX.Element => {
                     <BrandLogo domain="google.com" alt="Google Business" className="w-4 h-4" />
                   </span>
                   <div>
-                    <h2 className="text-[#2d2d2d] text-[16px] font-semibold">Google Places (Plan B)</h2>
+                    <h2 className="text-[#2d2d2d] text-[16px] font-semibold">Google Places</h2>
                     <p className="text-[#6b7280] text-[12px]">
                       Synchronisez la note et les derniers avis publics via Google Places Details.
-                    </p>
-                    <p className="mt-1 text-[#9ca3af] text-[11px]">
-                      Pré-requis : variable d'environnement GOOGLE_PLACES_API_KEY (le placeId peut être saisi ci-dessous).
                     </p>
                   </div>
                 </div>
@@ -192,16 +205,16 @@ export const GoogleReviews = (): JSX.Element => {
 
               <div className="flex flex-col sm:flex-row sm:items-center gap-3">
                 <div className="min-w-0">
-                  <label className="block text-[11px] font-medium text-[#6b7280] mb-1" htmlFor="google-place-id">
-                    Google Place ID (optionnel)
-                  </label>
-                  <input
-                    id="google-place-id"
-                    value={placeIdInput}
-                    onChange={(e) => setPlaceIdInput(e.target.value)}
-                    placeholder="Ex: ChIJN1t_tDeuEmsRUsoyG83frY4"
-                    className="w-full sm:w-[340px] rounded-[14px] border border-gray-200 bg-white px-3 py-2 text-[12px] text-[#2d2d2d] focus:outline-none focus:ring-2 focus:ring-[var(--theme-primary)]"
-                  />
+                  <div className="w-full sm:w-[360px]">
+                    <GooglePlaceSearchInput
+                      id="google-place-search"
+                      label="Rechercher un établissement"
+                      placeholder="Tapez un nom, une adresse…"
+                      placeId={placeIdInput}
+                      onPlaceIdChange={handlePlaceIdChange}
+                    />
+                    {placeIdSaveError ? <div className="mt-1 text-[11px] text-red-700">{placeIdSaveError}</div> : null}
+                  </div>
                 </div>
 
               <div className="flex items-center gap-3">
