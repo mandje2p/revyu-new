@@ -133,6 +133,47 @@ describe("users helpers", () => {
 
   it("loadUsersWithGains charge les données Supabase et les transforme (cas nominal)", async () => {
     const responses = {
+      memberships: createAwaitableQuery({ data: { org_id: "org-1" }, error: null }),
+      players: createAwaitableQuery({ data: samplePlayers, error: null }),
+      spins: createAwaitableQuery({ data: sampleSpins, error: null }),
+      wins: createAwaitableQuery({ data: sampleWins, error: null }),
+      prizes: createAwaitableQuery({ data: samplePrizes, error: null }),
+    };
+
+    const client = {
+      from: vi.fn((table: keyof typeof responses) => responses[table]),
+    } as any;
+
+    const users = await loadUsersWithGains(client, "user-1");
+
+    expect(client.from).toHaveBeenCalledWith("memberships");
+    expect(client.from).toHaveBeenCalledWith("players");
+    expect(users[0]).toMatchObject({
+      id: "player-1",
+      totalGains: 2,
+      redeemedGains: 1,
+    });
+  });
+
+  it("loadUsersWithGains propage une erreur de lecture Supabase (cas d'erreur)", async () => {
+    const responses = {
+      memberships: createAwaitableQuery({ data: { org_id: "org-1" }, error: null }),
+      players: createAwaitableQuery({ data: null, error: new Error("players failed") }),
+      spins: createAwaitableQuery({ data: [], error: null }),
+      wins: createAwaitableQuery({ data: [], error: null }),
+      prizes: createAwaitableQuery({ data: [], error: null }),
+    };
+
+    const client = {
+      from: vi.fn((table: keyof typeof responses) => responses[table]),
+    } as any;
+
+    await expect(loadUsersWithGains(client, "user-1")).rejects.toThrow("players failed");
+  });
+
+  it("loadUsersWithGains retombe sur profiles si aucune membership n'est trouvée (fallback)", async () => {
+    const responses = {
+      memberships: createAwaitableQuery({ data: null, error: null }),
       profiles: createAwaitableQuery({ data: { default_org_id: "org-1" }, error: null }),
       players: createAwaitableQuery({ data: samplePlayers, error: null }),
       spins: createAwaitableQuery({ data: sampleSpins, error: null }),
@@ -147,27 +188,6 @@ describe("users helpers", () => {
     const users = await loadUsersWithGains(client, "user-1");
 
     expect(client.from).toHaveBeenCalledWith("profiles");
-    expect(client.from).toHaveBeenCalledWith("players");
-    expect(users[0]).toMatchObject({
-      id: "player-1",
-      totalGains: 2,
-      redeemedGains: 1,
-    });
-  });
-
-  it("loadUsersWithGains propage une erreur de lecture Supabase (cas d'erreur)", async () => {
-    const responses = {
-      profiles: createAwaitableQuery({ data: { default_org_id: "org-1" }, error: null }),
-      players: createAwaitableQuery({ data: null, error: new Error("players failed") }),
-      spins: createAwaitableQuery({ data: [], error: null }),
-      wins: createAwaitableQuery({ data: [], error: null }),
-      prizes: createAwaitableQuery({ data: [], error: null }),
-    };
-
-    const client = {
-      from: vi.fn((table: keyof typeof responses) => responses[table]),
-    } as any;
-
-    await expect(loadUsersWithGains(client, "user-1")).rejects.toThrow("players failed");
+    expect(users).toHaveLength(2);
   });
 });

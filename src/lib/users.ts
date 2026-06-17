@@ -168,15 +168,6 @@ export function filterUsersWithGains(
 }
 
 async function resolveCurrentOrgId(client: SupabaseClient, userId: string): Promise<string | null> {
-  const { data: profile, error: profileError } = await client
-    .from("profiles")
-    .select("default_org_id")
-    .eq("id", userId)
-    .maybeSingle<ProfileOrgRow>();
-
-  if (profileError) throw profileError;
-  if (profile?.default_org_id) return profile.default_org_id;
-
   const { data: membership, error: membershipError } = await client
     .from("memberships")
     .select("org_id")
@@ -185,7 +176,28 @@ async function resolveCurrentOrgId(client: SupabaseClient, userId: string): Prom
     .maybeSingle<MembershipOrgRow>();
 
   if (membershipError) throw membershipError;
-  return membership?.org_id ?? null;
+  if (membership?.org_id) return membership.org_id;
+
+  const { data: profile, error: profileError } = await client
+    .from("profiles")
+    .select("default_org_id")
+    .eq("id", userId)
+    .maybeSingle<ProfileOrgRow>();
+
+  if (profileError) {
+    const message =
+      profileError instanceof Error
+        ? profileError.message
+        : typeof profileError === "object" && profileError !== null && "message" in profileError
+          ? String((profileError as { message?: unknown }).message ?? "")
+          : "";
+    if (message.toLowerCase().includes("permission denied")) {
+      return null;
+    }
+    throw profileError;
+  }
+
+  return profile?.default_org_id ?? null;
 }
 
 /**

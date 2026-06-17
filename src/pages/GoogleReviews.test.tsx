@@ -80,6 +80,11 @@ describe("GoogleReviews", () => {
         provider: "google",
         options: expect.objectContaining({
           scopes: "https://www.googleapis.com/auth/business.manage",
+          queryParams: expect.objectContaining({
+            access_type: "offline",
+            prompt: "consent",
+            include_granted_scopes: "true",
+          }),
         }),
       }),
     );
@@ -125,5 +130,27 @@ describe("GoogleReviews", () => {
         }),
       }),
     );
+  });
+
+  it("affiche un message explicite si le token Google manque après le callback", async () => {
+    const { useAuth } = (await import("../hooks/useAuth")) as any;
+
+    window.sessionStorage.setItem("revyu:googleBusinessSyncPending", "1");
+
+    useAuth.mockReturnValue({
+      session: {},
+    });
+
+    render(
+      <ThemeProvider>
+        <LanguageProvider>
+          <GoogleReviews />
+        </LanguageProvider>
+      </ThemeProvider>,
+    );
+
+    expect(
+      await screen.findByText(/Supabase n'a pas renvoyé le jeton Google/i),
+    ).toBeInTheDocument();
   });
 });

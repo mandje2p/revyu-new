@@ -94,18 +94,16 @@ export const GoogleReviews = (): JSX.Element => {
     const oauthOptions = {
       redirectTo: `${window.location.origin}/auth/callback`,
       scopes: "https://www.googleapis.com/auth/business.manage",
+      queryParams: {
+        access_type: "offline",
+        prompt: "consent",
+        include_granted_scopes: "true",
+      },
     };
 
     const authAny = supabase.auth as unknown as {
-      linkIdentity?: (input: { provider: "google"; options: typeof oauthOptions }) => Promise<{ error: unknown }>;
       signInWithOAuth: (input: { provider: "google"; options: typeof oauthOptions }) => Promise<{ error: unknown }>;
     };
-
-    if (session && typeof authAny.linkIdentity === "function") {
-      const { error } = await authAny.linkIdentity({ provider: "google", options: oauthOptions });
-      if (error) throw error;
-      return;
-    }
 
     const { error } = await authAny.signInWithOAuth({ provider: "google", options: oauthOptions });
     if (error) throw error;
@@ -149,7 +147,9 @@ export const GoogleReviews = (): JSX.Element => {
 
     const googleAccessToken = session?.provider_token ?? null;
     if (!googleAccessToken) {
-      setSyncError("Connexion Google réussie, mais le jeton Google n'est pas disponible. Réessayez.");
+      setSyncError(
+        "Connexion Google réussie, mais Supabase n'a pas renvoyé le jeton Google. Vérifie que le provider Google est bien activé avec les scopes Business Profile, puis resynchronise.",
+      );
       sessionStorage.removeItem(GOOGLE_SYNC_PENDING_KEY);
       return;
     }
