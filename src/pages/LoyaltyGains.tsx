@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTheme } from "../contexts/ThemeContext";
 import { Card, CardContent } from "../components/ui/card";
 import { Button } from "../components/ui/button";
@@ -6,6 +6,7 @@ import { ToggleSwitch } from "../components/ui/toggle-switch";
 import { ChevronDownIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import { loadSelectedGameSnapshot, savePrizesConfiguration, syncSnapshotToLocalStorage, type AdminGameSnapshot } from "../lib/adminGame";
 import { isSupabaseConfigured, supabase } from "../lib/supabaseClient";
+import { FortuneWheelCanvas, type FortuneWheelHandle, type FortuneWheelPrize } from "../components/FortuneWheelCanvas/FortuneWheelCanvas";
 
 type GainRow = {
   id: string;
@@ -30,7 +31,7 @@ const SELECTED_GAME_ID_KEY = "revyu.games.selectedId";
  */
 const WHEEL_PRIZES_STORAGE_KEY = "revyu.wheelPrizes.v1";
 
-const DEFAULT_LOSS_PROBABILITY_PCT = 50;
+const DEFAULT_LOSS_PROBABILITY_PCT = 10;
 
 type StoredGame = {
   id: string;
@@ -117,6 +118,30 @@ const readPrizesForSelectedGame = (): GainRow[] => {
   const selected = games.find((g) => String(g.id) === selectedId);
   const prizes = (selected?.config?.prizes ?? selected?.prizes ?? []) as GainRow[];
   return Array.isArray(prizes) ? prizes : [];
+};
+
+/**
+ * Récupère les gains persistés dans la clé dédiée à la roue (`revyu.wheelPrizes.v1`).
+ *
+ * Supporte deux formats:
+ * - tableau brut (`GainRow[]`) (legacy)
+ * - objet `{ prizes: GainRow[] }`
+ *
+ * @returns La liste des gains, ou `[]` si absent/invalide.
+ */
+const readWheelPrizesFromStorage = (): GainRow[] => {
+  try {
+    const raw = window.localStorage.getItem(WHEEL_PRIZES_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as unknown;
+    if (Array.isArray(parsed)) return parsed as GainRow[];
+    if (parsed && typeof parsed === "object" && "prizes" in parsed && Array.isArray((parsed as { prizes: unknown }).prizes)) {
+      return (parsed as { prizes: GainRow[] }).prizes;
+    }
+    return [];
+  } catch {
+    return [];
+  }
 };
 
 /**
@@ -270,13 +295,18 @@ export const LoyaltyGains = (): JSX.Element => {
   const [alwaysWin, setAlwaysWin] = useState(() => lossProbabilityPct === 0);
   const [isSaved, setIsSaved] = useState(false);
   const [remoteSnapshot, setRemoteSnapshot] = useState<AdminGameSnapshot | null>(null);
+  const [isPreviewOpen, setIsPreviewOpen] = useState(false);
+  const [previewIsSpinning, setPreviewIsSpinning] = useState(false);
+  const [previewResult, setPreviewResult] = useState<FortuneWheelPrize | null>(null);
+  const wheelRef = useRef<FortuneWheelHandle | null>(null);
 
   const [gains, setGains] = useState<GainRow[]>(() => {
     if (typeof window === "undefined") return [];
     const stored = readPrizesForSelectedGame();
-    return stored.length > 0
-      ? stored
-      : [
+    if (stored.length > 0) return stored;
+    const wheelStored = readWheelPrizesFromStorage();
+    if (wheelStored.length > 0) return wheelStored;
+    return [
           { id: "1", name: "Boisson", category: "Boisson", probability: 25, stockInitial: "-", stockUnlimited: true },
           { id: "2", name: "Burger", category: "Nourriture", probability: 25, stockInitial: "-", stockUnlimited: true },
           { id: "3", name: "-15%", category: "Codes promo", probability: 25, stockInitial: "-", stockUnlimited: true },
@@ -287,12 +317,17 @@ export const LoyaltyGains = (): JSX.Element => {
   useEffect(() => {
     const next = readPrizesForSelectedGame();
     if (next.length > 0) setGains(next);
+    else {
+      const wheelStored = readWheelPrizesFromStorage();
+      if (wheelStored.length > 0) setGains(wheelStored);
+    }
     setLossProbabilityPct(readLossProbabilityPctForSelectedGame());
 
     const onStorage = (event: StorageEvent) => {
       if (event.key && event.key !== GAMES_STORAGE_KEY && event.key !== SELECTED_GAME_ID_KEY) return;
       const updated = readPrizesForSelectedGame();
-      setGains(updated);
+      if (updated.length > 0) setGains(updated);
+      else setGains(readWheelPrizesFromStorage());
       setLossProbabilityPct(readLossProbabilityPctForSelectedGame());
     };
 
@@ -334,6 +369,7 @@ export const LoyaltyGains = (): JSX.Element => {
     setGains(next);
     setIsSaved(false);
     writePrizesForSelectedGame(next);
+    writeWheelPrizes(next, lossProbabilityPct);
   };
 
   const updateLossProbability = (next: number) => {
@@ -342,6 +378,7 @@ export const LoyaltyGains = (): JSX.Element => {
     setAlwaysWin(normalized === 0);
     setIsSaved(false);
     writeWheelSettingsForSelectedGame(normalized);
+    writeWheelPrizes(gains, normalized);
   };
 
   /**
@@ -371,6 +408,29 @@ export const LoyaltyGains = (): JSX.Element => {
       })
       .catch(() => null);
   };
+
+  const previewPrizes = useMemo<FortuneWheelPrize[]>(() => {
+    const winPrizes: FortuneWheelPrize[] = gains
+      .map((gain) => ({
+        id: gain.id,
+        name: gain.name,
+        probability: Number.isFinite(gain.probability) ? gain.probability : 0,
+      }))
+      .filter((p) => p.name && p.name.trim() && p.name.trim().toLowerCase() !== "perdu");
+
+    if (lossProbabilityPct > 0) {
+      return [
+        ...winPrizes,
+        {
+          id: "loss",
+          name: "Perdu",
+          probability: lossProbabilityPct,
+        },
+      ];
+    }
+
+    return winPrizes.length > 0 ? winPrizes : [{ id: "fallback", name: "Perdu", probability: 100 }];
+  }, [gains, lossProbabilityPct]);
 
   return (
     <div
@@ -447,7 +507,12 @@ export const LoyaltyGains = (): JSX.Element => {
                   <Button
                     variant="outline"
                     className="rounded-[18px] h-auto px-4 py-2 text-[12px] text-[#6b7280]"
-                    disabled
+                    onClick={() => {
+                      setIsPreviewOpen(true);
+                      setPreviewResult(null);
+                      setPreviewIsSpinning(false);
+                      window.setTimeout(() => wheelRef.current?.reset(), 0);
+                    }}
                   >
                     LANCER LE TIRAGE AU SORT
                   </Button>
@@ -476,8 +541,6 @@ export const LoyaltyGains = (): JSX.Element => {
                         <th className="px-4 py-3 font-medium">Nom du gain</th>
                         <th className="px-4 py-3 font-medium">Catégorie</th>
                         <th className="px-4 py-3 font-medium">Probabilité (%)</th>
-                        <th className="px-4 py-3 font-medium">Stock initial</th>
-                        <th className="px-4 py-3 font-medium">Stock restant</th>
                         <th className="px-4 py-3 font-medium text-right"> </th>
                       </tr>
                     </thead>
@@ -524,19 +587,6 @@ export const LoyaltyGains = (): JSX.Element => {
                               className="w-[92px] rounded-[12px] border border-gray-200 px-3 py-2 text-[12px] text-[#2d2d2d] bg-white"
                             />
                           </td>
-                          <td className="px-4 py-3 text-[#2d2d2d]">{row.stockInitial}</td>
-                          <td className="px-4 py-3">
-                            <div className="flex items-center gap-2">
-                              <span className="text-[12px] text-[#2d2d2d]">{row.stockUnlimited ? "Illimité" : "—"}</span>
-                              <ToggleSwitch
-                                size="sm"
-                                checked={row.stockUnlimited}
-                                onCheckedChange={(checked) =>
-                                  updateGains(gains.map((g) => (g.id === row.id ? { ...g, stockUnlimited: checked } : g)))
-                                }
-                              />
-                            </div>
-                          </td>
                           <td className="px-4 py-3 text-right">
                             <button
                               type="button"
@@ -550,7 +600,7 @@ export const LoyaltyGains = (): JSX.Element => {
                         </tr>
                       ))}
                       <tr className="border-t border-gray-100">
-                        <td colSpan={6} className="px-4 py-3">
+                        <td colSpan={4} className="px-4 py-3">
                           <button type="button" className="text-[12px] text-[#3d5afe] inline-flex items-center gap-2">
                             <PlusIcon className="w-4 h-4" />
                             Ajouter un gain
@@ -565,6 +615,77 @@ export const LoyaltyGains = (): JSX.Element => {
           </CardContent>
         </Card>
       </div>
+
+      {isPreviewOpen ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div
+            className="fixed inset-0 bg-black/50"
+            onClick={() => {
+              if (previewIsSpinning) return;
+              setIsPreviewOpen(false);
+            }}
+          />
+          <div className="relative w-full max-w-xl bg-white rounded-[22px] shadow-xl border border-gray-100 p-5">
+            <div className="flex items-center justify-between gap-3">
+              <div className="text-[14px] font-semibold text-[#2d2d2d]">Aperçu du tirage au sort</div>
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  if (previewIsSpinning) return;
+                  setIsPreviewOpen(false);
+                }}
+                className="h-auto px-3 py-2 rounded-[12px]"
+              >
+                Fermer
+              </Button>
+            </div>
+
+            <div className="mt-5 flex flex-col items-center gap-4">
+              <FortuneWheelCanvas
+                ref={wheelRef}
+                prizes={previewPrizes}
+                className="w-[320px] h-[320px]"
+                onStateChange={(state) => setPreviewIsSpinning(state !== "IDLE")}
+                onSpinEnd={({ prize }) => setPreviewResult(prize)}
+              />
+
+              {previewResult ? (
+                <div className="text-[12px] text-[#6b7280]">
+                  Résultat : <span className="font-semibold text-[#2d2d2d]">{previewResult.name}</span>
+                </div>
+              ) : (
+                <div className="text-[12px] text-[#6b7280]">Cliquez sur “Lancer” pour simuler un tirage.</div>
+              )}
+
+              <div className="flex items-center gap-2">
+                <Button
+                  onClick={() => {
+                    if (previewIsSpinning) return;
+                    setPreviewResult(null);
+                    wheelRef.current?.startSlow();
+                    window.setTimeout(() => wheelRef.current?.startFast(), 600);
+                    window.setTimeout(() => wheelRef.current?.stop(), 1700);
+                  }}
+                  className="bg-[#3d5afe] hover:bg-[#2f46d9] text-white rounded-[18px] px-6 py-3 h-auto text-[12px]"
+                >
+                  Lancer
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    if (previewIsSpinning) return;
+                    setPreviewResult(null);
+                    wheelRef.current?.reset();
+                  }}
+                  className="rounded-[18px] h-auto px-6 py-3 text-[12px]"
+                >
+                  Réinitialiser
+                </Button>
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 };

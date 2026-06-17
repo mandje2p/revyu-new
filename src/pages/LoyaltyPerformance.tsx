@@ -9,6 +9,36 @@ import { getEnabledActions, setEnabledActions as persistEnabledActions, type Loy
 import { loadSelectedGameSnapshot, saveEnabledActions, syncSnapshotToLocalStorage, type AdminGameSnapshot } from "../lib/adminGame";
 import { isSupabaseConfigured, supabase } from "../lib/supabaseClient";
 
+const GAMES_STORAGE_KEY = "revyu.games.v1";
+const SELECTED_GAME_ID_KEY = "revyu.games.selectedId";
+
+/**
+ * Récupère la liste des plateformes déjà configurées dans la page "Actions" pour le jeu sélectionné.
+ *
+ * Utile pour marquer automatiquement ces plateformes comme actives dans "Performance".
+ *
+ * @returns Liste de sources d'actions (`google`, `instagram`, etc.).
+ */
+function readConfiguredActionSourcesFromStorage(): LoyaltyActionSource[] {
+  try {
+    const selectedIdRaw = window.localStorage.getItem(SELECTED_GAME_ID_KEY);
+    const selectedId = selectedIdRaw && selectedIdRaw.trim() ? selectedIdRaw.trim() : null;
+    if (!selectedId) return [];
+    const gamesRaw = window.localStorage.getItem(GAMES_STORAGE_KEY);
+    if (!gamesRaw) return [];
+    const games = JSON.parse(gamesRaw) as Array<Record<string, any>>;
+    if (!Array.isArray(games)) return [];
+    const selected = games.find((g) => g && typeof g === "object" && String(g.id) === selectedId);
+    const actions = (selected?.config?.actions ?? selected?.actions ?? []) as Array<{ source?: unknown }>;
+    if (!Array.isArray(actions)) return [];
+    return actions
+      .map((a) => (typeof a?.source === "string" ? (a.source.trim() as LoyaltyActionSource) : null))
+      .filter((v): v is LoyaltyActionSource => v === "google" || v === "instagram" || v === "tiktok" || v === "facebook" || v === "tripadvisor");
+  } catch {
+    return [];
+  }
+}
+
 type ActionCard = {
   id: string;
   title: string;
@@ -27,7 +57,13 @@ type ActionCard = {
 export const LoyaltyPerformance = (): JSX.Element => {
   const navigate = useNavigate();
   const { currentTheme } = useTheme();
-  const [enabledActions, setEnabledActions] = useState<Set<LoyaltyActionSource>>(() => new Set(getEnabledActions()));
+  const [enabledActions, setEnabledActions] = useState<Set<LoyaltyActionSource>>(() => {
+    if (typeof window === "undefined") return new Set(getEnabledActions());
+    const configured = readConfiguredActionSourcesFromStorage();
+    const merged = [...new Set([...getEnabledActions(), ...configured])];
+    persistEnabledActions(merged);
+    return new Set(merged);
+  });
   const [remoteSnapshot, setRemoteSnapshot] = useState<AdminGameSnapshot | null>(null);
   const [kpis, setKpis] = useState(() => ({
     plays: 0,
@@ -77,7 +113,9 @@ export const LoyaltyPerformance = (): JSX.Element => {
         if (!isMounted || !snapshot) return;
         syncSnapshotToLocalStorage(window.localStorage, snapshot);
         setRemoteSnapshot(snapshot);
-        setEnabledActions(new Set(snapshot.enabledActions));
+        const merged = [...new Set([...snapshot.enabledActions, ...snapshot.actions.map((action) => action.source)])];
+        persistEnabledActions(merged);
+        setEnabledActions(new Set(merged));
         setKpis({
           plays: snapshot.performance.plays,
           contacts: snapshot.performance.contacts,
@@ -202,7 +240,9 @@ export const LoyaltyPerformance = (): JSX.Element => {
                                 .then((snapshot) => {
                                   if (!snapshot) return;
                                   setRemoteSnapshot(snapshot);
-                                  setEnabledActions(new Set(snapshot.enabledActions));
+                                  const merged = [...new Set([...snapshot.enabledActions, ...snapshot.actions.map((action) => action.source)])];
+                                  persistEnabledActions(merged);
+                                  setEnabledActions(new Set(merged));
                                   setKpis({
                                     plays: snapshot.performance.plays,
                                     contacts: snapshot.performance.contacts,

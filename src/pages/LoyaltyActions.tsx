@@ -4,13 +4,15 @@ import { useTheme } from "../contexts/ThemeContext";
 import { Card, CardContent } from "../components/ui/card";
 import { Button } from "../components/ui/button";
 import { BrandLogo } from "../components/BrandLogo";
-import { ChevronDownIcon, PlusIcon, Trash2Icon, XIcon } from "lucide-react";
+import { ChevronDownIcon, PencilIcon, PlusIcon, Trash2Icon, XIcon } from "lucide-react";
 import { getEnabledActions, type LoyaltyActionSource } from "../lib/actionsEnabled";
 import { loadSelectedGameSnapshot, saveActionsConfiguration, syncSnapshotToLocalStorage, type AdminGameSnapshot } from "../lib/adminGame";
 import { isSupabaseConfigured, supabase } from "../lib/supabaseClient";
 
 const GAMES_STORAGE_KEY = "revyu.games.v1";
 const SELECTED_GAME_ID_KEY = "revyu.games.selectedId";
+const WHEEL_ACTIONS_STORAGE_KEY = "revyu.wheelActions.v1";
+const MAX_ACTIONS = 2;
 
 type StoredAction = {
   id: string;
@@ -147,6 +149,38 @@ const writeActionsForSelectedGame = (actions: StoredAction[]) => {
 };
 
 /**
+ * Lit la liste d'actions stockée dans la clé globale `revyu.wheelActions.v1`.
+ *
+ * Cette clé sert de fallback lorsque l'admin n'a pas encore de jeu sélectionné (ou si `revyu.games.v1` est incomplet),
+ * afin de garantir la persistance de la configuration entre refresh et d'alimenter `fortune-wheel.html` (mode preview).
+ *
+ * @returns Tableau d'actions ou `[]` si absent/invalide.
+ */
+const readWheelActionsFromStorage = (): StoredAction[] => {
+  try {
+    const raw = window.localStorage.getItem(WHEEL_ACTIONS_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as unknown;
+    return Array.isArray(parsed) ? (parsed as StoredAction[]) : [];
+  } catch {
+    return [];
+  }
+};
+
+/**
+ * Persiste la configuration d'actions dans `revyu.wheelActions.v1`.
+ *
+ * @param actions Liste d'actions à persister.
+ */
+const writeWheelActions = (actions: StoredAction[]) => {
+  try {
+    window.localStorage.setItem(WHEEL_ACTIONS_STORAGE_KEY, JSON.stringify(actions));
+  } catch {
+    // ignore
+  }
+};
+
+/**
  * Page "Actions à réaliser" du module fidélité : gestion de l'ordre des actions (plateforme + cible) par jeu.
  *
  * Lit/écrit la configuration dans `localStorage` via les helpers du fichier afin de rester synchronisé avec
@@ -165,6 +199,9 @@ export const LoyaltyActions = (): JSX.Element => {
   const { currentTheme } = useTheme();
   const [searchParams, setSearchParams] = useSearchParams();
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [editingRowId, setEditingRowId] = useState<string | null>(null);
+  const [editingTarget, setEditingTarget] = useState("");
   const [enabledActions, setEnabledActions] = useState<LoyaltyActionSource[]>(() => getEnabledActions());
   const [remoteSnapshot, setRemoteSnapshot] = useState<AdminGameSnapshot | null>(null);
   const source = (searchParams.get("source") || "").trim() as LoyaltyActionSource;
@@ -184,6 +221,8 @@ export const LoyaltyActions = (): JSX.Element => {
     if (typeof window === "undefined") return [];
     const stored = readActionsForSelectedGame();
     if (stored.length > 0) return stored;
+    const wheelStored = readWheelActionsFromStorage();
+    if (wheelStored.length > 0) return wheelStored;
     const googleDef = actionDefinitions.find((def) => def.id === "google");
     if (!googleDef) return [];
     return [{ id: "action-1", source: "google", target: googleDef.defaultTarget }];
@@ -204,6 +243,7 @@ export const LoyaltyActions = (): JSX.Element => {
   const updateRows = (next: StoredAction[]) => {
     setRows(next);
     writeActionsForSelectedGame(next);
+    writeWheelActions(next);
     if (!remoteSnapshot || !isSupabaseConfigured || !supabase || typeof window === "undefined") return;
     saveActionsConfiguration(supabase, window.localStorage, remoteSnapshot, next, enabledActions)
       .then((snapshot) => {
@@ -217,11 +257,16 @@ export const LoyaltyActions = (): JSX.Element => {
   useEffect(() => {
     const next = readActionsForSelectedGame();
     if (next.length > 0) setRows(next);
+    else {
+      const wheelStored = readWheelActionsFromStorage();
+      if (wheelStored.length > 0) setRows(wheelStored);
+    }
 
     const onStorage = (event: StorageEvent) => {
       if (event.key && event.key !== GAMES_STORAGE_KEY && event.key !== SELECTED_GAME_ID_KEY) return;
       const updated = readActionsForSelectedGame();
-      setRows(updated);
+      if (updated.length > 0) setRows(updated);
+      else setRows(readWheelActionsFromStorage());
     };
 
     window.addEventListener("storage", onStorage);
@@ -263,6 +308,7 @@ export const LoyaltyActions = (): JSX.Element => {
    * openModal();
    */
   const openModal = () => {
+    if (rows.length >= MAX_ACTIONS) return;
     const enabled = getEnabledActions();
     setEnabledActions(enabled);
 
@@ -338,6 +384,7 @@ export const LoyaltyActions = (): JSX.Element => {
   const handleSubmitNewAction = (event: FormEvent) => {
     event.preventDefault();
     if (!newActionSource) return;
+    if (rows.length >= MAX_ACTIONS) return;
 
     const alreadySelected = rows.some((row) => row.source === newActionSource);
     if (alreadySelected) return;
@@ -355,6 +402,18 @@ export const LoyaltyActions = (): JSX.Element => {
 
     updateRows(next);
     closeModal();
+  };
+
+  const openEditModal = (row: StoredAction) => {
+    setEditingRowId(row.id);
+    setEditingTarget(row.target);
+    setIsEditModalOpen(true);
+  };
+
+  const closeEditModal = () => {
+    setIsEditModalOpen(false);
+    setEditingRowId(null);
+    setEditingTarget("");
   };
 
   return (
@@ -386,6 +445,7 @@ export const LoyaltyActions = (): JSX.Element => {
                   openModal();
                 }}
                 className="bg-[#3d5afe] hover:bg-[#2f46d9] text-white rounded-[18px] px-4 py-2 h-auto text-[12px]"
+                disabled={rows.length >= MAX_ACTIONS}
               >
                 AJOUTER UNE ACTION +
               </Button>
@@ -417,7 +477,21 @@ export const LoyaltyActions = (): JSX.Element => {
                           <span>{def?.title ?? row.source}</span>
                         </div>
                       </td>
-                      <td className="px-4 py-3 text-[#3d5afe] truncate max-w-[440px]">{row.target}</td>
+                      <td className="px-4 py-3">
+                        <div className="flex items-center gap-2">
+                          <div className="text-[#3d5afe] truncate max-w-[360px]">{row.target}</div>
+                          <button
+                            type="button"
+                            className="inline-flex items-center gap-1 text-[11px] text-[#6b7280] hover:text-[#2d2d2d] shrink-0"
+                            onClick={() => openEditModal(row)}
+                            aria-label="Modifier le lien"
+                            title="Modifier le lien"
+                          >
+                            <PencilIcon className="w-3.5 h-3.5" />
+                            Modifier
+                          </button>
+                        </div>
+                      </td>
                       <td className="px-4 py-3 text-right">
                         <button
                           type="button"
@@ -432,23 +506,31 @@ export const LoyaltyActions = (): JSX.Element => {
                     </tr>
                     );
                   })}
-                  <tr className="border-t border-gray-100">
-                    <td colSpan={4} className="px-4 py-3">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          openModal();
-                        }}
-                        className="text-[12px] text-[#3d5afe] inline-flex items-center gap-2"
-                      >
-                        <PlusIcon className="w-4 h-4" />
-                        Ajouter une action
-                      </button>
-                    </td>
-                  </tr>
+                  {rows.length < MAX_ACTIONS ? (
+                    <tr className="border-t border-gray-100">
+                      <td colSpan={4} className="px-4 py-3">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            openModal();
+                          }}
+                          className="text-[12px] text-[#3d5afe] inline-flex items-center gap-2"
+                        >
+                          <PlusIcon className="w-4 h-4" />
+                          Ajouter une action
+                        </button>
+                      </td>
+                    </tr>
+                  ) : null}
                 </tbody>
               </table>
             </div>
+
+            {rows.length >= MAX_ACTIONS ? (
+              <div className="mt-3 text-[11px] text-[#6b7280]">
+                Limite atteinte : vous pouvez configurer jusqu’à {MAX_ACTIONS} actions.
+              </div>
+            ) : null}
           </CardContent>
         </Card>
       </div>
@@ -524,12 +606,68 @@ export const LoyaltyActions = (): JSX.Element => {
                   <Button
                     type="submit"
                     className="bg-[#3d5afe] hover:bg-[#2f46d9] text-white rounded-[18px] px-4 py-2 h-auto text-[12px]"
-                    disabled={!newActionSource || !enabledActionSet.has(newActionSource) || rows.some((row) => row.source === newActionSource)}
+                    disabled={
+                      rows.length >= MAX_ACTIONS ||
+                      !newActionSource ||
+                      !enabledActionSet.has(newActionSource) ||
+                      rows.some((row) => row.source === newActionSource)
+                    }
                   >
                     Ajouter
                   </Button>
                 </div>
               </form>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {isEditModalOpen ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="fixed inset-0 bg-black/50" onClick={closeEditModal} />
+          <div className="relative w-full max-w-lg bg-white rounded-[18px] shadow-xl border border-gray-100">
+            <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-gray-100">
+              <div>
+                <div className="text-[#2d2d2d] text-[14px] font-semibold">Modifier le lien</div>
+                <div className="text-[#6b7280] text-[12px] mt-1">Mettez à jour l’URL associée à cette action.</div>
+              </div>
+              <Button
+                variant="ghost"
+                onClick={closeEditModal}
+                className="h-auto p-2 rounded-full hover:bg-gray-100"
+                aria-label="Fermer"
+              >
+                <XIcon className="w-4 h-4 text-[#6b7280]" />
+              </Button>
+            </div>
+            <div className="px-5 py-4 space-y-4">
+              <div className="space-y-2">
+                <label className="text-[12px] text-[#6b7280]">Cible</label>
+                <input
+                  value={editingTarget}
+                  onChange={(e) => setEditingTarget(e.target.value)}
+                  className="w-full rounded-[12px] border border-gray-200 px-3 py-2 text-[12px] text-[#2d2d2d] bg-white"
+                  placeholder="https://..."
+                />
+              </div>
+              <div className="flex items-center justify-end gap-2">
+                <Button variant="outline" type="button" onClick={closeEditModal} className="rounded-[18px] h-auto px-4 py-2 text-[12px]">
+                  Annuler
+                </Button>
+                <Button
+                  type="button"
+                  className="bg-[#3d5afe] hover:bg-[#2f46d9] text-white rounded-[18px] px-4 py-2 h-auto text-[12px]"
+                  disabled={!editingRowId}
+                  onClick={() => {
+                    if (!editingRowId) return;
+                    const next = rows.map((row) => (row.id === editingRowId ? { ...row, target: editingTarget.trim() } : row));
+                    updateRows(next);
+                    closeEditModal();
+                  }}
+                >
+                  Enregistrer
+                </Button>
+              </div>
             </div>
           </div>
         </div>

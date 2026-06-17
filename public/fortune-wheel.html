@@ -41,6 +41,8 @@
         --page-bg-1: #0d1433;
         --page-bg-2: #080818;
         --segment-even: #0a0a14;
+        --bulb-color: #ffca4f;
+        --wheel-outline-color: #1a4bcc;
       }
 
       /* ════════════════════════════════════════════════
@@ -236,14 +238,14 @@
         inset: -5px;
         border-radius: 50%;
         background: #0a0a1a;
-        border: 2px solid #1a4bcc;
+        border: 2px solid var(--wheel-outline-color, #1a4bcc);
       }
       .ring-inner {
         position: absolute;
         inset: 0;
         border-radius: 50%;
-        border: 4px solid #1a4bcc;
-        box-shadow: 0 0 20px rgba(26, 75, 204, 0.5), inset 0 0 20px rgba(26, 75, 204, 0.1);
+        border: 2px solid var(--wheel-outline-color, #1a4bcc);
+        box-shadow: 0 0 20px rgba(26, 75, 204, 0.35), inset 0 0 20px rgba(26, 75, 204, 0.08);
         pointer-events: none;
         z-index: 2;
       }
@@ -491,6 +493,21 @@
         letter-spacing: 1px;
         text-transform: uppercase;
         margin-top: 3px;
+      }
+
+      .footer {
+        width: 100%;
+        max-width: 360px;
+        margin-top: 12px;
+        text-align: center;
+        color: rgba(255, 255, 255, 0.75);
+        font-size: 10px;
+        line-height: 1.4;
+        letter-spacing: 0.6px;
+      }
+      .footer strong {
+        color: rgba(255, 255, 255, 0.92);
+        font-weight: 700;
       }
 
       /* ════════════════════════════════════════════════
@@ -783,6 +800,11 @@
           <div class="b-t2" id="b-t2">Reviens chaque jour pour gagner</div>
         </div>
       </div>
+
+      <div class="footer" id="business-footer" style="display: none">
+        <div><strong id="business-name">—</strong></div>
+        <div id="business-address">—</div>
+      </div>
     </div>
 
     <div class="overlay" id="ov-win">
@@ -803,7 +825,7 @@
           m'envoyer mon lot par email. Je pourrai me désinscrire à tout moment.
         </p>
         <button class="f-submit" id="f-submit-btn" onclick="submitForm()">RÉCUPÉRER MON LOT</button>
-        <button class="f-dismiss" onclick="resetGame(true)">Non merci, au revoir</button>
+        <button class="f-dismiss" onclick="resetGame(false)">Non merci, au revoir</button>
       </div>
     </div>
 
@@ -1028,6 +1050,10 @@
         textEven: "#e8eeff",
         textOdd: "#0a0a14",
         bgColor: "#0a0a1a",
+        bulbColor: "#ffca4f",
+        wheelOutlineColor: "#1a4bcc",
+        businessName: "",
+        businessAddress: "",
 
         backgroundImageUrl: null,
         backgroundTramage: 0.88,
@@ -1043,7 +1069,7 @@
           { label: "TIRAMISU", emoji: "🍰", win: true },
         ],
 
-        lossProbabilityPct: 50,
+        lossProbabilityPct: 10,
         actions: [],
 
         btnInstagramUrl: "https://instagram.com/moncompte",
@@ -1066,6 +1092,15 @@
         bannerTitle: "#1 SPIN & WIN",
         bannerSubtitle: "Reviens chaque jour pour gagner",
       };
+
+      (function applyBusinessFromQuery() {
+        try {
+          var name = typeof QUERY.businessName === "string" ? QUERY.businessName.trim() : "";
+          var address = typeof QUERY.businessAddress === "string" ? QUERY.businessAddress.trim() : "";
+          if (name) CONFIG.businessName = name;
+          if (address) CONFIG.businessAddress = address;
+        } catch (e) {}
+      })();
 
       (function applyStoredPrizes() {
         try {
@@ -1139,6 +1174,64 @@
         } catch (e) {}
       })();
 
+      (function applyStoredActions() {
+        try {
+          var actions = null;
+
+          var wheelActionsRaw = window.localStorage.getItem("revyu.wheelActions.v1");
+          if (wheelActionsRaw) {
+            var wheelParsed = JSON.parse(wheelActionsRaw);
+            if (Array.isArray(wheelParsed)) actions = wheelParsed;
+          }
+
+          if (!Array.isArray(actions) || actions.length === 0) {
+            var gamesRaw = window.localStorage.getItem("revyu.games.v1");
+            if (!gamesRaw) return;
+
+            var parsedGames = JSON.parse(gamesRaw);
+            if (!Array.isArray(parsedGames) || parsedGames.length === 0) return;
+
+            var selectedIdRaw = window.localStorage.getItem("revyu.games.selectedId");
+            var selectedId = selectedIdRaw && String(selectedIdRaw).trim() ? String(selectedIdRaw).trim() : null;
+
+            var selectedGame = null;
+            if (selectedId) {
+              selectedGame = parsedGames.find(function (g) {
+                return g && typeof g === "object" && String(g.id) === selectedId;
+              });
+            }
+            if (!selectedGame) {
+              selectedGame = parsedGames.find(function (g) {
+                return g && typeof g === "object";
+              });
+            }
+            if (!selectedGame || typeof selectedGame !== "object") return;
+
+            if (Array.isArray(selectedGame.actions)) actions = selectedGame.actions;
+            else if (selectedGame.config && typeof selectedGame.config === "object" && Array.isArray(selectedGame.config.actions)) {
+              actions = selectedGame.config.actions;
+            }
+          }
+
+          if (!Array.isArray(actions) || actions.length === 0) return;
+
+          var nextActions = actions
+            .map(function (action, index) {
+              if (!action || typeof action !== "object") return null;
+              var source = typeof action.source === "string" ? action.source.trim() : "";
+              var target = typeof action.target === "string" ? action.target.trim() : "";
+              if (!source) return null;
+              return { id: "action-" + index, source: source, target: target };
+            })
+            .filter(Boolean);
+
+          if (nextActions.length > 0) {
+            CONFIG.actions = nextActions;
+            applyCurrentActionFromStorage();
+          }
+        } catch (e) {}
+      })();
+
       function isHexColor(value) {
         return typeof value === "string" && /^#[0-9a-fA-F]{6}$/.test(value.trim());
       }
@@ -1192,6 +1285,8 @@
           var wheel = isHexColor(parsed.wheel) ? parsed.wheel : isHexColor(parsed.primary) ? parsed.primary : null;
           var segment = isHexColor(parsed.segment) ? parsed.segment : isHexColor(parsed.secondary) ? parsed.secondary : null;
           var page = isHexColor(parsed.page) ? parsed.page : wheel;
+          var bulbs = isHexColor(parsed.bulbs) ? parsed.bulbs : null;
+          var outline = isHexColor(parsed.outline) ? parsed.outline : null;
 
           if (wheel) {
             CONFIG.primary = wheel;
@@ -1203,6 +1298,14 @@
           }
           if (page) {
             CONFIG.pageTint = page;
+            HAS_STORED_WHEEL_THEME = true;
+          }
+          if (bulbs) {
+            CONFIG.bulbColor = bulbs;
+            HAS_STORED_WHEEL_THEME = true;
+          }
+          if (outline) {
+            CONFIG.wheelOutlineColor = outline;
             HAS_STORED_WHEEL_THEME = true;
           }
           if (HAS_STORED_WHEEL_THEME && isHexColor(CONFIG.primary)) CONFIG.primaryDark = shadeHex(CONFIG.primary, -0.45);
@@ -1226,6 +1329,8 @@
         document.documentElement.style.setProperty("--primary", CONFIG.primary);
         document.documentElement.style.setProperty("--primary-dark", CONFIG.primaryDark);
         document.documentElement.style.setProperty("--primary-light", CONFIG.primaryLight);
+        document.documentElement.style.setProperty("--bulb-color", CONFIG.bulbColor);
+        document.documentElement.style.setProperty("--wheel-outline-color", CONFIG.wheelOutlineColor);
 
         var pageDark = shadeHex(CONFIG.pageTint, -0.18);
         var pageLight = shadeHex(CONFIG.pageTint, 0.18);
@@ -1280,6 +1385,17 @@
         document.getElementById("main-title").innerHTML = CONFIG.gameTitle;
         document.getElementById("subtitle").textContent = CONFIG.gameSubtitle;
 
+        var footer = document.getElementById("business-footer");
+        var nameEl = document.getElementById("business-name");
+        var addrEl = document.getElementById("business-address");
+        if (footer && nameEl && addrEl && (CONFIG.businessName || CONFIG.businessAddress)) {
+          nameEl.textContent = CONFIG.businessName || "—";
+          addrEl.textContent = CONFIG.businessAddress || "";
+          footer.style.display = "block";
+        } else if (footer) {
+          footer.style.display = "none";
+        }
+
         const logoCircle = document.getElementById("logo-circle");
         logoCircle.style.background = `linear-gradient(135deg, ${CONFIG.primaryDark}, ${CONFIG.primary})`;
         logoCircle.style.boxShadow = `0 0 0 3px ${CONFIG.primary}, 0 8px 32px rgba(0,0,0,.5), 0 0 28px ${hexToRgba(
@@ -1313,6 +1429,13 @@
 
         document.getElementById("ring-mid").style.background = CONFIG.bgColor;
 
+        var bolts = document.querySelectorAll(".bolt");
+        bolts.forEach(function (b) {
+          b.style.background =
+            "radial-gradient(circle, #fff 20%, " + CONFIG.bulbColor + " 60%, " + shadeHex(CONFIG.bulbColor, -0.2) + " 100%)";
+          b.style.boxShadow = "0 0 8px " + CONFIG.bulbColor + ", 0 0 18px " + hexToRgba(CONFIG.bulbColor, 0.65);
+        });
+
         document.getElementById("ig-main").textContent = CONFIG.btnInstagramText;
         document.getElementById("ig-sub").textContent = CONFIG.btnInstagramSub;
         document.getElementById("stop-txt").textContent = CONFIG.btnStopText;
@@ -1335,7 +1458,7 @@
         document.getElementById("b-t2").textContent = CONFIG.bannerSubtitle;
 
         const ri = document.querySelector(".ring-inner");
-        ri.style.borderColor = CONFIG.primary;
+        ri.style.borderColor = CONFIG.wheelOutlineColor;
         ri.style.boxShadow = `0 0 20px ${hexToRgba(CONFIG.primary, 0.5)}, inset 0 0 20px ${hexToRgba(
           CONFIG.primary,
           0.1,
@@ -1360,6 +1483,8 @@
           if (isHexColor(theme.wheel)) CONFIG.primary = theme.wheel;
           if (isHexColor(theme.segment)) CONFIG.segmentEven = theme.segment;
           if (isHexColor(theme.page)) CONFIG.pageTint = theme.page;
+          if (isHexColor(theme.bulbs)) CONFIG.bulbColor = theme.bulbs;
+          if (isHexColor(theme.outline)) CONFIG.wheelOutlineColor = theme.outline;
           if (isHexColor(CONFIG.primary)) CONFIG.primaryDark = shadeHex(CONFIG.primary, -0.45);
           CONFIG.primaryLight = shadeHex(CONFIG.primary, 0.35);
         }
@@ -1388,6 +1513,17 @@
           if (typeof display.bannerIcon === "string" && display.bannerIcon.trim()) CONFIG.bannerIcon = display.bannerIcon.trim();
           if (typeof display.bannerTitle === "string" && display.bannerTitle.trim()) CONFIG.bannerTitle = display.bannerTitle.trim();
           if (typeof display.bannerSubtitle === "string" && display.bannerSubtitle.trim()) CONFIG.bannerSubtitle = display.bannerSubtitle.trim();
+
+          var businessName = typeof display.businessName === "string" ? display.businessName.trim() : typeof display.companyName === "string" ? display.companyName.trim() : "";
+          var businessAddress =
+            typeof display.businessAddress === "string"
+              ? display.businessAddress.trim()
+              : typeof display.address === "string"
+                ? display.address.trim()
+                : "";
+          if (!CONFIG.businessName && businessName) CONFIG.businessName = businessName;
+          if (!CONFIG.businessAddress && businessAddress) CONFIG.businessAddress = businessAddress;
+          if (!CONFIG.businessName && typeof display.subLabel === "string" && display.subLabel.trim()) CONFIG.businessName = display.subLabel.trim();
         }
 
         var wheel = payload.wheel && typeof payload.wheel === "object" ? payload.wheel : null;
@@ -1530,8 +1666,8 @@
         b.style.left = `${CX + bR * Math.cos(rad) - 6.5}px`;
         b.style.top = `${CY + bR * Math.sin(rad) - 6.5}px`;
         b.style.animationDelay = `${(Math.random() * 0.6).toFixed(2)}s`;
-        b.style.background = `radial-gradient(circle, #fff 20%, ${CONFIG.primaryLight} 60%, ${CONFIG.primary} 100%)`;
-        b.style.boxShadow = `0 0 8px ${CONFIG.primaryLight}, 0 0 18px ${hexToRgba(CONFIG.primary, 0.6)}`;
+        b.style.background = `radial-gradient(circle, #fff 20%, ${CONFIG.bulbColor} 60%, ${shadeHex(CONFIG.bulbColor, -0.2)} 100%)`;
+        b.style.boxShadow = `0 0 8px ${CONFIG.bulbColor}, 0 0 18px ${hexToRgba(CONFIG.bulbColor, 0.65)}`;
         ww.appendChild(b);
       }
 
@@ -1565,8 +1701,8 @@
             ctx.fill();
           }
 
-          ctx.strokeStyle = CONFIG.primary;
-          ctx.lineWidth = 2.5;
+          ctx.strokeStyle = CONFIG.wheelOutlineColor;
+          ctx.lineWidth = 1.2;
           ctx.beginPath();
           ctx.moveTo(CX, CY);
           ctx.arc(CX, CY, R, start, end);
@@ -1596,8 +1732,8 @@
 
         ctx.beginPath();
         ctx.arc(CX, CY, R, 0, 2 * Math.PI);
-        ctx.strokeStyle = CONFIG.primary;
-        ctx.lineWidth = 5;
+        ctx.strokeStyle = CONFIG.wheelOutlineColor;
+        ctx.lineWidth = 3;
         ctx.stroke();
 
         ctx.beginPath();
@@ -1867,7 +2003,7 @@
           .then(function (issued) {
             if (issued && issued.ok === true && issued.redeemUrl) {
               alert("Ton QR code vient de t'être envoyé par email.");
-              resetGame(true);
+              resetGame(false);
             } else {
               var serverMessage =
                 issued && typeof issued === "object" && (issued.error || issued.message) ? String(issued.error || issued.message) : "";

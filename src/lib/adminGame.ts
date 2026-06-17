@@ -7,6 +7,7 @@ export const SELECTED_GAME_ID_KEY = "revyu.games.selectedId";
 export const WHEEL_THEME_STORAGE_KEY = "revyu.wheelTheme.v1";
 export const WHEEL_BRANDING_STORAGE_KEY = "revyu.wheelBranding.v1";
 export const WHEEL_PRIZES_STORAGE_KEY = "revyu.wheelPrizes.v1";
+export const WHEEL_ACTIONS_STORAGE_KEY = "revyu.wheelActions.v1";
 
 const ACTION_LABELS: Record<LoyaltyActionSource, string> = {
   google: "Avis Google",
@@ -22,6 +23,8 @@ const DEFAULT_THEME = {
   wheel: "#000000",
   segment: "#ff0000",
   page: "#3d5afe",
+  bulbs: "#ffca4f",
+  outline: "#3d5afe",
 };
 
 const DEFAULT_DISPLAY = {
@@ -46,7 +49,7 @@ const DEFAULT_DISPLAY = {
 };
 
 const DEFAULT_WHEEL = {
-  lossProbabilityPct: 50,
+  lossProbabilityPct: 10,
 };
 
 type JsonObject = Record<string, unknown>;
@@ -103,6 +106,14 @@ export type GameThemeSettings = {
   wheel: string;
   segment: string;
   page: string;
+  /**
+   * Couleur des ampoules autour de la roue (hex `#RRGGBB`).
+   */
+  bulbs: string;
+  /**
+   * Couleur du contour fin de la roue (hex `#RRGGBB`).
+   */
+  outline: string;
 };
 
 export type GameBrandingSettings = {
@@ -168,6 +179,10 @@ function trimString(value: unknown): string | null {
   return trimmed ? trimmed : null;
 }
 
+function isHexColor(value: unknown): value is string {
+  return typeof value === "string" && /^#[0-9a-fA-F]{6}$/.test(value.trim());
+}
+
 function isActionSource(value: unknown): value is LoyaltyActionSource {
   return value === "google" || value === "instagram" || value === "tiktok" || value === "facebook" || value === "tripadvisor";
 }
@@ -181,11 +196,15 @@ function getThemeFromConfig(data: JsonObject): GameThemeSettings {
   const wheel = trimString(theme.wheel) ?? trimString(theme.primary) ?? DEFAULT_THEME.wheel;
   const segment = trimString(theme.segment) ?? trimString(theme.secondary) ?? DEFAULT_THEME.segment;
   const page = trimString(theme.page) ?? wheel ?? DEFAULT_THEME.page;
+  const bulbs = trimString(theme.bulbs) ?? DEFAULT_THEME.bulbs;
+  const outline = trimString(theme.outline) ?? DEFAULT_THEME.outline;
 
   return {
     wheel,
     segment,
     page,
+    bulbs: isHexColor(bulbs) ? bulbs : DEFAULT_THEME.bulbs,
+    outline: isHexColor(outline) ? outline : DEFAULT_THEME.outline,
   };
 }
 
@@ -436,6 +455,7 @@ export function syncSnapshotToLocalStorage(storage: Storage, snapshot: AdminGame
     storage.setItem(WHEEL_THEME_STORAGE_KEY, JSON.stringify(snapshot.theme));
     storage.setItem(WHEEL_BRANDING_STORAGE_KEY, JSON.stringify(snapshot.branding));
     storage.setItem(WHEEL_PRIZES_STORAGE_KEY, JSON.stringify({ prizes: snapshot.prizes, lossProbabilityPct: snapshot.wheel.lossProbabilityPct }));
+    storage.setItem(WHEEL_ACTIONS_STORAGE_KEY, JSON.stringify(snapshot.actions));
     mergeStoredGamesWithSnapshot(storage, snapshot);
   } catch {
     // ignore
