@@ -1,18 +1,19 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Card, CardContent } from "../components/ui/card";
 import { Button } from "../components/ui/button";
 import { ToggleSwitch } from "../components/ui/toggle-switch";
 import { BrandLogo } from "../components/BrandLogo";
 import { useTheme } from "../contexts/ThemeContext";
 import { useLanguage } from "../contexts/LanguageContext";
+import { useAuth } from "../hooks/useAuth";
+import { isSupabaseConfigured, supabase } from "../lib/supabaseClient";
 
 type Review = {
   id: string;
   author: string;
   rating: 1 | 2 | 3 | 4 | 5;
   comment: string;
-  dateLabel: string;
-  replied: boolean;
+  createdAt: string | null;
 };
 
 type AutoReplySettings = {
@@ -21,16 +22,8 @@ type AutoReplySettings = {
   template: string;
 };
 
-type BusinessProfileSummary = {
-  businessName: string;
-  category: string;
-  address: string;
-  placeId: string;
-  statusLabel: string;
-  lastSyncLabel: string;
-};
-
 const STORAGE_KEY = "revyu:autoReplySettings";
+const GOOGLE_SYNC_PENDING_KEY = "revyu:googleBusinessSyncPending";
 
 const defaultSettings: AutoReplySettings = {
   enabled: false,
@@ -65,47 +58,15 @@ export const parseStoredSettings = (value: string | null): AutoReplySettings | n
 export const GoogleReviews = (): JSX.Element => {
   const { currentTheme } = useTheme();
   const { t } = useLanguage();
-  const businessProfile = useMemo<BusinessProfileSummary>(
-    () => ({
-      businessName: "Revyu Paris Centre",
-      category: "Restaurant · Google Business Profile",
-      address: "123 Rue de la Paix, 75001 Paris",
-      placeId: "ChIJ-example-google-business",
-      statusLabel: "Connecté",
-      lastSyncLabel: "Dernière synchro il y a 5 min",
-    }),
-    [],
-  );
-
-  const reviews: Review[] = useMemo(
-    () => [
-      {
-        id: "r1",
-        author: "Marie D.",
-        rating: 5,
-        comment: "Super expérience, équipe très sympa. Merci !",
-        dateLabel: "Aujourd’hui",
-        replied: true,
-      },
-      {
-        id: "r2",
-        author: "Pierre M.",
-        rating: 4,
-        comment: "Très bien dans l’ensemble, je reviendrai.",
-        dateLabel: "Hier",
-        replied: false,
-      },
-      {
-        id: "r3",
-        author: "Sophie B.",
-        rating: 5,
-        comment: "Service rapide et jeu très fun.",
-        dateLabel: "Il y a 3 jours",
-        replied: false,
-      },
-    ],
-    [],
-  );
+  const { session } = useAuth();
+  const [syncError, setSyncError] = useState<string | null>(null);
+  const [isSyncing, setIsSyncing] = useState(false);
+  const [syncPayload, setSyncPayload] = useState<{
+    averageRating: number | null;
+    totalReviewCount: number | null;
+    reviews: Review[];
+    locationName: string | null;
+  } | null>(null);
 
   const [settings, setSettings] = useState<AutoReplySettings>(defaultSettings);
   const [saved, setSaved] = useState(false);
@@ -114,6 +75,97 @@ export const GoogleReviews = (): JSX.Element => {
     const stored = parseStoredSettings(localStorage.getItem(STORAGE_KEY));
     if (stored) setSettings(stored);
   }, []);
+
+  const formatReviewDate = (value: string | null): string => {
+    if (!value) return "—";
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return "—";
+    return new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", year: "numeric" }).format(date);
+  };
+
+  const startGoogleOAuth = async () => {
+    if (!isSupabaseConfigured || !supabase) {
+      throw new Error("Supabase n'est pas configuré");
+    }
+
+    sessionStorage.setItem("revyu_oauth_redirect", `${window.location.pathname}${window.location.search}`);
+    sessionStorage.setItem(GOOGLE_SYNC_PENDING_KEY, "1");
+
+    const oauthOptions = {
+      redirectTo: `${window.location.origin}/auth/callback`,
+      scopes: "https://www.googleapis.com/auth/business.manage",
+    };
+
+    const authAny = supabase.auth as unknown as {
+      linkIdentity?: (input: { provider: "google"; options: typeof oauthOptions }) => Promise<{ error: unknown }>;
+      signInWithOAuth: (input: { provider: "google"; options: typeof oauthOptions }) => Promise<{ error: unknown }>;
+    };
+
+    if (session && typeof authAny.linkIdentity === "function") {
+      const { error } = await authAny.linkIdentity({ provider: "google", options: oauthOptions });
+      if (error) throw error;
+      return;
+    }
+
+    const { error } = await authAny.signInWithOAuth({ provider: "google", options: oauthOptions });
+    if (error) throw error;
+  };
+
+  const syncGoogleBusiness = async (googleAccessToken: string) => {
+    const response = await fetch("/api/google-business-sync", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${googleAccessToken}`,
+        "Content-Type": "application/json",
+      },
+    });
+
+    if (!response.ok) {
+      let payload: unknown = null;
+      try {
+        payload = await response.json();
+      } catch {
+        payload = null;
+      }
+      const errorMessage =
+        typeof payload === "object" && payload !== null && "error" in payload && typeof (payload as any).error === "string"
+          ? (payload as any).error
+          : `Erreur lors de la synchronisation Google (HTTP ${response.status})`;
+      throw new Error(errorMessage);
+    }
+
+    const payload = (await response.json()) as {
+      averageRating: number | null;
+      totalReviewCount: number | null;
+      locationName: string | null;
+      reviews: Review[];
+    };
+    setSyncPayload(payload);
+  };
+
+  useEffect(() => {
+    const pending = sessionStorage.getItem(GOOGLE_SYNC_PENDING_KEY) === "1";
+    if (!pending) return;
+
+    const googleAccessToken = session?.provider_token ?? null;
+    if (!googleAccessToken) {
+      setSyncError("Connexion Google réussie, mais le jeton Google n'est pas disponible. Réessayez.");
+      sessionStorage.removeItem(GOOGLE_SYNC_PENDING_KEY);
+      return;
+    }
+
+    setIsSyncing(true);
+    setSyncError(null);
+    syncGoogleBusiness(googleAccessToken)
+      .catch((error) => {
+        setSyncPayload(null);
+        setSyncError(error instanceof Error ? error.message : "Erreur lors de la synchronisation Google");
+      })
+      .finally(() => {
+        setIsSyncing(false);
+        sessionStorage.removeItem(GOOGLE_SYNC_PENDING_KEY);
+      });
+  }, [session?.provider_token]);
 
   const handleSave = () => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
@@ -138,33 +190,31 @@ export const GoogleReviews = (): JSX.Element => {
                   <div>
                     <h2 className="text-[#2d2d2d] text-[16px] font-semibold">Google Business Profile</h2>
                     <p className="text-[#6b7280] text-[12px]">
-                      Vos avis et réponses sont rattachés à la fiche établissement connectée.
+                      Connectez votre compte Google Business Profile pour synchroniser la note et les derniers avis réels.
                     </p>
                   </div>
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-3 lg:min-w-[720px]">
-                <div className="rounded-[18px] border border-gray-100 bg-white px-4 py-3">
-                  <div className="text-[10px] uppercase tracking-wide text-[#9ca3af]">Établissement</div>
-                  <div className="mt-1 text-[12px] font-semibold text-[#2d2d2d]">{businessProfile.businessName}</div>
-                  <div className="mt-1 text-[11px] text-[#6b7280]">{businessProfile.category}</div>
-                </div>
-                <div className="rounded-[18px] border border-gray-100 bg-white px-4 py-3">
-                  <div className="text-[10px] uppercase tracking-wide text-[#9ca3af]">Adresse</div>
-                  <div className="mt-1 text-[12px] font-medium text-[#2d2d2d]">{businessProfile.address}</div>
-                </div>
-                <div className="rounded-[18px] border border-gray-100 bg-white px-4 py-3">
-                  <div className="text-[10px] uppercase tracking-wide text-[#9ca3af]">Statut</div>
-                  <div className="mt-1 inline-flex items-center rounded-full bg-green-100 px-2 py-1 text-[11px] font-medium text-green-700">
-                    {businessProfile.statusLabel}
-                  </div>
-                  <div className="mt-2 text-[11px] text-[#6b7280]">{businessProfile.lastSyncLabel}</div>
-                </div>
-                <div className="rounded-[18px] border border-gray-100 bg-white px-4 py-3">
-                  <div className="text-[10px] uppercase tracking-wide text-[#9ca3af]">Place ID</div>
-                  <div className="mt-1 text-[12px] font-medium text-[#2d2d2d] break-all">{businessProfile.placeId}</div>
-                </div>
+              <div className="flex items-center gap-3">
+                <Button
+                  className="bg-[#2a2a2a] hover:bg-[#1a1a1a] text-theme-primary rounded-[18px] px-4 py-2 h-auto"
+                  onClick={() => {
+                    setSyncError(null);
+                    setIsSyncing(true);
+                    startGoogleOAuth()
+                      .catch((error) => {
+                        setIsSyncing(false);
+                        setSyncError(error instanceof Error ? error.message : "Impossible de démarrer la connexion Google");
+                      })
+                      .finally(() => {
+                        // Le flux OAuth redirige ; le state local n'a pas besoin d'être maintenu.
+                      });
+                  }}
+                  disabled={isSyncing}
+                >
+                  {isSyncing ? "Synchronisation…" : "Synchroniser"}
+                </Button>
               </div>
             </div>
           </CardContent>
@@ -182,53 +232,70 @@ export const GoogleReviews = (): JSX.Element => {
                 </div>
                 <p className="text-[#6b7280] text-[12px]">{t("googleReviews.inbox.subtitle")}</p>
               </div>
-              <Button className="bg-[#2a2a2a] hover:bg-[#1a1a1a] text-theme-primary rounded-[18px] px-4 py-2 h-auto">
-                {t("googleReviews.inbox.sync")}
-              </Button>
             </div>
 
-            <div className="space-y-3">
-              {reviews.map((review) => (
-                <div key={review.id} className="bg-white rounded-[16px] border border-gray-100 p-4">
-                  <div className="flex items-start justify-between gap-4">
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className="text-[#2d2d2d] text-[13px] font-semibold truncate">
-                          {review.author}
-                        </span>
-                        <span className="rounded-full bg-[#f3f4f6] px-2 py-1 text-[10px] font-medium text-[#6b7280]">
-                          Google Business
-                        </span>
-                        <span className="text-[#ffac00] text-[12px]">
-                          {"★".repeat(review.rating)}
-                          <span className="text-[#e5e7eb]">{"★".repeat(5 - review.rating)}</span>
-                        </span>
-                      </div>
-                      <p className="text-[#6b7280] text-[12px] mt-1 line-clamp-2">{review.comment}</p>
+            {syncError ? (
+              <div className="rounded-[16px] border border-red-100 bg-red-50 px-4 py-3 text-[12px] text-red-700">
+                {syncError}
+              </div>
+            ) : syncPayload ? (
+              <div className="space-y-4">
+                <div className="rounded-[18px] border border-gray-100 bg-white px-4 py-3">
+                  <div className="text-[10px] uppercase tracking-wide text-[#9ca3af]">Note Google</div>
+                  <div className="mt-2 flex items-center gap-3">
+                    <div className="text-[22px] font-semibold text-[#2d2d2d]">
+                      {typeof syncPayload.averageRating === "number" ? syncPayload.averageRating.toFixed(1) : "—"}
                     </div>
-                    <div className="flex flex-col items-end gap-2 shrink-0">
-                      <span className="text-[10px] text-[#9ca3af]">{review.dateLabel}</span>
-                      <span
-                        className={`text-[10px] font-medium px-2 py-1 rounded-full ${
-                          review.replied ? "bg-green-100 text-green-700" : "bg-amber-100 text-amber-700"
-                        }`}
-                      >
-                        {review.replied ? t("googleReviews.inbox.replied") : t("googleReviews.inbox.toReply")}
-                      </span>
+                    <div className="text-[12px] text-[#6b7280]">
+                      {typeof syncPayload.totalReviewCount === "number"
+                        ? `${syncPayload.totalReviewCount} avis`
+                        : "Nombre d'avis indisponible"}
                     </div>
                   </div>
-
-                  <div className="mt-3 flex items-center gap-2">
-                    <Button variant="outline" className="rounded-[18px] h-auto px-3 py-2 text-[12px]">
-                      {t("googleReviews.inbox.reply")}
-                    </Button>
-                    <Button variant="outline" className="rounded-[18px] h-auto px-3 py-2 text-[12px]">
-                      {t("googleReviews.inbox.openOnGoogle")}
-                    </Button>
-                  </div>
+                  {syncPayload.locationName ? (
+                    <div className="mt-2 text-[11px] text-[#9ca3af] break-all">{syncPayload.locationName}</div>
+                  ) : null}
                 </div>
-              ))}
-            </div>
+
+                {syncPayload.reviews.length === 0 ? (
+                  <div className="text-[12px] text-[#6b7280]">Aucun avis récupéré.</div>
+                ) : (
+                  <div className="space-y-3">
+                    {syncPayload.reviews.map((review) => (
+                      <div key={review.id} className="bg-white rounded-[16px] border border-gray-100 p-4">
+                        <div className="flex items-start justify-between gap-4">
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2">
+                              <span className="text-[#2d2d2d] text-[13px] font-semibold truncate">{review.author}</span>
+                              <span className="rounded-full bg-[#f3f4f6] px-2 py-1 text-[10px] font-medium text-[#6b7280]">
+                                Google
+                              </span>
+                              <span className="text-[#ffac00] text-[12px]">
+                                {"★".repeat(review.rating)}
+                                <span className="text-[#e5e7eb]">{"★".repeat(5 - review.rating)}</span>
+                              </span>
+                            </div>
+                            <p className="text-[#6b7280] text-[12px] mt-1 whitespace-pre-line">{review.comment || "—"}</p>
+                          </div>
+                          <div className="flex flex-col items-end gap-2 shrink-0">
+                            <span className="text-[10px] text-[#9ca3af]">{formatReviewDate(review.createdAt)}</span>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="min-h-[220px] flex items-center justify-center">
+                <div className="text-center">
+                  <div className="text-[14px] font-semibold text-[#2d2d2d]">Aucune donnée synchronisée</div>
+                  <p className="text-[12px] text-[#6b7280] mt-2">
+                    Cliquez sur Synchroniser pour connecter Google et récupérer la note et les derniers avis.
+                  </p>
+                </div>
+              </div>
+            )}
           </CardContent>
         </Card>
 

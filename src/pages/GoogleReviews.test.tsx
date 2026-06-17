@@ -1,10 +1,24 @@
 import React from "react";
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
 
 import { ThemeProvider } from "../contexts/ThemeContext";
 import { LanguageProvider } from "../contexts/LanguageContext";
 import { GoogleReviews, parseStoredSettings } from "./GoogleReviews";
+
+vi.mock("../hooks/useAuth", () => ({
+  useAuth: vi.fn(),
+}));
+
+vi.mock("../lib/supabaseClient", () => ({
+  isSupabaseConfigured: true,
+  supabase: {
+    auth: {
+      signInWithOAuth: vi.fn(),
+    },
+  },
+}));
 
 describe("GoogleReviews", () => {
   it("parseStoredSettings retourne les réglages valides et ignore les payloads invalides", () => {
@@ -26,7 +40,16 @@ describe("GoogleReviews", () => {
     expect(parseStoredSettings("{not-json")).toBeNull();
   });
 
-  it("affiche la fiche Google Business et recharge les préférences sauvegardées (cas nominal)", async () => {
+  it("affiche un état vide par défaut et déclenche l'OAuth Google au clic sur Synchroniser (cas nominal)", async () => {
+    const user = userEvent.setup();
+    const { useAuth } = (await import("../hooks/useAuth")) as any;
+    const { supabase } = (await import("../lib/supabaseClient")) as any;
+
+    useAuth.mockReturnValue({
+      session: null,
+    });
+    supabase.auth.signInWithOAuth.mockResolvedValue({ error: null });
+
     window.localStorage.setItem(
       "revyu:autoReplySettings",
       JSON.stringify({
@@ -46,6 +69,61 @@ describe("GoogleReviews", () => {
 
     expect(screen.getByText("Google Business Profile")).toBeInTheDocument();
     expect(screen.getByDisplayValue("Merci {name}, à bientôt !")).toBeInTheDocument();
-    expect(screen.getByText("Connecté")).toBeInTheDocument();
+    expect(screen.getByText("Aucune donnée synchronisée")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Synchroniser" }));
+
+    expect(window.sessionStorage.getItem("revyu_oauth_redirect")).toBe("/");
+    expect(window.sessionStorage.getItem("revyu:googleBusinessSyncPending")).toBe("1");
+    expect(supabase.auth.signInWithOAuth).toHaveBeenCalledWith(
+      expect.objectContaining({
+        provider: "google",
+        options: expect.objectContaining({
+          scopes: "https://www.googleapis.com/auth/business.manage",
+        }),
+      }),
+    );
+  });
+
+  it("déclenche l'appel API si une synchro est en attente et que le token Google est disponible (cas nominal)", async () => {
+    const { useAuth } = (await import("../hooks/useAuth")) as any;
+
+    window.sessionStorage.setItem("revyu:googleBusinessSyncPending", "1");
+
+    useAuth.mockReturnValue({
+      session: { provider_token: "tok_google" },
+    });
+
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: vi.fn().mockResolvedValue({
+        averageRating: 4.4,
+        totalReviewCount: 12,
+        locationName: "accounts/1/locations/2",
+        reviews: [],
+      }),
+    });
+
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(
+      <ThemeProvider>
+        <LanguageProvider>
+          <GoogleReviews />
+        </LanguageProvider>
+      </ThemeProvider>,
+    );
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/google-business-sync",
+      expect.objectContaining({
+        method: "POST",
+        headers: expect.objectContaining({
+          Authorization: "Bearer tok_google",
+        }),
+      }),
+    );
   });
 });

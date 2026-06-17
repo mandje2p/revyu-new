@@ -108,6 +108,8 @@ describe("users helpers", () => {
       totalGains: 2,
       redeemedGains: 1,
       lastGainLabel: "Café offert",
+      lastGainRedeemed: true,
+      lastGainRedeemedAt: "2026-06-18T09:00:00.000Z",
     });
     expect(users[1]).toMatchObject({
       id: "player-2",
@@ -115,6 +117,8 @@ describe("users helpers", () => {
       totalGains: 0,
       redeemedGains: 0,
       lastGainLabel: "Aucun gain",
+      lastGainRedeemed: false,
+      lastGainRedeemedAt: null,
     });
   });
 

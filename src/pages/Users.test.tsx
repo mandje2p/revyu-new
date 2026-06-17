@@ -44,6 +44,8 @@ describe("Users", () => {
         redeemedGains: 1,
         lastGainLabel: "Café offert",
         lastGainAt: "2026-06-17T12:00:00.000Z",
+        lastGainRedeemed: true,
+        lastGainRedeemedAt: "2026-06-18T09:00:00.000Z",
       },
       {
         id: "player-2",
@@ -55,6 +57,8 @@ describe("Users", () => {
         redeemedGains: 0,
         lastGainLabel: "Aucun gain",
         lastGainAt: null,
+        lastGainRedeemed: false,
+        lastGainRedeemedAt: null,
       },
     ]);
 
@@ -95,6 +99,6 @@ describe("Users", () => {
     );
 
     expect(await screen.findByText("Connexion requise")).toBeInTheDocument();
-    expect(screen.getByText("Impossible de charger les utilisateurs depuis Supabase.")).toBeInTheDocument();
+    expect(screen.getByText("boom")).toBeInTheDocument();
   });
 });

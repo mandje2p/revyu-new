@@ -32,6 +32,25 @@ const formatDateLabel = (value: string | null): string => {
 };
 
 /**
+ * Extrait un message d'erreur Supabase (ou générique) sans exposer d'informations sensibles.
+ *
+ * @param {unknown} error Erreur capturée lors d'un appel Supabase.
+ * @param {string} fallback Message générique si aucun libellé exploitable n'est disponible.
+ * @returns {string} Message safe à afficher à l'utilisateur.
+ * @throws {never} Ne lève pas d'erreur.
+ * @example
+ * resolveSupabaseErrorMessage({ message: "JWT expired" }, "Erreur"); // "JWT expired"
+ */
+const resolveSupabaseErrorMessage = (error: unknown, fallback: string): string => {
+  if (error instanceof Error && error.message) return error.message;
+  if (typeof error === "object" && error !== null && "message" in error) {
+    const message = (error as { message?: unknown }).message;
+    if (typeof message === "string" && message.trim()) return message.trim();
+  }
+  return fallback;
+};
+
+/**
  * Page utilisateurs : charge les joueurs de l'organisation, propose recherche/filtres et expose les gains Supabase.
  *
  * @returns {JSX.Element} Vue liste des utilisateurs enrichie par les gains.
@@ -77,10 +96,10 @@ export const Users = (): JSX.Element => {
         const nextUsers = await loadUsersWithGains(supabase, user.id);
         if (!isMounted) return;
         setUsers(nextUsers);
-      } catch {
+      } catch (error) {
         if (!isMounted) return;
         setUsers([]);
-        setErrorMessage("Impossible de charger les utilisateurs depuis Supabase.");
+        setErrorMessage(resolveSupabaseErrorMessage(error, "Impossible de charger les utilisateurs depuis Supabase."));
       } finally {
         if (isMounted) setIsLoading(false);
       }
@@ -131,9 +150,9 @@ export const Users = (): JSX.Element => {
             }
             loadUsersWithGains(supabase, user.id)
               .then((nextUsers) => setUsers(nextUsers))
-              .catch(() => {
+              .catch((error) => {
                 setUsers([]);
-                setErrorMessage("Impossible de charger les utilisateurs depuis Supabase.");
+                setErrorMessage(resolveSupabaseErrorMessage(error, "Impossible de charger les utilisateurs depuis Supabase."));
               })
               .finally(() => setIsLoading(false));
           }}
@@ -237,11 +256,11 @@ export const Users = (): JSX.Element => {
               <table className="w-full text-left border border-gray-200 rounded-[18px] overflow-hidden bg-white">
                 <thead className="bg-gray-50">
                   <tr className="text-[11px] text-[#6b7280]">
-                    <th className="px-4 py-3 font-medium">Utilisateur</th>
-                    <th className="px-4 py-3 font-medium">Contact</th>
-                    <th className="px-4 py-3 font-medium">Inscription</th>
-                    <th className="px-4 py-3 font-medium">Gains</th>
-                    <th className="px-4 py-3 font-medium">Dernier gain</th>
+                    <th className="px-4 py-3 font-medium">Nom</th>
+                    <th className="px-4 py-3 font-medium">Email</th>
+                    <th className="px-4 py-3 font-medium">Téléphone</th>
+                    <th className="px-4 py-3 font-medium">Gain (dernier)</th>
+                    <th className="px-4 py-3 font-medium">Statut récupéré</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -249,19 +268,21 @@ export const Users = (): JSX.Element => {
                     <tr key={entry.id} className="border-t border-gray-100 text-[12px] text-[#2d2d2d]">
                       <td className="px-4 py-4">
                         <div className="font-semibold">{entry.displayName}</div>
+                        <div className="text-[#6b7280] mt-1">Inscription : {formatDateLabel(entry.joinedAt)}</div>
                       </td>
-                      <td className="px-4 py-4 text-[#6b7280]">
-                        <div>{entry.email || "Email non renseigné"}</div>
-                        <div className="mt-1">{entry.phone || "Téléphone non renseigné"}</div>
-                      </td>
-                      <td className="px-4 py-4 text-[#6b7280]">{formatDateLabel(entry.joinedAt)}</td>
                       <td className="px-4 py-4">
-                        <div className="font-semibold">{entry.totalGains}</div>
-                        <div className="text-[#6b7280] mt-1">{entry.redeemedGains} remis</div>
+                        <div className="text-[#6b7280]">{entry.email || "—"}</div>
+                      </td>
+                      <td className="px-4 py-4">
+                        <div className="text-[#6b7280]">{entry.phone || "—"}</div>
                       </td>
                       <td className="px-4 py-4">
                         <div className="font-medium">{entry.lastGainLabel}</div>
                         <div className="text-[#6b7280] mt-1">{formatDateLabel(entry.lastGainAt)}</div>
+                      </td>
+                      <td className="px-4 py-4">
+                        <div className="font-medium">{entry.lastGainRedeemed ? "Oui" : "Non"}</div>
+                        <div className="text-[#6b7280] mt-1">{formatDateLabel(entry.lastGainRedeemedAt)}</div>
                       </td>
                     </tr>
                   ))}

@@ -40,6 +40,8 @@ export type UserWithGains = {
   redeemedGains: number;
   lastGainLabel: string;
   lastGainAt: string | null;
+  lastGainRedeemed: boolean;
+  lastGainRedeemedAt: string | null;
 };
 
 type ProfileOrgRow = {
@@ -59,7 +61,7 @@ const normalizeValue = (value: string | null | undefined): string => value?.trim
  * @param {SpinRow[]} spins Spins liés aux joueurs.
  * @param {WinRow[]} wins Gains issus des spins.
  * @param {PrizeRow[]} prizes Catalogue de lots.
- * @returns {UserWithGains[]} Liste enrichie avec totaux, dernier gain et fallback de nom.
+ * @returns {UserWithGains[]} Liste enrichie avec totaux, dernier gain, statut de remise et fallback de nom.
  * @throws {never} Ne lève pas d'erreur ; ignore les gains incohérents (spin/prize introuvable).
  * @example
  * const users = buildUsersWithGains(players, spins, wins, prizes);
@@ -74,7 +76,7 @@ export function buildUsersWithGains(
   const prizeNameMap = new Map(prizes.map((prize) => [prize.id, prize.label]));
   const gainsByPlayerId = new Map<
     string,
-    Array<{ createdAt: string; redeemed: boolean; label: string }>
+    Array<{ createdAt: string; redeemed: boolean; redeemedAt: string | null; label: string }>
   >();
 
   for (const win of wins) {
@@ -83,9 +85,11 @@ export function buildUsersWithGains(
     if (!playerId) continue;
 
     const current = gainsByPlayerId.get(playerId) ?? [];
+    const redeemed = win.status === "redeemed" || Boolean(win.redeemed_at);
     current.push({
       createdAt: win.created_at,
-      redeemed: win.status === "redeemed" || Boolean(win.redeemed_at),
+      redeemed,
+      redeemedAt: redeemed ? win.redeemed_at ?? null : null,
       label: win.prize_id ? prizeNameMap.get(win.prize_id) ?? "Gain sans lot" : "Gain sans lot",
     });
     gainsByPlayerId.set(playerId, current);
@@ -98,6 +102,7 @@ export function buildUsersWithGains(
       );
       const totalGains = playerGains.length;
       const redeemedGains = playerGains.filter((gain) => gain.redeemed).length;
+      const lastGain = playerGains[0] ?? null;
       const displayName =
         player.full_name?.trim() ||
         player.display_name?.trim() ||
@@ -113,8 +118,10 @@ export function buildUsersWithGains(
         joinedAt: player.created_at,
         totalGains,
         redeemedGains,
-        lastGainLabel: playerGains[0]?.label ?? "Aucun gain",
-        lastGainAt: playerGains[0]?.createdAt ?? null,
+        lastGainLabel: lastGain?.label ?? "Aucun gain",
+        lastGainAt: lastGain?.createdAt ?? null,
+        lastGainRedeemed: lastGain?.redeemed ?? false,
+        lastGainRedeemedAt: lastGain?.redeemedAt ?? null,
       };
     })
     .sort((left, right) => {
