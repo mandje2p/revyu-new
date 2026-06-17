@@ -381,6 +381,9 @@ async function readLatestConfig(client: SupabaseClient, gameId: string): Promise
     .from("configs")
     .select("id, version, data, created_at")
     .eq("game_id", gameId)
+    // `configs` peut aussi contenir des entrées "key/value" (ex: configs org).
+    // Le snapshot admin ne doit charger que la config "jeu" (clé nulle).
+    .is("key", null)
     .order("version", { ascending: false })
     .order("created_at", { ascending: false })
     .limit(1)

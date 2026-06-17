@@ -1,11 +1,17 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useLanguage } from '../contexts/LanguageContext';
 import { Building2, Phone, Edit3, Save, X } from 'lucide-react';
+import { getSelectedGameId } from "../lib/adminGame";
+import { isSupabaseConfigured, supabase } from "../lib/supabaseClient";
+import { loadGooglePlaceIdForOrg, saveGooglePlaceIdForOrg } from "../lib/orgConfigs";
 
 export default function Business() {
   const { t } = useLanguage();
   const { availableLanguages } = useLanguage();
   const [isEditing, setIsEditing] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [orgContext, setOrgContext] = useState<{ orgId: string; gameId: string } | null>(null);
   const [businessInfo, setBusinessInfo] = useState({
     name: 'Mon Entreprise',
     category: 'Restaurant',
@@ -14,12 +20,45 @@ export default function Business() {
     website: 'https://monentreprise.fr',
     email: 'contact@monentreprise.fr',
     description: 'Description de votre entreprise...',
-    defaultLanguage: 'fr' as 'en' | 'fr' | 'es'
+    defaultLanguage: 'fr' as 'en' | 'fr' | 'es',
+    googlePlaceId: '',
   });
 
-  const handleSave = () => {
-    setIsEditing(false);
-    // Here you would typically save to backend
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase) return;
+    const selectedGameId = getSelectedGameId(window.localStorage);
+    if (!selectedGameId) return;
+
+    (async () => {
+      const { data, error } = await supabase.from("games").select("org_id").eq("id", selectedGameId).maybeSingle<{ org_id: string }>();
+      if (error || !data?.org_id) return;
+
+      setOrgContext({ orgId: data.org_id, gameId: selectedGameId });
+      const storedPlaceId = await loadGooglePlaceIdForOrg(supabase, data.org_id);
+      if (storedPlaceId) setBusinessInfo((prev) => ({ ...prev, googlePlaceId: storedPlaceId }));
+    })().catch(() => null);
+  }, []);
+
+  const handleSave = async () => {
+    setSaveError(null);
+    setIsSaving(true);
+    try {
+      if (isSupabaseConfigured && supabase && orgContext) {
+        const ok = await saveGooglePlaceIdForOrg(supabase, {
+          orgId: orgContext.orgId,
+          gameId: orgContext.gameId,
+          placeId: businessInfo.googlePlaceId,
+        });
+        if (!ok) {
+          throw new Error("Impossible de sauvegarder le Google Place ID");
+        }
+      }
+      setIsEditing(false);
+    } catch (error) {
+      setSaveError(error instanceof Error ? error.message : "Impossible de sauvegarder");
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const handleCancel = () => {
@@ -55,10 +94,11 @@ export default function Business() {
                 <div className="flex items-center space-x-3">
                   <button
                     onClick={handleSave}
-                    className="bg-[#2a2a2a] hover:bg-[#1a1a1a] text-theme-primary font-medium px-6 py-3 rounded-[25px] shadow-sm flex items-center space-x-2"
+                    disabled={isSaving}
+                    className="bg-[#2a2a2a] hover:bg-[#1a1a1a] disabled:opacity-60 disabled:cursor-not-allowed text-theme-primary font-medium px-6 py-3 rounded-[25px] shadow-sm flex items-center space-x-2"
                   >
                     <Save className="w-4 h-4" />
-                    <span>Sauvegarder</span>
+                    <span>{isSaving ? "Sauvegarde…" : "Sauvegarder"}</span>
                   </button>
                   <button
                     onClick={handleCancel}
@@ -125,6 +165,29 @@ export default function Business() {
                     </div>
                   )}
                 </div>
+
+                {/* Google Place ID */}
+                <div>
+                  <label className="text-[#6b7280] text-[12px] [font-family:'Inter',Helvetica] font-medium block mb-2">
+                    Google Place ID
+                  </label>
+                  <p className="text-[#9ca3af] text-[10px] mb-3">
+                    Optionnel : utilisé pour synchroniser les avis via Google Places.
+                  </p>
+                  {isEditing ? (
+                    <input
+                      type="text"
+                      value={businessInfo.googlePlaceId}
+                      onChange={(e) => setBusinessInfo({ ...businessInfo, googlePlaceId: e.target.value })}
+                      className="w-full p-3 border border-gray-300 rounded-lg text-[#2d2d2d] text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                      placeholder="Ex: ChIJN1t_tDeuEmsRUsoyG83frY4"
+                    />
+                  ) : (
+                    <div className="p-3 bg-gray-50 rounded-lg text-[#2d2d2d] text-[14px] break-all">
+                      {businessInfo.googlePlaceId ? businessInfo.googlePlaceId : "—"}
+                    </div>
+                  )}
+                </div>
                 {/* Phone Number */}
                 <div>
                   <label className="text-[#6b7280] text-[12px] [font-family:'Inter',Helvetica] font-medium block mb-2">
@@ -174,6 +237,12 @@ export default function Business() {
                     </div>
                   )}
                 </div>
+
+                {saveError ? (
+                  <div className="rounded-[12px] border border-red-100 bg-red-50 px-4 py-3 text-[12px] text-red-700">
+                    {saveError}
+                  </div>
+                ) : null}
               </div>
             </div>
           </div>

@@ -153,6 +153,12 @@ function createMockClient(state: MockState) {
                 rows = rows.filter((row) => row.data && state.game.id === value);
                 return chain;
               }),
+              is: vi.fn((column: string, value: unknown) => {
+                if (column === "key" && value === null) {
+                  rows = rows.filter((row) => (row as any).key == null);
+                }
+                return chain;
+              }),
               order: vi.fn((column: "version" | "created_at", options?: { ascending?: boolean }) => {
                 const ascending = options?.ascending ?? true;
                 rows = [...rows].sort((left, right) => {

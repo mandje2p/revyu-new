@@ -85,6 +85,43 @@ describe("GoogleReviews", () => {
     expect(await screen.findByText("4.4")).toBeInTheDocument();
   });
 
+  it("envoie le placeId saisi dans le body lors de la synchronisation (cas nominal)", async () => {
+    const user = userEvent.setup();
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: vi.fn().mockResolvedValue({
+        averageRating: 4.4,
+        totalReviewCount: 12,
+        placeId: "place_123",
+        placeName: "Revyu Café",
+        url: "https://maps.google.com/?cid=123",
+        reviews: [],
+      }),
+    });
+
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(
+      <ThemeProvider>
+        <LanguageProvider>
+          <GoogleReviews />
+        </LanguageProvider>
+      </ThemeProvider>,
+    );
+
+    await user.type(screen.getByLabelText(/Google Place ID/i), "place_123");
+    await user.click(screen.getByRole("button", { name: "Synchroniser" }));
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/google-places-details",
+      expect.objectContaining({
+        method: "POST",
+        body: JSON.stringify({ placeId: "place_123" }),
+      }),
+    );
+  });
+
   it("affiche l'erreur de synchro Google Places quand l'API répond en erreur (cas d'erreur)", async () => {
     const user = userEvent.setup();
     const fetchMock = vi.fn().mockResolvedValue({

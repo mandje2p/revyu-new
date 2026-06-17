@@ -1,0 +1,150 @@
+import { describe, expect, it, vi } from "vitest";
+
+import { GOOGLE_PLACE_ID_CONFIG_KEY, loadGooglePlaceIdForOrg, saveGooglePlaceIdForOrg } from "./orgConfigs";
+
+type ConfigStateRow = {
+  id: string;
+  org_id: string;
+  game_id: string;
+  key: string | null;
+  version: number;
+  data: Record<string, unknown> | null;
+  created_at: string;
+};
+
+function createMockClient(state: { configs: ConfigStateRow[]; inserted: Array<Record<string, unknown>> }) {
+  return {
+    from: vi.fn((table: string) => {
+      if (table !== "configs") throw new Error(`unexpected table: ${table}`);
+
+      return {
+        select: vi.fn(() => {
+          let rows = [...state.configs];
+          const chain: any = {
+            eq: vi.fn((column: string, value: string) => {
+              rows = rows.filter((row) => String((row as any)[column]) === value);
+              return chain;
+            }),
+            order: vi.fn((column: "version" | "created_at", options?: { ascending?: boolean }) => {
+              const ascending = options?.ascending ?? true;
+              rows = [...rows].sort((left, right) => {
+                const leftValue = left[column];
+                const rightValue = right[column];
+                if (typeof leftValue === "number" && typeof rightValue === "number") {
+                  return ascending ? leftValue - rightValue : rightValue - leftValue;
+                }
+                return ascending
+                  ? String(leftValue).localeCompare(String(rightValue))
+                  : String(rightValue).localeCompare(String(leftValue));
+              });
+              return chain;
+            }),
+            limit: vi.fn((count: number) => {
+              rows = rows.slice(0, count);
+              return {
+                maybeSingle: vi.fn(async () => ({ data: rows[0] ?? null, error: null })),
+              };
+            }),
+            maybeSingle: vi.fn(async () => ({ data: rows[0] ?? null, error: null })),
+          };
+          return chain;
+        }),
+        insert: vi.fn(async (payload: Record<string, unknown>) => {
+          state.inserted.push(payload);
+          return { data: null, error: null };
+        }),
+      };
+    }),
+  } as any;
+}
+
+describe("orgConfigs", () => {
+  it("charge le Google Place ID pour un org (cas nominal)", async () => {
+    const state = {
+      inserted: [],
+      configs: [
+        {
+          id: "cfg-1",
+          org_id: "org-1",
+          game_id: "game-1",
+          key: GOOGLE_PLACE_ID_CONFIG_KEY,
+          version: 2,
+          data: { placeId: "ChIJ123" },
+          created_at: "2026-06-17T08:00:00.000Z",
+        },
+      ],
+    };
+    const client = createMockClient(state);
+
+    await expect(loadGooglePlaceIdForOrg(client, "org-1")).resolves.toBe("ChIJ123");
+  });
+
+  it("retourne null si la config est absente ou vide (cas d'erreur)", async () => {
+    const state = {
+      inserted: [],
+      configs: [
+        {
+          id: "cfg-1",
+          org_id: "org-1",
+          game_id: "game-1",
+          key: GOOGLE_PLACE_ID_CONFIG_KEY,
+          version: 1,
+          data: { placeId: "   " },
+          created_at: "2026-06-17T08:00:00.000Z",
+        },
+      ],
+    };
+    const client = createMockClient(state);
+
+    await expect(loadGooglePlaceIdForOrg(client, "org-1")).resolves.toBeNull();
+    await expect(loadGooglePlaceIdForOrg(client, "org-404")).resolves.toBeNull();
+  });
+
+  it("sauvegarde le Google Place ID en créant une nouvelle version (cas nominal)", async () => {
+    const state = {
+      inserted: [],
+      configs: [
+        {
+          id: "cfg-1",
+          org_id: "org-1",
+          game_id: "game-1",
+          key: GOOGLE_PLACE_ID_CONFIG_KEY,
+          version: 3,
+          data: { placeId: "ChIJold" },
+          created_at: "2026-06-17T08:00:00.000Z",
+        },
+      ],
+    };
+    const client = createMockClient(state);
+
+    await expect(
+      saveGooglePlaceIdForOrg(client, { orgId: "org-1", gameId: "game-1", placeId: "  ChIJnew  " }),
+    ).resolves.toBe(true);
+
+    expect(state.inserted).toEqual([
+      {
+        org_id: "org-1",
+        game_id: "game-1",
+        key: GOOGLE_PLACE_ID_CONFIG_KEY,
+        version: 4,
+        data: { placeId: "ChIJnew" },
+      },
+    ]);
+  });
+
+  it("permet de sauvegarder un placeId vide (suppression logique)", async () => {
+    const state = { inserted: [], configs: [] as ConfigStateRow[] };
+    const client = createMockClient(state);
+
+    await expect(saveGooglePlaceIdForOrg(client, { orgId: "org-1", gameId: "game-1", placeId: "" })).resolves.toBe(true);
+
+    expect(state.inserted[0]).toEqual(
+      expect.objectContaining({
+        key: GOOGLE_PLACE_ID_CONFIG_KEY,
+        version: 1,
+        data: { placeId: null },
+      }),
+    );
+  });
+});
+

@@ -5,6 +5,9 @@ import { ToggleSwitch } from "../components/ui/toggle-switch";
 import { BrandLogo } from "../components/BrandLogo";
 import { useTheme } from "../contexts/ThemeContext";
 import { useLanguage } from "../contexts/LanguageContext";
+import { getSelectedGameId } from "../lib/adminGame";
+import { isSupabaseConfigured, supabase } from "../lib/supabaseClient";
+import { loadGooglePlaceIdForOrg, saveGooglePlaceIdForOrg } from "../lib/orgConfigs";
 
 type Review = {
   id: string;
@@ -67,6 +70,8 @@ export const GoogleReviews = (): JSX.Element => {
   const [syncError, setSyncError] = useState<string | null>(null);
   const [isSyncing, setIsSyncing] = useState(false);
   const [syncPayload, setSyncPayload] = useState<PlacesSyncPayload | null>(null);
+  const [placeIdInput, setPlaceIdInput] = useState("");
+  const [orgContext, setOrgContext] = useState<{ orgId: string; gameId: string } | null>(null);
 
   const [settings, setSettings] = useState<AutoReplySettings>(defaultSettings);
   const [saved, setSaved] = useState(false);
@@ -74,6 +79,22 @@ export const GoogleReviews = (): JSX.Element => {
   useEffect(() => {
     const stored = parseStoredSettings(localStorage.getItem(STORAGE_KEY));
     if (stored) setSettings(stored);
+  }, []);
+
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase) return;
+
+    const selectedGameId = getSelectedGameId(window.localStorage);
+    if (!selectedGameId) return;
+
+    (async () => {
+      const { data, error } = await supabase.from("games").select("org_id").eq("id", selectedGameId).maybeSingle<{ org_id: string }>();
+      if (error || !data?.org_id) return;
+
+      setOrgContext({ orgId: data.org_id, gameId: selectedGameId });
+      const storedPlaceId = await loadGooglePlaceIdForOrg(supabase, data.org_id);
+      if (storedPlaceId) setPlaceIdInput(storedPlaceId);
+    })().catch(() => null);
   }, []);
 
   const formatReviewDate = (value: string | null): string => {
@@ -92,12 +113,31 @@ export const GoogleReviews = (): JSX.Element => {
    * await syncGooglePlaces();
    */
   const syncGooglePlaces = async (): Promise<void> => {
+    const trimmedInput = placeIdInput.trim();
+    let placeIdToUse: string | null = trimmedInput ? trimmedInput : null;
+
+    if (!placeIdToUse && isSupabaseConfigured && supabase && orgContext) {
+      placeIdToUse = await loadGooglePlaceIdForOrg(supabase, orgContext.orgId);
+      if (placeIdToUse) setPlaceIdInput(placeIdToUse);
+    }
+
+    if (trimmedInput && isSupabaseConfigured && supabase && orgContext) {
+      const ok = await saveGooglePlaceIdForOrg(supabase, {
+        orgId: orgContext.orgId,
+        gameId: orgContext.gameId,
+        placeId: trimmedInput,
+      });
+      if (!ok) {
+        throw new Error("Impossible de sauvegarder le Google Place ID");
+      }
+    }
+
     const response = await fetch("/api/google-places-details", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({}),
+      body: JSON.stringify(placeIdToUse ? { placeId: placeIdToUse } : {}),
     });
 
     if (!response.ok) {
@@ -144,11 +184,25 @@ export const GoogleReviews = (): JSX.Element => {
                       Synchronisez la note et les derniers avis publics via Google Places Details.
                     </p>
                     <p className="mt-1 text-[#9ca3af] text-[11px]">
-                      Pré-requis : variables d'environnement GOOGLE_PLACES_API_KEY + (GOOGLE_PLACES_PLACE_ID ou placeId dans le body).
+                      Pré-requis : variable d'environnement GOOGLE_PLACES_API_KEY (le placeId peut être saisi ci-dessous).
                     </p>
                   </div>
                 </div>
               </div>
+
+              <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+                <div className="min-w-0">
+                  <label className="block text-[11px] font-medium text-[#6b7280] mb-1" htmlFor="google-place-id">
+                    Google Place ID (optionnel)
+                  </label>
+                  <input
+                    id="google-place-id"
+                    value={placeIdInput}
+                    onChange={(e) => setPlaceIdInput(e.target.value)}
+                    placeholder="Ex: ChIJN1t_tDeuEmsRUsoyG83frY4"
+                    className="w-full sm:w-[340px] rounded-[14px] border border-gray-200 bg-white px-3 py-2 text-[12px] text-[#2d2d2d] focus:outline-none focus:ring-2 focus:ring-[var(--theme-primary)]"
+                  />
+                </div>
 
               <div className="flex items-center gap-3">
                 <Button
@@ -170,6 +224,7 @@ export const GoogleReviews = (): JSX.Element => {
                 >
                   {isSyncing ? "Synchronisation…" : "Synchroniser"}
                 </Button>
+              </div>
               </div>
             </div>
           </CardContent>
