@@ -837,9 +837,39 @@
         }
       })();
 
+      /**
+       * Tente de retrouver le `gameId` pertinent pour le jeu :
+       * - priorise `localStorage["revyu.games.selectedId"]`
+       * - fallback : 1er jeu trouvé dans `localStorage["revyu.games.v1"]`
+       *
+       * @returns {string|null} L'UUID du jeu, ou `null` si introuvable.
+       * @example
+       * // Si ?gameId= absent de l'URL, on bascule sur le storage :
+       * const id = getGameIdFromStorage();
+       */
+      function getGameIdFromStorage() {
+        try {
+          const selectedId = window.localStorage.getItem("revyu.games.selectedId");
+          if (selectedId && String(selectedId).trim()) return String(selectedId).trim();
+
+          const gamesRaw = window.localStorage.getItem("revyu.games.v1");
+          if (!gamesRaw) return null;
+          const parsed = JSON.parse(gamesRaw);
+          if (!Array.isArray(parsed) || parsed.length === 0) return null;
+
+          const first = parsed.find(function (g) {
+            return g && typeof g === "object" && typeof g.id === "string" && String(g.id).trim();
+          });
+          return first ? String(first.id).trim() : null;
+        } catch (e) {
+          return null;
+        }
+      }
+
       const SB_URL = typeof QUERY.sbUrl === "string" && QUERY.sbUrl.trim() ? QUERY.sbUrl.trim() : null;
       const SB_ANON_KEY = typeof QUERY.sbAnonKey === "string" && QUERY.sbAnonKey.trim() ? QUERY.sbAnonKey.trim() : null;
-      const GAME_ID = typeof QUERY.gameId === "string" && QUERY.gameId.trim() ? QUERY.gameId.trim() : null;
+      const GAME_ID =
+        typeof QUERY.gameId === "string" && QUERY.gameId.trim() ? QUERY.gameId.trim() : getGameIdFromStorage();
 
       const EDGE_LOG_SPIN_URL = SB_URL ? SB_URL.replace(/\/+$/, "") + "/functions/v1/log-spin" : null;
       const GAIN_EMAIL_API_URL = "/api/send-gain-email";

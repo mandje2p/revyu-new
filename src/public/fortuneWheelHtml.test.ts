@@ -36,4 +36,14 @@ describe("public/fortune-wheel.html", () => {
     expect(html).toContain("issued && issued.ok === true && issued.redeemUrl");
     expect(html).toContain('submitBtn.textContent = "ENVOI EN COURS..."');
   });
+
+  it("fallback le gameId via localStorage si absent de la query string", () => {
+    const filePath = path.resolve(process.cwd(), "public", "fortune-wheel.html");
+    const html = readFileSync(filePath, "utf-8");
+
+    expect(html).toContain('window.localStorage.getItem("revyu.games.selectedId")');
+    expect(html).toContain('window.localStorage.getItem("revyu.games.v1")');
+    expect(html).toContain("typeof QUERY.gameId === \"string\" && QUERY.gameId.trim()");
+    expect(html).toContain("getGameIdFromStorage()");
+  });
 });

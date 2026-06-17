@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useTheme } from "../contexts/ThemeContext";
 import { Card, CardContent } from "../components/ui/card";
 import { Button } from "../components/ui/button";
 import { CopyIcon, DownloadIcon } from "lucide-react";
 import QRCode from "qrcode";
-import { resolvePlayLink } from "../lib/playLink";
+import { getGameIdFromStorage, resolvePlayLink } from "../lib/playLink";
 
 /**
  * Page "Aperçu & test" du module fidélité : génération du lien de jeu, QR code et actions de partage.
@@ -20,8 +20,44 @@ export const LoyaltyPreview = (): JSX.Element => {
   const [copied, setCopied] = useState(false);
   const [qrCodeDataUrl, setQrCodeDataUrl] = useState<string | null>(null);
   const [qrCodeError, setQrCodeError] = useState<string | null>(null);
-  const link = useMemo(() => {
-    return resolvePlayLink();
+  const [link, setLink] = useState(() => resolvePlayLink());
+
+  useEffect(() => {
+    // Assure un 1er calcul côté client (en cas de rendu SSR/hydratation).
+    setLink(resolvePlayLink());
+  }, []);
+
+  useEffect(() => {
+    // Le gameId peut être persisté après le mount (ex: bootstrap async). On "poll" brièvement
+    // pour régénérer le lien (et donc le QR code) dès qu'il apparaît.
+    if (typeof window === "undefined") return;
+    if (getGameIdFromStorage(window.localStorage)) return;
+
+    let cancelled = false;
+    const intervalMs = 200;
+    const maxAttempts = 25; // ~5s max
+    let attempts = 0;
+
+    const intervalId = window.setInterval(() => {
+      if (cancelled) return;
+      attempts += 1;
+
+      const gameId = getGameIdFromStorage(window.localStorage);
+      if (gameId) {
+        setLink(resolvePlayLink());
+        window.clearInterval(intervalId);
+        return;
+      }
+
+      if (attempts >= maxAttempts) {
+        window.clearInterval(intervalId);
+      }
+    }, intervalMs);
+
+    return () => {
+      cancelled = true;
+      window.clearInterval(intervalId);
+    };
   }, []);
 
   useEffect(() => {
