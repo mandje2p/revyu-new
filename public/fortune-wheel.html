@@ -115,13 +115,13 @@
       .header {
         width: 100%;
         text-align: center;
-        margin-bottom: 10px;
+        margin-bottom: 18px;
       }
 
       .logo-wrap {
         display: flex;
         justify-content: center;
-        margin-bottom: 10px;
+        margin-bottom: 22px;
       }
       .logo-circle {
         min-width: 90px;
@@ -165,12 +165,13 @@
 
       .main-title {
         font-family: "Anton", sans-serif;
-        font-size: clamp(34px, 9vw, 50px);
+        font-size: clamp(28px, 8.4vw, 50px);
         color: #fff;
         text-transform: uppercase;
-        letter-spacing: 4px;
+        letter-spacing: 3px;
         line-height: 1;
         margin-bottom: 5px;
+        white-space: nowrap;
         text-shadow: 0 3px 0 rgba(0, 0, 0, 0.5), 0 0 30px var(--page-tint-glow);
       }
       .subtitle {
@@ -313,13 +314,13 @@
         pointer-events: none;
       }
       .hub.has-image {
-        background: transparent;
-        border: none;
-        box-shadow: none;
+        background: #ffffff;
+        border: 4px solid var(--wheel-outline-color, #1a4bcc);
+        box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.16), 0 0 24px rgba(0, 0, 0, 0.42);
       }
       .hub.has-image img {
-        width: 100%;
-        height: 100%;
+        width: 78%;
+        height: 78%;
       }
       .hub-lbl {
         font-family: "Anton", sans-serif;
@@ -346,7 +347,12 @@
       .btn-jouer {
         width: 100%;
         padding: 20px;
-        background: linear-gradient(135deg, var(--segment-even) 0%, var(--page-tint-light) 55%, var(--wheel-outline-color, #1a4bcc) 100%);
+        background: linear-gradient(
+          135deg,
+          var(--wheel-outline-color, #1a4bcc) 0%,
+          color-mix(in srgb, var(--wheel-outline-color, #1a4bcc) 74%, white) 52%,
+          color-mix(in srgb, var(--wheel-outline-color, #1a4bcc) 58%, black) 100%
+        );
         color: #fff;
         font-family: "Anton", sans-serif;
         font-size: 26px;
@@ -425,7 +431,12 @@
       .btn-stop {
         width: 100%;
         padding: 20px;
-        background: var(--page-tint);
+        background: linear-gradient(
+          135deg,
+          var(--wheel-outline-color, #1a4bcc) 0%,
+          color-mix(in srgb, var(--wheel-outline-color, #1a4bcc) 74%, white) 52%,
+          color-mix(in srgb, var(--wheel-outline-color, #1a4bcc) 58%, black) 100%
+        );
         color: #fff;
         font-family: "Anton", sans-serif;
         font-size: 22px;
@@ -435,7 +446,7 @@
         border-radius: 50px;
         cursor: pointer;
         outline: none;
-        box-shadow: 0 6px 0 var(--page-tint-dark), 0 8px 32px rgba(0, 0, 0, 0.5);
+        box-shadow: 0 6px 0 rgba(8, 8, 24, 0.95), 0 12px 32px rgba(0, 0, 0, 0.48);
         display: flex;
         align-items: center;
         justify-content: center;
@@ -479,10 +490,10 @@
       .footer {
         width: 100%;
         max-width: 360px;
-        margin-top: 18px;
+        margin-top: 22px;
         text-align: center;
-        color: rgba(255, 255, 255, 0.75);
-        font-size: 10px;
+        color: rgba(255, 255, 255, 0.88);
+        font-size: 12px;
         line-height: 1.4;
         letter-spacing: 0.6px;
       }
@@ -659,8 +670,23 @@
         font-size: 10px;
         color: rgba(255, 255, 255, 0.62);
         line-height: 1.5;
+        margin: 0;
+        text-align: left;
+        flex: 1;
+      }
+      .f-consent {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
         margin: 10px 0 16px;
-        text-align: center;
+        text-align: left;
+      }
+      .f-consent input {
+        width: 16px;
+        height: 16px;
+        margin-top: 1px;
+        accent-color: var(--wheel-outline-color, #1a4bcc);
+        flex-shrink: 0;
       }
 
       .f-error {
@@ -792,12 +818,14 @@
         <input class="f-field" type="tel" placeholder="06 ou 07..." id="f-phone" />
         <input class="f-field" type="email" placeholder="ton@email.com" id="f-email" />
         <div class="f-error" id="f-error" role="status" aria-live="polite"></div>
-        <p class="f-legal" id="f-legal">
-          En cliquant sur « Retenter ma chance », j'accepte que mes informations soient collectées et utilisées pour
-          m'envoyer mon lot par email. Je pourrai me désinscrire à tout moment.
-        </p>
+        <label class="f-consent" for="f-consent">
+          <input type="checkbox" id="f-consent" />
+          <p class="f-legal" id="f-legal">
+            En cliquant sur « Retenter ma chance », j'accepte que mes informations soient collectées et utilisées pour
+            m'envoyer mon lot par email. Je pourrai me désinscrire à tout moment.
+          </p>
+        </label>
         <button class="f-submit" id="f-submit-btn" onclick="submitForm()">RÉCUPÉRER MON LOT</button>
-        <button class="f-dismiss" onclick="resetGame(false)">Non merci, au revoir</button>
       </div>
     </div>
 
@@ -1350,7 +1378,7 @@
           document.querySelector(".bg-img").style.display = "none";
         }
 
-        document.getElementById("main-title").innerHTML = CONFIG.gameTitle;
+        document.getElementById("main-title").textContent = CONFIG.gameTitle;
         document.getElementById("subtitle").textContent = CONFIG.gameSubtitle;
 
         var footer = document.getElementById("business-footer");
@@ -1379,8 +1407,9 @@
           logoCircle.appendChild(logoImg);
 
           hub.classList.add("has-image");
-          hub.style.background = "transparent";
-          hub.style.boxShadow = "none";
+          hub.style.background = "#ffffff";
+          hub.style.borderColor = CONFIG.wheelOutlineColor;
+          hub.style.boxShadow = "0 0 0 3px rgba(255,255,255,.16), 0 0 24px rgba(0,0,0,.42)";
           hub.innerHTML = "";
           const hubImg = document.createElement("img");
           hubImg.setAttribute("src", safeLogoSrc);
@@ -1426,6 +1455,14 @@
         document.getElementById("loss-box-sub").textContent = CONFIG.lossBoxSub;
         document.getElementById("f-submit-btn").textContent = CONFIG.winSubmitText;
         document.getElementById("f-legal").textContent = CONFIG.formLegal;
+        var btnJouer = document.getElementById("btn-jouer");
+        var btnStop = document.getElementById("btn-stop");
+        var outlineLight = shadeHex(CONFIG.wheelOutlineColor, 0.24);
+        var outlineDark = shadeHex(CONFIG.wheelOutlineColor, -0.3);
+        var actionButtonBackground =
+          "linear-gradient(135deg, " + CONFIG.wheelOutlineColor + " 0%, " + outlineLight + " 52%, " + outlineDark + " 100%)";
+        if (btnJouer) btnJouer.style.background = actionButtonBackground;
+        if (btnStop) btnStop.style.background = actionButtonBackground;
         var lossBtn = document.getElementById("loss-btn");
         if (lossBtn) lossBtn.textContent = CONFIG.winBtnText;
         const ri = document.querySelector(".ring-inner");
@@ -1890,6 +1927,8 @@
         document.getElementById("f-name").value = "";
         document.getElementById("f-phone").value = "";
         document.getElementById("f-email").value = "";
+        var consent = document.getElementById("f-consent");
+        if (consent) consent.checked = false;
         LAST_WIN_ID = null;
         LAST_PRIZE_LABEL = null;
         LAST_WIN_REQUEST = Promise.resolve(null);
@@ -1900,8 +1939,13 @@
         var name = document.getElementById("f-name").value.trim();
         var phone = document.getElementById("f-phone").value.trim();
         var email = document.getElementById("f-email").value.trim();
+        var consent = document.getElementById("f-consent");
         if (!name || !phone || !email) {
           alert("Merci de remplir tous les champs.");
+          return;
+        }
+        if (!consent || consent.checked !== true) {
+          setFormError("Merci d'accepter la collecte de tes informations avant de continuer.");
           return;
         }
 

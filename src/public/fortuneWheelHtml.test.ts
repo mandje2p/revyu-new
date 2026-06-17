@@ -64,12 +64,15 @@ describe("public/fortune-wheel.html", () => {
     expect(html).toContain('id="main-title">TOURNE &amp; GAGNE !</div>');
     expect(html).not.toContain('class="sub-label"');
     expect(html).toContain("color: var(--wheel-outline-color, #1a4bcc);");
-    expect(html).toContain("background: linear-gradient(135deg, var(--segment-even) 0%, var(--page-tint-light) 55%, var(--wheel-outline-color, #1a4bcc) 100%);");
     expect(html).toContain("color: #fff;");
     expect(html).not.toContain('class="banner"');
     expect(html).toContain('id="business-address"');
     expect(html).toContain('logoCircle.classList.add("has-image")');
     expect(html).toContain('hub.classList.add("has-image")');
+    expect(html).toContain('id="f-consent"');
+    expect(html).not.toContain("Non merci, au revoir");
+    expect(html).toContain("btnJouer.style.background = actionButtonBackground");
+    expect(html).toContain("btnStop.style.background = actionButtonBackground");
     expect(html).not.toContain("CONFIG.gameTitle = display.gameTitle.trim()");
   });
 });
