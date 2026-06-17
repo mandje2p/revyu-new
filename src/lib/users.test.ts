@@ -36,16 +36,15 @@ const createAwaitableQuery = <T,>(result: T) => {
 const samplePlayers: PlayerRow[] = [
   {
     id: "player-1",
-    prenom: "Marie",
-    nom: "Dupont",
+    display_name: "Marie Dupont",
     email: "marie@example.com",
-    tel: "+33600000001",
+    external_id: "ext-1",
     created_at: "2026-06-15T10:00:00.000Z",
   },
   {
     id: "player-2",
     email: null,
-    tel: "+33600000002",
+    external_id: "ext-2",
     created_at: "2026-06-14T10:00:00.000Z",
   },
 ];
@@ -122,7 +121,7 @@ describe("users helpers", () => {
     });
     expect(users[1]).toMatchObject({
       id: "player-2",
-      displayName: "+33600000002",
+      displayName: "Utilisateur sans nom",
       totalGains: 0,
       redeemedGains: 0,
       lastGainLabel: "Aucun gain",
@@ -180,8 +179,12 @@ describe("users helpers", () => {
     await expect(loadUsersWithGains(client, "user-1")).rejects.toThrow("players failed");
   });
 
-  it("loadUsersWithGains bascule sur le schéma full_name si prenom/nom n'existent pas (fallback)", async () => {
+  it("loadUsersWithGains bascule sur le schéma legacy puis alternatif si display_name seul n'existe pas (fallback)", async () => {
     const playersCalls = [
+      createAwaitableQuery({
+        data: null,
+        error: new Error('column players.display_name does not exist'),
+      }),
       createAwaitableQuery({
         data: null,
         error: new Error('column players.prenom does not exist'),

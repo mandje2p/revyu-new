@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 export type PlayerRow = {
   id: string;
   email: string | null;
+  external_id?: string | null;
   /**
    * Prénom du joueur (schéma legacy "prenom/nom").
    * Certains environnements utilisent à la place `full_name` / `display_name`.
@@ -259,7 +260,7 @@ async function resolveCurrentOrgId(client: SupabaseClient, userId: string): Prom
 async function loadPlayersForOrg(client: SupabaseClient, orgId: string): Promise<PlayerRow[]> {
   const firstAttempt = await client
     .from("players")
-    .select("id, prenom, nom, email, tel, created_at")
+    .select("id, display_name, email, external_id, created_at")
     .eq("org_id", orgId);
 
   if (!firstAttempt.error) {
@@ -279,11 +280,18 @@ async function loadPlayersForOrg(client: SupabaseClient, orgId: string): Promise
 
   const fallbackAttempt = await client
     .from("players")
+    .select("id, prenom, nom, email, tel, created_at")
+    .eq("org_id", orgId);
+
+  if (!fallbackAttempt.error) return (fallbackAttempt.data ?? []) as PlayerRow[];
+
+  const finalAttempt = await client
+    .from("players")
     .select("id, display_name, full_name, email, phone, created_at")
     .eq("org_id", orgId);
 
-  if (fallbackAttempt.error) throw fallbackAttempt.error;
-  return (fallbackAttempt.data ?? []) as PlayerRow[];
+  if (finalAttempt.error) throw finalAttempt.error;
+  return (finalAttempt.data ?? []) as PlayerRow[];
 }
 
 /**
