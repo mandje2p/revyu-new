@@ -890,7 +890,20 @@
       const SB_ANON_KEY = getQueryValue(window.location.search, "sbAnonKey") || getQueryValue(PARENT_SEARCH, "sbAnonKey");
       const GAME_ID = getQueryValue(window.location.search, "gameId") || getQueryValue(PARENT_SEARCH, "gameId") || getGameIdFromStorage();
 
-      const EDGE_LOG_SPIN_URL = SB_URL ? SB_URL.replace(/\/+$/, "") + "/functions/v1/log-spin" : null;
+      function getRuntimeSbUrl() {
+        return getQueryValue(window.location.search, "sbUrl") || getQueryValue(PARENT_SEARCH, "sbUrl") || SB_URL || null;
+      }
+
+      function getRuntimeSbAnonKey() {
+        return getQueryValue(window.location.search, "sbAnonKey") || getQueryValue(PARENT_SEARCH, "sbAnonKey") || SB_ANON_KEY || null;
+      }
+
+      function getRuntimeGameId() {
+        return (
+          getQueryValue(window.location.search, "gameId") || getQueryValue(PARENT_SEARCH, "gameId") || getGameIdFromStorage() || GAME_ID || null
+        );
+      }
+
       const GAIN_EMAIL_API_URL = "/api/send-gain-email";
 
       let LAST_WIN_ID = null;
@@ -917,21 +930,26 @@
       const PLAYER_EXTERNAL_ID = getOrCreateExternalId();
 
       function callLogSpinEdgeFunction(payload) {
-        if (!EDGE_LOG_SPIN_URL || !GAME_ID) return Promise.resolve(null);
+        const sbUrl = getRuntimeSbUrl();
+        const sbAnonKey = getRuntimeSbAnonKey();
+        const gameId = getRuntimeGameId();
+        if (!sbUrl || !gameId) return Promise.resolve(null);
+
+        const edgeLogSpinUrl = sbUrl.replace(/\/+$/, "") + "/functions/v1/log-spin";
 
         const headers = { "Content-Type": "application/json" };
-        if (SB_ANON_KEY) {
-          headers["apikey"] = SB_ANON_KEY;
-          headers["Authorization"] = "Bearer " + SB_ANON_KEY;
+        if (sbAnonKey) {
+          headers["apikey"] = sbAnonKey;
+          headers["Authorization"] = "Bearer " + sbAnonKey;
         }
 
-        return fetch(EDGE_LOG_SPIN_URL, {
+        return fetch(edgeLogSpinUrl, {
           method: "POST",
           headers: headers,
           body: JSON.stringify(
             Object.assign(
               {
-                gameId: GAME_ID,
+                gameId: gameId,
                 externalId: PLAYER_EXTERNAL_ID,
               },
               payload || {},
@@ -970,15 +988,18 @@
       }
 
       function callPublicGamePayloadRpc() {
-        if (!SB_URL || !SB_ANON_KEY || !GAME_ID) return Promise.resolve(null);
-        return fetch(SB_URL.replace(/\/+$/, "") + "/rest/v1/rpc/get_public_game_payload", {
+        const sbUrl = getRuntimeSbUrl();
+        const sbAnonKey = getRuntimeSbAnonKey();
+        const gameId = getRuntimeGameId();
+        if (!sbUrl || !sbAnonKey || !gameId) return Promise.resolve(null);
+        return fetch(sbUrl.replace(/\/+$/, "") + "/rest/v1/rpc/get_public_game_payload", {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            apikey: SB_ANON_KEY,
-            Authorization: "Bearer " + SB_ANON_KEY,
+            apikey: sbAnonKey,
+            Authorization: "Bearer " + sbAnonKey,
           },
-          body: JSON.stringify({ p_game_id: GAME_ID }),
+          body: JSON.stringify({ p_game_id: gameId }),
         })
           .then(function (response) {
             if (!response.ok) return null;
@@ -1797,7 +1818,7 @@
             return LAST_WIN_REQUEST;
           })
           .then(function () {
-            if (LAST_WIN_ID || !GAME_ID) return null;
+            if (LAST_WIN_ID || !getRuntimeGameId()) return null;
             return trackWin({
               email: email,
               fullName: name,
@@ -1818,9 +1839,10 @@
                 return null;
               });
             }
+            const runtimeGameId = getRuntimeGameId();
             return callGainEmailApi({
               winId: LAST_WIN_ID,
-              gameId: GAME_ID,
+              gameId: runtimeGameId,
               externalId: PLAYER_EXTERNAL_ID,
               email: email,
               fullName: name,
