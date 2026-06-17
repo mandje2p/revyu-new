@@ -2,10 +2,34 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 export type PlayerRow = {
   id: string;
-  display_name: string | null;
-  full_name: string | null;
   email: string | null;
-  phone: string | null;
+  /**
+   * Prénom du joueur (schéma legacy "prenom/nom").
+   * Certains environnements utilisent à la place `full_name` / `display_name`.
+   */
+  prenom?: string | null;
+  /**
+   * Nom du joueur (schéma legacy "prenom/nom").
+   * Certains environnements utilisent à la place `full_name` / `display_name`.
+   */
+  nom?: string | null;
+  /**
+   * Téléphone du joueur (schéma legacy "tel").
+   * Certains environnements utilisent à la place `phone`.
+   */
+  tel?: string | null;
+  /**
+   * Nom complet (schéma alternatif) : certains environnements disposent de `full_name`.
+   */
+  full_name?: string | null;
+  /**
+   * Nom d'affichage (schéma alternatif) : certains environnements disposent de `display_name`.
+   */
+  display_name?: string | null;
+  /**
+   * Téléphone (schéma alternatif) : certains environnements disposent de `phone`.
+   */
+  phone?: string | null;
   created_at: string;
 };
 
@@ -53,6 +77,20 @@ type MembershipOrgRow = {
 };
 
 const normalizeValue = (value: string | null | undefined): string => value?.trim().toLowerCase() ?? "";
+
+/**
+ * Construit un nom complet à partir des colonnes `prenom` + `nom`.
+ *
+ * @param {PlayerRow} player Ligne player (peut contenir `prenom` / `nom`).
+ * @returns {string} Nom complet (trim) ou chaîne vide si aucune information n'est disponible.
+ * @example
+ * buildPlayerFullName({ id: "p1", email: null, prenom: "Marie", nom: "Dupont", created_at: "..." }); // "Marie Dupont"
+ */
+const buildPlayerFullName = (player: PlayerRow): string => {
+  const firstName = player.prenom?.trim() ?? "";
+  const lastName = player.nom?.trim() ?? "";
+  return [firstName, lastName].filter(Boolean).join(" ").trim();
+};
 
 /**
  * Agrège les données joueurs/spins/gains en une vue exploitable par l'interface utilisateurs.
@@ -103,18 +141,21 @@ export function buildUsersWithGains(
       const totalGains = playerGains.length;
       const redeemedGains = playerGains.filter((gain) => gain.redeemed).length;
       const lastGain = playerGains[0] ?? null;
+      const combinedFullName = buildPlayerFullName(player);
+      const phoneValue = player.tel ?? player.phone ?? null;
       const displayName =
+        combinedFullName ||
         player.full_name?.trim() ||
         player.display_name?.trim() ||
         player.email?.trim() ||
-        player.phone?.trim() ||
+        phoneValue?.trim() ||
         "Utilisateur sans nom";
 
       return {
         id: player.id,
         displayName,
         email: player.email,
-        phone: player.phone,
+        phone: phoneValue,
         joinedAt: player.created_at,
         totalGains,
         redeemedGains,
@@ -201,6 +242,51 @@ async function resolveCurrentOrgId(client: SupabaseClient, userId: string): Prom
 }
 
 /**
+ * Charge les joueurs d'une organisation en s'adaptant au schéma SQL réellement disponible.
+ *
+ * Contexte : certains environnements ont un schéma `players(prenom, nom, tel, ...)`, tandis que d'autres
+ * utilisent `players(full_name, display_name, phone, ...)`. PostgREST renvoie une erreur 400 si la sélection
+ * contient une colonne absente : on tente donc d'abord le schéma "prenom/nom/tel", puis on bascule sur
+ * l'alternative si nécessaire.
+ *
+ * @param {SupabaseClient} client Client Supabase.
+ * @param {string} orgId Organisation ciblée.
+ * @returns {Promise<PlayerRow[]>} Liste brute des joueurs.
+ * @throws {unknown} Propage l'erreur Supabase si aucun schéma n'est compatible.
+ * @example
+ * const players = await loadPlayersForOrg(supabase, orgId);
+ */
+async function loadPlayersForOrg(client: SupabaseClient, orgId: string): Promise<PlayerRow[]> {
+  const firstAttempt = await client
+    .from("players")
+    .select("id, prenom, nom, email, tel, created_at")
+    .eq("org_id", orgId);
+
+  if (!firstAttempt.error) {
+    return (firstAttempt.data ?? []) as PlayerRow[];
+  }
+
+  const errorMessage =
+    firstAttempt.error instanceof Error
+      ? firstAttempt.error.message
+      : typeof firstAttempt.error === "object" && firstAttempt.error !== null && "message" in firstAttempt.error
+        ? String((firstAttempt.error as { message?: unknown }).message ?? "")
+        : "";
+
+  if (!errorMessage.toLowerCase().includes("does not exist")) {
+    throw firstAttempt.error;
+  }
+
+  const fallbackAttempt = await client
+    .from("players")
+    .select("id, display_name, full_name, email, phone, created_at")
+    .eq("org_id", orgId);
+
+  if (fallbackAttempt.error) throw fallbackAttempt.error;
+  return (fallbackAttempt.data ?? []) as PlayerRow[];
+}
+
+/**
  * Charge depuis Supabase la liste des utilisateurs de l'organisation courante avec leurs gains.
  *
  * @param {SupabaseClient} client Client Supabase initialisé côté application.
@@ -214,20 +300,19 @@ export async function loadUsersWithGains(client: SupabaseClient, userId: string)
   const orgId = await resolveCurrentOrgId(client, userId);
   if (!orgId) return [];
 
-  const [playersResult, spinsResult, winsResult, prizesResult] = await Promise.all([
-    client.from("players").select("id, display_name, full_name, email, phone, created_at").eq("org_id", orgId),
+  const [players, spinsResult, winsResult, prizesResult] = await Promise.all([
+    loadPlayersForOrg(client, orgId),
     client.from("spins").select("id, player_id").eq("org_id", orgId),
     client.from("wins").select("id, spin_id, prize_id, status, created_at, redeemed_at").eq("org_id", orgId),
     client.from("prizes").select("id, label").eq("org_id", orgId),
   ]);
 
-  if (playersResult.error) throw playersResult.error;
   if (spinsResult.error) throw spinsResult.error;
   if (winsResult.error) throw winsResult.error;
   if (prizesResult.error) throw prizesResult.error;
 
   return buildUsersWithGains(
-    (playersResult.data ?? []) as PlayerRow[],
+    players,
     (spinsResult.data ?? []) as SpinRow[],
     (winsResult.data ?? []) as WinRow[],
     (prizesResult.data ?? []) as PrizeRow[],

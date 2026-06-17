@@ -36,19 +36,28 @@ const createAwaitableQuery = <T,>(result: T) => {
 const samplePlayers: PlayerRow[] = [
   {
     id: "player-1",
+    prenom: "Marie",
+    nom: "Dupont",
+    email: "marie@example.com",
+    tel: "+33600000001",
+    created_at: "2026-06-15T10:00:00.000Z",
+  },
+  {
+    id: "player-2",
+    email: null,
+    tel: "+33600000002",
+    created_at: "2026-06-14T10:00:00.000Z",
+  },
+];
+
+const samplePlayersFallbackSchema: PlayerRow[] = [
+  {
+    id: "player-1",
     display_name: "Marie",
     full_name: "Marie Dupont",
     email: "marie@example.com",
     phone: "+33600000001",
     created_at: "2026-06-15T10:00:00.000Z",
-  },
-  {
-    id: "player-2",
-    display_name: null,
-    full_name: null,
-    email: null,
-    phone: "+33600000002",
-    created_at: "2026-06-14T10:00:00.000Z",
   },
 ];
 
@@ -169,6 +178,40 @@ describe("users helpers", () => {
     } as any;
 
     await expect(loadUsersWithGains(client, "user-1")).rejects.toThrow("players failed");
+  });
+
+  it("loadUsersWithGains bascule sur le schéma full_name si prenom/nom n'existent pas (fallback)", async () => {
+    const playersCalls = [
+      createAwaitableQuery({
+        data: null,
+        error: new Error('column players.prenom does not exist'),
+      }),
+      createAwaitableQuery({ data: samplePlayersFallbackSchema, error: null }),
+    ];
+    let playersCallIndex = 0;
+
+    const responses = {
+      memberships: createAwaitableQuery({ data: { org_id: "org-1" }, error: null }),
+      spins: createAwaitableQuery({ data: sampleSpins, error: null }),
+      wins: createAwaitableQuery({ data: sampleWins, error: null }),
+      prizes: createAwaitableQuery({ data: samplePrizes, error: null }),
+    };
+
+    const client = {
+      from: vi.fn((table: string) => {
+        if (table === "players") {
+          const query = playersCalls[Math.min(playersCallIndex, playersCalls.length - 1)]!;
+          playersCallIndex += 1;
+          return query;
+        }
+        return (responses as any)[table];
+      }),
+    } as any;
+
+    const users = await loadUsersWithGains(client, "user-1");
+    expect(users).toHaveLength(1);
+    expect(users[0]?.displayName).toBe("Marie Dupont");
+    expect(users[0]?.phone).toBe("+33600000001");
   });
 
   it("loadUsersWithGains retombe sur profiles si aucune membership n'est trouvée (fallback)", async () => {
