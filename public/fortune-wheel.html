@@ -837,6 +837,25 @@
         }
       })();
 
+      function getParentSearch() {
+        try {
+          if (window.parent && window.parent !== window && window.parent.location && typeof window.parent.location.search === "string") {
+            return window.parent.location.search || "";
+          }
+        } catch (e) {}
+        return "";
+      }
+
+      function getQueryValue(search, key) {
+        try {
+          const params = new URLSearchParams(search || "");
+          const value = params.get(key);
+          return value && String(value).trim() ? String(value).trim() : null;
+        } catch (e) {
+          return null;
+        }
+      }
+
       /**
        * Tente de retrouver le `gameId` pertinent pour le jeu :
        * - priorise `localStorage["revyu.games.selectedId"]`
@@ -866,16 +885,17 @@
         }
       }
 
-      const SB_URL = typeof QUERY.sbUrl === "string" && QUERY.sbUrl.trim() ? QUERY.sbUrl.trim() : null;
-      const SB_ANON_KEY = typeof QUERY.sbAnonKey === "string" && QUERY.sbAnonKey.trim() ? QUERY.sbAnonKey.trim() : null;
-      const GAME_ID =
-        typeof QUERY.gameId === "string" && QUERY.gameId.trim() ? QUERY.gameId.trim() : getGameIdFromStorage();
+      const PARENT_SEARCH = getParentSearch();
+      const SB_URL = getQueryValue(window.location.search, "sbUrl") || getQueryValue(PARENT_SEARCH, "sbUrl");
+      const SB_ANON_KEY = getQueryValue(window.location.search, "sbAnonKey") || getQueryValue(PARENT_SEARCH, "sbAnonKey");
+      const GAME_ID = getQueryValue(window.location.search, "gameId") || getQueryValue(PARENT_SEARCH, "gameId") || getGameIdFromStorage();
 
       const EDGE_LOG_SPIN_URL = SB_URL ? SB_URL.replace(/\/+$/, "") + "/functions/v1/log-spin" : null;
       const GAIN_EMAIL_API_URL = "/api/send-gain-email";
 
       let LAST_WIN_ID = null;
       let LAST_PRIZE_LABEL = null;
+      let LAST_WIN_REQUEST = Promise.resolve(null);
 
       function getOrCreateExternalId() {
         const KEY = "revyu.playerExternalId.v1";
@@ -930,6 +950,23 @@
         }).catch(function () {
           return null;
         });
+      }
+
+      function trackWin(payload) {
+        return callLogSpinEdgeFunction(payload)
+          .then(function (resp) {
+            if (!resp || !resp.ok) return null;
+            return resp.json().catch(function () {
+              return null;
+            });
+          })
+          .then(function (json) {
+            if (json && typeof json.winId === "string") LAST_WIN_ID = json.winId;
+            return json;
+          })
+          .catch(function () {
+            return null;
+          });
       }
 
       function callPublicGamePayloadRpc() {
@@ -1706,28 +1743,13 @@
           document.getElementById("ov-loss").classList.add("show");
         }
 
-        callLogSpinEdgeFunction({
+        LAST_WIN_REQUEST = trackWin({
           spin: {
             win: Boolean(seg && seg.win),
             prizeLabel: seg && typeof seg.label === "string" ? seg.label : null,
             segmentIndex: idx,
           },
-        })
-          .then(function (resp) {
-            if (!resp || !resp.ok) return null;
-            return resp
-              .json()
-              .then(function (json) {
-                if (json && typeof json.winId === "string") LAST_WIN_ID = json.winId;
-                return null;
-              })
-              .catch(function () {
-                return null;
-              });
-          })
-          .catch(function () {
-            return null;
-          });
+        });
       }
 
       function resetGame(advanceAction) {
@@ -1748,6 +1770,7 @@
         document.getElementById("f-email").value = "";
         LAST_WIN_ID = null;
         LAST_PRIZE_LABEL = null;
+        LAST_WIN_REQUEST = Promise.resolve(null);
       }
       window.resetGame = resetGame;
 
@@ -1771,10 +1794,18 @@
 
         Promise.resolve()
           .then(function () {
-            return callLogSpinEdgeFunction({
+            return LAST_WIN_REQUEST;
+          })
+          .then(function () {
+            if (LAST_WIN_ID || !GAME_ID) return null;
+            return trackWin({
               email: email,
               fullName: name,
               phone: phone,
+              spin: {
+                win: true,
+                prizeLabel: LAST_PRIZE_LABEL,
+              },
             });
           })
           .then(function () {

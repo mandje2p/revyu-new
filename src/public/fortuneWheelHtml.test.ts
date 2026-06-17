@@ -43,7 +43,16 @@ describe("public/fortune-wheel.html", () => {
 
     expect(html).toContain('window.localStorage.getItem("revyu.games.selectedId")');
     expect(html).toContain('window.localStorage.getItem("revyu.games.v1")');
-    expect(html).toContain("typeof QUERY.gameId === \"string\" && QUERY.gameId.trim()");
     expect(html).toContain("getGameIdFromStorage()");
+  });
+
+  it("fallback aussi les query params depuis la page parente /play", () => {
+    const filePath = path.resolve(process.cwd(), "public", "fortune-wheel.html");
+    const html = readFileSync(filePath, "utf-8");
+
+    expect(html).toContain("getParentSearch()");
+    expect(html).toContain('getQueryValue(PARENT_SEARCH, "gameId")');
+    expect(html).toContain('getQueryValue(PARENT_SEARCH, "sbUrl")');
+    expect(html).toContain('getQueryValue(PARENT_SEARCH, "sbAnonKey")');
   });
 });

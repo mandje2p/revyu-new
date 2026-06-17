@@ -1,5 +1,6 @@
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { useLocation } from "react-router-dom";
+import { seedGamesStorage } from "../lib/gamesBootstrap";
 
 /**
  * Page `/play` : affiche le jeu en iframe plein écran, basé sur un HTML standalone (`/fortune-wheel.html`).
@@ -15,6 +16,14 @@ import { useLocation } from "react-router-dom";
 export const FortuneWheelPlay = (): JSX.Element => {
   const location = useLocation();
   const iframeSrc = useMemo(() => `/fortune-wheel.html${location.search ?? ""}`, [location.search]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(location.search ?? "");
+    const gameId = params.get("gameId")?.trim();
+    if (!gameId) return;
+    seedGamesStorage(window.localStorage, gameId);
+  }, [location.search]);
 
   return (
     <div style={{ position: "fixed", inset: 0, width: "100vw", height: "100vh", background: "#000" }}>

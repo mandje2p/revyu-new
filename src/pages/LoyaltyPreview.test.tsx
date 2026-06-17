@@ -6,6 +6,11 @@ import { describe, expect, it, vi } from "vitest";
 import { ThemeProvider } from "../contexts/ThemeContext";
 import { LoyaltyPreview } from "./LoyaltyPreview";
 
+vi.mock("../lib/supabaseClient", () => ({
+  isSupabaseConfigured: false,
+  supabase: null,
+}));
+
 const toDataURLMock = vi.fn();
 
 vi.mock("qrcode", () => ({

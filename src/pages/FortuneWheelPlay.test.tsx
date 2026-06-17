@@ -34,6 +34,16 @@ describe("FortuneWheelPlay", () => {
     );
   });
 
+  it("persiste le gameId de la query string dans le localStorage", () => {
+    window.localStorage.removeItem("revyu.games.selectedId");
+    window.localStorage.removeItem("revyu.games.v1");
+
+    renderPage("/play?gameId=game-123&sbUrl=https://test.supabase.co");
+
+    expect(window.localStorage.getItem("revyu.games.selectedId")).toBe("game-123");
+    expect(window.localStorage.getItem("revyu.games.v1")).toContain("game-123");
+  });
+
   it("lève une erreur si utilisé en dehors d'un Router (useLocation)", () => {
     const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     expect(() => render(<FortuneWheelPlay />)).toThrow(/useLocation|\<Router\>/);

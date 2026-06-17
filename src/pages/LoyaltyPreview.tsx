@@ -5,6 +5,9 @@ import { Button } from "../components/ui/button";
 import { CopyIcon, DownloadIcon } from "lucide-react";
 import QRCode from "qrcode";
 import { getGameIdFromStorage, resolvePlayLink } from "../lib/playLink";
+import { isSupabaseConfigured, supabase } from "../lib/supabaseClient";
+import { ensureDefaultOrgForUser } from "../lib/org";
+import { ensureDefaultGameForOrg, seedGamesStorage } from "../lib/gamesBootstrap";
 
 /**
  * Page "Aperçu & test" du module fidélité : génération du lien de jeu, QR code et actions de partage.
@@ -23,20 +26,39 @@ export const LoyaltyPreview = (): JSX.Element => {
   const [link, setLink] = useState(() => resolvePlayLink());
 
   useEffect(() => {
-    // Assure un 1er calcul côté client (en cas de rendu SSR/hydratation).
-    setLink(resolvePlayLink());
-  }, []);
-
-  useEffect(() => {
-    // Le gameId peut être persisté après le mount (ex: bootstrap async). On "poll" brièvement
-    // pour régénérer le lien (et donc le QR code) dès qu'il apparaît.
-    if (typeof window === "undefined") return;
-    if (getGameIdFromStorage(window.localStorage)) return;
-
     let cancelled = false;
-    const intervalMs = 200;
-    const maxAttempts = 25; // ~5s max
     let attempts = 0;
+    const intervalMs = 200;
+    const maxAttempts = 25;
+
+    const refreshLink = () => {
+      if (cancelled) return;
+      setLink(resolvePlayLink());
+    };
+
+    const hydrateGameId = async () => {
+      if (typeof window === "undefined") return;
+      if (getGameIdFromStorage(window.localStorage)) {
+        refreshLink();
+        return;
+      }
+      if (!isSupabaseConfigured || !supabase) return;
+
+      const { data } = await supabase.auth.getUser();
+      if (cancelled || !data.user) return;
+
+      const orgId = await ensureDefaultOrgForUser(supabase, data.user);
+      if (cancelled || !orgId) return;
+
+      const gameId = await ensureDefaultGameForOrg(supabase, orgId);
+      if (cancelled || !gameId) return;
+
+      seedGamesStorage(window.localStorage, gameId);
+      refreshLink();
+    };
+
+    refreshLink();
+    hydrateGameId().catch(() => null);
 
     const intervalId = window.setInterval(() => {
       if (cancelled) return;
