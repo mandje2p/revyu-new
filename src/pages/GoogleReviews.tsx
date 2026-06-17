@@ -248,7 +248,7 @@ export const GoogleReviews = (): JSX.Element => {
                 <div className="text-center">
                   <div className="text-[14px] font-semibold text-[#2d2d2d]">Aucune donnée synchronisée</div>
                   <p className="text-[12px] text-[#6b7280] mt-2">
-                    Cliquez sur Synchroniser pour connecter Google et récupérer la note et les derniers avis.
+                    Cliquez sur Synchroniser pour récupérer la note et les derniers avis Google.
                   </p>
                 </div>
               </div>
