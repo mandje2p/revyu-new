@@ -79,6 +79,22 @@ type MembershipOrgRow = {
 
 const normalizeValue = (value: string | null | undefined): string => value?.trim().toLowerCase() ?? "";
 
+function emitUsersDebug(type: string, detail: Record<string, unknown>): void {
+  try {
+    if (typeof window === "undefined" || typeof window.dispatchEvent !== "function" || typeof CustomEvent !== "function") return;
+    window.dispatchEvent(
+      new CustomEvent("revyu:users-debug", {
+        detail: {
+          type,
+          detail,
+        },
+      }),
+    );
+  } catch {
+    // ignore
+  }
+}
+
 /**
  * Construit un nom complet à partir des colonnes `prenom` + `nom`.
  *
@@ -264,6 +280,13 @@ async function loadPlayersForOrg(client: SupabaseClient, orgId: string): Promise
     .eq("org_id", orgId);
 
   if (!firstAttempt.error) {
+    // #region debug-point users-players-schema
+    emitUsersDebug("load-players:first-attempt-success", {
+      orgId,
+      count: Array.isArray(firstAttempt.data) ? firstAttempt.data.length : 0,
+      fields: "id, display_name, email, external_id, created_at",
+    });
+    // #endregion
     return (firstAttempt.data ?? []) as PlayerRow[];
   }
 
@@ -275,6 +298,12 @@ async function loadPlayersForOrg(client: SupabaseClient, orgId: string): Promise
         : "";
 
   if (!errorMessage.toLowerCase().includes("does not exist")) {
+    // #region debug-point users-players-schema
+    emitUsersDebug("load-players:first-attempt-error", {
+      orgId,
+      error: errorMessage,
+    });
+    // #endregion
     throw firstAttempt.error;
   }
 
@@ -283,14 +312,41 @@ async function loadPlayersForOrg(client: SupabaseClient, orgId: string): Promise
     .select("id, prenom, nom, email, tel, created_at")
     .eq("org_id", orgId);
 
-  if (!fallbackAttempt.error) return (fallbackAttempt.data ?? []) as PlayerRow[];
+  if (!fallbackAttempt.error) {
+    // #region debug-point users-players-schema
+    emitUsersDebug("load-players:fallback-success", {
+      orgId,
+      count: Array.isArray(fallbackAttempt.data) ? fallbackAttempt.data.length : 0,
+      fields: "id, prenom, nom, email, tel, created_at",
+    });
+    // #endregion
+    return (fallbackAttempt.data ?? []) as PlayerRow[];
+  }
 
   const finalAttempt = await client
     .from("players")
     .select("id, display_name, full_name, email, phone, created_at")
     .eq("org_id", orgId);
 
-  if (finalAttempt.error) throw finalAttempt.error;
+  if (finalAttempt.error) {
+    // #region debug-point users-players-schema
+    emitUsersDebug("load-players:final-error", {
+      orgId,
+      error:
+        typeof finalAttempt.error === "object" && finalAttempt.error !== null && "message" in finalAttempt.error
+          ? String((finalAttempt.error as { message?: unknown }).message ?? "")
+          : null,
+    });
+    // #endregion
+    throw finalAttempt.error;
+  }
+  // #region debug-point users-players-schema
+  emitUsersDebug("load-players:final-success", {
+    orgId,
+    count: Array.isArray(finalAttempt.data) ? finalAttempt.data.length : 0,
+    fields: "id, display_name, full_name, email, phone, created_at",
+  });
+  // #endregion
   return (finalAttempt.data ?? []) as PlayerRow[];
 }
 
@@ -319,10 +375,30 @@ export async function loadUsersWithGains(client: SupabaseClient, userId: string)
   if (winsResult.error) throw winsResult.error;
   if (prizesResult.error) throw prizesResult.error;
 
-  return buildUsersWithGains(
+  const users = buildUsersWithGains(
     players,
     (spinsResult.data ?? []) as SpinRow[],
     (winsResult.data ?? []) as WinRow[],
     (prizesResult.data ?? []) as PrizeRow[],
   );
+  // #region debug-point users-summary
+  emitUsersDebug("load-users-with-gains:success", {
+    userId,
+    orgId,
+    playersCount: players.length,
+    spinsCount: Array.isArray(spinsResult.data) ? spinsResult.data.length : 0,
+    winsCount: Array.isArray(winsResult.data) ? winsResult.data.length : 0,
+    prizesCount: Array.isArray(prizesResult.data) ? prizesResult.data.length : 0,
+    usersCount: users.length,
+    firstUser: users[0]
+      ? {
+          displayName: users[0].displayName,
+          email: users[0].email,
+          phone: users[0].phone,
+          lastGainLabel: users[0].lastGainLabel,
+        }
+      : null,
+  });
+  // #endregion
+  return users;
 }

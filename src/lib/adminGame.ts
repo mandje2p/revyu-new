@@ -103,6 +103,22 @@ type WinRow = {
   prize_id: string | null;
 };
 
+function emitAdminGameDebug(type: string, detail: Record<string, unknown>): void {
+  try {
+    if (typeof window === "undefined" || typeof window.dispatchEvent !== "function" || typeof CustomEvent !== "function") return;
+    window.dispatchEvent(
+      new CustomEvent("revyu:admin-game-debug", {
+        detail: {
+          type,
+          detail,
+        },
+      }),
+    );
+  } catch {
+    // ignore
+  }
+}
+
 export type GameThemeSettings = {
   wheel: string;
   segment: string;
@@ -490,6 +506,11 @@ export function syncSnapshotToLocalStorage(storage: Storage, snapshot: AdminGame
  */
 export async function loadSelectedGameSnapshot(client: SupabaseClient, storage: Storage): Promise<AdminGameSnapshot | null> {
   const selectedGameId = getSelectedGameId(storage);
+  // #region debug-point admin-load-snapshot
+  emitAdminGameDebug("load-selected-snapshot:start", {
+    selectedGameId,
+  });
+  // #endregion
   if (!selectedGameId) return null;
 
   const { data: game, error: gameError } = await client
@@ -498,7 +519,16 @@ export async function loadSelectedGameSnapshot(client: SupabaseClient, storage: 
     .eq("id", selectedGameId)
     .maybeSingle<GameRow>();
 
-  if (gameError || !game) return null;
+  if (gameError || !game) {
+    // #region debug-point admin-load-snapshot
+    emitAdminGameDebug("load-selected-snapshot:game-missing", {
+      selectedGameId,
+      error:
+        gameError && typeof gameError === "object" && "message" in gameError ? String((gameError as { message?: unknown }).message ?? "") : null,
+    });
+    // #endregion
+    return null;
+  }
 
   const latestConfig = await readLatestConfig(client, game.id);
   const configData = isRecord(latestConfig?.data) ? latestConfig.data : {};
@@ -521,7 +551,7 @@ export async function loadSelectedGameSnapshot(client: SupabaseClient, storage: 
   const configPrizes = getPrizesFromConfig(configData);
   const performance = await fetchPerformanceSummary(client, game.id);
 
-  return {
+  const snapshot = {
     gameId: game.id,
     orgId: game.org_id,
     name: game.name,
@@ -537,6 +567,18 @@ export async function loadSelectedGameSnapshot(client: SupabaseClient, storage: 
     display: getDisplayFromConfig(configData),
     performance,
   };
+  // #region debug-point admin-load-snapshot
+  emitAdminGameDebug("load-selected-snapshot:success", {
+    selectedGameId,
+    gameId: snapshot.gameId,
+    orgId: snapshot.orgId,
+    configVersion: snapshot.configVersion,
+    prizesCount: snapshot.prizes.length,
+    actionsCount: snapshot.actions.length,
+    enabledActionsCount: snapshot.enabledActions.length,
+  });
+  // #endregion
+  return snapshot;
 }
 
 async function insertNextConfig(
@@ -555,7 +597,30 @@ async function insertNextConfig(
     .select("id, version, data, created_at")
     .single<ConfigRow>();
 
-  if (error) return null;
+  if (error) {
+    // #region debug-point admin-save-config
+    emitAdminGameDebug("insert-next-config:error", {
+      gameId: snapshot.gameId,
+      orgId: snapshot.orgId,
+      configVersion: snapshot.configVersion + 1,
+      error: typeof error === "object" && error !== null && "message" in error ? String((error as { message?: unknown }).message ?? "") : null,
+      hasActions: Array.isArray(patch.actions),
+      hasPrizes: Array.isArray(patch.prizes),
+      hasWheel: Boolean(patch.wheel),
+    });
+    // #endregion
+    return null;
+  }
+  // #region debug-point admin-save-config
+  emitAdminGameDebug("insert-next-config:success", {
+    gameId: snapshot.gameId,
+    orgId: snapshot.orgId,
+    version: data?.version ?? null,
+    hasActions: Array.isArray(patch.actions),
+    hasPrizes: Array.isArray(patch.prizes),
+    hasWheel: Boolean(patch.wheel),
+  });
+  // #endregion
   return data ?? null;
 }
 
@@ -637,7 +702,26 @@ export async function saveActionsConfiguration(
   }));
 
   const { error } = await client.from("actions").upsert(upsertRows, { onConflict: "org_id,key" });
-  if (error) return null;
+  if (error) {
+    // #region debug-point admin-save-actions
+    emitAdminGameDebug("save-actions:error", {
+      gameId: snapshot.gameId,
+      orgId: snapshot.orgId,
+      actionsCount: actions.length,
+      enabledSources: nextEnabled,
+      error: typeof error === "object" && error !== null && "message" in error ? String((error as { message?: unknown }).message ?? "") : null,
+    });
+    // #endregion
+    return null;
+  }
+  // #region debug-point admin-save-actions
+  emitAdminGameDebug("save-actions:upsert-success", {
+    gameId: snapshot.gameId,
+    orgId: snapshot.orgId,
+    actionsCount: actions.length,
+    enabledSources: nextEnabled,
+  });
+  // #endregion
 
   return refreshSnapshotAfterConfigWrite(client, storage, snapshot, { actions });
 }
@@ -681,7 +765,20 @@ export async function savePrizesConfiguration(
   wheelPatch?: Partial<GameWheelSettings>,
 ): Promise<AdminGameSnapshot | null> {
   const { error: deleteError } = await client.from("prizes").delete().eq("game_id", snapshot.gameId);
-  if (deleteError) return null;
+  if (deleteError) {
+    // #region debug-point admin-save-prizes
+    emitAdminGameDebug("save-prizes:delete-error", {
+      gameId: snapshot.gameId,
+      orgId: snapshot.orgId,
+      prizesCount: prizes.length,
+      error:
+        typeof deleteError === "object" && deleteError !== null && "message" in deleteError
+          ? String((deleteError as { message?: unknown }).message ?? "")
+          : null,
+    });
+    // #endregion
+    return null;
+  }
 
   if (prizes.length > 0) {
     const insertRows = prizes.map((prize) => {
@@ -698,8 +795,30 @@ export async function savePrizesConfiguration(
     });
 
     const { error: insertError } = await client.from("prizes").insert(insertRows);
-    if (insertError) return null;
+    if (insertError) {
+      // #region debug-point admin-save-prizes
+      emitAdminGameDebug("save-prizes:insert-error", {
+        gameId: snapshot.gameId,
+        orgId: snapshot.orgId,
+        prizesCount: prizes.length,
+        error:
+          typeof insertError === "object" && insertError !== null && "message" in insertError
+            ? String((insertError as { message?: unknown }).message ?? "")
+            : null,
+      });
+      // #endregion
+      return null;
+    }
   }
+
+  // #region debug-point admin-save-prizes
+  emitAdminGameDebug("save-prizes:db-success", {
+    gameId: snapshot.gameId,
+    orgId: snapshot.orgId,
+    prizesCount: prizes.length,
+    lossProbabilityPct: wheelPatch?.lossProbabilityPct ?? snapshot.wheel.lossProbabilityPct,
+  });
+  // #endregion
 
   const nextWheel = wheelPatch ? { ...snapshot.wheel, ...wheelPatch } : snapshot.wheel;
   return refreshSnapshotAfterConfigWrite(client, storage, snapshot, { prizes, wheel: nextWheel });
