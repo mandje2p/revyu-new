@@ -1,0 +1,215 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { JSDOM } from "jsdom";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+type StoredAction = {
+  source: string;
+  target: string;
+};
+
+const filePath = path.resolve(process.cwd(), "public", "fortune-wheel.html");
+const html = readFileSync(filePath, "utf-8");
+
+const settle = async () => {
+  await Promise.resolve();
+  await Promise.resolve();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+};
+
+const createCanvasContext = () => {
+  const noop = () => undefined;
+  return {
+    setTransform: noop,
+    clearRect: noop,
+    beginPath: noop,
+    moveTo: noop,
+    arc: noop,
+    closePath: noop,
+    fill: noop,
+    stroke: noop,
+    save: noop,
+    translate: noop,
+    rotate: noop,
+    fillText: noop,
+    restore: noop,
+    createRadialGradient: () => ({ addColorStop: noop }),
+    imageSmoothingEnabled: true,
+    fillStyle: "#000000",
+    strokeStyle: "#000000",
+    lineWidth: 1,
+    font: "12px sans-serif",
+    shadowColor: "transparent",
+    shadowBlur: 0,
+    textAlign: "center",
+    textBaseline: "middle",
+  };
+};
+
+async function loadPublicWheel(options?: {
+  url?: string;
+  actions?: StoredAction[];
+  publicPayload?: Record<string, unknown> | null;
+  logSpinPayload?: Record<string, unknown> | null;
+}) {
+  const fetchMock = vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
+    const url = String(input);
+    if (url.includes("/rpc/get_public_game_payload")) {
+      return {
+        ok: true,
+        json: async () => options?.publicPayload ?? null,
+      };
+    }
+
+    if (url.includes("/functions/v1/log-spin")) {
+      return {
+        ok: true,
+        json: async () => options?.logSpinPayload ?? null,
+      };
+    }
+
+    return {
+      ok: true,
+      json: async () => null,
+    };
+  });
+
+  const dom = new JSDOM(html, {
+    url: options?.url ?? "https://example.com/fortune-wheel.html?gameId=game-1",
+    runScripts: "dangerously",
+    pretendToBeVisual: true,
+    beforeParse(window) {
+      Object.defineProperty(window, "fetch", { value: fetchMock, writable: true });
+      Object.defineProperty(window, "alert", { value: vi.fn(), writable: true });
+      Object.defineProperty(window, "open", { value: vi.fn(() => null), writable: true });
+      Object.defineProperty(window, "requestAnimationFrame", { value: () => 1, writable: true });
+      Object.defineProperty(window, "cancelAnimationFrame", { value: () => undefined, writable: true });
+      Object.defineProperty(window, "devicePixelRatio", { value: 1, configurable: true });
+      Object.defineProperty(window.performance, "now", { value: () => 0, configurable: true });
+      Object.defineProperty(window.HTMLElement.prototype, "offsetWidth", {
+        configurable: true,
+        get() {
+          return this.id === "ww" ? 320 : 0;
+        },
+      });
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (window.HTMLCanvasElement.prototype as any).getContext = () => createCanvasContext();
+
+      if (options?.actions) {
+        window.localStorage.setItem("revyu.wheelActions.v1", JSON.stringify(options.actions));
+      }
+    },
+  });
+
+  await settle();
+  return { dom, fetchMock };
+}
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe("fortune-wheel public behavior", () => {
+  it("révèle que submitForm saute l'enrichissement joueur quand un winId existe déjà", async () => {
+    const debugEvents: Array<{ type: string; detail: Record<string, unknown> | null }> = [];
+    const { dom, fetchMock } = await loadPublicWheel({
+      url: "https://example.com/fortune-wheel.html?gameId=game-3&sbUrl=https%3A%2F%2Fdemo.supabase.co&sbAnonKey=anon",
+      logSpinPayload: { winId: "win-123" },
+    });
+
+    dom.window.addEventListener("revyu:wheel-debug", ((event: Event) => {
+      const customEvent = event as CustomEvent<{ type: string; detail: Record<string, unknown> | null }>;
+      debugEvents.push(customEvent.detail);
+    }) as EventListener);
+
+    const exposed = dom.window as Window & {
+      showResult: (index: number) => void;
+      submitForm: () => void;
+    };
+
+    const nameInput = dom.window.document.getElementById("f-name") as HTMLInputElement;
+    const phoneInput = dom.window.document.getElementById("f-phone") as HTMLInputElement;
+    const emailInput = dom.window.document.getElementById("f-email") as HTMLInputElement;
+
+    exposed.showResult(1);
+    await settle();
+
+    nameInput.value = "Mandje";
+    phoneInput.value = "0612345678";
+    emailInput.value = "mandje@example.com";
+
+    exposed.submitForm();
+    await settle();
+    await settle();
+
+    const branchEvent = debugEvents.find((entry) => entry.type === "submit-form-branch");
+    const logSpinCalls = fetchMock.mock.calls.filter(([input]) => String(input).includes("/functions/v1/log-spin"));
+    const enrichmentBody = JSON.parse(String(logSpinCalls[1]?.[1]?.body ?? "{}"));
+    expect(fetchMock).toHaveBeenCalled();
+    expect(branchEvent).toMatchObject({
+      type: "submit-form-branch",
+      detail: expect.objectContaining({
+        hasLastWinId: true,
+        shouldEnrichPlayer: true,
+        name: "Mandje",
+        phone: "0612345678",
+        email: "mandje@example.com",
+      }),
+    });
+    expect(logSpinCalls).toHaveLength(2);
+    expect(enrichmentBody).toMatchObject({
+      gameId: "game-3",
+      externalId: expect.any(String),
+      email: "mandje@example.com",
+      fullName: "Mandje",
+      phone: "0612345678",
+    });
+    expect(enrichmentBody.spin).toBeUndefined();
+
+    dom.window.close();
+  });
+
+  it("fait avancer la 2e action après une perte et met à jour l'icône plateforme", async () => {
+    const { dom } = await loadPublicWheel({
+      actions: [
+        { source: "google", target: "https://google.example/review" },
+        { source: "facebook", target: "https://facebook.example/revyu" },
+      ],
+    });
+
+    const { document, localStorage, resetGame } = dom.window as Window & { resetGame: (advanceAction: boolean) => void };
+    const actionLabel = document.getElementById("ig-main");
+    const actionIcon = document.getElementById("ig-icon-img");
+
+    expect(actionLabel).toHaveTextContent("LAISSEZ UN AVIS GOOGLE");
+    expect(actionIcon).toHaveAttribute("data-platform", "google");
+
+    resetGame(true);
+
+    expect(localStorage.getItem("revyu.wheelActionIndex.v1.game-1")).toBe("1");
+    expect(actionLabel).toHaveTextContent("SUIVEZ-NOUS SUR FACEBOOK");
+    expect(actionIcon).toHaveAttribute("data-platform", "facebook");
+
+    dom.window.close();
+  });
+
+  it("applique le libellé de perte configuré sans régression sur l'action publique", async () => {
+    const { dom, fetchMock } = await loadPublicWheel({
+      url: "https://example.com/fortune-wheel.html?gameId=game-2&sbUrl=https%3A%2F%2Fdemo.supabase.co&sbAnonKey=anon",
+      publicPayload: {
+        display: { lossSubmitText: "REFAIRE UNE ACTION" },
+        actions: [{ source: "tripadvisor", target: "https://tripadvisor.example/review" }],
+      },
+    });
+
+    const { document } = dom.window;
+    const lossButton = document.getElementById("loss-btn");
+    const actionIcon = document.getElementById("ig-icon-img");
+
+    expect(fetchMock).toHaveBeenCalled();
+    expect(lossButton).toHaveTextContent("REFAIRE UNE ACTION");
+    expect(actionIcon).toHaveAttribute("data-platform", "tripadvisor");
+
+    dom.window.close();
+  });
+});

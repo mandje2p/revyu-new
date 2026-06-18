@@ -409,8 +409,21 @@
         animation: fade-in 0.2s ease;
       }
       .ig-icon {
-        font-size: 22px;
+        width: 22px;
+        height: 22px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 999px;
+        overflow: hidden;
+        background: #f3f4f6;
         flex-shrink: 0;
+      }
+      .ig-icon img {
+        width: 100%;
+        height: 100%;
+        display: block;
+        object-fit: cover;
       }
       .ig-main {
         font-family: "Anton", sans-serif;
@@ -578,14 +591,15 @@
       }
 
       .loss-card {
-        background: linear-gradient(160deg, #05020e 0%, #0e2a80 100%);
-        border: 2px solid rgba(26, 75, 204, 0.4);
+        background: linear-gradient(160deg, var(--page-tint-dark) 0%, var(--page-bg-0) 100%);
+        border: 2px solid var(--segment-even);
         border-radius: 24px;
         padding: 32px 24px;
         text-align: center;
         width: 100%;
         max-width: 340px;
         margin-top: 16px;
+        box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.08), 0 24px 80px rgba(0, 0, 0, 0.7);
         animation: card-pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
       }
       @keyframes card-pop {
@@ -788,7 +802,9 @@
           <div class="btn-sub">Appuie pour lancer la roue</div>
         </div>
         <button class="btn-ig" id="btn-ig" style="display: none">
-          <span class="ig-icon">📸</span>
+          <span class="ig-icon" aria-hidden="true">
+            <img id="ig-icon-img" src="https://www.google.com/s2/favicons?domain=instagram.com&sz=64" alt="" data-platform="instagram" />
+          </span>
           <div>
             <span class="ig-main" id="ig-main">SUIVEZ-NOUS SUR INSTAGRAM</span>
             <span class="ig-sub" id="ig-sub">pour débloquer l'arrêt de la roue</span>
@@ -933,6 +949,19 @@
       let LAST_PRIZE_LABEL = null;
       let LAST_WIN_REQUEST = Promise.resolve(null);
 
+      function emitWheelDebug(type, detail) {
+        try {
+          window.dispatchEvent(
+            new CustomEvent("revyu:wheel-debug", {
+              detail: {
+                type: type,
+                detail: detail || null,
+              },
+            }),
+          );
+        } catch (e) {}
+      }
+
       function getOrCreateExternalId() {
         const KEY = "revyu.playerExternalId.v1";
         try {
@@ -1073,6 +1102,7 @@
 
         lossProbabilityPct: 10,
         actions: [],
+        currentActionSource: "instagram",
 
         btnInstagramUrl: "https://instagram.com/moncompte",
         btnInstagramText: "SUIVEZ-NOUS SUR INSTAGRAM",
@@ -1456,6 +1486,7 @@
         });
 
         document.getElementById("ig-main").textContent = CONFIG.btnInstagramText;
+        applyActionButtonIcon(CONFIG.currentActionSource);
         document.getElementById("ig-sub").textContent = CONFIG.btnInstagramSub;
         document.getElementById("stop-txt").textContent = CONFIG.btnStopText;
 
@@ -1478,7 +1509,19 @@
         if (btnJouer) btnJouer.style.background = actionButtonBackground;
         if (btnStop) btnStop.style.background = actionButtonBackground;
         var lossBtn = document.getElementById("loss-btn");
-        if (lossBtn) lossBtn.textContent = CONFIG.winBtnText;
+        if (lossBtn) lossBtn.textContent = CONFIG.lossSubmitText;
+        var lossCard = document.querySelector(".loss-card");
+        if (lossCard) {
+          // #region debug-point loss-theme
+          emitWheelDebug("loss-theme-applied", {
+            pageTint: CONFIG.pageTint,
+            segmentEven: CONFIG.segmentEven,
+            lossSegment: CONFIG.lossSegment,
+            lossBackground: lossCard.style.background || null,
+            lossBorder: lossCard.style.borderColor || null,
+          });
+          // #endregion
+        }
         const ri = document.querySelector(".ring-inner");
         ri.style.borderColor = CONFIG.wheelOutlineColor;
         ri.style.boxShadow = `0 0 20px ${hexToRgba(CONFIG.primary, 0.5)}, inset 0 0 20px ${hexToRgba(
@@ -1489,6 +1532,59 @@
         document.querySelector(".ptr").style.filter = `drop-shadow(0 4px 10px ${hexToRgba(CONFIG.primary, 0.6)})`;
       }
 
+      /**
+       * Normalise la plateforme courante pour la CTA publique.
+       * @param {string} source Plateforme brute (`google`, `facebook`, etc.).
+       * @returns {string} Plateforme supportée ou `instagram` par défaut.
+       * @example
+       * getActionButtonSource("google"); // "google"
+       */
+      function getActionButtonSource(source) {
+        if (source === "google" || source === "instagram" || source === "facebook" || source === "tiktok" || source === "tripadvisor") {
+          return source;
+        }
+        return "instagram";
+      }
+
+      /**
+       * Retourne le domaine favicon à afficher pour la plateforme active.
+       * @param {string} source Plateforme normalisée.
+       * @returns {string} Domaine à utiliser avec le service favicon.
+       * @example
+       * getActionButtonIconDomain("facebook"); // "facebook.com"
+       */
+      function getActionButtonIconDomain(source) {
+        if (source === "google") return "google.com";
+        if (source === "facebook") return "facebook.com";
+        if (source === "tiktok") return "tiktok.com";
+        if (source === "tripadvisor") return "tripadvisor.com";
+        return "instagram.com";
+      }
+
+      /**
+       * Met à jour l'icône plateforme visible sur le bouton public.
+       * @param {string} source Plateforme à afficher.
+       * @returns {void}
+       * @example
+       * applyActionButtonIcon("google");
+       */
+      function applyActionButtonIcon(source) {
+        var iconImg = document.getElementById("ig-icon-img");
+        if (!iconImg) return;
+        var normalizedSource = getActionButtonSource(source);
+        iconImg.setAttribute("src", "https://www.google.com/s2/favicons?domain=" + encodeURIComponent(getActionButtonIconDomain(normalizedSource)) + "&sz=64");
+        iconImg.setAttribute("data-platform", normalizedSource);
+        iconImg.setAttribute("referrerpolicy", "no-referrer");
+        iconImg.setAttribute("loading", "lazy");
+      }
+
+      /**
+       * Retourne le libellé de CTA public pour une plateforme donnée.
+       * @param {string} source Plateforme normalisée.
+       * @returns {string} Texte du bouton d'action.
+       * @example
+       * getActionButtonText("google"); // "LAISSEZ UN AVIS GOOGLE"
+       */
       function getActionButtonText(source) {
         if (source === "google") return "LAISSEZ UN AVIS GOOGLE";
         if (source === "facebook") return "SUIVEZ-NOUS SUR FACEBOOK";
@@ -1626,8 +1722,10 @@
         var idx = readActionIndex();
         var current = CONFIG.actions[idx % CONFIG.actions.length];
         if (!current || typeof current !== "object") return;
+        var normalizedSource = getActionButtonSource(typeof current.source === "string" ? current.source.trim() : "");
+        CONFIG.currentActionSource = normalizedSource;
         if (typeof current.target === "string" && current.target.trim()) CONFIG.btnInstagramUrl = current.target.trim();
-        if (typeof current.source === "string" && current.source.trim()) CONFIG.btnInstagramText = getActionButtonText(current.source.trim());
+        CONFIG.btnInstagramText = getActionButtonText(normalizedSource);
       }
 
       function advanceActionAndApply() {
@@ -1927,6 +2025,13 @@
 
       function showResult(idx) {
         var seg = CONFIG.segments[idx];
+        // #region debug-point track-result
+        emitWheelDebug("result-selected", {
+          index: idx,
+          label: seg && typeof seg.label === "string" ? seg.label : null,
+          win: Boolean(seg && seg.win),
+        });
+        // #endregion
         if (seg.win) {
           setFormError(null);
           document.getElementById("win-prize").textContent = seg.label;
@@ -1948,6 +2053,17 @@
             segmentIndex: idx,
           },
         });
+        // #region debug-point track-result-payload
+        emitWheelDebug("track-win-called", {
+          source: "showResult",
+          hasLastWinId: Boolean(LAST_WIN_ID),
+          spin: {
+            win: Boolean(seg && seg.win),
+            prizeLabel: seg && typeof seg.label === "string" ? seg.label : null,
+            segmentIndex: idx,
+          },
+        });
+        // #endregion
       }
 
       function resetGame(advanceAction) {
@@ -2002,16 +2118,35 @@
             return LAST_WIN_REQUEST;
           })
           .then(function () {
-            if (LAST_WIN_ID || !getRuntimeGameId()) return null;
-            return trackWin({
+            var runtimeGameId = getRuntimeGameId();
+            var shouldEnrichPlayer = Boolean(runtimeGameId);
+            // #region debug-point submit-form
+            emitWheelDebug("submit-form-branch", {
+              hasLastWinId: Boolean(LAST_WIN_ID),
+              runtimeGameId: runtimeGameId,
+              shouldEnrichPlayer: shouldEnrichPlayer,
+              name: name,
+              phone: phone,
+              email: email,
+            });
+            // #endregion
+            if (!shouldEnrichPlayer) return null;
+            var enrichmentPayload = {
               email: email,
               fullName: name,
               phone: phone,
-              spin: {
-                win: true,
-                prizeLabel: LAST_PRIZE_LABEL,
-              },
-            });
+            };
+            if (LAST_WIN_ID) {
+              return trackWin(enrichmentPayload);
+            }
+            return trackWin(
+              Object.assign({}, enrichmentPayload, {
+                spin: {
+                  win: true,
+                  prizeLabel: LAST_PRIZE_LABEL,
+                },
+              }),
+            );
           })
           .then(function () {
             if (CONFIG.webhookUrl) {

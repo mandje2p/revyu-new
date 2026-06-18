@@ -84,5 +84,13 @@ describe("public/fortune-wheel.html", () => {
     expect(html).toContain("ctx.setTransform(DPR, 0, 0, DPR, 0, 0);");
     expect(html).toContain("const fill = isWin ? CONFIG.segmentEven : CONFIG.lossSegment;");
     expect(html).not.toContain("seg.color");
+    expect(html).toContain('id="ig-icon-img"');
+    expect(html).toContain("function getActionButtonIconDomain(source)");
+    expect(html).toContain('iconImg.setAttribute("data-platform", normalizedSource);');
+    expect(html).toContain("if (lossBtn) lossBtn.textContent = CONFIG.lossSubmitText;");
+    expect(html).not.toContain("if (lossBtn) lossBtn.textContent = CONFIG.winBtnText;");
+    expect(html).toContain("background: linear-gradient(160deg, var(--page-tint-dark) 0%, var(--page-bg-0) 100%);");
+    expect(html).toContain("border: 2px solid var(--segment-even);");
+    expect(html).not.toContain("background: linear-gradient(160deg, #05020e 0%, #0e2a80 100%);");
   });
 });
