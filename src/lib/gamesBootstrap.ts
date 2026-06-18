@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 const GAMES_STORAGE_KEY = "revyu.games.v1";
 const SELECTED_GAME_ID_KEY = "revyu.games.selectedId";
+const CURRENT_ORG_ID_STORAGE_KEY = "revyu.currentOrgId";
 
 type GameRow = {
   id: string;
@@ -11,7 +12,13 @@ const DEFAULT_GAME_NAME = "Mon jeu";
 
 type StoredGame = {
   id: string;
+  orgId?: string;
   config?: Record<string, unknown>;
+};
+
+export type SeedGamesStorageOptions = {
+  orgId?: string;
+  forceSelectedId?: boolean;
 };
 
 /**
@@ -55,6 +62,16 @@ function readSelectedIdFromStorage(storage: Storage): string | null {
   }
 }
 
+function readCurrentOrgIdFromStorage(storage: Storage): string | null {
+  try {
+    const raw = storage.getItem(CURRENT_ORG_ID_STORAGE_KEY);
+    const trimmed = typeof raw === "string" ? raw.trim() : "";
+    return trimmed ? trimmed : null;
+  } catch {
+    return null;
+  }
+}
+
 function readGamesFromStorage(storage: Storage): StoredGame[] {
   try {
     const parsed = parseJsonArray(storage.getItem(GAMES_STORAGE_KEY));
@@ -76,6 +93,36 @@ function writeGamesToStorage(storage: Storage, games: StoredGame[]): void {
 function writeSelectedIdToStorage(storage: Storage, gameId: string): void {
   try {
     storage.setItem(SELECTED_GAME_ID_KEY, gameId);
+  } catch {
+    // ignore
+  }
+}
+
+function writeCurrentOrgIdToStorage(storage: Storage, orgId: string | null): void {
+  try {
+    if (orgId) {
+      storage.setItem(CURRENT_ORG_ID_STORAGE_KEY, orgId);
+      return;
+    }
+    storage.removeItem(CURRENT_ORG_ID_STORAGE_KEY);
+  } catch {
+    // ignore
+  }
+}
+
+/**
+ * Supprime la sélection de jeu courante et les métadonnées d'organisation liées au bootstrap admin.
+ *
+ * @param {Storage} storage Web Storage à nettoyer.
+ * @returns {void}
+ * @example
+ * clearGamesStorage(window.localStorage);
+ */
+export function clearGamesStorage(storage: Storage): void {
+  try {
+    storage.removeItem(GAMES_STORAGE_KEY);
+    storage.removeItem(SELECTED_GAME_ID_KEY);
+    storage.removeItem(CURRENT_ORG_ID_STORAGE_KEY);
   } catch {
     // ignore
   }
@@ -146,25 +193,49 @@ export async function ensureDefaultGameForOrg(client: SupabaseClient, orgId: str
  *
  * @param {Storage} storage Web Storage (typiquement `window.localStorage`).
  * @param {string} gameId UUID du jeu provenant de la DB.
+ * @param {SeedGamesStorageOptions} [options] Options de synchronisation (`orgId`, forçage de sélection).
  * @returns {void}
  * @example
- * seedGamesStorage(localStorage, "550e8400-e29b-41d4-a716-446655440000");
+ * seedGamesStorage(localStorage, "550e8400-e29b-41d4-a716-446655440000", { orgId: "org-1", forceSelectedId: true });
  */
-export function seedGamesStorage(storage: Storage, gameId: string): void {
+export function seedGamesStorage(storage: Storage, gameId: string, options: SeedGamesStorageOptions = {}): void {
   const trimmed = String(gameId ?? "").trim();
   if (!trimmed) return;
+
+  const orgId = typeof options.orgId === "string" ? options.orgId.trim() : "";
+  const normalizedOrgId = orgId || null;
+  const forceSelectedId = options.forceSelectedId === true;
+
+  const currentOrgId = normalizedOrgId ? readCurrentOrgIdFromStorage(storage) : null;
+  if (normalizedOrgId && currentOrgId && currentOrgId !== normalizedOrgId) {
+    clearGamesStorage(storage);
+  }
 
   const selectedId = readSelectedIdFromStorage(storage);
   const games = readGamesFromStorage(storage);
 
   const hasSelectedInGames = selectedId ? games.some((g) => String(g.id) === selectedId) : false;
-  if (selectedId && hasSelectedInGames) return;
+  if (!forceSelectedId && selectedId && hasSelectedInGames) {
+    if (normalizedOrgId && currentOrgId !== normalizedOrgId) {
+      writeCurrentOrgIdToStorage(storage, normalizedOrgId);
+    }
+    return;
+  }
 
-  const nextSelectedId = trimmed;
-  const nextGames = games.some((g) => String(g.id) === trimmed)
-    ? games
-    : [...games, { id: trimmed, config: {} as Record<string, unknown> }];
+  const existingGame = games.find((g) => String(g.id) === trimmed);
+  const nextGame: StoredGame = {
+    id: trimmed,
+    config: existingGame?.config ?? ({} as Record<string, unknown>),
+    ...(normalizedOrgId ? { orgId: normalizedOrgId } : existingGame?.orgId ? { orgId: existingGame.orgId } : {}),
+  };
+
+  const nextGames = existingGame
+    ? games.map((game) => (String(game.id) === trimmed ? nextGame : game))
+    : [...games, nextGame];
 
   writeGamesToStorage(storage, nextGames);
-  writeSelectedIdToStorage(storage, nextSelectedId);
+  writeSelectedIdToStorage(storage, trimmed);
+  if (normalizedOrgId) {
+    writeCurrentOrgIdToStorage(storage, normalizedOrgId);
+  }
 }

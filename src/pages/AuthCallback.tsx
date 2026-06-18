@@ -72,7 +72,7 @@ export const AuthCallback = (): JSX.Element => {
 
             const gameId = await ensureDefaultGameForOrg(supabase, orgId);
             if (gameId && typeof window !== "undefined") {
-              seedGamesStorage(window.localStorage, gameId);
+              seedGamesStorage(window.localStorage, gameId, { orgId, forceSelectedId: true });
             }
           }
         }

@@ -390,6 +390,9 @@ describe("useAuth / AuthProvider", () => {
 
     supabaseClient.__auth.getSession.mockResolvedValueOnce({ data: { session: mockSession }, error: null });
     supabaseClient.__auth.signOut.mockResolvedValueOnce({});
+    window.localStorage.setItem("revyu.games.selectedId", "game-1");
+    window.localStorage.setItem("revyu.games.v1", JSON.stringify([{ id: "game-1" }]));
+    window.localStorage.setItem("revyu.currentOrgId", "org-1");
 
     let latest: any;
     render(
@@ -407,6 +410,9 @@ describe("useAuth / AuthProvider", () => {
     expect(supabaseClient.__auth.signOut).toHaveBeenCalled();
     expect(supabaseClient.purgeSupabaseAuthTokens).toHaveBeenCalled();
     expect(supabaseClient.setAuthStorageMode).toHaveBeenCalledWith("local");
+    expect(window.localStorage.getItem("revyu.games.selectedId")).toBe(null);
+    expect(window.localStorage.getItem("revyu.games.v1")).toBe(null);
+    expect(window.localStorage.getItem("revyu.currentOrgId")).toBe(null);
     expect(latest.isAuthenticated).toBe(false);
     expect(latest.user).toBe(null);
   });

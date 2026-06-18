@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { ensureDefaultGameForOrg, seedGamesStorage } from "./gamesBootstrap";
+import { clearGamesStorage, ensureDefaultGameForOrg, seedGamesStorage } from "./gamesBootstrap";
 
 type MockQueryResult<T> = { data: T | null; error: unknown | null };
 
@@ -152,6 +152,21 @@ describe("seedGamesStorage", () => {
     expect(setItem).not.toHaveBeenCalled();
   });
 
+  it("force la sélection quand l'organisation change pour éviter un selectedGameId stale entre comptes", () => {
+    const { storage, map } = makeStorage();
+    storage.setItem("revyu.currentOrgId", "org-1");
+    storage.setItem("revyu.games.v1", JSON.stringify([{ id: "game-1", orgId: "org-1", config: { a: 1 } }]));
+    storage.setItem("revyu.games.selectedId", "game-1");
+
+    seedGamesStorage(storage, "game-2", { orgId: "org-2", forceSelectedId: true });
+
+    expect(map.get("revyu.currentOrgId")).toBe("org-2");
+    expect(map.get("revyu.games.selectedId")).toBe("game-2");
+    expect(JSON.parse(map.get("revyu.games.v1") ?? "[]")).toEqual([
+      { id: "game-2", orgId: "org-2", config: {} },
+    ]);
+  });
+
   it("corrige une sélection absente (ou incohérente) en pointant sur l'UUID DB", () => {
     const { storage, map } = makeStorage();
     storage.setItem("revyu.games.v1", JSON.stringify([{ id: "legacy-game" }]));
@@ -169,5 +184,18 @@ describe("seedGamesStorage", () => {
     const { storage, setItem } = makeStorage();
     seedGamesStorage(storage, "   ");
     expect(setItem).not.toHaveBeenCalled();
+  });
+
+  it("supprime les clés de bootstrap quand clearGamesStorage est appelé", () => {
+    const { storage, map } = makeStorage();
+    storage.setItem("revyu.currentOrgId", "org-1");
+    storage.setItem("revyu.games.v1", JSON.stringify([{ id: "game-1" }]));
+    storage.setItem("revyu.games.selectedId", "game-1");
+
+    clearGamesStorage(storage);
+
+    expect(map.has("revyu.currentOrgId")).toBe(false);
+    expect(map.has("revyu.games.v1")).toBe(false);
+    expect(map.has("revyu.games.selectedId")).toBe(false);
   });
 });

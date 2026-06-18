@@ -206,11 +206,13 @@ describe("AuthCallback", () => {
     const { useAuth } = (await import("../hooks/useAuth")) as any;
     const orgModule = (await import("../lib/org")) as any;
     const orgConfigsModule = (await import("../lib/orgConfigs")) as any;
+    const gamesBootstrapModule = (await import("../lib/gamesBootstrap")) as any;
     useAuth.mockReturnValue({ exchangeCodeForSession, session: null, isLoading: false });
     orgModule.ensureDefaultOrgForUserDetailed.mockResolvedValueOnce({
       orgId: "org-existing",
       created: false,
     });
+    gamesBootstrapModule.ensureDefaultGameForOrg.mockResolvedValueOnce("game-123");
     orgConfigsModule.loadOrgBusinessConfigsForOrg.mockResolvedValueOnce({
       name: null,
       address: null,
@@ -233,5 +235,9 @@ describe("AuthCallback", () => {
     );
 
     await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent("/business"));
+    expect(gamesBootstrapModule.seedGamesStorage).toHaveBeenCalledWith(window.localStorage, "game-123", {
+      orgId: "org-existing",
+      forceSelectedId: true,
+    });
   });
 });

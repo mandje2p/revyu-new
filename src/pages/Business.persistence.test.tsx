@@ -122,7 +122,12 @@ describe("Business (persistance orgConfigs)", () => {
 
     await waitFor(() => expect(mocks.ensureDefaultOrgForUser).toHaveBeenCalled());
     await waitFor(() => expect(mocks.ensureDefaultGameForOrg).toHaveBeenCalledWith(expect.anything(), "org-1"));
-    await waitFor(() => expect(mocks.seedGamesStorage).toHaveBeenCalledWith(window.localStorage, "game-fallback"));
+    await waitFor(() =>
+      expect(mocks.seedGamesStorage).toHaveBeenCalledWith(window.localStorage, "game-fallback", {
+        orgId: "org-1",
+        forceSelectedId: true,
+      }),
+    );
     await waitFor(() =>
       expect(mocks.saveOrgBusinessConfigsForOrgDetailed).toHaveBeenCalledWith(expect.anything(), {
         orgId: "org-1",
@@ -134,6 +139,28 @@ describe("Business (persistance orgConfigs)", () => {
           defaultLanguage: expect.any(String),
           placeId: expect.any(String),
         }),
+      }),
+    );
+  });
+
+  it("ignore un selected game stale appartenant à une autre organisation et rebascule sur le jeu du compte courant", async () => {
+    window.localStorage.setItem(SELECTED_GAME_ID_KEY, "game-stale");
+    mocks.maybeSingle.mockResolvedValueOnce({ data: { org_id: "org-legacy" }, error: null });
+
+    render(
+      <LanguageProvider>
+        <MemoryRouter>
+          <Business />
+        </MemoryRouter>
+      </LanguageProvider>,
+    );
+
+    await waitFor(() => expect(mocks.ensureDefaultOrgForUser).toHaveBeenCalled());
+    await waitFor(() => expect(mocks.ensureDefaultGameForOrg).toHaveBeenCalledWith(expect.anything(), "org-1"));
+    await waitFor(() =>
+      expect(mocks.seedGamesStorage).toHaveBeenCalledWith(window.localStorage, "game-fallback", {
+        orgId: "org-1",
+        forceSelectedId: true,
       }),
     );
   });

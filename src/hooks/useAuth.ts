@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, createContext, useContext, create
 import type { Session, User } from "@supabase/supabase-js";
 import { isSupabaseConfigured, purgeSupabaseAuthTokens, setAuthStorageMode, supabase } from "../lib/supabaseClient";
 import { ensureDefaultOrgForUser } from "../lib/org";
-import { ensureDefaultGameForOrg, seedGamesStorage } from "../lib/gamesBootstrap";
+import { clearGamesStorage, ensureDefaultGameForOrg, seedGamesStorage } from "../lib/gamesBootstrap";
 
 /**
  * Contrat exposé par le contexte d'authentification (session, utilisateur et actions).
@@ -123,7 +123,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }): JSX.Element
       if (!gameId) return;
 
       if (typeof window === "undefined") return;
-      seedGamesStorage(window.localStorage, gameId);
+      seedGamesStorage(window.localStorage, gameId, { orgId, forceSelectedId: true });
     })().catch(() => null);
   }, [user?.id]);
 
@@ -298,7 +298,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }): JSX.Element
   /**
    * Déconnecte l'utilisateur (Supabase signOut) et purge les tokens locaux.
    *
-   * Assure le nettoyage même si l'appel réseau `signOut()` échoue.
+   * Assure le nettoyage même si l'appel réseau `signOut()` échoue, y compris la
+   * purge du contexte de jeu courant stocké dans le navigateur.
    *
    * @returns {Promise<void>}
    * @throws {unknown} Si `supabase.auth.signOut()` échoue ; la session locale est tout de même nettoyée (best-effort).
@@ -323,6 +324,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }): JSX.Element
         signOutError = error;
       }
       purgeSupabaseAuthTokens();
+      if (typeof window !== "undefined") {
+        clearGamesStorage(window.localStorage);
+      }
       setSession(null);
       setUser(null);
       setAuthStorageMode("local");

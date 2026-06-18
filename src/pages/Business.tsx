@@ -30,31 +30,29 @@ export default function Business() {
   const resolveOrgContext = async (): Promise<{ orgId: string; gameId: string } | null> => {
     if (!isSupabaseConfigured || !supabase) return null;
 
-    const selectedGameId = getSelectedGameId(window.localStorage);
+    const { data: authData } = await supabase.auth.getUser();
+    if (!authData?.user) return null;
 
-    let orgId: string | null = null;
-    let gameId: string | null = selectedGameId;
-
-    if (selectedGameId) {
-      const { data, error } = await supabase.from("games").select("org_id").eq("id", selectedGameId).maybeSingle<{ org_id: string }>();
-      if (!error && data?.org_id) {
-        orgId = data.org_id;
-      }
-    }
-
-    if (!orgId) {
-      const { data: authData, error: authError } = await supabase.auth.getUser();
-      if (!authData?.user) return null;
-      orgId = await ensureDefaultOrgForUser(supabase, authData.user);
-    }
+    const orgId = await ensureDefaultOrgForUser(supabase, authData.user);
 
     if (!orgId) return null;
 
+    const selectedGameId = getSelectedGameId(window.localStorage);
+    let gameId: string | null = null;
+
+    if (selectedGameId) {
+      const { data, error } = await supabase.from("games").select("org_id").eq("id", selectedGameId).maybeSingle<{ org_id: string }>();
+      if (!error && data?.org_id === orgId) {
+        gameId = selectedGameId;
+      }
+    }
+
     if (!gameId) {
       gameId = await ensureDefaultGameForOrg(supabase, orgId);
-      if (gameId) {
-        seedGamesStorage(window.localStorage, gameId);
-      }
+    }
+
+    if (gameId) {
+      seedGamesStorage(window.localStorage, gameId, { orgId, forceSelectedId: true });
     }
 
     if (!gameId) return null;
@@ -70,17 +68,6 @@ export default function Business() {
 
       setOrgContext(context);
       const storedOrgConfigs = await loadOrgBusinessConfigsForOrg(supabase, context.orgId);
-      // #region debug-point B:loaded-configs
-      reportBusinessDebug("B", "loaded business configs", {
-        orgId: context.orgId,
-        hasConfigs: Boolean(storedOrgConfigs),
-        loadedName: storedOrgConfigs?.name ?? null,
-        loadedAddress: storedOrgConfigs?.address ?? null,
-        loadedPhone: storedOrgConfigs?.phone ?? null,
-        loadedDefaultLanguage: storedOrgConfigs?.defaultLanguage ?? null,
-        loadedPlaceId: storedOrgConfigs?.placeId ?? null,
-      }).catch(() => null);
-      // #endregion
       if (storedOrgConfigs) {
         setBusinessInfo((prev) => ({
           ...prev,
