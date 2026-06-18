@@ -12,6 +12,23 @@ type ConfigRow = {
   created_at?: string;
 };
 
+// #region debug-point D:reporter
+const reportOrgConfigsDebug = (hypothesisId: string, msg: string, data: Record<string, unknown>) =>
+  fetch("http://127.0.0.1:7777/event", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      sessionId: "business-save-refresh",
+      runId: "pre-fix",
+      hypothesisId,
+      location: "src/lib/orgConfigs.ts",
+      msg: `[DEBUG] ${msg}`,
+      data,
+      ts: Date.now(),
+    }),
+  }).catch(() => null);
+// #endregion
+
 function safeTrim(value: unknown): string | null {
   if (typeof value !== "string") return null;
   const trimmed = value.trim();
@@ -87,6 +104,15 @@ export async function loadOrgBusinessConfigsForOrg(
     .limit(1)
     .maybeSingle<ConfigRow>();
 
+  // #region debug-point B:load-query
+  await reportOrgConfigsDebug("B", "loadOrgBusinessConfigsForOrg query finished", {
+    orgId,
+    hasData: Boolean(data),
+    version: data?.version ?? null,
+    error: error ? String((error as { message?: unknown }).message ?? "unknown") : null,
+  });
+  // #endregion
+
   if (error || !data) return null;
   return normalizeOrgBusinessConfigs(data.data);
 }
@@ -134,6 +160,16 @@ export async function saveOrgBusinessConfigsForOrg(
     version: nextVersion,
     data: merged,
   });
+
+  // #region debug-point D:insert-query
+  await reportOrgConfigsDebug("D", "saveOrgBusinessConfigsForOrg insert finished", {
+    orgId: params.orgId,
+    gameId: params.gameId,
+    nextVersion,
+    merged,
+    error: error ? String((error as { message?: unknown }).message ?? "unknown") : null,
+  });
+  // #endregion
 
   return !error;
 }

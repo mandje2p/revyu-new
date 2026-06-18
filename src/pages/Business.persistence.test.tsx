@@ -11,11 +11,15 @@ import Business from "./Business";
 const mocks = vi.hoisted(() => {
   const saveOrgBusinessConfigsForOrg = vi.fn(async () => true);
   const loadOrgBusinessConfigsForOrg = vi.fn(async () => null);
+  const ensureDefaultOrgForUser = vi.fn(async () => "org-1");
+  const ensureDefaultGameForOrg = vi.fn(async () => "game-fallback");
+  const seedGamesStorage = vi.fn();
   const maybeSingle = vi.fn(async () => ({ data: { org_id: "org-1" }, error: null }));
   const eq = vi.fn(() => ({ maybeSingle }));
   const select = vi.fn(() => ({ eq }));
   const from = vi.fn(() => ({ select }));
-  return { saveOrgBusinessConfigsForOrg, loadOrgBusinessConfigsForOrg, from };
+  const getUser = vi.fn(async () => ({ data: { user: { id: "user-1" } }, error: null }));
+  return { saveOrgBusinessConfigsForOrg, loadOrgBusinessConfigsForOrg, ensureDefaultOrgForUser, ensureDefaultGameForOrg, seedGamesStorage, from, getUser, maybeSingle };
 });
 
 vi.mock("../lib/orgConfigs", async () => {
@@ -31,7 +35,19 @@ vi.mock("../lib/supabaseClient", () => ({
   isSupabaseConfigured: true,
   supabase: {
     from: mocks.from,
+    auth: {
+      getUser: mocks.getUser,
+    },
   },
+}));
+
+vi.mock("../lib/org", () => ({
+  ensureDefaultOrgForUser: mocks.ensureDefaultOrgForUser,
+}));
+
+vi.mock("../lib/gamesBootstrap", () => ({
+  ensureDefaultGameForOrg: mocks.ensureDefaultGameForOrg,
+  seedGamesStorage: mocks.seedGamesStorage,
 }));
 
 describe("Business (persistance orgConfigs)", () => {
@@ -65,6 +81,40 @@ describe("Business (persistance orgConfigs)", () => {
       expect(mocks.saveOrgBusinessConfigsForOrg).toHaveBeenCalledWith(expect.anything(), {
         orgId: "org-1",
         gameId: "game-1",
+        configs: expect.objectContaining({
+          name: expect.any(String),
+          address: expect.any(String),
+          phone: expect.any(String),
+          defaultLanguage: expect.any(String),
+          placeId: expect.any(String),
+        }),
+      }),
+    );
+  });
+
+  it("retombe sur l'utilisateur authentifié et crée un game par défaut si aucun selected game n'est présent", async () => {
+    const user = userEvent.setup();
+
+    mocks.maybeSingle.mockResolvedValueOnce({ data: null, error: new Error("missing selected game") });
+
+    render(
+      <LanguageProvider>
+        <MemoryRouter>
+          <Business />
+        </MemoryRouter>
+      </LanguageProvider>,
+    );
+
+    await user.click(await screen.findByRole("button", { name: "Modifier" }));
+    await user.click(screen.getByRole("button", { name: "Sauvegarder" }));
+
+    await waitFor(() => expect(mocks.ensureDefaultOrgForUser).toHaveBeenCalled());
+    await waitFor(() => expect(mocks.ensureDefaultGameForOrg).toHaveBeenCalledWith(expect.anything(), "org-1"));
+    await waitFor(() => expect(mocks.seedGamesStorage).toHaveBeenCalledWith(window.localStorage, "game-fallback"));
+    await waitFor(() =>
+      expect(mocks.saveOrgBusinessConfigsForOrg).toHaveBeenCalledWith(expect.anything(), {
+        orgId: "org-1",
+        gameId: "game-fallback",
         configs: expect.objectContaining({
           name: expect.any(String),
           address: expect.any(String),
