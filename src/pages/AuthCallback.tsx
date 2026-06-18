@@ -4,6 +4,7 @@ import { useAuth } from "../hooks/useAuth";
 import { isSupabaseConfigured, supabase } from "../lib/supabaseClient";
 import { ensureDefaultOrgForUserDetailed } from "../lib/org";
 import { ensureDefaultGameForOrg, seedGamesStorage } from "../lib/gamesBootstrap";
+import { isBusinessInfoConfigured, loadOrgBusinessConfigsForOrg } from "../lib/orgConfigs";
 
 /**
  * Vérifie qu'une redirection stockée est un chemin relatif sûr (prévention d'open redirect).
@@ -57,14 +58,21 @@ export const AuthCallback = (): JSX.Element => {
           const { data } = await supabase.auth.getSession();
           const currentSession = data.session ?? session;
           const currentUser = currentSession?.user ?? null;
-          if (currentUser) {
-            const { orgId, created } = await ensureDefaultOrgForUserDetailed(supabase, currentUser);
-            shouldRedirectToBusiness = created;
-            if (orgId) {
-              const gameId = await ensureDefaultGameForOrg(supabase, orgId);
-              if (gameId && typeof window !== "undefined") {
-                seedGamesStorage(window.localStorage, gameId);
-              }
+          if (!currentUser) {
+            throw new Error("Session utilisateur introuvable après authentification");
+          }
+
+          const { orgId, created } = await ensureDefaultOrgForUserDetailed(supabase, currentUser);
+          shouldRedirectToBusiness = created;
+          if (orgId) {
+            const orgConfigs = await loadOrgBusinessConfigsForOrg(supabase, orgId);
+            if (!isBusinessInfoConfigured(orgConfigs)) {
+              shouldRedirectToBusiness = true;
+            }
+
+            const gameId = await ensureDefaultGameForOrg(supabase, orgId);
+            if (gameId && typeof window !== "undefined") {
+              seedGamesStorage(window.localStorage, gameId);
             }
           }
         }

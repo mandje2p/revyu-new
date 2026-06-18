@@ -3,7 +3,7 @@ import { useLanguage } from '../contexts/LanguageContext';
 import { Building2, Phone, Edit3, Save, X } from 'lucide-react';
 import { getSelectedGameId } from "../lib/adminGame";
 import { isSupabaseConfigured, supabase } from "../lib/supabaseClient";
-import { loadGooglePlaceIdForOrg, saveGooglePlaceIdForOrg } from "../lib/orgConfigs";
+import { loadGooglePlaceIdForOrg, loadOrgBusinessConfigsForOrg, saveOrgBusinessConfigsForOrg } from "../lib/orgConfigs";
 import { GooglePlaceSearchInput } from "../components/GooglePlaceSearchInput";
 
 export default function Business() {
@@ -35,8 +35,20 @@ export default function Business() {
       if (error || !data?.org_id) return;
 
       setOrgContext({ orgId: data.org_id, gameId: selectedGameId });
-      const storedPlaceId = await loadGooglePlaceIdForOrg(supabase, data.org_id);
-      if (storedPlaceId) setBusinessInfo((prev) => ({ ...prev, googlePlaceId: storedPlaceId }));
+      const storedOrgConfigs = await loadOrgBusinessConfigsForOrg(supabase, data.org_id);
+      if (storedOrgConfigs) {
+        setBusinessInfo((prev) => ({
+          ...prev,
+          name: storedOrgConfigs.name ?? prev.name,
+          address: storedOrgConfigs.address ?? prev.address,
+          phone: storedOrgConfigs.phone ?? prev.phone,
+          defaultLanguage: (storedOrgConfigs.defaultLanguage ?? prev.defaultLanguage) as "en" | "fr" | "es",
+          googlePlaceId: storedOrgConfigs.placeId ?? prev.googlePlaceId,
+        }));
+        return;
+      }
+      const legacyPlaceId = await loadGooglePlaceIdForOrg(supabase, data.org_id);
+      if (legacyPlaceId) setBusinessInfo((prev) => ({ ...prev, googlePlaceId: legacyPlaceId }));
     })().catch(() => null);
   }, []);
 
@@ -45,13 +57,19 @@ export default function Business() {
     setIsSaving(true);
     try {
       if (isSupabaseConfigured && supabase && orgContext) {
-        const ok = await saveGooglePlaceIdForOrg(supabase, {
+        const ok = await saveOrgBusinessConfigsForOrg(supabase, {
           orgId: orgContext.orgId,
           gameId: orgContext.gameId,
-          placeId: businessInfo.googlePlaceId,
+          configs: {
+            name: businessInfo.name,
+            address: businessInfo.address,
+            phone: businessInfo.phone,
+            defaultLanguage: businessInfo.defaultLanguage,
+            placeId: businessInfo.googlePlaceId,
+          },
         });
         if (!ok) {
-          throw new Error("Impossible de sauvegarder le Google Place ID");
+          throw new Error("Impossible de sauvegarder les informations d'entreprise");
         }
       }
       setIsEditing(false);

@@ -15,7 +15,7 @@ vi.mock("../lib/supabaseClient", () => ({
   isSupabaseConfigured: true,
   supabase: {
     auth: {
-      getSession: vi.fn(async () => ({ data: { session: null } })),
+      getSession: vi.fn(async () => ({ data: { session: { user: { id: "u-1" } } } })),
     },
   },
 }));
@@ -28,6 +28,14 @@ vi.mock("../lib/gamesBootstrap", () => ({
   ensureDefaultGameForOrg: vi.fn(async () => null),
   seedGamesStorage: vi.fn(),
 }));
+
+vi.mock("../lib/orgConfigs", async () => {
+  const actual = await vi.importActual<typeof import("../lib/orgConfigs")>("../lib/orgConfigs");
+  return {
+    ...actual,
+    loadOrgBusinessConfigsForOrg: vi.fn(async () => null),
+  };
+});
 
 const LocationDisplay = () => {
   const location = useLocation();
@@ -46,7 +54,17 @@ describe("AuthCallback", () => {
   it("échange le code, supprime la clé sessionStorage et redirige vers la route stockée (cas nominal)", async () => {
     const exchangeCodeForSession = vi.fn().mockResolvedValue(undefined);
     const { useAuth } = (await import("../hooks/useAuth")) as any;
+    const orgModule = (await import("../lib/org")) as any;
+    const orgConfigsModule = (await import("../lib/orgConfigs")) as any;
     useAuth.mockReturnValue({ exchangeCodeForSession, session: null, isLoading: false });
+    orgModule.ensureDefaultOrgForUserDetailed.mockResolvedValueOnce({ orgId: "org-1", created: false });
+    orgConfigsModule.loadOrgBusinessConfigsForOrg.mockResolvedValueOnce({
+      name: "Revyu",
+      address: "Paris",
+      phone: "+33",
+      defaultLanguage: "fr",
+      placeId: null,
+    });
 
     sessionStorage.setItem("revyu_oauth_redirect", "/users");
 
@@ -68,7 +86,17 @@ describe("AuthCallback", () => {
   it("redirige vers / si la valeur sessionStorage n'est pas un chemin relatif sûr (cas d'erreur/fallback)", async () => {
     const exchangeCodeForSession = vi.fn().mockResolvedValue(undefined);
     const { useAuth } = (await import("../hooks/useAuth")) as any;
+    const orgModule = (await import("../lib/org")) as any;
+    const orgConfigsModule = (await import("../lib/orgConfigs")) as any;
     useAuth.mockReturnValue({ exchangeCodeForSession, session: null, isLoading: false });
+    orgModule.ensureDefaultOrgForUserDetailed.mockResolvedValueOnce({ orgId: "org-1", created: false });
+    orgConfigsModule.loadOrgBusinessConfigsForOrg.mockResolvedValueOnce({
+      name: "Revyu",
+      address: "Paris",
+      phone: "+33",
+      defaultLanguage: "fr",
+      placeId: null,
+    });
 
     sessionStorage.setItem("revyu_oauth_redirect", "https://evil.example/path");
 
@@ -111,10 +139,20 @@ describe("AuthCallback", () => {
   it("redirige sans appeler exchangeCodeForSession si une session est déjà disponible (anti double exchange)", async () => {
     const exchangeCodeForSession = vi.fn().mockResolvedValue(undefined);
     const { useAuth } = (await import("../hooks/useAuth")) as any;
+    const orgModule = (await import("../lib/org")) as any;
+    const orgConfigsModule = (await import("../lib/orgConfigs")) as any;
     useAuth.mockReturnValue({
       exchangeCodeForSession,
       session: { user: { id: "u1" } } as unknown as Session,
       isLoading: false,
+    });
+    orgModule.ensureDefaultOrgForUserDetailed.mockResolvedValueOnce({ orgId: "org-1", created: false });
+    orgConfigsModule.loadOrgBusinessConfigsForOrg.mockResolvedValueOnce({
+      name: "Revyu",
+      address: "Paris",
+      phone: "+33",
+      defaultLanguage: "fr",
+      placeId: null,
     });
 
     sessionStorage.setItem("revyu_oauth_redirect", "/users");
@@ -139,6 +177,7 @@ describe("AuthCallback", () => {
     const { useAuth } = (await import("../hooks/useAuth")) as any;
     const supabaseClient = (await import("../lib/supabaseClient")) as any;
     const orgModule = (await import("../lib/org")) as any;
+    const orgConfigsModule = (await import("../lib/orgConfigs")) as any;
     useAuth.mockReturnValue({ exchangeCodeForSession, session: null, isLoading: false });
     supabaseClient.supabase.auth.getSession.mockResolvedValueOnce({
       data: { session: { user: { id: "u-new" } } },
@@ -147,6 +186,7 @@ describe("AuthCallback", () => {
       orgId: "org-new",
       created: true,
     });
+    orgConfigsModule.loadOrgBusinessConfigsForOrg.mockResolvedValueOnce(null);
 
     render(
       <MemoryRouter initialEntries={["/auth/callback"]}>
@@ -154,6 +194,40 @@ describe("AuthCallback", () => {
         <Routes>
           <Route path="/auth/callback" element={<AuthCallback />} />
           <Route path="/business" element={<div>Business</div>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent("/business"));
+  });
+
+  it("redirige vers /business tant que les infos business ne sont pas configurées", async () => {
+    const exchangeCodeForSession = vi.fn().mockResolvedValue(undefined);
+    const { useAuth } = (await import("../hooks/useAuth")) as any;
+    const orgModule = (await import("../lib/org")) as any;
+    const orgConfigsModule = (await import("../lib/orgConfigs")) as any;
+    useAuth.mockReturnValue({ exchangeCodeForSession, session: null, isLoading: false });
+    orgModule.ensureDefaultOrgForUserDetailed.mockResolvedValueOnce({
+      orgId: "org-existing",
+      created: false,
+    });
+    orgConfigsModule.loadOrgBusinessConfigsForOrg.mockResolvedValueOnce({
+      name: null,
+      address: null,
+      phone: null,
+      defaultLanguage: null,
+      placeId: null,
+    });
+
+    sessionStorage.setItem("revyu_oauth_redirect", "/users");
+
+    render(
+      <MemoryRouter initialEntries={["/auth/callback"]}>
+        <LocationDisplay />
+        <Routes>
+          <Route path="/auth/callback" element={<AuthCallback />} />
+          <Route path="/business" element={<div>Business</div>} />
+          <Route path="/users" element={<div>Users</div>} />
         </Routes>
       </MemoryRouter>,
     );

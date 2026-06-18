@@ -1,6 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { GOOGLE_PLACE_ID_CONFIG_KEY, loadGooglePlaceIdForOrg, saveGooglePlaceIdForOrg } from "./orgConfigs";
+import {
+  GOOGLE_PLACE_ID_CONFIG_KEY,
+  ORG_CONFIGS_CONFIG_KEY,
+  loadGooglePlaceIdForOrg,
+  loadOrgBusinessConfigsForOrg,
+  saveGooglePlaceIdForOrg,
+  saveOrgBusinessConfigsForOrg,
+} from "./orgConfigs";
 
 type ConfigStateRow = {
   id: string;
@@ -59,6 +66,32 @@ function createMockClient(state: { configs: ConfigStateRow[]; inserted: Array<Re
 }
 
 describe("orgConfigs", () => {
+  it("charge les informations business pour un org (cas nominal)", async () => {
+    const state = {
+      inserted: [],
+      configs: [
+        {
+          id: "cfg-1",
+          org_id: "org-1",
+          game_id: "game-1",
+          key: ORG_CONFIGS_CONFIG_KEY,
+          version: 1,
+          data: { name: "Revyu", address: "Paris", phone: "+33", defaultLanguage: "fr", placeId: "ChIJ123" },
+          created_at: "2026-06-17T08:00:00.000Z",
+        },
+      ],
+    };
+    const client = createMockClient(state);
+
+    await expect(loadOrgBusinessConfigsForOrg(client, "org-1")).resolves.toEqual({
+      name: "Revyu",
+      address: "Paris",
+      phone: "+33",
+      defaultLanguage: "fr",
+      placeId: "ChIJ123",
+    });
+  });
+
   it("charge le Google Place ID pour un org (cas nominal)", async () => {
     const state = {
       inserted: [],
@@ -125,6 +158,19 @@ describe("orgConfigs", () => {
       {
         org_id: "org-1",
         game_id: "game-1",
+        key: ORG_CONFIGS_CONFIG_KEY,
+        version: 1,
+        data: {
+          name: null,
+          address: null,
+          phone: null,
+          defaultLanguage: null,
+          placeId: "ChIJnew",
+        },
+      },
+      {
+        org_id: "org-1",
+        game_id: "game-1",
         key: GOOGLE_PLACE_ID_CONFIG_KEY,
         version: 4,
         data: { placeId: "ChIJnew" },
@@ -138,13 +184,53 @@ describe("orgConfigs", () => {
 
     await expect(saveGooglePlaceIdForOrg(client, { orgId: "org-1", gameId: "game-1", placeId: "" })).resolves.toBe(true);
 
-    expect(state.inserted[0]).toEqual(
+    expect(state.inserted).toEqual([
+      expect.objectContaining({
+        key: ORG_CONFIGS_CONFIG_KEY,
+        version: 1,
+        data: expect.objectContaining({ placeId: null }),
+      }),
       expect.objectContaining({
         key: GOOGLE_PLACE_ID_CONFIG_KEY,
         version: 1,
         data: { placeId: null },
       }),
-    );
+    ]);
+  });
+
+  it("sauvegarde des infos business en créant une nouvelle version (cas nominal)", async () => {
+    const state = {
+      inserted: [],
+      configs: [
+        {
+          id: "cfg-1",
+          org_id: "org-1",
+          game_id: "game-1",
+          key: ORG_CONFIGS_CONFIG_KEY,
+          version: 2,
+          data: { name: "Old", address: "Old", phone: "Old", defaultLanguage: "fr", placeId: null },
+          created_at: "2026-06-17T08:00:00.000Z",
+        },
+      ],
+    };
+    const client = createMockClient(state);
+
+    await expect(
+      saveOrgBusinessConfigsForOrg(client, {
+        orgId: "org-1",
+        gameId: "game-1",
+        configs: { name: "  New Name  ", defaultLanguage: "en" },
+      }),
+    ).resolves.toBe(true);
+
+    expect(state.inserted).toEqual([
+      {
+        org_id: "org-1",
+        game_id: "game-1",
+        key: ORG_CONFIGS_CONFIG_KEY,
+        version: 3,
+        data: { name: "New Name", address: "Old", phone: "Old", defaultLanguage: "en", placeId: null },
+      },
+    ]);
   });
 });
-

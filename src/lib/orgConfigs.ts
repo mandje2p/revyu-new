@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 export const GOOGLE_PLACE_ID_CONFIG_KEY = "revyu.google.place_id.v1";
+export const ORG_CONFIGS_CONFIG_KEY = "orgConfigs";
 
 type JsonObject = Record<string, unknown>;
 
@@ -21,6 +22,122 @@ function isRecord(value: unknown): value is JsonObject {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);
 }
 
+export type OrgBusinessConfigs = {
+  name: string | null;
+  address: string | null;
+  phone: string | null;
+  defaultLanguage: "en" | "fr" | "es" | null;
+  placeId: string | null;
+};
+
+const SUPPORTED_LANGUAGES: Array<OrgBusinessConfigs["defaultLanguage"]> = ["en", "fr", "es"];
+
+function safeLanguage(value: unknown): OrgBusinessConfigs["defaultLanguage"] {
+  if (typeof value !== "string") return null;
+  return (SUPPORTED_LANGUAGES as string[]).includes(value) ? (value as OrgBusinessConfigs["defaultLanguage"]) : null;
+}
+
+function normalizeOrgBusinessConfigs(value: unknown): OrgBusinessConfigs {
+  const payload = isRecord(value) ? value : {};
+  return {
+    name: safeTrim(payload.name),
+    address: safeTrim(payload.address),
+    phone: safeTrim(payload.phone),
+    defaultLanguage: safeLanguage(payload.defaultLanguage),
+    placeId: safeTrim(payload.placeId),
+  };
+}
+
+/**
+ * Détermine si une organisation a déjà configuré ses informations "Business".
+ *
+ * @param {OrgBusinessConfigs | null} configs Configs chargées via {@link loadOrgBusinessConfigsForOrg}.
+ * @returns {boolean} `true` si les champs clés sont renseignés.
+ * @example
+ * const configured = isBusinessInfoConfigured(configs);
+ */
+export function isBusinessInfoConfigured(configs: OrgBusinessConfigs | null): boolean {
+  if (!configs) return false;
+  return Boolean(configs.name && configs.address && configs.phone && configs.defaultLanguage);
+}
+
+/**
+ * Charge les informations d'entreprise (Business) configurées pour une organisation.
+ *
+ * Stockage : `public.configs` (clé {@link ORG_CONFIGS_CONFIG_KEY}) sous forme de JSON:
+ * `{ name, address, phone, defaultLanguage, placeId }`.
+ *
+ * @param {SupabaseClient} client Client Supabase authentifié.
+ * @param {string} orgId Identifiant d'organisation (tenant).
+ * @returns {Promise<OrgBusinessConfigs | null>} Configs, ou `null` si aucune entrée n'existe.
+ * @example
+ * const configs = await loadOrgBusinessConfigsForOrg(supabase, "org-123");
+ */
+export async function loadOrgBusinessConfigsForOrg(
+  client: SupabaseClient,
+  orgId: string,
+): Promise<OrgBusinessConfigs | null> {
+  const { data, error } = await client
+    .from("configs")
+    .select("id, version, data, created_at")
+    .eq("org_id", orgId)
+    .eq("key", ORG_CONFIGS_CONFIG_KEY)
+    .order("version", { ascending: false })
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle<ConfigRow>();
+
+  if (error || !data) return null;
+  return normalizeOrgBusinessConfigs(data.data);
+}
+
+/**
+ * Sauvegarde (versionne) les informations d'entreprise d'une organisation.
+ *
+ * La table `configs` est historisée via `version` : on écrit une nouvelle ligne à chaque modification.
+ *
+ * @param {SupabaseClient} client Client Supabase authentifié.
+ * @param {{ orgId: string; gameId: string; configs: Partial<OrgBusinessConfigs> }} params Paramètres de sauvegarde.
+ * @returns {Promise<boolean>} `true` si la sauvegarde a réussi, sinon `false`.
+ * @example
+ * await saveOrgBusinessConfigsForOrg(supabase, { orgId: "org-123", gameId: "game-456", configs: { name: "Revyu" } });
+ */
+export async function saveOrgBusinessConfigsForOrg(
+  client: SupabaseClient,
+  params: { orgId: string; gameId: string; configs: Partial<OrgBusinessConfigs> },
+): Promise<boolean> {
+  const current = await loadOrgBusinessConfigsForOrg(client, params.orgId);
+  const merged: OrgBusinessConfigs = {
+    name: safeTrim(params.configs.name ?? current?.name),
+    address: safeTrim(params.configs.address ?? current?.address),
+    phone: safeTrim(params.configs.phone ?? current?.phone),
+    defaultLanguage: safeLanguage(params.configs.defaultLanguage ?? current?.defaultLanguage),
+    placeId: safeTrim(params.configs.placeId ?? current?.placeId),
+  };
+
+  const latestResponse = await client
+    .from("configs")
+    .select("id, version, created_at")
+    .eq("org_id", params.orgId)
+    .eq("key", ORG_CONFIGS_CONFIG_KEY)
+    .order("version", { ascending: false })
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle<Pick<ConfigRow, "id" | "version" | "created_at">>();
+
+  const nextVersion = (latestResponse.error ? 0 : latestResponse.data?.version ?? 0) + 1;
+
+  const { error } = await client.from("configs").insert({
+    org_id: params.orgId,
+    game_id: params.gameId,
+    key: ORG_CONFIGS_CONFIG_KEY,
+    version: nextVersion,
+    data: merged,
+  });
+
+  return !error;
+}
+
 /**
  * Charge le Google Place ID configuré pour une organisation.
  *
@@ -34,6 +151,9 @@ function isRecord(value: unknown): value is JsonObject {
  * const placeId = await loadGooglePlaceIdForOrg(supabase, "org-123");
  */
 export async function loadGooglePlaceIdForOrg(client: SupabaseClient, orgId: string): Promise<string | null> {
+  const orgConfigs = await loadOrgBusinessConfigsForOrg(client, orgId);
+  if (orgConfigs?.placeId) return orgConfigs.placeId;
+
   const { data, error } = await client
     .from("configs")
     .select("id, version, data, created_at")
@@ -72,6 +192,9 @@ export async function saveGooglePlaceIdForOrg(
 ): Promise<boolean> {
   const normalized = safeTrim(params.placeId);
 
+  // Best effort : garde la clé "orgConfigs" synchronisée (nouveau format).
+  await saveOrgBusinessConfigsForOrg(client, { orgId: params.orgId, gameId: params.gameId, configs: { placeId: normalized } });
+
   const latestResponse = await client
     .from("configs")
     .select("id, version, created_at")
@@ -94,4 +217,3 @@ export async function saveGooglePlaceIdForOrg(
 
   return !error;
 }
-
