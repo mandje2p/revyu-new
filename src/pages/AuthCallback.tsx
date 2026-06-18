@@ -27,7 +27,7 @@ const isSafeRelativeRedirect = (value: string | null): value is string =>
  * - n'appelle pas l'échange si une session est déjà disponible (session déjà hydratée au chargement),
  * - sinon, appelle `exchangeCodeForSession(window.location.href)` (qui déduplique aussi côté hook),
  * - bootstrappe l'organisation/jeu par défaut après authentification si Supabase est configuré,
- * - redirige vers `/business` lorsqu'une organisation vient d'être créée pendant le callback,
+ * - redirige vers `/business` lorsqu'une organisation vient d'être créée, ou tant que les infos business ne sont pas configurées,
  * - lit `sessionStorage.revyu_oauth_redirect` (si présent) pour revenir sur la page d'origine,
  * - affiche une erreur utilisateur en cas d'échec.
  *
