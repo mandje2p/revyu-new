@@ -79,9 +79,10 @@ describe("public/fortune-wheel.html", () => {
     expect(html).toContain("if (lossSegment) {");
     expect(html).toContain("CONFIG.lossSegment = lossSegment;");
     expect(html).toContain('segments.push({');
-    expect(html).toContain("color: CONFIG.lossSegment");
     expect(html).toContain("isHexColor(theme.lossSegment)");
     expect(html).toContain("const DPR = Math.max(1, window.devicePixelRatio || 1);");
     expect(html).toContain("ctx.setTransform(DPR, 0, 0, DPR, 0, 0);");
+    expect(html).toContain("const fill = isWin ? CONFIG.segmentEven : CONFIG.lossSegment;");
+    expect(html).not.toContain("seg.color");
   });
 });

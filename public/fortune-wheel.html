@@ -1159,7 +1159,7 @@
               if (name.toLowerCase() === "perdu") return null;
               var probRaw = typeof p.probability === "number" ? p.probability : null;
               var prob = typeof probRaw === "number" && Number.isFinite(probRaw) ? Math.max(0, Math.min(100, probRaw)) : 0;
-              return { label: name.toUpperCase(), win: true, probabilityPct: prob, color: CONFIG.segmentEven };
+              return { label: name.toUpperCase(), win: true, probabilityPct: prob };
             })
             .filter(Boolean);
 
@@ -1171,7 +1171,6 @@
                 emoji: "😞",
                 win: false,
                 probabilityPct: CONFIG.lossProbabilityPct,
-                color: CONFIG.lossSegment,
               });
             }
             CONFIG.segments = segments;
@@ -1560,7 +1559,7 @@
               if (!name) return null;
               var probRaw = typeof prize.probability === "number" ? prize.probability : null;
               var prob = typeof probRaw === "number" && Number.isFinite(probRaw) ? Math.max(0, Math.min(100, probRaw)) : 0;
-              return { label: name.toUpperCase(), win: true, probabilityPct: prob, color: CONFIG.segmentEven };
+              return { label: name.toUpperCase(), win: true, probabilityPct: prob };
             })
             .filter(Boolean);
 
@@ -1572,7 +1571,6 @@
                 emoji: "😞",
                 win: false,
                 probabilityPct: CONFIG.lossProbabilityPct,
-                color: CONFIG.lossSegment,
               });
             }
             CONFIG.segments = segments;
@@ -1705,6 +1703,13 @@
         ww.appendChild(b);
       }
 
+      /**
+       * Dessine la roue à l'angle donné.
+       * Les couleurs proviennent du thème global afin que changer "Segments" ou "Perdu"
+       * impacte immédiatement tous les segments gagnants/perdants (même si des couleurs
+       * historiques existent dans les données de segments).
+       * @param {number} ang Angle en radians.
+       */
       function drawWheel(ang) {
         if (!canvasAvailable) return;
         ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -1715,8 +1720,7 @@
           const start = ang + i * ARC;
           const end = start + ARC;
           const isWin = Boolean(seg && seg.win);
-          const fill =
-            seg && typeof seg.color === "string" && isHexColor(seg.color) ? seg.color : isWin ? CONFIG.segmentEven : CONFIG.lossSegment;
+          const fill = isWin ? CONFIG.segmentEven : CONFIG.lossSegment;
           const tc = isWin ? "#ffffff" : "#0a0a14";
 
           ctx.beginPath();
