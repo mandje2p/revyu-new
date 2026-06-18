@@ -11,6 +11,24 @@ vi.mock("../hooks/useAuth", () => ({
   useAuth: vi.fn(),
 }));
 
+vi.mock("../lib/supabaseClient", () => ({
+  isSupabaseConfigured: true,
+  supabase: {
+    auth: {
+      getSession: vi.fn(async () => ({ data: { session: null } })),
+    },
+  },
+}));
+
+vi.mock("../lib/org", () => ({
+  ensureDefaultOrgForUserDetailed: vi.fn(async () => ({ orgId: null, created: false })),
+}));
+
+vi.mock("../lib/gamesBootstrap", () => ({
+  ensureDefaultGameForOrg: vi.fn(async () => null),
+  seedGamesStorage: vi.fn(),
+}));
+
 const LocationDisplay = () => {
   const location = useLocation();
   return <div data-testid="location">{location.pathname}</div>;
@@ -114,5 +132,32 @@ describe("AuthCallback", () => {
     await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent("/users"));
     expect(exchangeCodeForSession).not.toHaveBeenCalled();
     expect(sessionStorage.getItem("revyu_oauth_redirect")).toBe(null);
+  });
+
+  it("redirige vers /business quand le callback crée une nouvelle organisation", async () => {
+    const exchangeCodeForSession = vi.fn().mockResolvedValue(undefined);
+    const { useAuth } = (await import("../hooks/useAuth")) as any;
+    const supabaseClient = (await import("../lib/supabaseClient")) as any;
+    const orgModule = (await import("../lib/org")) as any;
+    useAuth.mockReturnValue({ exchangeCodeForSession, session: null, isLoading: false });
+    supabaseClient.supabase.auth.getSession.mockResolvedValueOnce({
+      data: { session: { user: { id: "u-new" } } },
+    });
+    orgModule.ensureDefaultOrgForUserDetailed.mockResolvedValueOnce({
+      orgId: "org-new",
+      created: true,
+    });
+
+    render(
+      <MemoryRouter initialEntries={["/auth/callback"]}>
+        <LocationDisplay />
+        <Routes>
+          <Route path="/auth/callback" element={<AuthCallback />} />
+          <Route path="/business" element={<div>Business</div>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent("/business"));
   });
 });

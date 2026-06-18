@@ -114,4 +114,20 @@ describe("FortuneWheelCanvas", () => {
     expect(ref.current?.getState()).toBe("SLOW");
     expect(onSpinEnd).not.toHaveBeenCalled();
   });
+
+  it("accepte une couleur de texte dédiée pour le segment Perdu sans casser le rendu (cas nominal)", () => {
+    render(
+      <FortuneWheelCanvas
+        prizes={[
+          { id: "1", name: "Perdu", probability: 1, value: "Perdu", color: "#ffffff" },
+          { id: "2", name: "Boisson", probability: 1, value: "Boisson", color: "#ff0000" },
+        ]}
+        segmentTextColor="#ffffff"
+        lossSegmentTextColor="#0a0a14"
+      />,
+    );
+
+    expect(screen.getByRole("img", { name: /Roue de la fortune/i })).toBeInTheDocument();
+    expect(screen.getByText(/État : IDLE/i)).toBeInTheDocument();
+  });
 });

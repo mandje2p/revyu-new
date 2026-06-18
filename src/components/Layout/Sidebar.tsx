@@ -300,7 +300,7 @@ export const Sidebar = ({ onCollapseChange }: { onCollapseChange: (collapsed: bo
                   aria-label="Ouvrir le menu compte"
                 >
                   <div className="text-white text-[12px] font-medium">{userDisplayName}</div>
-                  <div className="text-[#ababaa] text-[10px]">Admin</div>
+                  <div className="text-[#ababaa] text-[10px]">Utilisateur</div>
                 </button>
                 <Button
                   variant="ghost"

@@ -72,6 +72,8 @@ export type FortuneWheelHandle = {
  * @property className Classe(s) additionnelles appliquées au wrapper.
  * @property wheelBorderColor Couleur des séparateurs entre segments.
  * @property pointerColor Couleur du pointeur en haut de la roue.
+ * @property segmentTextColor Couleur par défaut du texte dans les segments gagnants.
+ * @property lossSegmentTextColor Couleur du texte dans les segments "Perdu".
  * @property onSpinEnd Callback appelé lorsque la décélération se termine.
  * @property onStateChange Callback appelé à chaque changement d'état de rotation.
  */
@@ -80,6 +82,8 @@ type FortuneWheelCanvasProps = {
   className?: string;
   wheelBorderColor?: string;
   pointerColor?: string;
+  segmentTextColor?: string;
+  lossSegmentTextColor?: string;
   onSpinEnd?: (result: { prize: FortuneWheelPrize; index: number }) => void;
   onStateChange?: (state: FortuneWheelState) => void;
 };
@@ -193,6 +197,8 @@ const truncateLabel = (value: string, maxLen: number) => {
  * @param props.className Classe(s) additionnelles appliquées au wrapper.
  * @param props.wheelBorderColor Couleur des séparateurs entre segments.
  * @param props.pointerColor Couleur du pointeur en haut de la roue.
+ * @param props.segmentTextColor Couleur appliquée au texte des segments gagnants.
+ * @param props.lossSegmentTextColor Couleur appliquée au texte du segment "Perdu".
  * @param props.onSpinEnd Appelé quand la roue s'arrête avec le lot gagnant.
  * @param props.onStateChange Appelé quand la roue passe entre `IDLE`, `SLOW` et `FAST`.
  * @param ref Ref recevant l'API impérative (start/stop/reset).
@@ -207,7 +213,16 @@ const truncateLabel = (value: string, maxLen: number) => {
  */
 export const FortuneWheelCanvas = forwardRef<FortuneWheelHandle, FortuneWheelCanvasProps>(
   (
-    { prizes, className, wheelBorderColor = "#C4BAD9", pointerColor = "#111827", onSpinEnd, onStateChange },
+    {
+      prizes,
+      className,
+      wheelBorderColor = "#C4BAD9",
+      pointerColor = "#111827",
+      segmentTextColor = "#111827",
+      lossSegmentTextColor = "#111827",
+      onSpinEnd,
+      onStateChange,
+    },
     ref,
   ): JSX.Element => {
     const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -276,6 +291,7 @@ export const FortuneWheelCanvas = forwardRef<FortuneWheelHandle, FortuneWheelCan
         const label = prize ? truncateLabel(getPrizeLabel(prize), 16) : "";
         const emoji = sanitizeEmoji(prize?.emoji);
         if (label || emoji) {
+          const isLossSegment = prize?.name?.trim().toLowerCase() === "perdu" || prize?.value?.trim().toLowerCase() === "perdu";
           const mid = start + segmentAngle / 2;
           const textRadius = (radius + innerRadius) / 2;
           const tx = textRadius * Math.cos(mid);
@@ -284,7 +300,7 @@ export const FortuneWheelCanvas = forwardRef<FortuneWheelHandle, FortuneWheelCan
           ctx.save();
           ctx.translate(tx, ty);
           ctx.rotate(mid + Math.PI / 2);
-          ctx.fillStyle = "#111827";
+          ctx.fillStyle = isLossSegment ? lossSegmentTextColor : segmentTextColor;
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
           const emojiSize = Math.max(16, size * 0.05);
@@ -321,7 +337,7 @@ export const FortuneWheelCanvas = forwardRef<FortuneWheelHandle, FortuneWheelCan
       ctx.lineWidth = Math.max(2, size * 0.012);
       ctx.stroke();
       ctx.restore();
-    }, [pointerColor, safePrizes, segmentAngle, segmentCount, wheelBorderColor]);
+    }, [lossSegmentTextColor, pointerColor, safePrizes, segmentAngle, segmentCount, segmentTextColor, wheelBorderColor]);
 
     const resizeCanvas = useCallback(() => {
       const canvas = canvasRef.current;

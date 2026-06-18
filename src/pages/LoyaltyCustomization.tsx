@@ -13,9 +13,17 @@ type GameChoice = {
   image: string;
 };
 
+type ColorFieldProps = {
+  label: string;
+  color: string;
+  text: string;
+  onColorChange: (next: string) => void;
+  onTextChange: (next: string) => void;
+};
+
 type WheelMiniPreviewProps = {
-  wheelColor: string;
   segmentColor: string;
+  lossSegmentColor: string;
   pageTint: string;
   bulbColor: string;
   outlineColor: string;
@@ -23,39 +31,80 @@ type WheelMiniPreviewProps = {
 };
 
 /**
+ * Rend un champ couleur composé d'un color picker natif et d'une saisie hexadécimale synchronisée.
+ *
+ * @param {ColorFieldProps} props Métadonnées d'affichage et callbacks de synchronisation.
+ * @param {string} props.label Libellé visible au-dessus du champ.
+ * @param {string} props.color Couleur hexadécimale appliquée au color picker.
+ * @param {string} props.text Valeur affichée dans le champ texte.
+ * @param {(next: string) => void} props.onColorChange Callback déclenché à chaque sélection via le picker.
+ * @param {(next: string) => void} props.onTextChange Callback déclenché à chaque saisie dans le champ texte.
+ * @returns {JSX.Element} Un bloc de saisie prêt à être utilisé dans la grille des couleurs.
+ * @example
+ * <ColorField
+ *   label="Segments"
+ *   color="#ff0000"
+ *   text="#ff0000"
+ *   onColorChange={() => undefined}
+ *   onTextChange={() => undefined}
+ * />
+ */
+const ColorField = ({ label, color, text, onColorChange, onTextChange }: ColorFieldProps): JSX.Element => (
+  <div className="flex flex-col items-center gap-3 w-[92px]">
+    <div className="text-[11px] font-medium text-[#6b7280]">{label}</div>
+    <input
+      type="color"
+      value={color}
+      onChange={(e) => onColorChange(e.target.value)}
+      className="w-16 h-28 rounded-[18px] border border-gray-200 p-0 overflow-hidden"
+    />
+    <input
+      value={text}
+      onChange={(e) => onTextChange(e.target.value)}
+      className="w-[92px] rounded-[12px] border border-gray-200 px-3 py-2 text-[11px] text-[#2d2d2d]"
+    />
+  </div>
+);
+
+/**
  * Affiche une mini prévisualisation statique de la roue de la fortune, en reprenant les couleurs
  * sélectionnées et en centrant le logo (si fourni).
  *
  * @param {WheelMiniPreviewProps} props Propriétés de rendu de la roue (couleurs + logo optionnel).
- * @param {string} props.wheelColor Couleur des segments pairs (CSS color, ex: `#000000`).
- * @param {string} props.segmentColor Couleur des segments impairs (CSS color, ex: `#ff0000`).
+ * @param {string} props.segmentColor Couleur principale des segments gagnants (CSS color, ex: `#ff0000`).
+ * @param {string} props.lossSegmentColor Couleur dédiée au segment "Perdu" (CSS color, ex: `#ffffff`).
  * @param {string} props.pageTint Teinte de fond utilisée pour l'anneau extérieur et le badge logo.
+ * @param {string} props.bulbColor Couleur des ampoules périphériques.
+ * @param {string} props.outlineColor Couleur du contour fin de la roue.
  * @param {string | null} props.logoDataUrl Logo au format Data URL (ex: `data:image/png;base64,...`) ou `null`.
  * @returns {JSX.Element} Le composant de prévisualisation.
  * @example
  * <WheelMiniPreview
- *   wheelColor="#000000"
  *   segmentColor="#ff0000"
+ *   lossSegmentColor="#ffffff"
  *   pageTint="#3d5afe"
+ *   bulbColor="#ffca4f"
+ *   outlineColor="#3d5afe"
  *   logoDataUrl={null}
  * />
  */
 const WheelMiniPreview = (props: WheelMiniPreviewProps): JSX.Element => {
-  const { wheelColor, segmentColor, pageTint, bulbColor, outlineColor, logoDataUrl } = props;
+  const { segmentColor, lossSegmentColor, pageTint, bulbColor, outlineColor, logoDataUrl } = props;
   const gradient = useMemo(() => {
     const segments = 12;
     const step = 360 / segments;
     const stops: string[] = [];
+    const lossSegmentIndexes = new Set([0, 4, 8]);
 
     for (let i = 0; i < segments; i += 1) {
       const from = i * step;
       const to = (i + 1) * step;
-      const color = i % 2 === 0 ? wheelColor : segmentColor;
+      const color = lossSegmentIndexes.has(i) ? lossSegmentColor : segmentColor;
       stops.push(`${color} ${from}deg ${to}deg`);
     }
 
     return `conic-gradient(from -90deg, ${stops.join(", ")})`;
-  }, [segmentColor, wheelColor]);
+  }, [lossSegmentColor, segmentColor]);
 
   const dots = useMemo(() => {
     const count = 14;
@@ -106,7 +155,8 @@ const WheelMiniPreview = (props: WheelMiniPreviewProps): JSX.Element => {
 /**
  * Clé de persistance de la configuration couleur de la roue dans `localStorage`.
  *
- * Stocke un JSON de la forme `{ wheel: "#RRGGBB", segment: "#RRGGBB", page: "#RRGGBB" }`.
+ * Stocke un JSON de la forme
+ * `{ wheel: "#RRGGBB", segment: "#RRGGBB", lossSegment: "#RRGGBB", page: "#RRGGBB", bulbs: "#RRGGBB", outline: "#RRGGBB" }`.
  *
  * @example
  * localStorage.getItem("revyu.wheelTheme.v1");
@@ -170,8 +220,8 @@ const isAllowedLogoDataUrl = (value: unknown): value is string =>
   typeof value === "string" && /^data:image\/(png|jpeg|jpg|webp|gif)(;base64)?,/i.test(value.trim());
 
 /**
- * Page de personnalisation fidélité : sélection du jeu et configuration visuelle (logo + 3 couleurs),
- * avec persistance (roue/segments/page + logo) dans `localStorage`.
+ * Page de personnalisation fidélité : sélection du jeu et configuration visuelle (logo + palette roue),
+ * avec persistance (roue/segments/perdu/page/ampoules/contour + logo) dans `localStorage`.
  *
  * @returns {JSX.Element} L'interface de personnalisation.
  * @throws {Error} Si le composant est rendu en dehors d'un `ThemeProvider` (contexte `ThemeContext` manquant).
@@ -182,13 +232,13 @@ const isAllowedLogoDataUrl = (value: unknown): value is string =>
  */
 export const LoyaltyCustomization = (): JSX.Element => {
   const { currentTheme } = useTheme();
-  const [wheelColor, setWheelColor] = useState("#000000");
   const [segmentColor, setSegmentColor] = useState("#ff0000");
+  const [lossSegmentColor, setLossSegmentColor] = useState("#ffffff");
   const [pageTint, setPageTint] = useState("#3d5afe");
   const [bulbColor, setBulbColor] = useState("#ffca4f");
   const [outlineColor, setOutlineColor] = useState("#3d5afe");
-  const [wheelColorText, setWheelColorText] = useState("#000000");
   const [segmentColorText, setSegmentColorText] = useState("#ff0000");
+  const [lossSegmentColorText, setLossSegmentColorText] = useState("#ffffff");
   const [pageTintText, setPageTintText] = useState("#3d5afe");
   const [bulbColorText, setBulbColorText] = useState("#ffca4f");
   const [outlineColorText, setOutlineColorText] = useState("#3d5afe");
@@ -208,6 +258,7 @@ export const LoyaltyCustomization = (): JSX.Element => {
       const candidate = parsed as {
         wheel?: unknown;
         segment?: unknown;
+        lossSegment?: unknown;
         page?: unknown;
         primary?: unknown;
         secondary?: unknown;
@@ -220,17 +271,18 @@ export const LoyaltyCustomization = (): JSX.Element => {
         : isHexColor(candidate.secondary)
           ? candidate.secondary
           : null;
+      const lossSegmentCandidate = isHexColor(candidate.lossSegment) ? candidate.lossSegment : null;
       const pageCandidate = isHexColor(candidate.page) ? candidate.page : wheelCandidate;
       const bulbsCandidate = isHexColor(candidate.bulbs) ? candidate.bulbs : null;
       const outlineCandidate = isHexColor(candidate.outline) ? candidate.outline : null;
 
-      if (wheelCandidate) {
-        setWheelColor(wheelCandidate);
-        setWheelColorText(wheelCandidate);
-      }
       if (segmentCandidate) {
         setSegmentColor(segmentCandidate);
         setSegmentColorText(segmentCandidate);
+      }
+      if (lossSegmentCandidate) {
+        setLossSegmentColor(lossSegmentCandidate);
+        setLossSegmentColorText(lossSegmentCandidate);
       }
       if (pageCandidate) {
         setPageTint(pageCandidate);
@@ -255,11 +307,18 @@ export const LoyaltyCustomization = (): JSX.Element => {
     try {
       window.localStorage.setItem(
         WHEEL_THEME_STORAGE_KEY,
-        JSON.stringify({ wheel: wheelColor, segment: segmentColor, page: pageTint, bulbs: bulbColor, outline: outlineColor }),
+        JSON.stringify({
+          wheel: bulbColor,
+          segment: segmentColor,
+          lossSegment: lossSegmentColor,
+          page: pageTint,
+          bulbs: bulbColor,
+          outline: outlineColor,
+        }),
       );
     } catch (e) {
     }
-  }, [wheelColor, segmentColor, pageTint, bulbColor, outlineColor]);
+  }, [bulbColor, segmentColor, lossSegmentColor, pageTint, outlineColor]);
 
   useEffect(() => {
     try {
@@ -294,10 +353,10 @@ export const LoyaltyCustomization = (): JSX.Element => {
         if (!isMounted || !snapshot) return;
         syncSnapshotToLocalStorage(window.localStorage, snapshot);
         setRemoteSnapshot(snapshot);
-        setWheelColor(snapshot.theme.wheel);
-        setWheelColorText(snapshot.theme.wheel);
         setSegmentColor(snapshot.theme.segment);
         setSegmentColorText(snapshot.theme.segment);
+        setLossSegmentColor(snapshot.theme.lossSegment);
+        setLossSegmentColorText(snapshot.theme.lossSegment);
         setPageTint(snapshot.theme.page);
         setPageTintText(snapshot.theme.page);
         setBulbColor(snapshot.theme.bulbs);
@@ -323,14 +382,29 @@ export const LoyaltyCustomization = (): JSX.Element => {
     }
 
     const nextPayload = JSON.stringify({
-      theme: { wheel: wheelColor, segment: segmentColor, page: pageTint, bulbs: bulbColor, outline: outlineColor },
+      theme: {
+        wheel: bulbColor,
+        segment: segmentColor,
+        lossSegment: lossSegmentColor,
+        page: pageTint,
+        bulbs: bulbColor,
+        outline: outlineColor,
+      },
       branding: { logoDataUrl },
     });
     if (nextPayload === lastRemoteVisualPayloadRef.current) return;
 
+    const client = supabase;
     const timer = window.setTimeout(() => {
-      saveThemeAndBranding(supabase, window.localStorage, remoteSnapshot, {
-        theme: { wheel: wheelColor, segment: segmentColor, page: pageTint, bulbs: bulbColor, outline: outlineColor },
+      saveThemeAndBranding(client, window.localStorage, remoteSnapshot, {
+        theme: {
+          wheel: bulbColor,
+          segment: segmentColor,
+          lossSegment: lossSegmentColor,
+          page: pageTint,
+          bulbs: bulbColor,
+          outline: outlineColor,
+        },
         branding: { logoDataUrl },
       })
         .then((snapshot) => {
@@ -345,7 +419,7 @@ export const LoyaltyCustomization = (): JSX.Element => {
     }, 300);
 
     return () => window.clearTimeout(timer);
-  }, [logoDataUrl, pageTint, remoteSnapshot, segmentColor, wheelColor, bulbColor, outlineColor]);
+  }, [logoDataUrl, pageTint, remoteSnapshot, segmentColor, lossSegmentColor, bulbColor, outlineColor]);
 
   const games = useMemo<GameChoice[]>(
     () => [
@@ -353,6 +427,14 @@ export const LoyaltyCustomization = (): JSX.Element => {
     ],
     [],
   );
+
+  const handleHexTextChange = (next: string, setText: (value: string) => void, setColor: (value: string) => void) => {
+    setText(next);
+    if (!isHexColor(next)) return;
+    const normalized = next.trim();
+    setColor(normalized);
+    if (normalized !== next) setText(normalized);
+  };
 
   return (
     <div
@@ -391,8 +473,8 @@ export const LoyaltyCustomization = (): JSX.Element => {
                   <div className="rounded-[18px] bg-[#e8ecff] p-4 flex flex-col items-center justify-center">
                     {game.id === "wheel" ? (
                       <WheelMiniPreview
-                        wheelColor={wheelColor}
                         segmentColor={segmentColor}
+                        lossSegmentColor={lossSegmentColor}
                         pageTint={pageTint}
                         bulbColor={bulbColor}
                         outlineColor={outlineColor}
@@ -484,132 +566,57 @@ export const LoyaltyCustomization = (): JSX.Element => {
 
                   <div className="bg-white rounded-[18px] border border-gray-100 p-6">
                     <div className="text-[12px] font-semibold text-[#2d2d2d]">Choisissez vos couleurs</div>
-                    <div className="mt-4 flex flex-wrap items-start gap-6">
-                      <div className="flex flex-col items-center gap-3">
-                        <div className="text-[11px] font-medium text-[#6b7280]">Roue</div>
-                        <input
-                          type="color"
-                          value={wheelColor}
-                          onChange={(e) => {
-                            setWheelColor(e.target.value);
-                            setWheelColorText(e.target.value);
-                          }}
-                          className="w-16 h-28 rounded-[18px] border border-gray-200 p-0 overflow-hidden"
-                        />
-                        <input
-                          value={wheelColorText}
-                          onChange={(e) => {
-                            const next = e.target.value;
-                            setWheelColorText(next);
-                            if (isHexColor(next)) {
-                              const normalized = next.trim();
-                              setWheelColor(normalized);
-                              if (normalized !== next) setWheelColorText(normalized);
-                            }
-                          }}
-                          className="w-[92px] rounded-[12px] border border-gray-200 px-3 py-2 text-[11px] text-[#2d2d2d]"
-                        />
-                      </div>
-                      <div className="flex flex-col items-center gap-3">
-                        <div className="text-[11px] font-medium text-[#6b7280]">Segments</div>
-                        <input
-                          type="color"
-                          value={segmentColor}
-                          onChange={(e) => {
-                            setSegmentColor(e.target.value);
-                            setSegmentColorText(e.target.value);
-                          }}
-                          className="w-16 h-28 rounded-[18px] border border-gray-200 p-0 overflow-hidden"
-                        />
-                        <input
-                          value={segmentColorText}
-                          onChange={(e) => {
-                            const next = e.target.value;
-                            setSegmentColorText(next);
-                            if (isHexColor(next)) {
-                              const normalized = next.trim();
-                              setSegmentColor(normalized);
-                              if (normalized !== next) setSegmentColorText(normalized);
-                            }
-                          }}
-                          className="w-[92px] rounded-[12px] border border-gray-200 px-3 py-2 text-[11px] text-[#2d2d2d]"
-                        />
-                      </div>
-                      <div className="flex flex-col items-center gap-3">
-                        <div className="text-[11px] font-medium text-[#6b7280]">Page</div>
-                        <input
-                          type="color"
-                          value={pageTint}
-                          onChange={(e) => {
-                            setPageTint(e.target.value);
-                            setPageTintText(e.target.value);
-                          }}
-                          className="w-16 h-28 rounded-[18px] border border-gray-200 p-0 overflow-hidden"
-                        />
-                        <input
-                          value={pageTintText}
-                          onChange={(e) => {
-                            const next = e.target.value;
-                            setPageTintText(next);
-                            if (isHexColor(next)) {
-                              const normalized = next.trim();
-                              setPageTint(normalized);
-                              if (normalized !== next) setPageTintText(normalized);
-                            }
-                          }}
-                          className="w-[92px] rounded-[12px] border border-gray-200 px-3 py-2 text-[11px] text-[#2d2d2d]"
-                        />
-                      </div>
-                      <div className="flex flex-col items-center gap-3">
-                        <div className="text-[11px] font-medium text-[#6b7280]">Ampoules</div>
-                        <input
-                          type="color"
-                          value={bulbColor}
-                          onChange={(e) => {
-                            setBulbColor(e.target.value);
-                            setBulbColorText(e.target.value);
-                          }}
-                          className="w-16 h-28 rounded-[18px] border border-gray-200 p-0 overflow-hidden"
-                        />
-                        <input
-                          value={bulbColorText}
-                          onChange={(e) => {
-                            const next = e.target.value;
-                            setBulbColorText(next);
-                            if (isHexColor(next)) {
-                              const normalized = next.trim();
-                              setBulbColor(normalized);
-                              if (normalized !== next) setBulbColorText(normalized);
-                            }
-                          }}
-                          className="w-[92px] rounded-[12px] border border-gray-200 px-3 py-2 text-[11px] text-[#2d2d2d]"
-                        />
-                      </div>
-                      <div className="flex flex-col items-center gap-3">
-                        <div className="text-[11px] font-medium text-[#6b7280]">Contour</div>
-                        <input
-                          type="color"
-                          value={outlineColor}
-                          onChange={(e) => {
-                            setOutlineColor(e.target.value);
-                            setOutlineColorText(e.target.value);
-                          }}
-                          className="w-16 h-28 rounded-[18px] border border-gray-200 p-0 overflow-hidden"
-                        />
-                        <input
-                          value={outlineColorText}
-                          onChange={(e) => {
-                            const next = e.target.value;
-                            setOutlineColorText(next);
-                            if (isHexColor(next)) {
-                              const normalized = next.trim();
-                              setOutlineColor(normalized);
-                              if (normalized !== next) setOutlineColorText(normalized);
-                            }
-                          }}
-                          className="w-[92px] rounded-[12px] border border-gray-200 px-3 py-2 text-[11px] text-[#2d2d2d]"
-                        />
-                      </div>
+                    <div className="mt-4 grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-6 justify-items-center">
+                      <ColorField
+                        label="Segments"
+                        color={segmentColor}
+                        text={segmentColorText}
+                        onColorChange={(next) => {
+                          setSegmentColor(next);
+                          setSegmentColorText(next);
+                        }}
+                        onTextChange={(next) => handleHexTextChange(next, setSegmentColorText, setSegmentColor)}
+                      />
+                      <ColorField
+                        label="Perdu"
+                        color={lossSegmentColor}
+                        text={lossSegmentColorText}
+                        onColorChange={(next) => {
+                          setLossSegmentColor(next);
+                          setLossSegmentColorText(next);
+                        }}
+                        onTextChange={(next) => handleHexTextChange(next, setLossSegmentColorText, setLossSegmentColor)}
+                      />
+                      <ColorField
+                        label="Page"
+                        color={pageTint}
+                        text={pageTintText}
+                        onColorChange={(next) => {
+                          setPageTint(next);
+                          setPageTintText(next);
+                        }}
+                        onTextChange={(next) => handleHexTextChange(next, setPageTintText, setPageTint)}
+                      />
+                      <ColorField
+                        label="Ampoules"
+                        color={bulbColor}
+                        text={bulbColorText}
+                        onColorChange={(next) => {
+                          setBulbColor(next);
+                          setBulbColorText(next);
+                        }}
+                        onTextChange={(next) => handleHexTextChange(next, setBulbColorText, setBulbColor)}
+                      />
+                      <ColorField
+                        label="Contour"
+                        color={outlineColor}
+                        text={outlineColorText}
+                        onColorChange={(next) => {
+                          setOutlineColor(next);
+                          setOutlineColorText(next);
+                        }}
+                        onTextChange={(next) => handleHexTextChange(next, setOutlineColorText, setOutlineColor)}
+                      />
                       <div className="text-[11px] text-[#6b7280] mt-1">
                         Personnalisez votre jeu en ajoutant jusqu’à cinq couleurs.
                       </div>

@@ -35,7 +35,7 @@ const createState = (): MockState => ({
       version: 2,
       created_at: "2026-06-16T10:00:00.000Z",
       data: {
-        theme: { wheel: "#112233", segment: "#445566", page: "#778899" },
+        theme: { wheel: "#112233", segment: "#445566", lossSegment: "#f8fafc", page: "#778899" },
         branding: { logoDataUrl: "data:image/png;base64,AAAA" },
         display: { gameTitle: "JEU SUPABASE" },
         actions: [
@@ -309,7 +309,7 @@ const snapshotFixture = (): AdminGameSnapshot => ({
   isActive: true,
   configId: "cfg-1",
   configVersion: 2,
-  theme: { wheel: "#112233", segment: "#445566", page: "#778899", bulbs: "#ffca4f", outline: "#778899" },
+  theme: { wheel: "#112233", segment: "#445566", lossSegment: "#f8fafc", page: "#778899", bulbs: "#ffca4f", outline: "#778899" },
   branding: { logoDataUrl: "data:image/png;base64,AAAA" },
   wheel: { lossProbabilityPct: 50 },
   prizes: [
@@ -384,7 +384,14 @@ describe("adminGame", () => {
 
     expect(snapshot).not.toBeNull();
     expect(snapshot?.name).toBe("Jeu DB");
-    expect(snapshot?.theme).toEqual({ wheel: "#112233", segment: "#445566", page: "#778899", bulbs: "#ffca4f", outline: "#3d5afe" });
+    expect(snapshot?.theme).toEqual({
+      wheel: "#112233",
+      segment: "#445566",
+      lossSegment: "#f8fafc",
+      page: "#778899",
+      bulbs: "#ffca4f",
+      outline: "#3d5afe",
+    });
     expect(snapshot?.branding.logoDataUrl).toBe("data:image/png;base64,AAAA");
     expect(snapshot?.wheel.lossProbabilityPct).toBe(10);
     expect(snapshot?.prizes.map((prize) => prize.name)).toEqual(["Boisson", "Dessert"]);
@@ -406,13 +413,20 @@ describe("adminGame", () => {
     window.localStorage.setItem(SELECTED_GAME_ID_KEY, "game-1");
 
     const saved = await saveThemeAndBranding(client, window.localStorage, snapshot, {
-      theme: { wheel: "#000001", segment: "#000002", page: "#000003", bulbs: "#ffca4f", outline: "#000003" },
+      theme: { wheel: "#000001", segment: "#000002", lossSegment: "#ffffff", page: "#000003", bulbs: "#ffca4f", outline: "#000003" },
       branding: { logoDataUrl: "data:image/png;base64,BBBB" },
       display: { gameTitle: "NOUVEAU TITRE" },
     });
 
     expect(saved?.configVersion).toBe(3);
-    expect(saved?.theme).toEqual({ wheel: "#000001", segment: "#000002", page: "#000003", bulbs: "#ffca4f", outline: "#000003" });
+    expect(saved?.theme).toEqual({
+      wheel: "#000001",
+      segment: "#000002",
+      lossSegment: "#ffffff",
+      page: "#000003",
+      bulbs: "#ffca4f",
+      outline: "#000003",
+    });
     expect(saved?.branding.logoDataUrl).toBe("data:image/png;base64,BBBB");
     expect(saved?.display.gameTitle).toBe("NOUVEAU TITRE");
     expect(window.localStorage.getItem(WHEEL_THEME_STORAGE_KEY)).toBe(JSON.stringify(saved?.theme));

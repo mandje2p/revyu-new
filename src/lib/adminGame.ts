@@ -22,6 +22,7 @@ const ALL_ACTION_SOURCES = Object.keys(ACTION_LABELS) as LoyaltyActionSource[];
 const DEFAULT_THEME = {
   wheel: "#000000",
   segment: "#ff0000",
+  lossSegment: "#ffffff",
   page: "#3d5afe",
   bulbs: "#ffca4f",
   outline: "#3d5afe",
@@ -105,6 +106,10 @@ type WinRow = {
 export type GameThemeSettings = {
   wheel: string;
   segment: string;
+  /**
+   * Couleur du segment "Perdu" (hex `#RRGGBB`).
+   */
+  lossSegment: string;
   page: string;
   /**
    * Couleur des ampoules autour de la roue (hex `#RRGGBB`).
@@ -195,6 +200,7 @@ function getThemeFromConfig(data: JsonObject): GameThemeSettings {
   const theme = isRecord(data.theme) ? data.theme : {};
   const wheel = trimString(theme.wheel) ?? trimString(theme.primary) ?? DEFAULT_THEME.wheel;
   const segment = trimString(theme.segment) ?? trimString(theme.secondary) ?? DEFAULT_THEME.segment;
+  const lossSegment = trimString(theme.lossSegment) ?? DEFAULT_THEME.lossSegment;
   const page = trimString(theme.page) ?? wheel ?? DEFAULT_THEME.page;
   const bulbs = trimString(theme.bulbs) ?? DEFAULT_THEME.bulbs;
   const outline = trimString(theme.outline) ?? DEFAULT_THEME.outline;
@@ -202,6 +208,7 @@ function getThemeFromConfig(data: JsonObject): GameThemeSettings {
   return {
     wheel,
     segment,
+    lossSegment: isHexColor(lossSegment) ? lossSegment : DEFAULT_THEME.lossSegment,
     page,
     bulbs: isHexColor(bulbs) ? bulbs : DEFAULT_THEME.bulbs,
     outline: isHexColor(outline) ? outline : DEFAULT_THEME.outline,
@@ -577,7 +584,9 @@ async function refreshSnapshotAfterConfigWrite(
  * @param {{ theme?: GameThemeSettings; branding?: GameBrandingSettings; display?: Partial<GameDisplaySettings> }} patch Mise à jour à appliquer.
  * @returns {Promise<AdminGameSnapshot | null>} Snapshot rafraîchi après sauvegarde.
  * @example
- * await saveThemeAndBranding(supabase, localStorage, snapshot, { theme: { wheel: "#111111", segment: "#ff0000", page: "#3d5afe" } });
+ * await saveThemeAndBranding(supabase, localStorage, snapshot, {
+ *   theme: { wheel: "#111111", segment: "#ff0000", lossSegment: "#ffffff", page: "#3d5afe", bulbs: "#ffca4f", outline: "#3d5afe" },
+ * });
  */
 export async function saveThemeAndBranding(
   client: SupabaseClient,

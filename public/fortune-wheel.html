@@ -41,6 +41,7 @@
         --page-bg-1: #0d1433;
         --page-bg-2: #080818;
         --segment-even: #0a0a14;
+        --loss-segment-color: #ffffff;
         --bulb-color: #ffca4f;
         --wheel-outline-color: #1a4bcc;
       }
@@ -1046,6 +1047,7 @@
         primaryDark: "#0e2a80",
         primaryLight: "#3a7fff",
         segmentEven: "#0a0a14",
+        lossSegment: "#ffffff",
         segmentOdd: "#e8eeff",
         textEven: "#e8eeff",
         textOdd: "#0a0a14",
@@ -1157,14 +1159,20 @@
               if (name.toLowerCase() === "perdu") return null;
               var probRaw = typeof p.probability === "number" ? p.probability : null;
               var prob = typeof probRaw === "number" && Number.isFinite(probRaw) ? Math.max(0, Math.min(100, probRaw)) : 0;
-              return { label: name.toUpperCase(), win: true, probabilityPct: prob };
+              return { label: name.toUpperCase(), win: true, probabilityPct: prob, color: CONFIG.segmentEven };
             })
             .filter(Boolean);
 
           if (winSegments.length > 0) {
             var segments = winSegments.slice();
             if (CONFIG.lossProbabilityPct > 0) {
-              segments.push({ label: "PERDU", emoji: "😞", win: false, probabilityPct: CONFIG.lossProbabilityPct });
+              segments.push({
+                label: "PERDU",
+                emoji: "😞",
+                win: false,
+                probabilityPct: CONFIG.lossProbabilityPct,
+                color: CONFIG.lossSegment,
+              });
             }
             CONFIG.segments = segments;
           }
@@ -1281,6 +1289,7 @@
           if (!parsed || typeof parsed !== "object") return;
           var wheel = isHexColor(parsed.wheel) ? parsed.wheel : isHexColor(parsed.primary) ? parsed.primary : null;
           var segment = isHexColor(parsed.segment) ? parsed.segment : isHexColor(parsed.secondary) ? parsed.secondary : null;
+          var lossSegment = isHexColor(parsed.lossSegment) ? parsed.lossSegment : null;
           var page = isHexColor(parsed.page) ? parsed.page : wheel;
           var bulbs = isHexColor(parsed.bulbs) ? parsed.bulbs : null;
           var outline = isHexColor(parsed.outline) ? parsed.outline : null;
@@ -1293,12 +1302,17 @@
             CONFIG.segmentEven = segment;
             HAS_STORED_WHEEL_THEME = true;
           }
+          if (lossSegment) {
+            CONFIG.lossSegment = lossSegment;
+            HAS_STORED_WHEEL_THEME = true;
+          }
           if (page) {
             CONFIG.pageTint = page;
             HAS_STORED_WHEEL_THEME = true;
           }
           if (bulbs) {
             CONFIG.bulbColor = bulbs;
+            CONFIG.primary = bulbs;
             HAS_STORED_WHEEL_THEME = true;
           }
           if (outline) {
@@ -1323,6 +1337,7 @@
 
       function applyConfig() {
         document.documentElement.style.setProperty("--segment-even", CONFIG.segmentEven);
+        document.documentElement.style.setProperty("--loss-segment-color", CONFIG.lossSegment);
         document.documentElement.style.setProperty("--primary", CONFIG.primary);
         document.documentElement.style.setProperty("--primary-dark", CONFIG.primaryDark);
         document.documentElement.style.setProperty("--primary-light", CONFIG.primaryLight);
@@ -1490,8 +1505,12 @@
         if (theme) {
           if (isHexColor(theme.wheel)) CONFIG.primary = theme.wheel;
           if (isHexColor(theme.segment)) CONFIG.segmentEven = theme.segment;
+          if (isHexColor(theme.lossSegment)) CONFIG.lossSegment = theme.lossSegment;
           if (isHexColor(theme.page)) CONFIG.pageTint = theme.page;
-          if (isHexColor(theme.bulbs)) CONFIG.bulbColor = theme.bulbs;
+          if (isHexColor(theme.bulbs)) {
+            CONFIG.bulbColor = theme.bulbs;
+            CONFIG.primary = theme.bulbs;
+          }
           if (isHexColor(theme.outline)) CONFIG.wheelOutlineColor = theme.outline;
           if (isHexColor(CONFIG.primary)) CONFIG.primaryDark = shadeHex(CONFIG.primary, -0.45);
           CONFIG.primaryLight = shadeHex(CONFIG.primary, 0.35);
@@ -1541,14 +1560,20 @@
               if (!name) return null;
               var probRaw = typeof prize.probability === "number" ? prize.probability : null;
               var prob = typeof probRaw === "number" && Number.isFinite(probRaw) ? Math.max(0, Math.min(100, probRaw)) : 0;
-              return { label: name.toUpperCase(), win: true, probabilityPct: prob };
+              return { label: name.toUpperCase(), win: true, probabilityPct: prob, color: CONFIG.segmentEven };
             })
             .filter(Boolean);
 
           if (winSegments.length > 0) {
             var segments = winSegments.slice();
             if (CONFIG.lossProbabilityPct > 0) {
-              segments.push({ label: "PERDU", emoji: "😞", win: false, probabilityPct: CONFIG.lossProbabilityPct });
+              segments.push({
+                label: "PERDU",
+                emoji: "😞",
+                win: false,
+                probabilityPct: CONFIG.lossProbabilityPct,
+                color: CONFIG.lossSegment,
+              });
             }
             CONFIG.segments = segments;
           }
@@ -1628,10 +1653,17 @@
       const ww = document.getElementById("ww");
       const cv = document.getElementById("wc");
       const SZ = ww.offsetWidth;
-      cv.width = SZ;
-      cv.height = SZ;
+      const DPR = Math.max(1, window.devicePixelRatio || 1);
+      cv.style.width = SZ + "px";
+      cv.style.height = SZ + "px";
+      cv.width = Math.round(SZ * DPR);
+      cv.height = Math.round(SZ * DPR);
       const ctx = cv.getContext("2d");
       const canvasAvailable = Boolean(ctx);
+      if (ctx) {
+        ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+        ctx.imageSmoothingEnabled = true;
+      }
 
       function disableGameInteractions() {
         const ids = ["btn-jouer", "btn-ig", "btn-stop", "hub"];
@@ -1675,13 +1707,16 @@
 
       function drawWheel(ang) {
         if (!canvasAvailable) return;
-        ctx.clearRect(0, 0, SZ, SZ);
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.clearRect(0, 0, cv.width, cv.height);
+        ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
 
         CONFIG.segments.forEach(function (seg, i) {
           const start = ang + i * ARC;
           const end = start + ARC;
           const isWin = Boolean(seg && seg.win);
-          const fill = isWin ? CONFIG.segmentEven : "#ffffff";
+          const fill =
+            seg && typeof seg.color === "string" && isHexColor(seg.color) ? seg.color : isWin ? CONFIG.segmentEven : CONFIG.lossSegment;
           const tc = isWin ? "#ffffff" : "#0a0a14";
 
           ctx.beginPath();

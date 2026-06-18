@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
+import { isSupabaseConfigured, supabase } from "../lib/supabaseClient";
+import { ensureDefaultOrgForUserDetailed } from "../lib/org";
+import { ensureDefaultGameForOrg, seedGamesStorage } from "../lib/gamesBootstrap";
 
 /**
  * Vérifie qu'une redirection stockée est un chemin relatif sûr (prévention d'open redirect).
@@ -22,6 +25,8 @@ const isSafeRelativeRedirect = (value: string | null): value is string =>
  * - évite les doubles échanges (ex: React Strict Mode) grâce à un `ref` local qui n'exécute le traitement qu'une fois,
  * - n'appelle pas l'échange si une session est déjà disponible (session déjà hydratée au chargement),
  * - sinon, appelle `exchangeCodeForSession(window.location.href)` (qui déduplique aussi côté hook),
+ * - bootstrappe l'organisation/jeu par défaut après authentification si Supabase est configuré,
+ * - redirige vers `/business` lorsqu'une organisation vient d'être créée pendant le callback,
  * - lit `sessionStorage.revyu_oauth_redirect` (si présent) pour revenir sur la page d'origine,
  * - affiche une erreur utilisateur en cas d'échec.
  *
@@ -47,9 +52,29 @@ export const AuthCallback = (): JSX.Element => {
           await exchangeCodeForSession(window.location.href);
         }
         hasHandledRef.current = true;
+        let shouldRedirectToBusiness = false;
+        if (isSupabaseConfigured && supabase) {
+          const { data } = await supabase.auth.getSession();
+          const currentSession = data.session ?? session;
+          const currentUser = currentSession?.user ?? null;
+          if (currentUser) {
+            const { orgId, created } = await ensureDefaultOrgForUserDetailed(supabase, currentUser);
+            shouldRedirectToBusiness = created;
+            if (orgId) {
+              const gameId = await ensureDefaultGameForOrg(supabase, orgId);
+              if (gameId && typeof window !== "undefined") {
+                seedGamesStorage(window.localStorage, gameId);
+              }
+            }
+          }
+        }
         const rawRedirect = sessionStorage.getItem("revyu_oauth_redirect");
         sessionStorage.removeItem("revyu_oauth_redirect");
-        const redirect = isSafeRelativeRedirect(rawRedirect) ? rawRedirect : "/";
+        const redirect = shouldRedirectToBusiness
+          ? "/business"
+          : isSafeRelativeRedirect(rawRedirect)
+            ? rawRedirect
+            : "/";
         navigate(redirect, { replace: true });
       } catch (e) {
         setError(e instanceof Error ? e.message : "Erreur d'authentification");

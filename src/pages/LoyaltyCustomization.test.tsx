@@ -32,6 +32,8 @@ describe("LoyaltyCustomization", () => {
 
     expect(screen.getByText("CHOIX DU JEU")).toBeInTheDocument();
     expect(screen.getByText("ROUE DE LA FORTUNE")).toBeInTheDocument();
+    expect(screen.getByText("Perdu")).toBeInTheDocument();
+    expect(screen.queryByText("Roue")).not.toBeInTheDocument();
 
     const previewLink = screen.getByRole("link", { name: /Voir/i });
     expect(previewLink).toHaveAttribute("href", "http://localhost:3000/play");
@@ -46,9 +48,9 @@ describe("LoyaltyCustomization", () => {
     const textInputs = screen.getAllByRole("textbox");
     expect(textInputs).toHaveLength(5);
 
-    // Par défaut : wheel, segment, page, bulbs, outline
-    expect(textInputs[0]).toHaveValue("#000000");
-    expect(textInputs[1]).toHaveValue("#ff0000");
+    // Ordre affiché : segment, lossSegment, page, bulbs, outline
+    expect(textInputs[0]).toHaveValue("#ff0000");
+    expect(textInputs[1]).toHaveValue("#ffffff");
     expect(textInputs[2]).toHaveValue("#3d5afe");
     expect(textInputs[3]).toHaveValue("#ffca4f");
     expect(textInputs[4]).toHaveValue("#3d5afe");
@@ -56,8 +58,8 @@ describe("LoyaltyCustomization", () => {
     // 2 inputs type="color" visibles (pas de role spécifique => querySelector)
     const colorInputs = document.querySelectorAll<HTMLInputElement>('input[type="color"]');
     expect(colorInputs).toHaveLength(5);
-    expect(colorInputs[0].value).toBe("#000000");
-    expect(colorInputs[1].value).toBe("#ff0000");
+    expect(colorInputs[0].value).toBe("#ff0000");
+    expect(colorInputs[1].value).toBe("#ffffff");
     expect(colorInputs[2].value).toBe("#3d5afe");
     expect(colorInputs[3].value).toBe("#ffca4f");
     expect(colorInputs[4].value).toBe("#3d5afe");
@@ -72,23 +74,23 @@ describe("LoyaltyCustomization", () => {
   it("charge les couleurs depuis localStorage (revyu.wheelTheme.v1) au premier rendu si présent", async () => {
     window.localStorage.setItem(
       WHEEL_THEME_STORAGE_KEY,
-      JSON.stringify({ wheel: "#112233", segment: "#aabbcc", page: "#ddeeff", bulbs: "#010203", outline: "#040506" }),
+      JSON.stringify({ wheel: "#112233", segment: "#aabbcc", lossSegment: "#f8fafc", page: "#ddeeff", bulbs: "#010203", outline: "#040506" }),
     );
 
     renderPage();
 
-    const [wheelText, segmentText, pageText, bulbsText, outlineText] = screen.getAllByRole<HTMLInputElement>("textbox");
+    const [segmentText, lossSegmentText, pageText, bulbsText, outlineText] = screen.getAllByRole<HTMLInputElement>("textbox");
     const colorInputs = document.querySelectorAll<HTMLInputElement>('input[type="color"]');
     expect(colorInputs).toHaveLength(5);
 
     await waitFor(() => {
-      expect(wheelText).toHaveValue("#112233");
       expect(segmentText).toHaveValue("#aabbcc");
+      expect(lossSegmentText).toHaveValue("#f8fafc");
       expect(pageText).toHaveValue("#ddeeff");
       expect(bulbsText).toHaveValue("#010203");
       expect(outlineText).toHaveValue("#040506");
-      expect(colorInputs[0].value).toBe("#112233");
-      expect(colorInputs[1].value).toBe("#aabbcc");
+      expect(colorInputs[0].value).toBe("#aabbcc");
+      expect(colorInputs[1].value).toBe("#f8fafc");
       expect(colorInputs[2].value).toBe("#ddeeff");
       expect(colorInputs[3].value).toBe("#010203");
       expect(colorInputs[4].value).toBe("#040506");
@@ -100,16 +102,16 @@ describe("LoyaltyCustomization", () => {
 
     renderPage();
 
-    const [wheelText, segmentText, pageText] = screen.getAllByRole<HTMLInputElement>("textbox");
+    const [segmentText, lossSegmentText, pageText] = screen.getAllByRole<HTMLInputElement>("textbox");
     const colorInputs = document.querySelectorAll<HTMLInputElement>('input[type="color"]');
     expect(colorInputs).toHaveLength(5);
 
     await waitFor(() => {
-      expect(wheelText).toHaveValue("#112233");
       expect(segmentText).toHaveValue("#aabbcc");
+      expect(lossSegmentText).toHaveValue("#ffffff");
       expect(pageText).toHaveValue("#112233");
-      expect(colorInputs[0].value).toBe("#112233");
-      expect(colorInputs[1].value).toBe("#aabbcc");
+      expect(colorInputs[0].value).toBe("#aabbcc");
+      expect(colorInputs[1].value).toBe("#ffffff");
       expect(colorInputs[2].value).toBe("#112233");
     });
   });
@@ -119,9 +121,9 @@ describe("LoyaltyCustomization", () => {
 
     renderPage();
 
-    const [wheelText, segmentText, pageText, bulbsText, outlineText] = screen.getAllByRole<HTMLInputElement>("textbox");
-    expect(wheelText).toHaveValue("#000000");
+    const [segmentText, lossSegmentText, pageText, bulbsText, outlineText] = screen.getAllByRole<HTMLInputElement>("textbox");
     expect(segmentText).toHaveValue("#ff0000");
+    expect(lossSegmentText).toHaveValue("#ffffff");
     expect(pageText).toHaveValue("#3d5afe");
     expect(bulbsText).toHaveValue("#ffca4f");
     expect(outlineText).toHaveValue("#3d5afe");
@@ -133,23 +135,23 @@ describe("LoyaltyCustomization", () => {
     // On initialise un thème pour éviter d'écrire des valeurs par défaut avant le premier changement utilisateur.
     window.localStorage.setItem(
       WHEEL_THEME_STORAGE_KEY,
-      JSON.stringify({ wheel: "#112233", segment: "#aabbcc", page: "#ddeeff", bulbs: "#010203", outline: "#040506" }),
+      JSON.stringify({ wheel: "#112233", segment: "#aabbcc", lossSegment: "#f8fafc", page: "#ddeeff", bulbs: "#010203", outline: "#040506" }),
     );
 
     renderPage();
 
-    const [wheelText] = screen.getAllByRole<HTMLInputElement>("textbox");
+    const [segmentText] = screen.getAllByRole<HTMLInputElement>("textbox");
     const colorInputs = document.querySelectorAll<HTMLInputElement>('input[type="color"]');
     expect(colorInputs).toHaveLength(5);
-    await waitFor(() => expect(wheelText).toHaveValue("#112233"));
+    await waitFor(() => expect(segmentText).toHaveValue("#aabbcc"));
 
-    await user.clear(wheelText);
-    await user.type(wheelText, "#123456");
+    await user.clear(segmentText);
+    await user.type(segmentText, "#123456");
 
     await waitFor(() => {
       expect(colorInputs[0].value).toBe("#123456");
       expect(window.localStorage.getItem(WHEEL_THEME_STORAGE_KEY)).toBe(
-        JSON.stringify({ wheel: "#123456", segment: "#aabbcc", page: "#ddeeff", bulbs: "#010203", outline: "#040506" }),
+        JSON.stringify({ wheel: "#010203", segment: "#123456", lossSegment: "#f8fafc", page: "#ddeeff", bulbs: "#010203", outline: "#040506" }),
       );
     });
   });
@@ -158,29 +160,36 @@ describe("LoyaltyCustomization", () => {
     const user = userEvent.setup();
 
     // On initialise un thème pour ne pas dépendre des valeurs par défaut.
-    const initialTheme = JSON.stringify({ wheel: "#112233", segment: "#aabbcc", page: "#ddeeff", bulbs: "#010203", outline: "#040506" });
+    const initialTheme = JSON.stringify({
+      wheel: "#010203",
+      segment: "#aabbcc",
+      lossSegment: "#f8fafc",
+      page: "#ddeeff",
+      bulbs: "#010203",
+      outline: "#040506",
+    });
     window.localStorage.setItem(WHEEL_THEME_STORAGE_KEY, initialTheme);
 
     renderPage();
 
-    const [wheelText] = screen.getAllByRole<HTMLInputElement>("textbox");
+    const [segmentText] = screen.getAllByRole<HTMLInputElement>("textbox");
     const colorInputs = document.querySelectorAll<HTMLInputElement>('input[type="color"]');
     expect(colorInputs).toHaveLength(5);
 
     await waitFor(() => {
-      expect(wheelText).toHaveValue("#112233");
-      expect(colorInputs[0].value).toBe("#112233");
+      expect(segmentText).toHaveValue("#aabbcc");
+      expect(colorInputs[0].value).toBe("#aabbcc");
       expect(window.localStorage.getItem(WHEEL_THEME_STORAGE_KEY)).toBe(initialTheme);
     });
 
     const setItemSpy = vi.spyOn(Storage.prototype, "setItem");
 
-    await user.clear(wheelText);
-    await user.type(wheelText, "not-a-hex");
+    await user.clear(segmentText);
+    await user.type(segmentText, "not-a-hex");
 
     // La textbox suit l'état texte, mais le color picker + localStorage ne doivent pas bouger.
-    expect(wheelText).toHaveValue("not-a-hex");
-    expect(colorInputs[0].value).toBe("#112233");
+    expect(segmentText).toHaveValue("not-a-hex");
+    expect(colorInputs[0].value).toBe("#aabbcc");
     expect(window.localStorage.getItem(WHEEL_THEME_STORAGE_KEY)).toBe(initialTheme);
     expect(setItemSpy).not.toHaveBeenCalled();
   });
@@ -189,24 +198,24 @@ describe("LoyaltyCustomization", () => {
     const user = userEvent.setup();
     window.localStorage.setItem(
       WHEEL_THEME_STORAGE_KEY,
-      JSON.stringify({ wheel: "#112233", segment: "#aabbcc", page: "#ddeeff", bulbs: "#010203", outline: "#040506" }),
+      JSON.stringify({ wheel: "#112233", segment: "#aabbcc", lossSegment: "#f8fafc", page: "#ddeeff", bulbs: "#010203", outline: "#040506" }),
     );
 
     renderPage();
 
-    const [wheelText] = screen.getAllByRole<HTMLInputElement>("textbox");
+    const [segmentText] = screen.getAllByRole<HTMLInputElement>("textbox");
     const colorInputs = document.querySelectorAll<HTMLInputElement>('input[type="color"]');
     expect(colorInputs).toHaveLength(5);
-    await waitFor(() => expect(wheelText).toHaveValue("#112233"));
+    await waitFor(() => expect(segmentText).toHaveValue("#aabbcc"));
 
-    await user.clear(wheelText);
-    await user.type(wheelText, "  #123456  ");
+    await user.clear(segmentText);
+    await user.type(segmentText, "  #123456  ");
 
     await waitFor(() => {
-      expect(wheelText).toHaveValue("#123456");
+      expect(segmentText).toHaveValue("#123456");
       expect(colorInputs[0].value).toBe("#123456");
       expect(window.localStorage.getItem(WHEEL_THEME_STORAGE_KEY)).toBe(
-        JSON.stringify({ wheel: "#123456", segment: "#aabbcc", page: "#ddeeff", bulbs: "#010203", outline: "#040506" }),
+        JSON.stringify({ wheel: "#010203", segment: "#123456", lossSegment: "#f8fafc", page: "#ddeeff", bulbs: "#010203", outline: "#040506" }),
       );
     });
   });

@@ -4,35 +4,34 @@ import { ensureDefaultGameForOrg, seedGamesStorage } from "./gamesBootstrap";
 type MockQueryResult<T> = { data: T | null; error: unknown | null };
 
 describe("ensureDefaultGameForOrg", () => {
-  it("retourne le premier jeu existant pour l'org (sans insert)", async () => {
-    const maybeSingle = vi.fn(async (): Promise<MockQueryResult<{ id: string }>> => ({
-      data: { id: "game-existing" },
-      error: null,
-    }));
-
-    const insert = vi.fn();
-
+  it("retourne null si orgId est vide", async () => {
     const client = {
-      from: vi.fn(() => ({
-        select: vi.fn(() => ({
-          eq: vi.fn(() => ({
-            order: vi.fn(() => ({
-              limit: vi.fn(() => ({
-                maybeSingle,
-              })),
-            })),
-          })),
-        })),
-        insert,
-      })),
+      rpc: vi.fn(),
+      from: vi.fn(),
+    } as any;
+
+    const gameId = await ensureDefaultGameForOrg(client, "   ");
+    expect(gameId).toBe(null);
+    expect(client.rpc).not.toHaveBeenCalled();
+    expect(client.from).not.toHaveBeenCalled();
+  });
+
+  it("appelle la RPC Supabase et retourne le jeu par défaut", async () => {
+    const client = {
+      rpc: vi.fn(async () => ({ data: "game-existing", error: null })),
+      from: vi.fn(),
     } as any;
 
     const gameId = await ensureDefaultGameForOrg(client, "org-1");
     expect(gameId).toBe("game-existing");
-    expect(insert).not.toHaveBeenCalled();
+    expect(client.rpc).toHaveBeenCalledWith("ensure_default_game", {
+      p_org_id: "org-1",
+      p_name: "Mon jeu",
+    });
+    expect(client.from).not.toHaveBeenCalled();
   });
 
-  it("insère un jeu si aucun n'existe", async () => {
+  it("retombe sur la stratégie legacy si la RPC n'est pas encore déployée", async () => {
     const maybeSingle = vi.fn(async (): Promise<MockQueryResult<{ id: string }>> => ({
       data: null,
       error: null,
@@ -44,6 +43,10 @@ describe("ensureDefaultGameForOrg", () => {
     }));
 
     const client = {
+      rpc: vi.fn(async () => ({
+        data: null,
+        error: { code: "PGRST202", message: "Could not find the function public.ensure_default_game" },
+      })),
       from: vi.fn(() => ({
         select: vi.fn(() => ({
           eq: vi.fn(() => ({
@@ -64,6 +67,52 @@ describe("ensureDefaultGameForOrg", () => {
 
     const gameId = await ensureDefaultGameForOrg(client, "org-1");
     expect(gameId).toBe("game-created");
+    expect(client.rpc).toHaveBeenCalledOnce();
+  });
+
+  it("retombe sur le jeu existant en legacy si la RPC manque mais qu'un jeu est déjà présent", async () => {
+    const maybeSingle = vi.fn(async (): Promise<MockQueryResult<{ id: string }>> => ({
+      data: { id: "game-legacy" },
+      error: null,
+    }));
+
+    const insert = vi.fn();
+    const client = {
+      rpc: vi.fn(async () => ({
+        data: null,
+        error: { hint: "ensure_default_game" },
+      })),
+      from: vi.fn(() => ({
+        select: vi.fn(() => ({
+          eq: vi.fn(() => ({
+            order: vi.fn(() => ({
+              limit: vi.fn(() => ({
+                maybeSingle,
+              })),
+            })),
+          })),
+        })),
+        insert,
+      })),
+    } as any;
+
+    const gameId = await ensureDefaultGameForOrg(client, "org-1");
+    expect(gameId).toBe("game-legacy");
+    expect(insert).not.toHaveBeenCalled();
+  });
+
+  it("retourne null si la RPC échoue pour une autre raison (403/RLS)", async () => {
+    const client = {
+      rpc: vi.fn(async () => ({
+        data: null,
+        error: { code: "42501", message: "new row violates row-level security policy for table games" },
+      })),
+      from: vi.fn(),
+    } as any;
+
+    const gameId = await ensureDefaultGameForOrg(client, "org-1");
+    expect(gameId).toBe(null);
+    expect(client.from).not.toHaveBeenCalled();
   });
 });
 
@@ -115,5 +164,10 @@ describe("seedGamesStorage", () => {
     expect(games.some((g) => g.id === "legacy-game")).toBe(true);
     expect(games.some((g) => g.id === "db-game")).toBe(true);
   });
-});
 
+  it("ignore un gameId vide", () => {
+    const { storage, setItem } = makeStorage();
+    seedGamesStorage(storage, "   ");
+    expect(setItem).not.toHaveBeenCalled();
+  });
+});
