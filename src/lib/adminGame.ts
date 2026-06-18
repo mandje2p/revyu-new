@@ -89,7 +89,8 @@ type ActionRow = {
 type PlayerRow = {
   id: string;
   email: string | null;
-  phone: string | null;
+  phone?: string | null;
+  tel?: string | null;
 };
 
 type SpinRow = {
@@ -435,7 +436,7 @@ async function fetchPerformanceSummary(client: SupabaseClient, gameId: string): 
   const spinIds = spins.map((spin) => spin.id);
 
   const playersResponse =
-    playerIds.length > 0 ? await client.from("players").select("id, email, phone").in("id", playerIds) : { data: [], error: null };
+    playerIds.length > 0 ? await client.from("players").select("id, email, tel").in("id", playerIds) : { data: [], error: null };
   const winsResponse =
     spinIds.length > 0 ? await client.from("wins").select("id, status, prize_id").in("spin_id", spinIds) : { data: [], error: null };
 
@@ -444,7 +445,7 @@ async function fetchPerformanceSummary(client: SupabaseClient, gameId: string): 
 
   return {
     plays: spins.length,
-    contacts: players.filter((player) => Boolean(trimString(player.email) || trimString(player.phone))).length,
+    contacts: players.filter((player) => Boolean(trimString(player.email) || trimString(player.phone) || trimString(player.tel))).length,
     gainsDistributed: wins.filter((win) => win.status !== "canceled" && Boolean(win.prize_id)).length,
     giftsRedeemed: wins.filter((win) => win.status === "redeemed").length,
     follows: 0,
