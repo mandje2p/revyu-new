@@ -5,25 +5,8 @@ import { getSelectedGameId } from "../lib/adminGame";
 import { ensureDefaultGameForOrg, seedGamesStorage } from "../lib/gamesBootstrap";
 import { ensureDefaultOrgForUser } from "../lib/org";
 import { isSupabaseConfigured, supabase } from "../lib/supabaseClient";
-import { loadGooglePlaceIdForOrg, loadOrgBusinessConfigsForOrg, saveOrgBusinessConfigsForOrg } from "../lib/orgConfigs";
+import { loadGooglePlaceIdForOrg, loadOrgBusinessConfigsForOrg, saveOrgBusinessConfigsForOrgDetailed } from "../lib/orgConfigs";
 import { GooglePlaceSearchInput } from "../components/GooglePlaceSearchInput";
-
-// #region debug-point A:reporter
-const reportBusinessDebug = (hypothesisId: string, msg: string, data: Record<string, unknown>) =>
-  fetch("http://127.0.0.1:7777/event", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      sessionId: "business-save-refresh",
-      runId: "pre-fix",
-      hypothesisId,
-      location: "src/pages/Business.tsx",
-      msg: `[DEBUG] ${msg}`,
-      data,
-      ts: Date.now(),
-    }),
-  }).catch(() => null);
-// #endregion
 
 export default function Business() {
   const { t } = useLanguage();
@@ -48,22 +31,12 @@ export default function Business() {
     if (!isSupabaseConfigured || !supabase) return null;
 
     const selectedGameId = getSelectedGameId(window.localStorage);
-    // #region debug-point C:selected-game
-    await reportBusinessDebug("C", "resolving business context", { selectedGameId, hasExistingContext: Boolean(orgContext) });
-    // #endregion
 
     let orgId: string | null = null;
     let gameId: string | null = selectedGameId;
 
     if (selectedGameId) {
       const { data, error } = await supabase.from("games").select("org_id").eq("id", selectedGameId).maybeSingle<{ org_id: string }>();
-      // #region debug-point C:org-context
-      await reportBusinessDebug("C", "resolved org context for selected game", {
-        selectedGameId,
-        hasOrgId: Boolean(data?.org_id),
-        error: error ? String((error as { message?: unknown }).message ?? "unknown") : null,
-      });
-      // #endregion
       if (!error && data?.org_id) {
         orgId = data.org_id;
       }
@@ -71,12 +44,6 @@ export default function Business() {
 
     if (!orgId) {
       const { data: authData, error: authError } = await supabase.auth.getUser();
-      // #region debug-point C:auth-fallback
-      await reportBusinessDebug("C", "fallback to authenticated user for business context", {
-        hasUser: Boolean(authData?.user),
-        authError: authError ? String((authError as { message?: unknown }).message ?? "unknown") : null,
-      });
-      // #endregion
       if (!authData?.user) return null;
       orgId = await ensureDefaultOrgForUser(supabase, authData.user);
     }
@@ -135,21 +102,9 @@ export default function Business() {
     setIsSaving(true);
     try {
       const context = orgContext ?? (await resolveOrgContext());
-      // #region debug-point A:save-click
-      await reportBusinessDebug("A", "save clicked from business page", {
-        hasOrgContext: Boolean(context),
-        orgId: context?.orgId ?? null,
-        gameId: context?.gameId ?? null,
-        name: businessInfo.name,
-        address: businessInfo.address,
-        phone: businessInfo.phone,
-        defaultLanguage: businessInfo.defaultLanguage,
-        googlePlaceId: businessInfo.googlePlaceId,
-      });
-      // #endregion
       if (context) {
         setOrgContext(context);
-        const ok = await saveOrgBusinessConfigsForOrg(supabase, {
+        const result = await saveOrgBusinessConfigsForOrgDetailed(supabase, {
           orgId: context.orgId,
           gameId: context.gameId,
           configs: {
@@ -160,15 +115,8 @@ export default function Business() {
             placeId: businessInfo.googlePlaceId,
           },
         });
-        // #region debug-point D:save-result
-        await reportBusinessDebug("D", "saveOrgBusinessConfigsForOrg result", {
-          ok,
-          orgId: context.orgId,
-          gameId: context.gameId,
-        });
-        // #endregion
-        if (!ok) {
-          throw new Error("Impossible de sauvegarder les informations d'entreprise");
+        if (!result.ok) {
+          throw new Error(result.error || "Impossible de sauvegarder les informations d'entreprise");
         }
       } else {
         throw new Error("Impossible de résoudre le contexte entreprise pour la sauvegarde");

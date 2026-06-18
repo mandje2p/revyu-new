@@ -10,6 +10,7 @@ import Business from "./Business";
 
 const mocks = vi.hoisted(() => {
   const saveOrgBusinessConfigsForOrg = vi.fn(async () => true);
+  const saveOrgBusinessConfigsForOrgDetailed = vi.fn(async () => ({ ok: true, error: null }));
   const loadOrgBusinessConfigsForOrg = vi.fn(async () => null);
   const ensureDefaultOrgForUser = vi.fn(async () => "org-1");
   const ensureDefaultGameForOrg = vi.fn(async () => "game-fallback");
@@ -19,7 +20,17 @@ const mocks = vi.hoisted(() => {
   const select = vi.fn(() => ({ eq }));
   const from = vi.fn(() => ({ select }));
   const getUser = vi.fn(async () => ({ data: { user: { id: "user-1" } }, error: null }));
-  return { saveOrgBusinessConfigsForOrg, loadOrgBusinessConfigsForOrg, ensureDefaultOrgForUser, ensureDefaultGameForOrg, seedGamesStorage, from, getUser, maybeSingle };
+  return {
+    saveOrgBusinessConfigsForOrg,
+    saveOrgBusinessConfigsForOrgDetailed,
+    loadOrgBusinessConfigsForOrg,
+    ensureDefaultOrgForUser,
+    ensureDefaultGameForOrg,
+    seedGamesStorage,
+    from,
+    getUser,
+    maybeSingle,
+  };
 });
 
 vi.mock("../lib/orgConfigs", async () => {
@@ -28,6 +39,7 @@ vi.mock("../lib/orgConfigs", async () => {
     ...actual,
     loadOrgBusinessConfigsForOrg: mocks.loadOrgBusinessConfigsForOrg,
     saveOrgBusinessConfigsForOrg: mocks.saveOrgBusinessConfigsForOrg,
+    saveOrgBusinessConfigsForOrgDetailed: mocks.saveOrgBusinessConfigsForOrgDetailed,
   };
 });
 
@@ -78,7 +90,7 @@ describe("Business (persistance orgConfigs)", () => {
     await user.click(screen.getByRole("button", { name: "Sauvegarder" }));
 
     await waitFor(() =>
-      expect(mocks.saveOrgBusinessConfigsForOrg).toHaveBeenCalledWith(expect.anything(), {
+      expect(mocks.saveOrgBusinessConfigsForOrgDetailed).toHaveBeenCalledWith(expect.anything(), {
         orgId: "org-1",
         gameId: "game-1",
         configs: expect.objectContaining({
@@ -112,7 +124,7 @@ describe("Business (persistance orgConfigs)", () => {
     await waitFor(() => expect(mocks.ensureDefaultGameForOrg).toHaveBeenCalledWith(expect.anything(), "org-1"));
     await waitFor(() => expect(mocks.seedGamesStorage).toHaveBeenCalledWith(window.localStorage, "game-fallback"));
     await waitFor(() =>
-      expect(mocks.saveOrgBusinessConfigsForOrg).toHaveBeenCalledWith(expect.anything(), {
+      expect(mocks.saveOrgBusinessConfigsForOrgDetailed).toHaveBeenCalledWith(expect.anything(), {
         orgId: "org-1",
         gameId: "game-fallback",
         configs: expect.objectContaining({

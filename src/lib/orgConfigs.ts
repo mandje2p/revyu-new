@@ -12,23 +12,6 @@ type ConfigRow = {
   created_at?: string;
 };
 
-// #region debug-point D:reporter
-const reportOrgConfigsDebug = (hypothesisId: string, msg: string, data: Record<string, unknown>) =>
-  fetch("http://127.0.0.1:7777/event", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      sessionId: "business-save-refresh",
-      runId: "pre-fix",
-      hypothesisId,
-      location: "src/lib/orgConfigs.ts",
-      msg: `[DEBUG] ${msg}`,
-      data,
-      ts: Date.now(),
-    }),
-  }).catch(() => null);
-// #endregion
-
 function safeTrim(value: unknown): string | null {
   if (typeof value !== "string") return null;
   const trimmed = value.trim();
@@ -104,34 +87,19 @@ export async function loadOrgBusinessConfigsForOrg(
     .limit(1)
     .maybeSingle<ConfigRow>();
 
-  // #region debug-point B:load-query
-  await reportOrgConfigsDebug("B", "loadOrgBusinessConfigsForOrg query finished", {
-    orgId,
-    hasData: Boolean(data),
-    version: data?.version ?? null,
-    error: error ? String((error as { message?: unknown }).message ?? "unknown") : null,
-  });
-  // #endregion
-
   if (error || !data) return null;
   return normalizeOrgBusinessConfigs(data.data);
 }
 
-/**
- * Sauvegarde (versionne) les informations d'entreprise d'une organisation.
- *
- * La table `configs` est historisée via `version` : on écrit une nouvelle ligne à chaque modification.
- *
- * @param {SupabaseClient} client Client Supabase authentifié.
- * @param {{ orgId: string; gameId: string; configs: Partial<OrgBusinessConfigs> }} params Paramètres de sauvegarde.
- * @returns {Promise<boolean>} `true` si la sauvegarde a réussi, sinon `false`.
- * @example
- * await saveOrgBusinessConfigsForOrg(supabase, { orgId: "org-123", gameId: "game-456", configs: { name: "Revyu" } });
- */
-export async function saveOrgBusinessConfigsForOrg(
+export type SaveOrgBusinessConfigsResult = {
+  ok: boolean;
+  error: string | null;
+};
+
+export async function saveOrgBusinessConfigsForOrgDetailed(
   client: SupabaseClient,
   params: { orgId: string; gameId: string; configs: Partial<OrgBusinessConfigs> },
-): Promise<boolean> {
+): Promise<SaveOrgBusinessConfigsResult> {
   const current = await loadOrgBusinessConfigsForOrg(client, params.orgId);
   const merged: OrgBusinessConfigs = {
     name: safeTrim(params.configs.name ?? current?.name),
@@ -161,17 +129,29 @@ export async function saveOrgBusinessConfigsForOrg(
     data: merged,
   });
 
-  // #region debug-point D:insert-query
-  await reportOrgConfigsDebug("D", "saveOrgBusinessConfigsForOrg insert finished", {
-    orgId: params.orgId,
-    gameId: params.gameId,
-    nextVersion,
-    merged,
+  return {
+    ok: !error,
     error: error ? String((error as { message?: unknown }).message ?? "unknown") : null,
-  });
-  // #endregion
+  };
+}
 
-  return !error;
+/**
+ * Sauvegarde (versionne) les informations d'entreprise d'une organisation.
+ *
+ * La table `configs` est historisée via `version` : on écrit une nouvelle ligne à chaque modification.
+ *
+ * @param {SupabaseClient} client Client Supabase authentifié.
+ * @param {{ orgId: string; gameId: string; configs: Partial<OrgBusinessConfigs> }} params Paramètres de sauvegarde.
+ * @returns {Promise<boolean>} `true` si la sauvegarde a réussi, sinon `false`.
+ * @example
+ * await saveOrgBusinessConfigsForOrg(supabase, { orgId: "org-123", gameId: "game-456", configs: { name: "Revyu" } });
+ */
+export async function saveOrgBusinessConfigsForOrg(
+  client: SupabaseClient,
+  params: { orgId: string; gameId: string; configs: Partial<OrgBusinessConfigs> },
+): Promise<boolean> {
+  const result = await saveOrgBusinessConfigsForOrgDetailed(client, params);
+  return result.ok;
 }
 
 /**
