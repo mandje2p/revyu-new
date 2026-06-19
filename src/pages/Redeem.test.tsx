@@ -1,23 +1,40 @@
 import React from "react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 
 import { Redeem } from "./Redeem";
 
+const { invokeMock, supabaseState } = vi.hoisted(() => ({
+  invokeMock: vi.fn(),
+  supabaseState: {
+    isConfigured: true,
+  },
+}));
+
 vi.mock("../lib/supabaseClient", () => ({
-  isSupabaseConfigured: true,
-  supabase: {
-    functions: {
-      invoke: vi.fn(),
-    },
+  get isSupabaseConfigured() {
+    return supabaseState.isConfigured;
+  },
+  get supabase() {
+    if (!supabaseState.isConfigured) return null;
+
+    return {
+      functions: {
+        invoke: invokeMock,
+      },
+    };
   },
 }));
 
 describe("Redeem", () => {
+  beforeEach(() => {
+    supabaseState.isConfigured = true;
+    invokeMock.mockReset();
+  });
+
   it("valide un token et affiche le lot (cas nominal)", async () => {
-    const { supabase } = (await import("../lib/supabaseClient")) as any;
-    supabase.functions.invoke.mockResolvedValue({
+    invokeMock.mockResolvedValue({
       data: { ok: true, redeemedAt: "2026-06-16T10:00:00.000Z", prizeLabel: "Café offert" },
       error: null,
     });
@@ -33,8 +50,9 @@ describe("Redeem", () => {
     expect(screen.getByText("Validation en cours…")).toBeInTheDocument();
 
     await waitFor(() => expect(screen.getByText("Gain remis")).toBeInTheDocument());
-    expect(screen.getByText(/Lot : Café offert/)).toBeInTheDocument();
-    expect(supabase.functions.invoke).toHaveBeenCalledWith("redeem", { body: { token: "tok_123" } });
+    expect(screen.getByText("Café offert")).toBeInTheDocument();
+    expect(screen.getByText(/Confirmé le/i)).toBeInTheDocument();
+    expect(invokeMock).toHaveBeenCalledWith("redeem", { body: { token: "tok_123" } });
   });
 
   it("affiche une erreur si le token est manquant (cas d'erreur)", async () => {
@@ -46,8 +64,75 @@ describe("Redeem", () => {
       </MemoryRouter>,
     );
 
-    expect(await screen.findByText("Remise impossible")).toBeInTheDocument();
-    expect(screen.getByText(/token manquant/i)).toBeInTheDocument();
+    expect(await screen.findByText(/token manquant/i)).toBeInTheDocument();
+    expect(screen.getAllByText("Remise impossible")).not.toHaveLength(0);
+    expect(invokeMock).not.toHaveBeenCalled();
+  });
+
+  it("affiche une erreur si Supabase n'est pas configuré (cas d'erreur)", async () => {
+    supabaseState.isConfigured = false;
+
+    render(
+      <MemoryRouter initialEntries={["/redeem?token=tok_123"]}>
+        <Routes>
+          <Route path="/redeem" element={<Redeem />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText(/application non configurée/i)).toBeInTheDocument();
+    expect(screen.getAllByText("Remise impossible")).not.toHaveLength(0);
+    expect(invokeMock).not.toHaveBeenCalled();
+  });
+
+  it("affiche le message renvoyé par la fonction de redeem si la validation échoue (cas d'erreur)", async () => {
+    invokeMock.mockResolvedValue({
+      data: null,
+      error: { message: "Already redeemed" },
+    });
+
+    render(
+      <MemoryRouter initialEntries={["/redeem?token=tok_123"]}>
+        <Routes>
+          <Route path="/redeem" element={<Redeem />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText("Already redeemed")).toBeInTheDocument();
+    expect(screen.getAllByText("Remise impossible")).not.toHaveLength(0);
+  });
+
+  it("affiche une erreur si la réponse de validation est invalide (cas d'erreur)", async () => {
+    invokeMock.mockResolvedValue({
+      data: { ok: true },
+      error: null,
+    });
+
+    render(
+      <MemoryRouter initialEntries={["/redeem?token=tok_123"]}>
+        <Routes>
+          <Route path="/redeem" element={<Redeem />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText("Réponse invalide.")).toBeInTheDocument();
+    expect(screen.getAllByText("Remise impossible")).not.toHaveLength(0);
+  });
+
+  it("affiche une erreur générique si l'appel Supabase rejette (cas d'erreur)", async () => {
+    invokeMock.mockRejectedValue(new Error("Network down"));
+
+    render(
+      <MemoryRouter initialEntries={["/redeem?token=tok_123"]}>
+        <Routes>
+          <Route path="/redeem" element={<Redeem />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText("Impossible de valider ce QR code.")).toBeInTheDocument();
+    expect(screen.getAllByText("Remise impossible")).not.toHaveLength(0);
   });
 });
-
