@@ -9,8 +9,9 @@ import { getSelectedGameId } from "../lib/adminGame";
 import { ensureDefaultGameForOrg, seedGamesStorage } from "../lib/gamesBootstrap";
 import { ensureDefaultOrgForUser } from "../lib/org";
 import { isSupabaseConfigured, supabase } from "../lib/supabaseClient";
-import { loadGooglePlaceIdForOrg, saveGooglePlaceIdForOrg } from "../lib/orgConfigs";
+import { loadGooglePlaceIdForOrg, loadOrgBusinessConfigsForOrg, saveGooglePlaceIdForOrg } from "../lib/orgConfigs";
 import { GooglePlaceSearchInput } from "../components/GooglePlaceSearchInput";
+import { Link } from "react-router-dom";
 
 type Review = {
   id: string;
@@ -184,6 +185,8 @@ export const GoogleReviews = (): JSX.Element => {
   const [isSyncing, setIsSyncing] = useState(false);
   const [syncPayload, setSyncPayload] = useState<PlacesSyncPayload | null>(null);
   const [placeIdInput, setPlaceIdInput] = useState("");
+  const [lockedPlaceId, setLockedPlaceId] = useState<string | null>(null);
+  const [isPlaceIdLocked, setIsPlaceIdLocked] = useState(false);
   const [orgContext, setOrgContext] = useState<{ orgId: string; gameId: string } | null>(null);
   const [placeIdSaveError, setPlaceIdSaveError] = useState<string | null>(null);
   const [storageScope, setStorageScope] = useState(() => {
@@ -239,11 +242,18 @@ export const GoogleReviews = (): JSX.Element => {
 
       const storedSyncState = readStoredPlacesSyncState();
       const cachedEntry = storedSyncState[nextScope] ?? storedSyncState[DEFAULT_GOOGLE_PLACES_SCOPE] ?? null;
-      const storedPlaceId = await loadGooglePlaceIdForOrg(supabase, orgId);
+      const orgConfigs = await loadOrgBusinessConfigsForOrg(supabase, orgId);
+      const orgPlaceId = orgConfigs?.placeId ?? null;
+      setLockedPlaceId(orgPlaceId);
+      setIsPlaceIdLocked(Boolean(orgPlaceId));
+      const storedPlaceId = orgPlaceId ? orgPlaceId : await loadGooglePlaceIdForOrg(supabase, orgId);
       if (cachedEntry) {
+        const cachedPayload = cachedEntry.syncPayload;
+        const shouldDropCachedPayload =
+          Boolean(orgPlaceId) && Boolean(cachedPayload?.placeId) && cachedPayload?.placeId !== orgPlaceId;
         const nextEntry: StoredPlacesSyncEntry = {
           placeIdInput: storedPlaceId ?? cachedEntry.placeIdInput,
-          syncPayload: cachedEntry.syncPayload,
+          syncPayload: shouldDropCachedPayload ? null : cachedEntry.syncPayload,
         };
         setPlaceIdInput(nextEntry.placeIdInput);
         setSyncPayload(nextEntry.syncPayload);
@@ -278,7 +288,7 @@ export const GoogleReviews = (): JSX.Element => {
    */
   const syncGooglePlaces = async (): Promise<void> => {
     const trimmedInput = placeIdInput.trim();
-    let placeIdToUse: string | null = trimmedInput ? trimmedInput : null;
+    let placeIdToUse: string | null = lockedPlaceId ? lockedPlaceId : trimmedInput ? trimmedInput : null;
 
     if (!placeIdToUse && isSupabaseConfigured && supabase && orgContext) {
       placeIdToUse = await loadGooglePlaceIdForOrg(supabase, orgContext.orgId);
@@ -380,14 +390,31 @@ export const GoogleReviews = (): JSX.Element => {
               <div className="flex flex-col sm:flex-row sm:items-center gap-3">
                 <div className="min-w-0">
                   <div className="w-full sm:w-[360px]">
-                    <GooglePlaceSearchInput
-                      id="google-place-search"
-                      label="Rechercher un établissement"
-                      placeholder="Tapez un nom, une adresse…"
-                      placeId={placeIdInput}
-                      onPlaceIdChange={handlePlaceIdChange}
-                    />
-                    {placeIdSaveError ? <div className="mt-1 text-[11px] text-red-700">{placeIdSaveError}</div> : null}
+                    {isPlaceIdLocked ? (
+                      <div className="space-y-2">
+                        <div className="rounded-[16px] border border-gray-200 bg-white px-3 py-2">
+                          <div className="text-[11px] text-[#6b7280]">Établissement configuré dans Business</div>
+                          <div className="text-[12px] font-medium text-[#2d2d2d] break-all">{lockedPlaceId}</div>
+                        </div>
+                        <div className="flex items-center justify-between gap-3">
+                          <div className="text-[11px] text-[#6b7280]">Pour changer le Google Place ID, modifiez la fiche Business.</div>
+                          <Button asChild variant="outline" size="sm" className="shrink-0">
+                            <Link to="/business">Ouvrir Business</Link>
+                          </Button>
+                        </div>
+                      </div>
+                    ) : (
+                      <>
+                        <GooglePlaceSearchInput
+                          id="google-place-search"
+                          label="Rechercher un établissement"
+                          placeholder="Tapez un nom, une adresse…"
+                          placeId={placeIdInput}
+                          onPlaceIdChange={handlePlaceIdChange}
+                        />
+                        {placeIdSaveError ? <div className="mt-1 text-[11px] text-red-700">{placeIdSaveError}</div> : null}
+                      </>
+                    )}
                   </div>
                 </div>
 
