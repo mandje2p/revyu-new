@@ -38,12 +38,16 @@ describe("api/gainEmail helpers", () => {
     const html = buildGainEmailHtml({
       fullName: "Alice <script>",
       prizeLabel: "Café & viennoiserie",
+      businessName: "Maison & Co",
+      gameName: "Roue de la fortune",
       redeemUrl: "https://app.revyu.fr/redeem?token=abc",
       qrDataUrl: "data:image/png;base64,AAA",
     });
 
-    expect(html).toContain("Alice &lt;script&gt;, voici votre gain");
+    expect(html).toContain("Alice &lt;script&gt;, votre QR code est prêt");
     expect(html).toContain("Café &amp; viennoiserie");
+    expect(html).toContain("Maison &amp; Co");
+    expect(html).toContain("Roue de la fortune");
     expect(html).toContain("https://app.revyu.fr/redeem?token=abc");
   });
 
@@ -51,11 +55,15 @@ describe("api/gainEmail helpers", () => {
     const text = buildGainEmailText({
       fullName: null,
       prizeLabel: "Dessert offert",
+      businessName: "Boulangerie Revyu",
+      gameName: null,
       redeemUrl: "https://app.revyu.fr/redeem?token=abc",
       qrDataUrl: "data:image/png;base64,AAA",
     });
 
-    expect(text).toContain("Bonjour, voici votre gain : Dessert offert");
+    expect(text).toContain("Roue de la fortune");
+    expect(text).toContain("Commerce : Boulangerie Revyu");
+    expect(text).toContain("Gain remporté : Dessert offert");
     expect(text).toContain("https://app.revyu.fr/redeem?token=abc");
   });
 });

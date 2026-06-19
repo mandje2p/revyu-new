@@ -1,23 +1,24 @@
 import { describe, expect, it } from "vitest";
 
-import { buildPlayLink, getGameIdFromStorage } from "./playLink";
+import { buildPlayLink, getGameIdFromStorage, normalizePublicGameId } from "./playLink";
 
 describe("playLink", () => {
   it("buildPlayLink construit une URL /play avec les query params encodés", () => {
     const url = buildPlayLink({
       origin: "https://example.com",
       gameId: "550e8400-e29b-41d4-a716-446655440000",
-      sbUrl: "https://test.supabase.co",
-      sbAnonKey: "anon-key",
     });
 
-    expect(url).toBe(
-      "https://example.com/play?gameId=550e8400-e29b-41d4-a716-446655440000&sbUrl=https%3A%2F%2Ftest.supabase.co&sbAnonKey=anon-key",
-    );
+    expect(url).toBe("https://example.com/play?gameId=550e8400-e29b-41d4-a716-446655440000");
   });
 
   it("buildPlayLink omet les paramètres vides", () => {
-    const url = buildPlayLink({ origin: "https://example.com", gameId: null, sbUrl: "", sbAnonKey: undefined });
+    const url = buildPlayLink({ origin: "https://example.com", gameId: null });
+    expect(url).toBe("https://example.com/play");
+  });
+
+  it("buildPlayLink ignore un gameId invalide", () => {
+    const url = buildPlayLink({ origin: "https://example.com", gameId: '"><script>alert(1)</script>' });
     expect(url).toBe("https://example.com/play");
   });
 
@@ -54,5 +55,9 @@ describe("playLink", () => {
 
     expect(getGameIdFromStorage(fakeStorage)).toBe("first");
   });
-});
 
+  it("normalizePublicGameId rejette les caractères dangereux", () => {
+    expect(normalizePublicGameId("game-123")).toBe("game-123");
+    expect(normalizePublicGameId(" javascript:alert(1) ")).toBe(null);
+  });
+});

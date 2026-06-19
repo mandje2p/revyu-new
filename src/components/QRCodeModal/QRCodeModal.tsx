@@ -10,6 +10,36 @@ interface QRCodeModalProps {
   gameData?: any;
 }
 
+/**
+ * Échappe une valeur pour l'injecter sans risque dans un fragment HTML imprimable.
+ *
+ * @param {unknown} value Valeur brute à convertir et échapper.
+ * @returns {string} Chaîne sécurisée pour un contexte HTML texte/attribut.
+ * @throws {never} Ne lève pas d'erreur.
+ * @example
+ * const safeName = escapeHtml('Roue "Été"');
+ */
+function escapeHtml(value: unknown): string {
+  return String(value ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
+/**
+ * Affiche un modal de partage avec QR code, lien public et actions de diffusion d'un jeu.
+ *
+ * @param {QRCodeModalProps} props Propriétés du composant.
+ * @param {boolean} props.isOpen Indique si le modal doit être rendu.
+ * @param {() => void} props.onClose Callback appelé lors de la fermeture du modal.
+ * @param {any} [props.gameData] Métadonnées du jeu utilisées pour le nom et l'identifiant public.
+ * @returns {JSX.Element | null} Le modal prêt à être affiché, ou `null` s'il est fermé.
+ * @throws {never} Ne lève pas d'erreur directement ; les opérations asynchrones dégradent l'UI en best-effort.
+ * @example
+ * <QRCodeModal isOpen={isOpen} onClose={() => setIsOpen(false)} gameData={{ id: "game-123", name: "Roue Été" }} />
+ */
 export const QRCodeModal: React.FC<QRCodeModalProps> = ({ 
   isOpen, 
   onClose, 
@@ -31,8 +61,6 @@ export const QRCodeModal: React.FC<QRCodeModalProps> = ({
     return buildPlayLink({
       origin: window.location.origin,
       gameId,
-      sbUrl: (import.meta.env.VITE_SUPABASE_URL as string | undefined) ?? null,
-      sbAnonKey: (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined) ?? null,
     });
   }, [gameId]);
   
@@ -83,6 +111,14 @@ export const QRCodeModal: React.FC<QRCodeModalProps> = ({
     }
   };
   
+  /**
+   * Copie le lien public du jeu dans le presse-papiers puis affiche un retour utilisateur.
+   *
+   * @returns {Promise<void>} Une promesse résolue après la tentative de copie.
+   * @throws {never} Ne relaie pas les erreurs du presse-papiers ; elles sont converties en message UI.
+   * @example
+   * await handleCopyLink();
+   */
   const handleCopyLink = async () => {
     try {
       await navigator.clipboard.writeText(gameLink);
@@ -94,6 +130,14 @@ export const QRCodeModal: React.FC<QRCodeModalProps> = ({
     }
   };
 
+  /**
+   * Déclenche le partage natif si disponible, sinon copie le lien dans le presse-papiers.
+   *
+   * @returns {Promise<void>} Une promesse résolue après la tentative de partage.
+   * @throws {never} Ignore les erreurs du Web Share API pour préserver l'expérience utilisateur.
+   * @example
+   * await handleShare();
+   */
   const handleShare = async () => {
     if (navigator.share) {
       try {
@@ -110,6 +154,14 @@ export const QRCodeModal: React.FC<QRCodeModalProps> = ({
     }
   };
 
+  /**
+   * Télécharge un QR code PNG haute résolution pour le jeu courant.
+   *
+   * @returns {Promise<void>} Une promesse résolue une fois le téléchargement déclenché ou refusé.
+   * @throws {never} N'expose pas les erreurs de génération ; elles sont affichées via l'état du composant.
+   * @example
+   * await downloadQRCode();
+   */
   const downloadQRCode = async () => {
     const dataUrl = await generateHighResQRCodeDataUrl();
     if (!dataUrl) {
@@ -127,13 +179,23 @@ export const QRCodeModal: React.FC<QRCodeModalProps> = ({
     setTimeout(() => setDownloadMessage(""), 3000);
   };
 
+  /**
+   * Ouvre une fenêtre d'impression contenant une version imprimable du QR code et du lien du jeu.
+   *
+   * @returns {void}
+   * @throws {never} N'échoue pas explicitement si la fenêtre d'impression est bloquée.
+   * @example
+   * handlePrintQR();
+   */
   const handlePrintQR = () => {
     const printWindow = window.open('', '_blank');
     if (printWindow) {
+      const safeGameName = escapeHtml(gameData?.name || "Game");
+      const safeGameLink = escapeHtml(gameLink);
       printWindow.document.write(`
         <html>
           <head>
-            <title>QR Code - ${gameData?.name}</title>
+            <title>QR Code - ${safeGameName}</title>
             <style>
               body { font-family: Arial, sans-serif; text-align: center; padding: 20px; }
               .qr-container { margin: 20px auto; }
@@ -142,17 +204,17 @@ export const QRCodeModal: React.FC<QRCodeModalProps> = ({
             </style>
           </head>
           <body>
-            <h1>${gameData?.name || 'Game'}</h1>
+            <h1>${safeGameName}</h1>
             <div class="qr-container">
               <div style="width: 200px; height: 200px; border: 2px solid #333; margin: 0 auto; display: flex; align-items: center; justify-content: center; background: white;">
                 <div style="text-align: center;">
                   <div style="font-weight: bold; margin-bottom: 10px;">QR CODE</div>
-                  <div style="font-size: 12px;">${gameData?.name || 'Game'}</div>
+                  <div style="font-size: 12px;">${safeGameName}</div>
                 </div>
               </div>
             </div>
             <p>Scan to play the game</p>
-            <p style="font-size: 12px; word-break: break-all;">${gameLink}</p>
+            <p style="font-size: 12px; word-break: break-all;">${safeGameLink}</p>
           </body>
         </html>
       `);
@@ -161,6 +223,14 @@ export const QRCodeModal: React.FC<QRCodeModalProps> = ({
     }
   };
 
+  /**
+   * Ouvre le client email par défaut avec un message prérempli pour partager le jeu.
+   *
+   * @returns {Promise<void>} Une promesse résolue après l'ouverture de la fenêtre `mailto:`.
+   * @throws {never} Ne relaie pas d'erreur ; l'appel reste best-effort côté navigateur.
+   * @example
+   * await handleEmailQR();
+   */
   const handleEmailQR = async () => {
     const subject = encodeURIComponent(`QR Code for ${gameData?.name || 'Game'}`);
     const body = encodeURIComponent(`
@@ -184,14 +254,30 @@ Revyu Team
     setTimeout(() => setEmailMessage(""), 3000);
   };
   
-  // Handle click outside modal to close
+  /**
+   * Ferme le modal lorsqu'un clic survient sur le fond et non sur son contenu.
+   *
+   * @param {React.MouseEvent} e Événement souris déclenché sur le backdrop.
+   * @returns {void}
+   * @throws {never} Ne lève pas d'erreur.
+   * @example
+   * handleBackdropClick(event);
+   */
   const handleBackdropClick = (e: React.MouseEvent) => {
     if (e.target === e.currentTarget) {
       onClose();
     }
   };
   
-  // Handle keyboard navigation
+  /**
+   * Ferme le modal lorsque l'utilisateur appuie sur la touche Échap.
+   *
+   * @param {React.KeyboardEvent} e Événement clavier reçu par le backdrop.
+   * @returns {void}
+   * @throws {never} Ne lève pas d'erreur.
+   * @example
+   * handleKeyDown(event);
+   */
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Escape') {
       onClose();

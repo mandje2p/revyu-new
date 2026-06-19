@@ -876,8 +876,6 @@ export function buildSnapshotPlayLink(snapshot: AdminGameSnapshot): string {
     return buildPlayLink({
       origin,
       gameId: snapshot.gameId,
-      sbUrl: (import.meta.env.VITE_SUPABASE_URL as string | undefined) ?? null,
-      sbAnonKey: (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined) ?? null,
     });
   } catch {
     return "/play";

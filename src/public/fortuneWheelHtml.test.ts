@@ -56,6 +56,16 @@ describe("public/fortune-wheel.html", () => {
     expect(html).toContain('getQueryValue(PARENT_SEARCH, "sbAnonKey")');
   });
 
+  it("fallback la config Supabase publique depuis le localStorage quand l'URL /play est courte", () => {
+    const filePath = path.resolve(process.cwd(), "public", "fortune-wheel.html");
+    const html = readFileSync(filePath, "utf-8");
+
+    expect(html).toContain('const PUBLIC_SB_URL_STORAGE_KEY = "revyu.public.supabase.url"');
+    expect(html).toContain('const PUBLIC_SB_ANON_KEY_STORAGE_KEY = "revyu.public.supabase.anonKey"');
+    expect(html).toContain("getPublicRuntimeValueFromStorage(PUBLIC_SB_URL_STORAGE_KEY)");
+    expect(html).toContain("getPublicRuntimeValueFromStorage(PUBLIC_SB_ANON_KEY_STORAGE_KEY)");
+  });
+
   it("applique le nouveau habillage demandé pour la roue publique", () => {
     const filePath = path.resolve(process.cwd(), "public", "fortune-wheel.html");
     const html = readFileSync(filePath, "utf-8");

@@ -17,6 +17,7 @@ type IssueResponseBody = {
   redeemUrl?: string;
   qrDataUrl?: string;
   prizeLabel?: string | null;
+  businessName?: string | null;
   error?: string;
 };
 
@@ -205,6 +206,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
     }
 
     const prizeLabel = safeTrim(issueBody.prizeLabel) ?? "Votre gain";
+    const businessName = safeTrim(issueBody.businessName) ?? "Votre commerce";
     const transport = nodemailer.createTransport({
       host: smtp.host,
       port: smtp.port,
@@ -218,16 +220,20 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
     const mailResult = await transport.sendMail({
       from: smtp.from,
       to: parsedBody.value.email,
-      subject: `Votre gain : ${prizeLabel}`,
+      subject: `Roue de la fortune • ${prizeLabel}`,
       html: buildGainEmailHtml({
         fullName: parsedBody.value.fullName ?? null,
         prizeLabel,
+        businessName,
+        gameName: "Roue de la fortune",
         redeemUrl: issueBody.redeemUrl,
         qrDataUrl: issueBody.qrDataUrl,
       }),
       text: buildGainEmailText({
         fullName: parsedBody.value.fullName ?? null,
         prizeLabel,
+        businessName,
+        gameName: "Roue de la fortune",
         redeemUrl: issueBody.redeemUrl,
         qrDataUrl: issueBody.qrDataUrl,
       }),
@@ -238,7 +244,9 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
       winId: issueBody.winId,
       token: issueBody.token,
       redeemUrl: issueBody.redeemUrl,
+      qrDataUrl: issueBody.qrDataUrl,
       prizeLabel,
+      businessName,
       messageId: typeof mailResult?.messageId === "string" ? mailResult.messageId : null,
     });
   } catch (error) {

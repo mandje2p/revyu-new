@@ -1,12 +1,13 @@
 import { useEffect, useMemo } from "react";
 import { useLocation } from "react-router-dom";
 import { seedGamesStorage } from "../lib/gamesBootstrap";
+import { normalizePublicGameId, seedPublicSupabaseRuntime } from "../lib/playLink";
 
 /**
  * Page `/play` : affiche le jeu en iframe plein écran, basé sur un HTML standalone (`/fortune-wheel.html`).
  *
- * Les query params sont propagés au fichier HTML afin de permettre l'appel direct à l'Edge Function Supabase `log-spin`
- * (ex: `gameId`, `sbUrl`, `sbAnonKey`).
+ * Le lien public reste volontairement court (`/play?gameId=...`) ; la configuration
+ * Supabase publique nécessaire au HTML standalone est semée côté navigateur avant usage.
  *
  * @returns {JSX.Element} L'iframe plein écran du jeu.
  * @throws {Error} Si le composant est rendu en dehors d'un `Router` (contexte `react-router-dom` manquant).
@@ -15,12 +16,33 @@ import { seedGamesStorage } from "../lib/gamesBootstrap";
  */
 export const FortuneWheelPlay = (): JSX.Element => {
   const location = useLocation();
-  const iframeSrc = useMemo(() => `/fortune-wheel.html${location.search ?? ""}`, [location.search]);
+  const iframeSrc = useMemo(() => {
+    const params = new URLSearchParams(location.search ?? "");
+    const gameId = normalizePublicGameId(params.get("gameId"));
+    const nextParams = new URLSearchParams();
+
+    if (gameId) nextParams.set("gameId", gameId);
+
+    for (const [key, value] of params.entries()) {
+      if (key === "gameId" || key === "sbUrl" || key === "sbAnonKey") continue;
+      nextParams.append(key, value);
+    }
+
+    const query = nextParams.toString();
+    return query ? `/fortune-wheel.html?${query}` : "/fortune-wheel.html";
+  }, [location.search]);
+
+  if (typeof window !== "undefined") {
+    seedPublicSupabaseRuntime(window.localStorage, {
+      sbUrl: (import.meta.env.VITE_SUPABASE_URL as string | undefined) ?? null,
+      sbAnonKey: (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined) ?? null,
+    });
+  }
 
   useEffect(() => {
     if (typeof window === "undefined") return;
     const params = new URLSearchParams(location.search ?? "");
-    const gameId = params.get("gameId")?.trim();
+    const gameId = normalizePublicGameId(params.get("gameId"));
     if (!gameId) return;
     seedGamesStorage(window.localStorage, gameId);
   }, [location.search]);

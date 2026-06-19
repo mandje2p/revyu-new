@@ -51,6 +51,7 @@ async function loadPublicWheel(options?: {
   actions?: StoredAction[];
   publicPayload?: Record<string, unknown> | null;
   logSpinPayload?: Record<string, unknown> | null;
+  runtimeConfig?: { sbUrl?: string; sbAnonKey?: string };
 }) {
   const fetchMock = vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
     const url = String(input);
@@ -98,6 +99,12 @@ async function loadPublicWheel(options?: {
       if (options?.actions) {
         window.localStorage.setItem("revyu.wheelActions.v1", JSON.stringify(options.actions));
       }
+      if (options?.runtimeConfig?.sbUrl) {
+        window.localStorage.setItem("revyu.public.supabase.url", options.runtimeConfig.sbUrl);
+      }
+      if (options?.runtimeConfig?.sbAnonKey) {
+        window.localStorage.setItem("revyu.public.supabase.anonKey", options.runtimeConfig.sbAnonKey);
+      }
     },
   });
 
@@ -113,8 +120,9 @@ describe("fortune-wheel public behavior", () => {
   it("révèle que submitForm saute l'enrichissement joueur quand un winId existe déjà", async () => {
     const debugEvents: Array<{ type: string; detail: Record<string, unknown> | null }> = [];
     const { dom, fetchMock } = await loadPublicWheel({
-      url: "https://example.com/fortune-wheel.html?gameId=game-3&sbUrl=https%3A%2F%2Fdemo.supabase.co&sbAnonKey=anon",
+      url: "https://example.com/fortune-wheel.html?gameId=game-3",
       logSpinPayload: { winId: "win-123" },
+      runtimeConfig: { sbUrl: "https://demo.supabase.co", sbAnonKey: "anon" },
     });
 
     dom.window.addEventListener("revyu:wheel-debug", ((event: Event) => {
@@ -195,11 +203,12 @@ describe("fortune-wheel public behavior", () => {
 
   it("applique le libellé de perte configuré sans régression sur l'action publique", async () => {
     const { dom, fetchMock } = await loadPublicWheel({
-      url: "https://example.com/fortune-wheel.html?gameId=game-2&sbUrl=https%3A%2F%2Fdemo.supabase.co&sbAnonKey=anon",
+      url: "https://example.com/fortune-wheel.html?gameId=game-2",
       publicPayload: {
         display: { lossSubmitText: "REFAIRE UNE ACTION" },
         actions: [{ source: "tripadvisor", target: "https://tripadvisor.example/review" }],
       },
+      runtimeConfig: { sbUrl: "https://demo.supabase.co", sbAnonKey: "anon" },
     });
 
     const { document } = dom.window;
@@ -215,8 +224,9 @@ describe("fortune-wheel public behavior", () => {
 
   it("génère un nouvel externalId après reset pour éviter d'écraser le joueur précédent", async () => {
     const { dom, fetchMock } = await loadPublicWheel({
-      url: "https://example.com/fortune-wheel.html?gameId=game-4&sbUrl=https%3A%2F%2Fdemo.supabase.co&sbAnonKey=anon",
+      url: "https://example.com/fortune-wheel.html?gameId=game-4",
       logSpinPayload: { ok: true },
+      runtimeConfig: { sbUrl: "https://demo.supabase.co", sbAnonKey: "anon" },
     });
 
     const exposed = dom.window as Window & {

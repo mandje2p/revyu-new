@@ -916,7 +916,7 @@
       function getGameIdFromStorage() {
         try {
           const selectedId = window.localStorage.getItem("revyu.games.selectedId");
-          if (selectedId && String(selectedId).trim()) return String(selectedId).trim();
+          if (selectedId && normalizePublicGameId(selectedId)) return normalizePublicGameId(selectedId);
 
           const gamesRaw = window.localStorage.getItem("revyu.games.v1");
           if (!gamesRaw) return null;
@@ -926,28 +926,71 @@
           const first = parsed.find(function (g) {
             return g && typeof g === "object" && typeof g.id === "string" && String(g.id).trim();
           });
-          return first ? String(first.id).trim() : null;
+          return first ? normalizePublicGameId(String(first.id).trim()) : null;
         } catch (e) {
           return null;
         }
       }
 
+      function normalizePublicGameId(value) {
+        if (typeof value !== "string") return null;
+        var trimmed = String(value).trim();
+        return /^[A-Za-z0-9_-]{1,120}$/.test(trimmed) ? trimmed : null;
+      }
+
       const PARENT_SEARCH = getParentSearch();
-      const SB_URL = getQueryValue(window.location.search, "sbUrl") || getQueryValue(PARENT_SEARCH, "sbUrl");
-      const SB_ANON_KEY = getQueryValue(window.location.search, "sbAnonKey") || getQueryValue(PARENT_SEARCH, "sbAnonKey");
-      const GAME_ID = getQueryValue(window.location.search, "gameId") || getQueryValue(PARENT_SEARCH, "gameId") || getGameIdFromStorage();
+      const PUBLIC_SB_URL_STORAGE_KEY = "revyu.public.supabase.url";
+      const PUBLIC_SB_ANON_KEY_STORAGE_KEY = "revyu.public.supabase.anonKey";
+
+      function getPublicRuntimeValueFromStorage(key) {
+        try {
+          const value = window.localStorage.getItem(key);
+          return value && String(value).trim() ? String(value).trim() : null;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      const SB_URL =
+        getQueryValue(window.location.search, "sbUrl") ||
+        getQueryValue(PARENT_SEARCH, "sbUrl") ||
+        getPublicRuntimeValueFromStorage(PUBLIC_SB_URL_STORAGE_KEY);
+      const SB_ANON_KEY =
+        getQueryValue(window.location.search, "sbAnonKey") ||
+        getQueryValue(PARENT_SEARCH, "sbAnonKey") ||
+        getPublicRuntimeValueFromStorage(PUBLIC_SB_ANON_KEY_STORAGE_KEY);
+      const GAME_ID =
+        normalizePublicGameId(getQueryValue(window.location.search, "gameId")) ||
+        normalizePublicGameId(getQueryValue(PARENT_SEARCH, "gameId")) ||
+        getGameIdFromStorage();
 
       function getRuntimeSbUrl() {
-        return getQueryValue(window.location.search, "sbUrl") || getQueryValue(PARENT_SEARCH, "sbUrl") || SB_URL || null;
+        return (
+          getQueryValue(window.location.search, "sbUrl") ||
+          getQueryValue(PARENT_SEARCH, "sbUrl") ||
+          getPublicRuntimeValueFromStorage(PUBLIC_SB_URL_STORAGE_KEY) ||
+          SB_URL ||
+          null
+        );
       }
 
       function getRuntimeSbAnonKey() {
-        return getQueryValue(window.location.search, "sbAnonKey") || getQueryValue(PARENT_SEARCH, "sbAnonKey") || SB_ANON_KEY || null;
+        return (
+          getQueryValue(window.location.search, "sbAnonKey") ||
+          getQueryValue(PARENT_SEARCH, "sbAnonKey") ||
+          getPublicRuntimeValueFromStorage(PUBLIC_SB_ANON_KEY_STORAGE_KEY) ||
+          SB_ANON_KEY ||
+          null
+        );
       }
 
       function getRuntimeGameId() {
         return (
-          getQueryValue(window.location.search, "gameId") || getQueryValue(PARENT_SEARCH, "gameId") || getGameIdFromStorage() || GAME_ID || null
+          normalizePublicGameId(getQueryValue(window.location.search, "gameId")) ||
+          normalizePublicGameId(getQueryValue(PARENT_SEARCH, "gameId")) ||
+          getGameIdFromStorage() ||
+          GAME_ID ||
+          null
         );
       }
 

@@ -148,7 +148,7 @@ describe("send-gain-email API", () => {
     expect(sendMailMock).toHaveBeenCalledWith(
       expect.objectContaining({
         to: "client@revyu.fr",
-        subject: "Votre gain : Café offert",
+        subject: "Roue de la fortune • Café offert",
       }),
     );
     expect(res.statusCode).toBe(200);

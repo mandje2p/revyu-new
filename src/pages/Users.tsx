@@ -29,6 +29,7 @@ const joinedAtPeriodOptions: Array<{ value: JoinedAtPeriodPreset; label: string 
   { value: "previousMonth", label: "Mois précédent" },
   { value: "custom", label: "Personnalisé" },
 ];
+
 const USERS_PER_PAGE = 25;
 
 /**
@@ -259,43 +260,45 @@ export const Users = (): JSX.Element => {
           </p>
         </div>
 
-        <Button
-          variant="outline"
-          className="rounded-[18px] h-auto px-4 py-2 text-[12px] text-[#2d2d2d]"
-          onClick={() => {
-            setIsLoading(true);
-            setErrorMessage(null);
-            if (!user?.id || !isSupabaseConfigured || !supabase) {
-              setUsers([]);
-              setIsLoading(false);
-              setErrorMessage("Connectez Supabase pour charger la liste des utilisateurs.");
-              return;
-            }
-            loadUsersWithGains(supabase, user.id)
-              .then((nextUsers) => setUsers(nextUsers))
-              .catch((error) => {
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3 self-start lg:self-auto">
+          <Button
+            variant="outline"
+            className="rounded-[18px] h-auto px-4 py-2 text-[12px] text-[#2d2d2d]"
+            onClick={() => {
+              setIsLoading(true);
+              setErrorMessage(null);
+              if (!user?.id || !isSupabaseConfigured || !supabase) {
                 setUsers([]);
-                setErrorMessage(resolveSupabaseErrorMessage(error, "Impossible de charger les utilisateurs depuis Supabase."));
-              })
-              .finally(() => setIsLoading(false));
-          }}
-        >
-          <RefreshCwIcon className="w-4 h-4 mr-2" />
-          Actualiser
-        </Button>
+                setIsLoading(false);
+                setErrorMessage("Connectez Supabase pour charger la liste des utilisateurs.");
+                return;
+              }
+              loadUsersWithGains(supabase, user.id)
+                .then((nextUsers) => setUsers(nextUsers))
+                .catch((error) => {
+                  setUsers([]);
+                  setErrorMessage(resolveSupabaseErrorMessage(error, "Impossible de charger les utilisateurs depuis Supabase."));
+                })
+                .finally(() => setIsLoading(false));
+            }}
+          >
+            <RefreshCwIcon className="w-4 h-4 mr-2" />
+            Actualiser
+          </Button>
 
-        <Button
-          variant="outline"
-          className="rounded-[18px] h-auto px-4 py-2 text-[12px] text-[#2d2d2d]"
-          disabled={visibleUsers.length === 0}
-          onClick={() => {
-            const csv = usersToCsv(visibleUsers);
-            const filename = `revyu-utilisateurs-${new Date().toISOString().slice(0, 10)}.csv`;
-            downloadCsv(filename, csv);
-          }}
-        >
-          Exporter CSV
-        </Button>
+          <Button
+            variant="outline"
+            className="rounded-[18px] h-auto px-4 py-2 text-[12px] text-[#2d2d2d]"
+            disabled={visibleUsers.length === 0}
+            onClick={() => {
+              const csv = usersToCsv(visibleUsers);
+              const filename = `revyu-utilisateurs-${new Date().toISOString().slice(0, 10)}.csv`;
+              downloadCsv(filename, csv);
+            }}
+          >
+            Exporter CSV
+          </Button>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
@@ -394,6 +397,7 @@ export const Users = (): JSX.Element => {
                 </option>
               ))}
             </select>
+
           </div>
 
           {periodWarning ? <div className="text-[11px] text-[#9ca3af] -mt-3 mb-4">{periodWarning}</div> : null}

@@ -51,8 +51,8 @@ describe("LoyaltyPreview", () => {
     const linkArg = toDataURLMock.mock.calls[0]?.[0];
     expect(String(linkArg)).toContain("/play?");
     expect(String(linkArg)).toContain("gameId=550e8400-e29b-41d4-a716-446655440000");
-    expect(String(linkArg)).toContain(encodeURIComponent("https://test.supabase.co"));
-    expect(String(linkArg)).toContain("sbAnonKey=anon-key");
+    expect(String(linkArg)).not.toContain("sbUrl=");
+    expect(String(linkArg)).not.toContain("sbAnonKey=");
 
     const qrImg = await screen.findByAltText("QR code du jeu");
     expect(qrImg).toHaveAttribute("src", "data:image/png;base64,TEST");
@@ -92,7 +92,7 @@ describe("LoyaltyPreview", () => {
     expect(toDataURLMock).toHaveBeenCalledTimes(1);
 
     const firstLinkArg = toDataURLMock.mock.calls[0]?.[0];
-    expect(String(firstLinkArg)).toContain("/play?");
+    expect(String(firstLinkArg)).toContain("/play");
     expect(String(firstLinkArg)).not.toContain("gameId=");
 
     window.localStorage.setItem("revyu.games.selectedId", "550e8400-e29b-41d4-a716-446655440000");

@@ -83,8 +83,27 @@ type MembershipOrgRow = {
   org_id: string;
 };
 
+/**
+ * Normalise une chaîne pour les comparaisons texte insensibles à la casse.
+ *
+ * @param {string | null | undefined} value Valeur à nettoyer.
+ * @returns {string} Chaîne trimmée en minuscules, ou chaîne vide si absente.
+ * @throws {never} Ne lève pas d'erreur.
+ * @example
+ * normalizeValue("  Alice "); // "alice"
+ */
 const normalizeValue = (value: string | null | undefined): string => value?.trim().toLowerCase() ?? "";
 
+/**
+ * Émet un événement navigateur de debug pour tracer les chargements utilisateurs sans polluer la console.
+ *
+ * @param {string} type Type d'événement métier émis.
+ * @param {Record<string, unknown>} detail Données sérialisables associées à l'événement.
+ * @returns {void}
+ * @throws {never} Ne lève pas d'erreur ; ignore silencieusement les environnements sans `window`/`CustomEvent`.
+ * @example
+ * emitUsersDebug("load-users", { count: 12 });
+ */
 function emitUsersDebug(type: string, detail: Record<string, unknown>): void {
   try {
     if (typeof window === "undefined" || typeof window.dispatchEvent !== "function" || typeof CustomEvent !== "function") return;
@@ -251,6 +270,15 @@ export function filterUsersWithGains(
   });
 }
 
+/**
+ * Échappe une cellule CSV en doublant les guillemets et en encapsulant la valeur.
+ *
+ * @param {string} value Valeur brute à sérialiser dans le CSV.
+ * @returns {string} Cellule CSV correctement échappée.
+ * @throws {never} Ne lève pas d'erreur.
+ * @example
+ * escapeCsvCell('Jean "JR"'); // "\"Jean \"\"JR\"\"\""
+ */
 const escapeCsvCell = (value: string): string => `"${value.replaceAll('"', '""')}"`;
 
 /**
@@ -298,6 +326,16 @@ export function usersToCsv(users: UserWithGains[]): string {
   return [header.map(escapeCsvCell).join(","), ...rows].join("\r\n");
 }
 
+/**
+ * Résout l'organisation courante d'un utilisateur via l'adhésion explicite puis le profil par défaut.
+ *
+ * @param {SupabaseClient} client Client Supabase déjà initialisé.
+ * @param {string} userId Identifiant de l'utilisateur authentifié.
+ * @returns {Promise<string | null>} Identifiant d'organisation ou `null` si aucun accès n'est disponible.
+ * @throws {unknown} Propage les erreurs Supabase hors cas toléré `permission denied` sur le profil.
+ * @example
+ * const orgId = await resolveCurrentOrgId(supabase, currentUser.id);
+ */
 async function resolveCurrentOrgId(client: SupabaseClient, userId: string): Promise<string | null> {
   const { data: membership, error: membershipError } = await client
     .from("memberships")
