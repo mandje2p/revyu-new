@@ -49,7 +49,6 @@ export const Sidebar = ({ onCollapseChange }: { onCollapseChange: (collapsed: bo
   const { language, setLanguage, t } = useLanguage();
   const { logout, user } = useAuth();
   const [isCollapsed, setIsCollapsed] = useState(false);
-  const [showAccountMenu, setShowAccountMenu] = useState(false);
   const [showLanguageDropdown, setShowLanguageDropdown] = useState(false);
   const [showLoyaltyMenu, setShowLoyaltyMenu] = useState(true);
 
@@ -163,7 +162,6 @@ export const Sidebar = ({ onCollapseChange }: { onCollapseChange: (collapsed: bo
     const newCollapsedState = !isCollapsed;
     setIsCollapsed(newCollapsedState);
     if (newCollapsedState) {
-      setShowAccountMenu(false);
       setShowLanguageDropdown(false);
     }
     onCollapseChange(newCollapsedState);
@@ -293,63 +291,20 @@ export const Sidebar = ({ onCollapseChange }: { onCollapseChange: (collapsed: bo
                     <UserIcon className="w-4 h-4 text-[#2d2d2d]" />
                   )}
                 </div>
-                <button
-                  type="button"
-                  className="flex-1 text-left"
-                  onClick={() => setShowAccountMenu((value) => !value)}
-                  aria-label="Ouvrir le menu compte"
-                >
+                <div className="flex-1 text-left">
                   <div className="text-white text-[12px] font-medium">{userDisplayName}</div>
                   <div className="text-[#ababaa] text-[10px]">Utilisateur</div>
-                </button>
+                </div>
                 <Button
                   variant="ghost"
-                  onClick={() => setShowAccountMenu((value) => !value)}
+                  onClick={() => navigate("/account")}
                   className="p-1 h-auto hover:bg-[#404040] rounded"
-                  title="Menu compte"
-                  aria-label="Basculer le menu compte"
+                  title="Paramètres du compte"
+                  aria-label="Paramètres du compte"
                 >
-                  {showAccountMenu ? (
-                    <ChevronUpIcon className="w-4 h-4 text-[#ababaa] hover:text-white" />
-                  ) : (
-                    <ChevronDownIcon className="w-4 h-4 text-[#ababaa] hover:text-white" />
-                  )}
+                  <SettingsIcon className="w-4 h-4 text-[#ababaa] hover:text-white" />
                 </Button>
               </div>
-
-              {showAccountMenu && (
-                <div className="mt-2 bg-[#323231] rounded-lg p-1 border border-[#3a3a39]">
-                  <Button
-                    variant="ghost"
-                    onClick={() => {
-                      setShowAccountMenu(false);
-                      navigate('/account');
-                    }}
-                    className="w-full justify-between px-3 py-2 text-[#ababaa] hover:text-white hover:bg-[#404040] rounded-lg"
-                  >
-                    <span className="inline-flex items-center gap-3">
-                      <UserIcon className="w-4 h-4" />
-                      <span className="text-[12px]">Compte</span>
-                    </span>
-                    <ChevronRightIcon className="w-4 h-4" />
-                  </Button>
-
-                  <Button
-                    variant="ghost"
-                    onClick={() => {
-                      setShowAccountMenu(false);
-                      navigate('/settings');
-                    }}
-                    className="w-full justify-between px-3 py-2 text-[#ababaa] hover:text-white hover:bg-[#404040] rounded-lg"
-                  >
-                    <span className="inline-flex items-center gap-3">
-                      <SettingsIcon className="w-4 h-4" />
-                      <span className="text-[12px]">Paramètres</span>
-                    </span>
-                    <ChevronRightIcon className="w-4 h-4" />
-                  </Button>
-                </div>
-              )}
             </div>
 
             <div className="relative">

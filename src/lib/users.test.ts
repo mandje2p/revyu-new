@@ -3,6 +3,7 @@ import {
   buildUsersWithGains,
   filterUsersWithGains,
   loadUsersWithGains,
+  usersToCsv,
   type PlayerRow,
   type PrizeRow,
   type SpinRow,
@@ -139,6 +140,18 @@ describe("users helpers", () => {
     expect(filterUsersWithGains(users, "", "withoutGains")[0]?.id).toBe("player-2");
   });
 
+  it("filterUsersWithGains applique un filtre joinedAt optionnel (période)", () => {
+    const users: UserWithGains[] = buildUsersWithGains(samplePlayers, sampleSpins, sampleWins, samplePrizes);
+
+    const june15Only = filterUsersWithGains(users, "", "all", {
+      start: new Date("2026-06-15T00:00:00.000Z"),
+      endExclusive: new Date("2026-06-16T00:00:00.000Z"),
+    });
+
+    expect(june15Only).toHaveLength(1);
+    expect(june15Only[0]?.id).toBe("player-1");
+  });
+
   it("buildUsersWithGains utilise le prize_label du spin quand le prize_id est absent", () => {
     const users = buildUsersWithGains(
       samplePlayers,
@@ -157,6 +170,31 @@ describe("users helpers", () => {
     );
 
     expect(users[0]?.lastGainLabel).toBe("Burger offert");
+  });
+
+  it("usersToCsv génère un CSV avec en-têtes et échappement (cas nominal)", () => {
+    const users: UserWithGains[] = [
+      {
+        id: "player-1",
+        displayName: 'Marie "Dupont"',
+        email: "marie@example.com",
+        phone: null,
+        joinedAt: "2026-06-15T10:00:00.000Z",
+        totalGains: 2,
+        redeemedGains: 1,
+        lastGainLabel: "Café, offert",
+        lastGainAt: "2026-06-17T12:00:00.000Z",
+        lastGainRedeemed: true,
+        lastGainRedeemedAt: "2026-06-18T09:00:00.000Z",
+      },
+    ];
+
+    const csv = usersToCsv(users);
+    const lines = csv.split("\r\n");
+    expect(lines[0]).toContain('"id"');
+    expect(lines).toHaveLength(2);
+    expect(lines[1]).toContain('"Marie ""Dupont"""');
+    expect(lines[1]).toContain('"Café, offert"');
   });
 
   it("loadUsersWithGains charge les données Supabase et les transforme (cas nominal)", async () => {

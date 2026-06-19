@@ -45,7 +45,7 @@ describe("Sidebar (profil)", () => {
     expect(screen.queryByText("Lingkan")).not.toBeInTheDocument();
   });
 
-  it("déplace le menu compte dans le bloc profil et l'ouvre à la demande", async () => {
+  it("affiche un bouton Paramètres du compte (écrou) sans sous-menu", async () => {
     const user = userEvent.setup();
     const { useAuth } = (await import("../../hooks/useAuth")) as any;
     useAuth.mockReturnValue({
@@ -67,12 +67,9 @@ describe("Sidebar (profil)", () => {
       </LanguageProvider>,
     );
 
+    expect(screen.getByRole("button", { name: "Paramètres du compte" })).toBeInTheDocument();
+    expect(screen.queryByText("Compte")).not.toBeInTheDocument();
     expect(screen.queryByText("Paramètres")).not.toBeInTheDocument();
-
-    await user.click(screen.getByRole("button", { name: "Basculer le menu compte" }));
-
-    expect(screen.getByText("Compte")).toBeInTheDocument();
-    expect(screen.getByText("Paramètres")).toBeInTheDocument();
   });
 
   it("redirige vers des destinations dédiées pour Compte et Paramètres", async () => {
@@ -98,8 +95,7 @@ describe("Sidebar (profil)", () => {
       </LanguageProvider>,
     );
 
-    await user.click(screen.getByRole("button", { name: "Basculer le menu compte" }));
-    await user.click(screen.getByText("Compte").closest("button") as HTMLButtonElement);
+    await user.click(screen.getByRole("button", { name: "Paramètres du compte" }));
     expect(screen.getByTestId("location")).toHaveTextContent("/account");
   });
 });

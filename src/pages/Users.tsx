@@ -6,7 +6,14 @@ import { Card, CardContent } from "../components/ui/card";
 import { Button } from "../components/ui/button";
 import { Spinner } from "../components/ui/spinner";
 import { isSupabaseConfigured, supabase } from "../lib/supabaseClient";
-import { filterUsersWithGains, loadUsersWithGains, type UserGainFilter, type UserWithGains } from "../lib/users";
+import {
+  filterUsersWithGains,
+  loadUsersWithGains,
+  usersToCsv,
+  type JoinedAtDateRange,
+  type UserGainFilter,
+  type UserWithGains,
+} from "../lib/users";
 
 const gainFilterOptions: Array<{ value: UserGainFilter; label: string }> = [
   { value: "all", label: "Tous les utilisateurs" },
@@ -14,7 +21,68 @@ const gainFilterOptions: Array<{ value: UserGainFilter; label: string }> = [
   { value: "withoutGains", label: "Sans gain" },
   { value: "redeemed", label: "Gains remis" },
 ];
+
+type JoinedAtPeriodPreset = "currentMonth" | "previousMonth" | "custom";
+
+const joinedAtPeriodOptions: Array<{ value: JoinedAtPeriodPreset; label: string }> = [
+  { value: "currentMonth", label: "Mois courant" },
+  { value: "previousMonth", label: "Mois précédent" },
+  { value: "custom", label: "Personnalisé" },
+];
 const USERS_PER_PAGE = 25;
+
+/**
+ * Ajoute un nombre de jours à une date (copie non mutante).
+ *
+ * @param {Date} date Date de référence.
+ * @param {number} days Nombre de jours à ajouter (peut être négatif).
+ * @returns {Date} Nouvelle date décalée.
+ * @throws {never} Ne lève pas d'erreur.
+ * @example
+ * addDays(new Date("2026-06-01T00:00:00.000Z"), 1); // 2026-06-02...
+ */
+const addDays = (date: Date, days: number): Date => {
+  const next = new Date(date);
+  next.setDate(next.getDate() + days);
+  return next;
+};
+
+/**
+ * Parse une valeur d'input type="date" (YYYY-MM-DD) en Date locale à minuit.
+ *
+ * @param {string} value Valeur brute de l'input.
+ * @returns {Date | null} Date locale ou `null` si vide/invalide.
+ * @throws {never} Ne lève pas d'erreur.
+ * @example
+ * parseDateInput("2026-06-19"); // Date locale 19/06/2026 00:00
+ */
+const parseDateInput = (value: string): Date | null => {
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  const date = new Date(`${trimmed}T00:00:00`);
+  if (Number.isNaN(date.getTime())) return null;
+  return date;
+};
+
+/**
+ * Télécharge un CSV en générant un Blob + URL locale et en simulant un clic sur un lien.
+ *
+ * @param {string} filename Nom de fichier proposé au téléchargement.
+ * @param {string} csvContent Contenu CSV (UTF-8).
+ * @returns {void}
+ * @throws {never} Ne lève pas d'erreur.
+ * @example
+ * downloadCsv("export.csv", "a,b\\r\\n1,2");
+ */
+const downloadCsv = (filename: string, csvContent: string): void => {
+  const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  link.click();
+  URL.revokeObjectURL(url);
+};
 
 /**
  * Formate une date ISO en libellé FR compact pour la page utilisateurs.
@@ -65,6 +133,9 @@ export const Users = (): JSX.Element => {
   const [users, setUsers] = useState<UserWithGains[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [gainFilter, setGainFilter] = useState<UserGainFilter>("all");
+  const [joinedAtPreset, setJoinedAtPreset] = useState<JoinedAtPeriodPreset>("currentMonth");
+  const [customStart, setCustomStart] = useState("");
+  const [customEnd, setCustomEnd] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -114,7 +185,41 @@ export const Users = (): JSX.Element => {
     };
   }, [user?.id]);
 
-  const visibleUsers = useMemo(() => filterUsersWithGains(users, searchTerm, gainFilter), [users, searchTerm, gainFilter]);
+  const joinedAtRange = useMemo<JoinedAtDateRange | null>(() => {
+    const now = new Date();
+    if (joinedAtPreset === "currentMonth") {
+      const start = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0, 0);
+      const endExclusive = new Date(now.getFullYear(), now.getMonth() + 1, 1, 0, 0, 0, 0);
+      return { start, endExclusive };
+    }
+
+    if (joinedAtPreset === "previousMonth") {
+      const start = new Date(now.getFullYear(), now.getMonth() - 1, 1, 0, 0, 0, 0);
+      const endExclusive = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0, 0);
+      return { start, endExclusive };
+    }
+
+    const start = parseDateInput(customStart);
+    const end = parseDateInput(customEnd);
+    if (!start || !end) return null;
+    if (start > end) return null;
+    return { start, endExclusive: addDays(end, 1) };
+  }, [customEnd, customStart, joinedAtPreset]);
+
+  const periodWarning = useMemo(() => {
+    if (joinedAtPreset !== "custom") return null;
+    if (!customStart.trim() || !customEnd.trim()) return "Sélectionnez une date de début et une date de fin.";
+    const start = parseDateInput(customStart);
+    const end = parseDateInput(customEnd);
+    if (!start || !end) return "Dates invalides.";
+    if (start > end) return "La date de début doit être antérieure à la date de fin.";
+    return null;
+  }, [customEnd, customStart, joinedAtPreset]);
+
+  const visibleUsers = useMemo(
+    () => filterUsersWithGains(users, searchTerm, gainFilter, joinedAtRange),
+    [users, searchTerm, gainFilter, joinedAtRange],
+  );
   const totalPages = Math.max(1, Math.ceil(visibleUsers.length / USERS_PER_PAGE));
   const paginatedUsers = useMemo(() => {
     const page = Math.min(currentPage, totalPages);
@@ -124,7 +229,7 @@ export const Users = (): JSX.Element => {
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchTerm, gainFilter]);
+  }, [searchTerm, gainFilter, joinedAtPreset, customStart, customEnd]);
 
   useEffect(() => {
     if (currentPage > totalPages) {
@@ -134,11 +239,11 @@ export const Users = (): JSX.Element => {
 
   const metrics = useMemo(
     () => ({
-      totalUsers: users.length,
-      usersWithGains: users.filter((entry) => entry.totalGains > 0).length,
-      redeemedGains: users.reduce((total, entry) => total + entry.redeemedGains, 0),
+      totalUsers: visibleUsers.length,
+      usersWithGains: visibleUsers.filter((entry) => entry.totalGains > 0).length,
+      redeemedGains: visibleUsers.reduce((total, entry) => total + entry.redeemedGains, 0),
     }),
-    [users],
+    [visibleUsers],
   );
 
   return (
@@ -177,6 +282,19 @@ export const Users = (): JSX.Element => {
         >
           <RefreshCwIcon className="w-4 h-4 mr-2" />
           Actualiser
+        </Button>
+
+        <Button
+          variant="outline"
+          className="rounded-[18px] h-auto px-4 py-2 text-[12px] text-[#2d2d2d]"
+          disabled={visibleUsers.length === 0}
+          onClick={() => {
+            const csv = usersToCsv(visibleUsers);
+            const filename = `revyu-utilisateurs-${new Date().toISOString().slice(0, 10)}.csv`;
+            downloadCsv(filename, csv);
+          }}
+        >
+          Exporter CSV
         </Button>
       </div>
 
@@ -233,6 +351,38 @@ export const Users = (): JSX.Element => {
             </div>
 
             <select
+              value={joinedAtPreset}
+              onChange={(event) => setJoinedAtPreset(event.target.value as JoinedAtPeriodPreset)}
+              className="rounded-[18px] border border-gray-200 bg-white px-4 py-3 text-[12px] text-[#2d2d2d] focus:outline-none focus:ring-2 focus:ring-[var(--theme-primary)]"
+              aria-label="Filtrer par période d'inscription"
+            >
+              {joinedAtPeriodOptions.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+
+            {joinedAtPreset === "custom" ? (
+              <div className="flex flex-col sm:flex-row gap-2">
+                <input
+                  type="date"
+                  value={customStart}
+                  onChange={(event) => setCustomStart(event.target.value)}
+                  className="rounded-[18px] border border-gray-200 bg-white px-4 py-3 text-[12px] text-[#2d2d2d] focus:outline-none focus:ring-2 focus:ring-[var(--theme-primary)]"
+                  aria-label="Date de début"
+                />
+                <input
+                  type="date"
+                  value={customEnd}
+                  onChange={(event) => setCustomEnd(event.target.value)}
+                  className="rounded-[18px] border border-gray-200 bg-white px-4 py-3 text-[12px] text-[#2d2d2d] focus:outline-none focus:ring-2 focus:ring-[var(--theme-primary)]"
+                  aria-label="Date de fin"
+                />
+              </div>
+            ) : null}
+
+            <select
               value={gainFilter}
               onChange={(event) => setGainFilter(event.target.value as UserGainFilter)}
               className="rounded-[18px] border border-gray-200 bg-white px-4 py-3 text-[12px] text-[#2d2d2d] focus:outline-none focus:ring-2 focus:ring-[var(--theme-primary)]"
@@ -245,6 +395,8 @@ export const Users = (): JSX.Element => {
               ))}
             </select>
           </div>
+
+          {periodWarning ? <div className="text-[11px] text-[#9ca3af] -mt-3 mb-4">{periodWarning}</div> : null}
 
           {isLoading ? (
             <div className="min-h-[220px] flex items-center justify-center">

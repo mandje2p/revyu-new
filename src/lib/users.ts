@@ -56,6 +56,11 @@ export type PrizeRow = {
 
 export type UserGainFilter = "all" | "withGains" | "withoutGains" | "redeemed";
 
+export type JoinedAtDateRange = {
+  start: Date;
+  endExclusive: Date;
+};
+
 export type UserWithGains = {
   id: string;
   displayName: string;
@@ -204,19 +209,30 @@ export function buildUsersWithGains(
  * @param {UserWithGains[]} users Liste enrichie des utilisateurs.
  * @param {string} searchTerm Recherche libre sur nom, email, téléphone et dernier gain.
  * @param {UserGainFilter} gainFilter Filtre métier appliqué aux gains.
+ * @param {JoinedAtDateRange | null | undefined} joinedAtRange Filtre optionnel appliqué à la date d'inscription.
  * @returns {UserWithGains[]} Liste filtrée prête à afficher.
  * @throws {never} Ne lève pas d'erreur ; un terme vide retourne simplement la liste correspondante au filtre.
  * @example
- * const visibleUsers = filterUsersWithGains(users, "marie", "withGains");
+ * const visibleUsers = filterUsersWithGains(users, "marie", "withGains", {
+ *   start: new Date("2026-06-01T00:00:00.000Z"),
+ *   endExclusive: new Date("2026-07-01T00:00:00.000Z"),
+ * });
  */
 export function filterUsersWithGains(
   users: UserWithGains[],
   searchTerm: string,
   gainFilter: UserGainFilter,
+  joinedAtRange?: JoinedAtDateRange | null,
 ): UserWithGains[] {
   const normalizedSearch = searchTerm.trim().toLowerCase();
 
   return users.filter((user) => {
+    if (joinedAtRange) {
+      const joinedAtDate = new Date(user.joinedAt);
+      if (Number.isNaN(joinedAtDate.getTime())) return false;
+      if (joinedAtDate < joinedAtRange.start || joinedAtDate >= joinedAtRange.endExclusive) return false;
+    }
+
     const matchesFilter =
       gainFilter === "all" ||
       (gainFilter === "withGains" && user.totalGains > 0) ||
@@ -233,6 +249,53 @@ export function filterUsersWithGains(
       user.lastGainLabel,
     ].some((value) => normalizeValue(value).includes(normalizedSearch));
   });
+}
+
+const escapeCsvCell = (value: string): string => `"${value.replaceAll('"', '""')}"`;
+
+/**
+ * Transforme une liste d'utilisateurs en CSV (UTF-8) pour export.
+ *
+ * @param {UserWithGains[]} users Résultats filtrés à exporter (tous, sans pagination).
+ * @returns {string} Contenu CSV (en-têtes inclus) prêt à être placé dans un Blob.
+ * @throws {never} Ne lève pas d'erreur.
+ * @example
+ * const csv = usersToCsv(users);
+ */
+export function usersToCsv(users: UserWithGains[]): string {
+  const header = [
+    "id",
+    "displayName",
+    "email",
+    "phone",
+    "joinedAt",
+    "totalGains",
+    "redeemedGains",
+    "lastGainLabel",
+    "lastGainAt",
+    "lastGainRedeemed",
+    "lastGainRedeemedAt",
+  ];
+
+  const rows = users.map((user) =>
+    [
+      user.id,
+      user.displayName,
+      user.email ?? "",
+      user.phone ?? "",
+      user.joinedAt,
+      String(user.totalGains),
+      String(user.redeemedGains),
+      user.lastGainLabel,
+      user.lastGainAt ?? "",
+      user.lastGainRedeemed ? "true" : "false",
+      user.lastGainRedeemedAt ?? "",
+    ]
+      .map(escapeCsvCell)
+      .join(","),
+  );
+
+  return [header.map(escapeCsvCell).join(","), ...rows].join("\r\n");
 }
 
 async function resolveCurrentOrgId(client: SupabaseClient, userId: string): Promise<string | null> {
