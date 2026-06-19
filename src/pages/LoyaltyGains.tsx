@@ -3,7 +3,7 @@ import { useTheme } from "../contexts/ThemeContext";
 import { Card, CardContent } from "../components/ui/card";
 import { Button } from "../components/ui/button";
 import { ToggleSwitch } from "../components/ui/toggle-switch";
-import { ChevronDownIcon, PlusIcon, Trash2Icon } from "lucide-react";
+import { PlusIcon, Trash2Icon } from "lucide-react";
 import {
   buildSnapshotPlayLink,
   loadSelectedGameSnapshot,
@@ -22,8 +22,6 @@ type GainRow = {
   stockInitial: string;
   stockUnlimited: boolean;
 };
-
-const categories = ["Nourriture", "Codes promo", "Boisson", "Autre"];
 
 const GAMES_STORAGE_KEY = "revyu.games.v1";
 const SELECTED_GAME_ID_KEY = "revyu.games.selectedId";
@@ -527,7 +525,6 @@ export const LoyaltyGains = (): JSX.Element => {
                     <thead className="bg-gray-50">
                       <tr className="text-[11px] text-[#6b7280]">
                         <th className="px-4 py-3 font-medium">Nom du gain</th>
-                        <th className="px-4 py-3 font-medium">Catégorie</th>
                         <th className="px-4 py-3 font-medium">Probabilité (%)</th>
                         <th className="px-4 py-3 font-medium text-right"> </th>
                       </tr>
@@ -544,24 +541,6 @@ export const LoyaltyGains = (): JSX.Element => {
                               }}
                               className="w-full rounded-[12px] border border-gray-200 px-3 py-2 text-[12px] text-[#2d2d2d] bg-white"
                             />
-                          </td>
-                          <td className="px-4 py-3">
-                            <div className="relative">
-                              <select
-                                value={row.category}
-                                onChange={(e) =>
-                                  updateGains(gains.map((g) => (g.id === row.id ? { ...g, category: e.target.value } : g)))
-                                }
-                                className="w-full rounded-[12px] border border-gray-200 px-3 py-2 text-[12px] text-[#2d2d2d] bg-white appearance-none pr-8"
-                              >
-                                {categories.map((cat) => (
-                                  <option key={cat} value={cat}>
-                                    {cat}
-                                  </option>
-                                ))}
-                              </select>
-                              <ChevronDownIcon className="w-4 h-4 text-[#6b7280] absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
-                            </div>
                           </td>
                           <td className="px-4 py-3">
                             <input
@@ -588,7 +567,7 @@ export const LoyaltyGains = (): JSX.Element => {
                         </tr>
                       ))}
                       <tr className="border-t border-gray-100">
-                        <td colSpan={4} className="px-4 py-3">
+                        <td colSpan={3} className="px-4 py-3">
                           <button type="button" className="text-[12px] text-[#3d5afe] inline-flex items-center gap-2">
                             <PlusIcon className="w-4 h-4" />
                             Ajouter un gain

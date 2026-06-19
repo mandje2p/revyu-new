@@ -4,9 +4,10 @@ import { Card, CardContent } from "../components/ui/card";
 import { Button } from "../components/ui/button";
 import { BrandLogo } from "../components/BrandLogo";
 import { useTheme } from "../contexts/ThemeContext";
-import { BadgeCheckIcon, PlusIcon } from "lucide-react";
+import { BadgeCheckIcon, ExternalLinkIcon, PlusIcon } from "lucide-react";
 import { getEnabledActions, setEnabledActions as persistEnabledActions, type LoyaltyActionSource } from "../lib/actionsEnabled";
 import { loadSelectedGameSnapshot, saveEnabledActions, syncSnapshotToLocalStorage, type AdminGameSnapshot } from "../lib/adminGame";
+import { buildGoogleReviewUrl, loadOrgBusinessConfigsForOrg, type OrgBusinessConfigs } from "../lib/orgConfigs";
 import { isSupabaseConfigured, supabase } from "../lib/supabaseClient";
 
 const GAMES_STORAGE_KEY = "revyu.games.v1";
@@ -65,6 +66,7 @@ export const LoyaltyPerformance = (): JSX.Element => {
     return new Set(merged);
   });
   const [remoteSnapshot, setRemoteSnapshot] = useState<AdminGameSnapshot | null>(null);
+  const [businessConfigs, setBusinessConfigs] = useState<OrgBusinessConfigs | null>(null);
   const [kpis, setKpis] = useState(() => ({
     plays: 0,
     contacts: 0,
@@ -103,13 +105,19 @@ export const LoyaltyPerformance = (): JSX.Element => {
     ],
     [],
   );
+  const reviewUrl = businessConfigs?.reviewUrl ?? buildGoogleReviewUrl(businessConfigs?.placeId) ?? null;
+  const followersBlocked = useMemo(
+    () => enabledActions.has("instagram") || enabledActions.has("facebook") || enabledActions.has("tiktok"),
+    [enabledActions],
+  );
 
   useEffect(() => {
     if (!isSupabaseConfigured || !supabase || typeof window === "undefined") return;
+    const client = supabase;
 
     let isMounted = true;
-    loadSelectedGameSnapshot(supabase, window.localStorage)
-      .then((snapshot) => {
+    loadSelectedGameSnapshot(client, window.localStorage)
+      .then(async (snapshot) => {
         if (!isMounted || !snapshot) return;
         syncSnapshotToLocalStorage(window.localStorage, snapshot);
         setRemoteSnapshot(snapshot);
@@ -123,6 +131,9 @@ export const LoyaltyPerformance = (): JSX.Element => {
           giftsRedeemed: snapshot.performance.giftsRedeemed,
           follows: snapshot.performance.follows,
         });
+        const configs = await loadOrgBusinessConfigsForOrg(client, snapshot.orgId);
+        if (!isMounted) return;
+        setBusinessConfigs(configs);
       })
       .catch(() => null);
 
@@ -141,6 +152,16 @@ export const LoyaltyPerformance = (): JSX.Element => {
           <div className="min-w-0">
             <h2 className="text-[#2d2d2d] text-[20px] font-semibold">Accueil &amp; performance</h2>
           </div>
+          {reviewUrl ? (
+            <Button
+              variant="outline"
+              className="rounded-[18px] h-auto px-4 py-2 text-[12px]"
+              onClick={() => window.open(reviewUrl, "_blank", "noopener,noreferrer")}
+            >
+              <ExternalLinkIcon className="w-4 h-4 mr-2" />
+              Ouvrir l’URL d’avis
+            </Button>
+          ) : null}
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -181,13 +202,20 @@ export const LoyaltyPerformance = (): JSX.Element => {
               ))}
             </div>
 
+            {followersBlocked ? (
+              <div className="rounded-[18px] border border-amber-200 bg-amber-50 px-4 py-3 text-[12px] text-amber-800">
+                Le compteur followers/abonnés reste bloqué sans API Meta/TikTok connectée. Les actions sociales fonctionnent,
+                mais la mesure automatique des abonnés n’est pas encore disponible.
+              </div>
+            ) : null}
+
             <Card className="rounded-[22px] border-0" style={{ backgroundColor: currentTheme.colors.cardBackground }}>
               <CardContent className="p-6">
                 <div className="flex items-start justify-between gap-4">
                   <div>
                     <div className="text-[#2d2d2d] text-[14px] font-semibold">Actions disponibles</div>
                     <div className="text-[#6b7280] text-[12px] mt-1">
-                      Ajoutez des actions à votre programme pour maximiser l’engagement.
+                      Ajoutez des actions à votre programme. Les liens saisis dans Business sont réutilisés automatiquement ici.
                     </div>
                   </div>
                   <Button

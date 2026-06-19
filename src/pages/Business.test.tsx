@@ -17,6 +17,8 @@ describe("Business", () => {
     );
 
     expect(screen.getByText("Informations de l'Entreprise")).toBeInTheDocument();
+    expect(screen.getByText("Plateformes")).toBeInTheDocument();
+    expect(screen.getByText("URL d'avis Google")).toBeInTheDocument();
 
     expect(screen.queryByText("Bannière de Jeu")).not.toBeInTheDocument();
     expect(screen.queryByText("Lien Direct pour Avis")).not.toBeInTheDocument();
@@ -24,4 +26,3 @@ describe("Business", () => {
     expect(screen.queryByText(/Télécharger logo/i)).not.toBeInTheDocument();
   });
 });
-

@@ -3,6 +3,8 @@ import { describe, expect, it, vi } from "vitest";
 import {
   GOOGLE_PLACE_ID_CONFIG_KEY,
   ORG_CONFIGS_CONFIG_KEY,
+  buildGoogleReviewUrl,
+  getDefaultActionTarget,
   loadGooglePlaceIdForOrg,
   loadOrgBusinessConfigsForOrg,
   saveGooglePlaceIdForOrg,
@@ -76,7 +78,18 @@ describe("orgConfigs", () => {
           game_id: "game-1",
           key: ORG_CONFIGS_CONFIG_KEY,
           version: 1,
-          data: { name: "Revyu", address: "Paris", phone: "+33", defaultLanguage: "fr", placeId: "ChIJ123" },
+          data: {
+            name: "Revyu",
+            address: "Paris",
+            phone: "+33",
+            defaultLanguage: "fr",
+            placeId: "ChIJ123",
+            reviewUrl: "https://google.example/review",
+            instagramUrl: "https://instagram.com/revyu",
+            facebookUrl: null,
+            tiktokUrl: null,
+            tripadvisorUrl: null,
+          },
           created_at: "2026-06-17T08:00:00.000Z",
         },
       ],
@@ -89,6 +102,11 @@ describe("orgConfigs", () => {
       phone: "+33",
       defaultLanguage: "fr",
       placeId: "ChIJ123",
+      reviewUrl: "https://google.example/review",
+      instagramUrl: "https://instagram.com/revyu",
+      facebookUrl: null,
+      tiktokUrl: null,
+      tripadvisorUrl: null,
     });
   });
 
@@ -166,6 +184,11 @@ describe("orgConfigs", () => {
           phone: null,
           defaultLanguage: null,
           placeId: "ChIJnew",
+          reviewUrl: null,
+          instagramUrl: null,
+          facebookUrl: null,
+          tiktokUrl: null,
+          tripadvisorUrl: null,
         },
       },
       {
@@ -188,7 +211,14 @@ describe("orgConfigs", () => {
       expect.objectContaining({
         key: ORG_CONFIGS_CONFIG_KEY,
         version: 1,
-        data: expect.objectContaining({ placeId: null }),
+            data: expect.objectContaining({
+              placeId: null,
+              reviewUrl: null,
+              instagramUrl: null,
+              facebookUrl: null,
+              tiktokUrl: null,
+              tripadvisorUrl: null,
+            }),
       }),
       expect.objectContaining({
         key: GOOGLE_PLACE_ID_CONFIG_KEY,
@@ -208,7 +238,18 @@ describe("orgConfigs", () => {
           game_id: "game-1",
           key: ORG_CONFIGS_CONFIG_KEY,
           version: 2,
-          data: { name: "Old", address: "Old", phone: "Old", defaultLanguage: "fr", placeId: null },
+          data: {
+            name: "Old",
+            address: "Old",
+            phone: "Old",
+            defaultLanguage: "fr",
+            placeId: null,
+            reviewUrl: null,
+            instagramUrl: null,
+            facebookUrl: null,
+            tiktokUrl: null,
+            tripadvisorUrl: null,
+          },
           created_at: "2026-06-17T08:00:00.000Z",
         },
       ],
@@ -219,7 +260,7 @@ describe("orgConfigs", () => {
       saveOrgBusinessConfigsForOrg(client, {
         orgId: "org-1",
         gameId: "game-1",
-        configs: { name: "  New Name  ", defaultLanguage: "en" },
+        configs: { name: "  New Name  ", defaultLanguage: "en", instagramUrl: " https://instagram.com/revyu " },
       }),
     ).resolves.toBe(true);
 
@@ -229,8 +270,51 @@ describe("orgConfigs", () => {
         game_id: "game-1",
         key: ORG_CONFIGS_CONFIG_KEY,
         version: 3,
-        data: { name: "New Name", address: "Old", phone: "Old", defaultLanguage: "en", placeId: null },
+        data: {
+          name: "New Name",
+          address: "Old",
+          phone: "Old",
+          defaultLanguage: "en",
+          placeId: null,
+          reviewUrl: null,
+          instagramUrl: "https://instagram.com/revyu",
+          facebookUrl: null,
+          tiktokUrl: null,
+          tripadvisorUrl: null,
+        },
       },
     ]);
+  });
+
+  it("construit la review URL Google depuis le Place ID et réutilise les URLs business dans les actions", () => {
+    expect(buildGoogleReviewUrl("ChIJ123")).toBe("https://search.google.com/local/writereview?placeid=ChIJ123");
+    expect(
+      getDefaultActionTarget("google", {
+        name: null,
+        address: null,
+        phone: null,
+        defaultLanguage: null,
+        placeId: "ChIJ123",
+        reviewUrl: null,
+        instagramUrl: "https://instagram.com/revyu",
+        facebookUrl: null,
+        tiktokUrl: null,
+        tripadvisorUrl: null,
+      }),
+    ).toBe("https://search.google.com/local/writereview?placeid=ChIJ123");
+    expect(
+      getDefaultActionTarget("instagram", {
+        name: null,
+        address: null,
+        phone: null,
+        defaultLanguage: null,
+        placeId: null,
+        reviewUrl: null,
+        instagramUrl: "https://instagram.com/revyu",
+        facebookUrl: null,
+        tiktokUrl: null,
+        tripadvisorUrl: null,
+      }),
+    ).toBe("https://instagram.com/revyu");
   });
 });

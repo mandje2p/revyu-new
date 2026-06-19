@@ -75,6 +75,27 @@ describe("LoyaltyGains", () => {
     expect(screen.getByText("Gains & conditions")).toBeInTheDocument();
   });
 
+  it("n'affiche plus le champ catégorie dans le tableau des gains", () => {
+    setStoredGames(
+      [
+        {
+          id: "game-1",
+          config: {
+            prizes: [
+              { id: "p1", name: "Gain Game 1", category: "Autre", probability: 10, stockInitial: "-", stockUnlimited: true },
+            ],
+          },
+        },
+      ],
+      "game-1",
+    );
+
+    renderPage();
+
+    expect(screen.queryByText("Catégorie")).not.toBeInTheDocument();
+    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+  });
+
   it("charge les gains depuis localStorage (revyu.games.v1) en utilisant revyu.games.selectedId", () => {
     setStoredGames(
       [

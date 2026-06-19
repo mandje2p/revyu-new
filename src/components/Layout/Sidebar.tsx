@@ -323,7 +323,7 @@ export const Sidebar = ({ onCollapseChange }: { onCollapseChange: (collapsed: bo
                     variant="ghost"
                     onClick={() => {
                       setShowAccountMenu(false);
-                      navigate('/settings');
+                      navigate('/account');
                     }}
                     className="w-full justify-between px-3 py-2 text-[#ababaa] hover:text-white hover:bg-[#404040] rounded-lg"
                   >

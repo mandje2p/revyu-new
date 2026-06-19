@@ -7,6 +7,7 @@ import { Games } from "./pages/Games";
 import Business from "./pages/Business";
 import { FAQ } from "./pages/FAQ";
 import { Settings } from "./pages/Settings";
+import { Account } from "./pages/Account";
 import { GoogleReviews } from "./pages/GoogleReviews";
 import { LoyaltyPerformance } from "./pages/LoyaltyPerformance";
 import { LoyaltyGameConfig } from "./pages/LoyaltyGameConfig";
@@ -63,6 +64,7 @@ function App() {
                 <Route path="communications" element={<Communications />} />
                 <Route path="users" element={<Users />} />
                 <Route path="business" element={<Business />} />
+                <Route path="account" element={<Account />} />
                 <Route path="faq" element={<FAQ />} />
                 <Route path="settings" element={<Settings />} />
               </Route>

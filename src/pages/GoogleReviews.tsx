@@ -6,6 +6,8 @@ import { BrandLogo } from "../components/BrandLogo";
 import { useTheme } from "../contexts/ThemeContext";
 import { useLanguage } from "../contexts/LanguageContext";
 import { getSelectedGameId } from "../lib/adminGame";
+import { ensureDefaultGameForOrg, seedGamesStorage } from "../lib/gamesBootstrap";
+import { ensureDefaultOrgForUser } from "../lib/org";
 import { isSupabaseConfigured, supabase } from "../lib/supabaseClient";
 import { loadGooglePlaceIdForOrg, saveGooglePlaceIdForOrg } from "../lib/orgConfigs";
 import { GooglePlaceSearchInput } from "../components/GooglePlaceSearchInput";
@@ -34,6 +36,8 @@ type AutoReplySettings = {
 };
 
 const STORAGE_KEY = "revyu:autoReplySettings";
+const GOOGLE_PLACES_SYNC_STORAGE_KEY = "revyu:googlePlacesSync.v1";
+const DEFAULT_GOOGLE_PLACES_SCOPE = "default";
 
 const defaultSettings: AutoReplySettings = {
   enabled: false,
@@ -41,6 +45,114 @@ const defaultSettings: AutoReplySettings = {
   template:
     "Merci {name} pour votre avis ! Nous sommes ravis que votre expérience ait été positive. À très bientôt.",
 };
+
+type StoredPlacesSyncEntry = {
+  placeIdInput: string;
+  syncPayload: PlacesSyncPayload | null;
+};
+
+type StoredPlacesSyncState = Record<string, StoredPlacesSyncEntry>;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
+
+function safeTrim(value: unknown): string {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+function normalizeStoredReview(value: unknown): Review | null {
+  if (!isRecord(value)) return null;
+  const rating = Number(value.rating);
+  if (![1, 2, 3, 4, 5].includes(rating)) return null;
+
+  return {
+    id: safeTrim(value.id) || `review-${Date.now()}`,
+    author: safeTrim(value.author) || "Google user",
+    rating: rating as Review["rating"],
+    comment: typeof value.comment === "string" ? value.comment : "",
+    createdAt: typeof value.createdAt === "string" ? value.createdAt : null,
+  };
+}
+
+function normalizeStoredPlacesSyncPayload(value: unknown): PlacesSyncPayload | null {
+  if (!isRecord(value)) return null;
+
+  return {
+    averageRating: typeof value.averageRating === "number" ? value.averageRating : null,
+    totalReviewCount: typeof value.totalReviewCount === "number" ? value.totalReviewCount : null,
+    reviews: Array.isArray(value.reviews) ? value.reviews.map(normalizeStoredReview).filter((review): review is Review => Boolean(review)) : [],
+    placeId: safeTrim(value.placeId) || null,
+    placeName: safeTrim(value.placeName) || null,
+    url: safeTrim(value.url) || null,
+  };
+}
+
+/**
+ * Retourne la portée de cache locale associée à la page Google courante.
+ *
+ * La portée est basée sur le `gameId` sélectionné afin d'éviter de mélanger
+ * les synchronisations de plusieurs jeux dans le même navigateur.
+ *
+ * @param {string | null | undefined} gameId Identifiant du jeu sélectionné.
+ * @returns {string} Portée exploitable pour le cache local.
+ * @example
+ * getGooglePlacesSyncScope("game-1"); // => "game-1"
+ */
+function getGooglePlacesSyncScope(gameId?: string | null): string {
+  const trimmed = safeTrim(gameId);
+  return trimmed || DEFAULT_GOOGLE_PLACES_SCOPE;
+}
+
+/**
+ * Lit l'état de synchronisation Google persisté dans `localStorage`.
+ *
+ * @returns {StoredPlacesSyncState} Cache indexé par portée (`gameId` ou fallback).
+ * @throws {never} Retourne un objet vide si le stockage est absent ou invalide.
+ * @example
+ * const syncState = readStoredPlacesSyncState();
+ */
+function readStoredPlacesSyncState(): StoredPlacesSyncState {
+  try {
+    const raw = window.localStorage.getItem(GOOGLE_PLACES_SYNC_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as unknown;
+    if (!isRecord(parsed)) return {};
+
+    return Object.entries(parsed).reduce<StoredPlacesSyncState>((acc, [scope, value]) => {
+      if (!isRecord(value)) return acc;
+      acc[scope] = {
+        placeIdInput: typeof value.placeIdInput === "string" ? value.placeIdInput : "",
+        syncPayload: normalizeStoredPlacesSyncPayload(value.syncPayload),
+      };
+      return acc;
+    }, {});
+  } catch {
+    return {};
+  }
+}
+
+/**
+ * Persiste localement la dernière page Google synchronisée pour un jeu.
+ *
+ * @param {string} scope Portée de stockage (`gameId` ou fallback).
+ * @param {StoredPlacesSyncEntry} entry Dernier placeId et payload synchronisé.
+ * @returns {void}
+ * @throws {never} Les erreurs `localStorage` sont ignorées.
+ * @example
+ * persistStoredPlacesSyncEntry("game-1", { placeIdInput: "ChIJ...", syncPayload: null });
+ */
+function persistStoredPlacesSyncEntry(scope: string, entry: StoredPlacesSyncEntry): void {
+  try {
+    const nextState = {
+      ...readStoredPlacesSyncState(),
+      [scope]: entry,
+    };
+    window.localStorage.setItem(GOOGLE_PLACES_SYNC_STORAGE_KEY, JSON.stringify(nextState));
+  } catch {
+    // ignore
+  }
+}
 
 /**
  * Parse les réglages de réponse automatique stockés en localStorage.
@@ -74,6 +186,10 @@ export const GoogleReviews = (): JSX.Element => {
   const [placeIdInput, setPlaceIdInput] = useState("");
   const [orgContext, setOrgContext] = useState<{ orgId: string; gameId: string } | null>(null);
   const [placeIdSaveError, setPlaceIdSaveError] = useState<string | null>(null);
+  const [storageScope, setStorageScope] = useState(() => {
+    if (typeof window === "undefined") return DEFAULT_GOOGLE_PLACES_SCOPE;
+    return getGooglePlacesSyncScope(getSelectedGameId(window.localStorage));
+  });
 
   const [settings, setSettings] = useState<AutoReplySettings>(defaultSettings);
   const [saved, setSaved] = useState(false);
@@ -84,18 +200,64 @@ export const GoogleReviews = (): JSX.Element => {
   }, []);
 
   useEffect(() => {
+    const cached = readStoredPlacesSyncState()[storageScope];
+    if (!cached) return;
+    setPlaceIdInput(cached.placeIdInput);
+    setSyncPayload(cached.syncPayload);
+  }, [storageScope]);
+
+  useEffect(() => {
     if (!isSupabaseConfigured || !supabase) return;
 
-    const selectedGameId = getSelectedGameId(window.localStorage);
-    if (!selectedGameId) return;
-
     (async () => {
-      const { data, error } = await supabase.from("games").select("org_id").eq("id", selectedGameId).maybeSingle<{ org_id: string }>();
-      if (error || !data?.org_id) return;
+      const { data: authData } = await supabase.auth.getUser();
+      if (!authData?.user) return;
 
-      setOrgContext({ orgId: data.org_id, gameId: selectedGameId });
-      const storedPlaceId = await loadGooglePlaceIdForOrg(supabase, data.org_id);
-      if (storedPlaceId) setPlaceIdInput(storedPlaceId);
+      const orgId = await ensureDefaultOrgForUser(supabase, authData.user);
+      if (!orgId) return;
+
+      const selectedGameId = getSelectedGameId(window.localStorage);
+      let gameId: string | null = null;
+
+      if (selectedGameId) {
+        const { data, error } = await supabase.from("games").select("org_id").eq("id", selectedGameId).maybeSingle<{ org_id: string }>();
+        if (!error && data?.org_id === orgId) {
+          gameId = selectedGameId;
+        }
+      }
+
+      if (!gameId) {
+        gameId = await ensureDefaultGameForOrg(supabase, orgId);
+      }
+
+      if (!gameId) return;
+
+      seedGamesStorage(window.localStorage, gameId, { orgId, forceSelectedId: true });
+      const nextScope = getGooglePlacesSyncScope(gameId);
+      setStorageScope(nextScope);
+      setOrgContext({ orgId, gameId });
+
+      const storedSyncState = readStoredPlacesSyncState();
+      const cachedEntry = storedSyncState[nextScope] ?? storedSyncState[DEFAULT_GOOGLE_PLACES_SCOPE] ?? null;
+      const storedPlaceId = await loadGooglePlaceIdForOrg(supabase, orgId);
+      if (cachedEntry) {
+        const nextEntry: StoredPlacesSyncEntry = {
+          placeIdInput: storedPlaceId ?? cachedEntry.placeIdInput,
+          syncPayload: cachedEntry.syncPayload,
+        };
+        setPlaceIdInput(nextEntry.placeIdInput);
+        setSyncPayload(nextEntry.syncPayload);
+        persistStoredPlacesSyncEntry(nextScope, nextEntry);
+        return;
+      }
+
+      if (storedPlaceId) {
+        setPlaceIdInput(storedPlaceId);
+        persistStoredPlacesSyncEntry(nextScope, {
+          placeIdInput: storedPlaceId,
+          syncPayload: null,
+        });
+      }
     })().catch(() => null);
   }, []);
 
@@ -147,6 +309,14 @@ export const GoogleReviews = (): JSX.Element => {
 
     const payload = (await response.json()) as PlacesSyncPayload;
     setSyncPayload(payload);
+    const persistedPlaceId = payload.placeId ?? placeIdToUse ?? null;
+    if (persistedPlaceId) {
+      setPlaceIdInput(persistedPlaceId);
+    }
+    persistStoredPlacesSyncEntry(storageScope, {
+      placeIdInput: persistedPlaceId ?? placeIdInput,
+      syncPayload: payload,
+    });
   };
 
   /**
@@ -161,6 +331,10 @@ export const GoogleReviews = (): JSX.Element => {
   const handlePlaceIdChange = async (placeId: string) => {
     setPlaceIdSaveError(null);
     setPlaceIdInput(placeId);
+    persistStoredPlacesSyncEntry(storageScope, {
+      placeIdInput: placeId,
+      syncPayload,
+    });
 
     if (isSupabaseConfigured && supabase && orgContext) {
       const ok = await saveGooglePlaceIdForOrg(supabase, {

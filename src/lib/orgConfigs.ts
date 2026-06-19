@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { LoyaltyActionSource } from "./actionsEnabled";
 
 export const GOOGLE_PLACE_ID_CONFIG_KEY = "revyu.google.place_id.v1";
 export const ORG_CONFIGS_CONFIG_KEY = "orgConfigs";
@@ -28,6 +29,11 @@ export type OrgBusinessConfigs = {
   phone: string | null;
   defaultLanguage: "en" | "fr" | "es" | null;
   placeId: string | null;
+  reviewUrl: string | null;
+  instagramUrl: string | null;
+  facebookUrl: string | null;
+  tiktokUrl: string | null;
+  tripadvisorUrl: string | null;
 };
 
 const SUPPORTED_LANGUAGES: Array<OrgBusinessConfigs["defaultLanguage"]> = ["en", "fr", "es"];
@@ -45,7 +51,62 @@ function normalizeOrgBusinessConfigs(value: unknown): OrgBusinessConfigs {
     phone: safeTrim(payload.phone),
     defaultLanguage: safeLanguage(payload.defaultLanguage),
     placeId: safeTrim(payload.placeId),
+    reviewUrl: safeTrim(payload.reviewUrl),
+    instagramUrl: safeTrim(payload.instagramUrl),
+    facebookUrl: safeTrim(payload.facebookUrl),
+    tiktokUrl: safeTrim(payload.tiktokUrl),
+    tripadvisorUrl: safeTrim(payload.tripadvisorUrl),
   };
+}
+
+const ACTION_TARGET_PLACEHOLDERS: Record<LoyaltyActionSource, string> = {
+  google: "https://search.google.com/local/writereview?placeid=...",
+  instagram: "https://instagram.com/votre-compte",
+  tiktok: "https://tiktok.com/@votre-compte",
+  facebook: "https://facebook.com/votre-page",
+  tripadvisor: "https://tripadvisor.com",
+};
+
+/**
+ * Construit l'URL Google "laisser un avis" à partir d'un Place ID.
+ *
+ * @param {string | null | undefined} placeId Google Place ID de l'établissement.
+ * @returns {string | null} URL Google Review exploitable, ou `null` si le Place ID est absent.
+ * @example
+ * buildGoogleReviewUrl("ChIJ123");
+ */
+export function buildGoogleReviewUrl(placeId: string | null | undefined): string | null {
+  const normalizedPlaceId = safeTrim(placeId);
+  if (!normalizedPlaceId) return null;
+  return `https://search.google.com/local/writereview?placeid=${encodeURIComponent(normalizedPlaceId)}`;
+}
+
+/**
+ * Retourne la cible par défaut d'une action fidélité à partir des infos Business.
+ *
+ * Priorité :
+ * - Google : `reviewUrl`, puis URL construite depuis `placeId`, sinon placeholder.
+ * - Réseaux sociaux / Tripadvisor : URL configurée dans Business, sinon placeholder.
+ *
+ * @param {LoyaltyActionSource} source Plateforme concernée.
+ * @param {OrgBusinessConfigs | null} configs Configuration Business courante.
+ * @returns {string} URL par défaut à réutiliser dans l'UI "Actions".
+ * @example
+ * getDefaultActionTarget("instagram", configs);
+ */
+export function getDefaultActionTarget(source: LoyaltyActionSource, configs: OrgBusinessConfigs | null): string {
+  if (source === "google") {
+    return configs?.reviewUrl ?? buildGoogleReviewUrl(configs?.placeId) ?? ACTION_TARGET_PLACEHOLDERS.google;
+  }
+
+  const businessTargets: Partial<Record<LoyaltyActionSource, string | null>> = {
+    instagram: configs?.instagramUrl ?? null,
+    tiktok: configs?.tiktokUrl ?? null,
+    facebook: configs?.facebookUrl ?? null,
+    tripadvisor: configs?.tripadvisorUrl ?? null,
+  };
+
+  return businessTargets[source] ?? ACTION_TARGET_PLACEHOLDERS[source];
 }
 
 /**
@@ -107,6 +168,11 @@ export async function saveOrgBusinessConfigsForOrgDetailed(
     phone: safeTrim(params.configs.phone ?? current?.phone),
     defaultLanguage: safeLanguage(params.configs.defaultLanguage ?? current?.defaultLanguage),
     placeId: safeTrim(params.configs.placeId ?? current?.placeId),
+    reviewUrl: safeTrim(params.configs.reviewUrl ?? current?.reviewUrl),
+    instagramUrl: safeTrim(params.configs.instagramUrl ?? current?.instagramUrl),
+    facebookUrl: safeTrim(params.configs.facebookUrl ?? current?.facebookUrl),
+    tiktokUrl: safeTrim(params.configs.tiktokUrl ?? current?.tiktokUrl),
+    tripadvisorUrl: safeTrim(params.configs.tripadvisorUrl ?? current?.tripadvisorUrl),
   };
 
   const latestResponse = await client

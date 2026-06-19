@@ -99,6 +99,11 @@ describe("Business (persistance orgConfigs)", () => {
           phone: expect.any(String),
           defaultLanguage: expect.any(String),
           placeId: expect.any(String),
+          reviewUrl: expect.any(String),
+          instagramUrl: expect.any(String),
+          facebookUrl: expect.any(String),
+          tiktokUrl: expect.any(String),
+          tripadvisorUrl: expect.any(String),
         }),
       }),
     );
@@ -138,6 +143,11 @@ describe("Business (persistance orgConfigs)", () => {
           phone: expect.any(String),
           defaultLanguage: expect.any(String),
           placeId: expect.any(String),
+          reviewUrl: expect.any(String),
+          instagramUrl: expect.any(String),
+          facebookUrl: expect.any(String),
+          tiktokUrl: expect.any(String),
+          tripadvisorUrl: expect.any(String),
         }),
       }),
     );

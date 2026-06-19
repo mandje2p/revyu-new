@@ -17,14 +17,15 @@ export default function Business() {
   const [orgContext, setOrgContext] = useState<{ orgId: string; gameId: string } | null>(null);
   const [businessInfo, setBusinessInfo] = useState({
     name: 'Mon Entreprise',
-    category: 'Restaurant',
     phone: '+33 1 23 45 67 89',
     address: '123 Rue de la Paix, 75001 Paris',
-    website: 'https://monentreprise.fr',
-    email: 'contact@monentreprise.fr',
-    description: 'Description de votre entreprise...',
     defaultLanguage: 'fr' as 'en' | 'fr' | 'es',
     googlePlaceId: '',
+    reviewUrl: '',
+    instagramUrl: '',
+    facebookUrl: '',
+    tiktokUrl: '',
+    tripadvisorUrl: '',
   });
 
   const resolveOrgContext = async (): Promise<{ orgId: string; gameId: string } | null> => {
@@ -76,6 +77,11 @@ export default function Business() {
           phone: storedOrgConfigs.phone ?? prev.phone,
           defaultLanguage: (storedOrgConfigs.defaultLanguage ?? prev.defaultLanguage) as "en" | "fr" | "es",
           googlePlaceId: storedOrgConfigs.placeId ?? prev.googlePlaceId,
+          reviewUrl: storedOrgConfigs.reviewUrl ?? prev.reviewUrl,
+          instagramUrl: storedOrgConfigs.instagramUrl ?? prev.instagramUrl,
+          facebookUrl: storedOrgConfigs.facebookUrl ?? prev.facebookUrl,
+          tiktokUrl: storedOrgConfigs.tiktokUrl ?? prev.tiktokUrl,
+          tripadvisorUrl: storedOrgConfigs.tripadvisorUrl ?? prev.tripadvisorUrl,
         }));
         return;
       }
@@ -100,6 +106,11 @@ export default function Business() {
             phone: businessInfo.phone,
             defaultLanguage: businessInfo.defaultLanguage,
             placeId: businessInfo.googlePlaceId,
+            reviewUrl: businessInfo.reviewUrl,
+            instagramUrl: businessInfo.instagramUrl,
+            facebookUrl: businessInfo.facebookUrl,
+            tiktokUrl: businessInfo.tiktokUrl,
+            tripadvisorUrl: businessInfo.tripadvisorUrl,
           },
         });
         if (!result.ok) {
@@ -243,6 +254,27 @@ export default function Business() {
                     </div>
                   )}
                 </div>
+                <div>
+                  <label className="text-[#6b7280] text-[12px] [font-family:'Inter',Helvetica] font-medium block mb-2">
+                    URL d'avis Google
+                  </label>
+                  <p className="text-[#9ca3af] text-[10px] mb-3">
+                    Réutilisée automatiquement dans “Actions à réaliser” pour préremplir l’action Google.
+                  </p>
+                  {isEditing ? (
+                    <input
+                      type="url"
+                      value={businessInfo.reviewUrl}
+                      onChange={(e) => setBusinessInfo({ ...businessInfo, reviewUrl: e.target.value })}
+                      className="w-full p-3 border border-gray-300 rounded-lg text-[#2d2d2d] text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                      placeholder="https://search.google.com/local/writereview?placeid=..."
+                    />
+                  ) : (
+                    <div className="p-3 bg-gray-50 rounded-lg text-[#2d2d2d] text-[14px] break-all">
+                      {businessInfo.reviewUrl || "—"}
+                    </div>
+                  )}
+                </div>
                 {/* Phone Number */}
                 <div>
                   <label className="text-[#6b7280] text-[12px] [font-family:'Inter',Helvetica] font-medium block mb-2">
@@ -262,6 +294,45 @@ export default function Business() {
                       {businessInfo.phone}
                     </div>
                   )}
+                </div>
+                <div className="pt-2">
+                  <h3 className="text-[#595959] text-[14px] font-semibold mb-3">Plateformes</h3>
+                  <p className="text-[#9ca3af] text-[10px] mb-4">
+                    Ces liens sont réutilisés automatiquement dans “Actions à réaliser” pour éviter de ressaisir chaque URL.
+                  </p>
+
+                  <div className="space-y-4">
+                    {[
+                      { key: "instagramUrl", label: "Instagram", placeholder: "https://instagram.com/votre-compte" },
+                      { key: "facebookUrl", label: "Facebook", placeholder: "https://facebook.com/votre-page" },
+                      { key: "tiktokUrl", label: "TikTok", placeholder: "https://tiktok.com/@votre-compte" },
+                      { key: "tripadvisorUrl", label: "Tripadvisor", placeholder: "https://tripadvisor.com/..." },
+                    ].map((platform) => (
+                      <div key={platform.key}>
+                        <label className="text-[#6b7280] text-[12px] [font-family:'Inter',Helvetica] font-medium block mb-2">
+                          {platform.label}
+                        </label>
+                        {isEditing ? (
+                          <input
+                            type="url"
+                            value={businessInfo[platform.key as keyof typeof businessInfo] as string}
+                            onChange={(e) =>
+                              setBusinessInfo((prev) => ({
+                                ...prev,
+                                [platform.key]: e.target.value,
+                              }))
+                            }
+                            className="w-full p-3 border border-gray-300 rounded-lg text-[#2d2d2d] text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
+                            placeholder={platform.placeholder}
+                          />
+                        ) : (
+                          <div className="p-3 bg-gray-50 rounded-lg text-[#2d2d2d] text-[14px] break-all">
+                            {(businessInfo[platform.key as keyof typeof businessInfo] as string) || "—"}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
                 </div>
                 {/* Default Language Setting */}
                 <div>

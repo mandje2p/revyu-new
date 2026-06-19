@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Card, CardContent } from "../components/ui/card";
 import { Button } from "../components/ui/button";
@@ -6,37 +6,143 @@ import { Progress } from "../components/ui/progress";
 import {
   BotIcon,
   CalendarIcon,
-  MailIcon,
+  ExternalLinkIcon,
   PlusIcon,
   QrCodeIcon,
   StarIcon,
 } from "lucide-react";
+import { BrandLogo } from "../components/BrandLogo";
 import { useTheme } from "../contexts/ThemeContext";
+import { getSelectedGameId, loadSelectedGameSnapshot, syncSnapshotToLocalStorage, type AdminGameSnapshot } from "../lib/adminGame";
+import {
+  buildGoogleReviewUrl,
+  isBusinessInfoConfigured,
+  loadOrgBusinessConfigsForOrg,
+  type OrgBusinessConfigs,
+} from "../lib/orgConfigs";
+import { isSupabaseConfigured, supabase } from "../lib/supabaseClient";
+
+const GOOGLE_PLACES_SYNC_STORAGE_KEY = "revyu:googlePlacesSync.v1";
+const DEFAULT_GOOGLE_PLACES_SCOPE = "default";
+
+type GooglePlacesSummary = {
+  averageRating: number | null;
+  totalReviewCount: number | null;
+  url: string | null;
+  placeName: string | null;
+};
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
+
+function safeTrim(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  return trimmed ? trimmed : null;
+}
+
+/**
+ * Lit le dernier cache Google Places du jeu sélectionné pour alimenter le dashboard.
+ *
+ * @param {string | null | undefined} gameId Jeu sélectionné courant.
+ * @returns {GooglePlacesSummary | null} Résumé Google local, ou `null` si absent/invalide.
+ * @example
+ * const summary = readGooglePlacesSummary("game-1");
+ */
+function readGooglePlacesSummary(gameId?: string | null): GooglePlacesSummary | null {
+  try {
+    const raw = window.localStorage.getItem(GOOGLE_PLACES_SYNC_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as unknown;
+    if (!isRecord(parsed)) return null;
+    const scope = safeTrim(gameId) ?? DEFAULT_GOOGLE_PLACES_SCOPE;
+    const entry = parsed[scope] ?? parsed[DEFAULT_GOOGLE_PLACES_SCOPE];
+    if (!isRecord(entry) || !isRecord(entry.syncPayload)) return null;
+    const payload = entry.syncPayload;
+
+    return {
+      averageRating: typeof payload.averageRating === "number" ? payload.averageRating : null,
+      totalReviewCount: typeof payload.totalReviewCount === "number" ? payload.totalReviewCount : null,
+      url: safeTrim(payload.url),
+      placeName: safeTrim(payload.placeName),
+    };
+  } catch {
+    return null;
+  }
+}
 
 export const Dashboard = (): JSX.Element => {
   const navigate = useNavigate();
   const { currentTheme } = useTheme();
   const [interactionTab, setInteractionTab] = useState<"participants" | "reviews">("participants");
+  const [snapshot, setSnapshot] = useState<AdminGameSnapshot | null>(null);
+  const [businessConfigs, setBusinessConfigs] = useState<OrgBusinessConfigs | null>(null);
+  const [googleSummary, setGoogleSummary] = useState<GooglePlacesSummary | null>(null);
 
-  const [interactionSources, setInteractionSources] = useState(() => [
-    { id: "games", label: "Jeux", enabled: true },
-    { id: "googleReviews", label: "Avis Google", enabled: true },
-    { id: "instagram", label: "Instagram", enabled: false },
-    { id: "sms", label: "SMS", enabled: true },
-    { id: "referral", label: "Parrainage", enabled: false },
-    { id: "tiktok", label: "TikTok", enabled: false },
-  ]);
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      setGoogleSummary(readGooglePlacesSummary(getSelectedGameId(window.localStorage)));
+    }
 
-  const kpis = useMemo(
-    () => ({
-      participants: 0,
-      reviewsCollected: 0,
-      rating: 4.9,
-      progressDone: 4,
-      progressTotal: 5,
-    }),
-    [],
+    if (!isSupabaseConfigured || !supabase || typeof window === "undefined") return;
+    const client = supabase;
+
+    let isMounted = true;
+    loadSelectedGameSnapshot(client, window.localStorage)
+      .then(async (nextSnapshot) => {
+        if (!isMounted || !nextSnapshot) return;
+        syncSnapshotToLocalStorage(window.localStorage, nextSnapshot);
+        setSnapshot(nextSnapshot);
+        setGoogleSummary(readGooglePlacesSummary(nextSnapshot.gameId));
+        const configs = await loadOrgBusinessConfigsForOrg(client, nextSnapshot.orgId);
+        if (!isMounted) return;
+        setBusinessConfigs(configs);
+      })
+      .catch(() => null);
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  const reviewUrl = businessConfigs?.reviewUrl ?? googleSummary?.url ?? buildGoogleReviewUrl(businessConfigs?.placeId) ?? null;
+  const socialActionsEnabled = useMemo(
+    () => (snapshot?.actions ?? []).some((action) => action.source === "instagram" || action.source === "facebook" || action.source === "tiktok"),
+    [snapshot],
   );
+
+  const interactionSources = useMemo(() => {
+    const sourceMap = new Map<string, { id: string; label: string }>([
+      ["google", { id: "google", label: "Avis Google" }],
+      ["instagram", { id: "instagram", label: "Instagram" }],
+      ["facebook", { id: "facebook", label: "Facebook" }],
+      ["tiktok", { id: "tiktok", label: "TikTok" }],
+      ["tripadvisor", { id: "tripadvisor", label: "Tripadvisor" }],
+    ]);
+
+    const configured = snapshot?.actions ?? [];
+    if (configured.length === 0) return [{ id: "google", label: "Avis Google" }];
+    return configured.map((action) => sourceMap.get(action.source) ?? { id: action.source, label: action.source });
+  }, [snapshot]);
+
+  const kpis = useMemo(() => {
+    const progressChecks = [
+      isBusinessInfoConfigured(businessConfigs),
+      Boolean(reviewUrl),
+      (snapshot?.actions.length ?? 0) > 0,
+      (snapshot?.prizes.length ?? 0) > 0,
+      Boolean(businessConfigs?.placeId || googleSummary?.averageRating || googleSummary?.totalReviewCount),
+    ];
+
+    return {
+      participants: snapshot?.performance.contacts ?? 0,
+      reviewsCollected: googleSummary?.totalReviewCount ?? 0,
+      rating: googleSummary?.averageRating ?? null,
+      progressDone: progressChecks.filter(Boolean).length,
+      progressTotal: progressChecks.length,
+    };
+  }, [businessConfigs, googleSummary, reviewUrl, snapshot]);
 
   const progressValue = Math.round((kpis.progressDone / kpis.progressTotal) * 100);
 
@@ -53,14 +159,25 @@ export const Dashboard = (): JSX.Element => {
               <p className="text-[#6b7280] text-[12px]">Suivi des interactions et de la performance</p>
             </div>
             <div className="hidden md:flex items-center gap-2">
-              <Button
-                variant="outline"
-                className="rounded-[18px] h-auto px-4 py-2 text-[12px]"
-                onClick={() => navigate("/google-reviews")}
-              >
-                <StarIcon className="w-4 h-4 mr-2 text-[#ffac00]" />
-                Avis Google
-              </Button>
+              {reviewUrl ? (
+                <Button
+                  variant="outline"
+                  className="rounded-[18px] h-auto px-4 py-2 text-[12px]"
+                  onClick={() => window.open(reviewUrl, "_blank", "noopener,noreferrer")}
+                >
+                  <ExternalLinkIcon className="w-4 h-4 mr-2 text-[#3d5afe]" />
+                  Ouvrir l’URL d’avis
+                </Button>
+              ) : (
+                <Button
+                  variant="outline"
+                  className="rounded-[18px] h-auto px-4 py-2 text-[12px]"
+                  onClick={() => navigate("/business")}
+                >
+                  <StarIcon className="w-4 h-4 mr-2 text-[#ffac00]" />
+                  Configurer les avis
+                </Button>
+              )}
               <Button
                 className="bg-[#2a2a2a] hover:bg-[#1a1a1a] text-theme-primary rounded-[18px] px-4 py-2 h-auto text-[12px]"
                 onClick={() => navigate("/games?create=1")}
@@ -84,14 +201,8 @@ export const Dashboard = (): JSX.Element => {
                 <div className="text-[12px] text-[#6b7280]">Avis collectés</div>
                 <div className="mt-2 flex items-center justify-between gap-3">
                   <div className="text-[22px] font-semibold text-[#2d2d2d]">{kpis.reviewsCollected}</div>
-                  <div className="flex -space-x-2">
-                    {["#e5e7eb", "#d1d5db", "#cbd5e1"].map((color, idx) => (
-                      <div
-                        key={color}
-                        className="w-7 h-7 rounded-full border-2 border-white"
-                        style={{ backgroundColor: color, zIndex: 10 - idx }}
-                      />
-                    ))}
+                  <div className="text-[11px] text-[#6b7280]">
+                    {googleSummary?.placeName ?? "Google Places"}
                   </div>
                 </div>
               </CardContent>
@@ -101,7 +212,9 @@ export const Dashboard = (): JSX.Element => {
               <CardContent className="p-5">
                 <div className="text-[12px] text-[#6b7280]">Note Google</div>
                 <div className="mt-2 flex items-center gap-2">
-                  <div className="text-[22px] font-semibold text-[#2d2d2d]">{kpis.rating.toFixed(1)}</div>
+                  <div className="text-[22px] font-semibold text-[#2d2d2d]">
+                    {typeof kpis.rating === "number" ? kpis.rating.toFixed(1) : "—"}
+                  </div>
                   <StarIcon className="w-4 h-4 text-[#ffac00]" />
                 </div>
               </CardContent>
@@ -170,11 +283,18 @@ export const Dashboard = (): JSX.Element => {
                 </div>
 
                 <div className="mt-4 bg-white rounded-[18px] border border-gray-100 min-h-[260px] flex items-center justify-center">
-                  <div className="text-center px-6">
-                    <div className="text-[13px] font-semibold text-[#2d2d2d]">Pas encore de données</div>
-                    <p className="text-[12px] text-[#6b7280] mt-2 max-w-[440px]">
-                      Vos premières interactions apparaîtront ici dès qu’un client jouera ou laissera un avis.
-                    </p>
+                  <div className="w-full grid grid-cols-1 md:grid-cols-2 gap-3 p-5">
+                    {[
+                      { label: interactionTab === "participants" ? "Contacts captés" : "Avis publics", value: interactionTab === "participants" ? snapshot?.performance.contacts ?? 0 : googleSummary?.totalReviewCount ?? 0 },
+                      { label: "Parties jouées", value: snapshot?.performance.plays ?? 0 },
+                      { label: "Gains distribués", value: snapshot?.performance.gainsDistributed ?? 0 },
+                      { label: "Cadeaux récupérés", value: snapshot?.performance.giftsRedeemed ?? 0 },
+                    ].map((item) => (
+                      <div key={item.label} className="rounded-[16px] border border-gray-100 p-4 text-left">
+                        <div className="text-[11px] text-[#6b7280]">{item.label}</div>
+                        <div className="mt-2 text-[18px] font-semibold text-[#2d2d2d]">{item.value}</div>
+                      </div>
+                    ))}
                   </div>
                 </div>
               </CardContent>
@@ -185,24 +305,14 @@ export const Dashboard = (): JSX.Element => {
               style={{ backgroundColor: currentTheme.colors.cardBackground }}
             >
               <CardContent className="p-6">
-                <div className="text-[#2d2d2d] text-[14px] font-semibold mb-4">Origine des interactions</div>
+                <div className="text-[#2d2d2d] text-[14px] font-semibold mb-4">Canaux configurés</div>
                 <div className="space-y-3">
                   {interactionSources.map((source) => (
                     <div key={source.id} className="flex items-center justify-between gap-3">
                       <div className="text-[12px] text-[#2d2d2d]">{source.label}</div>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setInteractionSources((prev) =>
-                            prev.map((s) => (s.id === source.id ? { ...s, enabled: !s.enabled } : s)),
-                          )
-                        }
-                        className={`text-[10px] font-medium px-2 py-1 rounded-full border ${
-                          source.enabled ? "bg-green-100 text-green-700 border-green-100" : "bg-white text-[#6b7280] border-gray-200"
-                        }`}
-                      >
-                        {source.enabled ? "Actif" : "Activer"}
-                      </button>
+                      <span className="text-[10px] font-medium px-2 py-1 rounded-full border bg-green-100 text-green-700 border-green-100">
+                        Actif
+                      </span>
                     </div>
                   ))}
                 </div>
@@ -222,9 +332,9 @@ export const Dashboard = (): JSX.Element => {
                 </div>
                 <div className="grid grid-cols-3 gap-3">
                   {[
-                    { label: "Appels", value: 0 },
-                    { label: "Clics sur la fiche", value: 0 },
-                    { label: "Demandes d’itinéraire", value: 0 },
+                    { label: "URL d'avis prête", value: reviewUrl ? 1 : 0 },
+                    { label: "Plateformes actives", value: snapshot?.actions.length ?? 0 },
+                    { label: "Place ID connecté", value: businessConfigs?.placeId ? 1 : 0 },
                   ].map((item) => (
                     <div key={item.label} className="bg-white rounded-[16px] border border-gray-100 p-4">
                       <div className="text-[11px] text-[#6b7280]">{item.label}</div>
@@ -240,16 +350,18 @@ export const Dashboard = (): JSX.Element => {
               style={{ backgroundColor: currentTheme.colors.cardBackground }}
             >
               <CardContent className="p-6">
-                <div className="text-[#2d2d2d] text-[14px] font-semibold">Campagnes SMS</div>
+                <div className="text-[#2d2d2d] text-[14px] font-semibold">Informations entreprise</div>
                 <p className="text-[12px] text-[#6b7280] mt-2">
-                  Activez votre solde pour envoyer votre première campagne et suivre vos résultats.
+                  {isBusinessInfoConfigured(businessConfigs)
+                    ? "Vos informations business sont bien enregistrées et alimentent les pages fidélité."
+                    : "Complétez votre fiche entreprise pour préremplir les actions et fiabiliser le dashboard."}
                 </p>
                 <Button
                   variant="outline"
                   className="mt-4 rounded-[18px] h-auto px-4 py-2 text-[12px]"
-                  onClick={() => navigate("/settings")}
+                  onClick={() => navigate("/business")}
                 >
-                  Recharger mon solde
+                  Ouvrir Business
                 </Button>
               </CardContent>
             </Card>
@@ -272,19 +384,13 @@ export const Dashboard = (): JSX.Element => {
                     label: "Générer mon QR code",
                     hint: "À afficher en caisse",
                     icon: <QrCodeIcon className="w-4 h-4" />,
-                    onClick: () => navigate("/games"),
+                    onClick: () => navigate("/loyalty/preview"),
                   },
                   {
                     label: "Ajouter une action",
                     hint: "Avis, jeu, réseau social...",
                     icon: <PlusIcon className="w-4 h-4" />,
-                    onClick: () => navigate("/games"),
-                  },
-                  {
-                    label: "Contactez-nous",
-                    hint: "On répond vite",
-                    icon: <MailIcon className="w-4 h-4" />,
-                    onClick: () => navigate("/faq"),
+                    onClick: () => navigate("/loyalty/actions?addAction=1"),
                   },
                 ].map((action) => (
                   <button
@@ -306,14 +412,21 @@ export const Dashboard = (): JSX.Element => {
 
           <Card className="rounded-[22px] border-0" style={{ backgroundColor: currentTheme.colors.cardBackground }}>
             <CardContent className="p-6">
-              <div className="text-[#2d2d2d] text-[14px] font-semibold mb-2">Clients les plus engagés</div>
-              <p className="text-[12px] text-[#6b7280]">
-                Vos premiers clients apparaîtront ici dès que votre programme sera actif.
-              </p>
-              <div className="mt-4 flex items-center gap-2 text-[11px] text-[#9ca3af]">
-                <CalendarIcon className="w-4 h-4" />
-                <span>Période : 22/04/2026 – 22/05/2026</span>
-              </div>
+                <div className="flex items-center gap-2 mb-3">
+                  <span className="w-8 h-8 rounded-full bg-white border border-gray-100 flex items-center justify-center">
+                    <BrandLogo domain="google.com" alt="Google" className="w-4 h-4" />
+                  </span>
+                  <div className="text-[#2d2d2d] text-[14px] font-semibold">Blocages de mesure</div>
+                </div>
+                <p className="text-[12px] text-[#6b7280]">
+                  {socialActionsEnabled
+                    ? "Le suivi des followers/abonnés reste bloqué tant qu’aucune API Meta ou TikTok n’est connectée. Les compteurs restent donc informatifs uniquement."
+                    : "Aucun blocage actif sur les followers : ajoutez d’abord une action sociale si vous souhaitez suivre ce besoin."}
+                </p>
+                <div className="mt-4 flex items-center gap-2 text-[11px] text-[#9ca3af]">
+                  <CalendarIcon className="w-4 h-4" />
+                  <span>Période : session courante</span>
+                </div>
             </CardContent>
           </Card>
         </div>

@@ -50,6 +50,9 @@ vi.mock("./pages/FAQ", () => ({
 vi.mock("./pages/Settings", () => ({
   Settings: () => <div>SettingsMock</div>,
 }));
+vi.mock("./pages/Account", () => ({
+  Account: () => <div>AccountMock</div>,
+}));
 vi.mock("./pages/GoogleReviews", () => ({
   GoogleReviews: () => <div>GoogleReviewsMock</div>,
 }));

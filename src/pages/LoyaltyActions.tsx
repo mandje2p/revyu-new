@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useTheme } from "../contexts/ThemeContext";
 import { Card, CardContent } from "../components/ui/card";
@@ -7,6 +7,7 @@ import { BrandLogo } from "../components/BrandLogo";
 import { ChevronDownIcon, PencilIcon, PlusIcon, Trash2Icon, XIcon } from "lucide-react";
 import { getEnabledActions, setEnabledActions as persistEnabledActions, type LoyaltyActionSource } from "../lib/actionsEnabled";
 import { loadSelectedGameSnapshot, saveActionsConfiguration, syncSnapshotToLocalStorage, type AdminGameSnapshot } from "../lib/adminGame";
+import { getDefaultActionTarget, loadOrgBusinessConfigsForOrg, type OrgBusinessConfigs } from "../lib/orgConfigs";
 import { isSupabaseConfigured, supabase } from "../lib/supabaseClient";
 
 const GAMES_STORAGE_KEY = "revyu.games.v1";
@@ -24,7 +25,6 @@ type ActionDefinition = {
   id: LoyaltyActionSource;
   title: string;
   domain?: string;
-  defaultTarget: string;
 };
 
 type StoredGame = {
@@ -33,6 +33,60 @@ type StoredGame = {
     actions?: StoredAction[];
   };
 };
+
+type PendingActionSync = {
+  rows: StoredAction[];
+  enabledActions: LoyaltyActionSource[];
+};
+
+const GENERIC_DEFAULT_TARGETS: Record<LoyaltyActionSource, string> = {
+  google: getDefaultActionTarget("google", null),
+  instagram: getDefaultActionTarget("instagram", null),
+  tiktok: getDefaultActionTarget("tiktok", null),
+  facebook: getDefaultActionTarget("facebook", null),
+  tripadvisor: getDefaultActionTarget("tripadvisor", null),
+};
+
+/**
+ * Compare deux listes d'actions en tenant compte de l'ordre, de la source et de la cible.
+ *
+ * @param {StoredAction[]} left Première liste à comparer.
+ * @param {StoredAction[]} right Seconde liste à comparer.
+ * @returns {boolean} `true` si les deux listes sont strictement équivalentes.
+ * @example
+ * areActionsEqual([{ id: "1", source: "google", target: "https://..." }], [{ id: "1", source: "google", target: "https://..." }]);
+ */
+function areActionsEqual(left: StoredAction[], right: StoredAction[]): boolean {
+  if (left.length !== right.length) return false;
+  return left.every((action, index) => {
+    const compared = right[index];
+    return compared && action.id === compared.id && action.source === compared.source && action.target === compared.target;
+  });
+}
+
+/**
+ * Remplace uniquement les cibles vides/génériques par les URLs configurées dans Business.
+ *
+ * @param {StoredAction[]} rows Actions actuellement affichées.
+ * @param {OrgBusinessConfigs | null} businessConfigs Configuration Business de l'organisation.
+ * @returns {StoredAction[]} Actions enrichies sans écraser les URLs personnalisées déjà saisies.
+ * @example
+ * hydrateActionTargetsWithBusinessDefaults(rows, businessConfigs);
+ */
+function hydrateActionTargetsWithBusinessDefaults(
+  rows: StoredAction[],
+  businessConfigs: OrgBusinessConfigs | null,
+): StoredAction[] {
+  return rows.map((row) => {
+    const recommendedTarget = getDefaultActionTarget(row.source, businessConfigs);
+    const currentTarget = row.target.trim();
+    const genericTarget = GENERIC_DEFAULT_TARGETS[row.source];
+    if (!currentTarget || currentTarget === genericTarget) {
+      return { ...row, target: recommendedTarget };
+    }
+    return row;
+  });
+}
 
 /**
  * Parse une valeur JSON attendue sous forme de tableau.
@@ -204,15 +258,17 @@ export const LoyaltyActions = (): JSX.Element => {
   const [editingTarget, setEditingTarget] = useState("");
   const [enabledActions, setEnabledActions] = useState<LoyaltyActionSource[]>(() => getEnabledActions());
   const [remoteSnapshot, setRemoteSnapshot] = useState<AdminGameSnapshot | null>(null);
+  const [businessConfigs, setBusinessConfigs] = useState<OrgBusinessConfigs | null>(null);
   const source = (searchParams.get("source") || "").trim() as LoyaltyActionSource;
+  const pendingRemoteSyncRef = useRef<PendingActionSync | null>(null);
 
   const actionDefinitions = useMemo<ActionDefinition[]>(
     () => [
-      { id: "google", title: "Avis Google", domain: "google.com", defaultTarget: "https://search.google.com/local/writereview?placeid=..." },
-      { id: "instagram", title: "Instagram", domain: "instagram.com", defaultTarget: "https://instagram.com/votre-compte" },
-      { id: "tiktok", title: "TikTok", domain: "tiktok.com", defaultTarget: "https://tiktok.com/@votre-compte" },
-      { id: "facebook", title: "Facebook", domain: "facebook.com", defaultTarget: "https://facebook.com/votre-page" },
-      { id: "tripadvisor", title: "Tripadvisor", domain: "tripadvisor.com", defaultTarget: "https://tripadvisor.com" },
+      { id: "google", title: "Avis Google", domain: "google.com" },
+      { id: "instagram", title: "Instagram", domain: "instagram.com" },
+      { id: "tiktok", title: "TikTok", domain: "tiktok.com" },
+      { id: "facebook", title: "Facebook", domain: "facebook.com" },
+      { id: "tripadvisor", title: "Tripadvisor", domain: "tripadvisor.com" },
     ],
     [],
   );
@@ -225,7 +281,7 @@ export const LoyaltyActions = (): JSX.Element => {
     if (wheelStored.length > 0) return wheelStored;
     const googleDef = actionDefinitions.find((def) => def.id === "google");
     if (!googleDef) return [];
-    return [{ id: "action-1", source: "google", target: googleDef.defaultTarget }];
+    return [{ id: "action-1", source: "google", target: getDefaultActionTarget(googleDef.id, null) }];
   });
 
   const [newActionSource, setNewActionSource] = useState<LoyaltyActionSource | "">("");
@@ -245,12 +301,19 @@ export const LoyaltyActions = (): JSX.Element => {
     setRows(next);
     writeActionsForSelectedGame(next);
     writeWheelActions(next);
-    if (!remoteSnapshot || !isSupabaseConfigured || !supabase || typeof window === "undefined") return;
+    if (!remoteSnapshot || !isSupabaseConfigured || !supabase || typeof window === "undefined") {
+      pendingRemoteSyncRef.current = {
+        rows: next,
+        enabledActions: nextEnabledActions,
+      };
+      return;
+    }
     saveActionsConfiguration(supabase, window.localStorage, remoteSnapshot, next, nextEnabledActions)
       .then((snapshot) => {
         if (!snapshot) return;
         setRemoteSnapshot(snapshot);
         setEnabledActions(snapshot.enabledActions);
+        pendingRemoteSyncRef.current = null;
       })
       .catch(() => null);
   };
@@ -279,14 +342,35 @@ export const LoyaltyActions = (): JSX.Element => {
 
     let isMounted = true;
     loadSelectedGameSnapshot(supabase, window.localStorage)
-      .then((snapshot) => {
+      .then(async (snapshot) => {
         if (!isMounted || !snapshot) return;
         syncSnapshotToLocalStorage(window.localStorage, snapshot);
         setRemoteSnapshot(snapshot);
-        setEnabledActions(snapshot.enabledActions);
-        if (snapshot.actions.length > 0) {
+        const storedRows = readActionsForSelectedGame();
+        const wheelStored = readWheelActionsFromStorage();
+        const localRows = storedRows.length > 0 ? storedRows : wheelStored;
+        const nextEnabledActions =
+          localRows.length > 0
+            ? [...new Set([...snapshot.enabledActions, ...localRows.map((action) => action.source)])]
+            : snapshot.enabledActions;
+
+        setEnabledActions(nextEnabledActions);
+        persistEnabledActions(nextEnabledActions);
+
+        if (localRows.length > 0 && !areActionsEqual(localRows, snapshot.actions)) {
+          setRows(localRows);
+          persistEnabledActions(nextEnabledActions);
+          pendingRemoteSyncRef.current = {
+            rows: localRows,
+            enabledActions: nextEnabledActions,
+          };
+        } else if (snapshot.actions.length > 0) {
           setRows(snapshot.actions);
         }
+
+        const nextBusinessConfigs = await loadOrgBusinessConfigsForOrg(supabase, snapshot.orgId);
+        if (!isMounted) return;
+        setBusinessConfigs(nextBusinessConfigs);
       })
       .catch(() => null);
 
@@ -294,6 +378,31 @@ export const LoyaltyActions = (): JSX.Element => {
       isMounted = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (!remoteSnapshot || !pendingRemoteSyncRef.current || !isSupabaseConfigured || !supabase || typeof window === "undefined") return;
+
+    const pendingSync = pendingRemoteSyncRef.current;
+    saveActionsConfiguration(supabase, window.localStorage, remoteSnapshot, pendingSync.rows, pendingSync.enabledActions)
+      .then((snapshot) => {
+        if (!snapshot) return;
+        setRemoteSnapshot(snapshot);
+        setEnabledActions(snapshot.enabledActions);
+        pendingRemoteSyncRef.current = null;
+      })
+      .catch(() => null);
+  }, [remoteSnapshot]);
+
+  useEffect(() => {
+    if (!businessConfigs) return;
+    setRows((prev) => {
+      const next = hydrateActionTargetsWithBusinessDefaults(prev, businessConfigs);
+      if (areActionsEqual(prev, next)) return prev;
+      writeActionsForSelectedGame(next);
+      writeWheelActions(next);
+      return next;
+    });
+  }, [businessConfigs]);
 
   /**
    * Ouvre la modale d'ajout d'action en synchronisant les plateformes activées et la sélection initiale.
@@ -323,9 +432,8 @@ export const LoyaltyActions = (): JSX.Element => {
       source && isKnownSource && !alreadySelected.has(source) ? source : selectable[0]?.id ?? "";
 
     if (initialSource) {
-      const def = actionDefinitions.find((item) => item.id === initialSource);
       setNewActionSource(initialSource);
-      setNewActionTarget(def?.defaultTarget ?? "");
+      setNewActionTarget(getDefaultActionTarget(initialSource, businessConfigs));
     } else {
       setNewActionSource("");
       setNewActionTarget("");
@@ -573,9 +681,8 @@ export const LoyaltyActions = (): JSX.Element => {
                       value={newActionSource}
                       onChange={(e) => {
                         const nextSource = (e.target.value || "").trim() as LoyaltyActionSource;
-                        const def = actionDefinitions.find((item) => item.id === nextSource);
                         setNewActionSource(nextSource);
-                        setNewActionTarget(def?.defaultTarget ?? "");
+                        setNewActionTarget(getDefaultActionTarget(nextSource, businessConfigs));
                       }}
                       className="w-full rounded-[12px] border border-gray-200 px-3 py-2 text-[12px] text-[#2d2d2d] bg-white appearance-none pr-8"
                     >

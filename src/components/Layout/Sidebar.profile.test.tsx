@@ -2,7 +2,7 @@ import React from "react";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, useLocation } from "react-router-dom";
 
 import { LanguageProvider } from "../../contexts/LanguageContext";
 import { Sidebar } from "./Sidebar";
@@ -10,6 +10,11 @@ import { Sidebar } from "./Sidebar";
 vi.mock("../../hooks/useAuth", () => ({
   useAuth: vi.fn(),
 }));
+
+const LocationDisplay = () => {
+  const location = useLocation();
+  return <div data-testid="location">{location.pathname}</div>;
+};
 
 describe("Sidebar (profil)", () => {
   it("affiche le nom et l'avatar depuis les metadata Supabase", async () => {
@@ -68,5 +73,33 @@ describe("Sidebar (profil)", () => {
 
     expect(screen.getByText("Compte")).toBeInTheDocument();
     expect(screen.getByText("Paramètres")).toBeInTheDocument();
+  });
+
+  it("redirige vers des destinations dédiées pour Compte et Paramètres", async () => {
+    const user = userEvent.setup();
+    const { useAuth } = (await import("../../hooks/useAuth")) as any;
+    useAuth.mockReturnValue({
+      logout: vi.fn().mockResolvedValue(undefined),
+      user: {
+        id: "user-3",
+        email: "alice@example.com",
+        user_metadata: {
+          full_name: "Alice Doe",
+        },
+      },
+    });
+
+    render(
+      <LanguageProvider>
+        <MemoryRouter initialEntries={["/"]}>
+          <LocationDisplay />
+          <Sidebar onCollapseChange={vi.fn()} />
+        </MemoryRouter>
+      </LanguageProvider>,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Basculer le menu compte" }));
+    await user.click(screen.getByText("Compte").closest("button") as HTMLButtonElement);
+    expect(screen.getByTestId("location")).toHaveTextContent("/account");
   });
 });

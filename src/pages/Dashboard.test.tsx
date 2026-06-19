@@ -22,16 +22,18 @@ const renderDashboard = (initialEntries: string[] = ["/"]) =>
             path="/"
             element={<Dashboard />}
           />
-          <Route path="/faq" element={<div>FAQ Page</div>} />
           <Route path="/google-reviews" element={<div>Google Reviews Page</div>} />
           <Route path="/games" element={<div>Games Page</div>} />
+          <Route path="/loyalty/actions" element={<div>Actions Page</div>} />
+          <Route path="/loyalty/preview" element={<div>Preview Page</div>} />
+          <Route path="/business" element={<div>Business Page</div>} />
         </Routes>
       </MemoryRouter>
     </ThemeProvider>,
   );
 
 describe("Dashboard", () => {
-  it("affiche les actions rapides et permet de naviguer (ex: Contactez-nous -> /faq)", async () => {
+  it("affiche les actions rapides et permet de naviguer vers la configuration des actions", async () => {
     const user = userEvent.setup();
     renderDashboard();
 
@@ -40,20 +42,19 @@ describe("Dashboard", () => {
     const quickActionsCard = screen.getByText("Actions rapides").closest("div");
     expect(quickActionsCard).toBeTruthy();
 
-    await user.click(screen.getByRole("button", { name: /Contactez-nous/i }));
-    expect(screen.getByTestId("location")).toHaveTextContent("/faq");
-    expect(screen.getByText("FAQ Page")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /Ajouter une action/i }));
+    expect(screen.getByTestId("location")).toHaveTextContent("/loyalty/actions?addAction=1");
+    expect(screen.getByText("Actions Page")).toBeInTheDocument();
   });
 
-  it("ne propose pas d'actions rapides liées à SMS/PIN", () => {
+  it("retire les blocs UI obsolètes liés au SMS", () => {
     renderDashboard();
 
     const quickActionsCard = screen.getByText("Actions rapides").closest("div");
     expect(quickActionsCard).toBeTruthy();
 
     const root = quickActionsCard ?? document.body;
-    // Régressions connues : raccourcis SMS / PIN supprimés
     expect(within(root).queryByText(/sms/i)).not.toBeInTheDocument();
-    expect(within(root).queryByText(/pin/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Campagnes SMS/i)).not.toBeInTheDocument();
   });
 });
