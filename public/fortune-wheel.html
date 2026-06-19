@@ -104,7 +104,7 @@
         flex-direction: column;
         align-items: center;
         min-height: 100vh;
-        padding: 28px 20px 116px;
+        padding: 28px 20px 40px;
         max-width: 430px;
         margin: 0 auto;
         width: 100%;
@@ -509,31 +509,6 @@
         }
       }
 
-      .footer {
-        position: fixed;
-        left: 50%;
-        bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
-        transform: translateX(-50%);
-        width: calc(100% - 32px);
-        max-width: 360px;
-        padding: 12px 16px;
-        text-align: center;
-        color: rgba(255, 255, 255, 0.88);
-        font-size: 12px;
-        line-height: 1.4;
-        letter-spacing: 0.6px;
-        border-radius: 18px;
-        border: 1px solid rgba(255, 255, 255, 0.12);
-        background: rgba(5, 8, 22, 0.58);
-        backdrop-filter: blur(14px);
-        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
-        z-index: 3;
-      }
-      .footer strong {
-        color: rgba(255, 255, 255, 0.92);
-        font-weight: 700;
-      }
-
       /* ════════════════════════════════════════════════
          OVERLAYS
       ════════════════════════════════════════════════ */
@@ -834,10 +809,6 @@
         </button>
       </div>
 
-      <div class="footer" id="business-footer" style="display: none">
-        <div><strong id="business-name">—</strong></div>
-        <div id="business-address">—</div>
-      </div>
     </div>
 
     <div class="overlay" id="ov-win">
@@ -1475,17 +1446,6 @@
 
         document.getElementById("main-title").textContent = CONFIG.gameTitle;
         document.getElementById("subtitle").textContent = CONFIG.gameSubtitle;
-
-        var footer = document.getElementById("business-footer");
-        var nameEl = document.getElementById("business-name");
-        var addrEl = document.getElementById("business-address");
-        if (footer && nameEl && addrEl && (CONFIG.businessName || CONFIG.businessAddress)) {
-          nameEl.textContent = CONFIG.businessName || "—";
-          addrEl.textContent = CONFIG.businessAddress || "";
-          footer.style.display = "block";
-        } else if (footer) {
-          footer.style.display = "none";
-        }
 
         const logoCircle = document.getElementById("logo-circle");
         const hub = document.getElementById("hub");

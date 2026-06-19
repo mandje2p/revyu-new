@@ -533,24 +533,24 @@ export const LoyaltyActions = (): JSX.Element => {
 
   return (
     <div
-      className="w-full bg-theme-gradient rounded-[25px] shadow-xl p-6"
+      className="w-full rounded-[25px] bg-theme-gradient p-4 shadow-xl sm:p-6"
       style={{ background: currentTheme.colors.backgroundGradient }}
     >
       <div className="space-y-6">
-        <div className="flex items-center justify-between gap-4">
+        <div className="flex flex-col gap-3 min-[420px]:flex-row min-[420px]:items-center min-[420px]:justify-between">
           <div className="min-w-0">
-            <h2 className="text-[#2d2d2d] text-[20px] font-semibold">Actions à réaliser</h2>
+            <h2 className="text-[18px] font-semibold text-[#2d2d2d] sm:text-[20px]">Actions à réaliser</h2>
           </div>
         </div>
 
         <Card className="rounded-[22px] border-0" style={{ backgroundColor: currentTheme.colors.cardBackground }}>
-          <CardContent className="p-6">
-            <div className="flex items-start justify-between gap-4">
+          <CardContent className="p-4 sm:p-6">
+            <div className="grid gap-4 min-[460px]:grid-cols-[minmax(0,1fr)_max-content] min-[460px]:items-start">
               <div className="flex items-start gap-3">
                 <div className="w-1 rounded-full bg-[#3d5afe] mt-1.5" style={{ height: 22 }} />
                 <div>
                   <div className="text-[#2d2d2d] text-[14px] font-semibold">CHOIX DE L’ACTION</div>
-                  <div className="text-[#6b7280] text-[12px] mt-1">
+                  <div className="mt-1 text-[12px] leading-5 text-[#6b7280]">
                     Définissez l’ordre et les actions à réaliser par vos clients pour maximiser l’engagement.
                   </div>
                 </div>
@@ -559,71 +559,70 @@ export const LoyaltyActions = (): JSX.Element => {
                 onClick={() => {
                   openModal();
                 }}
-                className="bg-[#3d5afe] hover:bg-[#2f46d9] text-white rounded-[18px] px-4 py-2 h-auto text-[12px]"
+                className="h-auto min-h-[42px] rounded-[18px] bg-[#3d5afe] px-4 py-2 text-[12px] text-white hover:bg-[#2f46d9]"
                 disabled={rows.length >= MAX_ACTIONS}
               >
                 AJOUTER UNE ACTION +
               </Button>
             </div>
 
-            <div className="mt-5 overflow-x-auto">
-              <table className="w-full text-left border border-gray-200 rounded-[14px] overflow-hidden bg-white">
+            <div className="mt-5 overflow-hidden rounded-[14px] border border-gray-200 bg-white">
+              <table className="w-full table-fixed text-left">
                 <thead className="bg-gray-50">
                   <tr className="text-[11px] text-[#6b7280]">
-                    <th className="px-4 py-3 font-medium">Ordre des actions</th>
-                    <th className="px-4 py-3 font-medium">Action</th>
-                    <th className="px-4 py-3 font-medium">Cible</th>
-                    <th className="px-4 py-3 font-medium text-right"> </th>
+                    <th className="w-[92px] px-3 py-3 font-medium sm:px-4">Ordre</th>
+                    <th className="w-[116px] px-3 py-3 font-medium sm:px-4">Action</th>
+                    <th className="px-3 py-3 font-medium sm:px-4">Cible</th>
                   </tr>
                 </thead>
                 <tbody>
                   {rows.map((row, index) => {
                     const def = actionDefinitions.find((item) => item.id === row.source);
                     return (
-                    <tr key={row.id} className="border-t border-gray-100 text-[12px]">
-                      <td className="px-4 py-3 text-[#2d2d2d]">{`Action ${index + 1}`}</td>
-                      <td className="px-4 py-3 text-[#2d2d2d]">
-                        <div className="flex items-center gap-2">
-                          {def?.domain ? (
-                            <span className="w-6 h-6 rounded-full bg-white border border-gray-100 flex items-center justify-center">
-                              <BrandLogo domain={def.domain} alt={def.title} className="w-4 h-4" />
-                            </span>
-                          ) : null}
-                          <span>{def?.title ?? row.source}</span>
-                        </div>
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className="flex items-center gap-2">
-                          <div className="text-[#3d5afe] truncate max-w-[360px]">{row.target}</div>
-                          <button
-                            type="button"
-                            className="inline-flex items-center gap-1 text-[11px] text-[#6b7280] hover:text-[#2d2d2d] shrink-0"
-                            onClick={() => openEditModal(row)}
-                            aria-label="Modifier le lien"
-                            title="Modifier le lien"
-                          >
-                            <PencilIcon className="w-3.5 h-3.5" />
-                            Modifier
-                          </button>
-                        </div>
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        <button
-                          type="button"
-                          aria-label="Supprimer"
-                          title="Supprimer"
-                          className="inline-flex items-center justify-center text-[#6b7280] hover:text-[#2d2d2d]"
-                          onClick={() => updateRows(rows.filter((item) => item.id !== row.id))}
-                        >
-                          <Trash2Icon className="w-4 h-4" />
-                        </button>
-                      </td>
-                    </tr>
+                      <tr key={row.id} className="border-t border-gray-100 text-[12px]">
+                        <td className="px-3 py-3 align-top text-[#2d2d2d] sm:px-4">{`Action ${index + 1}`}</td>
+                        <td className="px-3 py-3 align-top text-[#2d2d2d] sm:px-4">
+                          <div className="flex items-center gap-2">
+                            {def?.domain ? (
+                              <span className="flex h-6 w-6 items-center justify-center rounded-full border border-gray-100 bg-white">
+                                <BrandLogo domain={def.domain} alt={def.title} className="w-4 h-4" />
+                              </span>
+                            ) : null}
+                            <span>{def?.title ?? row.source}</span>
+                          </div>
+                        </td>
+                        <td className="px-3 py-3 align-top sm:px-4">
+                          <div className="space-y-2">
+                            <div className="break-all text-[#3d5afe]">{row.target}</div>
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <button
+                                type="button"
+                                className="inline-flex shrink-0 items-center gap-1 text-[11px] text-[#6b7280] hover:text-[#2d2d2d]"
+                                onClick={() => openEditModal(row)}
+                                aria-label="Modifier le lien"
+                                title="Modifier le lien"
+                              >
+                                <PencilIcon className="w-3.5 h-3.5" />
+                                Modifier
+                              </button>
+                              <button
+                                type="button"
+                                aria-label="Supprimer"
+                                title="Supprimer"
+                                className="inline-flex items-center justify-center text-[#6b7280] hover:text-[#2d2d2d]"
+                                onClick={() => updateRows(rows.filter((item) => item.id !== row.id))}
+                              >
+                                <Trash2Icon className="w-4 h-4" />
+                              </button>
+                            </div>
+                          </div>
+                        </td>
+                      </tr>
                     );
                   })}
                   {rows.length < MAX_ACTIONS ? (
                     <tr className="border-t border-gray-100">
-                      <td colSpan={4} className="px-4 py-3">
+                      <td colSpan={3} className="px-3 py-3 sm:px-4">
                         <button
                           type="button"
                           onClick={() => {
@@ -642,7 +641,7 @@ export const LoyaltyActions = (): JSX.Element => {
             </div>
 
             {rows.length >= MAX_ACTIONS ? (
-              <div className="mt-3 text-[11px] text-[#6b7280]">
+              <div className="mt-3 text-[11px] leading-5 text-[#6b7280]">
                 Limite atteinte : vous pouvez configurer jusqu’à {MAX_ACTIONS} actions.
               </div>
             ) : null}

@@ -128,7 +128,7 @@ afterEach(() => {
 });
 
 describe("fortune-wheel public behavior", () => {
-  it("affiche le nom et l'adresse de l'entreprise dans le footer bas de page via orgConfigs", async () => {
+  it("n'affiche plus le footer entreprise sur la roue publique", async () => {
     const { dom, fetchMock } = await loadPublicWheel({
       url: "https://example.com/fortune-wheel.html?gameId=game-footer",
       publicPayload: {
@@ -141,14 +141,11 @@ describe("fortune-wheel public behavior", () => {
     });
 
     const { document } = dom.window;
-    const footer = document.getElementById("business-footer");
-    const name = document.getElementById("business-name");
-    const address = document.getElementById("business-address");
 
     expect(fetchMock).toHaveBeenCalled();
-    expect(footer).toHaveStyle({ display: "block" });
-    expect(name).toHaveTextContent("Boulangerie Revyu");
-    expect(address).toHaveTextContent("10 rue des Tests, Lille");
+    expect(document.getElementById("business-footer")).toBeNull();
+    expect(document.getElementById("business-name")).toBeNull();
+    expect(document.getElementById("business-address")).toBeNull();
 
     dom.window.close();
   });

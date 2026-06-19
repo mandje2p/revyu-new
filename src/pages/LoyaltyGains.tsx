@@ -427,19 +427,19 @@ export const LoyaltyGains = (): JSX.Element => {
 
   return (
     <div
-      className="w-full bg-theme-gradient rounded-[25px] shadow-xl p-6"
+      className="w-full rounded-[25px] bg-theme-gradient p-4 shadow-xl sm:p-6"
       style={{ background: currentTheme.colors.backgroundGradient }}
     >
       <div className="space-y-6">
-        <div className="flex items-center justify-between gap-4">
+        <div className="flex flex-col gap-3 min-[420px]:flex-row min-[420px]:items-center min-[420px]:justify-between">
           <div className="min-w-0">
-            <h2 className="text-[#2d2d2d] text-[20px] font-semibold">Gains &amp; conditions</h2>
+            <h2 className="text-[18px] font-semibold text-[#2d2d2d] sm:text-[20px]">Gains &amp; conditions</h2>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2 min-[420px]:justify-end">
             {isSaved ? <div className="text-[12px] text-[#6b7280]">Enregistré</div> : null}
             <Button
               variant="outline"
-              className="rounded-[18px] h-auto px-4 py-2 text-[12px] text-[#2d2d2d]"
+              className="h-auto min-h-[42px] rounded-[18px] px-4 py-2 text-[12px] text-[#2d2d2d]"
               onClick={handleSave}
             >
               ENREGISTRER
@@ -448,7 +448,7 @@ export const LoyaltyGains = (): JSX.Element => {
         </div>
 
         <Card className="rounded-[22px] border-0" style={{ backgroundColor: currentTheme.colors.cardBackground }}>
-          <CardContent className="p-6">
+          <CardContent className="p-4 sm:p-6">
             <div className="flex items-start gap-3">
               <div className="w-1 rounded-full bg-[#3d5afe] mt-1.5" style={{ height: 22 }} />
               <div className="flex-1">
@@ -457,7 +457,7 @@ export const LoyaltyGains = (): JSX.Element => {
                   Choisissez les récompenses que vos clients pourront remporter en jouant.
                 </div>
 
-                <div className="mt-4 flex items-center gap-3">
+                <div className="mt-4 grid gap-3 min-[460px]:grid-cols-[max-content_1fr] min-[460px]:items-center">
                   <div className="inline-flex items-center gap-3 text-[12px] text-[#2d2d2d] font-medium">
                     <span>Jeu 100% gagnant</span>
                     <ToggleSwitch
@@ -472,14 +472,17 @@ export const LoyaltyGains = (): JSX.Element => {
                       }}
                     />
                   </div>
-                  <div className="text-[11px] text-[#6b7280]">
+                  <div className="text-[11px] leading-5 text-[#6b7280]">
                     Si décoché, une case “Perdu” sera automatiquement ajoutée au jeu.
                   </div>
                 </div>
 
                 {!alwaysWin ? (
-                  <div className="mt-4 flex flex-wrap items-center gap-3">
-                    <div className="text-[12px] text-[#2d2d2d] font-medium">Probabilité “PERDU” (%)</div>
+                  <div className="mt-4 grid gap-3 min-[460px]:grid-cols-[minmax(0,1fr)_112px] min-[460px]:items-center">
+                    <div className="space-y-1">
+                      <div className="text-[12px] font-medium text-[#2d2d2d]">Probabilité “PERDU” (%)</div>
+                      <div className="text-[11px] leading-5 text-[#6b7280]">Définit la chance de tomber sur une case “PERDU”.</div>
+                    </div>
                     <input
                       type="number"
                       min={0}
@@ -489,15 +492,14 @@ export const LoyaltyGains = (): JSX.Element => {
                         const parsed = Number(e.target.value);
                         updateLossProbability(Number.isFinite(parsed) ? parsed : DEFAULT_LOSS_PROBABILITY_PCT);
                       }}
-                      className="w-[92px] rounded-[12px] border border-gray-200 px-3 py-2 text-[12px] text-[#2d2d2d] bg-white"
+                      className="w-full rounded-[12px] border border-gray-200 bg-white px-3 py-2 text-[12px] text-[#2d2d2d]"
                       aria-label="Probabilité PERDU"
                     />
-                    <div className="text-[11px] text-[#6b7280]">Définit la chance de tomber sur une case “PERDU”.</div>
                   </div>
                 ) : null}
 
-                <div className="mt-5 flex items-center justify-end gap-2">
-                  <Button asChild variant="outline" className="rounded-[18px] h-auto px-4 py-2 text-[12px] text-[#6b7280]">
+                <div className="mt-5 grid grid-cols-1 gap-2 min-[420px]:grid-cols-2">
+                  <Button asChild variant="outline" className="h-auto min-h-[42px] rounded-[18px] px-4 py-2 text-[12px] text-[#6b7280]">
                     <a href={playLink} target="_blank" rel="noopener noreferrer">
                       LANCER LE TIRAGE AU SORT
                     </a>
@@ -514,35 +516,35 @@ export const LoyaltyGains = (): JSX.Element => {
                       };
                       updateGains([...gains, next]);
                     }}
-                    className="bg-[#3d5afe] hover:bg-[#2f46d9] text-white rounded-[18px] px-4 py-2 h-auto text-[12px]"
+                    className="h-auto min-h-[42px] rounded-[18px] bg-[#3d5afe] px-4 py-2 text-[12px] text-white hover:bg-[#2f46d9]"
                   >
                     AJOUTER UN GAIN +
                   </Button>
                 </div>
 
-                <div className="mt-4 overflow-x-auto">
-                  <table className="w-full text-left border border-gray-200 rounded-[14px] overflow-hidden bg-white">
+                <div className="mt-4 overflow-hidden rounded-[14px] border border-gray-200 bg-white">
+                  <table className="w-full table-fixed text-left">
                     <thead className="bg-gray-50">
                       <tr className="text-[11px] text-[#6b7280]">
-                        <th className="px-4 py-3 font-medium">Nom du gain</th>
-                        <th className="px-4 py-3 font-medium">Probabilité (%)</th>
-                        <th className="px-4 py-3 font-medium text-right"> </th>
+                        <th className="px-3 py-3 font-medium sm:px-4">Nom du gain</th>
+                        <th className="w-[112px] px-3 py-3 font-medium sm:px-4">Probabilité (%)</th>
+                        <th className="w-[52px] px-3 py-3 text-right font-medium sm:px-4"> </th>
                       </tr>
                     </thead>
                     <tbody>
                       {gains.map((row) => (
                         <tr key={row.id} className="border-t border-gray-100 text-[12px]">
-                          <td className="px-4 py-3">
+                          <td className="px-3 py-3 align-top sm:px-4">
                             <input
                               value={row.name}
                               onChange={(e) => {
                                 const next = gains.map((g) => (g.id === row.id ? { ...g, name: e.target.value } : g));
                                 updateGains(next);
                               }}
-                              className="w-full rounded-[12px] border border-gray-200 px-3 py-2 text-[12px] text-[#2d2d2d] bg-white"
+                              className="w-full rounded-[12px] border border-gray-200 bg-white px-3 py-2 text-[12px] text-[#2d2d2d]"
                             />
                           </td>
-                          <td className="px-4 py-3">
+                          <td className="px-3 py-3 align-top sm:px-4">
                             <input
                               type="number"
                               value={row.probability}
@@ -551,10 +553,10 @@ export const LoyaltyGains = (): JSX.Element => {
                                 const prob = Number.isFinite(parsed) ? parsed : 0;
                                 updateGains(gains.map((g) => (g.id === row.id ? { ...g, probability: prob } : g)));
                               }}
-                              className="w-[92px] rounded-[12px] border border-gray-200 px-3 py-2 text-[12px] text-[#2d2d2d] bg-white"
+                              className="w-full rounded-[12px] border border-gray-200 bg-white px-3 py-2 text-[12px] text-[#2d2d2d]"
                             />
                           </td>
-                          <td className="px-4 py-3 text-right">
+                          <td className="px-3 py-3 text-right align-top sm:px-4">
                             <button
                               type="button"
                               onClick={() => updateGains(gains.filter((g) => g.id !== row.id))}
@@ -567,7 +569,7 @@ export const LoyaltyGains = (): JSX.Element => {
                         </tr>
                       ))}
                       <tr className="border-t border-gray-100">
-                        <td colSpan={3} className="px-4 py-3">
+                        <td colSpan={3} className="px-3 py-3 sm:px-4">
                           <button type="button" className="text-[12px] text-[#3d5afe] inline-flex items-center gap-2">
                             <PlusIcon className="w-4 h-4" />
                             Ajouter un gain

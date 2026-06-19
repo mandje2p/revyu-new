@@ -86,7 +86,6 @@ describe("public/fortune-wheel.html", () => {
     expect(html).toContain("color: var(--wheel-outline-color, #1a4bcc);");
     expect(html).toContain("color: #fff;");
     expect(html).not.toContain('class="banner"');
-    expect(html).toContain('id="business-address"');
     expect(html).toContain('logoCircle.classList.add("has-image")');
     expect(html).toContain('hub.classList.add("has-image")');
     expect(html).toContain('id="f-consent"');
@@ -114,9 +113,8 @@ describe("public/fortune-wheel.html", () => {
     expect(html).not.toContain("background: linear-gradient(160deg, #05020e 0%, #0e2a80 100%);");
     expect(html).toContain("color-mix(in srgb, var(--wheel-outline-color, #1a4bcc) 28%, #101010)");
     expect(html).not.toContain('hub.style.background = "#ffffff";');
-    expect(html).toContain("position: fixed;");
-    expect(html).toContain("bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);");
-    expect(html).toContain('id="business-name"');
+    expect(html).not.toContain('id="business-name"');
+    expect(html).not.toContain('id="business-address"');
     expect(html).toContain("ctx.arc(CX, CY, R * 0.31, 0, 2 * Math.PI);");
     expect(html).toContain("ctx.fillStyle = CONFIG.bgColor;");
   });
