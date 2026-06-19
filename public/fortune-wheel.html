@@ -970,24 +970,14 @@
         } catch (e) {}
       }
 
-      function getOrCreateExternalId() {
-        const KEY = "revyu.playerExternalId.v1";
-        try {
-          const existing = window.localStorage.getItem(KEY);
-          if (existing && String(existing).trim()) return String(existing).trim();
-        } catch (e) {}
-
-        const created =
+      function createExternalId() {
+        return (
           (window.crypto && typeof window.crypto.randomUUID === "function" && window.crypto.randomUUID()) ||
-          "ex_" + Math.random().toString(16).slice(2) + Date.now().toString(16);
-
-        try {
-          window.localStorage.setItem(KEY, created);
-        } catch (e) {}
-        return created;
+          "ex_" + Math.random().toString(16).slice(2) + Date.now().toString(16)
+        );
       }
 
-      const PLAYER_EXTERNAL_ID = getOrCreateExternalId();
+      let PLAYER_EXTERNAL_ID = createExternalId();
 
       function callLogSpinEdgeFunction(payload) {
         const sbUrl = getRuntimeSbUrl();
@@ -2102,6 +2092,7 @@
         LAST_WIN_ID = null;
         LAST_PRIZE_LABEL = null;
         LAST_WIN_REQUEST = Promise.resolve(null);
+        PLAYER_EXTERNAL_ID = createExternalId();
       }
       window.resetGame = resetGame;
 

@@ -212,4 +212,32 @@ describe("fortune-wheel public behavior", () => {
 
     dom.window.close();
   });
+
+  it("génère un nouvel externalId après reset pour éviter d'écraser le joueur précédent", async () => {
+    const { dom, fetchMock } = await loadPublicWheel({
+      url: "https://example.com/fortune-wheel.html?gameId=game-4&sbUrl=https%3A%2F%2Fdemo.supabase.co&sbAnonKey=anon",
+      logSpinPayload: { ok: true },
+    });
+
+    const exposed = dom.window as Window & {
+      showResult: (index: number) => void;
+      resetGame: (advanceAction: boolean) => void;
+    };
+
+    exposed.showResult(0);
+    await settle();
+    exposed.resetGame(false);
+    exposed.showResult(1);
+    await settle();
+
+    const logSpinCalls = fetchMock.mock.calls.filter(([input]) => String(input).includes("/functions/v1/log-spin"));
+    const firstBody = JSON.parse(String(logSpinCalls[0]?.[1]?.body ?? "{}"));
+    const secondBody = JSON.parse(String(logSpinCalls[1]?.[1]?.body ?? "{}"));
+
+    expect(firstBody.externalId).toBeTruthy();
+    expect(secondBody.externalId).toBeTruthy();
+    expect(firstBody.externalId).not.toBe(secondBody.externalId);
+
+    dom.window.close();
+  });
 });

@@ -14,6 +14,7 @@ const gainFilterOptions: Array<{ value: UserGainFilter; label: string }> = [
   { value: "withoutGains", label: "Sans gain" },
   { value: "redeemed", label: "Gains remis" },
 ];
+const USERS_PER_PAGE = 25;
 
 /**
  * Formate une date ISO en libellé FR compact pour la page utilisateurs.
@@ -64,6 +65,7 @@ export const Users = (): JSX.Element => {
   const [users, setUsers] = useState<UserWithGains[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [gainFilter, setGainFilter] = useState<UserGainFilter>("all");
+  const [currentPage, setCurrentPage] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -113,6 +115,22 @@ export const Users = (): JSX.Element => {
   }, [user?.id]);
 
   const visibleUsers = useMemo(() => filterUsersWithGains(users, searchTerm, gainFilter), [users, searchTerm, gainFilter]);
+  const totalPages = Math.max(1, Math.ceil(visibleUsers.length / USERS_PER_PAGE));
+  const paginatedUsers = useMemo(() => {
+    const page = Math.min(currentPage, totalPages);
+    const start = (page - 1) * USERS_PER_PAGE;
+    return visibleUsers.slice(start, start + USERS_PER_PAGE);
+  }, [currentPage, totalPages, visibleUsers]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, gainFilter]);
+
+  useEffect(() => {
+    if (currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    }
+  }, [currentPage, totalPages]);
 
   const metrics = useMemo(
     () => ({
@@ -264,7 +282,7 @@ export const Users = (): JSX.Element => {
                   </tr>
                 </thead>
                 <tbody>
-                  {visibleUsers.map((entry) => (
+                  {paginatedUsers.map((entry) => (
                     <tr key={entry.id} className="border-t border-gray-100 text-[12px] text-[#2d2d2d]">
                       <td className="px-4 py-4">
                         <div className="font-semibold">{entry.displayName}</div>
@@ -288,6 +306,31 @@ export const Users = (): JSX.Element => {
                   ))}
                 </tbody>
               </table>
+              {visibleUsers.length > USERS_PER_PAGE ? (
+                <div className="mt-4 flex items-center justify-end gap-3 text-[12px] text-[#6b7280]">
+                  <span>
+                    Page {Math.min(currentPage, totalPages)} / {totalPages}
+                  </span>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="rounded-[14px] px-3 py-1 h-auto text-[12px]"
+                    disabled={currentPage <= 1}
+                    onClick={() => setCurrentPage((page) => Math.max(1, page - 1))}
+                  >
+                    Précédent
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="rounded-[14px] px-3 py-1 h-auto text-[12px]"
+                    disabled={currentPage >= totalPages}
+                    onClick={() => setCurrentPage((page) => Math.min(totalPages, page + 1))}
+                  >
+                    Suivant
+                  </Button>
+                </div>
+              ) : null}
             </div>
           )}
         </CardContent>

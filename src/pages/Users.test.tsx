@@ -101,4 +101,48 @@ describe("Users", () => {
     expect(await screen.findByText("Connexion requise")).toBeInTheDocument();
     expect(screen.getByText("boom")).toBeInTheDocument();
   });
+
+  it("affiche 25 utilisateurs par page avec une pagination en bas à droite", async () => {
+    const user = userEvent.setup();
+    const { useAuth } = (await import("../hooks/useAuth")) as any;
+    const usersLib = (await import("../lib/users")) as any;
+
+    useAuth.mockReturnValue({
+      user: { id: "user-3" },
+    });
+
+    usersLib.loadUsersWithGains.mockResolvedValue(
+      Array.from({ length: 30 }, (_, index) => ({
+        id: `player-${index + 1}`,
+        displayName: `Participant ${index + 1}`,
+        email: `participant${index + 1}@example.com`,
+        phone: `06000000${String(index + 1).padStart(2, "0")}`,
+        joinedAt: "2026-06-19T10:00:00.000Z",
+        totalGains: 1,
+        redeemedGains: 0,
+        lastGainLabel: "Boisson",
+        lastGainAt: "2026-06-19T11:00:00.000Z",
+        lastGainRedeemed: false,
+        lastGainRedeemedAt: null,
+      })),
+    );
+
+    render(
+      <ThemeProvider>
+        <Users />
+      </ThemeProvider>,
+    );
+
+    await waitFor(() => expect(screen.getByText("Participant 1")).toBeInTheDocument());
+    expect(screen.getByText("Participant 25")).toBeInTheDocument();
+    expect(screen.queryByText("Participant 26")).not.toBeInTheDocument();
+    expect(screen.getByText("Page 1 / 2")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Suivant" }));
+
+    expect(screen.getByText("Participant 26")).toBeInTheDocument();
+    expect(screen.getByText("Participant 30")).toBeInTheDocument();
+    expect(screen.queryByText("Participant 1")).not.toBeInTheDocument();
+    expect(screen.getByText("Page 2 / 2")).toBeInTheDocument();
+  });
 });
