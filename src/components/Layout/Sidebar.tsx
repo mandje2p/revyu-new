@@ -11,6 +11,7 @@ import {
   UserIcon,
   StarIcon,
   ChevronUpIcon,
+  XIcon,
 } from "lucide-react";
 import React, { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -32,18 +33,26 @@ type BottomItem = {
   action: "logout";
 };
 
+type SidebarProps = {
+  onCollapseChange: (collapsed: boolean) => void;
+  isMobileOpen?: boolean;
+  onMobileClose?: () => void;
+};
+
 /**
  * Barre latérale de navigation principale (collapsible) affichant les entrées clés et le sous-menu Fidélité.
  *
- * @param {{ onCollapseChange: (collapsed: boolean) => void }} props Propriétés du composant.
+ * @param {SidebarProps} props Propriétés du composant.
  * @param {(collapsed: boolean) => void} props.onCollapseChange Callback déclenché lors du toggle de réduction/extension.
+ * @param {boolean} [props.isMobileOpen=false] État d'ouverture du drawer mobile.
+ * @param {() => void} [props.onMobileClose] Callback déclenché lors de la fermeture mobile.
  * @returns {JSX.Element} Le rendu de la sidebar (fixe à gauche).
  * @throws {Error} Si le composant est rendu hors d'un `Router` (hooks `useLocation`/`useNavigate`).
  * @throws {Error} Si le composant est rendu hors d'un `LanguageProvider` (hook `useLanguage`).
  * @example
- * <Sidebar onCollapseChange={(collapsed) => setSidebarCollapsed(collapsed)} />
+ * <Sidebar onCollapseChange={(collapsed) => setSidebarCollapsed(collapsed)} isMobileOpen={false} />
  */
-export const Sidebar = ({ onCollapseChange }: { onCollapseChange: (collapsed: boolean) => void }): JSX.Element => {
+export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose }: SidebarProps): JSX.Element => {
   const location = useLocation();
   const navigate = useNavigate();
   const { language, setLanguage, t } = useLanguage();
@@ -106,11 +115,13 @@ export const Sidebar = ({ onCollapseChange }: { onCollapseChange: (collapsed: bo
         await logout();
       } catch {
       } finally {
+        onMobileClose?.();
         navigate("/auth", { replace: true });
       }
       return;
     }
     if ("path" in item) {
+      onMobileClose?.();
       navigate(item.path);
     }
   };
@@ -176,9 +187,16 @@ export const Sidebar = ({ onCollapseChange }: { onCollapseChange: (collapsed: bo
   ];
 
   return (
-    <div className={`fixed left-4 top-4 bottom-4 ${isCollapsed ? 'w-[70px]' : 'w-[250px]'} z-50 transition-all duration-300`}>
-      <nav className="w-full h-full bg-[#212121] rounded-[20px] flex flex-col shadow-2xl">
-        <div className="flex items-center gap-4 pt-[23px] pl-[23px] pb-6">
+    <div
+      className={`fixed left-0 top-0 bottom-0 z-50 w-[280px] transition-all duration-300 lg:left-4 lg:top-4 lg:bottom-4 ${
+        isMobileOpen ? "translate-x-0" : "-translate-x-full"
+      } ${isCollapsed ? "lg:w-[70px]" : "lg:w-[250px]"} lg:translate-x-0`}
+    >
+      <nav className="flex h-full w-full flex-col bg-[#212121] shadow-2xl lg:rounded-[20px]">
+        <div
+          className="flex items-center gap-4 px-5 pb-6 pt-6 lg:pt-[23px] lg:pl-[23px]"
+          style={{ paddingTop: "calc(env(safe-area-inset-top) + 1rem)" }}
+        >
           {!isCollapsed && (
             <>
               <img
@@ -195,10 +213,19 @@ export const Sidebar = ({ onCollapseChange }: { onCollapseChange: (collapsed: bo
               src="/revyulogo2.png"
             />
           )}
+          <Button
+            variant="ghost"
+            size="sm"
+            className="ml-auto p-0 h-auto text-[#babab9] lg:hidden"
+            onClick={() => onMobileClose?.()}
+            aria-label="Fermer le menu"
+          >
+            <XIcon className="w-4 h-4" />
+          </Button>
           <Button 
             variant="ghost" 
             size="sm" 
-            className={`${isCollapsed ? 'mx-auto' : 'ml-auto mr-4'} p-0 h-auto`}
+            className={`${isCollapsed ? 'mx-auto' : 'ml-auto mr-4'} hidden p-0 h-auto lg:inline-flex`}
             onClick={handleToggleCollapse}
             aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
           >
@@ -214,7 +241,7 @@ export const Sidebar = ({ onCollapseChange }: { onCollapseChange: (collapsed: bo
           <div className="space-y-1">
             <Button
               variant="ghost"
-              onClick={() => navigate("/")}
+              onClick={() => handleNavigation({ icon: LayoutDashboardIcon, label: "Mon tableau de bord", path: "/" })}
               className={`w-full ${isCollapsed ? 'justify-center px-2' : 'justify-start px-3'} h-auto py-2.5 text-[#ababaa] hover:text-white hover:bg-[#323231] ${
                 isActive("/") ? "bg-[#323231] rounded-[19px]" : "hover:rounded-[19px]"
               }`}
@@ -245,7 +272,7 @@ export const Sidebar = ({ onCollapseChange }: { onCollapseChange: (collapsed: bo
                       <button
                         key={item.path}
                         type="button"
-                        onClick={() => navigate(item.path)}
+                        onClick={() => handleNavigation({ icon: LayoutDashboardIcon, label: item.label, path: item.path })}
                         className={`w-full text-left px-3 py-2 rounded-[16px] text-[12px] ${
                           isActive(item.path) ? "bg-[#323231] text-white" : "text-[#ababaa] hover:bg-[#2a2a2a] hover:text-white"
                         }`}
@@ -361,7 +388,7 @@ export const Sidebar = ({ onCollapseChange }: { onCollapseChange: (collapsed: bo
 
         <div className="mx-4 border-t border-[#323231] mb-2"></div>
 
-        <div className="px-2 pb-2 space-y-0 relative">
+        <div className="px-2 pb-[calc(env(safe-area-inset-bottom)+0.5rem)] space-y-0 relative">
           {bottomItems.map((item) => (
             <Button
               key={item.label}

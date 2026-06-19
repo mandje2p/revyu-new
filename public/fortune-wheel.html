@@ -512,7 +512,8 @@
       .footer {
         width: 100%;
         max-width: 360px;
-        margin-top: 22px;
+        margin-top: auto;
+        padding-top: 22px;
         text-align: center;
         color: rgba(255, 255, 255, 0.88);
         font-size: 12px;
@@ -1664,6 +1665,14 @@
           CONFIG.logoImageSrc = branding.logoDataUrl.trim();
         }
 
+        var orgConfigs = payload.orgConfigs && typeof payload.orgConfigs === "object" ? payload.orgConfigs : null;
+        if (orgConfigs) {
+          var orgBusinessName = typeof orgConfigs.name === "string" ? orgConfigs.name.trim() : "";
+          var orgBusinessAddress = typeof orgConfigs.address === "string" ? orgConfigs.address.trim() : "";
+          if (!CONFIG.businessName && orgBusinessName) CONFIG.businessName = orgBusinessName;
+          if (!CONFIG.businessAddress && orgBusinessAddress) CONFIG.businessAddress = orgBusinessAddress;
+        }
+
         var display = payload.display && typeof payload.display === "object" ? payload.display : null;
         if (display) {
           if (typeof display.gameSubtitle === "string" && display.gameSubtitle.trim()) CONFIG.gameSubtitle = display.gameSubtitle.trim();
@@ -1687,8 +1696,9 @@
                 : "";
           if (!CONFIG.businessName && businessName) CONFIG.businessName = businessName;
           if (!CONFIG.businessAddress && businessAddress) CONFIG.businessAddress = businessAddress;
-          if (!CONFIG.businessName && typeof display.subLabel === "string" && display.subLabel.trim()) CONFIG.businessName = display.subLabel.trim();
         }
+
+        var payloadTargets = payload.targets && typeof payload.targets === "object" ? payload.targets : null;
 
         var wheel = payload.wheel && typeof payload.wheel === "object" ? payload.wheel : null;
         if (wheel && typeof wheel.lossProbabilityPct === "number" && Number.isFinite(wheel.lossProbabilityPct)) {
@@ -1727,6 +1737,9 @@
               if (!action || typeof action !== "object") return null;
               var source = typeof action.source === "string" ? action.source.trim() : "";
               var target = typeof action.target === "string" ? action.target.trim() : "";
+              if (!target && payloadTargets && typeof payloadTargets[source] === "string" && payloadTargets[source].trim()) {
+                target = payloadTargets[source].trim();
+              }
               if (!source) return null;
               return { id: "action-" + index, source: source, target: target };
             })
@@ -1735,6 +1748,20 @@
           if (nextActions.length > 0) {
             CONFIG.actions = nextActions;
             applyCurrentActionFromStorage();
+          }
+        } else if (payloadTargets) {
+          var fallbackActions = ["google", "instagram", "tiktok", "facebook", "tripadvisor"]
+            .map(function (source, index) {
+              var target = typeof payloadTargets[source] === "string" ? payloadTargets[source].trim() : "";
+              if (!target) return null;
+              return { id: "target-" + index, source: source, target: target };
+            })
+            .filter(Boolean);
+          if (fallbackActions.length > 0) {
+            CONFIG.actions = fallbackActions;
+            applyCurrentActionFromStorage();
+          } else {
+            CONFIG.actions = [];
           }
         } else {
           CONFIG.actions = [];
@@ -1853,7 +1880,8 @@
        * Dessine la roue à l'angle donné.
        * Les couleurs proviennent du thème global afin que changer "Segments" ou "Perdu"
        * impacte immédiatement tous les segments gagnants/perdants (même si des couleurs
-       * historiques existent dans les données de segments).
+       * historiques existent dans les données de segments). Un masque central est
+       * aussi redessiné pour empêcher les séparateurs d'apparaître sous le hub logo.
        * @param {number} ang Angle en radians.
        */
       function drawWheel(ang) {
@@ -1924,6 +1952,11 @@
         ctx.stroke();
 
         ctx.beginPath();
+        ctx.arc(CX, CY, R * 0.31, 0, 2 * Math.PI);
+        ctx.fillStyle = CONFIG.bgColor;
+        ctx.fill();
+
+        ctx.beginPath();
         ctx.arc(CX, CY, R * 0.28, 0, 2 * Math.PI);
         ctx.strokeStyle = hexToRgba(CONFIG.primary, 0.5);
         ctx.lineWidth = 2;
@@ -1958,6 +1991,18 @@
         raf = requestAnimationFrame(fastLoop);
       }
 
+      /**
+       * Demande une confirmation explicite avant d'arrêter la roue.
+       * @returns {boolean} `true` si le joueur confirme l'arrêt, sinon `false`.
+       * @throws {never} Retourne `true` si `window.confirm` est indisponible.
+       * @example
+       * if (confirmStopWheel()) stopWheel();
+       */
+      function confirmStopWheel() {
+        if (typeof window.confirm !== "function") return true;
+        return window.confirm("As-tu bien effectué l'action demandée, comme laisser un avis ou suivre le compte, avant d'arrêter la roue ?");
+      }
+
       document.getElementById("btn-jouer").addEventListener("click", function () {
         if (state !== "idle") return;
         state = "slow";
@@ -1975,7 +2020,10 @@
         raf = requestAnimationFrame(fastLoop);
       });
 
-      document.getElementById("btn-stop").addEventListener("click", stopWheel);
+      document.getElementById("btn-stop").addEventListener("click", function () {
+        if (!confirmStopWheel()) return;
+        stopWheel();
+      });
 
       document.getElementById("hub").addEventListener("click", function () {
         if (state === "idle") document.getElementById("btn-jouer").click();
@@ -2071,6 +2119,40 @@
         return Math.max(0, weights.length - 1);
       }
 
+      /**
+       * Retourne l'URL cible de l'action publique actuellement affichée.
+       * @returns {string|null} URL de l'action courante ou `null` si absente.
+       * @throws {never} Retourne `null` en cas de valeur invalide.
+       * @example
+       * const target = getCurrentActionTarget();
+       */
+      function getCurrentActionTarget() {
+        return typeof CONFIG.btnInstagramUrl === "string" && CONFIG.btnInstagramUrl.trim() ? CONFIG.btnInstagramUrl.trim() : null;
+      }
+
+      /**
+       * Redirige vers l'action publique courante après un succès email.
+       * @returns {boolean} `true` si une tentative de redirection a été lancée.
+       * @throws {never} Retourne `false` si aucune URL exploitable n'est disponible.
+       * @example
+       * redirectToCurrentActionTarget();
+       */
+      function redirectToCurrentActionTarget() {
+        var target = getCurrentActionTarget();
+        if (!target) return false;
+        try {
+          window.open(target, "_self");
+          return true;
+        } catch (e) {
+          try {
+            window.location.href = target;
+            return true;
+          } catch (err) {
+            return false;
+          }
+        }
+      }
+
       function showResult(idx) {
         var seg = CONFIG.segments[idx];
         // #region debug-point track-result
@@ -2139,6 +2221,13 @@
       }
       window.resetGame = resetGame;
 
+      /**
+       * Valide le formulaire gagnant, envoie l'email de gain puis redirige vers l'action publique courante.
+       * @returns {void}
+       * @throws {never} Affiche une erreur UI si un champ est manquant ou si l'API répond en erreur.
+       * @example
+       * submitForm();
+       */
       function submitForm() {
         var name = document.getElementById("f-name").value.trim();
         var phone = document.getElementById("f-phone").value.trim();
@@ -2235,7 +2324,9 @@
           .then(function (issued) {
             if (issued && issued.ok === true && issued.redeemUrl) {
               alert("Ton QR code vient de t'être envoyé par email.");
-              resetGame(false);
+              if (!redirectToCurrentActionTarget()) {
+                resetGame(false);
+              }
             } else {
               var serverMessage =
                 issued && typeof issued === "object" && (issued.error || issued.message) ? String(issued.error || issued.message) : "";

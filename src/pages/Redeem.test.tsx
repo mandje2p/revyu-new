@@ -35,7 +35,18 @@ describe("Redeem", () => {
 
   it("valide un token et affiche le lot (cas nominal)", async () => {
     invokeMock.mockResolvedValue({
-      data: { ok: true, redeemedAt: "2026-06-16T10:00:00.000Z", prizeLabel: "Café offert" },
+      data: {
+        ok: true,
+        redeemedAt: "2026-06-16T10:00:00.000Z",
+        prizeLabel: "Café offert",
+        businessName: "Maison Revyu",
+        logoDataUrl: "data:image/png;base64,AAAA",
+        client: {
+          fullName: "Alice Doe",
+          email: "alice@revyu.fr",
+          phone: "0600000000",
+        },
+      },
       error: null,
     });
 
@@ -51,7 +62,20 @@ describe("Redeem", () => {
 
     await waitFor(() => expect(screen.getByText("Gain remis")).toBeInTheDocument());
     expect(screen.getByText("Café offert")).toBeInTheDocument();
+    expect(screen.getByText("Maison Revyu")).toBeInTheDocument();
+    expect(screen.getByText("Alice Doe")).toBeInTheDocument();
+    expect(screen.getByText("alice@revyu.fr")).toBeInTheDocument();
+    expect(screen.getByText("0600000000")).toBeInTheDocument();
+    expect(screen.getByText("Powered by Revyu © 2026")).toBeInTheDocument();
+    expect(screen.getByTestId("redeem-shell")).toHaveStyle({
+      paddingTop: "calc(env(safe-area-inset-top) + 1rem)",
+      paddingBottom: "calc(env(safe-area-inset-bottom) + 1rem)",
+    });
+    expect(screen.getByAltText("Logo Maison Revyu")).toBeInTheDocument();
     expect(screen.getByText(/Confirmé le/i)).toBeInTheDocument();
+    expect(screen.queryByText("Canal")).not.toBeInTheDocument();
+    expect(screen.queryByText("Sécurité")).not.toBeInTheDocument();
+    expect(screen.queryByText("Support")).not.toBeInTheDocument();
     expect(invokeMock).toHaveBeenCalledWith("redeem", { body: { token: "tok_123" } });
   });
 

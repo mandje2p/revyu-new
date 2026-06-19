@@ -51,7 +51,9 @@ async function loadPublicWheel(options?: {
   actions?: StoredAction[];
   publicPayload?: Record<string, unknown> | null;
   logSpinPayload?: Record<string, unknown> | null;
+  gainEmailPayload?: Record<string, unknown> | null;
   runtimeConfig?: { sbUrl?: string; sbAnonKey?: string };
+  confirmReturn?: boolean;
 }) {
   const fetchMock = vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
     const url = String(input);
@@ -69,6 +71,13 @@ async function loadPublicWheel(options?: {
       };
     }
 
+    if (url.includes("/api/send-gain-email")) {
+      return {
+        ok: true,
+        json: async () => options?.gainEmailPayload ?? null,
+      };
+    }
+
     return {
       ok: true,
       json: async () => null,
@@ -80,9 +89,11 @@ async function loadPublicWheel(options?: {
     runScripts: "dangerously",
     pretendToBeVisual: true,
     beforeParse(window) {
+      const openMock = vi.fn(() => null);
       Object.defineProperty(window, "fetch", { value: fetchMock, writable: true });
       Object.defineProperty(window, "alert", { value: vi.fn(), writable: true });
-      Object.defineProperty(window, "open", { value: vi.fn(() => null), writable: true });
+      Object.defineProperty(window, "open", { value: openMock, writable: true });
+      Object.defineProperty(window, "confirm", { value: vi.fn(() => options?.confirmReturn ?? true), writable: true });
       Object.defineProperty(window, "requestAnimationFrame", { value: () => 1, writable: true });
       Object.defineProperty(window, "cancelAnimationFrame", { value: () => undefined, writable: true });
       Object.defineProperty(window, "devicePixelRatio", { value: 1, configurable: true });
@@ -117,6 +128,54 @@ afterEach(() => {
 });
 
 describe("fortune-wheel public behavior", () => {
+  it("affiche le nom et l'adresse de l'entreprise dans le footer bas de page via orgConfigs", async () => {
+    const { dom, fetchMock } = await loadPublicWheel({
+      url: "https://example.com/fortune-wheel.html?gameId=game-footer",
+      publicPayload: {
+        orgConfigs: {
+          name: "Boulangerie Revyu",
+          address: "10 rue des Tests, Lille",
+        },
+      },
+      runtimeConfig: { sbUrl: "https://demo.supabase.co", sbAnonKey: "anon" },
+    });
+
+    const { document } = dom.window;
+    const footer = document.getElementById("business-footer");
+    const name = document.getElementById("business-name");
+    const address = document.getElementById("business-address");
+
+    expect(fetchMock).toHaveBeenCalled();
+    expect(footer).toHaveStyle({ display: "block" });
+    expect(name).toHaveTextContent("Boulangerie Revyu");
+    expect(address).toHaveTextContent("10 rue des Tests, Lille");
+
+    dom.window.close();
+  });
+
+  it("complète une action publique sans target grâce au mapping payload.targets", async () => {
+    const { dom } = await loadPublicWheel({
+      url: "https://example.com/fortune-wheel.html?gameId=game-targets",
+      publicPayload: {
+        actions: [{ source: "google", target: "" }],
+        targets: { google: "https://google.example/review" },
+      },
+      runtimeConfig: { sbUrl: "https://demo.supabase.co", sbAnonKey: "anon" },
+    });
+
+    const { document } = dom.window;
+    const playButton = document.getElementById("btn-jouer") as HTMLButtonElement;
+    const actionButton = document.getElementById("btn-ig") as HTMLButtonElement;
+    const openMock = dom.window.open as unknown as ReturnType<typeof vi.fn>;
+
+    playButton.click();
+    actionButton.click();
+
+    expect(openMock).toHaveBeenCalledWith("https://google.example/review", "_blank", "noopener,noreferrer");
+
+    dom.window.close();
+  });
+
   it("révèle que submitForm saute l'enrichissement joueur quand un winId existe déjà", async () => {
     const debugEvents: Array<{ type: string; detail: Record<string, unknown> | null }> = [];
     const { dom, fetchMock } = await loadPublicWheel({
@@ -173,6 +232,30 @@ describe("fortune-wheel public behavior", () => {
       phone: "0612345678",
     });
     expect(enrichmentBody.spin).toBeUndefined();
+
+    dom.window.close();
+  });
+
+  it("demande une confirmation avant d'arrêter la roue en mode rapide", async () => {
+    const { dom } = await loadPublicWheel({
+      actions: [{ source: "google", target: "https://google.example/review" }],
+      confirmReturn: false,
+    });
+
+    const { document } = dom.window;
+    const playButton = document.getElementById("btn-jouer") as HTMLButtonElement;
+    const actionButton = document.getElementById("btn-ig") as HTMLButtonElement;
+    const stopButton = document.getElementById("btn-stop") as HTMLButtonElement;
+    const confirmMock = dom.window.confirm as unknown as ReturnType<typeof vi.fn>;
+
+    playButton.click();
+    actionButton.click();
+    stopButton.click();
+
+    expect(confirmMock).toHaveBeenCalledWith(
+      "As-tu bien effectué l'action demandée, comme laisser un avis ou suivre le compte, avant d'arrêter la roue ?",
+    );
+    expect(stopButton.style.display).toBe("flex");
 
     dom.window.close();
   });
@@ -247,6 +330,48 @@ describe("fortune-wheel public behavior", () => {
     expect(firstBody.externalId).toBeTruthy();
     expect(secondBody.externalId).toBeTruthy();
     expect(firstBody.externalId).not.toBe(secondBody.externalId);
+
+    dom.window.close();
+  });
+
+  it("redirige vers l'URL de l'action courante après succès email sans casser le redeem existant", async () => {
+    const { dom } = await loadPublicWheel({
+      url: "https://example.com/fortune-wheel.html?gameId=game-redirect",
+      actions: [{ source: "tripadvisor", target: "https://tripadvisor.example/review" }],
+      logSpinPayload: { winId: "win-redirect" },
+      gainEmailPayload: {
+        ok: true,
+        winId: "win-redirect",
+        token: "tok_redirect",
+        redeemUrl: "https://app.revyu.fr/redeem?token=tok_redirect",
+      },
+      runtimeConfig: { sbUrl: "https://demo.supabase.co", sbAnonKey: "anon" },
+    });
+
+    const exposed = dom.window as Window & {
+      showResult: (index: number) => void;
+      submitForm: () => void;
+    };
+    const nameInput = dom.window.document.getElementById("f-name") as HTMLInputElement;
+    const phoneInput = dom.window.document.getElementById("f-phone") as HTMLInputElement;
+    const emailInput = dom.window.document.getElementById("f-email") as HTMLInputElement;
+    const alertMock = dom.window.alert as unknown as ReturnType<typeof vi.fn>;
+    const openMock = dom.window.open as unknown as ReturnType<typeof vi.fn>;
+
+    exposed.showResult(1);
+    await settle();
+
+    nameInput.value = "Mandje";
+    phoneInput.value = "0612345678";
+    emailInput.value = "mandje@example.com";
+
+    exposed.submitForm();
+    await settle();
+    await settle();
+
+    expect(alertMock).toHaveBeenCalledWith("Ton QR code vient de t'être envoyé par email.");
+    expect(openMock).toHaveBeenCalledWith("https://tripadvisor.example/review", "_self");
+    expect(openMock).not.toHaveBeenCalledWith("https://app.revyu.fr/redeem?token=tok_redirect", "_self");
 
     dom.window.close();
   });

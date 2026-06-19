@@ -48,7 +48,21 @@ export const FortuneWheelPlay = (): JSX.Element => {
   }, [location.search]);
 
   return (
-    <div style={{ position: "fixed", inset: 0, width: "100vw", height: "100vh", background: "#000" }}>
+    <div
+      data-testid="play-shell"
+      style={{
+        position: "fixed",
+        inset: 0,
+        width: "100vw",
+        height: "100dvh",
+        background: "#000",
+        paddingTop: "env(safe-area-inset-top)",
+        paddingRight: "env(safe-area-inset-right)",
+        paddingBottom: "env(safe-area-inset-bottom)",
+        paddingLeft: "env(safe-area-inset-left)",
+        boxSizing: "border-box",
+      }}
+    >
       <iframe
         title="Roue de la Fortune"
         src={iframeSrc}

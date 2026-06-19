@@ -20,9 +20,14 @@ describe("FortuneWheelPlay", () => {
     renderPage("/play");
 
     const iframe = screen.getByTitle("Roue de la Fortune");
+    const shell = screen.getByTestId("play-shell");
     expect(iframe.tagName).toBe("IFRAME");
     expect(iframe).toHaveAttribute("src", "/fortune-wheel.html");
     expect(iframe).toHaveAttribute("allow", "fullscreen");
+    expect(shell).toHaveStyle({
+      paddingTop: "env(safe-area-inset-top)",
+      paddingBottom: "env(safe-area-inset-bottom)",
+    });
   });
 
   it("propage la query-string à l'iframe", () => {

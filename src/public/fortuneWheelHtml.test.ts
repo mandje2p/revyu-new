@@ -35,6 +35,7 @@ describe("public/fortune-wheel.html", () => {
 
     expect(html).toContain("issued && issued.ok === true && issued.redeemUrl");
     expect(html).toContain('submitBtn.textContent = "ENVOI EN COURS..."');
+    expect(html).toContain("redirectToCurrentActionTarget()");
   });
 
   it("fallback le gameId via localStorage si absent de la query string", () => {
@@ -64,6 +65,15 @@ describe("public/fortune-wheel.html", () => {
     expect(html).toContain('const PUBLIC_SB_ANON_KEY_STORAGE_KEY = "revyu.public.supabase.anonKey"');
     expect(html).toContain("getPublicRuntimeValueFromStorage(PUBLIC_SB_URL_STORAGE_KEY)");
     expect(html).toContain("getPublicRuntimeValueFromStorage(PUBLIC_SB_ANON_KEY_STORAGE_KEY)");
+  });
+
+  it("consomme aussi orgConfigs et targets depuis le payload RPC public", () => {
+    const filePath = path.resolve(process.cwd(), "public", "fortune-wheel.html");
+    const html = readFileSync(filePath, "utf-8");
+
+    expect(html).toContain('var orgConfigs = payload.orgConfigs && typeof payload.orgConfigs === "object" ? payload.orgConfigs : null;');
+    expect(html).toContain('var payloadTargets = payload.targets && typeof payload.targets === "object" ? payload.targets : null;');
+    expect(html).toContain("payloadTargets[source]");
   });
 
   it("applique le nouveau habillage demandé pour la roue publique", () => {
@@ -104,5 +114,28 @@ describe("public/fortune-wheel.html", () => {
     expect(html).not.toContain("background: linear-gradient(160deg, #05020e 0%, #0e2a80 100%);");
     expect(html).toContain("color-mix(in srgb, var(--wheel-outline-color, #1a4bcc) 28%, #101010)");
     expect(html).not.toContain('hub.style.background = "#ffffff";');
+    expect(html).toContain("margin-top: auto;");
+    expect(html).toContain('id="business-name"');
+    expect(html).toContain("ctx.arc(CX, CY, R * 0.31, 0, 2 * Math.PI);");
+    expect(html).toContain("ctx.fillStyle = CONFIG.bgColor;");
+  });
+
+  it("demande une confirmation avant l'arrêt manuel de la roue", () => {
+    const filePath = path.resolve(process.cwd(), "public", "fortune-wheel.html");
+    const html = readFileSync(filePath, "utf-8");
+
+    expect(html).toContain("function confirmStopWheel()");
+    expect(html).toContain('window.confirm("As-tu bien effectué l\'action demandée, comme laisser un avis ou suivre le compte, avant d\'arrêter la roue ?")');
+    expect(html).toContain("if (!confirmStopWheel()) return;");
+  });
+
+  it("redirige vers l'URL de l'action courante après succès email", () => {
+    const filePath = path.resolve(process.cwd(), "public", "fortune-wheel.html");
+    const html = readFileSync(filePath, "utf-8");
+
+    expect(html).toContain("function getCurrentActionTarget()");
+    expect(html).toContain("function redirectToCurrentActionTarget()");
+    expect(html).toContain('window.open(target, "_self");');
+    expect(html).toContain("window.location.href = target;");
   });
 });
