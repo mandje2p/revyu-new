@@ -37,6 +37,7 @@ export type PlayerRow = {
 export type SpinRow = {
   id: string;
   player_id: string;
+  metadata?: Record<string, unknown> | null;
 };
 
 export type WinRow = {
@@ -127,7 +128,7 @@ export function buildUsersWithGains(
   wins: WinRow[],
   prizes: PrizeRow[],
 ): UserWithGains[] {
-  const spinPlayerMap = new Map(spins.map((spin) => [spin.id, spin.player_id]));
+  const spinMap = new Map(spins.map((spin) => [spin.id, spin]));
   const prizeNameMap = new Map(prizes.map((prize) => [prize.id, prize.label]));
   const gainsByPlayerId = new Map<
     string,
@@ -136,8 +137,17 @@ export function buildUsersWithGains(
 
   for (const win of wins) {
     if (win.status === "canceled") continue;
-    const playerId = spinPlayerMap.get(win.spin_id);
+    const spin = spinMap.get(win.spin_id);
+    const playerId = spin?.player_id;
     if (!playerId) continue;
+
+    const spinMetadata = spin?.metadata;
+    const metadataPrizeLabel =
+      spinMetadata && typeof spinMetadata === "object" && "prize_label" in spinMetadata
+        ? String(spinMetadata.prize_label ?? "").trim()
+        : "";
+    const prizeLabelFromMap = win.prize_id ? prizeNameMap.get(win.prize_id) ?? null : null;
+    const resolvedLabel = prizeLabelFromMap || metadataPrizeLabel || "Gain sans lot";
 
     const current = gainsByPlayerId.get(playerId) ?? [];
     const redeemed = win.status === "redeemed" || Boolean(win.redeemed_at);
@@ -145,7 +155,7 @@ export function buildUsersWithGains(
       createdAt: win.created_at,
       redeemed,
       redeemedAt: redeemed ? win.redeemed_at ?? null : null,
-      label: win.prize_id ? prizeNameMap.get(win.prize_id) ?? "Gain sans lot" : "Gain sans lot",
+      label: resolvedLabel,
     });
     gainsByPlayerId.set(playerId, current);
   }
@@ -366,7 +376,7 @@ export async function loadUsersWithGains(client: SupabaseClient, userId: string)
 
   const [players, spinsResult, winsResult, prizesResult] = await Promise.all([
     loadPlayersForOrg(client, orgId),
-    client.from("spins").select("id, player_id").eq("org_id", orgId),
+    client.from("spins").select("id, player_id, metadata").eq("org_id", orgId),
     client.from("wins").select("id, spin_id, prize_id, status, created_at, redeemed_at").eq("org_id", orgId),
     client.from("prizes").select("id, label").eq("org_id", orgId),
   ]);

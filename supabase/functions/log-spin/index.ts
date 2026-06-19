@@ -47,6 +47,38 @@ function isUniqueEmailViolation(error: unknown): boolean {
   );
 }
 
+async function resolvePrizeId(
+  client: ReturnType<typeof createClient>,
+  orgId: string,
+  gameId: string,
+  prizeLabel: string,
+): Promise<string | null> {
+  const exactMatch = await client
+    .from("prizes")
+    .select("id")
+    .eq("org_id", orgId)
+    .eq("game_id", gameId)
+    .eq("label", prizeLabel)
+    .order("created_at", { ascending: true })
+    .limit(1)
+    .maybeSingle<{ id: string }>();
+
+  if (!exactMatch.error && exactMatch.data?.id) return exactMatch.data.id;
+
+  const insensitiveMatch = await client
+    .from("prizes")
+    .select("id")
+    .eq("org_id", orgId)
+    .eq("game_id", gameId)
+    .ilike("label", prizeLabel)
+    .order("created_at", { ascending: true })
+    .limit(1)
+    .maybeSingle<{ id: string }>();
+
+  if (insensitiveMatch.error) return null;
+  return insensitiveMatch.data?.id ?? null;
+}
+
 /**
  * Supabase Edge Function publique (verify_jwt=false) pour tracer un spin :
  * - upsert d'un player via (org_id, external_id) ; l'email est optionnel
@@ -199,17 +231,7 @@ Deno.serve(async (req) => {
       let prizeId: string | null = null;
       const prizeLabel = safeTrim(spin.prizeLabel);
       if (prizeLabel) {
-        const { data: prize, error: prizeError } = await client
-          .from("prizes")
-          .select("id")
-          .eq("org_id", orgId)
-          .eq("game_id", gameId)
-          .eq("label", prizeLabel)
-          .maybeSingle();
-
-        if (!prizeError && prize) {
-          prizeId = (prize as { id: string }).id;
-        }
+        prizeId = await resolvePrizeId(client, orgId, gameId, prizeLabel);
       }
 
       const { data: insertedWin, error: winError } = await client

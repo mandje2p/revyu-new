@@ -75,13 +75,13 @@
     status: string;
     redeemed_at: string | null;
     prize?: { label: string | null } | null;
-    spin?: { game_id: string; player_id: string } | null;
+    spin?: { game_id: string; player_id: string; metadata?: Record<string, unknown> | null } | null;
   };
 
   async function resolveWinById(client: ReturnType<typeof createClient>, winId: string): Promise<WinLookup | null> {
     const { data, error } = await client
       .from("wins")
-      .select("id, org_id, status, redeemed_at, prize:prizes(label), spin:spins(game_id, player_id)")
+      .select("id, org_id, status, redeemed_at, prize:prizes(label), spin:spins(game_id, player_id, metadata)")
       .eq("id", winId)
       .maybeSingle<WinLookup>();
 
@@ -114,7 +114,7 @@
 
     const { data, error } = await client
       .from("wins")
-      .select("id, org_id, status, redeemed_at, prize:prizes(label), spin:spins(game_id, player_id)")
+      .select("id, org_id, status, redeemed_at, prize:prizes(label), spin:spins(game_id, player_id, metadata)")
       .eq("org_id", orgId)
       .eq("spin.game_id", gameId)
       .eq("spin.player_id", playerId)
@@ -216,7 +216,11 @@
       width: 360,
     });
 
-    const prizeLabel = win.prize?.label?.trim() ? String(win.prize?.label) : "Votre gain";
+    const spinPrizeLabel =
+      win.spin?.metadata && typeof win.spin.metadata === "object" && "prize_label" in win.spin.metadata
+        ? String(win.spin.metadata.prize_label ?? "").trim()
+        : "";
+    const prizeLabel = win.prize?.label?.trim() ? String(win.prize?.label) : spinPrizeLabel || "Votre gain";
 
     return jsonResponse(200, {
       ok: true,

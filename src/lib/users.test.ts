@@ -61,8 +61,8 @@ const samplePlayersFallbackSchema: PlayerRow[] = [
 ];
 
 const sampleSpins: SpinRow[] = [
-  { id: "spin-1", player_id: "player-1" },
-  { id: "spin-2", player_id: "player-1" },
+  { id: "spin-1", player_id: "player-1", metadata: { prize_label: "Dessert offert" } },
+  { id: "spin-2", player_id: "player-1", metadata: { prize_label: "Café offert" } },
 ];
 
 const sampleWins: WinRow[] = [
@@ -137,6 +137,26 @@ describe("users helpers", () => {
     expect(filterUsersWithGains(users, "", "redeemed")).toHaveLength(1);
     expect(filterUsersWithGains(users, "introuvable", "all")).toHaveLength(0);
     expect(filterUsersWithGains(users, "", "withoutGains")[0]?.id).toBe("player-2");
+  });
+
+  it("buildUsersWithGains utilise le prize_label du spin quand le prize_id est absent", () => {
+    const users = buildUsersWithGains(
+      samplePlayers,
+      [{ id: "spin-3", player_id: "player-1", metadata: { prize_label: "Burger offert" } }],
+      [
+        {
+          id: "win-fallback",
+          spin_id: "spin-3",
+          prize_id: null,
+          status: "won",
+          created_at: "2026-06-18T12:00:00.000Z",
+          redeemed_at: null,
+        },
+      ],
+      samplePrizes,
+    );
+
+    expect(users[0]?.lastGainLabel).toBe("Burger offert");
   });
 
   it("loadUsersWithGains charge les données Supabase et les transforme (cas nominal)", async () => {
