@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   GOOGLE_PLACE_ID_CONFIG_KEY,
   ORG_CONFIGS_CONFIG_KEY,
+  buildGooglePlacePageUrl,
   buildGoogleReviewUrl,
   getDefaultActionTarget,
   loadGooglePlaceIdForOrg,
@@ -286,8 +287,9 @@ describe("orgConfigs", () => {
     ]);
   });
 
-  it("construit la review URL Google depuis le Place ID et réutilise les URLs business dans les actions", () => {
+  it("construit les URLs Google attendues et réutilise les URLs business dans les actions", () => {
     expect(buildGoogleReviewUrl("ChIJ123")).toBe("https://search.google.com/local/writereview?placeid=ChIJ123");
+    expect(buildGooglePlacePageUrl("ChIJ123")).toBe("https://www.google.com/maps/search/?api=1&query=Google&query_place_id=ChIJ123");
     expect(
       getDefaultActionTarget("google", {
         name: null,
@@ -301,7 +303,7 @@ describe("orgConfigs", () => {
         tiktokUrl: null,
         tripadvisorUrl: null,
       }),
-    ).toBe("https://search.google.com/local/writereview?placeid=ChIJ123");
+    ).toBe("https://www.google.com/maps/search/?api=1&query=Google&query_place_id=ChIJ123");
     expect(
       getDefaultActionTarget("instagram", {
         name: null,
@@ -316,5 +318,19 @@ describe("orgConfigs", () => {
         tripadvisorUrl: null,
       }),
     ).toBe("https://instagram.com/revyu");
+    expect(
+      getDefaultActionTarget("tiktok", {
+        name: null,
+        address: null,
+        phone: null,
+        defaultLanguage: null,
+        placeId: null,
+        reviewUrl: null,
+        instagramUrl: null,
+        facebookUrl: null,
+        tiktokUrl: "https://tiktok.com/@revyu",
+        tripadvisorUrl: null,
+      }),
+    ).toBe("https://tiktok.com/@revyu");
   });
 });

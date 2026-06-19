@@ -15,8 +15,8 @@ describe("PWA files", () => {
     expect(manifest.start_url).toBe("/");
     expect(manifest.icons).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ src: "/icons/revyu-192.jpg", sizes: "192x192" }),
-        expect.objectContaining({ src: "/icons/revyu-512.jpg", sizes: "512x512" }),
+        expect.objectContaining({ src: "/icons/icon-192.png", sizes: "192x192" }),
+        expect.objectContaining({ src: "/icons/icon-512.png", sizes: "512x512" }),
       ]),
     );
   });
@@ -25,8 +25,10 @@ describe("PWA files", () => {
     const swPath = path.resolve(process.cwd(), "public", "sw.js");
     const sw = readFileSync(swPath, "utf-8");
 
-    expect(sw).toContain('const CACHE_NAME = "revyu-app-shell-v1"');
+    expect(sw).toContain('const CACHE_NAME = "revyu-app-shell-v2"');
     expect(sw).toContain('"/manifest.webmanifest"');
+    expect(sw).toContain('"/icons/icon-192.png"');
+    expect(sw).toContain('"/icons/icon-512.png"');
     expect(sw).toContain("self.addEventListener(\"fetch\"");
   });
 });

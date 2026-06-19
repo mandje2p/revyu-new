@@ -435,7 +435,7 @@ export const LoyaltyGains = (): JSX.Element => {
           <div className="min-w-0">
             <h2 className="text-[18px] font-semibold text-[#2d2d2d] sm:text-[20px]">Gains &amp; conditions</h2>
           </div>
-          <div className="flex flex-wrap items-center gap-2 min-[420px]:justify-end">
+          <div className="flex flex-wrap items-center gap-2 min-[420px]:justify-end lg:gap-3">
             {isSaved ? <div className="text-[12px] text-[#6b7280]">Enregistré</div> : null}
             <Button
               variant="outline"
@@ -457,7 +457,7 @@ export const LoyaltyGains = (): JSX.Element => {
                   Choisissez les récompenses que vos clients pourront remporter en jouant.
                 </div>
 
-                <div className="mt-4 grid gap-3 min-[460px]:grid-cols-[max-content_1fr] min-[460px]:items-center">
+                <div className="mt-4 grid gap-3 min-[460px]:grid-cols-[max-content_1fr] min-[460px]:items-center lg:flex lg:items-center lg:gap-3">
                   <div className="inline-flex items-center gap-3 text-[12px] text-[#2d2d2d] font-medium">
                     <span>Jeu 100% gagnant</span>
                     <ToggleSwitch
@@ -478,11 +478,8 @@ export const LoyaltyGains = (): JSX.Element => {
                 </div>
 
                 {!alwaysWin ? (
-                  <div className="mt-4 grid gap-3 min-[460px]:grid-cols-[minmax(0,1fr)_112px] min-[460px]:items-center">
-                    <div className="space-y-1">
-                      <div className="text-[12px] font-medium text-[#2d2d2d]">Probabilité “PERDU” (%)</div>
-                      <div className="text-[11px] leading-5 text-[#6b7280]">Définit la chance de tomber sur une case “PERDU”.</div>
-                    </div>
+                  <div className="mt-4 grid gap-3 min-[460px]:grid-cols-[minmax(0,1fr)_112px] min-[460px]:items-center lg:flex lg:flex-wrap lg:items-center">
+                    <div className="text-[12px] font-medium text-[#2d2d2d]">Probabilité “PERDU” (%)</div>
                     <input
                       type="number"
                       min={0}
@@ -495,10 +492,11 @@ export const LoyaltyGains = (): JSX.Element => {
                       className="w-full rounded-[12px] border border-gray-200 bg-white px-3 py-2 text-[12px] text-[#2d2d2d]"
                       aria-label="Probabilité PERDU"
                     />
+                    <div className="text-[11px] leading-5 text-[#6b7280]">Définit la chance de tomber sur une case “PERDU”.</div>
                   </div>
                 ) : null}
 
-                <div className="mt-5 grid grid-cols-1 gap-2 min-[420px]:grid-cols-2">
+                <div className="mt-5 grid grid-cols-1 gap-2 min-[420px]:grid-cols-2 lg:flex lg:items-center lg:justify-end">
                   <Button asChild variant="outline" className="h-auto min-h-[42px] rounded-[18px] px-4 py-2 text-[12px] text-[#6b7280]">
                     <a href={playLink} target="_blank" rel="noopener noreferrer">
                       LANCER LE TIRAGE AU SORT

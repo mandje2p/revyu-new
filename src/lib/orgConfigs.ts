@@ -60,7 +60,7 @@ function normalizeOrgBusinessConfigs(value: unknown): OrgBusinessConfigs {
 }
 
 const ACTION_TARGET_PLACEHOLDERS: Record<LoyaltyActionSource, string> = {
-  google: "https://search.google.com/local/writereview?placeid=...",
+  google: "https://www.google.com/maps/search/?api=1&query=Mon%20entreprise",
   instagram: "https://instagram.com/votre-compte",
   tiktok: "https://tiktok.com/@votre-compte",
   facebook: "https://facebook.com/votre-page",
@@ -82,10 +82,24 @@ export function buildGoogleReviewUrl(placeId: string | null | undefined): string
 }
 
 /**
+ * Construit l'URL publique de la fiche Google Maps d'un établissement à partir d'un Place ID.
+ *
+ * @param {string | null | undefined} placeId Google Place ID de l'établissement.
+ * @returns {string | null} URL Google Maps exploitable, ou `null` si le Place ID est absent.
+ * @example
+ * buildGooglePlacePageUrl("ChIJ123");
+ */
+export function buildGooglePlacePageUrl(placeId: string | null | undefined): string | null {
+  const normalizedPlaceId = safeTrim(placeId);
+  if (!normalizedPlaceId) return null;
+  return `https://www.google.com/maps/search/?api=1&query=Google&query_place_id=${encodeURIComponent(normalizedPlaceId)}`;
+}
+
+/**
  * Retourne la cible par défaut d'une action fidélité à partir des infos Business.
  *
  * Priorité :
- * - Google : `reviewUrl`, puis URL construite depuis `placeId`, sinon placeholder.
+ * - Google : page Google Maps construite depuis `placeId`, sinon placeholder.
  * - Réseaux sociaux / Tripadvisor : URL configurée dans Business, sinon placeholder.
  *
  * @param {LoyaltyActionSource} source Plateforme concernée.
@@ -96,7 +110,7 @@ export function buildGoogleReviewUrl(placeId: string | null | undefined): string
  */
 export function getDefaultActionTarget(source: LoyaltyActionSource, configs: OrgBusinessConfigs | null): string {
   if (source === "google") {
-    return configs?.reviewUrl ?? buildGoogleReviewUrl(configs?.placeId) ?? ACTION_TARGET_PLACEHOLDERS.google;
+    return buildGooglePlacePageUrl(configs?.placeId) ?? ACTION_TARGET_PLACEHOLDERS.google;
   }
 
   const businessTargets: Partial<Record<LoyaltyActionSource, string | null>> = {

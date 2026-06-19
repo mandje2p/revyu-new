@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { buildPlayLink } from "./playLink";
 import type { LoyaltyActionSource } from "./actionsEnabled";
+import { getDefaultActionTarget } from "./orgConfigs";
 
 export const GAMES_STORAGE_KEY = "revyu.games.v1";
 export const SELECTED_GAME_ID_KEY = "revyu.games.selectedId";
@@ -335,7 +336,7 @@ function normalizeConfiguredActions(configActions: GameActionSettings[], enabled
   return enabled.map((source, index) => ({
     id: `enabled-${source}-${index + 1}`,
     source,
-    target: source === "google" ? "https://search.google.com/local/writereview?placeid=..." : "",
+    target: getDefaultActionTarget(source, null),
   }));
 }
 

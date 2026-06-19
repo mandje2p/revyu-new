@@ -43,6 +43,8 @@ const getStoredActionsForSelectedGame = (): StoredAction[] => {
   return (selected?.config?.actions ?? []) as StoredAction[];
 };
 
+const getRenderedActionsTable = (): HTMLTableElement => screen.getAllByRole<HTMLTableElement>("table")[0] as HTMLTableElement;
+
 describe("LoyaltyActions", () => {
   beforeEach(() => {
     window.localStorage.clear();
@@ -67,7 +69,7 @@ describe("LoyaltyActions", () => {
       </ThemeProvider>,
     );
 
-    const table = screen.getByRole("table");
+    const table = getRenderedActionsTable();
     expect(within(table).getByText("Avis Google")).toBeInTheDocument();
   });
 
@@ -95,7 +97,7 @@ describe("LoyaltyActions", () => {
       </ThemeProvider>,
     );
 
-    const table = screen.getByRole("table");
+    const table = getRenderedActionsTable();
     expect(within(table).getByText("Avis Google")).toBeInTheDocument();
     expect(within(table).queryByText("Instagram")).not.toBeInTheDocument();
 
@@ -173,12 +175,13 @@ describe("LoyaltyActions", () => {
     await waitFor(() => {
       expect(screen.queryByText(/Choisissez une plateforme à ajouter\./)).not.toBeInTheDocument();
     });
-    const table = screen.getByRole("table");
+    const table = getRenderedActionsTable();
     expect(within(table).getByText("Instagram")).toBeInTheDocument();
     await waitFor(() => {
       const storedActions = getStoredActionsForSelectedGame();
       expect(storedActions).toHaveLength(2);
       expect(storedActions.map((action) => action.source)).toEqual(expect.arrayContaining(["google", "instagram"]));
+      expect(storedActions.find((action) => action.source === "instagram")?.target).toBe("https://instagram.com/votre-compte");
     });
 
     // Les query params sont nettoyés
@@ -222,6 +225,9 @@ describe("LoyaltyActions", () => {
 
     // La plateforme choisie est activée automatiquement dans la config "Performance"
     expect(window.localStorage.getItem(ACTIONS_ENABLED_STORAGE_KEY)).toBe(JSON.stringify(["google", "tiktok"]));
+    expect(getStoredActionsForSelectedGame().find((action) => action.source === "tiktok")?.target).toBe(
+      "https://tiktok.com/@votre-compte",
+    );
   });
 
   it("supprime une action via 'Supprimer' et persiste dans localStorage", async () => {
@@ -252,7 +258,7 @@ describe("LoyaltyActions", () => {
       </ThemeProvider>,
     );
 
-    const table = screen.getByRole("table");
+    const table = getRenderedActionsTable();
     expect(within(table).getByText("Instagram")).toBeInTheDocument();
 
     const deleteButtons = within(table).getAllByRole("button", { name: "Supprimer" });
@@ -294,7 +300,7 @@ describe("LoyaltyActions", () => {
       </ThemeProvider>,
     );
 
-    const table = screen.getByRole("table");
+    const table = getRenderedActionsTable();
 
     // Le bouton est accessible via aria-label/title, mais aucun libellé n'est affiché dans la table.
     expect(within(table).queryByText(/^Supprimer$/)).not.toBeInTheDocument();
@@ -320,7 +326,7 @@ describe("LoyaltyActions", () => {
       </ThemeProvider>,
     );
 
-    const table = screen.getByRole("table");
+    const table = getRenderedActionsTable();
     expect(within(table).getByText("Avis Google")).toBeInTheDocument();
 
     await user.click(within(table).getByRole("button", { name: "Supprimer" }));

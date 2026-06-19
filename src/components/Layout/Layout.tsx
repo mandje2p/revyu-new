@@ -50,7 +50,7 @@ export const Layout = (): JSX.Element => {
 
   return (
     <div
-      className="relative min-h-screen w-full overflow-hidden lg:h-screen"
+      className="relative min-h-screen w-full overflow-x-hidden"
       style={{ background: currentTheme.colors.background }}
     >
       <div
@@ -98,8 +98,8 @@ export const Layout = (): JSX.Element => {
           </div>
         </header>
 
-        <div className="flex-1 overflow-hidden p-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] sm:p-5 lg:h-screen lg:p-4">
-          <div className="mx-auto h-full max-w-[1400px] overflow-auto">
+        <div className="flex-1 p-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] sm:p-5 lg:p-4">
+          <div className="mx-auto max-w-[1400px]">
             <div className="space-y-4 pb-4">
               <div key={location.pathname} className="animate-page-fade-in">
                 <Outlet />

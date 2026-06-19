@@ -406,6 +406,71 @@ describe("adminGame", () => {
     });
   });
 
+  it("utilise les cibles publiques par défaut quand seules les plateformes activées sont disponibles", async () => {
+    const state = createState();
+    state.configs = [
+      {
+        id: "cfg-1",
+        version: 1,
+        created_at: "2026-06-16T10:00:00.000Z",
+        data: {
+          theme: { wheel: "#112233", segment: "#445566" },
+        },
+      },
+    ];
+    state.actions = [
+      {
+        id: "action-1",
+        org_id: "org-1",
+        key: "google",
+        label: "Avis Google",
+        enabled: true,
+        points: 0,
+        created_at: "2026-06-16T10:00:00.000Z",
+      },
+      {
+        id: "action-2",
+        org_id: "org-1",
+        key: "instagram",
+        label: "Instagram",
+        enabled: true,
+        points: 0,
+        created_at: "2026-06-16T10:01:00.000Z",
+      },
+      {
+        id: "action-3",
+        org_id: "org-1",
+        key: "tiktok",
+        label: "TikTok",
+        enabled: true,
+        points: 0,
+        created_at: "2026-06-16T10:02:00.000Z",
+      },
+    ];
+    const client = createMockClient(state);
+    window.localStorage.setItem(SELECTED_GAME_ID_KEY, "game-1");
+
+    const snapshot = await loadSelectedGameSnapshot(client, window.localStorage);
+
+    expect(snapshot?.actions).toEqual([
+      {
+        id: "enabled-google-1",
+        source: "google",
+        target: "https://www.google.com/maps/search/?api=1&query=Mon%20entreprise",
+      },
+      {
+        id: "enabled-instagram-2",
+        source: "instagram",
+        target: "https://instagram.com/votre-compte",
+      },
+      {
+        id: "enabled-tiktok-3",
+        source: "tiktok",
+        target: "https://tiktok.com/@votre-compte",
+      },
+    ]);
+  });
+
   it("sauvegarde thème et branding en ajoutant une nouvelle version de config", async () => {
     const state = createState();
     const client = createMockClient(state);
