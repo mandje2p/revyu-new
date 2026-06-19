@@ -286,7 +286,7 @@ async function resolveCurrentOrgId(client: SupabaseClient, userId: string): Prom
 async function loadPlayersForOrg(client: SupabaseClient, orgId: string): Promise<PlayerRow[]> {
   const firstAttempt = await client
     .from("players")
-    .select("id, display_name, email, external_id, created_at")
+    .select("id, display_name, full_name, email, phone, external_id, created_at")
     .eq("org_id", orgId);
 
   if (!firstAttempt.error) {
@@ -294,7 +294,7 @@ async function loadPlayersForOrg(client: SupabaseClient, orgId: string): Promise
     emitUsersDebug("load-players:first-attempt-success", {
       orgId,
       count: Array.isArray(firstAttempt.data) ? firstAttempt.data.length : 0,
-      fields: "id, display_name, email, external_id, created_at",
+      fields: "id, display_name, full_name, email, phone, external_id, created_at",
     });
     // #endregion
     return (firstAttempt.data ?? []) as PlayerRow[];
@@ -319,7 +319,7 @@ async function loadPlayersForOrg(client: SupabaseClient, orgId: string): Promise
 
   const fallbackAttempt = await client
     .from("players")
-    .select("id, prenom, nom, email, tel, created_at")
+    .select("id, display_name, email, external_id, created_at")
     .eq("org_id", orgId);
 
   if (!fallbackAttempt.error) {
@@ -327,7 +327,7 @@ async function loadPlayersForOrg(client: SupabaseClient, orgId: string): Promise
     emitUsersDebug("load-players:fallback-success", {
       orgId,
       count: Array.isArray(fallbackAttempt.data) ? fallbackAttempt.data.length : 0,
-      fields: "id, prenom, nom, email, tel, created_at",
+      fields: "id, display_name, email, external_id, created_at",
     });
     // #endregion
     return (fallbackAttempt.data ?? []) as PlayerRow[];
@@ -335,7 +335,7 @@ async function loadPlayersForOrg(client: SupabaseClient, orgId: string): Promise
 
   const finalAttempt = await client
     .from("players")
-    .select("id, display_name, full_name, email, phone, created_at")
+    .select("id, prenom, nom, email, tel, created_at")
     .eq("org_id", orgId);
 
   if (finalAttempt.error) {
@@ -354,7 +354,7 @@ async function loadPlayersForOrg(client: SupabaseClient, orgId: string): Promise
   emitUsersDebug("load-players:final-success", {
     orgId,
     count: Array.isArray(finalAttempt.data) ? finalAttempt.data.length : 0,
-    fields: "id, display_name, full_name, email, phone, created_at",
+    fields: "id, prenom, nom, email, tel, created_at",
   });
   // #endregion
   return (finalAttempt.data ?? []) as PlayerRow[];

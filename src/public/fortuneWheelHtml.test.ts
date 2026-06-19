@@ -92,5 +92,7 @@ describe("public/fortune-wheel.html", () => {
     expect(html).toContain("background: linear-gradient(160deg, var(--page-tint-dark) 0%, var(--page-bg-0) 100%);");
     expect(html).toContain("border: 2px solid var(--segment-even);");
     expect(html).not.toContain("background: linear-gradient(160deg, #05020e 0%, #0e2a80 100%);");
+    expect(html).toContain("color-mix(in srgb, var(--wheel-outline-color, #1a4bcc) 28%, #101010)");
+    expect(html).not.toContain('hub.style.background = "#ffffff";');
   });
 });

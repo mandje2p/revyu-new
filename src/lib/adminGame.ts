@@ -442,11 +442,12 @@ async function fetchPerformanceSummary(client: SupabaseClient, gameId: string): 
 
   const players = (playersResponse.data ?? []) as PlayerRow[];
   const wins = (winsResponse.data ?? []) as WinRow[];
+  const gainsDistributed = wins.filter((win) => win.status !== "canceled" && Boolean(win.prize_id)).length;
 
   return {
     plays: spins.length,
-    contacts: players.filter((player) => Boolean(trimString(player.email) || trimString(player.phone) || trimString(player.tel))).length,
-    gainsDistributed: wins.filter((win) => win.status !== "canceled" && Boolean(win.prize_id)).length,
+    contacts: gainsDistributed,
+    gainsDistributed,
     giftsRedeemed: wins.filter((win) => win.status === "redeemed").length,
     follows: 0,
   };

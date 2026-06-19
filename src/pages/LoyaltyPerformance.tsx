@@ -169,7 +169,7 @@ export const LoyaltyPerformance = (): JSX.Element => {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {[
                 { title: "Parties jouées", value: String(kpis.plays) },
-                { title: "Nouveaux contacts", value: String(kpis.contacts) },
+                { title: "Nouveaux contacts", value: String(kpis.gainsDistributed) },
                 { title: "Gains distribués", value: String(kpis.gainsDistributed) },
                 { title: "Cadeaux récupérés", value: String(kpis.giftsRedeemed) },
                 { title: "Total follows/abonnés", value: `+${kpis.follows}`, wide: true, showIcons: true },

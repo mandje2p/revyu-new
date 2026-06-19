@@ -183,6 +183,25 @@ describe("users helpers", () => {
     });
   });
 
+  it("loadUsersWithGains lit directement le schéma enrichi avec phone/full_name quand il existe", async () => {
+    const responses = {
+      memberships: createAwaitableQuery({ data: { org_id: "org-1" }, error: null }),
+      players: createAwaitableQuery({ data: samplePlayersFallbackSchema, error: null }),
+      spins: createAwaitableQuery({ data: sampleSpins, error: null }),
+      wins: createAwaitableQuery({ data: sampleWins, error: null }),
+      prizes: createAwaitableQuery({ data: samplePrizes, error: null }),
+    };
+
+    const client = {
+      from: vi.fn((table: keyof typeof responses) => responses[table]),
+    } as any;
+
+    const users = await loadUsersWithGains(client, "user-1");
+    expect(users).toHaveLength(1);
+    expect(users[0]?.displayName).toBe("Marie Dupont");
+    expect(users[0]?.phone).toBe("+33600000001");
+  });
+
   it("loadUsersWithGains propage une erreur de lecture Supabase (cas d'erreur)", async () => {
     const responses = {
       memberships: createAwaitableQuery({ data: { org_id: "org-1" }, error: null }),
@@ -199,17 +218,13 @@ describe("users helpers", () => {
     await expect(loadUsersWithGains(client, "user-1")).rejects.toThrow("players failed");
   });
 
-  it("loadUsersWithGains bascule sur le schéma legacy puis alternatif si display_name seul n'existe pas (fallback)", async () => {
+  it("loadUsersWithGains retombe sur le schéma minimal si full_name/phone n'existent pas encore", async () => {
     const playersCalls = [
       createAwaitableQuery({
         data: null,
-        error: new Error('column players.display_name does not exist'),
+        error: new Error('column players.full_name does not exist'),
       }),
-      createAwaitableQuery({
-        data: null,
-        error: new Error('column players.prenom does not exist'),
-      }),
-      createAwaitableQuery({ data: samplePlayersFallbackSchema, error: null }),
+      createAwaitableQuery({ data: samplePlayers, error: null }),
     ];
     let playersCallIndex = 0;
 
@@ -232,9 +247,9 @@ describe("users helpers", () => {
     } as any;
 
     const users = await loadUsersWithGains(client, "user-1");
-    expect(users).toHaveLength(1);
+    expect(users).toHaveLength(2);
     expect(users[0]?.displayName).toBe("Marie Dupont");
-    expect(users[0]?.phone).toBe("+33600000001");
+    expect(users[0]?.phone).toBeNull();
   });
 
   it("loadUsersWithGains retombe sur profiles si aucune membership n'est trouvée (fallback)", async () => {

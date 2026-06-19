@@ -170,7 +170,8 @@ Deno.serve(async (req) => {
       return jsonResponse(500, { error: "Failed to upsert player", details: upsertError.message });
     }
 
-    // Conflit sur email unique : on récupère le player existant sur (org_id, email) et on "merge" l'external_id.
+    // Conflit sur email unique : on récupère le player existant sur (org_id, email) pour bloquer
+    // la réutilisation d'un email déjà gagnant au lieu d'écraser l'ancien joueur.
     const { data: existingByEmail, error: lookupError } = await client
       .from("players")
       .select("id")
@@ -183,17 +184,22 @@ Deno.serve(async (req) => {
     if (lookupError) return jsonResponse(500, { error: "Failed to lookup player by email", details: lookupError.message });
     if (!existingByEmail) return jsonResponse(409, { error: "Email already exists" });
 
-    const updatePayload: Record<string, unknown> = { external_id: externalId };
-    if (fullName) {
-      updatePayload.full_name = fullName;
-      updatePayload.display_name = fullName;
+    const { data: existingWins, error: winsLookupError } = await client
+      .from("spins")
+      .select("id, wins!inner(id)")
+      .eq("game_id", gameId)
+      .eq("player_id", (existingByEmail as { id: string }).id)
+      .limit(1);
+
+    if (winsLookupError) {
+      return jsonResponse(500, { error: "Failed to lookup existing wins", details: winsLookupError.message });
     }
-    if (phone) updatePayload.phone = phone;
 
-    const { error: updateError } = await client.from("players").update(updatePayload).eq("id", (existingByEmail as any).id);
-    if (updateError) return jsonResponse(500, { error: "Failed to merge player by email", details: updateError.message });
+    if (Array.isArray(existingWins) && existingWins.length > 0) {
+      return jsonResponse(409, { error: "Déjà joué et gagné avec cet email." });
+    }
 
-    playerId = (existingByEmail as { id: string }).id;
+    return jsonResponse(409, { error: "Cet email a déjà été utilisé." });
   } else {
     playerId = (upserted as { id: string }).id;
   }

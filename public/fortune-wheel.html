@@ -315,9 +315,17 @@
         pointer-events: none;
       }
       .hub.has-image {
-        background: #ffffff;
+        background: radial-gradient(
+          circle at 38% 34%,
+          color-mix(in srgb, var(--wheel-outline-color, #1a4bcc) 28%, #101010) 0%,
+          #050505 72%,
+          #000000 100%
+        );
         border: 4px solid var(--wheel-outline-color, #1a4bcc);
-        box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.16), 0 0 24px rgba(0, 0, 0, 0.42);
+        box-shadow:
+          0 0 0 3px color-mix(in srgb, var(--wheel-outline-color, #1a4bcc) 35%, rgba(255, 255, 255, 0.08)),
+          0 0 24px rgba(0, 0, 0, 0.5),
+          inset 0 1px 10px color-mix(in srgb, var(--wheel-outline-color, #1a4bcc) 20%, transparent);
       }
       .hub.has-image img {
         width: 78%;
@@ -1451,9 +1459,16 @@
           logoCircle.appendChild(logoImg);
 
           hub.classList.add("has-image");
-          hub.style.background = "#ffffff";
+          hub.style.background =
+            "radial-gradient(circle at 38% 34%, " +
+            hexToRgba(CONFIG.wheelOutlineColor, 0.32) +
+            " 0%, #050505 72%, #000000 100%)";
           hub.style.borderColor = CONFIG.wheelOutlineColor;
-          hub.style.boxShadow = "0 0 0 3px rgba(255,255,255,.16), 0 0 24px rgba(0,0,0,.42)";
+          hub.style.boxShadow =
+            "0 0 0 3px " +
+            hexToRgba(CONFIG.wheelOutlineColor, 0.35) +
+            ", 0 0 24px rgba(0,0,0,.5), inset 0 1px 10px " +
+            hexToRgba(CONFIG.wheelOutlineColor, 0.18);
           hub.innerHTML = "";
           const hubImg = document.createElement("img");
           hubImg.setAttribute("src", safeLogoSrc);
