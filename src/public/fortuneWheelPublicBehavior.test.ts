@@ -370,8 +370,8 @@ describe("fortune-wheel public behavior", () => {
     await settle();
 
     expect(alertMock).toHaveBeenCalledWith("Ton QR code vient de t'être envoyé par email.");
-    expect(openMock).toHaveBeenCalledWith("https://tripadvisor.example/review", "_self");
-    expect(openMock).not.toHaveBeenCalledWith("https://app.revyu.fr/redeem?token=tok_redirect", "_self");
+    expect(openMock).toHaveBeenCalledWith("https://tripadvisor.example/review", "_top");
+    expect(openMock).not.toHaveBeenCalledWith("https://app.revyu.fr/redeem?token=tok_redirect", "_top");
 
     dom.window.close();
   });
