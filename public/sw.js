@@ -1,5 +1,5 @@
 const CACHE_NAME = "revyu-app-shell-v1";
-const APP_SHELL = ["/", "/index.html", "/manifest.webmanifest", "/fortune-wheel.html", "/icons/icon-192.png", "/icons/icon-512.png"];
+const APP_SHELL = ["/", "/index.html", "/manifest.webmanifest", "/fortune-wheel.html", "/icons/revyu-192.jpg", "/icons/revyu-512.jpg"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

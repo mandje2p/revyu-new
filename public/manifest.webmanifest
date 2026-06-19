@@ -9,15 +9,15 @@
   "theme_color": "#212121",
   "icons": [
     {
-      "src": "/icons/icon-192.png",
+      "src": "/icons/revyu-192.jpg",
       "sizes": "192x192",
-      "type": "image/png",
+      "type": "image/jpeg",
       "purpose": "any"
     },
     {
-      "src": "/icons/icon-512.png",
+      "src": "/icons/revyu-512.jpg",
       "sizes": "512x512",
-      "type": "image/png",
+      "type": "image/jpeg",
       "purpose": "any"
     },
     {
