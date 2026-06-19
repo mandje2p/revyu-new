@@ -1,5 +1,12 @@
   import { createClient } from "https://esm.sh/@supabase/supabase-js@2.107.0";
   import QRCode from "https://esm.sh/qrcode@1.5.4";
+  import {
+    buildCorsHeaders,
+    hasExpectedInternalSecret,
+    isAllowedOrigin,
+    readAllowedFrontendOrigins,
+    safeTrim,
+  } from "../_shared/security.ts";
 
   declare const Deno: {
     env: {
@@ -18,71 +25,12 @@
     frontendOrigin?: string | null;
   };
 
-  const corsHeaders: HeadersInit = {
-    "Access-Control-Allow-Origin": "*",
-    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-    "Access-Control-Allow-Methods": "POST, OPTIONS",
-  };
-
-  function jsonResponse(status: number, body: unknown): Response {
+  function jsonResponse(status: number, body: unknown, req: Request): Response {
+    const corsHeaders = buildCorsHeaders(req, readAllowedFrontendOrigins(Deno.env));
     return new Response(JSON.stringify(body), {
       status,
       headers: { ...corsHeaders, "Content-Type": "application/json; charset=utf-8" },
     });
-  }
-
-  function safeTrim(value: unknown): string | null {
-    if (typeof value !== "string") return null;
-    const trimmed = value.trim();
-    return trimmed ? trimmed : null;
-  }
-
-  function sanitizeOrigin(value: unknown): string | null {
-    const trimmed = safeTrim(value);
-    if (!trimmed) return null;
-
-    try {
-      const url = new URL(trimmed);
-      if (url.protocol !== "http:" && url.protocol !== "https:") return null;
-      return url.origin.replace(/\/+$/, "");
-    } catch {
-      return null;
-    }
-  }
-
-  function parseConfiguredOrigins(value: unknown): string[] {
-    if (typeof value !== "string") return [];
-
-    return value
-      .split(/[,\s]+/)
-      .map((entry) => sanitizeOrigin(entry))
-      .filter((entry): entry is string => Boolean(entry))
-      .filter((entry, index, list) => list.indexOf(entry) === index);
-  }
-
-  function readAllowedFrontendOrigins(): string[] {
-    const primary = sanitizeOrigin(Deno.env.get("APP_ORIGIN"));
-    const configured = parseConfiguredOrigins(Deno.env.get("APP_ORIGINS"));
-    return primary ? [primary, ...configured.filter((origin) => origin !== primary)] : configured;
-  }
-
-  function resolveFrontendOrigin(req: Request, bodyOrigin?: string | null): string | null {
-    const allowedOrigins = readAllowedFrontendOrigins();
-    if (allowedOrigins.length === 0) return null;
-
-    const explicitOrigin = sanitizeOrigin(bodyOrigin);
-    if (explicitOrigin && allowedOrigins.includes(explicitOrigin)) return explicitOrigin;
-
-    const headerOrigin = sanitizeOrigin(req.headers.get("origin"));
-    if (headerOrigin && allowedOrigins.includes(headerOrigin)) return headerOrigin;
-    const headerReferer = safeTrim(req.headers.get("referer"));
-    if (headerReferer) {
-      try {
-        const refererOrigin = sanitizeOrigin(new URL(headerReferer).origin);
-        if (refererOrigin && allowedOrigins.includes(refererOrigin)) return refererOrigin;
-      } catch {}
-    }
-    return allowedOrigins[0] ?? null;
   }
 
   function isWinActiveRedemptionViolation(error: unknown): boolean {
@@ -102,6 +50,12 @@
     redeemed_at: string | null;
     prize?: { label: string | null } | null;
     spin?: { game_id: string; player_id: string; metadata?: Record<string, unknown> | null } | null;
+  };
+
+  type PlayerLookup = {
+    id: string;
+    external_id: string | null;
+    email: string | null;
   };
 
   async function resolveWinById(client: ReturnType<typeof createClient>, winId: string): Promise<WinLookup | null> {
@@ -135,6 +89,30 @@
     const orgResponse = await client.from("orgs").select("name").eq("id", orgId).maybeSingle<{ name?: string | null }>();
     if (orgResponse.error) return null;
     return safeTrim(orgResponse.data?.name);
+  }
+
+  /**
+   * Charge l'identité minimale du joueur lié à un gain afin de vérifier l'appartenance email/externalId.
+   *
+   * @param {ReturnType<typeof createClient>} client Client Supabase service role.
+   * @param {string} playerId Identifiant du joueur à relire.
+   * @returns {Promise<PlayerLookup | null>} Joueur trouvé avec email/externalId normalisés, sinon `null`.
+   * @throws {Error} Propage les erreurs Supabase rencontrées pendant la lecture.
+   * @example
+   * await resolvePlayerById(client, "player-123");
+   */
+  async function resolvePlayerById(
+    client: ReturnType<typeof createClient>,
+    playerId: string,
+  ): Promise<PlayerLookup | null> {
+    const { data, error } = await client
+      .from("players")
+      .select("id, external_id, email")
+      .eq("id", playerId)
+      .maybeSingle<PlayerLookup>();
+
+    if (error) throw error;
+    return data ?? null;
   }
 
   async function resolveLatestWinByGameAndExternalId(
@@ -186,8 +164,14 @@
    * - APP_ORIGINS : liste complémentaire d'origines frontend autorisées (séparées par virgule ou espace)
    */
   Deno.serve(async (req: Request) => {
+    const allowedOrigins = readAllowedFrontendOrigins(Deno.env);
+    const corsHeaders = buildCorsHeaders(req, allowedOrigins);
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders });
-    if (req.method !== "POST") return jsonResponse(405, { error: "Method not allowed" });
+    if (req.method !== "POST") return jsonResponse(405, { error: "Method not allowed" }, req);
+    if (!isAllowedOrigin(req, allowedOrigins)) return jsonResponse(403, { error: "Origin not allowed" }, req);
+    if (!hasExpectedInternalSecret(req, Deno.env)) {
+      return jsonResponse(401, { error: "Missing or invalid internal secret" }, req);
+    }
 
     try {
       const supabaseUrl = safeTrim(Deno.env.get("SUPABASE_URL"));
@@ -195,18 +179,18 @@
       if (!supabaseUrl || !serviceRoleKey) {
         return jsonResponse(500, {
           error: "Missing SUPABASE_URL or SERVICE_ROLE_KEY (fallback: SUPABASE_SERVICE_ROLE_KEY)",
-        });
+        }, req);
       }
 
       let body: IssueRequestBody;
       try {
         body = (await req.json()) as IssueRequestBody;
       } catch {
-        return jsonResponse(400, { error: "Invalid JSON body" });
+        return jsonResponse(400, { error: "Invalid JSON body" }, req);
       }
 
       const email = safeTrim(body.email);
-      if (!email) return jsonResponse(400, { error: "email is required" });
+      if (!email) return jsonResponse(400, { error: "email is required" }, req);
 
       const client = createClient(supabaseUrl, serviceRoleKey, {
         auth: { persistSession: false, autoRefreshToken: false },
@@ -223,8 +207,24 @@
             ? await resolveLatestWinByGameAndExternalId(client, gameId, externalId)
             : null;
 
-      if (!win) return jsonResponse(404, { error: "Win not found" });
-      if (win.status !== "won" || win.redeemed_at) return jsonResponse(409, { error: "Win already redeemed" });
+      if (!win) return jsonResponse(404, { error: "Win not found" }, req);
+      if (win.status !== "won" || win.redeemed_at) return jsonResponse(409, { error: "Win already redeemed" }, req);
+      if (!win.spin?.player_id) return jsonResponse(500, { error: "Win is missing player context" }, req);
+
+      const player = await resolvePlayerById(client, win.spin.player_id);
+      if (!player) return jsonResponse(404, { error: "Player not found for this win" }, req);
+
+      const requestedExternalId = safeTrim(body.externalId);
+      const requestedEmail = email.toLowerCase();
+      const playerEmail = safeTrim(player.email)?.toLowerCase() ?? null;
+      const playerExternalId = safeTrim(player.external_id);
+
+      if (requestedExternalId && playerExternalId && requestedExternalId !== playerExternalId) {
+        return jsonResponse(403, { error: "Win does not belong to the provided externalId" }, req);
+      }
+      if (playerEmail && playerEmail !== requestedEmail) {
+        return jsonResponse(403, { error: "Win does not belong to the provided email" }, req);
+      }
 
       let token = crypto.randomUUID();
 
@@ -239,7 +239,7 @@
 
       if (insertError) {
         if (!isWinActiveRedemptionViolation(insertError)) {
-          return jsonResponse(500, { error: "Failed to create redemption", details: insertError.message });
+          return jsonResponse(500, { error: "Failed to create redemption", details: insertError.message }, req);
         }
 
         const { data: existing, error: existingError } = await client
@@ -251,13 +251,15 @@
           .limit(1)
           .maybeSingle<{ token: string }>();
 
-        if (existingError) return jsonResponse(500, { error: "Failed to lookup existing redemption", details: existingError.message });
-        if (!existing?.token) return jsonResponse(500, { error: "Failed to resolve existing redemption" });
+        if (existingError) return jsonResponse(500, { error: "Failed to lookup existing redemption", details: existingError.message }, req);
+        if (!existing?.token) return jsonResponse(500, { error: "Failed to resolve existing redemption" }, req);
         token = existing.token;
       }
 
-      const origin = resolveFrontendOrigin(req, body.frontendOrigin);
-      if (!origin) return jsonResponse(500, { error: "Unable to resolve a safe frontend origin (APP_ORIGIN/APP_ORIGINS)" });
+      const origin = safeTrim(body.frontendOrigin) && allowedOrigins.includes(String(safeTrim(body.frontendOrigin)))
+        ? String(safeTrim(body.frontendOrigin))
+        : allowedOrigins[0] ?? null;
+      if (!origin) return jsonResponse(500, { error: "Unable to resolve a safe frontend origin (APP_ORIGIN/APP_ORIGINS)" }, req);
       const redeemUrl = `${origin}/redeem?token=${encodeURIComponent(token)}`;
 
       const qrDataUrl = await QRCode.toDataURL(redeemUrl, {
@@ -281,9 +283,9 @@
         qrDataUrl,
         prizeLabel,
         businessName,
-      });
+      }, req);
     } catch (error) {
       const message = error instanceof Error && error.message ? error.message : "Unexpected issue failure";
-      return jsonResponse(500, { error: "Failed to issue redemption", details: message });
+      return jsonResponse(500, { error: "Failed to issue redemption", details: message }, req);
     }
   });

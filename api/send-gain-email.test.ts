@@ -56,6 +56,7 @@ describe("send-gain-email API", () => {
     vi.clearAllMocks();
     vi.stubEnv("SUPABASE_URL", "https://test.supabase.co");
     vi.stubEnv("SUPABASE_ANON_KEY", "anon-key");
+    vi.stubEnv("INTERNAL_FUNCTIONS_SECRET", "shared-secret");
     vi.stubEnv("IONOS_SMTP_HOST", "smtp.ionos.fr");
     vi.stubEnv("IONOS_SMTP_PORT", "465");
     vi.stubEnv("IONOS_SMTP_USER", "smtp-user");
@@ -135,6 +136,7 @@ describe("send-gain-email API", () => {
           apikey: "anon-key",
           Authorization: "Bearer anon-key",
           Origin: "https://preview.revyu.fr",
+          "x-revyu-internal-secret": "shared-secret",
         }),
       }),
     );
@@ -212,6 +214,30 @@ describe("send-gain-email API", () => {
 
     expect(res.statusCode).toBe(500);
     expect(res.jsonBody).toEqual({ error: "Missing SUPABASE_ANON_KEY (or VITE_SUPABASE_ANON_KEY)" });
+    expect(createTransportMock).not.toHaveBeenCalled();
+    expect(sendMailMock).not.toHaveBeenCalled();
+  });
+
+  it("retourne une erreur explicite quand INTERNAL_FUNCTIONS_SECRET est absent (cas d'erreur)", async () => {
+    vi.stubEnv("INTERNAL_FUNCTIONS_SECRET", "");
+
+    const res = createMockResponse();
+    await handler(
+      {
+        method: "POST",
+        body: {
+          winId: "win-1",
+          email: "client@revyu.fr",
+        },
+        headers: {
+          host: "localhost:3000",
+        },
+      },
+      res,
+    );
+
+    expect(res.statusCode).toBe(500);
+    expect(res.jsonBody).toEqual({ error: "Missing INTERNAL_FUNCTIONS_SECRET" });
     expect(createTransportMock).not.toHaveBeenCalled();
     expect(sendMailMock).not.toHaveBeenCalled();
   });

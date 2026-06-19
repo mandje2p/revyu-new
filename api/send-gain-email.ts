@@ -70,6 +70,18 @@ function readSmtpConfig(): {
 }
 
 /**
+ * Lit le secret partagé utilisé pour appeler de manière interne l'Edge Function `issue`.
+ *
+ * @returns {string | null} Secret normalisé ou `null` si la variable d'environnement est absente.
+ * @throws {never} Ne lève pas d'erreur ; retourne `null` si le secret n'est pas configuré.
+ * @example
+ * const secret = readInternalFunctionsSecret();
+ */
+function readInternalFunctionsSecret(): string | null {
+  return safeTrim(process.env.INTERNAL_FUNCTIONS_SECRET);
+}
+
+/**
  * Valide et normalise le payload reçu par l'API Vercel d'envoi de gain.
  *
  * @param {unknown} body Corps JSON brut reçu depuis le front public.
@@ -141,6 +153,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
   }
 
   const { url: supabaseUrl, anonKey } = readSupabaseConfig();
+  const internalFunctionsSecret = readInternalFunctionsSecret();
   const smtp = readSmtpConfig();
   const fallbackOrigin =
     safeTrim(process.env.APP_ORIGIN) ??
@@ -155,6 +168,11 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
 
   if (!anonKey) {
     res.status(500).json({ error: "Missing SUPABASE_ANON_KEY (or VITE_SUPABASE_ANON_KEY)" });
+    return;
+  }
+
+  if (!internalFunctionsSecret) {
+    res.status(500).json({ error: "Missing INTERNAL_FUNCTIONS_SECRET" });
     return;
   }
 
@@ -179,6 +197,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
         Authorization: `Bearer ${anonKey}`,
         Origin: appOrigin,
         Referer: `${appOrigin}/`,
+        "x-revyu-internal-secret": internalFunctionsSecret,
       },
       body: JSON.stringify({
         ...parsedBody.value,

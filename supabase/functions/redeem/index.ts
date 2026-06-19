@@ -1,5 +1,6 @@
 // @ts-ignore Remote ESM import resolved by the Supabase Edge Functions runtime.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.107.0";
+import { buildCorsHeaders, extractBearerToken, isAllowedOrigin, readAllowedFrontendOrigins, safeTrim } from "../_shared/security.ts";
 
 declare const Deno: {
   serve(handler: (req: Request) => Response | Promise<Response>): void;
@@ -12,23 +13,12 @@ type RedeemRequestBody = {
   token: string;
 };
 
-const corsHeaders: HeadersInit = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-};
-
-function jsonResponse(status: number, body: unknown): Response {
+function jsonResponse(status: number, body: unknown, req: Request): Response {
+  const corsHeaders = buildCorsHeaders(req, readAllowedFrontendOrigins(Deno.env));
   return new Response(JSON.stringify(body), {
     status,
     headers: { ...corsHeaders, "Content-Type": "application/json; charset=utf-8" },
   });
-}
-
-function safeTrim(value: unknown): string | null {
-  if (typeof value !== "string") return null;
-  const trimmed = value.trim();
-  return trimmed ? trimmed : null;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -54,6 +44,11 @@ type RedemptionRow = {
 type BusinessInfo = {
   name: string | null;
   logoDataUrl: string | null;
+};
+
+type MemberUser = {
+  id: string;
+  email?: string | null;
 };
 
 /**
@@ -127,27 +122,65 @@ function buildClientInfo(redemption: RedemptionRow): { fullName: string | null; 
   };
 }
 
+/**
+ * Vérifie que le bearer token de la requête correspond à un membre de l'organisation ciblée.
+ *
+ * @param {ReturnType<typeof createClient>} client Client Supabase service role.
+ * @param {Request} req Requête HTTP porteuse éventuelle d'un access token utilisateur.
+ * @param {string} orgId Organisation propriétaire du token de remise.
+ * @returns {Promise<MemberUser | null>} Utilisateur membre autorisé, sinon `null`.
+ * @throws {Error} Propage les erreurs critiques de validation Auth/Supabase.
+ * @example
+ * await resolveRequestMember(client, req, "org-123");
+ */
+async function resolveRequestMember(
+  client: ReturnType<typeof createClient>,
+  req: Request,
+  orgId: string,
+): Promise<MemberUser | null> {
+  const accessToken = extractBearerToken(req);
+  if (!accessToken) return null;
+
+  const authResponse = await client.auth.getUser(accessToken);
+  if (authResponse.error || !authResponse.data.user?.id) return null;
+
+  const user = authResponse.data.user;
+  const membership = await client
+    .from("memberships")
+    .select("org_id")
+    .eq("org_id", orgId)
+    .eq("user_id", user.id)
+    .limit(1)
+    .maybeSingle<{ org_id: string }>();
+
+  if (membership.error || !membership.data?.org_id) return null;
+  return { id: user.id, email: typeof user.email === "string" ? user.email : null };
+}
+
 Deno.serve(async (req: Request) => {
+  const allowedOrigins = readAllowedFrontendOrigins(Deno.env);
+  const corsHeaders = buildCorsHeaders(req, allowedOrigins);
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders });
-  if (req.method !== "POST") return jsonResponse(405, { error: "Method not allowed" });
+  if (req.method !== "POST") return jsonResponse(405, { error: "Method not allowed" }, req);
+  if (!isAllowedOrigin(req, allowedOrigins)) return jsonResponse(403, { error: "Origin not allowed" }, req);
 
   const supabaseUrl = safeTrim(Deno.env.get("SUPABASE_URL"));
   const serviceRoleKey = safeTrim(Deno.env.get("SERVICE_ROLE_KEY") ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"));
   if (!supabaseUrl || !serviceRoleKey) {
     return jsonResponse(500, {
       error: "Missing SUPABASE_URL or SERVICE_ROLE_KEY (fallback: SUPABASE_SERVICE_ROLE_KEY)",
-    });
+    }, req);
   }
 
   let body: RedeemRequestBody;
   try {
     body = (await req.json()) as RedeemRequestBody;
   } catch {
-    return jsonResponse(400, { error: "Invalid JSON body" });
+    return jsonResponse(400, { error: "Invalid JSON body" }, req);
   }
 
   const token = safeTrim(body.token);
-  if (!token) return jsonResponse(400, { error: "token is required" });
+  if (!token) return jsonResponse(400, { error: "token is required" }, req);
 
   const client = createClient(supabaseUrl, serviceRoleKey, {
     auth: { persistSession: false, autoRefreshToken: false },
@@ -161,10 +194,20 @@ Deno.serve(async (req: Request) => {
     .eq("token", token)
     .maybeSingle<RedemptionRow>();
 
-  if (redemptionError) return jsonResponse(500, { error: "Failed to lookup redemption", details: redemptionError.message });
-  if (!redemption) return jsonResponse(404, { error: "Redemption not found" });
+  if (redemptionError) return jsonResponse(500, { error: "Failed to lookup redemption", details: redemptionError.message }, req);
+  if (!redemption) return jsonResponse(404, { error: "Redemption not found" }, req);
 
   const businessInfo = await resolveBusinessInfo(client, redemption.org_id, redemption.win?.spin?.game_id ?? null);
+  const member = await resolveRequestMember(client, req, redemption.org_id);
+  if (!member) {
+    return jsonResponse(401, {
+      error: "Member authentication required to redeem this token",
+      prizeLabel: redemption.win?.prize?.label ?? null,
+      businessName: businessInfo.name,
+      logoDataUrl: businessInfo.logoDataUrl,
+    }, req);
+  }
+
   const clientInfo = buildClientInfo(redemption);
 
   if (redemption.redeemed_at || redemption.win?.redeemed_at || redemption.win?.status === "redeemed") {
@@ -175,7 +218,7 @@ Deno.serve(async (req: Request) => {
       businessName: businessInfo.name,
       logoDataUrl: businessInfo.logoDataUrl,
       client: clientInfo,
-    });
+    }, req);
   }
 
   const nowIso = new Date().toISOString();
@@ -188,7 +231,7 @@ Deno.serve(async (req: Request) => {
     .select("id, redeemed_at");
 
   if (updateRedemptionError) {
-    return jsonResponse(500, { error: "Failed to redeem token", details: updateRedemptionError.message });
+    return jsonResponse(500, { error: "Failed to redeem token", details: updateRedemptionError.message }, req);
   }
 
   if (!updatedRedemptions || updatedRedemptions.length === 0) {
@@ -199,7 +242,7 @@ Deno.serve(async (req: Request) => {
       businessName: businessInfo.name,
       logoDataUrl: businessInfo.logoDataUrl,
       client: clientInfo,
-    });
+    }, req);
   }
 
   const { error: updateWinError } = await client
@@ -209,7 +252,7 @@ Deno.serve(async (req: Request) => {
     .neq("status", "canceled")
     .is("redeemed_at", null);
 
-  if (updateWinError) return jsonResponse(500, { error: "Failed to update win", details: updateWinError.message });
+  if (updateWinError) return jsonResponse(500, { error: "Failed to update win", details: updateWinError.message }, req);
 
   return jsonResponse(200, {
     ok: true,
@@ -218,5 +261,5 @@ Deno.serve(async (req: Request) => {
     businessName: businessInfo.name,
     logoDataUrl: businessInfo.logoDataUrl,
     client: clientInfo,
-  });
+  }, req);
 });
