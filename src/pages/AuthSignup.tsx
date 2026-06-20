@@ -1,11 +1,21 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
+import { normalizePhoneNumber } from "../lib/phoneVerification";
 
+/**
+ * Écran d'inscription admin email/mot de passe avec collecte obligatoire du téléphone.
+ *
+ * @returns {JSX.Element} Formulaire desktop d'inscription et d'amorçage de la vérification SMS.
+ * @throws {never} Ne lève pas d'erreur ; les échecs métier sont affichés dans l'interface.
+ * @example
+ * <AuthSignup />
+ */
 export const AuthSignup = (): JSX.Element => {
   const navigate = useNavigate();
   const { signup, signInWithGoogle } = useAuth();
   const [email, setEmail] = React.useState("");
+  const [phone, setPhone] = React.useState("");
   const [password, setPassword] = React.useState("");
   const [confirmPassword, setConfirmPassword] = React.useState("");
   const [isLoading, setIsLoading] = React.useState(false);
@@ -22,11 +32,17 @@ export const AuthSignup = (): JSX.Element => {
       return;
     }
 
+    const normalizedPhone = normalizePhoneNumber(phone);
+    if (!normalizedPhone) {
+      setError("Le numéro de téléphone est invalide");
+      return;
+    }
+
     setIsLoading(true);
     try {
-      await signup(email, password);
-      setSuccess("Compte créé. Si la confirmation email est activée, vérifie ta boîte mail.");
-      navigate("/", { replace: true });
+      const signupResult = await signup(email, password, normalizedPhone);
+      setSuccess("Compte créé. Vérifie maintenant ton téléphone pour accéder à l'espace admin.");
+      navigate(signupResult.hasActiveSession ? "/verify-phone" : "/auth/login", { replace: true });
     } catch (e2) {
       setError(e2 instanceof Error ? e2.message : "Erreur lors de la création du compte");
     } finally {
@@ -63,6 +79,23 @@ export const AuthSignup = (): JSX.Element => {
               onChange={(e) => setEmail(e.target.value)}
               className="w-full px-4 py-3 bg-gray-50 border border-gray-300 rounded-lg text-gray-900 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all duration-200"
               placeholder="Votre email"
+              required
+              disabled={isLoading}
+            />
+          </div>
+
+          <div>
+            <label htmlFor="phone" className="block text-sm font-medium text-gray-700 mb-2">
+              Téléphone
+            </label>
+            <input
+              id="phone"
+              type="tel"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              className="w-full px-4 py-3 bg-gray-50 border border-gray-300 rounded-lg text-gray-900 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all duration-200"
+              placeholder="+33 6 12 34 56 78"
+              autoComplete="tel"
               required
               disabled={isLoading}
             />

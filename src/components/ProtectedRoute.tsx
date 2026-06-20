@@ -4,13 +4,27 @@ import { useAuth } from '../hooks/useAuth';
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
+  allowUnverified?: boolean;
 }
 
-export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
-  const { isAuthenticated, isLoading } = useAuth();
+/**
+ * Protège une route privée en exigeant une session active et, par défaut, un téléphone vérifié.
+ *
+ * @param {{ children: React.ReactNode; allowUnverified?: boolean }} props Propriétés du composant.
+ * @param {React.ReactNode} props.children Contenu privé à rendre si l'accès est autorisé.
+ * @param {boolean} [props.allowUnverified=false] Autorise exceptionnellement l'accès à un utilisateur connecté mais non vérifié.
+ * @returns {JSX.Element} Les enfants, un écran de chargement ou une redirection adaptée.
+ * @throws {never} Ne lève pas d'erreur ; les refus d'accès sont gérés par redirection.
+ * @example
+ * <ProtectedRoute allowUnverified>
+ *   <VerifyPhone />
+ * </ProtectedRoute>
+ */
+export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, allowUnverified = false }) => {
+  const { isAuthenticated, isLoading, isProfileLoading, isPhoneVerified } = useAuth();
   const location = useLocation();
 
-  if (isLoading) {
+  if (isLoading || (isAuthenticated && isProfileLoading)) {
     return (
       <div className="min-h-screen bg-[linear-gradient(180deg,#FFFFFF_0%,#DED7EE_100%)] flex items-center justify-center">
         <div className="text-center">
@@ -24,6 +38,10 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
   if (!isAuthenticated) {
     // Redirect to auth landing page, saving the attempted location
     return <Navigate to="/auth" state={{ from: location }} replace />;
+  }
+
+  if (!allowUnverified && !isPhoneVerified) {
+    return <Navigate to="/verify-phone" state={{ from: location }} replace />;
   }
 
   return <>{children}</>;

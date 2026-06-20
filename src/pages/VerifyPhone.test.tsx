@@ -1,0 +1,137 @@
+import React from "react";
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+
+import { VerifyPhone } from "./VerifyPhone";
+
+vi.mock("../hooks/useAuth", () => ({
+  useAuth: vi.fn(),
+}));
+
+vi.mock("../lib/phoneVerification", () => ({
+  maskPhoneNumber: vi.fn((phone: string) => `masked:${phone}`),
+  normalizePhoneNumber: vi.fn((value: string) => (value.trim() ? value.replace(/\s+/g, "") : null)),
+  sendPhoneOtp: vi.fn(),
+  verifyPhoneOtp: vi.fn(),
+}));
+
+const LocationDisplay = () => {
+  const location = useLocation();
+  return <div data-testid="location">{location.pathname}</div>;
+};
+
+describe("VerifyPhone", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("envoie un OTP et affiche le téléphone masqué (cas nominal)", async () => {
+    const user = userEvent.setup();
+    const refreshProfile = vi.fn().mockResolvedValue(null);
+    const { useAuth } = (await import("../hooks/useAuth")) as any;
+    const phoneVerification = (await import("../lib/phoneVerification")) as any;
+    phoneVerification.sendPhoneOtp.mockResolvedValue({
+      ok: true,
+      phone: "+33612345678",
+      maskedPhone: "masked:+33612345678",
+      expiresAt: "2026-06-21T14:00:00.000Z",
+      cooldownSeconds: 60,
+      requestId: "otp-1",
+    });
+    useAuth.mockReturnValue({
+      profile: { phone: null, phone_verified_at: null, role: "admin" },
+      session: { access_token: "access-token" },
+      isProfileLoading: false,
+      isPhoneVerified: false,
+      refreshProfile,
+    });
+
+    render(
+      <MemoryRouter initialEntries={["/verify-phone"]}>
+        <Routes>
+          <Route path="/verify-phone" element={<VerifyPhone />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    await user.type(screen.getByLabelText("Téléphone"), "+33 6 12 34 56 78");
+    await user.click(screen.getByRole("button", { name: "Envoyer le code" }));
+
+    expect(phoneVerification.sendPhoneOtp).toHaveBeenCalledWith("access-token", { phone: "+33612345678" });
+    expect(await screen.findByText("Code envoyé par SMS au masked:+33612345678.")).toBeInTheDocument();
+    expect(refreshProfile).toHaveBeenCalled();
+  });
+
+  it("redirige vers la page cible après vérification du code (cas nominal)", async () => {
+    const user = userEvent.setup();
+    const refreshProfile = vi.fn().mockResolvedValue({
+      role: "admin",
+      phone: "+33612345678",
+      phone_verified_at: "2026-06-21T14:05:00.000Z",
+    });
+    const { useAuth } = (await import("../hooks/useAuth")) as any;
+    const phoneVerification = (await import("../lib/phoneVerification")) as any;
+    phoneVerification.verifyPhoneOtp.mockResolvedValue({
+      ok: true,
+      phone: "+33612345678",
+      verifiedAt: "2026-06-21T14:05:00.000Z",
+    });
+    useAuth.mockReturnValue({
+      profile: { phone: "+33612345678", phone_verified_at: null, role: "admin" },
+      session: { access_token: "access-token" },
+      isProfileLoading: false,
+      isPhoneVerified: false,
+      refreshProfile,
+    });
+
+    render(
+      <MemoryRouter initialEntries={[{ pathname: "/verify-phone", state: { from: { pathname: "/settings" } } }]}>
+        <LocationDisplay />
+        <Routes>
+          <Route path="/verify-phone" element={<VerifyPhone />} />
+          <Route path="/settings" element={<div>Settings</div>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    await user.type(screen.getByLabelText("Code OTP"), "123456");
+    await user.click(screen.getByRole("button", { name: "Valider le code" }));
+
+    expect(phoneVerification.verifyPhoneOtp).toHaveBeenCalledWith("access-token", {
+      code: "123456",
+      phone: "+33612345678",
+    });
+    expect(await screen.findByText("Settings")).toBeInTheDocument();
+    expect(screen.getByTestId("location")).toHaveTextContent("/settings");
+  });
+
+  it("affiche une erreur si le code OTP est invalide côté client (cas d'erreur)", async () => {
+    const user = userEvent.setup();
+    const refreshProfile = vi.fn().mockResolvedValue(null);
+    const { useAuth } = (await import("../hooks/useAuth")) as any;
+    const phoneVerification = (await import("../lib/phoneVerification")) as any;
+    useAuth.mockReturnValue({
+      profile: { phone: "+33612345678", phone_verified_at: null, role: "admin" },
+      session: { access_token: "access-token" },
+      isProfileLoading: false,
+      isPhoneVerified: false,
+      refreshProfile,
+    });
+
+    render(
+      <MemoryRouter initialEntries={["/verify-phone"]}>
+        <Routes>
+          <Route path="/verify-phone" element={<VerifyPhone />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    await user.type(screen.getByLabelText("Code OTP"), "12");
+    await user.click(screen.getByRole("button", { name: "Valider le code" }));
+
+    expect(await screen.findByText("Le code OTP doit contenir 6 chiffres.")).toBeInTheDocument();
+    expect(phoneVerification.verifyPhoneOtp).not.toHaveBeenCalled();
+  });
+});

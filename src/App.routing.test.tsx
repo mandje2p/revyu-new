@@ -34,6 +34,9 @@ vi.mock("./pages/AuthForgotPassword", () => ({
 vi.mock("./pages/AuthCallback", () => ({
   AuthCallback: () => <div>AuthCallbackMock</div>,
 }));
+vi.mock("./pages/VerifyPhone", () => ({
+  VerifyPhone: () => <div>VerifyPhoneMock</div>,
+}));
 
 vi.mock("./pages/Dashboard", () => ({
   Dashboard: () => <div>DashboardMock</div>,
@@ -92,7 +95,7 @@ import App from "./App";
 describe("App routing (auth)", () => {
   it("rend /auth -> AuthLanding", async () => {
     const { useAuth } = (await import("./hooks/useAuth")) as any;
-    useAuth.mockReturnValue({ isAuthenticated: false, isLoading: false });
+    useAuth.mockReturnValue({ isAuthenticated: false, isLoading: false, isProfileLoading: false, isPhoneVerified: false });
 
     window.history.pushState({}, "", "/auth");
     render(<App />);
@@ -102,11 +105,21 @@ describe("App routing (auth)", () => {
 
   it("redirige / vers /auth quand non authentifié (cas d'erreur)", async () => {
     const { useAuth } = (await import("./hooks/useAuth")) as any;
-    useAuth.mockReturnValue({ isAuthenticated: false, isLoading: false });
+    useAuth.mockReturnValue({ isAuthenticated: false, isLoading: false, isProfileLoading: false, isPhoneVerified: false });
 
     window.history.pushState({}, "", "/");
     render(<App />);
 
     await waitFor(() => expect(screen.getByText("AuthLandingMock")).toBeInTheDocument());
+  });
+
+  it("rend /verify-phone pour un utilisateur connecté non vérifié", async () => {
+    const { useAuth } = (await import("./hooks/useAuth")) as any;
+    useAuth.mockReturnValue({ isAuthenticated: true, isLoading: false, isProfileLoading: false, isPhoneVerified: false });
+
+    window.history.pushState({}, "", "/verify-phone");
+    render(<App />);
+
+    expect(screen.getByText("VerifyPhoneMock")).toBeInTheDocument();
   });
 });

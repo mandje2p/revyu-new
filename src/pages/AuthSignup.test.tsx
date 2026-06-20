@@ -24,9 +24,9 @@ describe("AuthSignup", () => {
     sessionStorage.clear();
   });
 
-  it("soumet le formulaire, appelle signup et redirige vers / (cas nominal)", async () => {
+  it("soumet le formulaire, appelle signup et redirige vers /verify-phone (cas nominal)", async () => {
     const user = userEvent.setup();
-    const signup = vi.fn().mockResolvedValue(undefined);
+    const signup = vi.fn().mockResolvedValue({ hasActiveSession: true });
     const signInWithGoogle = vi.fn().mockResolvedValue(undefined);
     const { useAuth } = (await import("../hooks/useAuth")) as any;
     useAuth.mockReturnValue({ signup, signInWithGoogle });
@@ -36,23 +36,25 @@ describe("AuthSignup", () => {
         <LocationDisplay />
         <Routes>
           <Route path="/auth/signup" element={<AuthSignup />} />
+          <Route path="/verify-phone" element={<div>VerifyPhone</div>} />
           <Route path="/" element={<div>Home</div>} />
         </Routes>
       </MemoryRouter>,
     );
 
     await user.type(screen.getByLabelText("Email"), "new@example.com");
+    await user.type(screen.getByLabelText("Téléphone"), "+33 6 12 34 56 78");
     await user.type(screen.getByLabelText("Mot de passe"), "pass123");
     await user.type(screen.getByLabelText("Confirmer le mot de passe"), "pass123");
     await user.click(screen.getByRole("button", { name: "Créer le compte" }));
 
-    expect(signup).toHaveBeenCalledWith("new@example.com", "pass123");
-    expect(screen.getByTestId("location")).toHaveTextContent("/");
+    expect(signup).toHaveBeenCalledWith("new@example.com", "pass123", "+33612345678");
+    expect(screen.getByTestId("location")).toHaveTextContent("/verify-phone");
   });
 
   it("affiche une erreur si les mots de passe ne correspondent pas (cas d'erreur)", async () => {
     const user = userEvent.setup();
-    const signup = vi.fn().mockResolvedValue(undefined);
+    const signup = vi.fn().mockResolvedValue({ hasActiveSession: true });
     const signInWithGoogle = vi.fn().mockResolvedValue(undefined);
     const { useAuth } = (await import("../hooks/useAuth")) as any;
     useAuth.mockReturnValue({ signup, signInWithGoogle });
@@ -66,6 +68,7 @@ describe("AuthSignup", () => {
     );
 
     await user.type(screen.getByLabelText("Email"), "new@example.com");
+    await user.type(screen.getByLabelText("Téléphone"), "0612345678");
     await user.type(screen.getByLabelText("Mot de passe"), "pass123");
     await user.type(screen.getByLabelText("Confirmer le mot de passe"), "DIFFERENT");
     await user.click(screen.getByRole("button", { name: "Créer le compte" }));
@@ -90,6 +93,7 @@ describe("AuthSignup", () => {
     );
 
     await user.type(screen.getByLabelText("Email"), "new@example.com");
+    await user.type(screen.getByLabelText("Téléphone"), "0612345678");
     await user.type(screen.getByLabelText("Mot de passe"), "pass123");
     await user.type(screen.getByLabelText("Confirmer le mot de passe"), "pass123");
     await user.click(screen.getByRole("button", { name: "Créer le compte" }));
@@ -99,7 +103,7 @@ describe("AuthSignup", () => {
 
   it("Google: écrit le redirect en sessionStorage et affiche une erreur si signInWithGoogle échoue (cas d'erreur)", async () => {
     const user = userEvent.setup();
-    const signup = vi.fn().mockResolvedValue(undefined);
+    const signup = vi.fn().mockResolvedValue({ hasActiveSession: true });
     const signInWithGoogle = vi.fn().mockRejectedValue(new Error("OAuth failed"));
     const { useAuth } = (await import("../hooks/useAuth")) as any;
     useAuth.mockReturnValue({ signup, signInWithGoogle });
@@ -116,5 +120,30 @@ describe("AuthSignup", () => {
 
     expect(sessionStorage.getItem("revyu_oauth_redirect")).toBe("/");
     expect(await screen.findByText("OAuth failed")).toBeInTheDocument();
+  });
+
+  it("affiche une erreur si le téléphone est invalide (cas d'erreur)", async () => {
+    const user = userEvent.setup();
+    const signup = vi.fn().mockResolvedValue({ hasActiveSession: true });
+    const signInWithGoogle = vi.fn().mockResolvedValue(undefined);
+    const { useAuth } = (await import("../hooks/useAuth")) as any;
+    useAuth.mockReturnValue({ signup, signInWithGoogle });
+
+    render(
+      <MemoryRouter initialEntries={["/auth/signup"]}>
+        <Routes>
+          <Route path="/auth/signup" element={<AuthSignup />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    await user.type(screen.getByLabelText("Email"), "new@example.com");
+    await user.type(screen.getByLabelText("Téléphone"), "abc");
+    await user.type(screen.getByLabelText("Mot de passe"), "pass123");
+    await user.type(screen.getByLabelText("Confirmer le mot de passe"), "pass123");
+    await user.click(screen.getByRole("button", { name: "Créer le compte" }));
+
+    expect(await screen.findByText("Le numéro de téléphone est invalide")).toBeInTheDocument();
+    expect(signup).not.toHaveBeenCalled();
   });
 });

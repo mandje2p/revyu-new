@@ -5,6 +5,20 @@ import { act } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { AuthProvider, useAuth } from "./useAuth";
 
+vi.mock("../lib/org", () => ({
+  ensureDefaultOrgForUser: vi.fn().mockResolvedValue(null),
+}));
+
+vi.mock("../lib/gamesBootstrap", () => ({
+  clearGamesStorage: vi.fn((storage: Storage) => {
+    storage.removeItem("revyu.games.selectedId");
+    storage.removeItem("revyu.games.v1");
+    storage.removeItem("revyu.currentOrgId");
+  }),
+  ensureDefaultGameForOrg: vi.fn().mockResolvedValue(null),
+  seedGamesStorage: vi.fn(),
+}));
+
 const createDeferred = <T,>() => {
   let resolve!: (value: T | PromiseLike<T>) => void;
   let reject!: (reason?: unknown) => void;
@@ -31,6 +45,10 @@ vi.mock("../lib/supabaseClient", () => {
   const exchangeCodeForSession = vi.fn();
   const signOut = vi.fn();
   const resetPasswordForEmail = vi.fn();
+  const maybeSingle = vi.fn(async () => ({ data: null, error: null }));
+  const eq = vi.fn(() => ({ maybeSingle }));
+  const select = vi.fn(() => ({ eq }));
+  const from = vi.fn(() => ({ select }));
 
   const auth = {
     getSession,
@@ -47,13 +65,15 @@ vi.mock("../lib/supabaseClient", () => {
     get isSupabaseConfigured() {
       return configured;
     },
-    supabase: { auth },
+    supabase: { auth, from },
     setAuthStorageMode,
     purgeSupabaseAuthTokens,
     __setConfigured: (value: boolean) => {
       configured = value;
     },
     __auth: auth,
+    __from: from,
+    __profiles: { select, eq, maybeSingle },
   };
 });
 
@@ -95,6 +115,37 @@ describe("useAuth / AuthProvider", () => {
     expect(latest.isAuthenticated).toBe(false);
     expect(latest.session).toBe(null);
     expect(latest.user).toBe(null);
+  });
+
+  it("charge le profil téléphone et expose isPhoneVerified quand le profil est vérifié", async () => {
+    const supabaseClient = (await import("../lib/supabaseClient")) as any;
+    const mockSession = { user: { id: "u-profile", user_metadata: { phone: "+33601020304" } } } as unknown as Session;
+    supabaseClient.__auth.getSession.mockResolvedValueOnce({ data: { session: mockSession }, error: null });
+    supabaseClient.__profiles.maybeSingle.mockResolvedValueOnce({
+      data: {
+        role: "admin",
+        phone: "+33601020304",
+        phone_verified_at: "2026-06-21T10:00:00.000Z",
+      },
+      error: null,
+    });
+
+    let latest: any;
+    render(
+      <AuthProvider>
+        <CaptureAuth onChange={(v) => (latest = v)} />
+      </AuthProvider>,
+    );
+
+    await waitFor(() => expect(latest?.isLoading).toBe(false));
+    await waitFor(() => expect(latest?.isProfileLoading).toBe(false));
+
+    expect(latest.profile).toEqual({
+      role: "admin",
+      phone: "+33601020304",
+      phone_verified_at: "2026-06-21T10:00:00.000Z",
+    });
+    expect(latest.isPhoneVerified).toBe(true);
   });
 
   it("login: connecte l'utilisateur (rememberMe=false -> stockage session) et met à jour session/user", async () => {
@@ -146,7 +197,7 @@ describe("useAuth / AuthProvider", () => {
     expect(latest.isLoading).toBe(false);
   });
 
-  it("signup: crée un compte et met à jour session/user", async () => {
+  it("signup: crée un compte avec téléphone et met à jour session/user", async () => {
     const supabaseClient = (await import("../lib/supabaseClient")) as any;
     const mockSession = { user: { id: "u2" } } as unknown as Session;
     supabaseClient.__auth.getSession.mockResolvedValueOnce({ data: { session: null }, error: null });
@@ -161,14 +212,17 @@ describe("useAuth / AuthProvider", () => {
     await waitFor(() => expect(latest?.isLoading).toBe(false));
 
     await act(async () => {
-      await latest.signup("new@example.com", "pwd");
+      await latest.signup("new@example.com", "pwd", "+33612345678");
     });
 
     expect(supabaseClient.__auth.signUp).toHaveBeenCalledWith(
       expect.objectContaining({
         email: "new@example.com",
         password: "pwd",
-        options: expect.objectContaining({ emailRedirectTo: expect.stringMatching(/\/auth\/callback$/) }),
+        options: expect.objectContaining({
+          emailRedirectTo: expect.stringMatching(/\/auth\/callback$/),
+          data: { phone: "+33612345678" },
+        }),
       }),
     );
     expect(latest.user?.id).toBe("u2");
@@ -186,7 +240,7 @@ describe("useAuth / AuthProvider", () => {
     );
 
     await waitFor(() => expect(latest?.isLoading).toBe(false));
-    await expect(latest.signup("new@example.com", "pwd")).rejects.toThrow("Supabase n'est pas configuré");
+    await expect(latest.signup("new@example.com", "pwd", "+33612345678")).rejects.toThrow("Supabase n'est pas configuré");
 
     supabaseClient.__setConfigured(true);
   });

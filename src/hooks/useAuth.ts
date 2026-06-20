@@ -1,4 +1,14 @@
-import { useEffect, useMemo, useRef, useState, createContext, useContext, createElement, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  createContext,
+  useContext,
+  createElement,
+  type ReactNode,
+} from "react";
 import type { Session, User } from "@supabase/supabase-js";
 import { isSupabaseConfigured, purgeSupabaseAuthTokens, setAuthStorageMode, supabase } from "../lib/supabaseClient";
 import { ensureDefaultOrgForUser } from "../lib/org";
@@ -19,17 +29,69 @@ import { clearGamesStorage, ensureDefaultGameForOrg, seedGamesStorage } from "..
 type AuthContextType = {
   user: User | null;
   session: Session | null;
+  profile: AuthProfile | null;
   isLoading: boolean;
+  isProfileLoading: boolean;
   isAuthenticated: boolean;
+  isPhoneVerified: boolean;
   login: (email: string, password: string, rememberMe?: boolean) => Promise<void>;
-  signup: (email: string, password: string) => Promise<void>;
+  signup: (email: string, password: string, phone: string) => Promise<{ hasActiveSession: boolean }>;
   signInWithGoogle: (rememberMe?: boolean) => Promise<void>;
   exchangeCodeForSession: (callbackUrl: string) => Promise<void>;
   logout: () => Promise<void>;
   forgotPassword: (email: string) => Promise<void>;
+  refreshProfile: () => Promise<AuthProfile | null>;
 };
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
+
+type AuthProfile = {
+  role: string | null;
+  phone: string | null;
+  phone_verified_at: string | null;
+};
+
+type AuthProfileRow = {
+  role?: string | null;
+  phone?: string | null;
+  phone_verified_at?: string | null;
+};
+
+/**
+ * Extrait le téléphone éventuel stocké dans les métadonnées du user Supabase.
+ *
+ * @param {User | null} user Utilisateur Supabase courant.
+ * @returns {string | null} Téléphone trimé, ou `null` si absent.
+ * @throws {never} Ne lève pas d'erreur.
+ * @example
+ * const phone = getUserMetadataPhone(user);
+ */
+function getUserMetadataPhone(user: User | null): string | null {
+  const rawPhone = user?.user_metadata?.phone;
+  if (typeof rawPhone !== "string") return null;
+  const trimmed = rawPhone.trim();
+  return trimmed ? trimmed : null;
+}
+
+/**
+ * Normalise une ligne `profiles` Supabase vers le format consommé par l'auth front.
+ *
+ * @param {AuthProfileRow | null | undefined} row Ligne SQL brute issue de `profiles`.
+ * @param {string | null} fallbackPhone Téléphone de secours issu des métadonnées auth.
+ * @returns {AuthProfile} Profil front homogène.
+ * @throws {never} Ne lève pas d'erreur.
+ * @example
+ * const profile = mapProfileRow({ phone: "+33612345678" }, null);
+ */
+function mapProfileRow(row: AuthProfileRow | null | undefined, fallbackPhone: string | null): AuthProfile {
+  const phone = typeof row?.phone === "string" && row.phone.trim() ? row.phone.trim() : fallbackPhone;
+  return {
+    role: typeof row?.role === "string" && row.role.trim() ? row.role.trim() : null,
+    phone,
+    phone_verified_at:
+      typeof row?.phone_verified_at === "string" && row.phone_verified_at.trim() ? row.phone_verified_at.trim() : null,
+  };
+}
 
 /**
  * Accède au contexte d'authentification Supabase (session, user et helpers).
@@ -67,6 +129,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }): JSX.Element
   const [session, setSession] = useState<Session | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [profile, setProfile] = useState<AuthProfile | null>(null);
+  const [isProfileLoading, setIsProfileLoading] = useState(false);
   const exchangeInFlightRef = useRef<Promise<void> | null>(null);
   const ensureOrgForUserIdRef = useRef<string | null>(null);
 
@@ -110,6 +174,49 @@ export const AuthProvider = ({ children }: { children: ReactNode }): JSX.Element
       data.subscription.unsubscribe();
     };
   }, []);
+
+  const refreshProfile = useCallback(async (): Promise<AuthProfile | null> => {
+    if (!supabase || !user?.id) {
+      setProfile(null);
+      setIsProfileLoading(false);
+      return null;
+    }
+
+    setIsProfileLoading(true);
+    try {
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("role, phone, phone_verified_at")
+        .eq("id", user.id)
+        .maybeSingle<AuthProfileRow>();
+
+      if (error) {
+        const fallbackProfile = mapProfileRow(null, getUserMetadataPhone(user));
+        setProfile(fallbackProfile);
+        return fallbackProfile;
+      }
+
+      const nextProfile = mapProfileRow(data, getUserMetadataPhone(user));
+      setProfile(nextProfile);
+      return nextProfile;
+    } catch {
+      const fallbackProfile = mapProfileRow(null, getUserMetadataPhone(user));
+      setProfile(fallbackProfile);
+      return fallbackProfile;
+    } finally {
+      setIsProfileLoading(false);
+    }
+  }, [user]);
+
+  useEffect(() => {
+    if (!user?.id) {
+      setProfile(null);
+      setIsProfileLoading(false);
+      return;
+    }
+
+    refreshProfile().catch(() => null);
+  }, [refreshProfile, user?.id]);
 
   useEffect(() => {
     if (!supabase || !user?.id) return;
@@ -162,13 +269,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }): JSX.Element
    *
    * @param {string} email Email à enregistrer.
    * @param {string} password Mot de passe.
-   * @returns {Promise<void>}
+   * @param {string} phone Numéro de téléphone admin à pré-remplir dans le profil et dans `user_metadata`.
+   * @returns {Promise<{ hasActiveSession: boolean }>} Indique si Supabase a ouvert une session immédiatement ou si une confirmation email reste nécessaire.
    * @throws {Error} Si Supabase n'est pas configuré.
    * @throws {unknown} Si Supabase renvoie une erreur (email déjà utilisé, politique password, réseau, etc.).
    * @example
-   * await signup("alice@example.com", "S3cur3Passw0rd");
+   * await signup("alice@example.com", "S3cur3Passw0rd", "+33612345678");
    */
-  const signup = async (email: string, password: string) => {
+  const signup = async (email: string, password: string, phone: string) => {
     if (!isSupabaseConfigured || !supabase) {
       throw new Error("Supabase n'est pas configuré");
     }
@@ -178,11 +286,17 @@ export const AuthProvider = ({ children }: { children: ReactNode }): JSX.Element
       const { data, error } = await supabase.auth.signUp({
         email,
         password,
-        options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
+        options: {
+          emailRedirectTo: `${window.location.origin}/auth/callback`,
+          data: {
+            phone,
+          },
+        },
       });
       if (error) throw error;
       setSession(data.session ?? null);
       setUser(data.session?.user ?? null);
+      return { hasActiveSession: Boolean(data.session) };
     } finally {
       setIsLoading(false);
     }
@@ -311,6 +425,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }): JSX.Element
       purgeSupabaseAuthTokens();
       setSession(null);
       setUser(null);
+      setProfile(null);
       return;
     }
 
@@ -329,6 +444,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }): JSX.Element
       }
       setSession(null);
       setUser(null);
+      setProfile(null);
       setAuthStorageMode("local");
       if (signOutError) throw signOutError;
     } finally {
@@ -361,16 +477,20 @@ export const AuthProvider = ({ children }: { children: ReactNode }): JSX.Element
     () => ({
       user,
       session,
+      profile,
       isLoading,
+      isProfileLoading,
       isAuthenticated: Boolean(session),
+      isPhoneVerified: Boolean(profile?.phone_verified_at),
       login,
       signup,
       signInWithGoogle,
       exchangeCodeForSession,
       logout,
       forgotPassword,
+      refreshProfile,
     }),
-    [user, session, isLoading],
+    [user, session, profile, isLoading, isProfileLoading, refreshProfile],
   );
 
   return createElement(AuthContext.Provider, { value }, children);

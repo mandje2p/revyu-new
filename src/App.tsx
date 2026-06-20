@@ -27,6 +27,7 @@ import { Redeem } from "./pages/Redeem";
 import { AuthProvider } from "./hooks/useAuth";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { AuthCallback } from "./pages/AuthCallback";
+import { VerifyPhone } from "./pages/VerifyPhone";
 
 function App() {
   return (
@@ -40,6 +41,14 @@ function App() {
               <Route path="/auth/signup" element={<AuthSignup />} />
               <Route path="/auth/forgot-password" element={<AuthForgotPassword />} />
               <Route path="/auth/callback" element={<AuthCallback />} />
+              <Route
+                path="/verify-phone"
+                element={
+                  <ProtectedRoute allowUnverified>
+                    <VerifyPhone />
+                  </ProtectedRoute>
+                }
+              />
               <Route path="/play" element={<FortuneWheelPlay />} />
               <Route path="/redeem" element={<Redeem />} />
 
