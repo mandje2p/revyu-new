@@ -32,6 +32,8 @@ type PremiumStatProps = {
 
 /**
  * Encapsule une page admin dans une surface premium homogène et sans dégradé entre les sections.
+ * Le wrapper occupe toute la hauteur disponible afin d'éviter qu'un fond du shell reste visible
+ * autour des pages connectées courtes.
  *
  * @param {PremiumPageProps} props Propriétés du wrapper de page.
  * @param {React.ReactNode} props.children Contenu principal à afficher.
@@ -45,13 +47,14 @@ type PremiumStatProps = {
 export const PremiumPage = ({ children, className }: PremiumPageProps): JSX.Element => {
   return (
     <div
+      data-testid="premium-page"
       className={cn(
-        "relative rounded-[32px] bg-transparent p-0",
+        "relative min-h-full rounded-[32px] bg-transparent p-0",
         className,
       )}
       style={{ backgroundColor: "var(--theme-content-background, #ECE8F3)" }}
     >
-      <div className="relative space-y-6">{children}</div>
+      <div className="relative flex min-h-full flex-col space-y-6">{children}</div>
     </div>
   );
 };

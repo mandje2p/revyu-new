@@ -40,11 +40,44 @@ describe("Layout mobile shell", () => {
     );
 
     expect(screen.getByRole("heading", { name: "Business" })).toBeInTheDocument();
+    expect(screen.getByTestId("authenticated-shell-scroll-region").className).not.toContain("pr-1");
 
     await user.click(screen.getByRole("button", { name: "Ouvrir le menu" }));
     expect(screen.getByText("Gérer les avis (réputation)")).toBeInTheDocument();
+    expect(screen.getByTestId("authenticated-shell-overlay").className).toContain("opacity-100");
 
     await user.click(screen.getByRole("button", { name: "Fermer le menu" }));
     expect(screen.getByText("Business content")).toBeInTheDocument();
+    expect(screen.getByTestId("authenticated-shell-overlay").className).toContain("pointer-events-none");
+  });
+
+  it("utilise un titre mobile par défaut pour une route connectée non répertoriée", async () => {
+    const { useAuth } = (await import("../../hooks/useAuth")) as any;
+    useAuth.mockReturnValue({
+      logout: vi.fn().mockResolvedValue(undefined),
+      user: {
+        id: "user-1",
+        email: "alice@example.com",
+        user_metadata: { full_name: "Alice Doe" },
+      },
+    });
+
+    render(
+      <ThemeProvider>
+        <LanguageProvider>
+          <MemoryRouter initialEntries={["/todo-now"]}>
+            <Routes>
+              <Route path="/" element={<Layout />}>
+                <Route path="todo-now" element={<div>Todo content</div>} />
+              </Route>
+            </Routes>
+          </MemoryRouter>
+        </LanguageProvider>
+      </ThemeProvider>,
+    );
+
+    expect(screen.getByRole("heading", { name: "Revyu" })).toBeInTheDocument();
+    expect(screen.getByTestId("authenticated-shell")).toBeInTheDocument();
+    expect(screen.getByText("Todo content")).toBeInTheDocument();
   });
 });

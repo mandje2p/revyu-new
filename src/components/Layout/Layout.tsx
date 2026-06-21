@@ -24,6 +24,8 @@ const MOBILE_ROUTE_TITLES: Array<{ match: (pathname: string) => boolean; label: 
  * Affiche le layout principal de l'application avec la sidebar et une zone de contenu à scroll unique.
  *
  * La Topbar a été supprimée du layout global : chaque page est responsable d'afficher son propre titre/entête si besoin.
+ * Le shell garantit aussi que le scroll et la surface de contenu ne laissent plus apparaître de fond résiduel
+ * entre le layout partagé et les pages connectées.
  *
  * @returns Le layout React contenant la sidebar et un `Outlet` React Router.
  * @throws {Error} Si `useTheme()` est utilisé en dehors d'un `ThemeProvider`.
@@ -51,10 +53,12 @@ export const Layout = (): JSX.Element => {
 
   return (
     <div
+      data-testid="authenticated-shell"
       className="relative h-screen w-full overflow-hidden bg-[#ECE8F3]"
       style={{ backgroundColor: currentTheme.colors.contentBackground || "#ECE8F3" }}
     >
       <div
+        data-testid="authenticated-shell-overlay"
         aria-hidden={!mobileSidebarOpen}
         className={`fixed inset-0 z-40 bg-black/55 transition-opacity duration-300 lg:hidden ${
           mobileSidebarOpen ? "opacity-100" : "pointer-events-none opacity-0"
@@ -99,9 +103,12 @@ export const Layout = (): JSX.Element => {
           </div>
         </header>
 
-        <div className="flex-1 min-h-0 p-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] sm:p-5 lg:px-0 lg:pb-4 lg:pt-2">
-          <div className="mx-auto h-full max-w-[1500px] overflow-y-auto overscroll-contain pr-1">
-            <div key={location.pathname} className="animate-page-fade-in pb-1">
+        <div className="flex-1 min-h-0 overflow-hidden p-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] sm:p-5 lg:px-0 lg:pb-4 lg:pt-2">
+          <div
+            data-testid="authenticated-shell-scroll-region"
+            className="mx-auto h-full max-w-[1500px] overflow-y-auto overscroll-contain"
+          >
+            <div key={location.pathname} className="animate-page-fade-in min-h-full">
               <Outlet />
             </div>
           </div>
