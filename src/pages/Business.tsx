@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Building2, Edit3, Globe2, MapPinned, Phone, Save, ShieldCheck, X } from "lucide-react";
+import { Edit3, Phone, Save, ShieldCheck, X } from "lucide-react";
 
 import { GooglePlaceSearchInput } from "../components/GooglePlaceSearchInput";
-import { PremiumHero, PremiumPage, PremiumPanel, PremiumStat } from "../components/PremiumPage";
+import { PremiumHero, PremiumPage, PremiumPanel } from "../components/PremiumPage";
 import { useLanguage } from "../contexts/LanguageContext";
 import { getSelectedGameId } from "../lib/adminGame";
 import { ensureDefaultGameForOrg, seedGamesStorage } from "../lib/gamesBootstrap";
@@ -202,27 +202,12 @@ export default function Business(): JSX.Element {
     [businessInfo.address, businessInfo.googlePlaceId, businessInfo.name, businessInfo.phone, businessInfo.reviewUrl, connectedPlatforms],
   );
   const completionPercent = Math.round((completionChecks.filter(Boolean).length / completionChecks.length) * 100);
-  const profileSections = [
-    { label: "Nom affiché", value: businessInfo.name || "—", hint: "Visible dans l'expérience client" },
-    { label: "Adresse", value: businessInfo.address || "—", hint: "Utilisée pour l'onboarding et les supports" },
-    { label: "Téléphone", value: businessInfo.phone || "—", hint: "Affiché dans les parcours business" },
-    {
-      label: t("business.defaultLanguage"),
-      value: `${availableLanguages.find((language) => language.code === businessInfo.defaultLanguage)?.flag ?? ""} ${availableLanguages.find((language) => language.code === businessInfo.defaultLanguage)?.name ?? businessInfo.defaultLanguage}`.trim(),
-      hint: "Langue par défaut des parcours",
-    },
-  ];
   const socialPlatforms = [
     { key: "instagramUrl", label: "Instagram", placeholder: "https://instagram.com/votre-compte" },
     { key: "facebookUrl", label: "Facebook", placeholder: "https://facebook.com/votre-page" },
     { key: "tiktokUrl", label: "TikTok", placeholder: "https://tiktok.com/@votre-compte" },
     { key: "tripadvisorUrl", label: "Tripadvisor", placeholder: "https://tripadvisor.com/..." },
   ] as const;
-  const reuseZones = [
-    "Dashboard premium et indicateurs de progression",
-    "Actions fidélité préremplies pour Google et les réseaux sociaux",
-    "Parcours d'onboarding et QR code client",
-  ];
 
   const heroActions = (
     <>
@@ -277,16 +262,24 @@ export default function Business(): JSX.Element {
           </span>
         }
       >
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <PremiumStat label="Établissement" value={businessInfo.name || "—"} hint="Nom affiché dans les parcours clients" icon={<Building2 className="h-5 w-5" />} />
-          <PremiumStat label="Téléphone" value={businessInfo.phone || "—"} hint="Contact public réutilisé partout" icon={<Phone className="h-5 w-5" />} />
-          <PremiumStat label="Avis" value={businessInfo.googlePlaceId || businessInfo.reviewUrl ? "Prêts" : "À connecter"} hint="Google Places ou URL de collecte" icon={<MapPinned className="h-5 w-5" />} />
-          <PremiumStat label="Complétude" value={`${completionPercent}%`} hint={`${connectedPlatforms} canal${connectedPlatforms > 1 ? "x" : ""} social${connectedPlatforms > 1 ? "ux" : ""} connecté${connectedPlatforms > 1 ? "s" : ""}`} icon={<Globe2 className="h-5 w-5" />} />
+        <div className="flex flex-wrap items-center gap-3 text-xs text-white/75">
+          <span className="inline-flex items-center gap-2 rounded-full border border-white/12 bg-white/10 px-3 py-1.5">
+            <Phone className="h-3.5 w-3.5" />
+            Téléphone public : {businessInfo.phone || "—"}
+          </span>
+          <span className="inline-flex items-center gap-2 rounded-full border border-white/12 bg-white/10 px-3 py-1.5">
+            Avis : {businessInfo.googlePlaceId || businessInfo.reviewUrl ? "configurés" : "à connecter"}
+          </span>
+          <span className="inline-flex items-center gap-2 rounded-full border border-white/12 bg-white/10 px-3 py-1.5">
+            Canaux : {connectedPlatforms} connecté{connectedPlatforms > 1 ? "s" : ""}
+          </span>
+          <span className="inline-flex items-center gap-2 rounded-full border border-white/12 bg-white/10 px-3 py-1.5">
+            {completionPercent}% complété
+          </span>
         </div>
       </PremiumHero>
 
-      <div className="grid gap-6 xl:grid-cols-[1.3fr_0.85fr]">
-        <div className="space-y-6">
+      <div className="space-y-5">
           <PremiumPanel elevated className="p-5 sm:p-6">
             <div className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
               <div>
@@ -448,62 +441,8 @@ export default function Business(): JSX.Element {
                 </div>
               ))}
             </div>
-          </PremiumPanel>
-        </div>
-
-        <div className="space-y-6">
-          <PremiumPanel elevated className="p-5 sm:p-6">
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <h2 className="text-[20px] font-semibold text-[#1f1838]">Résumé Business</h2>
-                <p className="mt-1 text-sm text-[#6c6485]">Une lecture rapide des informations déjà prêtes à diffuser.</p>
-              </div>
-              <span className="inline-flex rounded-full border border-[#dcd1ef] bg-[#f5efff] px-3 py-1 text-[11px] font-medium text-[#5f5678]">
-                {completionPercent}% complété
-              </span>
-            </div>
-
-            <div className="mt-5 space-y-3">
-              {profileSections.map((section) => (
-                <div key={section.label} className="rounded-[20px] border border-[#ece4f8] bg-[#fbf9ff] px-4 py-4">
-                  <div className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#8a7fa5]">{section.label}</div>
-                  <div className="mt-2 text-sm font-medium text-[#1f1838]">{section.value}</div>
-                  <div className="mt-1 text-[12px] text-[#6c6485]">{section.hint}</div>
-                </div>
-              ))}
-            </div>
-          </PremiumPanel>
-
-          <PremiumPanel className="p-5 sm:p-6">
-            <h2 className="text-[18px] font-semibold text-[#1f1838]">Diffusion automatique</h2>
-            <p className="mt-1 text-sm text-[#6c6485]">Ces données sont immédiatement réutilisées dans les zones clés du produit.</p>
-            <div className="mt-5 space-y-3">
-              {reuseZones.map((zone) => (
-                <div key={zone} className="flex items-start gap-3 rounded-[18px] border border-[#ece4f8] bg-[#faf8ff] px-4 py-3">
-                  <span className="mt-1 h-2.5 w-2.5 rounded-full bg-[#7c3aed]" />
-                  <span className="text-sm text-[#3f3757]">{zone}</span>
-                </div>
-              ))}
-            </div>
-          </PremiumPanel>
-
-          <PremiumPanel className="p-5 sm:p-6">
-            <h2 className="text-[18px] font-semibold text-[#1f1838]">Statut des connecteurs</h2>
-            <div className="mt-5 space-y-3">
-              {[
-                { label: "Google Place ID", value: businessInfo.googlePlaceId ? "Connecté" : "Non renseigné" },
-                { label: "URL d'avis", value: businessInfo.reviewUrl ? "Prête à l'emploi" : "À renseigner" },
-                { label: "Réseaux sociaux", value: connectedPlatforms > 0 ? `${connectedPlatforms} canal${connectedPlatforms > 1 ? "x" : ""}` : "Aucun lien" },
-              ].map((item) => (
-                <div key={item.label} className="flex items-center justify-between gap-3 rounded-[18px] border border-[#ece4f8] bg-[#fbf9ff] px-4 py-3">
-                  <span className="text-sm text-[#3f3757]">{item.label}</span>
-                  <span className="text-[12px] font-medium text-[#1f1838]">{item.value}</span>
-                </div>
-              ))}
-            </div>
             {saveError ? <div className="mt-5 rounded-[18px] border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{saveError}</div> : null}
           </PremiumPanel>
-        </div>
       </div>
     </PremiumPage>
   );

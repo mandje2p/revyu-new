@@ -47,14 +47,11 @@ type PremiumStatProps = {
 export const PremiumPage = ({ children, className, gradient }: PremiumPageProps): JSX.Element => (
   <div
     className={cn(
-      "relative overflow-hidden rounded-[32px] border border-white/60 bg-[linear-gradient(180deg,#faf7ff_0%,#e3daf2_50%,#f7f3ff_100%)] p-4 shadow-[0_30px_90px_rgba(55,33,104,0.18)] sm:p-6",
+      "relative p-0",
       className,
     )}
     style={gradient ? { background: gradient } : undefined}
   >
-    <div className="pointer-events-none absolute inset-x-0 top-0 h-48 bg-[radial-gradient(circle_at_top_left,rgba(255,255,255,0.85),transparent_55%)]" />
-    <div className="pointer-events-none absolute right-0 top-0 h-56 w-56 rounded-full bg-[radial-gradient(circle,rgba(124,58,237,0.16),transparent_68%)]" />
-    <div className="pointer-events-none absolute bottom-0 left-0 h-48 w-48 rounded-full bg-[radial-gradient(circle,rgba(17,24,39,0.06),transparent_72%)]" />
     <div className="relative space-y-6">{children}</div>
   </div>
 );
