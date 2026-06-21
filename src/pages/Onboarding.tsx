@@ -5,6 +5,7 @@ import { GooglePlaceSearchInput } from "../components/GooglePlaceSearchInput";
 import { Progress } from "../components/ui/progress";
 import { useAuth } from "../hooks/useAuth";
 import {
+  clearPersistedOnboardingDraft,
   finalizeOnboarding,
   getFirstIncompleteStepIndex,
   isBusinessStepComplete,
@@ -16,6 +17,7 @@ import {
   persistGoogleStep,
   persistSocialStep,
   persistWheelStep,
+  writePersistedOnboardingDraft,
   type OnboardingDraft,
   type OnboardingContext,
 } from "../lib/onboarding";
@@ -85,9 +87,12 @@ export const Onboarding = (): JSX.Element => {
   React.useEffect(() => {
     if (isProfileLoading) return;
     if (isOnboardingComplete) {
+      if (user && context) {
+        clearPersistedOnboardingDraft(window.localStorage, user.id, context);
+      }
       navigate(redirectPath, { replace: true });
     }
-  }, [isOnboardingComplete, isProfileLoading, navigate, redirectPath]);
+  }, [context, isOnboardingComplete, isProfileLoading, navigate, redirectPath, user]);
 
   React.useEffect(() => {
     if (isProfileLoading) return;
@@ -134,6 +139,11 @@ export const Onboarding = (): JSX.Element => {
       active = false;
     };
   }, [isProfileLoading, profile?.phone, user]);
+
+  React.useEffect(() => {
+    if (!draft || !context || !user) return;
+    writePersistedOnboardingDraft(window.localStorage, user.id, context, draft);
+  }, [context, draft, user]);
 
   const stepProgress = ((stepIndex + 1) / STEPS.length) * 100;
   const totalProbability = React.useMemo(
@@ -237,6 +247,7 @@ export const Onboarding = (): JSX.Element => {
 
       const nextSnapshot = await finalizeOnboarding(supabase, window.localStorage, context, draft, user.id);
       setContext({ ...context, snapshot: nextSnapshot, gameId: nextSnapshot.gameId });
+      clearPersistedOnboardingDraft(window.localStorage, user.id, context);
       await refreshProfile();
       navigate(redirectPath, { replace: true });
     } catch (nextError) {

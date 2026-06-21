@@ -4,12 +4,14 @@ import {
   buildActionRowsFromDraft,
   buildDefaultOnboardingPrizes,
   buildOnboardingDraft,
+  getOnboardingDraftStorageKey,
   getEnabledActionSourcesFromDraft,
   getFirstIncompleteStepIndex,
   isBusinessStepComplete,
   isGoogleStepComplete,
   isSocialStepComplete,
   isWheelStepComplete,
+  readPersistedOnboardingDraft,
 } from "./onboarding";
 
 const snapshot: AdminGameSnapshot = {
@@ -186,6 +188,48 @@ describe("onboarding helpers", () => {
         source: "facebook",
         target: "https://facebook.com/revyu",
       },
+    ]);
+  });
+
+  it("relit un brouillon onboarding persisté pour conserver la configuration locale", () => {
+    const storage = window.localStorage;
+    const context = { orgId: "org-1", gameId: "game-1" };
+    const baseDraft = buildOnboardingDraft(null, snapshot, "+33699999999");
+
+    storage.setItem(
+      getOnboardingDraftStorageKey("user-1", context),
+      JSON.stringify({
+        business: {
+          name: "Maison Revyu",
+        },
+        wheel: {
+          gameName: "Roue été premium",
+          prizes: [
+            {
+              id: "custom-1",
+              name: "Cocktail offert",
+              probability: 40,
+              stockInitial: "15",
+              stockUnlimited: false,
+            },
+          ],
+        },
+      }),
+    );
+
+    const draft = readPersistedOnboardingDraft(storage, "user-1", context, baseDraft);
+
+    expect(draft.business.name).toBe("Maison Revyu");
+    expect(draft.business.phone).toBe("+33699999999");
+    expect(draft.wheel.gameName).toBe("Roue été premium");
+    expect(draft.wheel.prizes).toEqual([
+      expect.objectContaining({
+        id: "custom-1",
+        name: "Cocktail offert",
+        probability: 40,
+        stockInitial: "15",
+        stockUnlimited: false,
+      }),
     ]);
   });
 });

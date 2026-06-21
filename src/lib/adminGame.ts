@@ -828,6 +828,32 @@ export async function savePrizesConfiguration(
 }
 
 /**
+ * Persiste uniquement le snapshot de config roue/gains après une écriture SQL déjà effectuée.
+ *
+ * Utile pour les flux onboarding qui délèguent la mise à jour de `games`/`prizes` à une RPC
+ * sécurisée mais doivent toujours versionner `configs.data`.
+ *
+ * @param {SupabaseClient} client Client Supabase authentifié.
+ * @param {Storage} storage Stockage navigateur utilisé par les pages admin.
+ * @param {AdminGameSnapshot} snapshot Snapshot courant.
+ * @param {GamePrizeSettings[]} prizes Gains à refléter dans `configs.data.prizes`.
+ * @param {Partial<GameWheelSettings>} wheelPatch Patch roue à refléter dans `configs.data.wheel`.
+ * @returns {Promise<AdminGameSnapshot | null>} Snapshot rafraîchi après écriture de config.
+ * @example
+ * await saveWheelConfigurationSnapshot(supabase, localStorage, snapshot, gains, { lossProbabilityPct: 15 });
+ */
+export async function saveWheelConfigurationSnapshot(
+  client: SupabaseClient,
+  storage: Storage,
+  snapshot: AdminGameSnapshot,
+  prizes: GamePrizeSettings[],
+  wheelPatch?: Partial<GameWheelSettings>,
+): Promise<AdminGameSnapshot | null> {
+  const nextWheel = wheelPatch ? { ...snapshot.wheel, ...wheelPatch } : snapshot.wheel;
+  return refreshSnapshotAfterConfigWrite(client, storage, snapshot, { prizes, wheel: nextWheel });
+}
+
+/**
  * Met à jour les métadonnées de base du jeu (`games.name`, `games.is_active`).
  *
  * @param {SupabaseClient} client Client Supabase authentifié.

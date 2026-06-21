@@ -13,6 +13,7 @@ import {
   saveActionsConfiguration,
   saveGameBasics,
   savePrizesConfiguration,
+  saveWheelConfigurationSnapshot,
   type AdminGameSnapshot,
   type GameActionSettings,
   type GamePrizeSettings,
@@ -61,12 +62,127 @@ export type OnboardingBootstrap = {
   draft: OnboardingDraft;
 };
 
+const ONBOARDING_DRAFT_STORAGE_KEY_PREFIX = "revyu.onboardingDraft.v1";
+
 function trimValue(value: unknown): string {
   return typeof value === "string" ? value.trim() : "";
 }
 
 function normalizeUrl(value: string): string {
   return trimValue(value);
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+function clampProbability(value: unknown, fallback: number): number {
+  return typeof value === "number" && Number.isFinite(value) ? Math.max(0, Math.min(100, value)) : fallback;
+}
+
+function sanitizeDefaultLanguage(value: unknown, fallback: OnboardingBusinessDraft["defaultLanguage"]): OnboardingBusinessDraft["defaultLanguage"] {
+  return value === "fr" || value === "en" || value === "es" ? value : fallback;
+}
+
+function sanitizePersistedPrize(
+  prize: unknown,
+  fallback: GamePrizeSettings,
+  index: number,
+): GamePrizeSettings {
+  if (!isRecord(prize)) return { ...fallback, id: fallback.id || `onboarding-prize-${index + 1}` };
+
+  const rawStockUnlimited = prize.stockUnlimited;
+  return {
+    id: trimValue(prize.id) || fallback.id || `onboarding-prize-${index + 1}`,
+    name: trimValue(prize.name) || fallback.name,
+    category: trimValue(prize.category) || fallback.category,
+    probability: clampProbability(prize.probability, fallback.probability),
+    stockInitial: trimValue(prize.stockInitial) || fallback.stockInitial,
+    stockUnlimited: typeof rawStockUnlimited === "boolean" ? rawStockUnlimited : fallback.stockUnlimited,
+  };
+}
+
+function mergeOnboardingDraft(baseDraft: OnboardingDraft, persistedDraft: unknown): OnboardingDraft {
+  if (!isRecord(persistedDraft)) return baseDraft;
+
+  const business = isRecord(persistedDraft.business) ? persistedDraft.business : {};
+  const google = isRecord(persistedDraft.google) ? persistedDraft.google : {};
+  const social = isRecord(persistedDraft.social) ? persistedDraft.social : {};
+  const wheel = isRecord(persistedDraft.wheel) ? persistedDraft.wheel : {};
+  const persistedPrizes = Array.isArray(wheel.prizes) ? wheel.prizes : [];
+  const fallbackPrizes = baseDraft.wheel.prizes.length > 0 ? baseDraft.wheel.prizes : buildDefaultOnboardingPrizes();
+  const nextPrizes =
+    persistedPrizes.length > 0
+      ? persistedPrizes.map((prize, index) => sanitizePersistedPrize(prize, fallbackPrizes[index] ?? fallbackPrizes[fallbackPrizes.length - 1], index))
+      : baseDraft.wheel.prizes;
+
+  return {
+    business: {
+      name: trimValue(business.name) || baseDraft.business.name,
+      address: trimValue(business.address) || baseDraft.business.address,
+      phone: trimValue(business.phone) || baseDraft.business.phone,
+      defaultLanguage: sanitizeDefaultLanguage(business.defaultLanguage, baseDraft.business.defaultLanguage),
+    },
+    google: {
+      placeId: trimValue(google.placeId) || baseDraft.google.placeId,
+      reviewUrl: trimValue(google.reviewUrl) || baseDraft.google.reviewUrl,
+    },
+    social: {
+      instagramUrl: trimValue(social.instagramUrl) || baseDraft.social.instagramUrl,
+      facebookUrl: trimValue(social.facebookUrl) || baseDraft.social.facebookUrl,
+      tiktokUrl: trimValue(social.tiktokUrl) || baseDraft.social.tiktokUrl,
+      tripadvisorUrl: trimValue(social.tripadvisorUrl) || baseDraft.social.tripadvisorUrl,
+    },
+    wheel: {
+      gameName: trimValue(wheel.gameName) || baseDraft.wheel.gameName,
+      lossProbabilityPct: clampProbability(wheel.lossProbabilityPct, baseDraft.wheel.lossProbabilityPct),
+      prizes: nextPrizes,
+    },
+  };
+}
+
+export function getOnboardingDraftStorageKey(userId: string, context: Pick<OnboardingContext, "orgId" | "gameId">): string {
+  return `${ONBOARDING_DRAFT_STORAGE_KEY_PREFIX}:${userId}:${context.orgId}:${context.gameId}`;
+}
+
+export function readPersistedOnboardingDraft(
+  storage: Storage,
+  userId: string,
+  context: Pick<OnboardingContext, "orgId" | "gameId">,
+  baseDraft: OnboardingDraft,
+): OnboardingDraft {
+  try {
+    const rawValue = storage.getItem(getOnboardingDraftStorageKey(userId, context));
+    if (!rawValue) return baseDraft;
+    return mergeOnboardingDraft(baseDraft, JSON.parse(rawValue));
+  } catch {
+    return baseDraft;
+  }
+}
+
+export function writePersistedOnboardingDraft(
+  storage: Storage,
+  userId: string,
+  context: Pick<OnboardingContext, "orgId" | "gameId">,
+  draft: OnboardingDraft,
+): void {
+  try {
+    storage.setItem(getOnboardingDraftStorageKey(userId, context), JSON.stringify(draft));
+  } catch {
+    // ignore storage write failures
+  }
+}
+
+export function clearPersistedOnboardingDraft(
+  storage: Storage,
+  userId: string,
+  context: Pick<OnboardingContext, "orgId" | "gameId">,
+): void {
+  try {
+    storage.removeItem(getOnboardingDraftStorageKey(userId, context));
+  } catch {
+    // ignore storage delete failures
+  }
 }
 
 /**
@@ -340,7 +456,7 @@ export async function loadOnboardingBootstrap(
   if (!context) return null;
 
   const configs = await loadOrgBusinessConfigsForOrg(client, context.orgId);
-  const draft = buildOnboardingDraft(configs, context.snapshot, fallbackPhone);
+  const draft = readPersistedOnboardingDraft(storage, user.id, context, buildOnboardingDraft(configs, context.snapshot, fallbackPhone));
 
   return {
     context,
@@ -460,18 +576,51 @@ export async function persistWheelStep(
   context: OnboardingContext,
   wheel: OnboardingWheelDraft,
 ): Promise<AdminGameSnapshot> {
-  const gameSnapshot = await saveGameBasics(client, storage, context.snapshot, {
-    name: wheel.gameName,
-    isActive: true,
+  const wheelPayload = wheel.prizes.map((prize) => ({
+    id: prize.id,
+    name: prize.name,
+    category: prize.category,
+    probability: prize.probability,
+    stockInitial: prize.stockInitial,
+    stockUnlimited: prize.stockUnlimited,
+  }));
+
+  const rpc = await client.rpc("save_onboarding_wheel_step", {
+    p_game_id: context.gameId,
+    p_name: wheel.gameName,
+    p_prizes: wheelPayload,
   });
 
-  if (!gameSnapshot) {
-    throw new Error("Impossible de sauvegarder la roue.");
+  let gameSnapshot: AdminGameSnapshot | null = null;
+
+  if (rpc.error) {
+    gameSnapshot = await saveGameBasics(client, storage, context.snapshot, {
+      name: wheel.gameName,
+      isActive: true,
+    });
+
+    if (!gameSnapshot) {
+      const fallbackMessage =
+        rpc.error.code === "42883"
+          ? "La sauvegarde de la roue n'est pas encore disponible sur votre projet Supabase. Lancez le dernier `supabase db push`."
+          : "Impossible de sauvegarder la roue.";
+      throw new Error(rpc.error.message ? `${fallbackMessage} ${rpc.error.message}` : fallbackMessage);
+    }
+  } else {
+    gameSnapshot = await loadSelectedGameSnapshot(client, storage);
+    if (!gameSnapshot) {
+      throw new Error("Impossible de recharger la roue après sauvegarde.");
+    }
   }
 
-  const prizeSnapshot = await savePrizesConfiguration(client, storage, gameSnapshot, wheel.prizes, {
-    lossProbabilityPct: wheel.lossProbabilityPct,
-  });
+  const prizeSnapshot =
+    rpc.error
+      ? await savePrizesConfiguration(client, storage, gameSnapshot, wheel.prizes, {
+          lossProbabilityPct: wheel.lossProbabilityPct,
+        })
+      : await saveWheelConfigurationSnapshot(client, storage, gameSnapshot, wheel.prizes, {
+          lossProbabilityPct: wheel.lossProbabilityPct,
+        });
 
   if (!prizeSnapshot) {
     throw new Error("Impossible de sauvegarder les gains.");

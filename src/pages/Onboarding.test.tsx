@@ -31,6 +31,8 @@ vi.mock("../lib/onboarding", () => ({
   persistSocialStep: vi.fn(),
   persistWheelStep: vi.fn(),
   finalizeOnboarding: vi.fn(),
+  writePersistedOnboardingDraft: vi.fn(),
+  clearPersistedOnboardingDraft: vi.fn(),
   getFirstIncompleteStepIndex: vi.fn(),
   isBusinessStepComplete: vi.fn(),
   isGoogleStepComplete: vi.fn(),
