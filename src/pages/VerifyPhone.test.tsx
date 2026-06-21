@@ -45,6 +45,7 @@ describe("VerifyPhone", () => {
       session: { access_token: "access-token" },
       isProfileLoading: false,
       isPhoneVerified: false,
+      isOnboardingComplete: false,
       refreshProfile,
     });
 
@@ -83,6 +84,7 @@ describe("VerifyPhone", () => {
       session: { access_token: "access-token" },
       isProfileLoading: false,
       isPhoneVerified: false,
+      isOnboardingComplete: false,
       refreshProfile,
     });
 
@@ -91,6 +93,7 @@ describe("VerifyPhone", () => {
         <LocationDisplay />
         <Routes>
           <Route path="/verify-phone" element={<VerifyPhone />} />
+          <Route path="/onboarding" element={<div>Onboarding</div>} />
           <Route path="/settings" element={<div>Settings</div>} />
         </Routes>
       </MemoryRouter>,
@@ -103,8 +106,8 @@ describe("VerifyPhone", () => {
       code: "123456",
       phone: "+33612345678",
     });
-    expect(await screen.findByText("Settings")).toBeInTheDocument();
-    expect(screen.getByTestId("location")).toHaveTextContent("/settings");
+    expect(await screen.findByText("Onboarding")).toBeInTheDocument();
+    expect(screen.getByTestId("location")).toHaveTextContent("/onboarding");
   });
 
   it("affiche une erreur si le code OTP est invalide côté client (cas d'erreur)", async () => {
@@ -117,6 +120,7 @@ describe("VerifyPhone", () => {
       session: { access_token: "access-token" },
       isProfileLoading: false,
       isPhoneVerified: false,
+      isOnboardingComplete: false,
       refreshProfile,
     });
 
@@ -133,5 +137,46 @@ describe("VerifyPhone", () => {
 
     expect(await screen.findByText("Le code OTP doit contenir 6 chiffres.")).toBeInTheDocument();
     expect(phoneVerification.verifyPhoneOtp).not.toHaveBeenCalled();
+  });
+
+  it("redirige vers la page cible si le profil indique un onboarding déjà terminé", async () => {
+    const user = userEvent.setup();
+    const refreshProfile = vi.fn().mockResolvedValue({
+      role: "admin",
+      phone: "+33612345678",
+      phone_verified_at: "2026-06-21T14:05:00.000Z",
+      onboarding_completed_at: "2026-06-21T14:10:00.000Z",
+    });
+    const { useAuth } = (await import("../hooks/useAuth")) as any;
+    const phoneVerification = (await import("../lib/phoneVerification")) as any;
+    phoneVerification.verifyPhoneOtp.mockResolvedValue({
+      ok: true,
+      phone: "+33612345678",
+      verifiedAt: "2026-06-21T14:05:00.000Z",
+    });
+    useAuth.mockReturnValue({
+      profile: { phone: "+33612345678", phone_verified_at: null, role: "admin" },
+      session: { access_token: "access-token" },
+      isProfileLoading: false,
+      isPhoneVerified: false,
+      isOnboardingComplete: false,
+      refreshProfile,
+    });
+
+    render(
+      <MemoryRouter initialEntries={[{ pathname: "/verify-phone", state: { from: { pathname: "/settings" } } }]}>
+        <LocationDisplay />
+        <Routes>
+          <Route path="/verify-phone" element={<VerifyPhone />} />
+          <Route path="/settings" element={<div>Settings</div>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    await user.type(screen.getByLabelText("Code OTP"), "123456");
+    await user.click(screen.getByRole("button", { name: "Valider le code" }));
+
+    expect(await screen.findByText("Settings")).toBeInTheDocument();
+    expect(screen.getByTestId("location")).toHaveTextContent("/settings");
   });
 });

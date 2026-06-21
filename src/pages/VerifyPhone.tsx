@@ -20,6 +20,7 @@ function getSafeRedirectPath(locationState: unknown): string {
   if (candidate.includes("://")) return "/";
   if (candidate.includes("\\") || candidate.includes("\n") || candidate.includes("\r")) return "/";
   if (candidate === "/verify-phone") return "/";
+  if (candidate === "/onboarding") return "/";
   return candidate;
 }
 
@@ -34,7 +35,7 @@ function getSafeRedirectPath(locationState: unknown): string {
 export const VerifyPhone = (): JSX.Element => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { profile, session, isProfileLoading, isPhoneVerified, refreshProfile } = useAuth();
+  const { profile, session, isProfileLoading, isPhoneVerified, isOnboardingComplete, refreshProfile } = useAuth();
   const [phone, setPhone] = React.useState(profile?.phone ?? "");
   const [code, setCode] = React.useState("");
   const [error, setError] = React.useState<string | null>(null);
@@ -54,8 +55,12 @@ export const VerifyPhone = (): JSX.Element => {
 
   React.useEffect(() => {
     if (!isPhoneVerified) return;
-    navigate(redirectPath, { replace: true });
-  }, [isPhoneVerified, navigate, redirectPath]);
+    if (isOnboardingComplete) {
+      navigate(redirectPath, { replace: true });
+      return;
+    }
+    navigate("/onboarding", { replace: true, state: { from: { pathname: redirectPath } } });
+  }, [isOnboardingComplete, isPhoneVerified, navigate, redirectPath]);
 
   const handleSendCode = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -109,8 +114,12 @@ export const VerifyPhone = (): JSX.Element => {
         code: code.trim(),
         phone: normalizePhoneNumber(phone) ?? undefined,
       });
-      await refreshProfile();
-      navigate(redirectPath, { replace: true });
+      const nextProfile = await refreshProfile();
+      if (nextProfile?.onboarding_completed_at) {
+        navigate(redirectPath, { replace: true });
+        return;
+      }
+      navigate("/onboarding", { replace: true, state: { from: { pathname: redirectPath } } });
     } catch (nextError) {
       setError(nextError instanceof Error ? nextError.message : "Impossible de vérifier le code OTP.");
     } finally {

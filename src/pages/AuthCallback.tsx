@@ -4,7 +4,6 @@ import { useAuth } from "../hooks/useAuth";
 import { isSupabaseConfigured, supabase } from "../lib/supabaseClient";
 import { ensureDefaultOrgForUserDetailed } from "../lib/org";
 import { ensureDefaultGameForOrg, seedGamesStorage } from "../lib/gamesBootstrap";
-import { isBusinessInfoConfigured, loadOrgBusinessConfigsForOrg } from "../lib/orgConfigs";
 
 /**
  * Vérifie qu'une redirection stockée est un chemin relatif sûr (prévention d'open redirect).
@@ -27,7 +26,8 @@ const isSafeRelativeRedirect = (value: string | null): value is string =>
  * - n'appelle pas l'échange si une session est déjà disponible (session déjà hydratée au chargement),
  * - sinon, appelle `exchangeCodeForSession(window.location.href)` (qui déduplique aussi côté hook),
  * - bootstrappe l'organisation/jeu par défaut après authentification si Supabase est configuré,
- * - redirige vers `/business` lorsqu'une organisation vient d'être créée, ou tant que les infos business ne sont pas configurées,
+ * - redirige vers `/verify-phone` tant que le SMS n'est pas validé,
+ * - redirige vers `/onboarding` tant que l'activation premium initiale n'est pas terminée,
  * - lit `sessionStorage.revyu_oauth_redirect` (si présent) pour revenir sur la page d'origine,
  * - affiche une erreur utilisateur en cas d'échec.
  *
@@ -53,7 +53,8 @@ export const AuthCallback = (): JSX.Element => {
           await exchangeCodeForSession(window.location.href);
         }
         hasHandledRef.current = true;
-        let shouldRedirectToBusiness = false;
+        let shouldRedirectToVerifyPhone = false;
+        let shouldRedirectToOnboarding = false;
         if (isSupabaseConfigured && supabase) {
           const { data } = await supabase.auth.getSession();
           const currentSession = data.session ?? session;
@@ -62,27 +63,39 @@ export const AuthCallback = (): JSX.Element => {
             throw new Error("Session utilisateur introuvable après authentification");
           }
 
-          const { orgId, created } = await ensureDefaultOrgForUserDetailed(supabase, currentUser);
-          shouldRedirectToBusiness = created;
+          const { orgId } = await ensureDefaultOrgForUserDetailed(supabase, currentUser);
           if (orgId) {
-            const orgConfigs = await loadOrgBusinessConfigsForOrg(supabase, orgId);
-            if (!isBusinessInfoConfigured(orgConfigs)) {
-              shouldRedirectToBusiness = true;
-            }
-
             const gameId = await ensureDefaultGameForOrg(supabase, orgId);
             if (gameId && typeof window !== "undefined") {
               seedGamesStorage(window.localStorage, gameId, { orgId, forceSelectedId: true });
             }
           }
+
+          const profileResponse = await supabase
+            .from("profiles")
+            .select("phone_verified_at, onboarding_completed_at")
+            .eq("id", currentUser.id)
+            .maybeSingle<{ phone_verified_at?: string | null; onboarding_completed_at?: string | null }>();
+
+          const phoneVerifiedAt = profileResponse.data?.phone_verified_at ?? null;
+          const onboardingCompletedAt = profileResponse.data?.onboarding_completed_at ?? null;
+          shouldRedirectToVerifyPhone = !phoneVerifiedAt;
+          shouldRedirectToOnboarding = Boolean(phoneVerifiedAt) && !onboardingCompletedAt;
         }
         const rawRedirect = sessionStorage.getItem("revyu_oauth_redirect");
         sessionStorage.removeItem("revyu_oauth_redirect");
-        const redirect = shouldRedirectToBusiness
-          ? "/business"
-          : isSafeRelativeRedirect(rawRedirect)
-            ? rawRedirect
-            : "/";
+        const redirect = isSafeRelativeRedirect(rawRedirect) ? rawRedirect : "/";
+
+        if (shouldRedirectToVerifyPhone) {
+          navigate("/verify-phone", { replace: true, state: { from: { pathname: redirect } } });
+          return;
+        }
+
+        if (shouldRedirectToOnboarding) {
+          navigate("/onboarding", { replace: true, state: { from: { pathname: redirect } } });
+          return;
+        }
+
         navigate(redirect, { replace: true });
       } catch (e) {
         setError(e instanceof Error ? e.message : "Erreur d'authentification");

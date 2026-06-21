@@ -17,7 +17,13 @@ const LocationDisplay = () => {
 describe("ProtectedRoute", () => {
   it("rend les enfants quand l'utilisateur est authentifié", async () => {
     const { useAuth } = (await import("../hooks/useAuth")) as any;
-    useAuth.mockReturnValue({ isAuthenticated: true, isLoading: false, isProfileLoading: false, isPhoneVerified: true });
+    useAuth.mockReturnValue({
+      isAuthenticated: true,
+      isLoading: false,
+      isProfileLoading: false,
+      isPhoneVerified: true,
+      isOnboardingComplete: true,
+    });
 
     render(
       <MemoryRouter initialEntries={["/"]}>
@@ -39,7 +45,13 @@ describe("ProtectedRoute", () => {
 
   it("redirige vers /auth quand l'utilisateur n'est pas authentifié (cas d'erreur)", async () => {
     const { useAuth } = (await import("../hooks/useAuth")) as any;
-    useAuth.mockReturnValue({ isAuthenticated: false, isLoading: false, isProfileLoading: false, isPhoneVerified: false });
+    useAuth.mockReturnValue({
+      isAuthenticated: false,
+      isLoading: false,
+      isProfileLoading: false,
+      isPhoneVerified: false,
+      isOnboardingComplete: false,
+    });
 
     render(
       <MemoryRouter initialEntries={["/secret"]}>
@@ -64,7 +76,13 @@ describe("ProtectedRoute", () => {
 
   it("affiche un écran de chargement quand isLoading=true", async () => {
     const { useAuth } = (await import("../hooks/useAuth")) as any;
-    useAuth.mockReturnValue({ isAuthenticated: false, isLoading: true, isProfileLoading: false, isPhoneVerified: false });
+    useAuth.mockReturnValue({
+      isAuthenticated: false,
+      isLoading: true,
+      isProfileLoading: false,
+      isPhoneVerified: false,
+      isOnboardingComplete: false,
+    });
 
     render(
       <MemoryRouter initialEntries={["/"]}>
@@ -86,7 +104,13 @@ describe("ProtectedRoute", () => {
 
   it("redirige vers /verify-phone quand le compte n'a pas encore vérifié son téléphone", async () => {
     const { useAuth } = (await import("../hooks/useAuth")) as any;
-    useAuth.mockReturnValue({ isAuthenticated: true, isLoading: false, isProfileLoading: false, isPhoneVerified: false });
+    useAuth.mockReturnValue({
+      isAuthenticated: true,
+      isLoading: false,
+      isProfileLoading: false,
+      isPhoneVerified: false,
+      isOnboardingComplete: false,
+    });
 
     render(
       <MemoryRouter initialEntries={["/secret"]}>
@@ -111,7 +135,13 @@ describe("ProtectedRoute", () => {
 
   it("autorise explicitement la page /verify-phone tant que le téléphone n'est pas vérifié", async () => {
     const { useAuth } = (await import("../hooks/useAuth")) as any;
-    useAuth.mockReturnValue({ isAuthenticated: true, isLoading: false, isProfileLoading: false, isPhoneVerified: false });
+    useAuth.mockReturnValue({
+      isAuthenticated: true,
+      isLoading: false,
+      isProfileLoading: false,
+      isPhoneVerified: false,
+      isOnboardingComplete: false,
+    });
 
     render(
       <MemoryRouter initialEntries={["/verify-phone"]}>
@@ -129,5 +159,64 @@ describe("ProtectedRoute", () => {
     );
 
     expect(screen.getByText("VerifyPhone")).toBeInTheDocument();
+  });
+
+  it("redirige vers /onboarding quand le téléphone est vérifié mais que l'onboarding n'est pas terminé", async () => {
+    const { useAuth } = (await import("../hooks/useAuth")) as any;
+    useAuth.mockReturnValue({
+      isAuthenticated: true,
+      isLoading: false,
+      isProfileLoading: false,
+      isPhoneVerified: true,
+      isOnboardingComplete: false,
+    });
+
+    render(
+      <MemoryRouter initialEntries={["/dashboard"]}>
+        <LocationDisplay />
+        <Routes>
+          <Route
+            path="/dashboard"
+            element={
+              <ProtectedRoute>
+                <div>Dashboard</div>
+              </ProtectedRoute>
+            }
+          />
+          <Route path="/onboarding" element={<div>Onboarding</div>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByTestId("location")).toHaveTextContent("/onboarding");
+    expect(screen.getByText("Onboarding")).toBeInTheDocument();
+  });
+
+  it("autorise explicitement la page /onboarding tant que l'activation n'est pas terminée", async () => {
+    const { useAuth } = (await import("../hooks/useAuth")) as any;
+    useAuth.mockReturnValue({
+      isAuthenticated: true,
+      isLoading: false,
+      isProfileLoading: false,
+      isPhoneVerified: true,
+      isOnboardingComplete: false,
+    });
+
+    render(
+      <MemoryRouter initialEntries={["/onboarding"]}>
+        <Routes>
+          <Route
+            path="/onboarding"
+            element={
+              <ProtectedRoute allowIncompleteOnboarding>
+                <div>Onboarding</div>
+              </ProtectedRoute>
+            }
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText("Onboarding")).toBeInTheDocument();
   });
 });

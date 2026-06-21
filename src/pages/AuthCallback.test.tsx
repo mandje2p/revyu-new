@@ -17,6 +17,19 @@ vi.mock("../lib/supabaseClient", () => ({
     auth: {
       getSession: vi.fn(async () => ({ data: { session: { user: { id: "u-1" } } } })),
     },
+    from: vi.fn(() => ({
+      select: vi.fn(() => ({
+        eq: vi.fn(() => ({
+          maybeSingle: vi.fn(async () => ({
+            data: {
+              phone_verified_at: "2026-06-21T14:05:00.000Z",
+              onboarding_completed_at: "2026-06-21T14:15:00.000Z",
+            },
+            error: null,
+          })),
+        })),
+      })),
+    })),
   },
 }));
 
@@ -28,14 +41,6 @@ vi.mock("../lib/gamesBootstrap", () => ({
   ensureDefaultGameForOrg: vi.fn(async () => null),
   seedGamesStorage: vi.fn(),
 }));
-
-vi.mock("../lib/orgConfigs", async () => {
-  const actual = await vi.importActual<typeof import("../lib/orgConfigs")>("../lib/orgConfigs");
-  return {
-    ...actual,
-    loadOrgBusinessConfigsForOrg: vi.fn(async () => null),
-  };
-});
 
 const LocationDisplay = () => {
   const location = useLocation();
@@ -55,15 +60,21 @@ describe("AuthCallback", () => {
     const exchangeCodeForSession = vi.fn().mockResolvedValue(undefined);
     const { useAuth } = (await import("../hooks/useAuth")) as any;
     const orgModule = (await import("../lib/org")) as any;
-    const orgConfigsModule = (await import("../lib/orgConfigs")) as any;
+    const supabaseClient = (await import("../lib/supabaseClient")) as any;
     useAuth.mockReturnValue({ exchangeCodeForSession, session: null, isLoading: false });
     orgModule.ensureDefaultOrgForUserDetailed.mockResolvedValueOnce({ orgId: "org-1", created: false });
-    orgConfigsModule.loadOrgBusinessConfigsForOrg.mockResolvedValueOnce({
-      name: "Revyu",
-      address: "Paris",
-      phone: "+33",
-      defaultLanguage: "fr",
-      placeId: null,
+    supabaseClient.supabase.from.mockReturnValueOnce({
+      select: vi.fn(() => ({
+        eq: vi.fn(() => ({
+          maybeSingle: vi.fn(async () => ({
+            data: {
+              phone_verified_at: "2026-06-21T14:05:00.000Z",
+              onboarding_completed_at: "2026-06-21T14:15:00.000Z",
+            },
+            error: null,
+          })),
+        })),
+      })),
     });
 
     sessionStorage.setItem("revyu_oauth_redirect", "/users");
@@ -87,15 +98,21 @@ describe("AuthCallback", () => {
     const exchangeCodeForSession = vi.fn().mockResolvedValue(undefined);
     const { useAuth } = (await import("../hooks/useAuth")) as any;
     const orgModule = (await import("../lib/org")) as any;
-    const orgConfigsModule = (await import("../lib/orgConfigs")) as any;
+    const supabaseClient = (await import("../lib/supabaseClient")) as any;
     useAuth.mockReturnValue({ exchangeCodeForSession, session: null, isLoading: false });
     orgModule.ensureDefaultOrgForUserDetailed.mockResolvedValueOnce({ orgId: "org-1", created: false });
-    orgConfigsModule.loadOrgBusinessConfigsForOrg.mockResolvedValueOnce({
-      name: "Revyu",
-      address: "Paris",
-      phone: "+33",
-      defaultLanguage: "fr",
-      placeId: null,
+    supabaseClient.supabase.from.mockReturnValueOnce({
+      select: vi.fn(() => ({
+        eq: vi.fn(() => ({
+          maybeSingle: vi.fn(async () => ({
+            data: {
+              phone_verified_at: "2026-06-21T14:05:00.000Z",
+              onboarding_completed_at: "2026-06-21T14:15:00.000Z",
+            },
+            error: null,
+          })),
+        })),
+      })),
     });
 
     sessionStorage.setItem("revyu_oauth_redirect", "https://evil.example/path");
@@ -140,19 +157,25 @@ describe("AuthCallback", () => {
     const exchangeCodeForSession = vi.fn().mockResolvedValue(undefined);
     const { useAuth } = (await import("../hooks/useAuth")) as any;
     const orgModule = (await import("../lib/org")) as any;
-    const orgConfigsModule = (await import("../lib/orgConfigs")) as any;
+    const supabaseClient = (await import("../lib/supabaseClient")) as any;
     useAuth.mockReturnValue({
       exchangeCodeForSession,
       session: { user: { id: "u1" } } as unknown as Session,
       isLoading: false,
     });
     orgModule.ensureDefaultOrgForUserDetailed.mockResolvedValueOnce({ orgId: "org-1", created: false });
-    orgConfigsModule.loadOrgBusinessConfigsForOrg.mockResolvedValueOnce({
-      name: "Revyu",
-      address: "Paris",
-      phone: "+33",
-      defaultLanguage: "fr",
-      placeId: null,
+    supabaseClient.supabase.from.mockReturnValueOnce({
+      select: vi.fn(() => ({
+        eq: vi.fn(() => ({
+          maybeSingle: vi.fn(async () => ({
+            data: {
+              phone_verified_at: "2026-06-21T14:05:00.000Z",
+              onboarding_completed_at: "2026-06-21T14:15:00.000Z",
+            },
+            error: null,
+          })),
+        })),
+      })),
     });
 
     sessionStorage.setItem("revyu_oauth_redirect", "/users");
@@ -172,54 +195,71 @@ describe("AuthCallback", () => {
     expect(sessionStorage.getItem("revyu_oauth_redirect")).toBe(null);
   });
 
-  it("redirige vers /business quand le callback crée une nouvelle organisation", async () => {
+  it("redirige vers /verify-phone tant que le téléphone n'est pas vérifié", async () => {
     const exchangeCodeForSession = vi.fn().mockResolvedValue(undefined);
     const { useAuth } = (await import("../hooks/useAuth")) as any;
     const supabaseClient = (await import("../lib/supabaseClient")) as any;
     const orgModule = (await import("../lib/org")) as any;
-    const orgConfigsModule = (await import("../lib/orgConfigs")) as any;
     useAuth.mockReturnValue({ exchangeCodeForSession, session: null, isLoading: false });
     supabaseClient.supabase.auth.getSession.mockResolvedValueOnce({
       data: { session: { user: { id: "u-new" } } },
     });
     orgModule.ensureDefaultOrgForUserDetailed.mockResolvedValueOnce({
       orgId: "org-new",
-      created: true,
+      created: false,
     });
-    orgConfigsModule.loadOrgBusinessConfigsForOrg.mockResolvedValueOnce(null);
+    supabaseClient.supabase.from.mockReturnValueOnce({
+      select: vi.fn(() => ({
+        eq: vi.fn(() => ({
+          maybeSingle: vi.fn(async () => ({
+            data: {
+              phone_verified_at: null,
+              onboarding_completed_at: null,
+            },
+            error: null,
+          })),
+        })),
+      })),
+    });
 
     render(
       <MemoryRouter initialEntries={["/auth/callback"]}>
         <LocationDisplay />
         <Routes>
           <Route path="/auth/callback" element={<AuthCallback />} />
-          <Route path="/business" element={<div>Business</div>} />
+          <Route path="/verify-phone" element={<div>VerifyPhone</div>} />
         </Routes>
       </MemoryRouter>,
     );
 
-    await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent("/business"));
+    await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent("/verify-phone"));
   });
 
-  it("redirige vers /business tant que les infos business ne sont pas configurées", async () => {
+  it("redirige vers /onboarding quand le téléphone est vérifié mais pas l'onboarding", async () => {
     const exchangeCodeForSession = vi.fn().mockResolvedValue(undefined);
     const { useAuth } = (await import("../hooks/useAuth")) as any;
     const orgModule = (await import("../lib/org")) as any;
-    const orgConfigsModule = (await import("../lib/orgConfigs")) as any;
+    const supabaseClient = (await import("../lib/supabaseClient")) as any;
     const gamesBootstrapModule = (await import("../lib/gamesBootstrap")) as any;
     useAuth.mockReturnValue({ exchangeCodeForSession, session: null, isLoading: false });
     orgModule.ensureDefaultOrgForUserDetailed.mockResolvedValueOnce({
       orgId: "org-existing",
       created: false,
     });
-    gamesBootstrapModule.ensureDefaultGameForOrg.mockResolvedValueOnce("game-123");
-    orgConfigsModule.loadOrgBusinessConfigsForOrg.mockResolvedValueOnce({
-      name: null,
-      address: null,
-      phone: null,
-      defaultLanguage: null,
-      placeId: null,
+    supabaseClient.supabase.from.mockReturnValueOnce({
+      select: vi.fn(() => ({
+        eq: vi.fn(() => ({
+          maybeSingle: vi.fn(async () => ({
+            data: {
+              phone_verified_at: "2026-06-21T14:05:00.000Z",
+              onboarding_completed_at: null,
+            },
+            error: null,
+          })),
+        })),
+      })),
     });
+    gamesBootstrapModule.ensureDefaultGameForOrg.mockResolvedValueOnce("game-123");
 
     sessionStorage.setItem("revyu_oauth_redirect", "/users");
 
@@ -228,13 +268,13 @@ describe("AuthCallback", () => {
         <LocationDisplay />
         <Routes>
           <Route path="/auth/callback" element={<AuthCallback />} />
-          <Route path="/business" element={<div>Business</div>} />
+          <Route path="/onboarding" element={<div>Onboarding</div>} />
           <Route path="/users" element={<div>Users</div>} />
         </Routes>
       </MemoryRouter>,
     );
 
-    await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent("/business"));
+    await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent("/onboarding"));
     expect(gamesBootstrapModule.seedGamesStorage).toHaveBeenCalledWith(window.localStorage, "game-123", {
       orgId: "org-existing",
       forceSelectedId: true,

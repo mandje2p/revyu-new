@@ -126,6 +126,7 @@ describe("useAuth / AuthProvider", () => {
         role: "admin",
         phone: "+33601020304",
         phone_verified_at: "2026-06-21T10:00:00.000Z",
+        onboarding_completed_at: "2026-06-21T10:05:00.000Z",
       },
       error: null,
     });
@@ -144,8 +145,10 @@ describe("useAuth / AuthProvider", () => {
       role: "admin",
       phone: "+33601020304",
       phone_verified_at: "2026-06-21T10:00:00.000Z",
+      onboarding_completed_at: "2026-06-21T10:05:00.000Z",
     });
     expect(latest.isPhoneVerified).toBe(true);
+    expect(latest.isOnboardingComplete).toBe(true);
   });
 
   it("login: connecte l'utilisateur (rememberMe=false -> stockage session) et met à jour session/user", async () => {

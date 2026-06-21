@@ -5,14 +5,16 @@ import { useAuth } from '../hooks/useAuth';
 interface ProtectedRouteProps {
   children: React.ReactNode;
   allowUnverified?: boolean;
+  allowIncompleteOnboarding?: boolean;
 }
 
 /**
  * Protège une route privée en exigeant une session active et, par défaut, un téléphone vérifié.
  *
- * @param {{ children: React.ReactNode; allowUnverified?: boolean }} props Propriétés du composant.
+ * @param {{ children: React.ReactNode; allowUnverified?: boolean; allowIncompleteOnboarding?: boolean }} props Propriétés du composant.
  * @param {React.ReactNode} props.children Contenu privé à rendre si l'accès est autorisé.
  * @param {boolean} [props.allowUnverified=false] Autorise exceptionnellement l'accès à un utilisateur connecté mais non vérifié.
+ * @param {boolean} [props.allowIncompleteOnboarding=false] Autorise exceptionnellement l'accès à l'écran d'onboarding tant qu'il n'est pas finalisé.
  * @returns {JSX.Element} Les enfants, un écran de chargement ou une redirection adaptée.
  * @throws {never} Ne lève pas d'erreur ; les refus d'accès sont gérés par redirection.
  * @example
@@ -20,8 +22,12 @@ interface ProtectedRouteProps {
  *   <VerifyPhone />
  * </ProtectedRoute>
  */
-export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, allowUnverified = false }) => {
-  const { isAuthenticated, isLoading, isProfileLoading, isPhoneVerified } = useAuth();
+export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
+  children,
+  allowUnverified = false,
+  allowIncompleteOnboarding = false,
+}) => {
+  const { isAuthenticated, isLoading, isProfileLoading, isPhoneVerified, isOnboardingComplete } = useAuth();
   const location = useLocation();
 
   if (isLoading || (isAuthenticated && isProfileLoading)) {
@@ -42,6 +48,10 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, allowU
 
   if (!allowUnverified && !isPhoneVerified) {
     return <Navigate to="/verify-phone" state={{ from: location }} replace />;
+  }
+
+  if (!allowIncompleteOnboarding && isPhoneVerified && !isOnboardingComplete) {
+    return <Navigate to="/onboarding" state={{ from: location }} replace />;
   }
 
   return <>{children}</>;

@@ -1,0 +1,521 @@
+import type { SupabaseClient, User } from "@supabase/supabase-js";
+import type { LoyaltyActionSource } from "./actionsEnabled";
+import {
+  buildGoogleReviewUrl,
+  loadOrgBusinessConfigsForOrg,
+  saveOrgBusinessConfigsForOrgDetailed,
+  type OrgBusinessConfigs,
+} from "./orgConfigs";
+import { ensureDefaultOrgForUser } from "./org";
+import { ensureDefaultGameForOrg, seedGamesStorage } from "./gamesBootstrap";
+import {
+  loadSelectedGameSnapshot,
+  saveActionsConfiguration,
+  saveGameBasics,
+  savePrizesConfiguration,
+  type AdminGameSnapshot,
+  type GameActionSettings,
+  type GamePrizeSettings,
+} from "./adminGame";
+
+export type OnboardingBusinessDraft = {
+  name: string;
+  address: string;
+  phone: string;
+  defaultLanguage: "en" | "fr" | "es";
+};
+
+export type OnboardingGoogleDraft = {
+  placeId: string;
+  reviewUrl: string;
+};
+
+export type OnboardingSocialDraft = {
+  instagramUrl: string;
+  facebookUrl: string;
+  tiktokUrl: string;
+  tripadvisorUrl: string;
+};
+
+export type OnboardingWheelDraft = {
+  gameName: string;
+  lossProbabilityPct: number;
+  prizes: GamePrizeSettings[];
+};
+
+export type OnboardingDraft = {
+  business: OnboardingBusinessDraft;
+  google: OnboardingGoogleDraft;
+  social: OnboardingSocialDraft;
+  wheel: OnboardingWheelDraft;
+};
+
+export type OnboardingContext = {
+  orgId: string;
+  gameId: string;
+  snapshot: AdminGameSnapshot;
+};
+
+export type OnboardingBootstrap = {
+  context: OnboardingContext;
+  draft: OnboardingDraft;
+};
+
+function trimValue(value: unknown): string {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+function normalizeUrl(value: string): string {
+  return trimValue(value);
+}
+
+/**
+ * Crée les gains par défaut injectés dans l'onboarding d'activation initiale.
+ *
+ * @returns {GamePrizeSettings[]} Gains prêts à l'emploi pour une première roue premium.
+ * @throws {never} Ne lève pas d'erreur.
+ * @example
+ * const prizes = buildDefaultOnboardingPrizes();
+ */
+export function buildDefaultOnboardingPrizes(): GamePrizeSettings[] {
+  return [
+    {
+      id: "onboarding-prize-1",
+      name: "Dessert offert",
+      category: "Food",
+      probability: 20,
+      stockInitial: "30",
+      stockUnlimited: false,
+    },
+    {
+      id: "onboarding-prize-2",
+      name: "Boisson offerte",
+      category: "Drink",
+      probability: 30,
+      stockInitial: "60",
+      stockUnlimited: false,
+    },
+    {
+      id: "onboarding-prize-3",
+      name: "Réduction 10%",
+      category: "Coupon",
+      probability: 50,
+      stockInitial: "-",
+      stockUnlimited: true,
+    },
+  ];
+}
+
+/**
+ * Construit le brouillon d'onboarding à partir des configs org et du snapshot courant.
+ *
+ * @param {OrgBusinessConfigs | null} configs Configuration Business existante.
+ * @param {AdminGameSnapshot} snapshot Snapshot du jeu admin sélectionné.
+ * @param {string | null | undefined} fallbackPhone Téléphone de secours issu du profil auth.
+ * @returns {OnboardingDraft} Brouillon prêt à être affiché dans l'assistant multi-étapes.
+ * @throws {never} Ne lève pas d'erreur.
+ * @example
+ * const draft = buildOnboardingDraft(configs, snapshot, "+33612345678");
+ */
+export function buildOnboardingDraft(
+  configs: OrgBusinessConfigs | null,
+  snapshot: AdminGameSnapshot,
+  fallbackPhone?: string | null,
+): OnboardingDraft {
+  const defaultPrizes = buildDefaultOnboardingPrizes();
+
+  return {
+    business: {
+      name: trimValue(configs?.name) || trimValue(snapshot.name) || "Mon établissement",
+      address: trimValue(configs?.address),
+      phone: trimValue(configs?.phone) || trimValue(fallbackPhone),
+      defaultLanguage: configs?.defaultLanguage ?? "fr",
+    },
+    google: {
+      placeId: trimValue(configs?.placeId),
+      reviewUrl: trimValue(configs?.reviewUrl) || trimValue(buildGoogleReviewUrl(configs?.placeId)),
+    },
+    social: {
+      instagramUrl: normalizeUrl(configs?.instagramUrl ?? ""),
+      facebookUrl: normalizeUrl(configs?.facebookUrl ?? ""),
+      tiktokUrl: normalizeUrl(configs?.tiktokUrl ?? ""),
+      tripadvisorUrl: normalizeUrl(configs?.tripadvisorUrl ?? ""),
+    },
+    wheel: {
+      gameName: trimValue(snapshot.name) || "Roue premium",
+      lossProbabilityPct: snapshot.wheel.lossProbabilityPct,
+      prizes: snapshot.prizes.length > 0 ? snapshot.prizes : defaultPrizes,
+    },
+  };
+}
+
+/**
+ * Vérifie si l'étape "Entreprise" est complète.
+ *
+ * @param {OnboardingBusinessDraft} business Brouillon de l'étape business.
+ * @returns {boolean} `true` si les champs indispensables sont renseignés.
+ * @throws {never} Ne lève pas d'erreur.
+ * @example
+ * const done = isBusinessStepComplete(draft.business);
+ */
+export function isBusinessStepComplete(business: OnboardingBusinessDraft): boolean {
+  return Boolean(trimValue(business.name) && trimValue(business.address) && trimValue(business.phone) && trimValue(business.defaultLanguage));
+}
+
+/**
+ * Vérifie si l'étape Google contient assez d'information pour générer un lien d'avis.
+ *
+ * @param {OnboardingGoogleDraft} google Brouillon Google courant.
+ * @returns {boolean} `true` si un Place ID ou une URL d'avis manuelle est présent.
+ * @throws {never} Ne lève pas d'erreur.
+ * @example
+ * const done = isGoogleStepComplete({ placeId: "ChIJ123", reviewUrl: "" });
+ */
+export function isGoogleStepComplete(google: OnboardingGoogleDraft): boolean {
+  return Boolean(trimValue(google.placeId) || trimValue(google.reviewUrl));
+}
+
+/**
+ * Vérifie si l'étape réseaux sociaux comporte au moins une destination exploitable.
+ *
+ * @param {OnboardingSocialDraft} social Brouillon social courant.
+ * @returns {boolean} `true` si au moins un réseau ou Tripadvisor est renseigné.
+ * @throws {never} Ne lève pas d'erreur.
+ * @example
+ * const done = isSocialStepComplete({ instagramUrl: "https://instagram.com/revyu", facebookUrl: "", tiktokUrl: "", tripadvisorUrl: "" });
+ */
+export function isSocialStepComplete(social: OnboardingSocialDraft): boolean {
+  return Boolean(trimValue(social.instagramUrl) || trimValue(social.facebookUrl) || trimValue(social.tiktokUrl) || trimValue(social.tripadvisorUrl));
+}
+
+/**
+ * Vérifie si l'étape roue/gains est exploitable côté jeu public.
+ *
+ * @param {OnboardingWheelDraft} wheel Brouillon roue courant.
+ * @returns {boolean} `true` si le nom du jeu et au moins un gain valide existent.
+ * @throws {never} Ne lève pas d'erreur.
+ * @example
+ * const done = isWheelStepComplete(draft.wheel);
+ */
+export function isWheelStepComplete(wheel: OnboardingWheelDraft): boolean {
+  if (!trimValue(wheel.gameName)) return false;
+  if (!Array.isArray(wheel.prizes) || wheel.prizes.length === 0) return false;
+
+  return wheel.prizes.every((prize) => {
+    if (!trimValue(prize.name)) return false;
+    if (!Number.isFinite(prize.probability) || prize.probability <= 0) return false;
+    if (prize.stockUnlimited) return true;
+    return /^[0-9]+$/.test(trimValue(prize.stockInitial));
+  });
+}
+
+/**
+ * Retourne l'index de la première étape incomplète.
+ *
+ * @param {OnboardingDraft} draft Brouillon complet de l'onboarding.
+ * @returns {number} Index de 0 à 4, ou 4 si toutes les étapes de saisie sont remplies.
+ * @throws {never} Ne lève pas d'erreur.
+ * @example
+ * const index = getFirstIncompleteStepIndex(draft);
+ */
+export function getFirstIncompleteStepIndex(draft: OnboardingDraft): number {
+  if (!isBusinessStepComplete(draft.business)) return 0;
+  if (!isGoogleStepComplete(draft.google)) return 1;
+  if (!isSocialStepComplete(draft.social)) return 2;
+  if (!isWheelStepComplete(draft.wheel)) return 3;
+  return 4;
+}
+
+/**
+ * Déduit les actions fidélité à activer depuis les liens saisis pendant l'onboarding.
+ *
+ * @param {OnboardingDraft} draft Brouillon complet de l'assistant.
+ * @returns {LoyaltyActionSource[]} Plateformes activables dans l'ordre de priorité souhaité.
+ * @throws {never} Ne lève pas d'erreur.
+ * @example
+ * const sources = getEnabledActionSourcesFromDraft(draft);
+ */
+export function getEnabledActionSourcesFromDraft(draft: OnboardingDraft): LoyaltyActionSource[] {
+  const sources: LoyaltyActionSource[] = [];
+
+  if (isGoogleStepComplete(draft.google)) {
+    sources.push("google");
+  }
+  if (trimValue(draft.social.instagramUrl)) {
+    sources.push("instagram");
+  }
+  if (trimValue(draft.social.facebookUrl)) {
+    sources.push("facebook");
+  }
+  if (trimValue(draft.social.tiktokUrl)) {
+    sources.push("tiktok");
+  }
+  if (trimValue(draft.social.tripadvisorUrl)) {
+    sources.push("tripadvisor");
+  }
+
+  return [...new Set(sources)];
+}
+
+/**
+ * Construit les actions par défaut du jeu à partir du brouillon saisi dans l'onboarding.
+ *
+ * @param {AdminGameSnapshot} snapshot Snapshot admin courant.
+ * @param {OnboardingDraft} draft Brouillon complet de l'assistant.
+ * @returns {GameActionSettings[]} Actions prêtes à être persistées dans `configs.data.actions`.
+ * @throws {never} Ne lève pas d'erreur.
+ * @example
+ * const rows = buildActionRowsFromDraft(snapshot, draft);
+ */
+export function buildActionRowsFromDraft(snapshot: AdminGameSnapshot, draft: OnboardingDraft): GameActionSettings[] {
+  return getEnabledActionSourcesFromDraft(draft).map((source, index) => {
+    const targetBySource: Record<LoyaltyActionSource, string> = {
+      google: trimValue(draft.google.reviewUrl) || trimValue(buildGoogleReviewUrl(draft.google.placeId)),
+      instagram: trimValue(draft.social.instagramUrl),
+      facebook: trimValue(draft.social.facebookUrl),
+      tiktok: trimValue(draft.social.tiktokUrl),
+      tripadvisor: trimValue(draft.social.tripadvisorUrl),
+    };
+
+    return {
+      id: snapshot.actions[index]?.id ?? `onboarding-action-${source}`,
+      source,
+      target: targetBySource[source],
+    };
+  });
+}
+
+/**
+ * Résout le contexte org/jeu requis par l'onboarding et hydrate le storage local.
+ *
+ * @param {SupabaseClient} client Client Supabase authentifié.
+ * @param {User} user Utilisateur courant.
+ * @param {Storage} storage Stockage navigateur de l'admin.
+ * @returns {Promise<OnboardingContext | null>} Contexte résolu, ou `null` si l'org/jeu ne peut pas être préparé.
+ * @throws {unknown} Propage les erreurs réseau du chargement du snapshot.
+ * @example
+ * const context = await resolveOnboardingContext(supabase, user, window.localStorage);
+ */
+export async function resolveOnboardingContext(
+  client: SupabaseClient,
+  user: User,
+  storage: Storage,
+): Promise<OnboardingContext | null> {
+  const orgId = await ensureDefaultOrgForUser(client, user);
+  if (!orgId) return null;
+
+  const gameId = await ensureDefaultGameForOrg(client, orgId);
+  if (!gameId) return null;
+
+  seedGamesStorage(storage, gameId, { orgId, forceSelectedId: true });
+  const snapshot = await loadSelectedGameSnapshot(client, storage);
+  if (!snapshot) return null;
+
+  return {
+    orgId,
+    gameId,
+    snapshot,
+  };
+}
+
+/**
+ * Charge le contexte et le brouillon complet de l'onboarding premium.
+ *
+ * @param {SupabaseClient} client Client Supabase authentifié.
+ * @param {User} user Utilisateur courant.
+ * @param {Storage} storage Stockage navigateur de l'admin.
+ * @param {string | null | undefined} fallbackPhone Téléphone de secours issu du profil auth.
+ * @returns {Promise<OnboardingBootstrap | null>} Données d'initialisation prêtes à rendre.
+ * @throws {unknown} Propage les erreurs réseau lors du chargement des configs ou du snapshot.
+ * @example
+ * const bootstrap = await loadOnboardingBootstrap(supabase, user, window.localStorage, "+33612345678");
+ */
+export async function loadOnboardingBootstrap(
+  client: SupabaseClient,
+  user: User,
+  storage: Storage,
+  fallbackPhone?: string | null,
+): Promise<OnboardingBootstrap | null> {
+  const context = await resolveOnboardingContext(client, user, storage);
+  if (!context) return null;
+
+  const configs = await loadOrgBusinessConfigsForOrg(client, context.orgId);
+  const draft = buildOnboardingDraft(configs, context.snapshot, fallbackPhone);
+
+  return {
+    context,
+    draft,
+  };
+}
+
+/**
+ * Sauvegarde l'étape entreprise dans les configs d'organisation.
+ *
+ * @param {SupabaseClient} client Client Supabase authentifié.
+ * @param {OnboardingContext} context Contexte courant org/jeu.
+ * @param {OnboardingBusinessDraft} business Valeurs business à persister.
+ * @returns {Promise<void>}
+ * @throws {Error} Si la persistance échoue.
+ * @example
+ * await persistBusinessStep(supabase, context, draft.business);
+ */
+export async function persistBusinessStep(
+  client: SupabaseClient,
+  context: OnboardingContext,
+  business: OnboardingBusinessDraft,
+): Promise<void> {
+  const result = await saveOrgBusinessConfigsForOrgDetailed(client, {
+    orgId: context.orgId,
+    gameId: context.gameId,
+    configs: {
+      name: business.name,
+      address: business.address,
+      phone: business.phone,
+      defaultLanguage: business.defaultLanguage,
+    },
+  });
+
+  if (!result.ok) {
+    throw new Error(result.error ?? "Impossible de sauvegarder l'étape entreprise.");
+  }
+}
+
+/**
+ * Sauvegarde l'étape Google dans les configs d'organisation.
+ *
+ * @param {SupabaseClient} client Client Supabase authentifié.
+ * @param {OnboardingContext} context Contexte courant org/jeu.
+ * @param {OnboardingGoogleDraft} google Valeurs Google à persister.
+ * @returns {Promise<void>}
+ * @throws {Error} Si la persistance échoue.
+ * @example
+ * await persistGoogleStep(supabase, context, draft.google);
+ */
+export async function persistGoogleStep(
+  client: SupabaseClient,
+  context: OnboardingContext,
+  google: OnboardingGoogleDraft,
+): Promise<void> {
+  const result = await saveOrgBusinessConfigsForOrgDetailed(client, {
+    orgId: context.orgId,
+    gameId: context.gameId,
+    configs: {
+      placeId: trimValue(google.placeId) || null,
+      reviewUrl: trimValue(google.reviewUrl) || buildGoogleReviewUrl(google.placeId),
+    },
+  });
+
+  if (!result.ok) {
+    throw new Error(result.error ?? "Impossible de sauvegarder l'étape Google.");
+  }
+}
+
+/**
+ * Sauvegarde l'étape réseaux sociaux dans les configs d'organisation.
+ *
+ * @param {SupabaseClient} client Client Supabase authentifié.
+ * @param {OnboardingContext} context Contexte courant org/jeu.
+ * @param {OnboardingSocialDraft} social Valeurs sociales à persister.
+ * @returns {Promise<void>}
+ * @throws {Error} Si la persistance échoue.
+ * @example
+ * await persistSocialStep(supabase, context, draft.social);
+ */
+export async function persistSocialStep(
+  client: SupabaseClient,
+  context: OnboardingContext,
+  social: OnboardingSocialDraft,
+): Promise<void> {
+  const result = await saveOrgBusinessConfigsForOrgDetailed(client, {
+    orgId: context.orgId,
+    gameId: context.gameId,
+    configs: {
+      instagramUrl: trimValue(social.instagramUrl) || null,
+      facebookUrl: trimValue(social.facebookUrl) || null,
+      tiktokUrl: trimValue(social.tiktokUrl) || null,
+      tripadvisorUrl: trimValue(social.tripadvisorUrl) || null,
+    },
+  });
+
+  if (!result.ok) {
+    throw new Error(result.error ?? "Impossible de sauvegarder l'étape réseaux sociaux.");
+  }
+}
+
+/**
+ * Sauvegarde l'étape roue/gains et retourne le snapshot rafraîchi.
+ *
+ * @param {SupabaseClient} client Client Supabase authentifié.
+ * @param {Storage} storage Stockage navigateur de l'admin.
+ * @param {OnboardingContext} context Contexte courant org/jeu.
+ * @param {OnboardingWheelDraft} wheel Valeurs roue/gains à persister.
+ * @returns {Promise<AdminGameSnapshot>} Snapshot rafraîchi après sauvegarde.
+ * @throws {Error} Si la mise à jour du jeu ou des gains échoue.
+ * @example
+ * const nextSnapshot = await persistWheelStep(supabase, localStorage, context, draft.wheel);
+ */
+export async function persistWheelStep(
+  client: SupabaseClient,
+  storage: Storage,
+  context: OnboardingContext,
+  wheel: OnboardingWheelDraft,
+): Promise<AdminGameSnapshot> {
+  const gameSnapshot = await saveGameBasics(client, storage, context.snapshot, {
+    name: wheel.gameName,
+    isActive: true,
+  });
+
+  if (!gameSnapshot) {
+    throw new Error("Impossible de sauvegarder la roue.");
+  }
+
+  const prizeSnapshot = await savePrizesConfiguration(client, storage, gameSnapshot, wheel.prizes, {
+    lossProbabilityPct: wheel.lossProbabilityPct,
+  });
+
+  if (!prizeSnapshot) {
+    throw new Error("Impossible de sauvegarder les gains.");
+  }
+
+  return prizeSnapshot;
+}
+
+/**
+ * Finalise l'onboarding en activant les actions et en marquant le profil comme complété.
+ *
+ * @param {SupabaseClient} client Client Supabase authentifié.
+ * @param {Storage} storage Stockage navigateur de l'admin.
+ * @param {OnboardingContext} context Contexte courant org/jeu.
+ * @param {OnboardingDraft} draft Brouillon complet validé.
+ * @param {string} userId Identifiant du profil à marquer comme complété.
+ * @returns {Promise<AdminGameSnapshot>} Snapshot rafraîchi après activation des actions.
+ * @throws {Error} Si les actions ou le profil ne peuvent pas être persistés.
+ * @example
+ * await finalizeOnboarding(supabase, localStorage, context, draft, "user-1");
+ */
+export async function finalizeOnboarding(
+  client: SupabaseClient,
+  storage: Storage,
+  context: OnboardingContext,
+  draft: OnboardingDraft,
+  userId: string,
+): Promise<AdminGameSnapshot> {
+  const actions = buildActionRowsFromDraft(context.snapshot, draft);
+  const enabledSources = getEnabledActionSourcesFromDraft(draft);
+  const nextSnapshot = await saveActionsConfiguration(client, storage, context.snapshot, actions, enabledSources);
+
+  if (!nextSnapshot) {
+    throw new Error("Impossible d'activer les actions premium.");
+  }
+
+  const { error } = await client
+    .from("profiles")
+    .update({ onboarding_completed_at: new Date().toISOString() })
+    .eq("id", userId);
+
+  if (error) {
+    throw new Error(typeof error === "object" && error !== null && "message" in error ? String((error as { message?: unknown }).message ?? "") : "Impossible de finaliser l'onboarding.");
+  }
+
+  return nextSnapshot;
+}

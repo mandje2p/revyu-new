@@ -34,6 +34,7 @@ type AuthContextType = {
   isProfileLoading: boolean;
   isAuthenticated: boolean;
   isPhoneVerified: boolean;
+  isOnboardingComplete: boolean;
   login: (email: string, password: string, rememberMe?: boolean) => Promise<void>;
   signup: (email: string, password: string, phone: string) => Promise<{ hasActiveSession: boolean }>;
   signInWithGoogle: (rememberMe?: boolean) => Promise<void>;
@@ -49,12 +50,14 @@ type AuthProfile = {
   role: string | null;
   phone: string | null;
   phone_verified_at: string | null;
+  onboarding_completed_at: string | null;
 };
 
 type AuthProfileRow = {
   role?: string | null;
   phone?: string | null;
   phone_verified_at?: string | null;
+  onboarding_completed_at?: string | null;
 };
 
 /**
@@ -90,6 +93,10 @@ function mapProfileRow(row: AuthProfileRow | null | undefined, fallbackPhone: st
     phone,
     phone_verified_at:
       typeof row?.phone_verified_at === "string" && row.phone_verified_at.trim() ? row.phone_verified_at.trim() : null,
+    onboarding_completed_at:
+      typeof row?.onboarding_completed_at === "string" && row.onboarding_completed_at.trim()
+        ? row.onboarding_completed_at.trim()
+        : null,
   };
 }
 
@@ -186,7 +193,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }): JSX.Element
     try {
       const { data, error } = await supabase
         .from("profiles")
-        .select("role, phone, phone_verified_at")
+        .select("role, phone, phone_verified_at, onboarding_completed_at")
         .eq("id", user.id)
         .maybeSingle<AuthProfileRow>();
 
@@ -482,6 +489,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }): JSX.Element
       isProfileLoading,
       isAuthenticated: Boolean(session),
       isPhoneVerified: Boolean(profile?.phone_verified_at),
+      isOnboardingComplete: Boolean(profile?.onboarding_completed_at),
       login,
       signup,
       signInWithGoogle,

@@ -28,6 +28,7 @@ import { AuthProvider } from "./hooks/useAuth";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { AuthCallback } from "./pages/AuthCallback";
 import { VerifyPhone } from "./pages/VerifyPhone";
+import { Onboarding } from "./pages/Onboarding";
 
 function App() {
   return (
@@ -46,6 +47,14 @@ function App() {
                 element={
                   <ProtectedRoute allowUnverified>
                     <VerifyPhone />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/onboarding"
+                element={
+                  <ProtectedRoute allowIncompleteOnboarding>
+                    <Onboarding />
                   </ProtectedRoute>
                 }
               />
