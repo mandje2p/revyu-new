@@ -156,7 +156,7 @@ export const Dashboard = (): JSX.Element => {
   const progressValue = Math.round((kpis.progressDone / kpis.progressTotal) * 100);
 
   return (
-    <PremiumPage gradient={currentTheme.colors.backgroundGradient}>
+    <PremiumPage>
       <PremiumHero
         eyebrow="Pilotage premium"
         title="Vue premium"

@@ -5,7 +5,6 @@ import { cn } from "../lib/utils";
 type PremiumPageProps = {
   children: React.ReactNode;
   className?: string;
-  gradient?: string;
 };
 
 type PremiumHeroProps = {
@@ -32,29 +31,30 @@ type PremiumStatProps = {
 };
 
 /**
- * Encapsule une page admin dans une surface premium proche de l'onboarding.
+ * Encapsule une page admin dans une surface premium homogène et sans dégradé entre les sections.
  *
  * @param {PremiumPageProps} props Propriétés du wrapper de page.
  * @param {React.ReactNode} props.children Contenu principal à afficher.
  * @param {string} [props.className] Classes Tailwind additionnelles.
- * @param {string} [props.gradient] Gradient CSS appliqué à l'arrière-plan.
- * @returns {JSX.Element} Surface premium prête à recevoir le contenu métier.
+ * @returns {JSX.Element} Surface premium prête à recevoir le contenu métier avec un fond plat aligné sur le thème actif.
  * @example
  * <PremiumPage>
  *   <PremiumHero title="Dashboard" description="Vue globale" />
  * </PremiumPage>
  */
-export const PremiumPage = ({ children, className, gradient }: PremiumPageProps): JSX.Element => (
-  <div
-    className={cn(
-      "relative p-0",
-      className,
-    )}
-    style={gradient ? { background: gradient } : undefined}
-  >
-    <div className="relative space-y-6">{children}</div>
-  </div>
-);
+export const PremiumPage = ({ children, className }: PremiumPageProps): JSX.Element => {
+  return (
+    <div
+      className={cn(
+        "relative rounded-[32px] bg-transparent p-0",
+        className,
+      )}
+      style={{ backgroundColor: "var(--theme-content-background, #ECE8F3)" }}
+    >
+      <div className="relative space-y-6">{children}</div>
+    </div>
+  );
+};
 
 /**
  * Rend un en-tête premium réutilisable pour les pages du shell connecté.

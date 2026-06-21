@@ -285,7 +285,7 @@ export const Users = (): JSX.Element => {
   );
 
   return (
-    <PremiumPage gradient={currentTheme.colors.backgroundGradient}>
+    <PremiumPage>
       <PremiumHero
         eyebrow="CRM premium"
         title="Mes utilisateurs"

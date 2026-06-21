@@ -40,12 +40,12 @@ describe("Sidebar (profil)", () => {
     );
 
     expect(screen.getByText("Alice Doe")).toBeInTheDocument();
-    expect(screen.getByText("Utilisateur")).toBeInTheDocument();
+    expect(screen.getByText("PREMIUM")).toBeInTheDocument();
     expect(screen.getAllByAltText("Avatar")[0]).toBeInTheDocument();
     expect(screen.queryByText("Lingkan")).not.toBeInTheDocument();
   });
 
-  it("affiche un bouton Paramètres du compte (écrou) sans sous-menu", async () => {
+  it("affiche un bouton d'accès direct aux paramètres via l'icône écrou", async () => {
     const user = userEvent.setup();
     const { useAuth } = (await import("../../hooks/useAuth")) as any;
     useAuth.mockReturnValue({
@@ -67,12 +67,12 @@ describe("Sidebar (profil)", () => {
       </LanguageProvider>,
     );
 
-    expect(screen.getByRole("button", { name: "Paramètres du compte" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Ouvrir les paramètres" })).toBeInTheDocument();
     expect(screen.queryByText("Compte")).not.toBeInTheDocument();
     expect(screen.queryByText("Paramètres")).not.toBeInTheDocument();
   });
 
-  it("redirige vers des destinations dédiées pour Compte et Paramètres", async () => {
+  it("redirige directement vers Settings depuis l'icône écrou", async () => {
     const user = userEvent.setup();
     const { useAuth } = (await import("../../hooks/useAuth")) as any;
     useAuth.mockReturnValue({
@@ -95,7 +95,7 @@ describe("Sidebar (profil)", () => {
       </LanguageProvider>,
     );
 
-    await user.click(screen.getByRole("button", { name: "Paramètres du compte" }));
-    expect(screen.getByTestId("location")).toHaveTextContent("/account");
+    await user.click(screen.getByRole("button", { name: "Ouvrir les paramètres" }));
+    expect(screen.getByTestId("location")).toHaveTextContent("/settings");
   });
 });

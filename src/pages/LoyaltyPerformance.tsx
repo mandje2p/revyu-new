@@ -144,7 +144,7 @@ export const LoyaltyPerformance = (): JSX.Element => {
   }, []);
 
   return (
-    <PremiumPage gradient={currentTheme.colors.backgroundGradient}>
+    <PremiumPage>
       <PremiumHero
         eyebrow="Fidélité premium"
         title="Cockpit fidélité"

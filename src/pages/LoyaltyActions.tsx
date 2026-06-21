@@ -548,7 +548,7 @@ export const LoyaltyActions = (): JSX.Element => {
   };
 
   return (
-    <PremiumPage gradient={currentTheme.colors.backgroundGradient}>
+    <PremiumPage>
       <PremiumHero
         eyebrow="Fidélité premium"
         title="Actions à réaliser"

@@ -31,7 +31,7 @@ export const Account = (): JSX.Element => {
     null;
 
   return (
-    <PremiumPage gradient={currentTheme.colors.backgroundGradient}>
+    <PremiumPage>
       <PremiumHero
         eyebrow="Compte premium"
         title="Compte"

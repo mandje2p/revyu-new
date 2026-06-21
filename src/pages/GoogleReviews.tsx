@@ -374,7 +374,7 @@ export const GoogleReviews = (): JSX.Element => {
   };
 
   return (
-    <PremiumPage gradient={currentTheme.colors.backgroundGradient}>
+    <PremiumPage>
       <PremiumHero
         eyebrow="Réputation premium"
         title="Réputation Google"

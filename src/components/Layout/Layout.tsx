@@ -51,12 +51,9 @@ export const Layout = (): JSX.Element => {
 
   return (
     <div
-      className="relative h-screen w-full overflow-hidden bg-[linear-gradient(180deg,#0f1020_0%,#1b1432_35%,#f2ecfb_100%)]"
-      style={{ background: currentTheme.colors.backgroundGradient || "linear-gradient(180deg,#0f1020_0%,#1b1432_35%,#f2ecfb_100%)" }}
+      className="relative h-screen w-full overflow-hidden bg-[#ECE8F3]"
+      style={{ backgroundColor: currentTheme.colors.contentBackground || "#ECE8F3" }}
     >
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-[320px] bg-[radial-gradient(circle_at_top,rgba(255,255,255,0.24),transparent_55%)]" />
-      <div className="pointer-events-none absolute right-[-120px] top-[80px] h-[360px] w-[360px] rounded-full bg-[radial-gradient(circle,rgba(196,186,217,0.22),transparent_68%)]" />
-      <div className="pointer-events-none absolute bottom-[-120px] left-[-120px] h-[280px] w-[280px] rounded-full bg-[radial-gradient(circle,rgba(42,33,70,0.18),transparent_70%)]" />
       <div
         aria-hidden={!mobileSidebarOpen}
         className={`fixed inset-0 z-40 bg-black/55 transition-opacity duration-300 lg:hidden ${

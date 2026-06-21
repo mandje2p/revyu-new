@@ -427,7 +427,7 @@ export const LoyaltyGains = (): JSX.Element => {
   }, [remoteSnapshot]);
 
   return (
-    <PremiumPage gradient={currentTheme.colors.backgroundGradient}>
+    <PremiumPage>
       <PremiumHero
         eyebrow="Fidélité premium"
         title="Catalogue des gains"

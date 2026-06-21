@@ -143,7 +143,7 @@ export const LoyaltyPreview = (): JSX.Element => {
   };
 
   return (
-    <PremiumPage gradient={currentTheme.colors.backgroundGradient}>
+    <PremiumPage>
       <PremiumHero
         eyebrow="Fidélité premium"
         title="Aperçu & test"

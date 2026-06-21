@@ -316,14 +316,14 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
                 </div>
                 <div className="flex-1 text-left">
                   <div className="text-[12px] font-medium text-white">{userDisplayName}</div>
-                  <div className="text-[10px] uppercase tracking-[0.2em] text-[#d5cde3]">Utilisateur</div>
+                  <div className="text-[10px] uppercase tracking-[0.2em] text-[#d5cde3]">PREMIUM</div>
                 </div>
                 <Button
                   variant="ghost"
-                  onClick={() => navigate("/account")}
+                  onClick={() => navigate("/settings")}
                   className="h-auto rounded-full p-1.5 hover:bg-white/10"
-                  title="Paramètres du compte"
-                  aria-label="Paramètres du compte"
+                  title="Ouvrir les paramètres"
+                  aria-label="Ouvrir les paramètres"
                 >
                   <SettingsIcon className="h-4 w-4 text-[#d5cde3] hover:text-white" />
                 </Button>

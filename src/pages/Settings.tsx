@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from "react";
-import { Card, CardContent } from "../components/ui/card";
+import { CreditCardIcon, EyeIcon, EyeOffIcon, ShieldIcon, SparklesIcon, UserIcon } from "lucide-react";
+
 import { Button } from "../components/ui/button";
-import { PremiumHero, PremiumPage } from "../components/PremiumPage";
+import { PremiumHero, PremiumPage, PremiumPanel } from "../components/PremiumPage";
 import { useLanguage } from "../contexts/LanguageContext";
 import { useAuth } from "../hooks/useAuth";
-import { UserIcon, ShieldIcon, CreditCardIcon, EyeIcon, EyeOffIcon } from "lucide-react";
+
+type PasswordField = "current" | "new" | "confirm";
 
 /**
  * Page Paramètres affichant les informations de profil (issues de Supabase), la gestion du mot de passe et la facturation.
@@ -25,8 +27,8 @@ export const Settings = (): JSX.Element => {
       email: "",
     },
     billing: {
-      plan: "Professional",
-      nextBilling: "2025-01-15",
+      plan: "Premium",
+      nextBilling: "2026-07-15",
       amount: "€49.99",
     },
   }));
@@ -67,6 +69,7 @@ export const Settings = (): JSX.Element => {
 
   useEffect(() => {
     if (!user) return;
+
     setSettings((prev) => ({
       ...prev,
       profile: {
@@ -74,16 +77,15 @@ export const Settings = (): JSX.Element => {
         email: user.email ?? prev.profile.email,
       },
     }));
-  }, [user?.id]);
+  }, [user, user?.email, userDisplayName]);
 
-  // Password change state management
   const [passwordData, setPasswordData] = useState({
     currentPassword: "",
     newPassword: "",
     confirmPassword: "",
   });
 
-  const [showPasswords, setShowPasswords] = useState({
+  const [showPasswords, setShowPasswords] = useState<Record<PasswordField, boolean>>({
     current: false,
     new: false,
     confirm: false,
@@ -107,7 +109,7 @@ export const Settings = (): JSX.Element => {
    * const error = validatePassword("Test1234");
    * if (error) console.error(error);
    */
-  const validatePassword = (password: string) => {
+  const validatePassword = (password: string): string => {
     if (password.length < 8) {
       return "Password must be at least 8 characters long";
     }
@@ -134,8 +136,7 @@ export const Settings = (): JSX.Element => {
    * @example
    * <Button onClick={handlePasswordChange}>Change Password</Button>
    */
-  const handlePasswordChange = () => {
-    // Reset previous errors and success messages
+  const handlePasswordChange = (): void => {
     setPasswordErrors({
       current: "",
       new: "",
@@ -144,35 +145,31 @@ export const Settings = (): JSX.Element => {
     });
     setPasswordSuccess("");
 
-    // Validate current password
     if (!passwordData.currentPassword) {
-      setPasswordErrors(prev => ({
+      setPasswordErrors((prev) => ({
         ...prev,
-        current: "Current password is required"
+        current: "Current password is required",
       }));
       return;
     }
 
-    // Validate new password
     const newPasswordError = validatePassword(passwordData.newPassword);
     if (newPasswordError) {
-      setPasswordErrors(prev => ({
+      setPasswordErrors((prev) => ({
         ...prev,
-        new: newPasswordError
+        new: newPasswordError,
       }));
       return;
     }
 
-    // Validate password confirmation
     if (passwordData.newPassword !== passwordData.confirmPassword) {
-      setPasswordErrors(prev => ({
+      setPasswordErrors((prev) => ({
         ...prev,
-        confirm: "Passwords do not match"
+        confirm: "Passwords do not match",
       }));
       return;
     }
 
-    // Simulate password change (in real app, this would be an API call)
     setTimeout(() => {
       setPasswordSuccess("Password changed successfully!");
       setPasswordData({
@@ -186,15 +183,15 @@ export const Settings = (): JSX.Element => {
   /**
    * Alterne l'affichage (masqué/visible) d'un champ mot de passe.
    *
-   * @param {'current' | 'new' | 'confirm'} field Le champ concerné.
+   * @param {PasswordField} field Le champ concerné.
    * @returns {void}
    * @example
    * togglePasswordVisibility("new");
    */
-  const togglePasswordVisibility = (field: 'current' | 'new' | 'confirm') => {
-    setShowPasswords(prev => ({
+  const togglePasswordVisibility = (field: PasswordField): void => {
+    setShowPasswords((prev) => ({
       ...prev,
-      [field]: !prev[field]
+      [field]: !prev[field],
     }));
   };
 
@@ -205,289 +202,272 @@ export const Settings = (): JSX.Element => {
         title={t('settings.title')}
         description={t('settings.subtitle')}
         badge="Sécurité & facturation"
+        meta={
+          <>
+            <span className="inline-flex items-center gap-2 rounded-full border border-white/12 bg-white/10 px-3 py-1">
+              <SparklesIcon className="h-3.5 w-3.5" />
+              Plan {settings.billing.plan}
+            </span>
+            <span className="inline-flex rounded-full border border-white/12 bg-white/10 px-3 py-1">
+              Profil sécurisé
+            </span>
+          </>
+        }
       />
 
-      <div className="rounded-[28px] border border-white/60 bg-white/50 p-4 shadow-[0_24px_80px_rgba(77,46,129,0.08)] backdrop-blur-sm sm:p-6">
-      <div className="flex-1 min-h-[600px]">
-        {/* Header with Save Changes Button in Top-Right */}
-        <div className="flex items-center justify-between mb-6">
-          <div>
-            <h1 className="text-[#595959] text-[22px] font-montserrat font-medium tracking-[0] leading-[normal] mb-2 transition-all duration-200">
-              {t('settings.title')}
-            </h1>
-            <p className="text-[#aeafae] text-[13.5px] [font-family:'Inter',Helvetica] font-normal tracking-[0] leading-[normal]">
-              {t('settings.subtitle')}
-            </p>
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)]">
+        <PremiumPanel className="p-5 sm:p-6 lg:p-7">
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+            <div>
+              <h2 className="text-[22px] font-semibold text-[#1f1838]">Profil administrateur</h2>
+              <p className="mt-2 max-w-2xl text-[13px] leading-6 text-[#6c6485]">
+                Centralisez vos informations de compte et gardez une présentation homogène avec le reste du cockpit premium.
+              </p>
+            </div>
+            <Button className="rounded-[18px] bg-[#1f1838] px-5 py-2.5 text-[12px] text-white hover:bg-[#2a2146]">
+              Save Changes
+            </Button>
           </div>
-          <Button className="bg-[#2a2a2a] hover:bg-[#1a1a1a] text-[#C4BAD9] font-medium px-8 py-3 rounded-[25px] shadow-sm transition-all duration-200">
-            Save Changes
-          </Button>
-        </div>
 
-          {/* Main Content Grid - Three Blocks Layout */}
-          <div className="grid grid-cols-3 gap-6 h-[480px]">
-              {/* Profile Information Section with Integrated Profile Picture */}
-              <Card className="bg-white rounded-[15px] border border-[#e0e0e0] h-full">
-                  <CardContent className="p-4">
-                    <h3 className="text-[#595959] text-[14px] [font-family:'Inter',Helvetica] font-semibold mb-4 flex items-center">
-                      <UserIcon className="w-4 h-4 mr-2" />
-                      Profile Information
-                    </h3>
-                    
-                    {/* Profile Picture Section - Integrated */}
-                    <div className="flex flex-col items-center space-y-3 mb-6 p-4 bg-gray-50 rounded-lg">
-                      <div className="w-16 h-16 bg-[#C4BAD9] rounded-full flex items-center justify-center overflow-hidden">
-                        {userAvatarUrl ? (
-                          <img
-                            src={userAvatarUrl}
-                            alt="Avatar"
-                            className="w-full h-full object-cover"
-                            referrerPolicy="no-referrer"
-                          />
-                        ) : (
-                          <UserIcon className="w-8 h-8 text-[#2d2d2d]" />
-                        )}
-                      </div>
-                      
-                      <div className="text-center">
-                        <div className="text-[#595959] text-[12px] [font-family:'Inter',Helvetica] font-medium mb-1">
-                          {settings.profile.name}
-                        </div>
-                        <div className="text-[#6b7280] text-[10px] [font-family:'Inter',Helvetica] font-normal mb-2">
-                          Administrator
-                        </div>
-                      </div>
-                      
-                      <div className="flex space-x-2 w-full">
-                        <Button className="flex-1 bg-[#2a2a2a] hover:bg-[#1a1a1a] text-[#C4BAD9] font-medium py-1 rounded text-[10px]">
-                          Upload
-                        </Button>
-                        <Button className="flex-1 bg-gray-100 hover:bg-gray-200 text-[#595959] font-medium py-1 rounded text-[10px]">
-                          Remove
-                        </Button>
-                      </div>
-                    </div>
-                    
-                    <div className="space-y-3">
-                      <div>
-                        <label className="text-[#6b7280] text-[11px] [font-family:'Inter',Helvetica] font-normal block mb-1">
-                          Full Name
-                        </label>
-                        <input 
-                          type="text" 
-                          value={settings.profile.name}
-                          className="w-full p-2 border border-[#e0e0e0] rounded-lg text-[#595959] text-[12px] focus:ring-2 focus:ring-[#ffac00] focus:border-transparent"
-                          onChange={(e) => setSettings({
-                            ...settings, 
-                            profile: {...settings.profile, name: e.target.value}
-                          })}
-                        />
-                      </div>
-                      
-                      <div>
-                        <label className="text-[#6b7280] text-[11px] [font-family:'Inter',Helvetica] font-normal block mb-1">
-                          Email Address
-                        </label>
-                        <input 
-                          type="email" 
-                          value={settings.profile.email}
-                          className="w-full p-2 border border-[#e0e0e0] rounded-lg text-[#595959] text-[12px] focus:ring-2 focus:ring-[#ffac00] focus:border-transparent"
-                          onChange={(e) => setSettings({
-                            ...settings, 
-                            profile: {...settings.profile, email: e.target.value}
-                          })}
-                        />
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-
-              {/* Password Settings Section */}
-              <Card className="bg-white rounded-[15px] border border-[#e0e0e0] h-full">
-                  <CardContent className="p-4">
-                    <h3 className="text-[#595959] text-[14px] [font-family:'Inter',Helvetica] font-semibold mb-4 flex items-center">
-                      <ShieldIcon className="w-4 h-4 mr-2" />
-                      Password Settings
-                    </h3>
-                    
-                    <div className="space-y-3">
-                      {/* Current Password */}
-                      <div>
-                        <label className="text-[#6b7280] text-[11px] [font-family:'Inter',Helvetica] font-normal block mb-1">
-                          Current Password
-                        </label>
-                        <div className="relative">
-                          <input 
-                            type={showPasswords.current ? "text" : "password"}
-                            value={passwordData.currentPassword}
-                            className={`w-full p-2 pr-8 border rounded-lg text-[#595959] text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent ${
-                              passwordErrors.current ? 'border-red-500' : 'border-[#e0e0e0]'
-                            }`}
-                            onChange={(e) => setPasswordData({
-                              ...passwordData,
-                              currentPassword: e.target.value
-                            })}
-                            placeholder="Enter current password"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => togglePasswordVisibility('current')}
-                            className="absolute right-2 top-1/2 transform -translate-y-1/2 text-[#6b7280] hover:text-[#595959]"
-                          >
-                            {showPasswords.current ? <EyeOffIcon className="w-3 h-3" /> : <EyeIcon className="w-3 h-3" />}
-                          </button>
-                        </div>
-                        {passwordErrors.current && (
-                          <p className="text-red-600 text-[10px] mt-1">{passwordErrors.current}</p>
-                        )}
-                      </div>
-
-                      {/* New Password */}
-                      <div>
-                        <label className="text-[#6b7280] text-[11px] [font-family:'Inter',Helvetica] font-normal block mb-1">
-                          New Password
-                        </label>
-                        <div className="relative">
-                          <input 
-                            type={showPasswords.new ? "text" : "password"}
-                            value={passwordData.newPassword}
-                            className={`w-full p-2 pr-8 border rounded-lg text-[#595959] text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent ${
-                              passwordErrors.new ? 'border-red-500' : 'border-[#e0e0e0]'
-                            }`}
-                            onChange={(e) => setPasswordData({
-                              ...passwordData,
-                              newPassword: e.target.value
-                            })}
-                            placeholder="Enter new password"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => togglePasswordVisibility('new')}
-                            className="absolute right-2 top-1/2 transform -translate-y-1/2 text-[#6b7280] hover:text-[#595959]"
-                          >
-                            {showPasswords.new ? <EyeOffIcon className="w-3 h-3" /> : <EyeIcon className="w-3 h-3" />}
-                          </button>
-                        </div>
-                        {passwordErrors.new && (
-                          <p className="text-red-600 text-[10px] mt-1">{passwordErrors.new}</p>
-                        )}
-                      </div>
-
-                      {/* Confirm Password */}
-                      <div>
-                        <label className="text-[#6b7280] text-[11px] [font-family:'Inter',Helvetica] font-normal block mb-1">
-                          Confirm New Password
-                        </label>
-                        <div className="relative">
-                          <input 
-                            type={showPasswords.confirm ? "text" : "password"}
-                            value={passwordData.confirmPassword}
-                            className={`w-full p-2 pr-8 border rounded-lg text-[#595959] text-[12px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent ${
-                              passwordErrors.confirm ? 'border-red-500' : 'border-[#e0e0e0]'
-                            }`}
-                            onChange={(e) => setPasswordData({
-                              ...passwordData,
-                              confirmPassword: e.target.value
-                            })}
-                            placeholder="Confirm new password"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => togglePasswordVisibility('confirm')}
-                            className="absolute right-2 top-1/2 transform -translate-y-1/2 text-[#6b7280] hover:text-[#595959]"
-                          >
-                            {showPasswords.confirm ? <EyeOffIcon className="w-3 h-3" /> : <EyeIcon className="w-3 h-3" />}
-                          </button>
-                        </div>
-                        {passwordErrors.confirm && (
-                          <p className="text-red-600 text-[10px] mt-1">{passwordErrors.confirm}</p>
-                        )}
-                      </div>
-
-                      {/* Password Requirements */}
-                      <div className="text-[#6b7280] text-[10px] space-y-1">
-                        <p>Password requirements:</p>
-                        <ul className="list-disc list-inside space-y-1 ml-2">
-                          <li>At least 8 characters long</li>
-                          <li>Contains uppercase and lowercase letters</li>
-                          <li>Contains at least one number</li>
-                        </ul>
-                      </div>
-
-                      {/* Success/Error Messages */}
-                      {passwordSuccess && (
-                        <div className="p-2 bg-green-50 border border-green-200 rounded-lg">
-                          <p className="text-green-700 text-[10px]">{passwordSuccess}</p>
-                        </div>
-                      )}
-
-                      {passwordErrors.general && (
-                        <div className="p-2 bg-red-50 border border-red-200 rounded-lg">
-                          <p className="text-red-700 text-[10px]">{passwordErrors.general}</p>
-                        </div>
-                      )}
-
-                      {/* Change Password Button */}
-                      <Button 
-                        onClick={handlePasswordChange}
-                        className="w-full bg-[#2a2a2a] hover:bg-[#1a1a1a] text-theme-primary font-medium px-4 py-2 rounded-[12px] shadow-sm text-[12px]"
-                      >
-                        Change Password
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
-
-                
-              {/* Billing Information Section */}
-              <Card className="bg-white rounded-[15px] border border-[#e0e0e0] h-full">
-                  <CardContent className="p-4">
-                    <h3 className="text-[#595959] text-[14px] [font-family:'Inter',Helvetica] font-semibold mb-4 flex items-center">
-                      <CreditCardIcon className="w-4 h-4 mr-2" />
-                      Billing Information
-                    </h3>
-                    
-                    <div className="space-y-3">
-                      <div className="flex items-center justify-between py-2 border-b border-[#f0f0f0]">
-                        <span className="text-[#6b7280] text-[12px] [font-family:'Inter',Helvetica] font-normal">
-                          Current Plan
-                        </span>
-                        <span className="text-[#595959] text-[12px] [font-family:'Inter',Helvetica] font-medium">
-                          {settings.billing.plan}
-                        </span>
-                      </div>
-                      
-                      <div className="flex items-center justify-between py-2 border-b border-[#f0f0f0]">
-                        <span className="text-[#6b7280] text-[12px] [font-family:'Inter',Helvetica] font-normal">
-                          Next Billing Date
-                        </span>
-                        <span className="text-[#595959] text-[12px] [font-family:'Inter',Helvetica] font-medium">
-                          {settings.billing.nextBilling}
-                        </span>
-                      </div>
-                      
-                      <div className="flex items-center justify-between py-2 border-b border-[#f0f0f0]">
-                        <span className="text-[#6b7280] text-[12px] [font-family:'Inter',Helvetica] font-normal">
-                          Amount
-                        </span>
-                        <span className="text-[#595959] text-[12px] [font-family:'Inter',Helvetica] font-medium">
-                          {settings.billing.amount}
-                        </span>
-                      </div>
-                      
-                      <div className="flex space-x-2 mt-4">
-                        <Button className="flex-1 bg-[#ffac00] hover:bg-[#e69900] text-black font-medium py-2 rounded text-[12px]">
-                          Upgrade Plan
-                        </Button>
-                        <Button className="flex-1 bg-gray-100 hover:bg-gray-200 text-[#595959] font-medium py-2 rounded-[25px] text-[12px]">
-                          View Invoices
-                        </Button>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
+          <div className="mt-6 grid gap-6 lg:grid-cols-[280px_minmax(0,1fr)]">
+            <div className="rounded-[24px] border border-[#ece6f6] bg-[#f7f4fb] p-5">
+              <div className="flex flex-col items-center text-center">
+                <div className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-full bg-[#d9d0ec] shadow-[0_18px_40px_rgba(87,54,145,0.12)]">
+                  {userAvatarUrl ? (
+                    <img
+                      src={userAvatarUrl}
+                      alt="Avatar"
+                      className="h-full w-full object-cover"
+                      referrerPolicy="no-referrer"
+                    />
+                  ) : (
+                    <UserIcon className="h-8 w-8 text-[#2d2d2d]" />
+                  )}
+                </div>
+                <div className="mt-4 text-[16px] font-semibold text-[#1f1838]">{settings.profile.name || "Compte premium"}</div>
+                <div className="mt-1 text-[11px] font-semibold uppercase tracking-[0.3em] text-[#8a7ca8]">PREMIUM</div>
+                <div className="mt-4 w-full space-y-2 rounded-[18px] border border-white bg-white/90 p-4 text-left shadow-[0_10px_30px_rgba(87,54,145,0.08)]">
+                  <div className="text-[11px] uppercase tracking-[0.24em] text-[#8a7ca8]">Email principal</div>
+                  <div className="break-all text-[13px] font-medium text-[#2d2d2d]">{settings.profile.email || "—"}</div>
+                </div>
+                <div className="mt-4 flex w-full gap-2">
+                  <Button type="button" variant="outline" className="flex-1 rounded-[16px] border-[#ddd4ee] bg-white text-[12px] text-[#1f1838] hover:bg-[#f5f1fb]">
+                    Upload
+                  </Button>
+                  <Button type="button" variant="outline" className="flex-1 rounded-[16px] border-[#ddd4ee] bg-white text-[12px] text-[#1f1838] hover:bg-[#f5f1fb]">
+                    Remove
+                  </Button>
+                </div>
               </div>
-      </div>
+            </div>
+
+            <div className="grid gap-4">
+              <div className="rounded-[22px] border border-[#ece6f6] bg-white p-5 shadow-[0_12px_35px_rgba(87,54,145,0.06)]">
+                <h3 className="flex items-center gap-2 text-[14px] font-semibold text-[#1f1838]">
+                  <UserIcon className="h-4 w-4" />
+                  Profile Information
+                </h3>
+                <p className="mt-2 text-[12px] leading-5 text-[#6c6485]">
+                  Mettez à jour les informations utilisées dans votre espace administrateur premium.
+                </p>
+              </div>
+
+              <div className="rounded-[22px] border border-[#ece6f6] bg-white p-5 shadow-[0_12px_35px_rgba(87,54,145,0.06)]">
+                <div>
+                  <label className="mb-2 block text-[11px] font-medium uppercase tracking-[0.2em] text-[#8a7ca8]">
+                    Full Name
+                  </label>
+                  <input
+                    type="text"
+                    value={settings.profile.name}
+                    className="w-full rounded-[16px] border border-[#ddd4ee] bg-[#fcfbff] px-4 py-3 text-[13px] text-[#2d2d2d] outline-none transition focus:border-[#b8a8d1] focus:ring-2 focus:ring-[#ece5f8]"
+                    onChange={(event) => setSettings((prev) => ({
+                      ...prev,
+                      profile: { ...prev.profile, name: event.target.value },
+                    }))}
+                  />
+                </div>
+              </div>
+
+              <div className="rounded-[22px] border border-[#ece6f6] bg-white p-5 shadow-[0_12px_35px_rgba(87,54,145,0.06)]">
+                <div>
+                  <label className="mb-2 block text-[11px] font-medium uppercase tracking-[0.2em] text-[#8a7ca8]">
+                    Email Address
+                  </label>
+                  <input
+                    type="email"
+                    value={settings.profile.email}
+                    className="w-full rounded-[16px] border border-[#ddd4ee] bg-[#fcfbff] px-4 py-3 text-[13px] text-[#2d2d2d] outline-none transition focus:border-[#b8a8d1] focus:ring-2 focus:ring-[#ece5f8]"
+                    onChange={(event) => setSettings((prev) => ({
+                      ...prev,
+                      profile: { ...prev.profile, email: event.target.value },
+                    }))}
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+        </PremiumPanel>
+
+        <div className="space-y-6">
+          <PremiumPanel className="p-5 sm:p-6">
+            <h3 className="flex items-center gap-2 text-[15px] font-semibold text-[#1f1838]">
+              <ShieldIcon className="h-4 w-4" />
+              Password Settings
+            </h3>
+            <p className="mt-2 text-[12px] leading-5 text-[#6c6485]">
+              Renforcez la sécurité du compte en mettant à jour votre mot de passe administrateur.
+            </p>
+
+            <div className="mt-5 space-y-4">
+              <div>
+                <label className="mb-2 block text-[11px] font-medium uppercase tracking-[0.2em] text-[#8a7ca8]">
+                  Current Password
+                </label>
+                <div className="relative">
+                  <input
+                    type={showPasswords.current ? "text" : "password"}
+                    value={passwordData.currentPassword}
+                    className={`w-full rounded-[16px] border bg-[#fcfbff] px-4 py-3 pr-12 text-[13px] text-[#2d2d2d] outline-none transition focus:ring-2 focus:ring-[#ece5f8] ${
+                      passwordErrors.current ? "border-red-500" : "border-[#ddd4ee] focus:border-[#b8a8d1]"
+                    }`}
+                    onChange={(event) => setPasswordData((prev) => ({
+                      ...prev,
+                      currentPassword: event.target.value,
+                    }))}
+                    placeholder="Enter current password"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => togglePasswordVisibility("current")}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 text-[#6b7280] transition hover:bg-[#f3eefb] hover:text-[#1f1838]"
+                  >
+                    {showPasswords.current ? <EyeOffIcon className="h-4 w-4" /> : <EyeIcon className="h-4 w-4" />}
+                  </button>
+                </div>
+                {passwordErrors.current ? <p className="mt-2 text-[11px] text-red-600">{passwordErrors.current}</p> : null}
+              </div>
+
+              <div>
+                <label className="mb-2 block text-[11px] font-medium uppercase tracking-[0.2em] text-[#8a7ca8]">
+                  New Password
+                </label>
+                <div className="relative">
+                  <input
+                    type={showPasswords.new ? "text" : "password"}
+                    value={passwordData.newPassword}
+                    className={`w-full rounded-[16px] border bg-[#fcfbff] px-4 py-3 pr-12 text-[13px] text-[#2d2d2d] outline-none transition focus:ring-2 focus:ring-[#ece5f8] ${
+                      passwordErrors.new ? "border-red-500" : "border-[#ddd4ee] focus:border-[#b8a8d1]"
+                    }`}
+                    onChange={(event) => setPasswordData((prev) => ({
+                      ...prev,
+                      newPassword: event.target.value,
+                    }))}
+                    placeholder="Enter new password"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => togglePasswordVisibility("new")}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 text-[#6b7280] transition hover:bg-[#f3eefb] hover:text-[#1f1838]"
+                  >
+                    {showPasswords.new ? <EyeOffIcon className="h-4 w-4" /> : <EyeIcon className="h-4 w-4" />}
+                  </button>
+                </div>
+                {passwordErrors.new ? <p className="mt-2 text-[11px] text-red-600">{passwordErrors.new}</p> : null}
+              </div>
+
+              <div>
+                <label className="mb-2 block text-[11px] font-medium uppercase tracking-[0.2em] text-[#8a7ca8]">
+                  Confirm New Password
+                </label>
+                <div className="relative">
+                  <input
+                    type={showPasswords.confirm ? "text" : "password"}
+                    value={passwordData.confirmPassword}
+                    className={`w-full rounded-[16px] border bg-[#fcfbff] px-4 py-3 pr-12 text-[13px] text-[#2d2d2d] outline-none transition focus:ring-2 focus:ring-[#ece5f8] ${
+                      passwordErrors.confirm ? "border-red-500" : "border-[#ddd4ee] focus:border-[#b8a8d1]"
+                    }`}
+                    onChange={(event) => setPasswordData((prev) => ({
+                      ...prev,
+                      confirmPassword: event.target.value,
+                    }))}
+                    placeholder="Confirm new password"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => togglePasswordVisibility("confirm")}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 text-[#6b7280] transition hover:bg-[#f3eefb] hover:text-[#1f1838]"
+                  >
+                    {showPasswords.confirm ? <EyeOffIcon className="h-4 w-4" /> : <EyeIcon className="h-4 w-4" />}
+                  </button>
+                </div>
+                {passwordErrors.confirm ? <p className="mt-2 text-[11px] text-red-600">{passwordErrors.confirm}</p> : null}
+              </div>
+
+              <div className="rounded-[18px] border border-[#ece6f6] bg-[#f8f5fc] p-4 text-[12px] leading-6 text-[#6c6485]">
+                <p className="font-medium text-[#1f1838]">Password requirements:</p>
+                <ul className="mt-2 list-disc space-y-1 pl-5">
+                  <li>At least 8 characters long</li>
+                  <li>Contains uppercase and lowercase letters</li>
+                  <li>Contains at least one number</li>
+                </ul>
+              </div>
+
+              {passwordSuccess ? (
+                <div className="rounded-[18px] border border-green-200 bg-green-50 p-3">
+                  <p className="text-[11px] text-green-700">{passwordSuccess}</p>
+                </div>
+              ) : null}
+
+              {passwordErrors.general ? (
+                <div className="rounded-[18px] border border-red-200 bg-red-50 p-3">
+                  <p className="text-[11px] text-red-700">{passwordErrors.general}</p>
+                </div>
+              ) : null}
+
+              <Button
+                onClick={handlePasswordChange}
+                className="w-full rounded-[18px] bg-[#1f1838] px-4 py-3 text-[12px] text-white hover:bg-[#2a2146]"
+              >
+                Change Password
+              </Button>
+            </div>
+          </PremiumPanel>
+
+          <PremiumPanel className="p-5 sm:p-6">
+            <h3 className="flex items-center gap-2 text-[15px] font-semibold text-[#1f1838]">
+              <CreditCardIcon className="h-4 w-4" />
+              Billing Information
+            </h3>
+            <p className="mt-2 text-[12px] leading-5 text-[#6c6485]">
+              Suivez votre abonnement premium et les prochaines échéances depuis le même niveau de finition que les autres pages.
+            </p>
+
+            <div className="mt-5 space-y-3">
+              <div className="flex items-center justify-between rounded-[18px] border border-[#ece6f6] bg-[#fcfbff] px-4 py-3">
+                <span className="text-[12px] text-[#6c6485]">Current Plan</span>
+                <span className="text-[12px] font-semibold text-[#1f1838]">{settings.billing.plan}</span>
+              </div>
+              <div className="flex items-center justify-between rounded-[18px] border border-[#ece6f6] bg-[#fcfbff] px-4 py-3">
+                <span className="text-[12px] text-[#6c6485]">Next Billing Date</span>
+                <span className="text-[12px] font-semibold text-[#1f1838]">{settings.billing.nextBilling}</span>
+              </div>
+              <div className="flex items-center justify-between rounded-[18px] border border-[#ece6f6] bg-[#fcfbff] px-4 py-3">
+                <span className="text-[12px] text-[#6c6485]">Amount</span>
+                <span className="text-[12px] font-semibold text-[#1f1838]">{settings.billing.amount}</span>
+              </div>
+            </div>
+
+            <div className="mt-5 flex flex-col gap-3 sm:flex-row">
+              <Button className="flex-1 rounded-[18px] bg-[#1f1838] px-4 py-3 text-[12px] text-white hover:bg-[#2a2146]">
+                Upgrade Plan
+              </Button>
+              <Button variant="outline" className="flex-1 rounded-[18px] border-[#ddd4ee] bg-white px-4 py-3 text-[12px] text-[#1f1838] hover:bg-[#f5f1fb]">
+                View Invoices
+              </Button>
+            </div>
+          </PremiumPanel>
+        </div>
       </div>
     </PremiumPage>
   );
