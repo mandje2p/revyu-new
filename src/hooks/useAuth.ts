@@ -36,7 +36,7 @@ type AuthContextType = {
   isPhoneVerified: boolean;
   isOnboardingComplete: boolean;
   login: (email: string, password: string, rememberMe?: boolean) => Promise<void>;
-  signup: (email: string, password: string, phone: string) => Promise<{ hasActiveSession: boolean }>;
+  signup: (email: string, password: string, phone: string, fullName: string) => Promise<{ hasActiveSession: boolean }>;
   signInWithGoogle: (rememberMe?: boolean) => Promise<void>;
   exchangeCodeForSession: (callbackUrl: string) => Promise<void>;
   logout: () => Promise<void>;
@@ -277,25 +277,29 @@ export const AuthProvider = ({ children }: { children: ReactNode }): JSX.Element
    * @param {string} email Email à enregistrer.
    * @param {string} password Mot de passe.
    * @param {string} phone Numéro de téléphone admin à pré-remplir dans le profil et dans `user_metadata`.
+   * @param {string} fullName Nom complet admin à stocker dans `user_metadata`.
    * @returns {Promise<{ hasActiveSession: boolean }>} Indique si Supabase a ouvert une session immédiatement ou si une confirmation email reste nécessaire.
    * @throws {Error} Si Supabase n'est pas configuré.
    * @throws {unknown} Si Supabase renvoie une erreur (email déjà utilisé, politique password, réseau, etc.).
    * @example
-   * await signup("alice@example.com", "S3cur3Passw0rd", "+33612345678");
+   * await signup("alice@example.com", "S3cur3Passw0rd", "+33612345678", "Alice Martin");
    */
-  const signup = async (email: string, password: string, phone: string) => {
+  const signup = async (email: string, password: string, phone: string, fullName: string) => {
     if (!isSupabaseConfigured || !supabase) {
       throw new Error("Supabase n'est pas configuré");
     }
 
     setIsLoading(true);
     try {
+      const trimmedFullName = fullName.trim();
       const { data, error } = await supabase.auth.signUp({
         email,
         password,
         options: {
           emailRedirectTo: `${window.location.origin}/auth/callback`,
           data: {
+            full_name: trimmedFullName,
+            name: trimmedFullName,
             phone,
           },
         },

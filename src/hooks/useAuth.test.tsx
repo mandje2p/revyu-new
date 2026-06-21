@@ -200,7 +200,7 @@ describe("useAuth / AuthProvider", () => {
     expect(latest.isLoading).toBe(false);
   });
 
-  it("signup: crée un compte avec téléphone et met à jour session/user", async () => {
+  it("signup: crée un compte avec téléphone et nom complet puis met à jour session/user", async () => {
     const supabaseClient = (await import("../lib/supabaseClient")) as any;
     const mockSession = { user: { id: "u2" } } as unknown as Session;
     supabaseClient.__auth.getSession.mockResolvedValueOnce({ data: { session: null }, error: null });
@@ -215,7 +215,7 @@ describe("useAuth / AuthProvider", () => {
     await waitFor(() => expect(latest?.isLoading).toBe(false));
 
     await act(async () => {
-      await latest.signup("new@example.com", "pwd", "+33612345678");
+      await latest.signup("new@example.com", "pwd", "+33612345678", "Alice Martin");
     });
 
     expect(supabaseClient.__auth.signUp).toHaveBeenCalledWith(
@@ -224,7 +224,7 @@ describe("useAuth / AuthProvider", () => {
         password: "pwd",
         options: expect.objectContaining({
           emailRedirectTo: expect.stringMatching(/\/auth\/callback$/),
-          data: { phone: "+33612345678" },
+          data: { phone: "+33612345678", full_name: "Alice Martin", name: "Alice Martin" },
         }),
       }),
     );
@@ -243,7 +243,9 @@ describe("useAuth / AuthProvider", () => {
     );
 
     await waitFor(() => expect(latest?.isLoading).toBe(false));
-    await expect(latest.signup("new@example.com", "pwd", "+33612345678")).rejects.toThrow("Supabase n'est pas configuré");
+    await expect(latest.signup("new@example.com", "pwd", "+33612345678", "Alice Martin")).rejects.toThrow(
+      "Supabase n'est pas configuré",
+    );
 
     supabaseClient.__setConfigured(true);
   });

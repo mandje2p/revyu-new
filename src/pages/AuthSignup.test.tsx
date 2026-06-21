@@ -12,7 +12,14 @@ vi.mock("../hooks/useAuth", () => ({
 
 const LocationDisplay = () => {
   const location = useLocation();
-  return <div data-testid="location">{location.pathname}</div>;
+  return (
+    <div data-testid="location">
+      {JSON.stringify({
+        pathname: location.pathname,
+        state: location.state ?? null,
+      })}
+    </div>
+  );
 };
 
 describe("AuthSignup", () => {
@@ -24,7 +31,7 @@ describe("AuthSignup", () => {
     sessionStorage.clear();
   });
 
-  it("soumet le formulaire, appelle signup et redirige vers /verify-phone (cas nominal)", async () => {
+  it("soumet le formulaire avec le nom, appelle signup et redirige vers /verify-phone avec préremplissage OTP (cas nominal)", async () => {
     const user = userEvent.setup();
     const signup = vi.fn().mockResolvedValue({ hasActiveSession: true });
     const signInWithGoogle = vi.fn().mockResolvedValue(undefined);
@@ -42,14 +49,23 @@ describe("AuthSignup", () => {
       </MemoryRouter>,
     );
 
+    await user.type(screen.getByLabelText("Nom"), "Alice Martin");
     await user.type(screen.getByLabelText("Email"), "new@example.com");
     await user.type(screen.getByLabelText("Téléphone"), "+33 6 12 34 56 78");
     await user.type(screen.getByLabelText("Mot de passe"), "pass123");
     await user.type(screen.getByLabelText("Confirmer le mot de passe"), "pass123");
     await user.click(screen.getByRole("button", { name: "Créer le compte" }));
 
-    expect(signup).toHaveBeenCalledWith("new@example.com", "pass123", "+33612345678");
-    expect(screen.getByTestId("location")).toHaveTextContent("/verify-phone");
+    expect(signup).toHaveBeenCalledWith("new@example.com", "pass123", "+33612345678", "Alice Martin");
+    expect(screen.getByTestId("location")).toHaveTextContent(
+      JSON.stringify({
+        pathname: "/verify-phone",
+        state: {
+          autoSendOtp: true,
+          prefilledPhone: "+33612345678",
+        },
+      }),
+    );
   });
 
   it("affiche une erreur si les mots de passe ne correspondent pas (cas d'erreur)", async () => {
@@ -67,6 +83,7 @@ describe("AuthSignup", () => {
       </MemoryRouter>,
     );
 
+    await user.type(screen.getByLabelText("Nom"), "Alice Martin");
     await user.type(screen.getByLabelText("Email"), "new@example.com");
     await user.type(screen.getByLabelText("Téléphone"), "0612345678");
     await user.type(screen.getByLabelText("Mot de passe"), "pass123");
@@ -92,6 +109,7 @@ describe("AuthSignup", () => {
       </MemoryRouter>,
     );
 
+    await user.type(screen.getByLabelText("Nom"), "Alice Martin");
     await user.type(screen.getByLabelText("Email"), "new@example.com");
     await user.type(screen.getByLabelText("Téléphone"), "0612345678");
     await user.type(screen.getByLabelText("Mot de passe"), "pass123");
@@ -137,6 +155,7 @@ describe("AuthSignup", () => {
       </MemoryRouter>,
     );
 
+    await user.type(screen.getByLabelText("Nom"), "Alice Martin");
     await user.type(screen.getByLabelText("Email"), "new@example.com");
     await user.type(screen.getByLabelText("Téléphone"), "abc");
     await user.type(screen.getByLabelText("Mot de passe"), "pass123");
@@ -144,6 +163,32 @@ describe("AuthSignup", () => {
     await user.click(screen.getByRole("button", { name: "Créer le compte" }));
 
     expect(await screen.findByText("Le numéro de téléphone est invalide")).toBeInTheDocument();
+    expect(signup).not.toHaveBeenCalled();
+  });
+
+  it("affiche une erreur si le nom est vide après trim (cas d'erreur)", async () => {
+    const user = userEvent.setup();
+    const signup = vi.fn().mockResolvedValue({ hasActiveSession: true });
+    const signInWithGoogle = vi.fn().mockResolvedValue(undefined);
+    const { useAuth } = (await import("../hooks/useAuth")) as any;
+    useAuth.mockReturnValue({ signup, signInWithGoogle });
+
+    render(
+      <MemoryRouter initialEntries={["/auth/signup"]}>
+        <Routes>
+          <Route path="/auth/signup" element={<AuthSignup />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    await user.type(screen.getByLabelText("Nom"), "   ");
+    await user.type(screen.getByLabelText("Email"), "new@example.com");
+    await user.type(screen.getByLabelText("Téléphone"), "0612345678");
+    await user.type(screen.getByLabelText("Mot de passe"), "pass123");
+    await user.type(screen.getByLabelText("Confirmer le mot de passe"), "pass123");
+    await user.click(screen.getByRole("button", { name: "Créer le compte" }));
+
+    expect(await screen.findByText("Le nom est requis")).toBeInTheDocument();
     expect(signup).not.toHaveBeenCalled();
   });
 });

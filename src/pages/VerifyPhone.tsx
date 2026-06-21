@@ -18,6 +18,9 @@ import {
 /**
  * Page de vérification OTP du téléphone requise avant l'accès aux écrans privés admin.
  *
+ * La page supporte un préremplissage du téléphone via `location.state.prefilledPhone`
+ * et peut déclencher automatiquement l'envoi OTP juste après le signup email.
+ *
  * @returns {JSX.Element} Écran desktop de saisie numéro + code SMS.
  * @throws {never} Ne lève pas d'erreur ; les erreurs métier sont affichées dans l'interface.
  * @example
@@ -27,7 +30,20 @@ export const VerifyPhone = (): JSX.Element => {
   const navigate = useNavigate();
   const location = useLocation();
   const { profile, session, isProfileLoading, isPhoneVerified, isOnboardingComplete, refreshProfile } = useAuth();
-  const [phone, setPhone] = React.useState(profile?.phone ?? "");
+  const locationState = (location.state as
+    | {
+        from?: { pathname?: string };
+        prefilledPhone?: string;
+        autoSendOtp?: boolean;
+      }
+    | null);
+  const signupPrefilledPhone = React.useMemo(
+    () => normalizePhoneNumber(locationState?.prefilledPhone ?? "") ?? null,
+    [locationState?.prefilledPhone],
+  );
+  const shouldAutoSendOtp = Boolean(locationState?.autoSendOtp && signupPrefilledPhone);
+  const autoSendAttemptedRef = React.useRef(false);
+  const [phone, setPhone] = React.useState(signupPrefilledPhone ?? profile?.phone ?? "");
   const [code, setCode] = React.useState("");
   const [error, setError] = React.useState<string | null>(null);
   const [success, setSuccess] = React.useState<string | null>(null);
@@ -37,7 +53,7 @@ export const VerifyPhone = (): JSX.Element => {
   const [expiresAt, setExpiresAt] = React.useState<string | null>(null);
   const redirectPath = React.useMemo(
     () =>
-      sanitizeInternalRedirectPath((location.state as { from?: { pathname?: string } } | null)?.from?.pathname, {
+      sanitizeInternalRedirectPath(locationState?.from?.pathname, {
         fallbackPath: DASHBOARD_PATH,
         blockedPaths: [
           AUTH_ENTRY_PATH,
@@ -50,15 +66,15 @@ export const VerifyPhone = (): JSX.Element => {
           ONBOARDING_PATH,
         ],
       }),
-    [location.state],
+    [locationState],
   );
 
   React.useEffect(() => {
-    if (profile?.phone) {
+    if (profile?.phone && !signupPrefilledPhone) {
       setPhone(profile.phone);
       setMaskedPhone(maskPhoneNumber(profile.phone));
     }
-  }, [profile?.phone]);
+  }, [profile?.phone, signupPrefilledPhone]);
 
   React.useEffect(() => {
     if (!isPhoneVerified) return;
@@ -69,35 +85,58 @@ export const VerifyPhone = (): JSX.Element => {
     navigate(ONBOARDING_PATH, { replace: true, state: { from: { pathname: redirectPath } } });
   }, [isOnboardingComplete, isPhoneVerified, navigate, redirectPath]);
 
+  /**
+   * Envoie un OTP SMS pour le numéro courant et rafraîchit le profil associé.
+   *
+   * @param {string} nextPhone Numéro potentiellement déjà normalisé à utiliser pour l'envoi.
+   * @returns {Promise<void>}
+   * @throws {never} Ne lève pas d'erreur ; les messages d'échec restent gérés dans le composant.
+   * @example
+   * await submitPhoneOtp("+33612345678");
+   */
+  const submitPhoneOtp = React.useCallback(
+    async (nextPhone: string) => {
+      setError(null);
+      setSuccess(null);
+
+      if (!session?.access_token) {
+        setError("Session expirée. Reconnecte-toi pour vérifier ton téléphone.");
+        return;
+      }
+
+      const normalizedPhone = normalizePhoneNumber(nextPhone);
+      if (!normalizedPhone) {
+        setError("Le numéro de téléphone est invalide");
+        return;
+      }
+
+      setIsSending(true);
+      try {
+        const response = await sendPhoneOtp(session.access_token, { phone: normalizedPhone });
+        setPhone(response.phone);
+        setMaskedPhone(response.maskedPhone);
+        setExpiresAt(response.expiresAt);
+        setSuccess(`Code envoyé par SMS au ${response.maskedPhone}.`);
+        await refreshProfile();
+      } catch (nextError) {
+        setError(nextError instanceof Error ? nextError.message : "Impossible d'envoyer le code OTP.");
+      } finally {
+        setIsSending(false);
+      }
+    },
+    [refreshProfile, session?.access_token],
+  );
+
+  React.useEffect(() => {
+    if (!shouldAutoSendOtp || !signupPrefilledPhone || isPhoneVerified) return;
+    if (autoSendAttemptedRef.current || isSending || isVerifying) return;
+    autoSendAttemptedRef.current = true;
+    submitPhoneOtp(signupPrefilledPhone).catch(() => null);
+  }, [isPhoneVerified, isSending, isVerifying, shouldAutoSendOtp, signupPrefilledPhone, submitPhoneOtp]);
+
   const handleSendCode = async (event: React.FormEvent) => {
     event.preventDefault();
-    setError(null);
-    setSuccess(null);
-
-    if (!session?.access_token) {
-      setError("Session expirée. Reconnecte-toi pour vérifier ton téléphone.");
-      return;
-    }
-
-    const normalizedPhone = normalizePhoneNumber(phone);
-    if (!normalizedPhone) {
-      setError("Le numéro de téléphone est invalide");
-      return;
-    }
-
-    setIsSending(true);
-    try {
-      const response = await sendPhoneOtp(session.access_token, { phone: normalizedPhone });
-      setPhone(response.phone);
-      setMaskedPhone(response.maskedPhone);
-      setExpiresAt(response.expiresAt);
-      setSuccess(`Code envoyé par SMS au ${response.maskedPhone}.`);
-      await refreshProfile();
-    } catch (nextError) {
-      setError(nextError instanceof Error ? nextError.message : "Impossible d'envoyer le code OTP.");
-    } finally {
-      setIsSending(false);
-    }
+    await submitPhoneOtp(phone);
   };
 
   const handleVerifyCode = async (event: React.FormEvent) => {

@@ -5,7 +5,10 @@ import { normalizePhoneNumber } from "../lib/phoneVerification";
 import { AUTH_ENTRY_PATH, AUTH_LOGIN_PATH, DASHBOARD_PATH, VERIFY_PHONE_PATH } from "../lib/routes";
 
 /**
- * Écran d'inscription admin email/mot de passe avec collecte obligatoire du téléphone.
+ * Écran d'inscription admin avec nom, email, téléphone, mot de passe et entrée Google.
+ *
+ * Après une création de compte email avec session active, la page redirige vers `/verify-phone`
+ * avec le numéro prérempli et le déclenchement automatique de l'envoi OTP.
  *
  * @returns {JSX.Element} Formulaire desktop d'inscription et d'amorçage de la vérification SMS.
  * @throws {never} Ne lève pas d'erreur ; les échecs métier sont affichés dans l'interface.
@@ -15,6 +18,7 @@ import { AUTH_ENTRY_PATH, AUTH_LOGIN_PATH, DASHBOARD_PATH, VERIFY_PHONE_PATH } f
 export const AuthSignup = (): JSX.Element => {
   const navigate = useNavigate();
   const { signup, signInWithGoogle } = useAuth();
+  const [fullName, setFullName] = React.useState("");
   const [email, setEmail] = React.useState("");
   const [phone, setPhone] = React.useState("");
   const [password, setPassword] = React.useState("");
@@ -27,6 +31,12 @@ export const AuthSignup = (): JSX.Element => {
     e.preventDefault();
     setError(null);
     setSuccess(null);
+
+    const trimmedFullName = fullName.trim();
+    if (!trimmedFullName) {
+      setError("Le nom est requis");
+      return;
+    }
 
     if (password !== confirmPassword) {
       setError("Les mots de passe ne correspondent pas");
@@ -41,9 +51,17 @@ export const AuthSignup = (): JSX.Element => {
 
     setIsLoading(true);
     try {
-      const signupResult = await signup(email, password, normalizedPhone);
+      const signupResult = await signup(email, password, normalizedPhone, trimmedFullName);
       setSuccess("Compte créé. Vérifie maintenant ton téléphone pour accéder à l'espace admin.");
-      navigate(signupResult.hasActiveSession ? VERIFY_PHONE_PATH : AUTH_LOGIN_PATH, { replace: true });
+      navigate(signupResult.hasActiveSession ? VERIFY_PHONE_PATH : AUTH_LOGIN_PATH, {
+        replace: true,
+        state: signupResult.hasActiveSession
+          ? {
+              autoSendOtp: true,
+              prefilledPhone: normalizedPhone,
+            }
+          : undefined,
+      });
     } catch (e2) {
       setError(e2 instanceof Error ? e2.message : "Erreur lors de la création du compte");
     } finally {
@@ -69,6 +87,23 @@ export const AuthSignup = (): JSX.Element => {
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-6">
+          <div>
+            <label htmlFor="fullName" className="block text-sm font-medium text-gray-700 mb-2">
+              Nom
+            </label>
+            <input
+              id="fullName"
+              type="text"
+              value={fullName}
+              onChange={(e) => setFullName(e.target.value)}
+              className="w-full px-4 py-3 bg-gray-50 border border-gray-300 rounded-lg text-gray-900 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all duration-200"
+              placeholder="Votre nom complet"
+              autoComplete="name"
+              required
+              disabled={isLoading}
+            />
+          </div>
+
           <div>
             <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-2">
               Email

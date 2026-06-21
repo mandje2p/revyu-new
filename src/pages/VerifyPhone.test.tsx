@@ -1,5 +1,5 @@
 import React from "react";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
@@ -25,6 +25,50 @@ const LocationDisplay = () => {
 describe("VerifyPhone", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  it("préremplit le téléphone depuis le signup et déclenche automatiquement l'envoi OTP (cas nominal)", async () => {
+    const refreshProfile = vi.fn().mockResolvedValue(null);
+    const { useAuth } = (await import("../hooks/useAuth")) as any;
+    const phoneVerification = (await import("../lib/phoneVerification")) as any;
+    phoneVerification.sendPhoneOtp.mockResolvedValue({
+      ok: true,
+      phone: "+33612345678",
+      maskedPhone: "masked:+33612345678",
+      expiresAt: "2026-06-21T14:00:00.000Z",
+      cooldownSeconds: 60,
+      requestId: "otp-auto-1",
+    });
+    useAuth.mockReturnValue({
+      profile: { phone: null, phone_verified_at: null, onboarding_completed_at: null, role: "admin" },
+      session: { access_token: "access-token" },
+      isProfileLoading: false,
+      isPhoneVerified: false,
+      isOnboardingComplete: false,
+      refreshProfile,
+    });
+
+    render(
+      <MemoryRouter
+        initialEntries={[
+          {
+            pathname: "/verify-phone",
+            state: { autoSendOtp: true, prefilledPhone: "+33 6 12 34 56 78" },
+          },
+        ]}
+      >
+        <Routes>
+          <Route path="/verify-phone" element={<VerifyPhone />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByLabelText("Téléphone")).toHaveValue("+33612345678");
+    await waitFor(() =>
+      expect(phoneVerification.sendPhoneOtp).toHaveBeenCalledWith("access-token", { phone: "+33612345678" }),
+    );
+    expect(await screen.findByText("Code envoyé par SMS au masked:+33612345678.")).toBeInTheDocument();
+    expect(refreshProfile).toHaveBeenCalled();
   });
 
   it("envoie un OTP et affiche le téléphone masqué (cas nominal)", async () => {
@@ -178,5 +222,38 @@ describe("VerifyPhone", () => {
 
     expect(await screen.findByText("Settings")).toBeInTheDocument();
     expect(screen.getByTestId("location")).toHaveTextContent("/settings");
+  });
+
+  it("affiche une erreur si l'envoi OTP automatique échoue (cas d'erreur)", async () => {
+    const refreshProfile = vi.fn().mockResolvedValue(null);
+    const { useAuth } = (await import("../hooks/useAuth")) as any;
+    const phoneVerification = (await import("../lib/phoneVerification")) as any;
+    phoneVerification.sendPhoneOtp.mockRejectedValue(new Error("OTP auto failed"));
+    useAuth.mockReturnValue({
+      profile: { phone: null, phone_verified_at: null, onboarding_completed_at: null, role: "admin" },
+      session: { access_token: "access-token" },
+      isProfileLoading: false,
+      isPhoneVerified: false,
+      isOnboardingComplete: false,
+      refreshProfile,
+    });
+
+    render(
+      <MemoryRouter
+        initialEntries={[
+          {
+            pathname: "/verify-phone",
+            state: { autoSendOtp: true, prefilledPhone: "+33 6 12 34 56 78" },
+          },
+        ]}
+      >
+        <Routes>
+          <Route path="/verify-phone" element={<VerifyPhone />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText("OTP auto failed")).toBeInTheDocument();
+    expect(phoneVerification.sendPhoneOtp).toHaveBeenCalledTimes(1);
   });
 });
