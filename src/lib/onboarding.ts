@@ -2,6 +2,7 @@ import type { SupabaseClient, User } from "@supabase/supabase-js";
 import type { LoyaltyActionSource } from "./actionsEnabled";
 import {
   buildGoogleReviewUrl,
+  isBusinessInfoConfigured,
   loadOrgBusinessConfigsForOrg,
   saveOrgBusinessConfigsForOrgDetailed,
   type OrgBusinessConfigs,
@@ -60,6 +61,11 @@ export type OnboardingContext = {
 export type OnboardingBootstrap = {
   context: OnboardingContext;
   draft: OnboardingDraft;
+};
+
+export type LegacyOnboardingCompletionResult = {
+  isConfigured: boolean;
+  completedAt: string | null;
 };
 
 const ONBOARDING_DRAFT_STORAGE_KEY_PREFIX = "revyu.onboardingDraft.v1";
@@ -343,6 +349,36 @@ export function getFirstIncompleteStepIndex(draft: OnboardingDraft): number {
 }
 
 /**
+ * Détecte si un compte historique possède déjà assez de configuration pour ignorer l'onboarding.
+ *
+ * @param {OrgBusinessConfigs | null} configs Configuration business existante de l'organisation.
+ * @param {AdminGameSnapshot} snapshot Snapshot admin courant.
+ * @returns {boolean} `true` si au moins deux signaux de configuration réelle sont déjà présents.
+ * @throws {never} Ne lève pas d'erreur.
+ * @example
+ * const configured = isLegacyOnboardingConfigured(configs, snapshot);
+ */
+export function isLegacyOnboardingConfigured(configs: OrgBusinessConfigs | null, snapshot: AdminGameSnapshot): boolean {
+  const signals = [
+    isBusinessInfoConfigured(configs),
+    isGoogleStepComplete({
+      placeId: trimValue(configs?.placeId),
+      reviewUrl: trimValue(configs?.reviewUrl),
+    }),
+    isSocialStepComplete({
+      instagramUrl: normalizeUrl(configs?.instagramUrl ?? ""),
+      facebookUrl: normalizeUrl(configs?.facebookUrl ?? ""),
+      tiktokUrl: normalizeUrl(configs?.tiktokUrl ?? ""),
+      tripadvisorUrl: normalizeUrl(configs?.tripadvisorUrl ?? ""),
+    }),
+    snapshot.prizes.length > 0,
+    snapshot.configVersion > 0,
+  ];
+
+  return signals.filter(Boolean).length >= 2;
+}
+
+/**
  * Déduit les actions fidélité à activer depuis les liens saisis pendant l'onboarding.
  *
  * @param {OnboardingDraft} draft Brouillon complet de l'assistant.
@@ -462,6 +498,45 @@ export async function loadOnboardingBootstrap(
     context,
     draft,
   };
+}
+
+/**
+ * Marque localement comme complété l'onboarding d'un compte déjà configuré, puis tente de backfiller le profil.
+ *
+ * @param {SupabaseClient} client Client Supabase authentifié.
+ * @param {User} user Utilisateur courant.
+ * @param {Storage} storage Stockage navigateur de l'admin.
+ * @returns {Promise<LegacyOnboardingCompletionResult>} Statut de configuration détecté et timestamp de complétion.
+ * @throws {never} Ne lève pas d'erreur ; retourne simplement `isConfigured: false` si le diagnostic échoue.
+ * @example
+ * const result = await resolveLegacyOnboardingCompletion(supabase, user, window.localStorage);
+ */
+export async function resolveLegacyOnboardingCompletion(
+  client: SupabaseClient,
+  user: User,
+  storage: Storage,
+): Promise<LegacyOnboardingCompletionResult> {
+  try {
+    const context = await resolveOnboardingContext(client, user, storage);
+    if (!context) {
+      return { isConfigured: false, completedAt: null };
+    }
+
+    const configs = await loadOrgBusinessConfigsForOrg(client, context.orgId);
+    if (!isLegacyOnboardingConfigured(configs, context.snapshot)) {
+      return { isConfigured: false, completedAt: null };
+    }
+
+    const completedAt = new Date().toISOString();
+    await client.from("profiles").update({ onboarding_completed_at: completedAt }).eq("id", user.id);
+
+    return {
+      isConfigured: true,
+      completedAt,
+    };
+  } catch {
+    return { isConfigured: false, completedAt: null };
+  }
 }
 
 /**

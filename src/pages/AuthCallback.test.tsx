@@ -42,6 +42,10 @@ vi.mock("../lib/gamesBootstrap", () => ({
   seedGamesStorage: vi.fn(),
 }));
 
+vi.mock("../lib/onboarding", () => ({
+  resolveLegacyOnboardingCompletion: vi.fn().mockResolvedValue({ isConfigured: false, completedAt: null }),
+}));
+
 const LocationDisplay = () => {
   const location = useLocation();
   return <div data-testid="location">{location.pathname}</div>;
@@ -279,5 +283,51 @@ describe("AuthCallback", () => {
       orgId: "org-existing",
       forceSelectedId: true,
     });
+  });
+
+  it("ignore l'onboarding pour un compte legacy déjà configuré et redirige vers la page demandée", async () => {
+    const exchangeCodeForSession = vi.fn().mockResolvedValue(undefined);
+    const { useAuth } = (await import("../hooks/useAuth")) as any;
+    const orgModule = (await import("../lib/org")) as any;
+    const supabaseClient = (await import("../lib/supabaseClient")) as any;
+    const onboardingModule = (await import("../lib/onboarding")) as any;
+    useAuth.mockReturnValue({ exchangeCodeForSession, session: null, isLoading: false });
+    orgModule.ensureDefaultOrgForUserDetailed.mockResolvedValueOnce({
+      orgId: "org-legacy",
+      created: false,
+    });
+    supabaseClient.supabase.from.mockReturnValueOnce({
+      select: vi.fn(() => ({
+        eq: vi.fn(() => ({
+          maybeSingle: vi.fn(async () => ({
+            data: {
+              phone_verified_at: "2026-06-21T14:05:00.000Z",
+              onboarding_completed_at: null,
+            },
+            error: null,
+          })),
+        })),
+      })),
+    });
+    onboardingModule.resolveLegacyOnboardingCompletion.mockResolvedValueOnce({
+      isConfigured: true,
+      completedAt: "2026-06-21T14:15:00.000Z",
+    });
+
+    sessionStorage.setItem("revyu_oauth_redirect", "/users");
+
+    render(
+      <MemoryRouter initialEntries={["/auth/callback"]}>
+        <LocationDisplay />
+        <Routes>
+          <Route path="/auth/callback" element={<AuthCallback />} />
+          <Route path="/users" element={<div>Users</div>} />
+          <Route path="/onboarding" element={<div>Onboarding</div>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent("/users"));
+    expect(onboardingModule.resolveLegacyOnboardingCompletion).toHaveBeenCalledTimes(1);
   });
 });

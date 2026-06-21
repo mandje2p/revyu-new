@@ -13,6 +13,7 @@ import type { Session, User } from "@supabase/supabase-js";
 import { isSupabaseConfigured, purgeSupabaseAuthTokens, setAuthStorageMode, supabase } from "../lib/supabaseClient";
 import { ensureDefaultOrgForUser } from "../lib/org";
 import { clearGamesStorage, ensureDefaultGameForOrg, seedGamesStorage } from "../lib/gamesBootstrap";
+import { resolveLegacyOnboardingCompletion } from "../lib/onboarding";
 
 /**
  * Contrat exposé par le contexte d'authentification (session, utilisateur et actions).
@@ -204,6 +205,22 @@ export const AuthProvider = ({ children }: { children: ReactNode }): JSX.Element
       }
 
       const nextProfile = mapProfileRow(data, getUserMetadataPhone(user));
+      if (
+        nextProfile.phone_verified_at &&
+        !nextProfile.onboarding_completed_at &&
+        typeof window !== "undefined"
+      ) {
+        const legacyCompletion = await resolveLegacyOnboardingCompletion(supabase, user, window.localStorage);
+        if (legacyCompletion.isConfigured) {
+          const completedProfile = {
+            ...nextProfile,
+            onboarding_completed_at: legacyCompletion.completedAt ?? nextProfile.phone_verified_at,
+          };
+          setProfile(completedProfile);
+          return completedProfile;
+        }
+      }
+
       setProfile(nextProfile);
       return nextProfile;
     } catch {

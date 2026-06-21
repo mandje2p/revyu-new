@@ -19,6 +19,10 @@ vi.mock("../lib/gamesBootstrap", () => ({
   seedGamesStorage: vi.fn(),
 }));
 
+vi.mock("../lib/onboarding", () => ({
+  resolveLegacyOnboardingCompletion: vi.fn().mockResolvedValue({ isConfigured: false, completedAt: null }),
+}));
+
 const createDeferred = <T,>() => {
   let resolve!: (value: T | PromiseLike<T>) => void;
   let reject!: (reason?: unknown) => void;
@@ -148,6 +152,45 @@ describe("useAuth / AuthProvider", () => {
       onboarding_completed_at: "2026-06-21T10:05:00.000Z",
     });
     expect(latest.isPhoneVerified).toBe(true);
+    expect(latest.isOnboardingComplete).toBe(true);
+  });
+
+  it("backfill l'onboarding pour un compte legacy déjà configuré mais sans timestamp de complétion", async () => {
+    const supabaseClient = (await import("../lib/supabaseClient")) as any;
+    const onboardingModule = (await import("../lib/onboarding")) as any;
+    const mockSession = { user: { id: "u-legacy", user_metadata: { phone: "+33601020304" } } } as unknown as Session;
+    supabaseClient.__auth.getSession.mockResolvedValueOnce({ data: { session: mockSession }, error: null });
+    supabaseClient.__profiles.maybeSingle.mockResolvedValueOnce({
+      data: {
+        role: "admin",
+        phone: "+33601020304",
+        phone_verified_at: "2026-06-21T10:00:00.000Z",
+        onboarding_completed_at: null,
+      },
+      error: null,
+    });
+    onboardingModule.resolveLegacyOnboardingCompletion.mockResolvedValueOnce({
+      isConfigured: true,
+      completedAt: "2026-06-21T10:05:00.000Z",
+    });
+
+    let latest: any;
+    render(
+      <AuthProvider>
+        <CaptureAuth onChange={(v) => (latest = v)} />
+      </AuthProvider>,
+    );
+
+    await waitFor(() => expect(latest?.isLoading).toBe(false));
+    await waitFor(() => expect(latest?.isProfileLoading).toBe(false));
+
+    expect(onboardingModule.resolveLegacyOnboardingCompletion).toHaveBeenCalledTimes(1);
+    expect(latest.profile).toEqual({
+      role: "admin",
+      phone: "+33601020304",
+      phone_verified_at: "2026-06-21T10:00:00.000Z",
+      onboarding_completed_at: "2026-06-21T10:05:00.000Z",
+    });
     expect(latest.isOnboardingComplete).toBe(true);
   });
 

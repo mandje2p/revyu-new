@@ -4,6 +4,7 @@ import { useAuth } from "../hooks/useAuth";
 import { isSupabaseConfigured, supabase } from "../lib/supabaseClient";
 import { ensureDefaultOrgForUserDetailed } from "../lib/org";
 import { ensureDefaultGameForOrg, seedGamesStorage } from "../lib/gamesBootstrap";
+import { resolveLegacyOnboardingCompletion } from "../lib/onboarding";
 import {
   AUTH_ALIAS_PATH,
   AUTH_CALLBACK_PATH,
@@ -26,6 +27,7 @@ import {
  * - sinon, appelle `exchangeCodeForSession(window.location.href)` (qui déduplique aussi côté hook),
  * - bootstrappe l'organisation/jeu par défaut après authentification si Supabase est configuré,
  * - redirige vers `/verify-phone` tant que le SMS n'est pas validé,
+ * - bypass l'onboarding si le compte est legacy mais déjà configuré côté org/jeu,
  * - redirige vers `/onboarding` tant que l'activation premium initiale n'est pas terminée,
  * - lit `sessionStorage.revyu_oauth_redirect` (si présent) pour revenir sur la page d'origine,
  * - affiche une erreur utilisateur en cas d'échec.
@@ -77,7 +79,13 @@ export const AuthCallback = (): JSX.Element => {
             .maybeSingle<{ phone_verified_at?: string | null; onboarding_completed_at?: string | null }>();
 
           const phoneVerifiedAt = profileResponse.data?.phone_verified_at ?? null;
-          const onboardingCompletedAt = profileResponse.data?.onboarding_completed_at ?? null;
+          let onboardingCompletedAt = profileResponse.data?.onboarding_completed_at ?? null;
+          if (phoneVerifiedAt && !onboardingCompletedAt && typeof window !== "undefined") {
+            const legacyCompletion = await resolveLegacyOnboardingCompletion(supabase, currentUser, window.localStorage);
+            if (legacyCompletion.isConfigured) {
+              onboardingCompletedAt = legacyCompletion.completedAt ?? phoneVerifiedAt;
+            }
+          }
           shouldRedirectToVerifyPhone = !phoneVerifiedAt;
           shouldRedirectToOnboarding = Boolean(phoneVerifiedAt) && !onboardingCompletedAt;
         }

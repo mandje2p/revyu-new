@@ -1,17 +1,60 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AdminGameSnapshot } from "./adminGame";
+import type { User } from "@supabase/supabase-js";
+
+vi.mock("./org", () => ({
+  ensureDefaultOrgForUser: vi.fn(),
+}));
+
+vi.mock("./gamesBootstrap", () => ({
+  ensureDefaultGameForOrg: vi.fn(),
+  seedGamesStorage: vi.fn(),
+}));
+
+vi.mock("./adminGame", async () => {
+  const actual = await vi.importActual<typeof import("./adminGame")>("./adminGame");
+  return {
+    ...actual,
+    loadSelectedGameSnapshot: vi.fn(),
+    saveActionsConfiguration: vi.fn(),
+    saveGameBasics: vi.fn(),
+    savePrizesConfiguration: vi.fn(),
+    saveWheelConfigurationSnapshot: vi.fn(),
+  };
+});
+
+vi.mock("./orgConfigs", async () => {
+  const actual = await vi.importActual<typeof import("./orgConfigs")>("./orgConfigs");
+  return {
+    ...actual,
+    loadOrgBusinessConfigsForOrg: vi.fn(),
+    saveOrgBusinessConfigsForOrgDetailed: vi.fn(),
+  };
+});
+
 import {
   buildActionRowsFromDraft,
   buildDefaultOnboardingPrizes,
   buildOnboardingDraft,
+  clearPersistedOnboardingDraft,
   getOnboardingDraftStorageKey,
   getEnabledActionSourcesFromDraft,
   getFirstIncompleteStepIndex,
+  isLegacyOnboardingConfigured,
   isBusinessStepComplete,
   isGoogleStepComplete,
   isSocialStepComplete,
   isWheelStepComplete,
+  loadOnboardingBootstrap,
+  finalizeOnboarding,
+  persistBusinessStep,
+  persistGoogleStep,
+  persistSocialStep,
+  persistWheelStep,
   readPersistedOnboardingDraft,
+  resolveLegacyOnboardingCompletion,
+  resolveOnboardingContext,
+  writePersistedOnboardingDraft,
 } from "./onboarding";
 
 const snapshot: AdminGameSnapshot = {
@@ -62,7 +105,40 @@ const snapshot: AdminGameSnapshot = {
   },
 };
 
+const buildDraft = (overrides?: Record<string, unknown>) => ({
+  business: {
+    name: "Revyu Café",
+    address: "Paris",
+    phone: "+33612345678",
+    defaultLanguage: "fr" as const,
+  },
+  google: {
+    placeId: "ChIJ123",
+    reviewUrl: "https://search.google.com/local/writereview?placeid=ChIJ123",
+  },
+  social: {
+    instagramUrl: "https://instagram.com/revyu",
+    facebookUrl: "",
+    tiktokUrl: "",
+    tripadvisorUrl: "",
+  },
+  wheel: {
+    gameName: "Roue été",
+    lossProbabilityPct: 20,
+    prizes: buildDefaultOnboardingPrizes(),
+  },
+  ...overrides,
+});
+
 describe("onboarding helpers", () => {
+  const user = { id: "user-1", email: "user@example.com", user_metadata: {} } as User;
+  const context = { orgId: "org-1", gameId: "game-1", snapshot };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    window.localStorage.clear();
+  });
+
   it("hydrate un brouillon cohérent avec des gains par défaut (cas nominal)", () => {
     const draft = buildOnboardingDraft(
       {
@@ -231,5 +307,318 @@ describe("onboarding helpers", () => {
         stockUnlimited: false,
       }),
     ]);
+  });
+
+  it("considère un compte legacy comme déjà onboardé quand plusieurs signaux de configuration existent", () => {
+    expect(
+      isLegacyOnboardingConfigured(
+        {
+          name: "Revyu Café",
+          address: "Paris",
+          phone: "+33612345678",
+          defaultLanguage: "fr",
+          placeId: "ChIJ123",
+          reviewUrl: "https://search.google.com/local/writereview?placeid=ChIJ123",
+          instagramUrl: null,
+          facebookUrl: null,
+          tiktokUrl: null,
+          tripadvisorUrl: null,
+        },
+        {
+          ...snapshot,
+          configVersion: 3,
+        },
+      ),
+    ).toBe(true);
+  });
+
+  it("ne marque pas un nouveau compte comme onboardé quand aucun signal réel n'existe", () => {
+    expect(
+      isLegacyOnboardingConfigured(
+        null,
+        {
+          ...snapshot,
+          configVersion: 0,
+          prizes: [],
+        },
+      ),
+    ).toBe(false);
+  });
+
+  it("retourne le brouillon de base si le JSON persisté est invalide (cas d'erreur)", () => {
+    const storage = window.localStorage;
+    const baseDraft = buildOnboardingDraft(null, snapshot, "+33699999999");
+    storage.setItem(getOnboardingDraftStorageKey("user-1", { orgId: "org-1", gameId: "game-1" }), "{invalid");
+
+    expect(readPersistedOnboardingDraft(storage, "user-1", { orgId: "org-1", gameId: "game-1" }, baseDraft)).toEqual(baseDraft);
+  });
+
+  it("ignore les erreurs d'écriture et de suppression du storage", () => {
+    const failingStorage = {
+      getItem: vi.fn(() => null),
+      setItem: vi.fn(() => {
+        throw new Error("no storage");
+      }),
+      removeItem: vi.fn(() => {
+        throw new Error("no storage");
+      }),
+      clear: vi.fn(),
+      key: vi.fn(() => null),
+      length: 0,
+    } as unknown as Storage;
+    const draft = buildOnboardingDraft(null, snapshot, "+33699999999");
+
+    expect(() => writePersistedOnboardingDraft(failingStorage, "user-1", { orgId: "org-1", gameId: "game-1" }, draft)).not.toThrow();
+    expect(() => clearPersistedOnboardingDraft(failingStorage, "user-1", { orgId: "org-1", gameId: "game-1" })).not.toThrow();
+  });
+
+  it("résout le contexte org/jeu et synchronise le storage local", async () => {
+    const orgModule = (await import("./org")) as any;
+    const gamesModule = (await import("./gamesBootstrap")) as any;
+    const adminGameModule = (await import("./adminGame")) as any;
+    orgModule.ensureDefaultOrgForUser.mockResolvedValue("org-1");
+    gamesModule.ensureDefaultGameForOrg.mockResolvedValue("game-1");
+    adminGameModule.loadSelectedGameSnapshot.mockResolvedValue(snapshot);
+
+    await expect(resolveOnboardingContext({} as any, user, window.localStorage)).resolves.toEqual({
+      orgId: "org-1",
+      gameId: "game-1",
+      snapshot,
+    });
+    expect(gamesModule.seedGamesStorage).toHaveBeenCalledWith(window.localStorage, "game-1", {
+      orgId: "org-1",
+      forceSelectedId: true,
+    });
+  });
+
+  it("charge le bootstrap complet à partir du contexte résolu et du storage", async () => {
+    const orgModule = (await import("./org")) as any;
+    const gamesModule = (await import("./gamesBootstrap")) as any;
+    const adminGameModule = (await import("./adminGame")) as any;
+    const orgConfigsModule = (await import("./orgConfigs")) as any;
+    orgModule.ensureDefaultOrgForUser.mockResolvedValue("org-1");
+    gamesModule.ensureDefaultGameForOrg.mockResolvedValue("game-1");
+    adminGameModule.loadSelectedGameSnapshot.mockResolvedValue(snapshot);
+    orgConfigsModule.loadOrgBusinessConfigsForOrg.mockResolvedValue({
+      name: "Revyu Café",
+      address: "Paris",
+      phone: "+33612345678",
+      defaultLanguage: "fr",
+      placeId: "ChIJ123",
+      reviewUrl: null,
+      instagramUrl: null,
+      facebookUrl: null,
+      tiktokUrl: null,
+      tripadvisorUrl: null,
+    });
+
+    const bootstrap = await loadOnboardingBootstrap({} as any, user, window.localStorage, "+33699999999");
+
+    expect(bootstrap).toEqual({
+      context: {
+        orgId: "org-1",
+        gameId: "game-1",
+        snapshot,
+      },
+      draft: expect.objectContaining({
+        business: expect.objectContaining({
+          name: "Revyu Café",
+          phone: "+33612345678",
+        }),
+      }),
+    });
+  });
+
+  it("backfill le profil pour un compte legacy déjà configuré", async () => {
+    const orgModule = (await import("./org")) as any;
+    const gamesModule = (await import("./gamesBootstrap")) as any;
+    const adminGameModule = (await import("./adminGame")) as any;
+    const orgConfigsModule = (await import("./orgConfigs")) as any;
+    const eq = vi.fn().mockResolvedValue({ error: null });
+    const update = vi.fn(() => ({ eq }));
+    const client = {
+      from: vi.fn(() => ({ update })),
+    } as any;
+    orgModule.ensureDefaultOrgForUser.mockResolvedValue("org-1");
+    gamesModule.ensureDefaultGameForOrg.mockResolvedValue("game-1");
+    adminGameModule.loadSelectedGameSnapshot.mockResolvedValue({
+      ...snapshot,
+      configVersion: 3,
+    });
+    orgConfigsModule.loadOrgBusinessConfigsForOrg.mockResolvedValue({
+      name: "Revyu Café",
+      address: "Paris",
+      phone: "+33612345678",
+      defaultLanguage: "fr",
+      placeId: "ChIJ123",
+      reviewUrl: "https://search.google.com/local/writereview?placeid=ChIJ123",
+      instagramUrl: null,
+      facebookUrl: null,
+      tiktokUrl: null,
+      tripadvisorUrl: null,
+    });
+
+    const result = await resolveLegacyOnboardingCompletion(client, user, window.localStorage);
+
+    expect(result.isConfigured).toBe(true);
+    expect(result.completedAt).toMatch(/^20/);
+    expect(update).toHaveBeenCalledWith({ onboarding_completed_at: result.completedAt });
+    expect(eq).toHaveBeenCalledWith("id", "user-1");
+  });
+
+  it("sauvegarde les étapes business, Google et réseaux sociaux", async () => {
+    const orgConfigsModule = (await import("./orgConfigs")) as any;
+    orgConfigsModule.saveOrgBusinessConfigsForOrgDetailed.mockResolvedValue({ ok: true, error: null });
+
+    await expect(
+      persistBusinessStep({} as any, context, {
+        name: "Revyu Café",
+        address: "Paris",
+        phone: "+33612345678",
+        defaultLanguage: "fr",
+      }),
+    ).resolves.toBeUndefined();
+    await expect(
+      persistGoogleStep({} as any, context, {
+        placeId: "ChIJ123",
+        reviewUrl: "",
+      }),
+    ).resolves.toBeUndefined();
+    await expect(
+      persistSocialStep({} as any, context, {
+        instagramUrl: "https://instagram.com/revyu",
+        facebookUrl: "",
+        tiktokUrl: "",
+        tripadvisorUrl: "",
+      }),
+    ).resolves.toBeUndefined();
+
+    expect(orgConfigsModule.saveOrgBusinessConfigsForOrgDetailed).toHaveBeenCalledTimes(3);
+  });
+
+  it("propage les erreurs métier quand une étape de persistance échoue", async () => {
+    const orgConfigsModule = (await import("./orgConfigs")) as any;
+    orgConfigsModule.saveOrgBusinessConfigsForOrgDetailed
+      .mockResolvedValueOnce({ ok: false, error: "Business KO" })
+      .mockResolvedValueOnce({ ok: false, error: "Google KO" })
+      .mockResolvedValueOnce({ ok: false, error: "Social KO" });
+
+    await expect(
+      persistBusinessStep({} as any, context, {
+        name: "Revyu Café",
+        address: "Paris",
+        phone: "+33612345678",
+        defaultLanguage: "fr",
+      }),
+    ).rejects.toThrow("Business KO");
+    await expect(
+      persistGoogleStep({} as any, context, {
+        placeId: "",
+        reviewUrl: "https://search.google.com/local/writereview?placeid=ChIJ123",
+      }),
+    ).rejects.toThrow("Google KO");
+    await expect(
+      persistSocialStep({} as any, context, {
+        instagramUrl: "",
+        facebookUrl: "https://facebook.com/revyu",
+        tiktokUrl: "",
+        tripadvisorUrl: "",
+      }),
+    ).rejects.toThrow("Social KO");
+  });
+
+  it("sauvegarde la roue via la RPC dédiée puis recharge le snapshot", async () => {
+    const adminGameModule = (await import("./adminGame")) as any;
+    const client = {
+      rpc: vi.fn().mockResolvedValue({ error: null }),
+    } as any;
+    const refreshedSnapshot = { ...snapshot, prizes: buildDefaultOnboardingPrizes() };
+    const savedSnapshot = { ...refreshedSnapshot, wheel: { lossProbabilityPct: 20 } };
+    adminGameModule.loadSelectedGameSnapshot.mockResolvedValue(refreshedSnapshot);
+    adminGameModule.saveWheelConfigurationSnapshot.mockResolvedValue(savedSnapshot);
+
+    await expect(
+      persistWheelStep(client, window.localStorage, context, {
+        gameName: "Roue été",
+        lossProbabilityPct: 20,
+        prizes: buildDefaultOnboardingPrizes(),
+      }),
+    ).resolves.toEqual(savedSnapshot);
+    expect(adminGameModule.saveWheelConfigurationSnapshot).toHaveBeenCalledTimes(1);
+  });
+
+  it("fallback sur les helpers legacy si la RPC roue n'est pas disponible", async () => {
+    const adminGameModule = (await import("./adminGame")) as any;
+    const client = {
+      rpc: vi.fn().mockResolvedValue({ error: { code: "42883", message: "missing function" } }),
+    } as any;
+    const gameSnapshot = { ...snapshot, name: "Roue été" };
+    const savedSnapshot = { ...gameSnapshot, prizes: buildDefaultOnboardingPrizes() };
+    adminGameModule.saveGameBasics.mockResolvedValue(gameSnapshot);
+    adminGameModule.savePrizesConfiguration.mockResolvedValue(savedSnapshot);
+
+    await expect(
+      persistWheelStep(client, window.localStorage, context, {
+        gameName: "Roue été",
+        lossProbabilityPct: 20,
+        prizes: buildDefaultOnboardingPrizes(),
+      }),
+    ).resolves.toEqual(savedSnapshot);
+    expect(adminGameModule.saveGameBasics).toHaveBeenCalledTimes(1);
+    expect(adminGameModule.savePrizesConfiguration).toHaveBeenCalledTimes(1);
+  });
+
+  it("remonte une erreur si la roue ne peut pas être rechargée après la RPC", async () => {
+    const adminGameModule = (await import("./adminGame")) as any;
+    const client = {
+      rpc: vi.fn().mockResolvedValue({ error: null }),
+    } as any;
+    adminGameModule.loadSelectedGameSnapshot.mockResolvedValue(null);
+
+    await expect(
+      persistWheelStep(client, window.localStorage, context, {
+        gameName: "Roue été",
+        lossProbabilityPct: 20,
+        prizes: buildDefaultOnboardingPrizes(),
+      }),
+    ).rejects.toThrow("Impossible de recharger la roue après sauvegarde.");
+  });
+
+  it("finalise l'onboarding en activant les actions puis en marquant le profil comme complété", async () => {
+    const adminGameModule = (await import("./adminGame")) as any;
+    const eq = vi.fn().mockResolvedValue({ error: null });
+    const update = vi.fn(() => ({ eq }));
+    const client = {
+      from: vi.fn(() => ({ update })),
+    } as any;
+    adminGameModule.saveActionsConfiguration.mockResolvedValue(snapshot);
+
+    await expect(
+      finalizeOnboarding(
+        client,
+        window.localStorage,
+        context,
+        buildDraft({
+          social: {
+            instagramUrl: "https://instagram.com/revyu",
+            facebookUrl: "",
+            tiktokUrl: "",
+            tripadvisorUrl: "",
+          },
+        }),
+        "user-1",
+      ),
+    ).resolves.toEqual(snapshot);
+    expect(adminGameModule.saveActionsConfiguration).toHaveBeenCalledTimes(1);
+    expect(update).toHaveBeenCalledTimes(1);
+  });
+
+  it("échoue si l'activation des actions premium ne retourne aucun snapshot", async () => {
+    const adminGameModule = (await import("./adminGame")) as any;
+    adminGameModule.saveActionsConfiguration.mockResolvedValue(null);
+
+    await expect(finalizeOnboarding({} as any, window.localStorage, context, buildDraft(), "user-1")).rejects.toThrow(
+      "Impossible d'activer les actions premium.",
+    );
   });
 });
