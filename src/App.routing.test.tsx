@@ -129,7 +129,7 @@ describe("App routing (auth)", () => {
     expect(window.location.pathname).toBe("/");
   });
 
-  it("redirige / vers /dashboard quand l'utilisateur est déjà authentifié", async () => {
+  it("rend / -> AuthLanding même si l'utilisateur a déjà une session", async () => {
     const { useAuth } = (await import("./hooks/useAuth")) as any;
     useAuth.mockReturnValue({
       isAuthenticated: true,
@@ -142,8 +142,8 @@ describe("App routing (auth)", () => {
     window.history.pushState({}, "", "/");
     render(<App />);
 
-    await waitFor(() => expect(screen.getByText("DashboardMock")).toBeInTheDocument());
-    expect(window.location.pathname).toBe("/dashboard");
+    await waitFor(() => expect(screen.getByText("AuthLandingMock")).toBeInTheDocument());
+    expect(window.location.pathname).toBe("/");
   });
 
   it("rend /verify-phone pour un utilisateur connecté non vérifié", async () => {

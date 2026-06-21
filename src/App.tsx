@@ -40,7 +40,8 @@ import {
 } from "./lib/routes";
 
 /**
- * Assemble le routage principal de l'application avec auth publique sur `/` et dashboard privé sur `/dashboard`.
+ * Assemble le routage principal de l'application avec accueil auth public sur `/`
+ * et dashboard privé sur `/dashboard`.
  *
  * @returns {JSX.Element} L'arbre global de providers et de routes React Router.
  * @throws {never} Ne lève pas directement d'erreur ; les restrictions d'accès sont déléguées à `ProtectedRoute`.
@@ -54,14 +55,7 @@ function App() {
         <AuthProvider>
           <Router>
             <Routes>
-              <Route
-                path={AUTH_ENTRY_PATH}
-                element={
-                  <PublicAuthRoute>
-                    <AuthLanding />
-                  </PublicAuthRoute>
-                }
-              />
+              <Route path={AUTH_ENTRY_PATH} element={<AuthLanding />} />
               <Route
                 path={AUTH_ALIAS_PATH}
                 element={
