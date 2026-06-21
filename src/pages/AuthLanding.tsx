@@ -11,7 +11,12 @@ import {
   AUTH_SIGNUP_PATH,
   DASHBOARD_PATH,
   sanitizeInternalRedirectPath,
+  VERIFY_PHONE_PATH,
 } from "../lib/routes";
+
+type AuthLandingProps = {
+  initialMode?: "signin" | "signup";
+};
 
 /**
  * Affiche l'écran public de connexion à la racine et calcule la meilleure redirection post-auth.
@@ -19,12 +24,12 @@ import {
  * @returns {JSX.Element} Le formulaire de connexion principal avec CTA d'inscription et OAuth Google.
  * @throws {never} Ne lève pas d'erreur ; les échecs d'auth sont affichés dans l'interface enfant.
  * @example
- * <AuthLanding />
+ * <AuthLanding initialMode="signup" />
  */
-export const AuthLanding = (): JSX.Element => {
+export const AuthLanding = ({ initialMode = "signin" }: AuthLandingProps): JSX.Element => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { login, signInWithGoogle, forgotPassword } = useAuth();
+  const { login, signup, signInWithGoogle, forgotPassword } = useAuth();
 
   /**
    * Sécurise la redirection après connexion/OAuth et évite les boucles vers les écrans publics d'auth.
@@ -56,16 +61,26 @@ export const AuthLanding = (): JSX.Element => {
     await forgotPassword(email);
   };
 
-  const handleCreateAccount = () => {
-    navigate(AUTH_SIGNUP_PATH);
+  const handleSignUp = async (email: string, password: string, phone: string, fullName: string) => {
+    const signupResult = await signup(email, password, phone, fullName);
+    navigate(signupResult.hasActiveSession ? VERIFY_PHONE_PATH : AUTH_LOGIN_PATH, {
+      replace: true,
+      state: signupResult.hasActiveSession
+        ? {
+            autoSendOtp: true,
+            prefilledPhone: phone,
+          }
+        : undefined,
+    });
   };
 
   return (
     <CustomLogin
+      initialMode={initialMode}
       onSignIn={handleSignIn}
+      onSignUp={handleSignUp}
       onGoogleSignIn={handleGoogleSignIn}
       onResetPassword={handleResetPassword}
-      onCreateAccount={handleCreateAccount}
     />
   );
 };

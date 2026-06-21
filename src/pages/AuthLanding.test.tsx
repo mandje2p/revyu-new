@@ -22,9 +22,10 @@ vi.mock("../components/ui/custom-login", () => ({
       <button type="button" onClick={() => props.onResetPassword("a@b.com")}>
         Reset
       </button>
-      <button type="button" onClick={() => props.onCreateAccount()}>
-        CreateAccount
+      <button type="button" onClick={() => props.onSignUp("new@b.com", "pwd", "+33612345678", "Alice Martin")}>
+        SignUp
       </button>
+      <div data-testid="mode">{props.initialMode ?? "signin"}</div>
     </div>
   ),
 }));
@@ -140,22 +141,44 @@ describe("AuthLanding", () => {
     expect(signInWithGoogle).toHaveBeenCalledWith(true);
   });
 
-  it("Create account: redirige vers /auth/signup", async () => {
+  it("signup email: redirige vers /verify-phone avec préremplissage OTP", async () => {
     const user = userEvent.setup();
+    const signup = vi.fn().mockResolvedValue({ hasActiveSession: true });
     const { useAuth } = (await import("../hooks/useAuth")) as any;
-    useAuth.mockReturnValue({ login: vi.fn(), signInWithGoogle: vi.fn(), forgotPassword: vi.fn() });
+    useAuth.mockReturnValue({
+      login: vi.fn(),
+      signup,
+      signInWithGoogle: vi.fn(),
+      forgotPassword: vi.fn(),
+    });
 
     render(
       <MemoryRouter initialEntries={["/auth"]}>
         <LocationDisplay />
         <Routes>
           <Route path="/auth" element={<AuthLanding />} />
-          <Route path="/auth/signup" element={<div>Signup</div>} />
+          <Route path="/verify-phone" element={<div>VerifyPhone</div>} />
         </Routes>
       </MemoryRouter>,
     );
 
-    await user.click(screen.getByRole("button", { name: "CreateAccount" }));
-    expect(screen.getByTestId("location")).toHaveTextContent("/auth/signup");
+    await user.click(screen.getByRole("button", { name: "SignUp" }));
+    expect(signup).toHaveBeenCalledWith("new@b.com", "pwd", "+33612345678", "Alice Martin");
+    expect(screen.getByTestId("location")).toHaveTextContent("/verify-phone");
+  });
+
+  it("pré-ouvre le mode inscription quand AuthLanding reçoit initialMode='signup'", async () => {
+    const { useAuth } = (await import("../hooks/useAuth")) as any;
+    useAuth.mockReturnValue({ login: vi.fn(), signup: vi.fn(), signInWithGoogle: vi.fn(), forgotPassword: vi.fn() });
+
+    render(
+      <MemoryRouter initialEntries={["/auth/signup"]}>
+        <Routes>
+          <Route path="/auth/signup" element={<AuthLanding initialMode="signup" />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByTestId("mode")).toHaveTextContent("signup");
   });
 });
