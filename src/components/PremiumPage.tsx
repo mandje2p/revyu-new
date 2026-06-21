@@ -76,7 +76,7 @@ export const PremiumHero = ({
 }: PremiumHeroProps): JSX.Element => (
   <section
     className={cn(
-      "overflow-hidden rounded-[30px] border border-white/12 bg-[linear-gradient(135deg,#171228_0%,#261a42_45%,#38235f_100%)] px-5 py-6 text-white shadow-[0_35px_100px_rgba(23,18,40,0.28)] sm:px-6 sm:py-7",
+      "overflow-hidden rounded-[30px] border border-white/12 bg-[#261a42] px-5 py-6 text-white shadow-[0_35px_100px_rgba(23,18,40,0.20)] sm:px-6 sm:py-7",
       className,
     )}
   >
