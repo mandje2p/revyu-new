@@ -21,7 +21,7 @@ const MOBILE_ROUTE_TITLES: Array<{ match: (pathname: string) => boolean; label: 
 ];
 
 /**
- * Affiche le layout principal de l'application avec la sidebar et le contenu de la route courante.
+ * Affiche le layout principal de l'application avec la sidebar et une zone de contenu à scroll unique.
  *
  * La Topbar a été supprimée du layout global : chaque page est responsable d'afficher son propre titre/entête si besoin.
  *
@@ -51,7 +51,7 @@ export const Layout = (): JSX.Element => {
 
   return (
     <div
-      className="relative min-h-screen w-full overflow-x-hidden bg-[linear-gradient(180deg,#0f1020_0%,#1b1432_35%,#f2ecfb_100%)]"
+      className="relative h-screen w-full overflow-hidden bg-[linear-gradient(180deg,#0f1020_0%,#1b1432_35%,#f2ecfb_100%)]"
       style={{ background: currentTheme.colors.backgroundGradient || "linear-gradient(180deg,#0f1020_0%,#1b1432_35%,#f2ecfb_100%)" }}
     >
       <div className="pointer-events-none absolute inset-x-0 top-0 h-[320px] bg-[radial-gradient(circle_at_top,rgba(255,255,255,0.24),transparent_55%)]" />
@@ -72,7 +72,7 @@ export const Layout = (): JSX.Element => {
       />
 
       <div
-        className={`flex min-h-screen flex-col transition-all duration-300 ease-in-out lg:px-6 lg:py-4 ${
+        className={`flex h-screen flex-col overflow-hidden transition-all duration-300 ease-in-out lg:px-6 lg:py-4 ${
           sidebarCollapsed ? "lg:ml-[112px]" : "lg:ml-[294px]"
         }`}
       >
@@ -102,15 +102,10 @@ export const Layout = (): JSX.Element => {
           </div>
         </header>
 
-        <div className="flex-1 p-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] sm:p-5 lg:p-0">
-          <div className="mx-auto max-w-[1500px]">
-            <div
-              className="space-y-4 rounded-[34px] border border-white/10 bg-white/14 p-4 shadow-[0_28px_100px_rgba(19,15,35,0.18)] backdrop-blur-xl sm:p-5 lg:min-h-[calc(100vh-2rem)] lg:p-6"
-              style={{ backgroundColor: currentTheme.colors.cardBackground ? `${currentTheme.colors.cardBackground}F0` : undefined }}
-            >
-              <div key={location.pathname} className="animate-page-fade-in">
-                <Outlet />
-              </div>
+        <div className="flex-1 min-h-0 p-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] sm:p-5 lg:px-0 lg:pb-4 lg:pt-2">
+          <div className="mx-auto h-full max-w-[1500px] overflow-y-auto overscroll-contain pr-1">
+            <div key={location.pathname} className="animate-page-fade-in pb-1">
+              <Outlet />
             </div>
           </div>
         </div>

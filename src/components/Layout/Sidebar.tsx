@@ -3,6 +3,7 @@ import {
   ChevronLeftIcon,
   ChevronRightIcon,
   HelpCircleIcon,
+  Layers3Icon,
   LayoutDashboardIcon,
   LogOutIcon,
   SettingsIcon,
@@ -10,7 +11,6 @@ import {
   ChevronDownIcon,
   UserIcon,
   StarIcon,
-  ChevronUpIcon,
   XIcon,
 } from "lucide-react";
 import React, { useState } from "react";
@@ -41,7 +41,7 @@ type SidebarProps = {
 };
 
 /**
- * Barre latérale de navigation principale (collapsible) affichant les entrées clés et le sous-menu Fidélité.
+ * Barre latérale de navigation principale (collapsible) affichant les entrées clés du produit.
  *
  * @param {SidebarProps} props Propriétés du composant.
  * @param {(collapsed: boolean) => void} props.onCollapseChange Callback déclenché lors du toggle de réduction/extension.
@@ -60,7 +60,6 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
   const { logout, user } = useAuth();
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [showLanguageDropdown, setShowLanguageDropdown] = useState(false);
-  const [showLoyaltyMenu, setShowLoyaltyMenu] = useState(true);
 
   const userMetadata = (user?.user_metadata ?? {}) as Record<string, unknown>;
   const userDisplayName = (() => {
@@ -83,17 +82,10 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
   const navigationItems: NavItem[] = [
     { icon: LayoutDashboardIcon, label: "Mon tableau de bord", path: DASHBOARD_PATH },
     { icon: StarIcon, label: "Gérer les avis (réputation)", path: "/google-reviews" },
+    { icon: Layers3Icon, label: "Fidélité & Jeux", path: "/loyalty/performance" },
     { icon: UserIcon, label: "Mes utilisateurs", path: "/users" },
     { icon: Building2Icon, label: t('nav.business'), path: "/business" },
     { icon: HelpCircleIcon, label: t('nav.faq'), path: "/faq" },
-  ];
-
-  const loyaltyItems: Array<{ label: string; path: string }> = [
-    { label: "Accueil & performance", path: "/loyalty/performance" },
-    { label: "Actions à réaliser", path: "/loyalty/actions" },
-    { label: "Jeu & personnalisation", path: "/loyalty/customization" },
-    { label: "Gains & Conditions", path: "/loyalty/gains" },
-    { label: "Aperçu & test", path: "/loyalty/preview" },
   ];
 
   /**
@@ -237,83 +229,9 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
             )}
           </Button>
         </div>
-
-        {!isCollapsed && (
-          <div className="px-5 pb-4">
-            <div className="rounded-[22px] border border-white/10 bg-white/6 px-4 py-3">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-white/45">Premium onboarding</p>
-              <p className="mt-2 text-[12px] leading-5 text-[#cdc5df]">
-                Votre espace premium Revyu. Configurez votre campagne et activez vos avis.
-              </p>
-            </div>
-          </div>
-        )}
-
-        {!isCollapsed && (
-          <div className="mx-4 mb-3 rounded-[22px] border border-white/10 bg-[linear-gradient(135deg,rgba(255,255,255,0.10),rgba(255,255,255,0.03))] px-4 py-3">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-white/45">Pilotage</p>
-            <div className="mt-3 grid grid-cols-2 gap-2">
-              <div className="rounded-[16px] border border-white/8 bg-black/10 px-3 py-2">
-                <div className="text-[10px] uppercase tracking-[0.22em] text-white/35">Avis</div>
-                <div className="mt-1 text-[14px] font-semibold text-white">Google</div>
-              </div>
-              <div className="rounded-[16px] border border-white/8 bg-black/10 px-3 py-2">
-                <div className="text-[10px] uppercase tracking-[0.22em] text-white/35">Jeu</div>
-                <div className="mt-1 text-[14px] font-semibold text-white">Loyalty</div>
-              </div>
-            </div>
-          </div>
-        )}
-
         <div className="flex-1 overflow-y-auto px-4">
           <div className="space-y-1.5">
-            <Button
-              variant="ghost"
-              onClick={() => handleNavigation({ icon: LayoutDashboardIcon, label: "Mon tableau de bord", path: DASHBOARD_PATH })}
-              className={`w-full ${isCollapsed ? 'justify-center px-2.5' : 'justify-start px-4'} h-auto py-3 text-[#d5cde3] hover:text-white hover:bg-white/10 ${
-                isActive(DASHBOARD_PATH) ? "rounded-[20px] border border-white/15 bg-[linear-gradient(135deg,rgba(255,255,255,0.18),rgba(255,255,255,0.08))] text-white shadow-[0_14px_30px_rgba(0,0,0,0.18)]" : "hover:rounded-[20px]"
-              }`}
-              title={isCollapsed ? "Mon tableau de bord" : undefined}
-            >
-              <LayoutDashboardIcon className={`h-5 w-5 ${isCollapsed ? '' : 'mr-3'} ${isActive(DASHBOARD_PATH) ? 'text-white' : ''}`} />
-              {!isCollapsed && <span className="text-[13px] font-medium">Mon tableau de bord</span>}
-            </Button>
-
-            {!isCollapsed && (
-              <div className="mt-2">
-                <button
-                  type="button"
-                  onClick={() => setShowLoyaltyMenu((v) => !v)}
-                  className="flex w-full items-center justify-between rounded-[20px] border border-transparent px-4 py-3 text-[#d5cde3] transition-colors hover:bg-white/10 hover:text-white"
-                >
-                  <span className="text-[13px] font-medium">Fidélité & Jeux</span>
-                  {showLoyaltyMenu ? (
-                    <ChevronUpIcon className="h-4 w-4" />
-                  ) : (
-                    <ChevronDownIcon className="h-4 w-4" />
-                  )}
-                </button>
-
-                {showLoyaltyMenu && (
-                  <div className="mt-1 space-y-1.5 pl-2">
-                    {loyaltyItems.map((item) => (
-                      <button
-                        key={item.path}
-                        type="button"
-                        onClick={() => handleNavigation({ icon: LayoutDashboardIcon, label: item.label, path: item.path })}
-                        className={`w-full rounded-[18px] px-4 py-3 text-left text-[12px] ${
-                          isActive(item.path) ? "border border-white/10 bg-[linear-gradient(135deg,rgba(255,255,255,0.18),rgba(255,255,255,0.08))] text-white" : "text-[#d5cde3] hover:bg-white/8 hover:text-white"
-                        }`}
-                      >
-                        {item.label}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
-
-            {navigationItems.slice(1).map((item) => (
+            {navigationItems.map((item) => (
               <Button
                 key={item.label}
                 variant="ghost"

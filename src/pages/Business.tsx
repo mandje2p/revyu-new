@@ -26,6 +26,15 @@ type BusinessFormState = {
 const inputClassName =
   "w-full rounded-[18px] border border-[#e6dff2] bg-[#faf8ff] px-4 py-3 text-sm text-[#1f1838] outline-none transition focus:border-[#c4bad9] focus:bg-white";
 
+/**
+ * Normalise l'affichage d'un lien externe dans la fiche Business.
+ *
+ * @param {string} value Valeur brute saisie ou chargée depuis la configuration.
+ * @returns {string} Le lien trimé ou un tiret cadratin si aucun lien n'est défini.
+ * @throws {never} Ne lève pas d'erreur.
+ * @example
+ * readLinkState(" https://google.com "); // "https://google.com"
+ */
 const readLinkState = (value: string): string => {
   const trimmed = value.trim();
   return trimmed ? trimmed : "—";
@@ -58,6 +67,14 @@ export default function Business(): JSX.Element {
     tripadvisorUrl: "",
   });
 
+  /**
+   * Résout l'organisation et le jeu actif afin de relier la fiche Business au bon périmètre.
+   *
+   * @returns {Promise<{ orgId: string; gameId: string } | null>} Contexte org/game prêt pour la lecture et la sauvegarde.
+   * @throws {never} Les erreurs Supabase sont absorbées par l'appelant qui affiche ensuite un message UI.
+   * @example
+   * const context = await resolveOrgContext();
+   */
   const resolveOrgContext = async (): Promise<{ orgId: string; gameId: string } | null> => {
     if (!isSupabaseConfigured || !supabase) return null;
 
@@ -122,6 +139,14 @@ export default function Business(): JSX.Element {
     })().catch(() => null);
   }, []);
 
+  /**
+   * Sauvegarde la fiche Business courante dans la configuration détaillée de l'organisation.
+   *
+   * @returns {Promise<void>} Résout après la tentative de persistance et met à jour l'état d'édition.
+   * @throws {never} Les erreurs sont capturées puis affichées dans le bloc d'état de la page.
+   * @example
+   * await handleSave();
+   */
   const handleSave = async () => {
     setSaveError(null);
     setIsSaving(true);
@@ -166,6 +191,38 @@ export default function Business(): JSX.Element {
     () => [businessInfo.instagramUrl, businessInfo.facebookUrl, businessInfo.tiktokUrl, businessInfo.tripadvisorUrl].filter((value) => value.trim()).length,
     [businessInfo.facebookUrl, businessInfo.instagramUrl, businessInfo.tiktokUrl, businessInfo.tripadvisorUrl],
   );
+  const completionChecks = useMemo(
+    () => [
+      Boolean(businessInfo.name.trim()),
+      Boolean(businessInfo.address.trim()),
+      Boolean(businessInfo.phone.trim()),
+      Boolean(businessInfo.googlePlaceId.trim() || businessInfo.reviewUrl.trim()),
+      connectedPlatforms > 0,
+    ],
+    [businessInfo.address, businessInfo.googlePlaceId, businessInfo.name, businessInfo.phone, businessInfo.reviewUrl, connectedPlatforms],
+  );
+  const completionPercent = Math.round((completionChecks.filter(Boolean).length / completionChecks.length) * 100);
+  const profileSections = [
+    { label: "Nom affiché", value: businessInfo.name || "—", hint: "Visible dans l'expérience client" },
+    { label: "Adresse", value: businessInfo.address || "—", hint: "Utilisée pour l'onboarding et les supports" },
+    { label: "Téléphone", value: businessInfo.phone || "—", hint: "Affiché dans les parcours business" },
+    {
+      label: t("business.defaultLanguage"),
+      value: `${availableLanguages.find((language) => language.code === businessInfo.defaultLanguage)?.flag ?? ""} ${availableLanguages.find((language) => language.code === businessInfo.defaultLanguage)?.name ?? businessInfo.defaultLanguage}`.trim(),
+      hint: "Langue par défaut des parcours",
+    },
+  ];
+  const socialPlatforms = [
+    { key: "instagramUrl", label: "Instagram", placeholder: "https://instagram.com/votre-compte" },
+    { key: "facebookUrl", label: "Facebook", placeholder: "https://facebook.com/votre-page" },
+    { key: "tiktokUrl", label: "TikTok", placeholder: "https://tiktok.com/@votre-compte" },
+    { key: "tripadvisorUrl", label: "Tripadvisor", placeholder: "https://tripadvisor.com/..." },
+  ] as const;
+  const reuseZones = [
+    "Dashboard premium et indicateurs de progression",
+    "Actions fidélité préremplies pour Google et les réseaux sociaux",
+    "Parcours d'onboarding et QR code client",
+  ];
 
   const heroActions = (
     <>
@@ -209,181 +266,244 @@ export default function Business(): JSX.Element {
     <PremiumPage>
       <PremiumHero
         eyebrow="Business"
-        title={t("business.title")}
-        description={t("business.subtitle")}
-        badge={isEditing ? "Mode édition" : "Fiche premium active"}
+        title="Une fiche entreprise claire, unique et réutilisable"
+        description="Centralisez ici les informations métier qui alimentent les avis Google, les actions fidélité et les écrans premium du produit."
+        badge={isEditing ? "Mode édition" : completionPercent >= 80 ? "Fiche presque complète" : "Configuration à compléter"}
         actions={heroActions}
         meta={
           <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/8 px-3 py-1.5">
             <ShieldCheck className="h-3.5 w-3.5" />
-            Données réutilisées dans le dashboard, les avis et la fidélité
+            Une seule source de vérité pour le dashboard, les avis et la fidélité
           </span>
         }
       >
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <PremiumStat label="Établissement" value={businessInfo.name || "—"} hint="Nom affiché dans l'expérience client" icon={<Building2 className="h-5 w-5" />} />
-          <PremiumStat label="Téléphone" value={businessInfo.phone || "—"} hint="Numéro public utilisé dans la fiche" icon={<Phone className="h-5 w-5" />} />
-          <PremiumStat label="Avis" value={businessInfo.googlePlaceId ? "Connecté" : "À connecter"} hint="Google Places + URL de collecte" icon={<MapPinned className="h-5 w-5" />} />
-          <PremiumStat label="Canaux" value={connectedPlatforms} hint="Liens sociaux préremplis pour les actions" icon={<Globe2 className="h-5 w-5" />} />
+          <PremiumStat label="Établissement" value={businessInfo.name || "—"} hint="Nom affiché dans les parcours clients" icon={<Building2 className="h-5 w-5" />} />
+          <PremiumStat label="Téléphone" value={businessInfo.phone || "—"} hint="Contact public réutilisé partout" icon={<Phone className="h-5 w-5" />} />
+          <PremiumStat label="Avis" value={businessInfo.googlePlaceId || businessInfo.reviewUrl ? "Prêts" : "À connecter"} hint="Google Places ou URL de collecte" icon={<MapPinned className="h-5 w-5" />} />
+          <PremiumStat label="Complétude" value={`${completionPercent}%`} hint={`${connectedPlatforms} canal${connectedPlatforms > 1 ? "x" : ""} social${connectedPlatforms > 1 ? "ux" : ""} connecté${connectedPlatforms > 1 ? "s" : ""}`} icon={<Globe2 className="h-5 w-5" />} />
         </div>
       </PremiumHero>
 
       <div className="grid gap-6 xl:grid-cols-[1.3fr_0.85fr]">
-        <PremiumPanel elevated className="p-5 sm:p-6">
-          <div className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <h2 className="text-[20px] font-semibold text-[#1f1838]">Informations de l'Entreprise</h2>
-              <p className="mt-1 text-sm text-[#6c6485]">Base de vérité partagée par l'onboarding, les avis Google et les actions fidélité.</p>
-            </div>
-            <span className="inline-flex rounded-full border border-[#ebe2f8] bg-[#f7f2ff] px-3 py-1 text-[11px] font-medium text-[#5f5678]">
-              Responsive et synchronisé
-            </span>
-          </div>
-
-          <div className="grid gap-5 md:grid-cols-2">
-            <div className="md:col-span-2">
-              <label className="mb-2 block text-sm font-medium text-[#3f3757]">Nom de l'Entreprise</label>
-              {isEditing ? (
-                <input
-                  type="text"
-                  value={businessInfo.name}
-                  onChange={(event) => setBusinessInfo((prev) => ({ ...prev, name: event.target.value }))}
-                  className={inputClassName}
-                  placeholder="Nom de votre entreprise"
-                />
-              ) : (
-                <div className="rounded-[18px] border border-[#ece4f8] bg-[#faf8ff] px-4 py-3 text-sm text-[#1f1838]">{businessInfo.name}</div>
-              )}
+        <div className="space-y-6">
+          <PremiumPanel elevated className="p-5 sm:p-6">
+            <div className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <h2 className="text-[20px] font-semibold text-[#1f1838]">Identité de l'établissement</h2>
+                <p className="mt-1 text-sm text-[#6c6485]">Les champs essentiels restent regroupés pour éviter les doublons entre vos modules premium.</p>
+              </div>
+              <span className="inline-flex rounded-full border border-[#ebe2f8] bg-[#f7f2ff] px-3 py-1 text-[11px] font-medium text-[#5f5678]">
+                Fiche centralisée
+              </span>
             </div>
 
-            <div className="md:col-span-2">
-              <label className="mb-2 block text-sm font-medium text-[#3f3757]">Adresse de l'Entreprise</label>
-              {isEditing ? (
-                <textarea
-                  value={businessInfo.address}
-                  onChange={(event) => setBusinessInfo((prev) => ({ ...prev, address: event.target.value }))}
-                  rows={3}
-                  className={inputClassName}
-                  placeholder="Adresse complète de votre entreprise"
-                />
-              ) : (
-                <div className="rounded-[18px] border border-[#ece4f8] bg-[#faf8ff] px-4 py-3 text-sm text-[#1f1838]">{businessInfo.address}</div>
-              )}
-            </div>
-
-            <div>
-              <label className="mb-2 block text-sm font-medium text-[#3f3757]">Numéro de Téléphone</label>
-              {isEditing ? (
-                <input
-                  type="tel"
-                  value={businessInfo.phone}
-                  onChange={(event) => setBusinessInfo((prev) => ({ ...prev, phone: event.target.value }))}
-                  className={inputClassName}
-                  placeholder="+33 1 23 45 67 89"
-                />
-              ) : (
-                <div className="flex items-center gap-2 rounded-[18px] border border-[#ece4f8] bg-[#faf8ff] px-4 py-3 text-sm text-[#1f1838]">
-                  <Phone className="h-4 w-4 text-[#6c6485]" />
-                  {businessInfo.phone}
-                </div>
-              )}
-            </div>
-
-            <div>
-              <label className="mb-2 block text-sm font-medium text-[#3f3757]">{t("business.defaultLanguage")}</label>
-              <p className="mb-3 text-[11px] leading-5 text-[#847b9d]">{t("business.defaultLanguageDesc")}</p>
-              {isEditing ? (
-                <select
-                  value={businessInfo.defaultLanguage}
-                  onChange={(event) => setBusinessInfo((prev) => ({ ...prev, defaultLanguage: event.target.value as BusinessFormState["defaultLanguage"] }))}
-                  className={inputClassName}
-                >
-                  {availableLanguages.map((language) => (
-                    <option key={language.code} value={language.code}>
-                      {language.flag} {language.name}
-                    </option>
-                  ))}
-                </select>
-              ) : (
-                <div className="rounded-[18px] border border-[#ece4f8] bg-[#faf8ff] px-4 py-3 text-sm text-[#1f1838]">
-                  {availableLanguages.find((language) => language.code === businessInfo.defaultLanguage)?.flag} {availableLanguages.find((language) => language.code === businessInfo.defaultLanguage)?.name}
-                </div>
-              )}
-            </div>
-          </div>
-        </PremiumPanel>
-
-        <PremiumPanel elevated className="p-5 sm:p-6">
-          <div className="mb-6">
-            <h2 className="text-[20px] font-semibold text-[#1f1838]">Plateformes</h2>
-            <p className="mt-1 text-sm text-[#6c6485]">Ces liens alimentent automatiquement les modules Reviews, Actions à réaliser et tableaux de bord premium.</p>
-          </div>
-
-          <div className="space-y-5">
-            <div>
-              <label className="mb-2 block text-sm font-medium text-[#3f3757]">Google Place ID</label>
-              <p className="mb-3 text-[11px] leading-5 text-[#847b9d]">Optionnel : utilisé pour synchroniser les avis via Google Places.</p>
-              {isEditing ? (
-                <GooglePlaceSearchInput
-                  id="business-google-place-search"
-                  label="Rechercher un établissement"
-                  placeholder="Tapez un nom, une adresse…"
-                  placeId={businessInfo.googlePlaceId}
-                  onPlaceIdChange={(placeId) => setBusinessInfo((prev) => ({ ...prev, googlePlaceId: placeId }))}
-                />
-              ) : (
-                <div className="rounded-[18px] border border-[#ece4f8] bg-[#faf8ff] px-4 py-3 text-sm text-[#1f1838] break-all">{businessInfo.googlePlaceId || "—"}</div>
-              )}
-            </div>
-
-            <div>
-              <label className="mb-2 block text-sm font-medium text-[#3f3757]">URL d'avis Google</label>
-              <p className="mb-3 text-[11px] leading-5 text-[#847b9d]">Réutilisée automatiquement dans “Actions à réaliser” pour préremplir l’action Google.</p>
-              {isEditing ? (
-                <input
-                  type="url"
-                  value={businessInfo.reviewUrl}
-                  onChange={(event) => setBusinessInfo((prev) => ({ ...prev, reviewUrl: event.target.value }))}
-                  className={inputClassName}
-                  placeholder="https://search.google.com/local/writereview?placeid=..."
-                />
-              ) : (
-                <div className="rounded-[18px] border border-[#ece4f8] bg-[#faf8ff] px-4 py-3 text-sm text-[#1f1838] break-all">{readLinkState(businessInfo.reviewUrl)}</div>
-              )}
-            </div>
-
-            {[
-              { key: "instagramUrl", label: "Instagram", placeholder: "https://instagram.com/votre-compte" },
-              { key: "facebookUrl", label: "Facebook", placeholder: "https://facebook.com/votre-page" },
-              { key: "tiktokUrl", label: "TikTok", placeholder: "https://tiktok.com/@votre-compte" },
-              { key: "tripadvisorUrl", label: "Tripadvisor", placeholder: "https://tripadvisor.com/..." },
-            ].map((platform) => (
-              <div key={platform.key}>
-                <label className="mb-2 block text-sm font-medium text-[#3f3757]">{platform.label}</label>
+            <div className="grid gap-5 md:grid-cols-2">
+              <div className="md:col-span-2">
+                <label className="mb-2 block text-sm font-medium text-[#3f3757]">Nom de l'Entreprise</label>
                 {isEditing ? (
                   <input
-                    type="url"
-                    value={businessInfo[platform.key as keyof BusinessFormState] as string}
-                    onChange={(event) =>
-                      setBusinessInfo((prev) => ({
-                        ...prev,
-                        [platform.key]: event.target.value,
-                      }))
-                    }
+                    type="text"
+                    value={businessInfo.name}
+                    onChange={(event) => setBusinessInfo((prev) => ({ ...prev, name: event.target.value }))}
                     className={inputClassName}
-                    placeholder={platform.placeholder}
+                    placeholder="Nom de votre entreprise"
                   />
                 ) : (
-                  <div className="rounded-[18px] border border-[#ece4f8] bg-[#faf8ff] px-4 py-3 text-sm text-[#1f1838] break-all">
-                    {readLinkState(businessInfo[platform.key as keyof BusinessFormState] as string)}
+                  <div className="rounded-[18px] border border-[#ece4f8] bg-[#faf8ff] px-4 py-3 text-sm text-[#1f1838]">{businessInfo.name}</div>
+                )}
+              </div>
+
+              <div className="md:col-span-2">
+                <label className="mb-2 block text-sm font-medium text-[#3f3757]">Adresse de l'Entreprise</label>
+                {isEditing ? (
+                  <textarea
+                    value={businessInfo.address}
+                    onChange={(event) => setBusinessInfo((prev) => ({ ...prev, address: event.target.value }))}
+                    rows={3}
+                    className={inputClassName}
+                    placeholder="Adresse complète de votre entreprise"
+                  />
+                ) : (
+                  <div className="rounded-[18px] border border-[#ece4f8] bg-[#faf8ff] px-4 py-3 text-sm text-[#1f1838]">{businessInfo.address}</div>
+                )}
+              </div>
+
+              <div>
+                <label className="mb-2 block text-sm font-medium text-[#3f3757]">Numéro de Téléphone</label>
+                {isEditing ? (
+                  <input
+                    type="tel"
+                    value={businessInfo.phone}
+                    onChange={(event) => setBusinessInfo((prev) => ({ ...prev, phone: event.target.value }))}
+                    className={inputClassName}
+                    placeholder="+33 1 23 45 67 89"
+                  />
+                ) : (
+                  <div className="flex items-center gap-2 rounded-[18px] border border-[#ece4f8] bg-[#faf8ff] px-4 py-3 text-sm text-[#1f1838]">
+                    <Phone className="h-4 w-4 text-[#6c6485]" />
+                    {businessInfo.phone}
                   </div>
                 )}
               </div>
-            ))}
 
-            {saveError ? <div className="rounded-[18px] border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{saveError}</div> : null}
-          </div>
-        </PremiumPanel>
+              <div>
+                <label className="mb-2 block text-sm font-medium text-[#3f3757]">{t("business.defaultLanguage")}</label>
+                <p className="mb-3 text-[11px] leading-5 text-[#847b9d]">{t("business.defaultLanguageDesc")}</p>
+                {isEditing ? (
+                  <select
+                    value={businessInfo.defaultLanguage}
+                    onChange={(event) => setBusinessInfo((prev) => ({ ...prev, defaultLanguage: event.target.value as BusinessFormState["defaultLanguage"] }))}
+                    className={inputClassName}
+                  >
+                    {availableLanguages.map((language) => (
+                      <option key={language.code} value={language.code}>
+                        {language.flag} {language.name}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <div className="rounded-[18px] border border-[#ece4f8] bg-[#faf8ff] px-4 py-3 text-sm text-[#1f1838]">
+                    {availableLanguages.find((language) => language.code === businessInfo.defaultLanguage)?.flag} {availableLanguages.find((language) => language.code === businessInfo.defaultLanguage)?.name}
+                  </div>
+                )}
+              </div>
+            </div>
+          </PremiumPanel>
+
+          <PremiumPanel elevated className="p-5 sm:p-6">
+            <div className="mb-6">
+              <h2 className="text-[20px] font-semibold text-[#1f1838]">Réputation & collecte</h2>
+              <p className="mt-1 text-sm text-[#6c6485]">Connectez ici votre établissement Google et l'URL d'avis utilisée dans les parcours d'acquisition.</p>
+            </div>
+
+            <div className="grid gap-5 lg:grid-cols-2">
+              <div>
+                <label className="mb-2 block text-sm font-medium text-[#3f3757]">Google Place ID</label>
+                <p className="mb-3 text-[11px] leading-5 text-[#847b9d]">Optionnel : permet de synchroniser automatiquement votre fiche Google Places.</p>
+                {isEditing ? (
+                  <GooglePlaceSearchInput
+                    id="business-google-place-search"
+                    label="Rechercher un établissement"
+                    placeholder="Tapez un nom, une adresse…"
+                    placeId={businessInfo.googlePlaceId}
+                    onPlaceIdChange={(placeId) => setBusinessInfo((prev) => ({ ...prev, googlePlaceId: placeId }))}
+                  />
+                ) : (
+                  <div className="rounded-[18px] border border-[#ece4f8] bg-[#faf8ff] px-4 py-3 text-sm text-[#1f1838] break-all">{businessInfo.googlePlaceId || "—"}</div>
+                )}
+              </div>
+
+              <div>
+                <label className="mb-2 block text-sm font-medium text-[#3f3757]">URL d'avis Google</label>
+                <p className="mb-3 text-[11px] leading-5 text-[#847b9d]">Réutilisée automatiquement pour guider vos clients vers le dépôt d'avis.</p>
+                {isEditing ? (
+                  <input
+                    type="url"
+                    value={businessInfo.reviewUrl}
+                    onChange={(event) => setBusinessInfo((prev) => ({ ...prev, reviewUrl: event.target.value }))}
+                    className={inputClassName}
+                    placeholder="https://search.google.com/local/writereview?placeid=..."
+                  />
+                ) : (
+                  <div className="rounded-[18px] border border-[#ece4f8] bg-[#faf8ff] px-4 py-3 text-sm text-[#1f1838] break-all">{readLinkState(businessInfo.reviewUrl)}</div>
+                )}
+              </div>
+            </div>
+          </PremiumPanel>
+
+          <PremiumPanel elevated className="p-5 sm:p-6">
+            <div className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <h2 className="text-[20px] font-semibold text-[#1f1838]">Réseaux sociaux & plateformes</h2>
+                <p className="mt-1 text-sm text-[#6c6485]">Ces liens servent à préremplir vos actions et à homogénéiser la présence de votre établissement.</p>
+              </div>
+              <span className="inline-flex rounded-full border border-[#ebe2f8] bg-[#f7f2ff] px-3 py-1 text-[11px] font-medium text-[#5f5678]">
+                {connectedPlatforms} connecté{connectedPlatforms > 1 ? "s" : ""}
+              </span>
+            </div>
+
+            <div className="grid gap-5 md:grid-cols-2">
+              {socialPlatforms.map((platform) => (
+                <div key={platform.key}>
+                  <label className="mb-2 block text-sm font-medium text-[#3f3757]">{platform.label}</label>
+                  {isEditing ? (
+                    <input
+                      type="url"
+                      value={businessInfo[platform.key]}
+                      onChange={(event) =>
+                        setBusinessInfo((prev) => ({
+                          ...prev,
+                          [platform.key]: event.target.value,
+                        }))
+                      }
+                      className={inputClassName}
+                      placeholder={platform.placeholder}
+                    />
+                  ) : (
+                    <div className="rounded-[18px] border border-[#ece4f8] bg-[#faf8ff] px-4 py-3 text-sm text-[#1f1838] break-all">
+                      {readLinkState(businessInfo[platform.key])}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </PremiumPanel>
+        </div>
+
+        <div className="space-y-6">
+          <PremiumPanel elevated className="p-5 sm:p-6">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h2 className="text-[20px] font-semibold text-[#1f1838]">Résumé Business</h2>
+                <p className="mt-1 text-sm text-[#6c6485]">Une lecture rapide des informations déjà prêtes à diffuser.</p>
+              </div>
+              <span className="inline-flex rounded-full border border-[#dcd1ef] bg-[#f5efff] px-3 py-1 text-[11px] font-medium text-[#5f5678]">
+                {completionPercent}% complété
+              </span>
+            </div>
+
+            <div className="mt-5 space-y-3">
+              {profileSections.map((section) => (
+                <div key={section.label} className="rounded-[20px] border border-[#ece4f8] bg-[#fbf9ff] px-4 py-4">
+                  <div className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#8a7fa5]">{section.label}</div>
+                  <div className="mt-2 text-sm font-medium text-[#1f1838]">{section.value}</div>
+                  <div className="mt-1 text-[12px] text-[#6c6485]">{section.hint}</div>
+                </div>
+              ))}
+            </div>
+          </PremiumPanel>
+
+          <PremiumPanel className="p-5 sm:p-6">
+            <h2 className="text-[18px] font-semibold text-[#1f1838]">Diffusion automatique</h2>
+            <p className="mt-1 text-sm text-[#6c6485]">Ces données sont immédiatement réutilisées dans les zones clés du produit.</p>
+            <div className="mt-5 space-y-3">
+              {reuseZones.map((zone) => (
+                <div key={zone} className="flex items-start gap-3 rounded-[18px] border border-[#ece4f8] bg-[#faf8ff] px-4 py-3">
+                  <span className="mt-1 h-2.5 w-2.5 rounded-full bg-[#7c3aed]" />
+                  <span className="text-sm text-[#3f3757]">{zone}</span>
+                </div>
+              ))}
+            </div>
+          </PremiumPanel>
+
+          <PremiumPanel className="p-5 sm:p-6">
+            <h2 className="text-[18px] font-semibold text-[#1f1838]">Statut des connecteurs</h2>
+            <div className="mt-5 space-y-3">
+              {[
+                { label: "Google Place ID", value: businessInfo.googlePlaceId ? "Connecté" : "Non renseigné" },
+                { label: "URL d'avis", value: businessInfo.reviewUrl ? "Prête à l'emploi" : "À renseigner" },
+                { label: "Réseaux sociaux", value: connectedPlatforms > 0 ? `${connectedPlatforms} canal${connectedPlatforms > 1 ? "x" : ""}` : "Aucun lien" },
+              ].map((item) => (
+                <div key={item.label} className="flex items-center justify-between gap-3 rounded-[18px] border border-[#ece4f8] bg-[#fbf9ff] px-4 py-3">
+                  <span className="text-sm text-[#3f3757]">{item.label}</span>
+                  <span className="text-[12px] font-medium text-[#1f1838]">{item.value}</span>
+                </div>
+              ))}
+            </div>
+            {saveError ? <div className="mt-5 rounded-[18px] border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{saveError}</div> : null}
+          </PremiumPanel>
+        </div>
       </div>
     </PremiumPage>
   );

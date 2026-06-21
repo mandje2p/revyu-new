@@ -9,7 +9,7 @@ import { Sidebar } from "./Sidebar";
 import { AuthProvider } from "../../hooks/useAuth";
 
 describe("Sidebar", () => {
-  it("masque les libellés quand la sidebar est repliée (et conserve un title pour l'accessibilité)", async () => {
+  it("simplifie la navigation et masque les libellés quand la sidebar est repliée", async () => {
     const user = userEvent.setup();
     const onCollapseChange = vi.fn();
 
@@ -26,6 +26,10 @@ describe("Sidebar", () => {
     // Libellés visibles en mode étendu
     expect(screen.getByText("Mon tableau de bord")).toBeInTheDocument();
     expect(screen.getByText("Gérer les avis (réputation)")).toBeInTheDocument();
+    expect(screen.getByText("Fidélité & Jeux")).toBeInTheDocument();
+    expect(screen.queryByText("Premium onboarding")).not.toBeInTheDocument();
+    expect(screen.queryByText("Pilotage")).not.toBeInTheDocument();
+    expect(screen.queryByText("Accueil & performance")).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Collapse sidebar" }));
 
@@ -33,6 +37,7 @@ describe("Sidebar", () => {
 
     // Les libellés ne sont plus rendus (sidebar icon-only)
     expect(screen.queryByText("Gérer les avis (réputation)")).not.toBeInTheDocument();
+    expect(screen.queryByText("Fidélité & Jeux")).not.toBeInTheDocument();
 
     // Le label reste disponible via l'attribut title (tooltip)
     expect(screen.getByTitle("Mon tableau de bord")).toBeInTheDocument();
