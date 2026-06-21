@@ -16,7 +16,7 @@ describe("CustomLogin", () => {
 
     expect(screen.getByTestId("custom-login-review-panel")).toHaveClass("hidden", "lg:block");
     expect(screen.getByTestId("custom-login-form")).toHaveClass("max-w-md", "w-full");
-    expect(screen.getByText("Connecte-toi et gère ton espace client")).toBeInTheDocument();
+    expect(screen.getByText("Accédez à votre espace Revyu")).toBeInTheDocument();
   });
 
   it("permet de toggler l'affichage du mot de passe", () => {
@@ -49,10 +49,10 @@ describe("CustomLogin", () => {
     );
 
     fireEvent.change(screen.getByLabelText("Adresse e-mail"), { target: { value: "alice@example.com" } });
-    fireEvent.click(screen.getByRole("button", { name: "Réinitialiser le mot de passe" }));
+    fireEvent.click(screen.getByRole("button", { name: "Recevoir un lien de réinitialisation" }));
 
     expect(resetPassword).toHaveBeenCalledWith("alice@example.com");
-    expect(await screen.findByText("Un lien de réinitialisation a été envoyé à votre adresse e-mail.")).toBeInTheDocument();
+    expect(await screen.findByText("Nous venons de vous envoyer un lien de réinitialisation à cette adresse.")).toBeInTheDocument();
   });
 
   it("soumet le formulaire de connexion en français", async () => {

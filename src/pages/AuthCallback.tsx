@@ -107,7 +107,7 @@ export const AuthCallback = (): JSX.Element => {
 
         navigate(redirect, { replace: true });
       } catch (e) {
-        setError(e instanceof Error ? e.message : "Erreur d'authentification");
+        setError(e instanceof Error ? e.message : "Une erreur empêche la finalisation de votre connexion.");
       }
     };
     run();
@@ -123,7 +123,7 @@ export const AuthCallback = (): JSX.Element => {
             className="mt-4 bg-[#2a2a2a] hover:bg-[#1a1a1a] text-[#C4BAD9] font-medium px-6 py-3 rounded-[12px] shadow-sm transition-all duration-200"
             onClick={() => navigate(AUTH_ENTRY_PATH, { replace: true })}
           >
-            Revenir à la connexion
+            Revenir à l'espace de connexion
           </button>
         </div>
       </div>
@@ -134,7 +134,7 @@ export const AuthCallback = (): JSX.Element => {
     <div className="min-h-screen bg-[linear-gradient(180deg,#FFFFFF_0%,#DED7EE_100%)] flex items-center justify-center">
       <div className="text-center">
         <div className="w-8 h-8 border-2 border-[#C4BAD9] border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-        <p className="text-[#6b7280] text-[14px]">Connexion en cours...</p>
+        <p className="text-[#6b7280] text-[14px]">Finalisation de votre connexion sécurisée...</p>
       </div>
     </div>
   );

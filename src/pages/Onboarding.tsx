@@ -35,11 +35,11 @@ import {
 } from "../lib/routes";
 
 const STEPS = [
-  { id: "business", title: "Entreprise", subtitle: "Les infos visibles par vos clients." },
-  { id: "google", title: "Google", subtitle: "Connectez votre fiche d'avis." },
-  { id: "social", title: "Réseaux sociaux", subtitle: "Ajoutez vos canaux d'engagement." },
-  { id: "wheel", title: "Roue & gains", subtitle: "Préparez votre campagne premium." },
-  { id: "summary", title: "Récap", subtitle: "Vérifiez puis ouvrez l'app." },
+  { id: "business", title: "Établissement", subtitle: "Les informations que vos clients consulteront." },
+  { id: "google", title: "Google", subtitle: "Connectez votre fiche d'avis en quelques instants." },
+  { id: "social", title: "Réseaux sociaux", subtitle: "Ajoutez vos canaux pour prolonger l'engagement." },
+  { id: "wheel", title: "Roue & gains", subtitle: "Configurez votre campagne premium avec précision." },
+  { id: "summary", title: "Récapitulatif", subtitle: "Validez l'ensemble avant l'ouverture de votre espace." },
 ] as const;
 
 function formatProbabilityTotal(value: number): string {
@@ -47,9 +47,9 @@ function formatProbabilityTotal(value: number): string {
 }
 
 /**
- * Affiche l'onboarding premium initial, obligatoire après la vérification SMS.
+ * Affiche l'onboarding premium initial, obligatoire après la vérification SMS pour ouvrir l'espace admin.
  *
- * @returns {JSX.Element} Assistant multi-étapes premium bloquant l'accès à l'app tant qu'il n'est pas finalisé.
+ * @returns {JSX.Element} Assistant multi-étapes premium bloquant l'accès à l'espace admin tant qu'il n'est pas finalisé.
  * @throws {never} Ne lève pas d'erreur ; les erreurs réseau/métier sont affichées dans l'interface.
  * @example
  * <Onboarding />
@@ -259,7 +259,7 @@ export const Onboarding = (): JSX.Element => {
             <SparklesIcon className="h-6 w-6" />
           </div>
           <div className="mx-auto h-10 w-10 animate-spin rounded-full border-2 border-[#c4bad9] border-t-transparent" />
-          <p className="mt-5 text-center text-sm text-[#5b5871]">Préparation de votre espace premium...</p>
+          <p className="mt-5 text-center text-sm text-[#5b5871]">Préparation de votre espace Revyu...</p>
           {error ? <p className="mt-4 text-center text-sm text-red-600">{error}</p> : null}
         </div>
       </div>
@@ -273,7 +273,7 @@ export const Onboarding = (): JSX.Element => {
           <div className="mb-8">
             <img src="/revyulogo.png" alt="Revyu" className="h-10 w-auto object-contain" />
             <p className="mt-5 text-sm leading-6 text-white/70">
-              Votre téléphone est vérifié. Terminez maintenant l'activation premium pour débloquer le dashboard admin.
+              Votre numéro est vérifié. Finalisez maintenant l'activation premium pour débloquer votre tableau de bord admin.
             </p>
           </div>
 
@@ -321,7 +321,7 @@ export const Onboarding = (): JSX.Element => {
               <p className="mt-2 text-sm leading-6 text-[#625c7d]">{STEPS[stepIndex]?.subtitle}</p>
             </div>
             <div className="rounded-full bg-white px-4 py-2 text-xs font-medium text-[#5c5477] shadow-sm">
-              Accès à l'app bloqué jusqu'à validation
+              Ouverture de l'accès administrateur après validation finale
             </div>
           </div>
 
@@ -395,7 +395,8 @@ export const Onboarding = (): JSX.Element => {
             {stepIndex === 1 ? (
               <div className="space-y-5">
                 <div className="rounded-[22px] border border-[#ede6f9] bg-[#f7f1ff] p-4 text-sm leading-6 text-[#5f5678]">
-                  Revyu peut générer automatiquement le lien d'avis si vous fournissez un Google Place ID. Vous pouvez aussi coller une URL d'avis manuelle.
+                  Revyu peut générer automatiquement votre lien d'avis si vous fournissez un Google Place ID. Vous
+                  pouvez également renseigner une URL d'avis manuelle.
                 </div>
                 <GooglePlaceSearchInput
                   id="onboarding-google-place"
@@ -486,7 +487,7 @@ export const Onboarding = (): JSX.Element => {
                   </div>
                   <div>
                     <label htmlFor="loss-probability" className="mb-2 block text-sm font-medium text-[#3f3757]">
-                      Probabilité de PERDU
+                      Probabilité sans gain
                     </label>
                     <input
                       id="loss-probability"
@@ -597,16 +598,17 @@ export const Onboarding = (): JSX.Element => {
             {stepIndex === 4 ? (
               <div className="space-y-6">
                 <div className="rounded-[24px] border border-[#efe5ff] bg-[linear-gradient(135deg,#1f1838_0%,#31245c_100%)] p-6 text-white">
-                  <p className="text-xs uppercase tracking-[0.32em] text-white/60">Prêt à lancer</p>
+                  <p className="text-xs uppercase tracking-[0.32em] text-white/60">Prêt à finaliser</p>
                   <h2 className="mt-3 text-2xl font-semibold">{draft.wheel.gameName}</h2>
                   <p className="mt-3 max-w-2xl text-sm leading-6 text-white/75">
-                    Votre onboarding premium relie votre établissement, vos canaux sociaux et votre roue de gains. Une validation finale déverrouille immédiatement l'application admin.
+                    Votre onboarding premium relie votre établissement, vos canaux sociaux et votre roue de gains. Une
+                    validation finale ouvre immédiatement votre espace administrateur.
                   </p>
                 </div>
 
                 <div className="grid gap-4 md:grid-cols-2">
                   <div className="rounded-[22px] border border-[#ede6f9] bg-[#faf8ff] p-5">
-                    <p className="text-sm font-semibold text-[#2d2448]">Entreprise</p>
+                    <p className="text-sm font-semibold text-[#2d2448]">Établissement</p>
                     <p className="mt-3 text-sm text-[#61597a]">{draft.business.name}</p>
                     <p className="mt-1 text-sm text-[#61597a]">{draft.business.address}</p>
                     <p className="mt-1 text-sm text-[#61597a]">{draft.business.phone}</p>
@@ -627,13 +629,14 @@ export const Onboarding = (): JSX.Element => {
                   </div>
                   <div className="rounded-[22px] border border-[#ede6f9] bg-[#faf8ff] p-5">
                     <p className="text-sm font-semibold text-[#2d2448]">Roue premium</p>
-                    <p className="mt-3 text-sm text-[#61597a]">Probabilité de PERDU : {draft.wheel.lossProbabilityPct}%</p>
+                    <p className="mt-3 text-sm text-[#61597a]">Probabilité sans gain : {draft.wheel.lossProbabilityPct}%</p>
                     <p className="mt-1 text-sm text-[#61597a]">Nombre de gains : {draft.wheel.prizes.length}</p>
                   </div>
                   <div className="rounded-[22px] border border-[#ede6f9] bg-[#faf8ff] p-5">
                     <p className="text-sm font-semibold text-[#2d2448]">Déblocage final</p>
                     <p className="mt-3 text-sm leading-6 text-[#61597a]">
-                      Cliquez sur « Terminer et ouvrir l'app » pour activer les actions premium et marquer définitivement l'onboarding comme terminé.
+                      Cliquez sur « Finaliser et ouvrir l'espace admin » pour activer les actions premium et clôturer
+                      définitivement l'onboarding.
                     </p>
                   </div>
                 </div>
@@ -664,7 +667,7 @@ export const Onboarding = (): JSX.Element => {
               disabled={isSubmitting}
               className="inline-flex items-center justify-center gap-2 rounded-full bg-[#2a2146] px-6 py-3 text-sm font-medium text-[#efe8ff] transition hover:bg-[#1f1838] disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {isSubmitting ? "Sauvegarde..." : stepIndex === 4 ? "Terminer et ouvrir l'app" : "Continuer"}
+              {isSubmitting ? "Enregistrement..." : stepIndex === 4 ? "Finaliser et ouvrir l'espace admin" : "Continuer"}
               <ChevronRightIcon className="h-4 w-4" />
             </button>
           </div>

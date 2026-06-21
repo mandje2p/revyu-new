@@ -49,12 +49,12 @@ describe("AuthSignup", () => {
       </MemoryRouter>,
     );
 
-    await user.type(screen.getByLabelText("Nom"), "Alice Martin");
-    await user.type(screen.getByLabelText("Email"), "new@example.com");
-    await user.type(screen.getByLabelText("Téléphone"), "+33 6 12 34 56 78");
+    await user.type(screen.getByLabelText("Nom complet"), "Alice Martin");
+    await user.type(screen.getByLabelText("Adresse e-mail"), "new@example.com");
+    await user.type(screen.getByLabelText("Téléphone professionnel"), "+33 6 12 34 56 78");
     await user.type(screen.getByLabelText("Mot de passe"), "pass123");
     await user.type(screen.getByLabelText("Confirmer le mot de passe"), "pass123");
-    expect(screen.getByText("Créer votre compte")).toBeInTheDocument();
+    expect(screen.getByText("Ouvrir votre espace Revyu")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Créer mon compte" }));
 
     expect(signup).toHaveBeenCalledWith("new@example.com", "pass123", "+33612345678", "Alice Martin");
@@ -84,14 +84,14 @@ describe("AuthSignup", () => {
       </MemoryRouter>,
     );
 
-    await user.type(screen.getByLabelText("Nom"), "Alice Martin");
-    await user.type(screen.getByLabelText("Email"), "new@example.com");
-    await user.type(screen.getByLabelText("Téléphone"), "0612345678");
+    await user.type(screen.getByLabelText("Nom complet"), "Alice Martin");
+    await user.type(screen.getByLabelText("Adresse e-mail"), "new@example.com");
+    await user.type(screen.getByLabelText("Téléphone professionnel"), "0612345678");
     await user.type(screen.getByLabelText("Mot de passe"), "pass123");
     await user.type(screen.getByLabelText("Confirmer le mot de passe"), "DIFFERENT");
     await user.click(screen.getByRole("button", { name: "Créer mon compte" }));
 
-    expect(await screen.findByText("Les mots de passe ne correspondent pas")).toBeInTheDocument();
+    expect(await screen.findByText("Les mots de passe saisis ne correspondent pas.")).toBeInTheDocument();
     expect(signup).not.toHaveBeenCalled();
   });
 
@@ -110,9 +110,9 @@ describe("AuthSignup", () => {
       </MemoryRouter>,
     );
 
-    await user.type(screen.getByLabelText("Nom"), "Alice Martin");
-    await user.type(screen.getByLabelText("Email"), "new@example.com");
-    await user.type(screen.getByLabelText("Téléphone"), "0612345678");
+    await user.type(screen.getByLabelText("Nom complet"), "Alice Martin");
+    await user.type(screen.getByLabelText("Adresse e-mail"), "new@example.com");
+    await user.type(screen.getByLabelText("Téléphone professionnel"), "0612345678");
     await user.type(screen.getByLabelText("Mot de passe"), "pass123");
     await user.type(screen.getByLabelText("Confirmer le mot de passe"), "pass123");
     await user.click(screen.getByRole("button", { name: "Créer mon compte" }));
@@ -156,14 +156,14 @@ describe("AuthSignup", () => {
       </MemoryRouter>,
     );
 
-    await user.type(screen.getByLabelText("Nom"), "Alice Martin");
-    await user.type(screen.getByLabelText("Email"), "new@example.com");
-    await user.type(screen.getByLabelText("Téléphone"), "abc");
+    await user.type(screen.getByLabelText("Nom complet"), "Alice Martin");
+    await user.type(screen.getByLabelText("Adresse e-mail"), "new@example.com");
+    await user.type(screen.getByLabelText("Téléphone professionnel"), "abc");
     await user.type(screen.getByLabelText("Mot de passe"), "pass123");
     await user.type(screen.getByLabelText("Confirmer le mot de passe"), "pass123");
     await user.click(screen.getByRole("button", { name: "Créer mon compte" }));
 
-    expect(await screen.findByText("Le numéro de téléphone est invalide")).toBeInTheDocument();
+    expect(await screen.findByText("Le numéro de téléphone renseigné est invalide.")).toBeInTheDocument();
     expect(signup).not.toHaveBeenCalled();
   });
 
@@ -182,14 +182,14 @@ describe("AuthSignup", () => {
       </MemoryRouter>,
     );
 
-    await user.type(screen.getByLabelText("Nom"), "   ");
-    await user.type(screen.getByLabelText("Email"), "new@example.com");
-    await user.type(screen.getByLabelText("Téléphone"), "0612345678");
+    await user.type(screen.getByLabelText("Nom complet"), "   ");
+    await user.type(screen.getByLabelText("Adresse e-mail"), "new@example.com");
+    await user.type(screen.getByLabelText("Téléphone professionnel"), "0612345678");
     await user.type(screen.getByLabelText("Mot de passe"), "pass123");
     await user.type(screen.getByLabelText("Confirmer le mot de passe"), "pass123");
     await user.click(screen.getByRole("button", { name: "Créer mon compte" }));
 
-    expect(await screen.findByText("Le nom est requis")).toBeInTheDocument();
+    expect(await screen.findByText("Veuillez renseigner votre nom complet.")).toBeInTheDocument();
     expect(signup).not.toHaveBeenCalled();
   });
 });

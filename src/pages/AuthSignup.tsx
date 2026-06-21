@@ -5,7 +5,7 @@ import { normalizePhoneNumber } from "../lib/phoneVerification";
 import { AUTH_ENTRY_PATH, AUTH_LOGIN_PATH, DASHBOARD_PATH, VERIFY_PHONE_PATH } from "../lib/routes";
 
 /**
- * Écran d'inscription admin avec nom, email, téléphone, mot de passe et entrée Google.
+ * Écran d'ouverture d'espace admin avec nom, email, téléphone, mot de passe et entrée Google.
  *
  * Après une création de compte email avec session active, la page redirige vers `/verify-phone`
  * avec le numéro prérempli et le déclenchement automatique de l'envoi OTP.
@@ -34,25 +34,25 @@ export const AuthSignup = (): JSX.Element => {
 
     const trimmedFullName = fullName.trim();
     if (!trimmedFullName) {
-      setError("Le nom est requis");
+      setError("Veuillez renseigner votre nom complet.");
       return;
     }
 
     if (password !== confirmPassword) {
-      setError("Les mots de passe ne correspondent pas");
+      setError("Les mots de passe saisis ne correspondent pas.");
       return;
     }
 
     const normalizedPhone = normalizePhoneNumber(phone);
     if (!normalizedPhone) {
-      setError("Le numéro de téléphone est invalide");
+      setError("Le numéro de téléphone renseigné est invalide.");
       return;
     }
 
     setIsLoading(true);
     try {
       const signupResult = await signup(email, password, normalizedPhone, trimmedFullName);
-      setSuccess("Compte créé. Vérifie maintenant ton téléphone pour accéder à l'espace admin.");
+      setSuccess("Compte créé avec succès. Confirmez maintenant votre numéro pour finaliser l'accès à l'espace admin.");
       navigate(signupResult.hasActiveSession ? VERIFY_PHONE_PATH : AUTH_LOGIN_PATH, {
         replace: true,
         state: signupResult.hasActiveSession
@@ -63,7 +63,7 @@ export const AuthSignup = (): JSX.Element => {
           : undefined,
       });
     } catch (e2) {
-      setError(e2 instanceof Error ? e2.message : "Erreur lors de la création du compte");
+      setError(e2 instanceof Error ? e2.message : "Impossible de créer votre compte pour le moment.");
     } finally {
       setIsLoading(false);
     }
@@ -75,7 +75,7 @@ export const AuthSignup = (): JSX.Element => {
     try {
       await signInWithGoogle(true);
     } catch (e2) {
-      setError(e2 instanceof Error ? e2.message : "Erreur de connexion Google");
+      setError(e2 instanceof Error ? e2.message : "La connexion avec Google est momentanément indisponible.");
     }
   };
 
@@ -87,16 +87,16 @@ export const AuthSignup = (): JSX.Element => {
         </div>
 
         <div className="mb-8 text-center">
-          <h1 className="text-2xl font-semibold text-gray-900">Créer votre compte</h1>
+          <h1 className="text-2xl font-semibold text-gray-900">Ouvrir votre espace Revyu</h1>
           <p className="mt-2 text-sm text-gray-600">
-            Renseignez vos informations pour activer votre espace admin et confirmer votre numéro par SMS.
+            Créez votre accès administrateur, puis confirmez votre numéro par SMS pour sécuriser l'activation.
           </p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-6">
           <div>
             <label htmlFor="fullName" className="block text-sm font-medium text-gray-700 mb-2">
-              Nom
+              Nom complet
             </label>
             <input
               id="fullName"
@@ -104,7 +104,7 @@ export const AuthSignup = (): JSX.Element => {
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               className="w-full px-4 py-3 bg-gray-50 border border-gray-300 rounded-lg text-gray-900 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all duration-200"
-              placeholder="Votre nom complet"
+              placeholder="Ex. Camille Martin"
               autoComplete="name"
               required
               disabled={isLoading}
@@ -113,7 +113,7 @@ export const AuthSignup = (): JSX.Element => {
 
           <div>
             <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-2">
-              Email
+              Adresse e-mail
             </label>
             <input
               id="email"
@@ -121,7 +121,7 @@ export const AuthSignup = (): JSX.Element => {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className="w-full px-4 py-3 bg-gray-50 border border-gray-300 rounded-lg text-gray-900 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all duration-200"
-              placeholder="Votre email"
+              placeholder="vous@etablissement.fr"
               required
               disabled={isLoading}
             />
@@ -129,7 +129,7 @@ export const AuthSignup = (): JSX.Element => {
 
           <div>
             <label htmlFor="phone" className="block text-sm font-medium text-gray-700 mb-2">
-              Téléphone
+              Téléphone professionnel
             </label>
             <input
               id="phone"
@@ -154,7 +154,7 @@ export const AuthSignup = (): JSX.Element => {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               className="w-full px-4 py-3 bg-gray-50 border border-gray-300 rounded-lg text-gray-900 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all duration-200"
-              placeholder="Mot de passe"
+              placeholder="Créez un mot de passe"
               required
               disabled={isLoading}
             />
@@ -170,7 +170,7 @@ export const AuthSignup = (): JSX.Element => {
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               className="w-full px-4 py-3 bg-gray-50 border border-gray-300 rounded-lg text-gray-900 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all duration-200"
-              placeholder="Confirmer le mot de passe"
+              placeholder="Ressaisissez votre mot de passe"
               required
               disabled={isLoading}
             />
@@ -193,7 +193,7 @@ export const AuthSignup = (): JSX.Element => {
             disabled={isLoading}
             className="w-full bg-[#2a2a2a] hover:bg-[#1a1a1a] text-[#C4BAD9] font-medium px-6 py-3 rounded-[12px] shadow-sm transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {isLoading ? "Création..." : "Créer mon compte"}
+            {isLoading ? "Création en cours..." : "Créer mon compte"}
           </button>
 
           <button
@@ -224,13 +224,13 @@ export const AuthSignup = (): JSX.Element => {
           </button>
 
           <div className="text-center">
-            <span className="text-sm text-gray-600">Déjà un compte ? </span>
+            <span className="text-sm text-gray-600">Vous avez déjà un compte ? </span>
             <button
               type="button"
               onClick={() => navigate(AUTH_ENTRY_PATH)}
               className="text-sm text-purple-600 hover:text-purple-800 font-medium transition-colors"
             >
-              Se connecter
+              Accéder à mon espace
             </button>
           </div>
         </form>

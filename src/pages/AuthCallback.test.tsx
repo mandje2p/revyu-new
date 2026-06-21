@@ -149,7 +149,7 @@ describe("AuthCallback", () => {
     );
 
     expect(await screen.findByText("Invalid code")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Revenir à la connexion" }));
+    await user.click(screen.getByRole("button", { name: "Revenir à l'espace de connexion" }));
     expect(screen.getByTestId("location")).toHaveTextContent("/");
   });
 

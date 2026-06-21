@@ -172,7 +172,7 @@ describe("Onboarding", () => {
     const user = userEvent.setup();
     renderPage();
 
-    expect(await screen.findByRole("heading", { name: "Entreprise" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Établissement" })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /continuer/i }));
 
     expect(await screen.findByText(/Complétez le nom, l'adresse, le téléphone/i)).toBeInTheDocument();
@@ -222,7 +222,7 @@ describe("Onboarding", () => {
     await user.click(screen.getByRole("button", { name: /continuer/i }));
 
     await waitFor(() => expect(onboardingModule.persistWheelStep).toHaveBeenCalled());
-    expect(await screen.findByRole("heading", { name: "Récap" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Récapitulatif" })).toBeInTheDocument();
   });
 
   it("finalise l'onboarding et redirige vers la page demandée", async () => {
@@ -250,8 +250,8 @@ describe("Onboarding", () => {
     const user = userEvent.setup();
     renderPage();
 
-    expect(await screen.findByRole("heading", { name: "Récap" })).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: /Terminer et ouvrir l'app/i }));
+    expect(await screen.findByRole("heading", { name: "Récapitulatif" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /Finaliser et ouvrir l'espace admin/i }));
 
     await waitFor(() => expect(onboardingModule.finalizeOnboarding).toHaveBeenCalled());
     await waitFor(() => expect(refreshProfile).toHaveBeenCalled());

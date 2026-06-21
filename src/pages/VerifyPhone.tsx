@@ -16,7 +16,7 @@ import {
 } from "../lib/routes";
 
 /**
- * Page de vérification OTP du téléphone requise avant l'accès aux écrans privés admin.
+ * Page de vérification OTP du téléphone requise pour sécuriser l'accès aux écrans privés admin.
  *
  * La page supporte un préremplissage du téléphone via `location.state.prefilledPhone`
  * et peut déclencher automatiquement l'envoi OTP juste après le signup email.
@@ -100,13 +100,13 @@ export const VerifyPhone = (): JSX.Element => {
       setSuccess(null);
 
       if (!session?.access_token) {
-        setError("Session expirée. Reconnecte-toi pour vérifier ton téléphone.");
+        setError("Session expirée. Reconnectez-vous pour vérifier votre numéro.");
         return;
       }
 
       const normalizedPhone = normalizePhoneNumber(nextPhone);
       if (!normalizedPhone) {
-        setError("Le numéro de téléphone est invalide");
+        setError("Le numéro de téléphone renseigné est invalide.");
         return;
       }
 
@@ -119,7 +119,7 @@ export const VerifyPhone = (): JSX.Element => {
         setSuccess(`Code de confirmation envoyé par SMS au ${response.maskedPhone}.`);
         await refreshProfile();
       } catch (nextError) {
-        setError(nextError instanceof Error ? nextError.message : "Impossible d'envoyer le code de confirmation.");
+        setError(nextError instanceof Error ? nextError.message : "Impossible d'envoyer le code de confirmation pour le moment.");
       } finally {
         setIsSending(false);
       }
@@ -145,7 +145,7 @@ export const VerifyPhone = (): JSX.Element => {
     setSuccess(null);
 
     if (!session?.access_token) {
-      setError("Session expirée. Reconnecte-toi pour vérifier ton téléphone.");
+      setError("Session expirée. Reconnectez-vous pour vérifier votre numéro.");
       return;
     }
 
@@ -167,7 +167,7 @@ export const VerifyPhone = (): JSX.Element => {
       }
       navigate(ONBOARDING_PATH, { replace: true, state: { from: { pathname: redirectPath } } });
     } catch (nextError) {
-      setError(nextError instanceof Error ? nextError.message : "Impossible de vérifier le code de confirmation.");
+      setError(nextError instanceof Error ? nextError.message : "Impossible de vérifier le code de confirmation pour le moment.");
     } finally {
       setIsVerifying(false);
     }
@@ -178,7 +178,7 @@ export const VerifyPhone = (): JSX.Element => {
       <div className="min-h-screen bg-[linear-gradient(180deg,#FFFFFF_0%,#DED7EE_100%)] flex items-center justify-center">
         <div className="text-center">
           <div className="w-8 h-8 border-2 border-[#C4BAD9] border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-          <p className="text-[#6b7280] text-[14px]">Chargement...</p>
+          <p className="text-[#6b7280] text-[14px]">Préparation de votre espace sécurisé...</p>
         </div>
       </div>
     );
@@ -192,10 +192,10 @@ export const VerifyPhone = (): JSX.Element => {
         </div>
 
         <div className="mb-8">
-          <h1 className="text-2xl font-semibold text-gray-900 mb-2">Vérification du téléphone</h1>
+          <h1 className="text-2xl font-semibold text-gray-900 mb-2">Sécurisez votre accès</h1>
           <p className="text-sm text-gray-600 leading-6">
-            La vérification SMS est obligatoire avant d'accéder à l'espace admin. Renseigne ton numéro pour recevoir
-            un code de confirmation, puis saisis-le ci-dessous.
+            La vérification SMS est requise avant d'accéder à l'espace admin. Confirmez votre numéro pour recevoir un
+            code, puis saisissez-le ci-dessous.
           </p>
           {expiresAt && (
             <p className="mt-3 text-xs text-gray-500">Code valable jusqu&apos;au {new Date(expiresAt).toLocaleTimeString("fr-FR")}.</p>
@@ -205,7 +205,7 @@ export const VerifyPhone = (): JSX.Element => {
         <form onSubmit={handleSendCode} className="space-y-4" noValidate>
           <div>
             <label htmlFor="phone" className="block text-sm font-medium text-gray-700 mb-2">
-              Téléphone
+              Téléphone à vérifier
             </label>
             <input
               id="phone"
@@ -222,7 +222,7 @@ export const VerifyPhone = (): JSX.Element => {
                 {success}
               </p>
             )}
-            {maskedPhone && <p className="mt-2 text-xs text-gray-500">Dernier SMS envoyé : {maskedPhone}</p>}
+            {maskedPhone && <p className="mt-2 text-xs text-gray-500">Dernier envoi : {maskedPhone}</p>}
           </div>
 
           <button
@@ -230,14 +230,14 @@ export const VerifyPhone = (): JSX.Element => {
             disabled={isSending || isVerifying}
             className="w-full bg-[#2a2a2a] hover:bg-[#1a1a1a] text-[#C4BAD9] font-medium px-6 py-3 rounded-[12px] shadow-sm transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {isSending ? "Envoi..." : "Envoyer le code par SMS"}
+            {isSending ? "Envoi en cours..." : "Recevoir le code par SMS"}
           </button>
         </form>
 
         <form onSubmit={handleVerifyCode} className="space-y-4 mt-8" noValidate>
           <div>
             <label htmlFor="otp" className="block text-sm font-medium text-gray-700 mb-2">
-              Code de confirmation
+              Code reçu par SMS
             </label>
             <input
               id="otp"
@@ -264,7 +264,7 @@ export const VerifyPhone = (): JSX.Element => {
             disabled={isSending || isVerifying}
             className="w-full bg-[#2a2a2a] hover:bg-[#1a1a1a] text-[#C4BAD9] font-medium px-6 py-3 rounded-[12px] shadow-sm transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {isVerifying ? "Vérification..." : "Valider le code"}
+            {isVerifying ? "Vérification en cours..." : "Confirmer le code"}
           </button>
         </form>
       </div>

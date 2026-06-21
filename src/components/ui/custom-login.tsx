@@ -93,7 +93,7 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
     try {
       await onSignIn(email, password, rememberMe);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Une erreur est survenue");
+      setError(err instanceof Error ? err.message : "Impossible de finaliser votre connexion pour le moment.");
     } finally {
       setIsLoading(false);
     }
@@ -126,9 +126,9 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
 
     try {
       await onResetPassword(email);
-      setSuccess("Un lien de réinitialisation a été envoyé à votre adresse e-mail.");
+      setSuccess("Nous venons de vous envoyer un lien de réinitialisation à cette adresse.");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Erreur lors de la réinitialisation");
+      setError(err instanceof Error ? err.message : "Impossible d'envoyer le lien de réinitialisation pour le moment.");
     } finally {
       setIsLoading(false);
     }
@@ -140,7 +140,7 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
         <div className="flex flex-col justify-center px-5 py-8 sm:px-8 sm:py-10 lg:px-12 lg:py-12">
           <div className="mx-auto mb-6 flex w-full max-w-md flex-col items-center text-center sm:mb-8 lg:items-start lg:text-left">
             <div className="mb-5 inline-flex rounded-full border border-[#D8CCF3] bg-[#F6F1FF] px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-[#7B4BDB] lg:hidden">
-                Expérience Revyu
+              Expérience Revyu
             </div>
             <img
               src="/revyulogo.png"
@@ -149,10 +149,10 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
             />
             <div className="mt-5 space-y-2 lg:hidden">
               <h1 className="text-[28px] font-semibold leading-tight text-[#191827] sm:text-[32px]">
-                Connecte-toi et gère ton espace client
+                Accédez à votre espace Revyu
               </h1>
               <p className="text-sm leading-6 text-[#666276] sm:text-base">
-                Une interface pensée pour le mobile, avec accès rapide à tes jeux, gains et avis.
+                Retrouvez vos campagnes, vos gains et vos avis dans une expérience premium conçue pour le mobile.
               </p>
             </div>
           </div>
@@ -218,7 +218,7 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
                 className="text-left font-medium text-purple-600 transition-colors hover:text-purple-800 sm:text-right"
                 disabled={isLoading}
               >
-                Réinitialiser le mot de passe
+                Recevoir un lien de réinitialisation
               </button>
             </div>
 
@@ -247,7 +247,7 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
                 <div className="w-full border-t border-gray-300" />
               </div>
               <div className="relative flex justify-center text-sm">
-                <span className="px-2 bg-white text-gray-500">Ou continuer avec</span>
+                <span className="px-2 bg-white text-gray-500">Ou poursuivre avec</span>
               </div>
             </div>
 
@@ -304,13 +304,13 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
 
           <div className="absolute left-8 right-8 top-10 z-10 max-w-md space-y-3">
             <span className="inline-flex rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-white/80">
-              Ils utilisent Revyu
+              Ils font confiance à Revyu
             </span>
             <h2 className="text-4xl font-semibold leading-tight text-white">
-              Chaque avis devient un moteur de croissance pour les commerces locaux.
+              Chaque avis devient un levier de croissance pour votre établissement.
             </h2>
             <p className="max-w-sm text-base leading-7 text-white/80">
-              Connecte-toi, lance tes campagnes et retrouve la même expérience premium du desktop au mobile.
+              Accédez à vos campagnes, pilotez vos performances et retrouvez la même expérience premium du desktop au mobile.
             </p>
           </div>
 
