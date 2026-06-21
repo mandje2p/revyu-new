@@ -8,6 +8,12 @@ type StoredAction = {
   target: string;
 };
 
+type MockJsonResponse = {
+  ok?: boolean;
+  status?: number;
+  payload?: Record<string, unknown> | null;
+};
+
 const filePath = path.resolve(process.cwd(), "public", "fortune-wheel.html");
 const html = readFileSync(filePath, "utf-8");
 
@@ -51,9 +57,12 @@ async function loadPublicWheel(options?: {
   actions?: StoredAction[];
   publicPayload?: Record<string, unknown> | null;
   logSpinPayload?: Record<string, unknown> | null;
+  logSpinResponses?: MockJsonResponse[];
   gainEmailPayload?: Record<string, unknown> | null;
+  gainEmailResponse?: MockJsonResponse | null;
   runtimeConfig?: { sbUrl?: string; sbAnonKey?: string };
 }) {
+  const logSpinResponses = Array.isArray(options?.logSpinResponses) ? [...options.logSpinResponses] : [];
   const fetchMock = vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
     const url = String(input);
     if (url.includes("/rpc/get_public_game_payload")) {
@@ -64,16 +73,19 @@ async function loadPublicWheel(options?: {
     }
 
     if (url.includes("/functions/v1/log-spin")) {
+      const nextLogSpinResponse = logSpinResponses.shift();
       return {
-        ok: true,
-        json: async () => options?.logSpinPayload ?? null,
+        ok: nextLogSpinResponse?.ok ?? true,
+        status: nextLogSpinResponse?.status ?? (nextLogSpinResponse?.ok === false ? 409 : 200),
+        json: async () => nextLogSpinResponse?.payload ?? options?.logSpinPayload ?? null,
       };
     }
 
     if (url.includes("/api/send-gain-email")) {
       return {
-        ok: true,
-        json: async () => options?.gainEmailPayload ?? null,
+        ok: options?.gainEmailResponse?.ok ?? true,
+        status: options?.gainEmailResponse?.status ?? (options?.gainEmailResponse?.ok === false ? 500 : 200),
+        json: async () => options?.gainEmailResponse?.payload ?? options?.gainEmailPayload ?? null,
       };
     }
 
@@ -227,6 +239,118 @@ describe("fortune-wheel public behavior", () => {
       phone: "0612345678",
     });
     expect(enrichmentBody.spin).toBeUndefined();
+
+    dom.window.close();
+  });
+
+  it("affiche un message clair si log-spin refuse un email déjà utilisé et bloque send-gain-email", async () => {
+    const { dom, fetchMock } = await loadPublicWheel({
+      url: "https://example.com/fortune-wheel.html?gameId=game-duplicate-used",
+      logSpinResponses: [
+        { ok: true, status: 200, payload: { winId: "win-used" } },
+        { ok: false, status: 409, payload: { error: "Email already exists" } },
+      ],
+      runtimeConfig: { sbUrl: "https://demo.supabase.co", sbAnonKey: "anon" },
+    });
+
+    const exposed = dom.window as Window & {
+      showResult: (index: number) => void;
+      submitForm: () => void;
+    };
+    const nameInput = dom.window.document.getElementById("f-name") as HTMLInputElement;
+    const phoneInput = dom.window.document.getElementById("f-phone") as HTMLInputElement;
+    const emailInput = dom.window.document.getElementById("f-email") as HTMLInputElement;
+    const errorBox = dom.window.document.getElementById("f-error") as HTMLDivElement;
+
+    exposed.showResult(1);
+    await settle();
+
+    nameInput.value = "Mandje";
+    phoneInput.value = "0612345678";
+    emailInput.value = "mandje@example.com";
+
+    exposed.submitForm();
+    await settle();
+    await settle();
+
+    const gainEmailCalls = fetchMock.mock.calls.filter(([input]) => String(input).includes("/api/send-gain-email"));
+
+    expect(errorBox.textContent).toBe("Cet email a déjà été utilisé.");
+    expect(errorBox.style.display).toBe("block");
+    expect(gainEmailCalls).toHaveLength(0);
+
+    dom.window.close();
+  });
+
+  it("affiche un message clair si log-spin refuse un email déjà gagnant et bloque send-gain-email", async () => {
+    const { dom, fetchMock } = await loadPublicWheel({
+      url: "https://example.com/fortune-wheel.html?gameId=game-duplicate-won",
+      logSpinResponses: [
+        { ok: true, status: 200, payload: { winId: "win-won" } },
+        { ok: false, status: 409, payload: { error: "Déjà joué et gagné avec cet email." } },
+      ],
+      runtimeConfig: { sbUrl: "https://demo.supabase.co", sbAnonKey: "anon" },
+    });
+
+    const exposed = dom.window as Window & {
+      showResult: (index: number) => void;
+      submitForm: () => void;
+    };
+    const nameInput = dom.window.document.getElementById("f-name") as HTMLInputElement;
+    const phoneInput = dom.window.document.getElementById("f-phone") as HTMLInputElement;
+    const emailInput = dom.window.document.getElementById("f-email") as HTMLInputElement;
+    const errorBox = dom.window.document.getElementById("f-error") as HTMLDivElement;
+
+    exposed.showResult(1);
+    await settle();
+
+    nameInput.value = "Mandje";
+    phoneInput.value = "0612345678";
+    emailInput.value = "mandje@example.com";
+
+    exposed.submitForm();
+    await settle();
+    await settle();
+
+    const gainEmailCalls = fetchMock.mock.calls.filter(([input]) => String(input).includes("/api/send-gain-email"));
+
+    expect(errorBox.textContent).toBe("Cet email a déjà gagné.");
+    expect(errorBox.style.display).toBe("block");
+    expect(gainEmailCalls).toHaveLength(0);
+
+    dom.window.close();
+  });
+
+  it("masque l'erreur interne de send-gain-email derrière un message public lisible", async () => {
+    const { dom } = await loadPublicWheel({
+      url: "https://example.com/fortune-wheel.html?gameId=game-email-secret",
+      logSpinResponses: [{ ok: true, status: 200, payload: { winId: "win-email" } }],
+      gainEmailResponse: { ok: false, status: 401, payload: { error: "Missing or invalid internal secret" } },
+      runtimeConfig: { sbUrl: "https://demo.supabase.co", sbAnonKey: "anon" },
+    });
+
+    const exposed = dom.window as Window & {
+      showResult: (index: number) => void;
+      submitForm: () => void;
+    };
+    const nameInput = dom.window.document.getElementById("f-name") as HTMLInputElement;
+    const phoneInput = dom.window.document.getElementById("f-phone") as HTMLInputElement;
+    const emailInput = dom.window.document.getElementById("f-email") as HTMLInputElement;
+    const errorBox = dom.window.document.getElementById("f-error") as HTMLDivElement;
+
+    exposed.showResult(1);
+    await settle();
+
+    nameInput.value = "Mandje";
+    phoneInput.value = "0612345678";
+    emailInput.value = "mandje@example.com";
+
+    exposed.submitForm();
+    await settle();
+    await settle();
+
+    expect(errorBox.textContent).toBe("Impossible d'envoyer ton gain pour le moment. Merci de réessayer dans quelques instants.");
+    expect(errorBox.style.display).toBe("block");
 
     dom.window.close();
   });

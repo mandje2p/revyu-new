@@ -1127,19 +1127,117 @@
         });
       }
 
-      function trackWin(payload) {
+      /**
+       * Lit de façon sûre le JSON d'une réponse fetch.
+       * @param {Response | null} response Réponse HTTP à décoder.
+       * @returns {Promise<Record<string, unknown> | null>} Payload JSON ou `null` si absent/invalide.
+       * @throws {never} Retourne `null` quand le corps n'est pas lisible.
+       * @example
+       * const payload = await readJsonResponse(response);
+       */
+      function readJsonResponse(response) {
+        if (!response || typeof response.json !== "function") return Promise.resolve(null);
+        return response.json().catch(function () {
+          return null;
+        });
+      }
+
+      /**
+       * Convertit les variantes backend de conflit email en message utilisateur clair.
+       * @param {string | null | undefined} message Message brut renvoyé par `log-spin`.
+       * @returns {string} Message prêt à afficher dans le formulaire public.
+       * @throws {never} Retourne un message générique si aucun texte exploitable n'est disponible.
+       * @example
+       * normalizeLogSpinErrorMessage("Email already exists");
+       */
+      function normalizeLogSpinErrorMessage(message) {
+        var rawMessage = typeof message === "string" ? message.trim() : "";
+        if (!rawMessage) return "Impossible d'enregistrer ta participation pour le moment.";
+        var lower = rawMessage.toLowerCase();
+        if (
+          lower === "email already exists" ||
+          lower.includes("already used") ||
+          lower.includes("déjà utilisé") ||
+          lower.includes("already exists")
+        ) {
+          return "Cet email a déjà été utilisé.";
+        }
+        if (lower.includes("already won") || lower.includes("déjà joué") || lower.includes("déjà gagné")) {
+          return "Cet email a déjà gagné.";
+        }
+        return rawMessage;
+      }
+
+      /**
+       * Masque les erreurs techniques des APIs publiques pour n'afficher qu'un message lisible.
+       * @param {string | null | undefined} message Message brut renvoyé par l'API.
+       * @param {string | null | undefined} fallbackMessage Message par défaut pour le contexte courant.
+       * @returns {string} Message utilisateur sûr à afficher dans le formulaire.
+       * @throws {never} Retourne toujours une chaîne exploitable.
+       * @example
+       * normalizePublicApiErrorMessage("Missing or invalid internal secret", "Impossible d'envoyer le gain.");
+       */
+      function normalizePublicApiErrorMessage(message, fallbackMessage) {
+        var rawMessage = typeof message === "string" ? message.trim() : "";
+        var safeFallback =
+          typeof fallbackMessage === "string" && fallbackMessage.trim()
+            ? fallbackMessage.trim()
+            : "Une erreur temporaire est survenue. Merci de réessayer.";
+        if (!rawMessage) return safeFallback;
+        var lower = rawMessage.toLowerCase();
+        if (
+          lower.includes("missing or invalid internal secret") ||
+          lower.includes("internal secret") ||
+          lower.includes("service_role") ||
+          lower.includes("service role")
+        ) {
+          return safeFallback;
+        }
+        if (
+          lower.includes("failed to upsert player") ||
+          lower.includes("failed to lookup player") ||
+          lower.includes("failed to lookup existing wins") ||
+          lower.includes("unable to resolve player")
+        ) {
+          return "Impossible d'enregistrer ta participation pour le moment.";
+        }
+        return rawMessage;
+      }
+
+      /**
+       * Enregistre le spin côté backend et peut remonter un conflit email bloquant au formulaire.
+       * @param {Record<string, unknown> | null | undefined} payload Données envoyées à `log-spin`.
+       * @param {{ throwOnError?: boolean } | null | undefined} options Options de gestion d'erreur pour le flux public.
+       * @returns {Promise<Record<string, unknown> | null>} Réponse JSON Supabase ou `null` si l'appel est ignoré.
+       * @throws {Error} Lance une erreur métier normalisée si `throwOnError` vaut `true`.
+       * @example
+       * await trackWin({ email: "client@revyu.fr" }, { throwOnError: true });
+       */
+      function trackWin(payload, options) {
+        var shouldThrowOnError = Boolean(options && options.throwOnError);
         return callLogSpinEdgeFunction(payload)
           .then(function (resp) {
-            if (!resp || !resp.ok) return null;
-            return resp.json().catch(function () {
+            if (!resp) {
+              if (shouldThrowOnError) throw new Error("Impossible de contacter le serveur.");
               return null;
+            }
+            return readJsonResponse(resp).then(function (json) {
+              if (!resp.ok) {
+                var serverMessage =
+                  json && typeof json === "object" && (json.error || json.message) ? String(json.error || json.message) : "";
+                var errorMessage = normalizeLogSpinErrorMessage(serverMessage);
+                if (shouldThrowOnError) throw new Error(errorMessage);
+                return null;
+              }
+              if (json && typeof json.winId === "string") LAST_WIN_ID = json.winId;
+              return json;
             });
           })
-          .then(function (json) {
-            if (json && typeof json.winId === "string") LAST_WIN_ID = json.winId;
-            return json;
-          })
-          .catch(function () {
+          .catch(function (error) {
+            if (shouldThrowOnError) {
+              if (error instanceof Error) throw error;
+              throw new Error("Impossible d'enregistrer ta participation pour le moment.");
+            }
             return null;
           });
       }
@@ -2396,7 +2494,7 @@
               phone: phone,
             };
             if (LAST_WIN_ID) {
-              return trackWin(enrichmentPayload);
+              return trackWin(enrichmentPayload, { throwOnError: true });
             }
             return trackWin(
               Object.assign({}, enrichmentPayload, {
@@ -2405,6 +2503,7 @@
                   prizeLabel: LAST_PRIZE_LABEL,
                 },
               }),
+              { throwOnError: true },
             );
           })
           .then(function () {
@@ -2436,7 +2535,12 @@
                   if (!resp.ok) {
                     var serverMessage =
                       payload && typeof payload === "object" && (payload.error || payload.message) ? String(payload.error || payload.message) : "";
-                    throw new Error(serverMessage || "Impossible d'envoyer l'email pour le moment.");
+                    throw new Error(
+                      normalizePublicApiErrorMessage(
+                        serverMessage,
+                        "Impossible d'envoyer ton gain pour le moment. Merci de réessayer dans quelques instants.",
+                      ),
+                    );
                   }
                   return payload;
                 });
@@ -2455,8 +2559,13 @@
             }
           })
           .catch(function (error) {
-            var message = error instanceof Error ? error.message : "Impossible d'envoyer l'email pour le moment.";
-            setFormError(message);
+            var message = error instanceof Error ? error.message : "";
+            setFormError(
+              normalizePublicApiErrorMessage(
+                message,
+                "Impossible d'envoyer ton gain pour le moment. Merci de réessayer dans quelques instants.",
+              ),
+            );
           })
           .finally(function () {
             if (submitBtn) {

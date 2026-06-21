@@ -196,6 +196,66 @@ describe("send-gain-email API", () => {
     expect(res.jsonBody).toEqual({ error: "Invalid response from Supabase issue function" });
   });
 
+  it("propage un conflit métier clair depuis Supabase issue sans envoyer d'email (cas d'erreur)", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: false,
+        status: 409,
+        json: vi.fn().mockResolvedValue({ error: "Cet email a déjà gagné." }),
+      }),
+    );
+
+    const res = createMockResponse();
+    await handler(
+      {
+        method: "POST",
+        body: {
+          winId: "win-1",
+          email: "client@revyu.fr",
+        },
+        headers: {
+          host: "localhost:3000",
+        },
+      },
+      res,
+    );
+
+    expect(sendMailMock).not.toHaveBeenCalled();
+    expect(res.statusCode).toBe(409);
+    expect(res.jsonBody).toEqual({ error: "Cet email a déjà gagné." });
+  });
+
+  it("masque l'erreur interne de issue avant de la renvoyer au front (cas d'erreur)", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: false,
+        status: 401,
+        json: vi.fn().mockResolvedValue({ error: "Missing or invalid internal secret" }),
+      }),
+    );
+
+    const res = createMockResponse();
+    await handler(
+      {
+        method: "POST",
+        body: {
+          winId: "win-1",
+          email: "client@revyu.fr",
+        },
+        headers: {
+          host: "localhost:3000",
+        },
+      },
+      res,
+    );
+
+    expect(sendMailMock).not.toHaveBeenCalled();
+    expect(res.statusCode).toBe(401);
+    expect(res.jsonBody).toEqual({ error: "Impossible d'envoyer l'email pour le moment." });
+  });
+
   it("retourne une erreur explicite quand SUPABASE_ANON_KEY est absent (cas d'erreur)", async () => {
     vi.stubEnv("SUPABASE_ANON_KEY", "");
 

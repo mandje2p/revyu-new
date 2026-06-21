@@ -86,6 +86,35 @@ function readInternalFunctionsSecret(): string | null {
 }
 
 /**
+ * Masque les erreurs techniques de l'Edge Function `issue` avant de les exposer au front public.
+ *
+ * @param {number} status Code HTTP retourné par `issue`.
+ * @param {unknown} message Message brut renvoyé par `issue`.
+ * @returns {string} Message exploitable côté formulaire public.
+ * @throws {never} Ne lève pas d'erreur ; retourne toujours une chaîne.
+ * @example
+ * const message = normalizeIssueErrorMessage(401, "Missing or invalid internal secret");
+ */
+function normalizeIssueErrorMessage(status: number, message: unknown): string {
+  const rawMessage = safeTrim(message);
+  if (!rawMessage) {
+    return status === 409 ? "Conflit sur le gain demandé." : "Impossible d'envoyer l'email pour le moment.";
+  }
+
+  const lowerMessage = rawMessage.toLowerCase();
+  if (
+    lowerMessage.includes("missing or invalid internal secret") ||
+    lowerMessage.includes("internal secret") ||
+    lowerMessage.includes("service_role") ||
+    lowerMessage.includes("service role")
+  ) {
+    return "Impossible d'envoyer l'email pour le moment.";
+  }
+
+  return rawMessage;
+}
+
+/**
  * Valide et normalise le payload reçu par l'API Vercel d'envoi de gain.
  *
  * @param {unknown} body Corps JSON brut reçu depuis le front public.
@@ -214,7 +243,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
     const issueBody = (await issueResponse.json().catch(() => null)) as IssueResponseBody | null;
     if (!issueResponse.ok) {
       res.status(issueResponse.status || 502).json({
-        error: issueBody?.error ?? "Failed to issue redemption token",
+        error: normalizeIssueErrorMessage(issueResponse.status || 502, issueBody?.error ?? "Failed to issue redemption token"),
       });
       return;
     }

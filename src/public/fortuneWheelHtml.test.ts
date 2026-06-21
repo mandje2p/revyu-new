@@ -139,4 +139,24 @@ describe("public/fortune-wheel.html", () => {
     expect(html).toContain("window.top.location.href = target;");
     expect(html).toContain("window.location.href = target;");
   });
+
+  it("normalise les conflits email de log-spin avant toute tentative send-gain-email", () => {
+    const filePath = path.resolve(process.cwd(), "public", "fortune-wheel.html");
+    const html = readFileSync(filePath, "utf-8");
+
+    expect(html).toContain("function normalizeLogSpinErrorMessage(message)");
+    expect(html).toContain('return "Cet email a déjà été utilisé.";');
+    expect(html).toContain('return "Cet email a déjà gagné.";');
+    expect(html).toContain("trackWin(enrichmentPayload, { throwOnError: true })");
+  });
+
+  it("masque aussi les erreurs techniques de send-gain-email côté UI", () => {
+    const filePath = path.resolve(process.cwd(), "public", "fortune-wheel.html");
+    const html = readFileSync(filePath, "utf-8");
+
+    expect(html).toContain("function normalizePublicApiErrorMessage(message, fallbackMessage)");
+    expect(html).toContain('return "Impossible d\'enregistrer ta participation pour le moment.";');
+    expect(html).toContain("Impossible d'envoyer ton gain pour le moment. Merci de réessayer dans quelques instants.");
+    expect(html).not.toContain('setFormError(message);');
+  });
 });
