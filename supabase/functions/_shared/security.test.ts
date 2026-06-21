@@ -111,4 +111,35 @@ describe("supabase/functions/_shared/security", () => {
       ),
     ).toBe(false);
   });
+
+  it("hasExpectedInternalSecret accepte aussi une authentification service role valide", () => {
+    const env = {
+      get(name: string): string | undefined {
+        if (name === "SERVICE_ROLE_KEY") return "service-role-key";
+        return undefined;
+      },
+    };
+
+    expect(
+      hasExpectedInternalSecret(
+        new Request("https://functions.revyu.fr/issue", {
+          headers: {
+            Authorization: "Bearer service-role-key",
+          },
+        }),
+        env,
+      ),
+    ).toBe(true);
+
+    expect(
+      hasExpectedInternalSecret(
+        new Request("https://functions.revyu.fr/issue", {
+          headers: {
+            apikey: "service-role-key",
+          },
+        }),
+        env,
+      ),
+    ).toBe(true);
+  });
 });

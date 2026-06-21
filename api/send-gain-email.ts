@@ -47,6 +47,10 @@ function readSupabaseConfig(): { url: string | null; anonKey: string | null } {
   };
 }
 
+function readSupabaseServerKey(): string | null {
+  return safeTrim(process.env.SERVICE_ROLE_KEY) ?? safeTrim(process.env.SUPABASE_SERVICE_ROLE_KEY);
+}
+
 function readSmtpConfig(): {
   host: string | null;
   port: number;
@@ -153,6 +157,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
   }
 
   const { url: supabaseUrl, anonKey } = readSupabaseConfig();
+  const serverKey = readSupabaseServerKey();
   const internalFunctionsSecret = readInternalFunctionsSecret();
   const smtp = readSmtpConfig();
   const fallbackOrigin =
@@ -171,8 +176,8 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
     return;
   }
 
-  if (!internalFunctionsSecret) {
-    res.status(500).json({ error: "Missing INTERNAL_FUNCTIONS_SECRET" });
+  if (!serverKey && !internalFunctionsSecret) {
+    res.status(500).json({ error: "Missing INTERNAL_FUNCTIONS_SECRET or SERVICE_ROLE_KEY" });
     return;
   }
 
@@ -189,15 +194,16 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
   }
 
   try {
+    const serverToServerKey = serverKey ?? anonKey;
     const issueResponse = await fetch(`${supabaseUrl.replace(/\/+$/, "")}/functions/v1/issue`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        apikey: anonKey,
-        Authorization: `Bearer ${anonKey}`,
+        apikey: serverToServerKey,
+        Authorization: `Bearer ${serverToServerKey}`,
         Origin: appOrigin,
         Referer: `${appOrigin}/`,
-        "x-revyu-internal-secret": internalFunctionsSecret,
+        ...(internalFunctionsSecret ? { "x-revyu-internal-secret": internalFunctionsSecret } : {}),
       },
       body: JSON.stringify({
         ...parsedBody.value,

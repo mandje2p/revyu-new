@@ -61,6 +61,17 @@ describe("Dashboard", () => {
     renderDashboard();
 
     expect(screen.queryByRole("button", { name: /Créer un jeu/i })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Configurer les avis|Ouvrir l’URL d’avis/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Paramétrer les avis|Ouvrir l’URL d’avis/i })).toBeInTheDocument();
+  });
+
+  it("affiche les KPIs uniquement dans le hero et retire les cartes doublons", () => {
+    renderDashboard();
+
+    expect(screen.getByRole("heading", { name: "Tableau de bord" })).toBeInTheDocument();
+    expect(screen.getAllByText("Participants").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText("Avis collectés").length).toBeGreaterThanOrEqual(1);
+    expect(screen.queryByText("Votre progression")).not.toBeInTheDocument();
+    expect(screen.queryByText("Informations entreprise")).not.toBeInTheDocument();
+    expect(screen.queryByText("Interactions sur votre fiche")).not.toBeInTheDocument();
   });
 });

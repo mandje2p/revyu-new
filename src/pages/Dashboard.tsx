@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Card, CardContent } from "../components/ui/card";
 import { Button } from "../components/ui/button";
-import { Progress } from "../components/ui/progress";
 import {
   BotIcon,
   CalendarIcon,
@@ -12,7 +11,7 @@ import {
   StarIcon,
 } from "lucide-react";
 import { BrandLogo } from "../components/BrandLogo";
-import { PremiumHero, PremiumPage, PremiumStat } from "../components/PremiumPage";
+import { PremiumHero, PremiumPage } from "../components/PremiumPage";
 import { useTheme } from "../contexts/ThemeContext";
 import { getSelectedGameId, loadSelectedGameSnapshot, syncSnapshotToLocalStorage, type AdminGameSnapshot } from "../lib/adminGame";
 import {
@@ -153,13 +152,11 @@ export const Dashboard = (): JSX.Element => {
     };
   }, [businessConfigs, googleSummary, reviewUrl, snapshot]);
 
-  const progressValue = Math.round((kpis.progressDone / kpis.progressTotal) * 100);
-
   return (
     <PremiumPage>
       <PremiumHero
         eyebrow="Pilotage premium"
-        title="Vue premium"
+        title="Tableau de bord"
         description="Suivi des interactions, de la réputation Google et de la progression de votre dispositif d'onboarding premium."
         badge={reviewUrl ? "Avis connectés" : "Configuration requise"}
         actions={
@@ -185,96 +182,27 @@ export const Dashboard = (): JSX.Element => {
         }
       >
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <PremiumStat label="Participants" value={kpis.participants} hint="Contacts captés dans l'écosystème loyalty" />
-          <PremiumStat label="Avis collectés" value={kpis.reviewsCollected} hint={googleSummary?.placeName ?? "Google Places"} />
-          <PremiumStat label="Note Google" value={typeof kpis.rating === "number" ? kpis.rating.toFixed(1) : "—"} hint="Moyenne publique détectée" />
-          <PremiumStat label="Progression" value={`${kpis.progressDone}/${kpis.progressTotal}`} hint="Étapes business, avis, actions et gains" />
+          {[
+            { label: "Participants", value: kpis.participants, hint: "Contacts captés dans l'écosystème loyalty" },
+            { label: "Avis collectés", value: kpis.reviewsCollected, hint: googleSummary?.placeName ?? "Google Places" },
+            { label: "Note Google", value: typeof kpis.rating === "number" ? kpis.rating.toFixed(1) : "—", hint: "Moyenne publique détectée" },
+            { label: "Progression", value: `${kpis.progressDone}/${kpis.progressTotal}`, hint: "Étapes business, avis, actions et gains" },
+          ].map((item) => (
+            <div
+              key={item.label}
+              className="rounded-[24px] border border-white/12 bg-white/8 px-5 py-5 shadow-[0_18px_45px_rgba(0,0,0,0.12)] backdrop-blur-sm"
+            >
+              <div className="text-[11px] font-semibold uppercase tracking-[0.28em] text-white/60">{item.label}</div>
+              <div className="mt-3 text-[30px] font-semibold leading-none text-white">{item.value}</div>
+              <div className="mt-2 text-[12px] leading-5 text-white/72">{item.hint}</div>
+            </div>
+          ))}
         </div>
       </PremiumHero>
 
-    <div
-      className="rounded-[28px] border border-white/60 bg-white/50 p-4 shadow-[0_24px_80px_rgba(77,46,129,0.08)] backdrop-blur-sm sm:p-6"
-    >
+    <div className="rounded-[28px] border border-white/60 bg-white/50 p-4 shadow-[0_24px_80px_rgba(77,46,129,0.08)] backdrop-blur-sm sm:p-6">
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div className="lg:col-span-9 space-y-6">
-          <div className="flex items-start justify-between gap-4">
-            <div className="min-w-0">
-              <h2 className="text-[#2d2d2d] text-[20px] font-semibold">Tableau de bord</h2>
-              <p className="text-[#6b7280] text-[12px]">Suivi des interactions et de la performance</p>
-            </div>
-            <div className="hidden md:flex items-center gap-2">
-              {reviewUrl ? (
-                <Button
-                  variant="outline"
-                  className="rounded-[18px] h-auto px-4 py-2 text-[12px]"
-                  onClick={() => window.open(reviewUrl, "_blank", "noopener,noreferrer")}
-                >
-                  <ExternalLinkIcon className="w-4 h-4 mr-2 text-[#3d5afe]" />
-                  Ouvrir l’URL d’avis
-                </Button>
-              ) : (
-                <Button
-                  variant="outline"
-                  className="rounded-[18px] h-auto px-4 py-2 text-[12px]"
-                  onClick={() => navigate("/business")}
-                >
-                  <StarIcon className="w-4 h-4 mr-2 text-[#ffac00]" />
-                  Configurer les avis
-                </Button>
-              )}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <Card className="rounded-[18px] border-0" style={{ backgroundColor: currentTheme.colors.cardBackground }}>
-              <CardContent className="p-5">
-                <div className="text-[12px] text-[#6b7280]">Participants</div>
-                <div className="mt-2 text-[22px] font-semibold text-[#2d2d2d]">{kpis.participants}</div>
-              </CardContent>
-            </Card>
-
-            <Card className="rounded-[18px] border-0" style={{ backgroundColor: currentTheme.colors.cardBackground }}>
-              <CardContent className="p-5">
-                <div className="text-[12px] text-[#6b7280]">Avis collectés</div>
-                <div className="mt-2 flex items-center justify-between gap-3">
-                  <div className="text-[22px] font-semibold text-[#2d2d2d]">{kpis.reviewsCollected}</div>
-                  <div className="text-[11px] text-[#6b7280]">
-                    {googleSummary?.placeName ?? "Google Places"}
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card className="rounded-[18px] border-0" style={{ backgroundColor: currentTheme.colors.cardBackground }}>
-              <CardContent className="p-5">
-                <div className="text-[12px] text-[#6b7280]">Note Google</div>
-                <div className="mt-2 flex items-center gap-2">
-                  <div className="text-[22px] font-semibold text-[#2d2d2d]">
-                    {typeof kpis.rating === "number" ? kpis.rating.toFixed(1) : "—"}
-                  </div>
-                  <StarIcon className="w-4 h-4 text-[#ffac00]" />
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card className="rounded-[18px] border-0" style={{ backgroundColor: currentTheme.colors.cardBackground }}>
-              <CardContent className="p-5">
-                <div className="flex items-center justify-between gap-3">
-                  <div>
-                    <div className="text-[12px] text-[#6b7280]">Votre progression</div>
-                    <div className="text-[12px] text-[#2d2d2d] font-medium mt-1">Actions complétées</div>
-                  </div>
-                  <div className="text-[12px] font-semibold text-[#2d2d2d]">
-                    {kpis.progressDone}/{kpis.progressTotal}
-                  </div>
-                </div>
-                <div className="mt-3">
-                  <Progress value={progressValue} className="h-3 bg-gray-100" />
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
             <Card
               className="rounded-[22px] border-0 lg:col-span-9"
@@ -306,16 +234,6 @@ export const Dashboard = (): JSX.Element => {
                     >
                       Avis collectés
                     </button>
-                    <div className="hidden md:flex items-center gap-2 ml-2 text-[11px] text-[#6b7280]">
-                      <span className="inline-flex items-center gap-1">
-                        <span className="w-2 h-2 rounded-full bg-[#7c3aed]" />
-                        Aujourd’hui
-                      </span>
-                      <span className="inline-flex items-center gap-1">
-                        <span className="w-2 h-2 rounded-full bg-[#c4bad9]" />
-                        Mois précédent
-                      </span>
-                    </div>
                   </div>
                 </div>
 
@@ -353,53 +271,6 @@ export const Dashboard = (): JSX.Element => {
                     </div>
                   ))}
                 </div>
-              </CardContent>
-            </Card>
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-            <Card
-              className="rounded-[22px] border-0 lg:col-span-8"
-              style={{ backgroundColor: currentTheme.colors.cardBackground }}
-            >
-              <CardContent className="p-6">
-                <div className="flex items-center justify-between gap-4 mb-4">
-                  <div className="text-[#2d2d2d] text-[14px] font-semibold">Interactions sur votre fiche</div>
-                  <div className="text-[12px] font-semibold text-[#2d2d2d]">+0</div>
-                </div>
-                <div className="grid grid-cols-3 gap-3">
-                  {[
-                    { label: "URL d'avis prête", value: reviewUrl ? 1 : 0 },
-                    { label: "Plateformes actives", value: snapshot?.actions.length ?? 0 },
-                    { label: "Place ID connecté", value: businessConfigs?.placeId ? 1 : 0 },
-                  ].map((item) => (
-                    <div key={item.label} className="bg-white rounded-[16px] border border-gray-100 p-4">
-                      <div className="text-[11px] text-[#6b7280]">{item.label}</div>
-                      <div className="mt-2 text-[18px] font-semibold text-[#2d2d2d]">{item.value}</div>
-                    </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card
-              className="rounded-[22px] border-0 lg:col-span-4"
-              style={{ backgroundColor: currentTheme.colors.cardBackground }}
-            >
-              <CardContent className="p-6">
-                <div className="text-[#2d2d2d] text-[14px] font-semibold">Informations entreprise</div>
-                <p className="text-[12px] text-[#6b7280] mt-2">
-                  {isBusinessInfoConfigured(businessConfigs)
-                    ? "Vos informations business sont bien enregistrées et alimentent les pages fidélité."
-                    : "Complétez votre fiche entreprise pour préremplir les actions et fiabiliser le dashboard."}
-                </p>
-                <Button
-                  variant="outline"
-                  className="mt-4 rounded-[18px] h-auto px-4 py-2 text-[12px]"
-                  onClick={() => navigate("/business")}
-                >
-                  Ouvrir Business
-                </Button>
               </CardContent>
             </Card>
           </div>

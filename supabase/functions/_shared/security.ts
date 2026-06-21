@@ -174,17 +174,27 @@ export function constantTimeEqual(received: string | null, expected: string | nu
 }
 
 /**
- * Vérifie qu'une requête interne transporte bien le secret partagé attendu.
+ * Vérifie qu'une requête serveur interne transporte soit le secret partagé attendu,
+ * soit une authentification service role valide.
  *
  * @param {Request} req Requête HTTP entrante.
  * @param {{ get(name: string): string | undefined }} env Lecteur d'environnement compatible Deno/Node.
- * @returns {boolean} `true` si le header `x-revyu-internal-secret` correspond au secret serveur configuré.
+ * @returns {boolean} `true` si le header `x-revyu-internal-secret` correspond au secret serveur configuré
+ * ou si les headers `Authorization` / `apikey` portent la clé service role attendue.
  * @throws {never} Ne lève pas d'erreur ; retourne `false` si la configuration ou le header est absent.
  * @example
  * hasExpectedInternalSecret(req, Deno.env);
  */
 export function hasExpectedInternalSecret(req: Request, env: { get(name: string): string | undefined }): boolean {
   const expectedSecret = safeTrim(env.get("INTERNAL_FUNCTIONS_SECRET"));
+  const expectedServiceRoleKey = safeTrim(env.get("SERVICE_ROLE_KEY") ?? env.get("SUPABASE_SERVICE_ROLE_KEY"));
   const receivedSecret = safeTrim(req.headers.get("x-revyu-internal-secret"));
-  return constantTimeEqual(receivedSecret, expectedSecret);
+  const receivedApiKey = safeTrim(req.headers.get("apikey"));
+  const receivedBearer = extractBearerToken(req);
+
+  return (
+    constantTimeEqual(receivedSecret, expectedSecret) ||
+    constantTimeEqual(receivedApiKey, expectedServiceRoleKey) ||
+    constantTimeEqual(receivedBearer, expectedServiceRoleKey)
+  );
 }

@@ -63,6 +63,8 @@ describe("send-gain-email API", () => {
     vi.stubEnv("IONOS_SMTP_PASSWORD", "smtp-password");
     vi.stubEnv("IONOS_SMTP_FROM", "Revyu <gain@revyu.fr>");
     vi.stubEnv("APP_ORIGIN", "https://app.revyu.fr");
+    vi.stubEnv("SERVICE_ROLE_KEY", "");
+    vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
     sendMailMock.mockResolvedValue({ messageId: "msg_123" });
   });
 
@@ -237,8 +239,56 @@ describe("send-gain-email API", () => {
     );
 
     expect(res.statusCode).toBe(500);
-    expect(res.jsonBody).toEqual({ error: "Missing INTERNAL_FUNCTIONS_SECRET" });
+    expect(res.jsonBody).toEqual({ error: "Missing INTERNAL_FUNCTIONS_SECRET or SERVICE_ROLE_KEY" });
     expect(createTransportMock).not.toHaveBeenCalled();
     expect(sendMailMock).not.toHaveBeenCalled();
+  });
+
+  it("utilise la service role key comme fallback sécurisé quand le secret partagé manque", async () => {
+    vi.stubEnv("INTERNAL_FUNCTIONS_SECRET", "");
+    vi.stubEnv("SERVICE_ROLE_KEY", "service-role-key");
+
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: vi.fn().mockResolvedValue({
+        ok: true,
+        winId: "win-1",
+        token: "tok_123",
+        redeemUrl: "https://app.revyu.fr/redeem?token=tok_123",
+        qrDataUrl: "data:image/png;base64,AAA",
+        prizeLabel: "Café offert",
+      }),
+    });
+
+    vi.stubGlobal("fetch", fetchMock);
+
+    const res = createMockResponse();
+    await handler(
+      {
+        method: "POST",
+        body: {
+          gameId: "game-1",
+          externalId: "player-1",
+          email: "client@revyu.fr",
+        },
+        headers: {
+          host: "localhost:3000",
+        },
+      },
+      res,
+    );
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      "https://test.supabase.co/functions/v1/issue",
+      expect.objectContaining({
+        headers: expect.objectContaining({
+          apikey: "service-role-key",
+          Authorization: "Bearer service-role-key",
+        }),
+      }),
+    );
+    expect((fetchMock.mock.calls[0]?.[1] as { headers?: Record<string, string> }).headers?.["x-revyu-internal-secret"]).toBeUndefined();
+    expect(res.statusCode).toBe(200);
   });
 });
