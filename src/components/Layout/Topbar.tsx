@@ -28,7 +28,6 @@ const getTopbarTitleKey = (pathname: string): string => {
   if (pathname.startsWith("/account")) return "Compte";
   if (pathname.startsWith("/faq")) return "FAQ";
   if (pathname.startsWith("/settings")) return "Paramètres";
-  if (pathname.startsWith("/games")) return "Jeux";
   return "Tableau de bord";
 };
 

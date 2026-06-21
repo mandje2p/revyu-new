@@ -178,13 +178,6 @@ export const Dashboard = (): JSX.Element => {
                   Configurer les avis
                 </Button>
               )}
-              <Button
-                className="bg-[#2a2a2a] hover:bg-[#1a1a1a] text-theme-primary rounded-[18px] px-4 py-2 h-auto text-[12px]"
-                onClick={() => navigate("/games?create=1")}
-              >
-                <PlusIcon className="w-4 h-4 mr-2" />
-                Créer un jeu
-              </Button>
             </div>
           </div>
 

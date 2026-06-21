@@ -1,9 +1,8 @@
-import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
+import { BrowserRouter as Router, Navigate, Routes, Route } from "react-router-dom";
 import { LanguageProvider } from "./contexts/LanguageContext";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { Layout } from "./components/Layout/Layout";
 import { Dashboard } from "./pages/Dashboard";
-import { Games } from "./pages/Games";
 import Business from "./pages/Business";
 import { FAQ } from "./pages/FAQ";
 import { Settings } from "./pages/Settings";
@@ -30,6 +29,14 @@ import { AuthCallback } from "./pages/AuthCallback";
 import { VerifyPhone } from "./pages/VerifyPhone";
 import { Onboarding } from "./pages/Onboarding";
 
+/**
+ * Assemble le routage principal de l'application et redirige les anciens accès `/games` vers le dashboard.
+ *
+ * @returns {JSX.Element} L'arbre global de providers et de routes React Router.
+ * @throws {never} Ne lève pas directement d'erreur ; les restrictions d'accès sont déléguées à `ProtectedRoute`.
+ * @example
+ * <App />
+ */
 function App() {
   return (
     <ThemeProvider>
@@ -42,6 +49,7 @@ function App() {
               <Route path="/auth/signup" element={<AuthSignup />} />
               <Route path="/auth/forgot-password" element={<AuthForgotPassword />} />
               <Route path="/auth/callback" element={<AuthCallback />} />
+              <Route path="/games/*" element={<Navigate to="/" replace />} />
               <Route
                 path="/verify-phone"
                 element={
@@ -70,7 +78,6 @@ function App() {
                 }
               >
                 <Route index element={<Dashboard />} />
-                <Route path="games" element={<Games />} />
                 <Route path="todo-now" element={<TodoNow />} />
                 <Route path="loyalty/performance" element={<LoyaltyPerformance />} />
                 <Route path="loyalty/game-config" element={<LoyaltyGameConfig />} />

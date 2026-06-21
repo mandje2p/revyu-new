@@ -1,6 +1,7 @@
 import React from "react";
 import { render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import { Outlet } from "react-router-dom";
 
 vi.mock("./contexts/ThemeContext", () => ({
   ThemeProvider: ({ children }: any) => <>{children}</>,
@@ -16,7 +17,12 @@ vi.mock("./hooks/useAuth", () => ({
 }));
 
 vi.mock("./components/Layout/Layout", () => ({
-  Layout: () => <div>LayoutMock</div>,
+  Layout: () => (
+    <div>
+      LayoutMock
+      <Outlet />
+    </div>
+  ),
 }));
 
 vi.mock("./pages/AuthLanding", () => ({
@@ -40,9 +46,6 @@ vi.mock("./pages/VerifyPhone", () => ({
 
 vi.mock("./pages/Dashboard", () => ({
   Dashboard: () => <div>DashboardMock</div>,
-}));
-vi.mock("./pages/Games", () => ({
-  Games: () => <div>GamesMock</div>,
 }));
 vi.mock("./pages/Business", () => ({
   default: () => <div>BusinessMock</div>,
@@ -121,5 +124,22 @@ describe("App routing (auth)", () => {
     render(<App />);
 
     expect(screen.getByText("VerifyPhoneMock")).toBeInTheDocument();
+  });
+
+  it("redirige l'ancien chemin /games vers le dashboard", async () => {
+    const { useAuth } = (await import("./hooks/useAuth")) as any;
+    useAuth.mockReturnValue({
+      isAuthenticated: true,
+      isLoading: false,
+      isProfileLoading: false,
+      isPhoneVerified: true,
+      isOnboardingComplete: true,
+    });
+
+    window.history.pushState({}, "", "/games");
+    render(<App />);
+
+    await waitFor(() => expect(screen.getByText("DashboardMock")).toBeInTheDocument());
+    expect(window.location.pathname).toBe("/");
   });
 });

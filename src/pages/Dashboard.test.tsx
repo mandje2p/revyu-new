@@ -23,7 +23,6 @@ const renderDashboard = (initialEntries: string[] = ["/"]) =>
             element={<Dashboard />}
           />
           <Route path="/google-reviews" element={<div>Google Reviews Page</div>} />
-          <Route path="/games" element={<div>Games Page</div>} />
           <Route path="/loyalty/actions" element={<div>Actions Page</div>} />
           <Route path="/loyalty/preview" element={<div>Preview Page</div>} />
           <Route path="/business" element={<div>Business Page</div>} />
@@ -56,5 +55,12 @@ describe("Dashboard", () => {
     const root = quickActionsCard ?? document.body;
     expect(within(root).queryByText(/sms/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/Campagnes SMS/i)).not.toBeInTheDocument();
+  });
+
+  it("n'affiche plus le bouton desktop de création de jeu", () => {
+    renderDashboard();
+
+    expect(screen.queryByRole("button", { name: /Créer un jeu/i })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Configurer les avis|Ouvrir l’URL d’avis/i })).toBeInTheDocument();
   });
 });
