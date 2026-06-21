@@ -1,6 +1,7 @@
 import React from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
+import { AUTH_ENTRY_PATH, ONBOARDING_PATH, VERIFY_PHONE_PATH } from '../lib/routes';
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -42,16 +43,15 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
   }
 
   if (!isAuthenticated) {
-    // Redirect to auth landing page, saving the attempted location
-    return <Navigate to="/auth" state={{ from: location }} replace />;
+    return <Navigate to={AUTH_ENTRY_PATH} state={{ from: location }} replace />;
   }
 
   if (!allowUnverified && !isPhoneVerified) {
-    return <Navigate to="/verify-phone" state={{ from: location }} replace />;
+    return <Navigate to={VERIFY_PHONE_PATH} state={{ from: location }} replace />;
   }
 
   if (!allowIncompleteOnboarding && isPhoneVerified && !isOnboardingComplete) {
-    return <Navigate to="/onboarding" state={{ from: location }} replace />;
+    return <Navigate to={ONBOARDING_PATH} state={{ from: location }} replace />;
   }
 
   return <>{children}</>;

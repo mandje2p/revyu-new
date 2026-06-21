@@ -68,7 +68,7 @@ describe("AuthLanding", () => {
     expect(screen.getByTestId("location")).toHaveTextContent("/business");
   });
 
-  it("après login, redirige vers / quand location.state.from est absent (cas d'erreur/fallback)", async () => {
+  it("après login, redirige vers /dashboard quand location.state.from est absent (cas d'erreur/fallback)", async () => {
     const user = userEvent.setup();
     const login = vi.fn().mockResolvedValue(undefined);
     const signInWithGoogle = vi.fn().mockResolvedValue(undefined);
@@ -82,17 +82,17 @@ describe("AuthLanding", () => {
         <LocationDisplay />
         <Routes>
           <Route path="/auth" element={<AuthLanding />} />
-          <Route path="/" element={<div>Home</div>} />
+          <Route path="/dashboard" element={<div>Dashboard</div>} />
         </Routes>
       </MemoryRouter>,
     );
 
     await user.click(screen.getByRole("button", { name: "SignIn" }));
 
-    expect(screen.getByTestId("location")).toHaveTextContent("/");
+    expect(screen.getByTestId("location")).toHaveTextContent("/dashboard");
   });
 
-  it("après login, redirige vers / quand location.state.from.pathname est unsafe (cas d'erreur/fallback)", async () => {
+  it("après login, redirige vers /dashboard quand location.state.from.pathname est unsafe (cas d'erreur/fallback)", async () => {
     const user = userEvent.setup();
     const login = vi.fn().mockResolvedValue(undefined);
     const signInWithGoogle = vi.fn().mockResolvedValue(undefined);
@@ -108,13 +108,13 @@ describe("AuthLanding", () => {
         <LocationDisplay />
         <Routes>
           <Route path="/auth" element={<AuthLanding />} />
-          <Route path="/" element={<div>Home</div>} />
+          <Route path="/dashboard" element={<div>Dashboard</div>} />
         </Routes>
       </MemoryRouter>,
     );
 
     await user.click(screen.getByRole("button", { name: "SignIn" }));
-    expect(screen.getByTestId("location")).toHaveTextContent("/");
+    expect(screen.getByTestId("location")).toHaveTextContent("/dashboard");
   });
 
   it("Google sign-in: stocke le redirect en sessionStorage (cas nominal) et appelle signInWithGoogle", async () => {

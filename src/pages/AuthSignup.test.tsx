@@ -101,7 +101,7 @@ describe("AuthSignup", () => {
     expect(await screen.findByText("Signup failed")).toBeInTheDocument();
   });
 
-  it("Google: écrit le redirect en sessionStorage et affiche une erreur si signInWithGoogle échoue (cas d'erreur)", async () => {
+  it("Google: écrit le redirect /dashboard en sessionStorage et affiche une erreur si signInWithGoogle échoue (cas d'erreur)", async () => {
     const user = userEvent.setup();
     const signup = vi.fn().mockResolvedValue({ hasActiveSession: true });
     const signInWithGoogle = vi.fn().mockRejectedValue(new Error("OAuth failed"));
@@ -118,7 +118,7 @@ describe("AuthSignup", () => {
 
     await user.click(screen.getByRole("button", { name: "Continuer avec Google" }));
 
-    expect(sessionStorage.getItem("revyu_oauth_redirect")).toBe("/");
+    expect(sessionStorage.getItem("revyu_oauth_redirect")).toBe("/dashboard");
     expect(await screen.findByText("OAuth failed")).toBeInTheDocument();
   });
 

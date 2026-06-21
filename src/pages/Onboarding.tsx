@@ -21,6 +21,18 @@ import {
 } from "../lib/onboarding";
 import { buildGoogleReviewUrl } from "../lib/orgConfigs";
 import { isSupabaseConfigured, supabase } from "../lib/supabaseClient";
+import {
+  AUTH_ALIAS_PATH,
+  AUTH_CALLBACK_PATH,
+  AUTH_ENTRY_PATH,
+  AUTH_FORGOT_PASSWORD_PATH,
+  AUTH_LOGIN_PATH,
+  AUTH_SIGNUP_PATH,
+  DASHBOARD_PATH,
+  ONBOARDING_PATH,
+  VERIFY_PHONE_PATH,
+  sanitizeInternalRedirectPath,
+} from "../lib/routes";
 
 const STEPS = [
   { id: "business", title: "Entreprise", subtitle: "Les infos visibles par vos clients." },
@@ -29,17 +41,6 @@ const STEPS = [
   { id: "wheel", title: "Roue & gains", subtitle: "Préparez votre campagne premium." },
   { id: "summary", title: "Récap", subtitle: "Vérifiez puis ouvrez l'app." },
 ] as const;
-
-function getSafeRedirectPath(locationState: unknown): string {
-  const candidate = (locationState as { from?: { pathname?: string } } | null)?.from?.pathname;
-  if (typeof candidate !== "string") return "/";
-  if (!candidate.startsWith("/")) return "/";
-  if (candidate.startsWith("//")) return "/";
-  if (candidate.includes("://")) return "/";
-  if (candidate.includes("\\") || candidate.includes("\n") || candidate.includes("\r")) return "/";
-  if (candidate === "/verify-phone" || candidate === "/onboarding") return "/";
-  return candidate;
-}
 
 function formatProbabilityTotal(value: number): string {
   return `${Math.round(value)}%`;
@@ -56,7 +57,23 @@ function formatProbabilityTotal(value: number): string {
 export const Onboarding = (): JSX.Element => {
   const navigate = useNavigate();
   const location = useLocation();
-  const redirectPath = React.useMemo(() => getSafeRedirectPath(location.state), [location.state]);
+  const redirectPath = React.useMemo(
+    () =>
+      sanitizeInternalRedirectPath((location.state as { from?: { pathname?: string } } | null)?.from?.pathname, {
+        fallbackPath: DASHBOARD_PATH,
+        blockedPaths: [
+          AUTH_ENTRY_PATH,
+          AUTH_ALIAS_PATH,
+          AUTH_CALLBACK_PATH,
+          AUTH_LOGIN_PATH,
+          AUTH_SIGNUP_PATH,
+          AUTH_FORGOT_PASSWORD_PATH,
+          VERIFY_PHONE_PATH,
+          ONBOARDING_PATH,
+        ],
+      }),
+    [location.state],
+  );
   const { user, profile, isProfileLoading, refreshProfile, isOnboardingComplete } = useAuth();
   const [context, setContext] = React.useState<OnboardingContext | null>(null);
   const [draft, setDraft] = React.useState<OnboardingDraft | null>(null);

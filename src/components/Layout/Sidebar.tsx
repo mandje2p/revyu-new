@@ -18,6 +18,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { Button } from "../ui/button";
 import { useLanguage } from "../../contexts/LanguageContext";
 import { useAuth } from "../../hooks/useAuth";
+import { AUTH_ENTRY_PATH, DASHBOARD_PATH } from "../../lib/routes";
 
 type IconType = React.ComponentType<{ className?: string }>;
 
@@ -80,7 +81,7 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
   })();
 
   const navigationItems: NavItem[] = [
-    { icon: LayoutDashboardIcon, label: "Mon tableau de bord", path: "/" },
+    { icon: LayoutDashboardIcon, label: "Mon tableau de bord", path: DASHBOARD_PATH },
     { icon: StarIcon, label: "Gérer les avis (réputation)", path: "/google-reviews" },
     { icon: UserIcon, label: "Mes utilisateurs", path: "/users" },
     { icon: Building2Icon, label: t('nav.business'), path: "/business" },
@@ -103,7 +104,7 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
    * @throws {Error} Si `navigate` n'est pas disponible (composant hors `Router`).
    *
    * @remarks
-   * La déconnexion est exécutée dans un `try/finally` afin de garantir la redirection vers `/auth`
+   * La déconnexion est exécutée dans un `try/finally` afin de garantir la redirection vers `/`
    * même si `logout()` échoue (erreur réseau, session déjà expirée, etc.). L'erreur est volontairement
    * ignorée ici pour éviter de bloquer l'utilisateur dans un état intermédiaire.
    * @example
@@ -116,7 +117,7 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
       } catch {
       } finally {
         onMobileClose?.();
-        navigate("/auth", { replace: true });
+        navigate(AUTH_ENTRY_PATH, { replace: true });
       }
       return;
     }
@@ -129,14 +130,14 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
   /**
    * Détermine si une route doit être considérée active, en supportant les sous-routes.
    *
-   * @param {string} path Préfixe/route de référence (ex: `/loyalty`).
+   * @param {string} path Préfixe/route de référence (ex: `/loyalty` ou `/dashboard`).
    * @returns {boolean} `true` si la route courante correspond au chemin.
    * @example
-   * isActive("/"); // true si location.pathname === "/"
+   * isActive("/dashboard"); // true si location.pathname === "/dashboard"
    */
   const isActive = (path: string) => {
-    if (path === "/") {
-      return location.pathname === "/";
+    if (path === DASHBOARD_PATH) {
+      return location.pathname === DASHBOARD_PATH;
     }
     return location.pathname.startsWith(path);
   };
@@ -241,13 +242,13 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
           <div className="space-y-1">
             <Button
               variant="ghost"
-              onClick={() => handleNavigation({ icon: LayoutDashboardIcon, label: "Mon tableau de bord", path: "/" })}
+              onClick={() => handleNavigation({ icon: LayoutDashboardIcon, label: "Mon tableau de bord", path: DASHBOARD_PATH })}
               className={`w-full ${isCollapsed ? 'justify-center px-2' : 'justify-start px-3'} h-auto py-2.5 text-[#ababaa] hover:text-white hover:bg-[#323231] ${
-                isActive("/") ? "bg-[#323231] rounded-[19px]" : "hover:rounded-[19px]"
+                isActive(DASHBOARD_PATH) ? "bg-[#323231] rounded-[19px]" : "hover:rounded-[19px]"
               }`}
               title={isCollapsed ? "Mon tableau de bord" : undefined}
             >
-              <LayoutDashboardIcon className={`w-5 h-5 ${isCollapsed ? '' : 'mr-6'} ${isActive("/") ? 'text-theme-icon' : ''}`} />
+              <LayoutDashboardIcon className={`w-5 h-5 ${isCollapsed ? '' : 'mr-6'} ${isActive(DASHBOARD_PATH) ? 'text-theme-icon' : ''}`} />
               {!isCollapsed && <span className="text-[12.7px]">Mon tableau de bord</span>}
             </Button>
 

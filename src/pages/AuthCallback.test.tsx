@@ -94,7 +94,7 @@ describe("AuthCallback", () => {
     expect(sessionStorage.getItem("revyu_oauth_redirect")).toBe(null);
   });
 
-  it("redirige vers / si la valeur sessionStorage n'est pas un chemin relatif sûr (cas d'erreur/fallback)", async () => {
+  it("redirige vers /dashboard si la valeur sessionStorage n'est pas un chemin relatif sûr (cas d'erreur/fallback)", async () => {
     const exchangeCodeForSession = vi.fn().mockResolvedValue(undefined);
     const { useAuth } = (await import("../hooks/useAuth")) as any;
     const orgModule = (await import("../lib/org")) as any;
@@ -122,17 +122,17 @@ describe("AuthCallback", () => {
         <LocationDisplay />
         <Routes>
           <Route path="/auth/callback" element={<AuthCallback />} />
-          <Route path="/" element={<div>Home</div>} />
+          <Route path="/dashboard" element={<div>Dashboard</div>} />
         </Routes>
       </MemoryRouter>,
     );
 
     await waitFor(() => expect(exchangeCodeForSession).toHaveBeenCalledWith(window.location.href));
-    await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent("/"));
+    await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent("/dashboard"));
     expect(sessionStorage.getItem("revyu_oauth_redirect")).toBe(null);
   });
 
-  it("affiche une erreur si exchangeCodeForSession échoue et permet de revenir à /auth (cas d'erreur)", async () => {
+  it("affiche une erreur si exchangeCodeForSession échoue et permet de revenir à / (cas d'erreur)", async () => {
     const user = userEvent.setup();
     const exchangeCodeForSession = vi.fn().mockRejectedValue(new Error("Invalid code"));
     const { useAuth } = (await import("../hooks/useAuth")) as any;
@@ -143,14 +143,14 @@ describe("AuthCallback", () => {
         <LocationDisplay />
         <Routes>
           <Route path="/auth/callback" element={<AuthCallback />} />
-          <Route path="/auth" element={<div>Auth</div>} />
+          <Route path="/" element={<div>Auth</div>} />
         </Routes>
       </MemoryRouter>,
     );
 
     expect(await screen.findByText("Invalid code")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Revenir à la connexion" }));
-    expect(screen.getByTestId("location")).toHaveTextContent("/auth");
+    expect(screen.getByTestId("location")).toHaveTextContent("/");
   });
 
   it("redirige sans appeler exchangeCodeForSession si une session est déjà disponible (anti double exchange)", async () => {

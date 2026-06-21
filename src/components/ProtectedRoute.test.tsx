@@ -43,7 +43,7 @@ describe("ProtectedRoute", () => {
     expect(screen.getByText("Private")).toBeInTheDocument();
   });
 
-  it("redirige vers /auth quand l'utilisateur n'est pas authentifié (cas d'erreur)", async () => {
+  it("redirige vers / quand l'utilisateur n'est pas authentifié (cas d'erreur)", async () => {
     const { useAuth } = (await import("../hooks/useAuth")) as any;
     useAuth.mockReturnValue({
       isAuthenticated: false,
@@ -65,12 +65,12 @@ describe("ProtectedRoute", () => {
               </ProtectedRoute>
             }
           />
-          <Route path="/auth" element={<div>Auth</div>} />
+          <Route path="/" element={<div>Auth</div>} />
         </Routes>
       </MemoryRouter>,
     );
 
-    expect(screen.getByTestId("location")).toHaveTextContent("/auth");
+    expect(screen.getByTestId("location")).toHaveTextContent("/");
     expect(screen.getByText("Auth")).toBeInTheDocument();
   });
 

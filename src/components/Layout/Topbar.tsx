@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { CalendarIcon, KeyRoundIcon, MailIcon, QrCodeIcon } from "lucide-react";
 import { Button } from "../ui/button";
 import { useTheme } from "../../contexts/ThemeContext";
+import { DASHBOARD_PATH } from "../../lib/routes";
 
 /**
  * Résout le libellé affiché dans la Topbar à partir du pathname React Router.
@@ -14,7 +15,7 @@ import { useTheme } from "../../contexts/ThemeContext";
  */
 const getTopbarTitleKey = (pathname: string): string => {
   if (pathname.startsWith("/todo-now")) return "À faire maintenant";
-  if (pathname === "/") return "Tableau de bord";
+  if (pathname === DASHBOARD_PATH) return "Tableau de bord";
   if (pathname.startsWith("/loyalty/performance")) return "Accueil & performance";
   if (pathname.startsWith("/loyalty/game-config")) return "Configuration du jeu";
   if (pathname.startsWith("/loyalty/actions")) return "Actions à réaliser";

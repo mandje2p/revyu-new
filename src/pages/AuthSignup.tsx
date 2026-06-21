@@ -2,6 +2,7 @@ import React from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
 import { normalizePhoneNumber } from "../lib/phoneVerification";
+import { AUTH_ENTRY_PATH, AUTH_LOGIN_PATH, DASHBOARD_PATH, VERIFY_PHONE_PATH } from "../lib/routes";
 
 /**
  * Écran d'inscription admin email/mot de passe avec collecte obligatoire du téléphone.
@@ -42,7 +43,7 @@ export const AuthSignup = (): JSX.Element => {
     try {
       const signupResult = await signup(email, password, normalizedPhone);
       setSuccess("Compte créé. Vérifie maintenant ton téléphone pour accéder à l'espace admin.");
-      navigate(signupResult.hasActiveSession ? "/verify-phone" : "/auth/login", { replace: true });
+      navigate(signupResult.hasActiveSession ? VERIFY_PHONE_PATH : AUTH_LOGIN_PATH, { replace: true });
     } catch (e2) {
       setError(e2 instanceof Error ? e2.message : "Erreur lors de la création du compte");
     } finally {
@@ -52,7 +53,7 @@ export const AuthSignup = (): JSX.Element => {
 
   const handleGoogle = async () => {
     setError(null);
-    sessionStorage.setItem("revyu_oauth_redirect", "/");
+    sessionStorage.setItem("revyu_oauth_redirect", DASHBOARD_PATH);
     try {
       await signInWithGoogle(true);
     } catch (e2) {
@@ -184,7 +185,7 @@ export const AuthSignup = (): JSX.Element => {
             <span className="text-sm text-gray-600">Déjà un compte ? </span>
             <button
               type="button"
-              onClick={() => navigate("/auth")}
+              onClick={() => navigate(AUTH_ENTRY_PATH)}
               className="text-sm text-purple-600 hover:text-purple-800 font-medium transition-colors"
             >
               Se connecter

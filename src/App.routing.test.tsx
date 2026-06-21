@@ -98,7 +98,13 @@ import App from "./App";
 describe("App routing (auth)", () => {
   it("rend /auth -> AuthLanding", async () => {
     const { useAuth } = (await import("./hooks/useAuth")) as any;
-    useAuth.mockReturnValue({ isAuthenticated: false, isLoading: false, isProfileLoading: false, isPhoneVerified: false });
+    useAuth.mockReturnValue({
+      isAuthenticated: false,
+      isLoading: false,
+      isProfileLoading: false,
+      isPhoneVerified: false,
+      isOnboardingComplete: false,
+    });
 
     window.history.pushState({}, "", "/auth");
     render(<App />);
@@ -106,14 +112,38 @@ describe("App routing (auth)", () => {
     expect(screen.getByText("AuthLandingMock")).toBeInTheDocument();
   });
 
-  it("redirige / vers /auth quand non authentifié (cas d'erreur)", async () => {
+  it("rend / -> AuthLanding quand le visiteur n'est pas authentifié", async () => {
     const { useAuth } = (await import("./hooks/useAuth")) as any;
-    useAuth.mockReturnValue({ isAuthenticated: false, isLoading: false, isProfileLoading: false, isPhoneVerified: false });
+    useAuth.mockReturnValue({
+      isAuthenticated: false,
+      isLoading: false,
+      isProfileLoading: false,
+      isPhoneVerified: false,
+      isOnboardingComplete: false,
+    });
 
     window.history.pushState({}, "", "/");
     render(<App />);
 
     await waitFor(() => expect(screen.getByText("AuthLandingMock")).toBeInTheDocument());
+    expect(window.location.pathname).toBe("/");
+  });
+
+  it("redirige / vers /dashboard quand l'utilisateur est déjà authentifié", async () => {
+    const { useAuth } = (await import("./hooks/useAuth")) as any;
+    useAuth.mockReturnValue({
+      isAuthenticated: true,
+      isLoading: false,
+      isProfileLoading: false,
+      isPhoneVerified: true,
+      isOnboardingComplete: true,
+    });
+
+    window.history.pushState({}, "", "/");
+    render(<App />);
+
+    await waitFor(() => expect(screen.getByText("DashboardMock")).toBeInTheDocument());
+    expect(window.location.pathname).toBe("/dashboard");
   });
 
   it("rend /verify-phone pour un utilisateur connecté non vérifié", async () => {
@@ -126,7 +156,24 @@ describe("App routing (auth)", () => {
     expect(screen.getByText("VerifyPhoneMock")).toBeInTheDocument();
   });
 
-  it("redirige l'ancien chemin /games vers le dashboard", async () => {
+  it("redirige /dashboard vers / quand non authentifié", async () => {
+    const { useAuth } = (await import("./hooks/useAuth")) as any;
+    useAuth.mockReturnValue({
+      isAuthenticated: false,
+      isLoading: false,
+      isProfileLoading: false,
+      isPhoneVerified: false,
+      isOnboardingComplete: false,
+    });
+
+    window.history.pushState({}, "", "/dashboard");
+    render(<App />);
+
+    await waitFor(() => expect(screen.getByText("AuthLandingMock")).toBeInTheDocument());
+    expect(window.location.pathname).toBe("/");
+  });
+
+  it("redirige l'ancien chemin /games vers /dashboard", async () => {
     const { useAuth } = (await import("./hooks/useAuth")) as any;
     useAuth.mockReturnValue({
       isAuthenticated: true,
@@ -140,6 +187,6 @@ describe("App routing (auth)", () => {
     render(<App />);
 
     await waitFor(() => expect(screen.getByText("DashboardMock")).toBeInTheDocument());
-    expect(window.location.pathname).toBe("/");
+    expect(window.location.pathname).toBe("/dashboard");
   });
 });

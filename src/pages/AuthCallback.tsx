@@ -4,19 +4,18 @@ import { useAuth } from "../hooks/useAuth";
 import { isSupabaseConfigured, supabase } from "../lib/supabaseClient";
 import { ensureDefaultOrgForUserDetailed } from "../lib/org";
 import { ensureDefaultGameForOrg, seedGamesStorage } from "../lib/gamesBootstrap";
-
-/**
- * Vérifie qu'une redirection stockée est un chemin relatif sûr (prévention d'open redirect).
- *
- * @param {string | null} value Valeur candidate (ex: issue de `sessionStorage`).
- * @returns {value is string} `true` si la valeur est un chemin relatif commençant par "/" et non "//".
- * @throws {never} Ne lève pas d'erreur.
- * @example
- * const raw = sessionStorage.getItem("revyu_oauth_redirect");
- * const redirect = isSafeRelativeRedirect(raw) ? raw : "/";
- */
-const isSafeRelativeRedirect = (value: string | null): value is string =>
-  typeof value === "string" && value.startsWith("/") && !value.startsWith("//");
+import {
+  AUTH_ALIAS_PATH,
+  AUTH_CALLBACK_PATH,
+  AUTH_ENTRY_PATH,
+  AUTH_FORGOT_PASSWORD_PATH,
+  AUTH_LOGIN_PATH,
+  AUTH_SIGNUP_PATH,
+  DASHBOARD_PATH,
+  ONBOARDING_PATH,
+  VERIFY_PHONE_PATH,
+  sanitizeInternalRedirectPath,
+} from "../lib/routes";
 
 /**
  * Page de callback OAuth/PKCE : échange le code contre une session puis redirige l'utilisateur.
@@ -84,15 +83,25 @@ export const AuthCallback = (): JSX.Element => {
         }
         const rawRedirect = sessionStorage.getItem("revyu_oauth_redirect");
         sessionStorage.removeItem("revyu_oauth_redirect");
-        const redirect = isSafeRelativeRedirect(rawRedirect) ? rawRedirect : "/";
+        const redirect = sanitizeInternalRedirectPath(rawRedirect, {
+          fallbackPath: DASHBOARD_PATH,
+          blockedPaths: [
+            AUTH_ENTRY_PATH,
+            AUTH_ALIAS_PATH,
+            AUTH_LOGIN_PATH,
+            AUTH_SIGNUP_PATH,
+            AUTH_FORGOT_PASSWORD_PATH,
+            AUTH_CALLBACK_PATH,
+          ],
+        });
 
         if (shouldRedirectToVerifyPhone) {
-          navigate("/verify-phone", { replace: true, state: { from: { pathname: redirect } } });
+          navigate(VERIFY_PHONE_PATH, { replace: true, state: { from: { pathname: redirect } } });
           return;
         }
 
         if (shouldRedirectToOnboarding) {
-          navigate("/onboarding", { replace: true, state: { from: { pathname: redirect } } });
+          navigate(ONBOARDING_PATH, { replace: true, state: { from: { pathname: redirect } } });
           return;
         }
 
@@ -112,7 +121,7 @@ export const AuthCallback = (): JSX.Element => {
           <button
             type="button"
             className="mt-4 bg-[#2a2a2a] hover:bg-[#1a1a1a] text-[#C4BAD9] font-medium px-6 py-3 rounded-[12px] shadow-sm transition-all duration-200"
-            onClick={() => navigate("/auth", { replace: true })}
+            onClick={() => navigate(AUTH_ENTRY_PATH, { replace: true })}
           >
             Revenir à la connexion
           </button>

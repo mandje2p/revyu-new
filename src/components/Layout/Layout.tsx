@@ -3,9 +3,10 @@ import { useEffect, useMemo, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { Sidebar } from "./Sidebar";
 import { useTheme } from "../../contexts/ThemeContext";
+import { DASHBOARD_PATH } from "../../lib/routes";
 
 const MOBILE_ROUTE_TITLES: Array<{ match: (pathname: string) => boolean; label: string }> = [
-  { match: (pathname) => pathname === "/", label: "Tableau de bord" },
+  { match: (pathname) => pathname === DASHBOARD_PATH, label: "Tableau de bord" },
   { match: (pathname) => pathname.startsWith("/google-reviews"), label: "Avis Google" },
   { match: (pathname) => pathname.startsWith("/users"), label: "Utilisateurs" },
   { match: (pathname) => pathname.startsWith("/business"), label: "Business" },
@@ -30,7 +31,7 @@ const MOBILE_ROUTE_TITLES: Array<{ match: (pathname: string) => boolean; label: 
  * // App.tsx
  * <Routes>
  *   <Route element={<Layout />}>
- *     <Route path="/" element={<Dashboard />} />
+ *     <Route path="/dashboard" element={<Dashboard />} />
  *   </Route>
  * </Routes>
  */

@@ -2,27 +2,18 @@ import React from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
 import { maskPhoneNumber, normalizePhoneNumber, sendPhoneOtp, verifyPhoneOtp } from "../lib/phoneVerification";
-
-/**
- * Sécurise la redirection post-vérification en n'autorisant qu'un chemin local interne.
- *
- * @param {unknown} locationState État de navigation provenant de React Router.
- * @returns {string} Chemin interne sûr, ou `/` en fallback.
- * @throws {never} Ne lève pas d'erreur.
- * @example
- * const redirectPath = getSafeRedirectPath(location.state);
- */
-function getSafeRedirectPath(locationState: unknown): string {
-  const candidate = (locationState as { from?: { pathname?: string } } | null)?.from?.pathname;
-  if (typeof candidate !== "string") return "/";
-  if (!candidate.startsWith("/")) return "/";
-  if (candidate.startsWith("//")) return "/";
-  if (candidate.includes("://")) return "/";
-  if (candidate.includes("\\") || candidate.includes("\n") || candidate.includes("\r")) return "/";
-  if (candidate === "/verify-phone") return "/";
-  if (candidate === "/onboarding") return "/";
-  return candidate;
-}
+import {
+  AUTH_ALIAS_PATH,
+  AUTH_CALLBACK_PATH,
+  AUTH_ENTRY_PATH,
+  AUTH_FORGOT_PASSWORD_PATH,
+  AUTH_LOGIN_PATH,
+  AUTH_SIGNUP_PATH,
+  DASHBOARD_PATH,
+  ONBOARDING_PATH,
+  VERIFY_PHONE_PATH,
+  sanitizeInternalRedirectPath,
+} from "../lib/routes";
 
 /**
  * Page de vérification OTP du téléphone requise avant l'accès aux écrans privés admin.
@@ -44,7 +35,23 @@ export const VerifyPhone = (): JSX.Element => {
   const [isSending, setIsSending] = React.useState(false);
   const [isVerifying, setIsVerifying] = React.useState(false);
   const [expiresAt, setExpiresAt] = React.useState<string | null>(null);
-  const redirectPath = React.useMemo(() => getSafeRedirectPath(location.state), [location.state]);
+  const redirectPath = React.useMemo(
+    () =>
+      sanitizeInternalRedirectPath((location.state as { from?: { pathname?: string } } | null)?.from?.pathname, {
+        fallbackPath: DASHBOARD_PATH,
+        blockedPaths: [
+          AUTH_ENTRY_PATH,
+          AUTH_ALIAS_PATH,
+          AUTH_CALLBACK_PATH,
+          AUTH_LOGIN_PATH,
+          AUTH_SIGNUP_PATH,
+          AUTH_FORGOT_PASSWORD_PATH,
+          VERIFY_PHONE_PATH,
+          ONBOARDING_PATH,
+        ],
+      }),
+    [location.state],
+  );
 
   React.useEffect(() => {
     if (profile?.phone) {
@@ -59,7 +66,7 @@ export const VerifyPhone = (): JSX.Element => {
       navigate(redirectPath, { replace: true });
       return;
     }
-    navigate("/onboarding", { replace: true, state: { from: { pathname: redirectPath } } });
+    navigate(ONBOARDING_PATH, { replace: true, state: { from: { pathname: redirectPath } } });
   }, [isOnboardingComplete, isPhoneVerified, navigate, redirectPath]);
 
   const handleSendCode = async (event: React.FormEvent) => {
@@ -119,7 +126,7 @@ export const VerifyPhone = (): JSX.Element => {
         navigate(redirectPath, { replace: true });
         return;
       }
-      navigate("/onboarding", { replace: true, state: { from: { pathname: redirectPath } } });
+      navigate(ONBOARDING_PATH, { replace: true, state: { from: { pathname: redirectPath } } });
     } catch (nextError) {
       setError(nextError instanceof Error ? nextError.message : "Impossible de vérifier le code OTP.");
     } finally {

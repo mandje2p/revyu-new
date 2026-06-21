@@ -17,7 +17,7 @@ const LocationDisplay = () => {
 };
 
 describe("Sidebar (logout)", () => {
-  it("déconnecte puis redirige vers /auth (cas nominal)", async () => {
+  it("déconnecte puis redirige vers / (cas nominal)", async () => {
     const user = userEvent.setup();
     const logout = vi.fn().mockResolvedValue(undefined);
     const { useAuth } = (await import("../../hooks/useAuth")) as any;
@@ -29,7 +29,7 @@ describe("Sidebar (logout)", () => {
           <LocationDisplay />
           <Routes>
             <Route path="*" element={<Sidebar onCollapseChange={vi.fn()} />} />
-            <Route path="/auth" element={<div>Auth</div>} />
+            <Route path="/" element={<div>Auth</div>} />
           </Routes>
         </MemoryRouter>
       </LanguageProvider>,
@@ -38,10 +38,10 @@ describe("Sidebar (logout)", () => {
     await user.click(screen.getByText("Se déconnecter"));
 
     expect(logout).toHaveBeenCalled();
-    await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent("/auth"));
+    await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent("/"));
   });
 
-  it("redirige vers /auth même si logout échoue (cas d'erreur)", async () => {
+  it("redirige vers / même si logout échoue (cas d'erreur)", async () => {
     const user = userEvent.setup();
     const logout = vi.fn().mockRejectedValue(new Error("logout failed"));
     const { useAuth } = (await import("../../hooks/useAuth")) as any;
@@ -53,7 +53,7 @@ describe("Sidebar (logout)", () => {
           <LocationDisplay />
           <Routes>
             <Route path="*" element={<Sidebar onCollapseChange={vi.fn()} />} />
-            <Route path="/auth" element={<div>Auth</div>} />
+            <Route path="/" element={<div>Auth</div>} />
           </Routes>
         </MemoryRouter>
       </LanguageProvider>,
@@ -62,7 +62,7 @@ describe("Sidebar (logout)", () => {
     await user.click(screen.getByText("Se déconnecter"));
 
     expect(logout).toHaveBeenCalled();
-    expect(screen.getByTestId("location")).toHaveTextContent("/auth");
+    expect(screen.getByTestId("location")).toHaveTextContent("/");
   });
 
   it("lève une erreur si rendu hors Router (cas d'erreur)", async () => {

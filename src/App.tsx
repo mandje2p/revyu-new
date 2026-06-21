@@ -25,12 +25,22 @@ import { FortuneWheelPlay } from "./pages/FortuneWheelPlay";
 import { Redeem } from "./pages/Redeem";
 import { AuthProvider } from "./hooks/useAuth";
 import { ProtectedRoute } from "./components/ProtectedRoute";
+import { PublicAuthRoute } from "./components/PublicAuthRoute";
 import { AuthCallback } from "./pages/AuthCallback";
 import { VerifyPhone } from "./pages/VerifyPhone";
 import { Onboarding } from "./pages/Onboarding";
+import {
+  AUTH_ALIAS_PATH,
+  AUTH_CALLBACK_PATH,
+  AUTH_ENTRY_PATH,
+  AUTH_FORGOT_PASSWORD_PATH,
+  AUTH_LOGIN_PATH,
+  AUTH_SIGNUP_PATH,
+  DASHBOARD_PATH,
+} from "./lib/routes";
 
 /**
- * Assemble le routage principal de l'application et redirige les anciens accès `/games` vers le dashboard.
+ * Assemble le routage principal de l'application avec auth publique sur `/` et dashboard privé sur `/dashboard`.
  *
  * @returns {JSX.Element} L'arbre global de providers et de routes React Router.
  * @throws {never} Ne lève pas directement d'erreur ; les restrictions d'accès sont déléguées à `ProtectedRoute`.
@@ -44,12 +54,48 @@ function App() {
         <AuthProvider>
           <Router>
             <Routes>
-              <Route path="/auth" element={<AuthLanding />} />
-              <Route path="/auth/login" element={<AuthLogin />} />
-              <Route path="/auth/signup" element={<AuthSignup />} />
-              <Route path="/auth/forgot-password" element={<AuthForgotPassword />} />
-              <Route path="/auth/callback" element={<AuthCallback />} />
-              <Route path="/games/*" element={<Navigate to="/" replace />} />
+              <Route
+                path={AUTH_ENTRY_PATH}
+                element={
+                  <PublicAuthRoute>
+                    <AuthLanding />
+                  </PublicAuthRoute>
+                }
+              />
+              <Route
+                path={AUTH_ALIAS_PATH}
+                element={
+                  <PublicAuthRoute>
+                    <AuthLanding />
+                  </PublicAuthRoute>
+                }
+              />
+              <Route
+                path={AUTH_LOGIN_PATH}
+                element={
+                  <PublicAuthRoute>
+                    <AuthLogin />
+                  </PublicAuthRoute>
+                }
+              />
+              <Route
+                path={AUTH_SIGNUP_PATH}
+                element={
+                  <PublicAuthRoute>
+                    <AuthSignup />
+                  </PublicAuthRoute>
+                }
+              />
+              <Route
+                path={AUTH_FORGOT_PASSWORD_PATH}
+                element={
+                  <PublicAuthRoute>
+                    <AuthForgotPassword />
+                  </PublicAuthRoute>
+                }
+              />
+              <Route path={AUTH_CALLBACK_PATH} element={<AuthCallback />} />
+              <Route path="/games/*" element={<Navigate to={DASHBOARD_PATH} replace />} />
               <Route
                 path="/verify-phone"
                 element={
@@ -70,28 +116,27 @@ function App() {
               <Route path="/redeem" element={<Redeem />} />
 
               <Route
-                path="/"
                 element={
                   <ProtectedRoute>
                     <Layout />
                   </ProtectedRoute>
                 }
               >
-                <Route index element={<Dashboard />} />
-                <Route path="todo-now" element={<TodoNow />} />
-                <Route path="loyalty/performance" element={<LoyaltyPerformance />} />
-                <Route path="loyalty/game-config" element={<LoyaltyGameConfig />} />
-                <Route path="loyalty/actions" element={<LoyaltyActions />} />
-                <Route path="loyalty/customization" element={<LoyaltyCustomization />} />
-                <Route path="loyalty/gains" element={<LoyaltyGains />} />
-                <Route path="loyalty/preview" element={<LoyaltyPreview />} />
-                <Route path="google-reviews" element={<GoogleReviews />} />
-                <Route path="communications" element={<Communications />} />
-                <Route path="users" element={<Users />} />
-                <Route path="business" element={<Business />} />
-                <Route path="account" element={<Account />} />
-                <Route path="faq" element={<FAQ />} />
-                <Route path="settings" element={<Settings />} />
+                <Route path={DASHBOARD_PATH} element={<Dashboard />} />
+                <Route path="/todo-now" element={<TodoNow />} />
+                <Route path="/loyalty/performance" element={<LoyaltyPerformance />} />
+                <Route path="/loyalty/game-config" element={<LoyaltyGameConfig />} />
+                <Route path="/loyalty/actions" element={<LoyaltyActions />} />
+                <Route path="/loyalty/customization" element={<LoyaltyCustomization />} />
+                <Route path="/loyalty/gains" element={<LoyaltyGains />} />
+                <Route path="/loyalty/preview" element={<LoyaltyPreview />} />
+                <Route path="/google-reviews" element={<GoogleReviews />} />
+                <Route path="/communications" element={<Communications />} />
+                <Route path="/users" element={<Users />} />
+                <Route path="/business" element={<Business />} />
+                <Route path="/account" element={<Account />} />
+                <Route path="/faq" element={<FAQ />} />
+                <Route path="/settings" element={<Settings />} />
               </Route>
             </Routes>
           </Router>
