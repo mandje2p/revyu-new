@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useTheme } from "../contexts/ThemeContext";
 import { Card, CardContent } from "../components/ui/card";
 import { Button } from "../components/ui/button";
+import { PremiumHero, PremiumPage } from "../components/PremiumPage";
 import { CopyIcon, DownloadIcon } from "lucide-react";
 import QRCode from "qrcode";
 import { getGameIdFromStorage, resolvePlayLink } from "../lib/playLink";
@@ -142,10 +143,15 @@ export const LoyaltyPreview = (): JSX.Element => {
   };
 
   return (
-    <div
-      className="w-full bg-theme-gradient rounded-[25px] shadow-xl p-6"
-      style={{ background: currentTheme.colors.backgroundGradient }}
-    >
+    <PremiumPage gradient={currentTheme.colors.backgroundGradient}>
+      <PremiumHero
+        eyebrow="Fidélité premium"
+        title="Aperçu & test"
+        description="Partagez votre lien de jeu, téléchargez le QR code et vérifiez l'expérience finale dans le même langage visuel que l'onboarding premium."
+        badge={copied ? "Lien copié" : "Prêt à diffuser"}
+      />
+
+      <div className="rounded-[28px] border border-white/60 bg-white/50 p-4 shadow-[0_24px_80px_rgba(77,46,129,0.08)] backdrop-blur-sm sm:p-6">
       <div className="space-y-6">
         <div className="flex items-center justify-between gap-4">
           <div className="min-w-0">
@@ -215,6 +221,7 @@ export const LoyaltyPreview = (): JSX.Element => {
           </CardContent>
         </Card>
       </div>
-    </div>
+      </div>
+    </PremiumPage>
   );
 };

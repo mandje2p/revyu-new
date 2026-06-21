@@ -12,6 +12,7 @@ import {
   StarIcon,
 } from "lucide-react";
 import { BrandLogo } from "../components/BrandLogo";
+import { PremiumHero, PremiumPage, PremiumStat } from "../components/PremiumPage";
 import { useTheme } from "../contexts/ThemeContext";
 import { getSelectedGameId, loadSelectedGameSnapshot, syncSnapshotToLocalStorage, type AdminGameSnapshot } from "../lib/adminGame";
 import {
@@ -72,6 +73,14 @@ function readGooglePlacesSummary(gameId?: string | null): GooglePlacesSummary | 
   }
 }
 
+/**
+ * Affiche le cockpit premium du shell connecté avec KPIs, progression et raccourcis métier.
+ *
+ * @returns {JSX.Element} Vue dashboard enrichie avec données Business, Loyalty et Google Places.
+ * @throws {Error} Si le composant est rendu hors `Router` ou `ThemeProvider`.
+ * @example
+ * <Route path="/dashboard" element={<Dashboard />} />
+ */
 export const Dashboard = (): JSX.Element => {
   const navigate = useNavigate();
   const { currentTheme } = useTheme();
@@ -147,9 +156,44 @@ export const Dashboard = (): JSX.Element => {
   const progressValue = Math.round((kpis.progressDone / kpis.progressTotal) * 100);
 
   return (
+    <PremiumPage gradient={currentTheme.colors.backgroundGradient}>
+      <PremiumHero
+        eyebrow="Pilotage premium"
+        title="Vue premium"
+        description="Suivi des interactions, de la réputation Google et de la progression de votre dispositif d'onboarding premium."
+        badge={reviewUrl ? "Avis connectés" : "Configuration requise"}
+        actions={
+          reviewUrl ? (
+            <Button
+              variant="outline"
+              className="rounded-full border-white/15 bg-white/10 px-4 py-2 text-[12px] text-white hover:bg-white/16 hover:text-white"
+              onClick={() => window.open(reviewUrl, "_blank", "noopener,noreferrer")}
+            >
+              <ExternalLinkIcon className="w-4 h-4 mr-2" />
+              Ouvrir l’URL d’avis
+            </Button>
+          ) : (
+            <Button
+              variant="outline"
+              className="rounded-full border-white/15 bg-white/10 px-4 py-2 text-[12px] text-white hover:bg-white/16 hover:text-white"
+              onClick={() => navigate("/business")}
+            >
+              <StarIcon className="w-4 h-4 mr-2" />
+              Paramétrer les avis
+            </Button>
+          )
+        }
+      >
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <PremiumStat label="Participants" value={kpis.participants} hint="Contacts captés dans l'écosystème loyalty" />
+          <PremiumStat label="Avis collectés" value={kpis.reviewsCollected} hint={googleSummary?.placeName ?? "Google Places"} />
+          <PremiumStat label="Note Google" value={typeof kpis.rating === "number" ? kpis.rating.toFixed(1) : "—"} hint="Moyenne publique détectée" />
+          <PremiumStat label="Progression" value={`${kpis.progressDone}/${kpis.progressTotal}`} hint="Étapes business, avis, actions et gains" />
+        </div>
+      </PremiumHero>
+
     <div
-      className="w-full bg-theme-gradient rounded-[25px] shadow-xl p-6"
-      style={{ background: currentTheme.colors.backgroundGradient }}
+      className="rounded-[28px] border border-white/60 bg-white/50 p-4 shadow-[0_24px_80px_rgba(77,46,129,0.08)] backdrop-blur-sm sm:p-6"
     >
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div className="lg:col-span-9 space-y-6">
@@ -425,5 +469,6 @@ export const Dashboard = (): JSX.Element => {
         </div>
       </div>
     </div>
+    </PremiumPage>
   );
 };

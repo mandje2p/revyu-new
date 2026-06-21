@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useTheme } from "../contexts/ThemeContext";
 import { Card, CardContent } from "../components/ui/card";
 import { Button } from "../components/ui/button";
+import { PremiumHero, PremiumPage } from "../components/PremiumPage";
 import { resolvePlayLink } from "../lib/playLink";
 import { UploadCloudIcon } from "lucide-react";
 import { loadSelectedGameSnapshot, saveThemeAndBranding, syncSnapshotToLocalStorage, type AdminGameSnapshot } from "../lib/adminGame";
@@ -437,10 +438,15 @@ export const LoyaltyCustomization = (): JSX.Element => {
   };
 
   return (
-    <div
-      className="w-full bg-theme-gradient rounded-[25px] shadow-xl p-6"
-      style={{ background: currentTheme.colors.backgroundGradient }}
-    >
+    <PremiumPage gradient={currentTheme.colors.backgroundGradient}>
+      <PremiumHero
+        eyebrow="Fidélité premium"
+        title="Jeu & personnalisation"
+        description="Retouchez le branding du jeu pour prolonger l'impact visuel du premium onboarding jusque dans l'expérience client finale."
+        badge="Branding live"
+      />
+
+      <div className="rounded-[28px] border border-white/60 bg-white/50 p-4 shadow-[0_24px_80px_rgba(77,46,129,0.08)] backdrop-blur-sm sm:p-6">
       <div className="space-y-6">
         <div className="flex items-center justify-between gap-4">
           <div className="min-w-0">
@@ -628,6 +634,7 @@ export const LoyaltyCustomization = (): JSX.Element => {
           </CardContent>
         </Card>
       </div>
-    </div>
+      </div>
+    </PremiumPage>
   );
 };

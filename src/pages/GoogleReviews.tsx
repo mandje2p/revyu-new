@@ -3,6 +3,7 @@ import { Card, CardContent } from "../components/ui/card";
 import { Button } from "../components/ui/button";
 import { ToggleSwitch } from "../components/ui/toggle-switch";
 import { BrandLogo } from "../components/BrandLogo";
+import { PremiumHero, PremiumPage } from "../components/PremiumPage";
 import { useTheme } from "../contexts/ThemeContext";
 import { useLanguage } from "../contexts/LanguageContext";
 import { getSelectedGameId } from "../lib/adminGame";
@@ -178,6 +179,14 @@ export const parseStoredSettings = (value: string | null): AutoReplySettings | n
   }
 };
 
+/**
+ * Gère la synchronisation Google Places et les réglages de réponse automatique premium.
+ *
+ * @returns {JSX.Element} Page Reviews connectée au cache local et à Supabase.
+ * @throws {Error} Si le composant est rendu hors `ThemeProvider` ou `LanguageProvider`.
+ * @example
+ * <Route path="/google-reviews" element={<GoogleReviews />} />
+ */
 export const GoogleReviews = (): JSX.Element => {
   const { currentTheme } = useTheme();
   const { t } = useLanguage();
@@ -365,10 +374,15 @@ export const GoogleReviews = (): JSX.Element => {
   };
 
   return (
-    <div
-      className="w-full bg-theme-gradient rounded-[25px] shadow-xl p-6"
-      style={{ background: currentTheme.colors.backgroundGradient }}
-    >
+    <PremiumPage gradient={currentTheme.colors.backgroundGradient}>
+      <PremiumHero
+        eyebrow="Réputation premium"
+        title="Réputation Google"
+        description="Synchronisez la note, les avis récents et votre stratégie de réponse automatique dans une expérience alignée avec l'onboarding premium."
+        badge={syncPayload ? "Synchronisé" : "En attente"}
+      />
+
+      <div className="rounded-[28px] border border-white/60 bg-white/50 p-4 shadow-[0_24px_80px_rgba(77,46,129,0.08)] backdrop-blur-sm sm:p-6">
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <Card className="rounded-[22px] border-0 lg:col-span-3" style={{ backgroundColor: currentTheme.colors.cardBackground }}>
           <CardContent className="p-6">
@@ -593,6 +607,7 @@ export const GoogleReviews = (): JSX.Element => {
           </CardContent>
         </Card>
       </div>
-    </div>
+      </div>
+    </PremiumPage>
   );
 };

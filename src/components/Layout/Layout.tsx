@@ -51,9 +51,12 @@ export const Layout = (): JSX.Element => {
 
   return (
     <div
-      className="relative min-h-screen w-full overflow-x-hidden bg-[linear-gradient(180deg,#fdfcff_0%,#ded7ee_100%)]"
-      style={{ background: currentTheme.colors.backgroundGradient || "linear-gradient(180deg,#fdfcff_0%,#ded7ee_100%)" }}
+      className="relative min-h-screen w-full overflow-x-hidden bg-[linear-gradient(180deg,#0f1020_0%,#1b1432_35%,#f2ecfb_100%)]"
+      style={{ background: currentTheme.colors.backgroundGradient || "linear-gradient(180deg,#0f1020_0%,#1b1432_35%,#f2ecfb_100%)" }}
     >
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-[320px] bg-[radial-gradient(circle_at_top,rgba(255,255,255,0.24),transparent_55%)]" />
+      <div className="pointer-events-none absolute right-[-120px] top-[80px] h-[360px] w-[360px] rounded-full bg-[radial-gradient(circle,rgba(196,186,217,0.22),transparent_68%)]" />
+      <div className="pointer-events-none absolute bottom-[-120px] left-[-120px] h-[280px] w-[280px] rounded-full bg-[radial-gradient(circle,rgba(42,33,70,0.18),transparent_70%)]" />
       <div
         aria-hidden={!mobileSidebarOpen}
         className={`fixed inset-0 z-40 bg-black/55 transition-opacity duration-300 lg:hidden ${
@@ -74,14 +77,14 @@ export const Layout = (): JSX.Element => {
         }`}
       >
         <header
-          className="sticky top-0 z-30 border-b border-white/60 bg-[#f6f1fb]/85 px-4 pb-4 backdrop-blur-xl lg:hidden"
+          className="sticky top-0 z-30 border-b border-white/10 bg-[#130f23]/80 px-4 pb-4 backdrop-blur-xl lg:hidden"
           style={{ paddingTop: "calc(env(safe-area-inset-top) + 0.9rem)" }}
         >
           <div className="flex items-center justify-between gap-4">
             <button
               type="button"
               aria-label="Ouvrir le menu"
-              className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-white/60 bg-white/90 text-[#21173a] shadow-sm"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-white/10 bg-white/12 text-white shadow-[0_12px_30px_rgba(0,0,0,0.2)]"
               onClick={() => {
                 setSidebarCollapsed(false);
                 setMobileSidebarOpen(true);
@@ -91,8 +94,8 @@ export const Layout = (): JSX.Element => {
             </button>
 
             <div className="min-w-0 flex-1 text-center">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-[#8b83a1]">Revyu</p>
-              <h1 className="truncate text-[18px] font-semibold text-[#261b3f]">{mobileTitle}</h1>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-white/55">Revyu</p>
+              <h1 className="truncate text-[18px] font-semibold text-white">{mobileTitle}</h1>
             </div>
 
             <div className="h-11 w-11 shrink-0" aria-hidden="true" />
@@ -102,8 +105,8 @@ export const Layout = (): JSX.Element => {
         <div className="flex-1 p-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] sm:p-5 lg:p-0">
           <div className="mx-auto max-w-[1500px]">
             <div
-              className="space-y-4 rounded-[32px] border border-white/60 bg-[#f6f1fb]/92 p-4 shadow-[0_24px_80px_rgba(77,46,129,0.10)] backdrop-blur-sm sm:p-5 lg:min-h-[calc(100vh-2rem)] lg:p-6"
-              style={{ backgroundColor: currentTheme.colors.cardBackground }}
+              className="space-y-4 rounded-[34px] border border-white/10 bg-white/14 p-4 shadow-[0_28px_100px_rgba(19,15,35,0.18)] backdrop-blur-xl sm:p-5 lg:min-h-[calc(100vh-2rem)] lg:p-6"
+              style={{ backgroundColor: currentTheme.colors.cardBackground ? `${currentTheme.colors.cardBackground}F0` : undefined }}
             >
               <div key={location.pathname} className="animate-page-fade-in">
                 <Outlet />

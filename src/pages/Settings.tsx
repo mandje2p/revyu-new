@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Card, CardContent } from "../components/ui/card";
 import { Button } from "../components/ui/button";
+import { PremiumHero, PremiumPage } from "../components/PremiumPage";
 import { useLanguage } from "../contexts/LanguageContext";
 import { useAuth } from "../hooks/useAuth";
 import { UserIcon, ShieldIcon, CreditCardIcon, EyeIcon, EyeOffIcon } from "lucide-react";
@@ -198,9 +199,16 @@ export const Settings = (): JSX.Element => {
   };
 
   return (
-    <div className="w-full h-full flex gap-6">
-      {/* Main Content */}
-      <div className="flex-1 bg-theme-gradient rounded-[25px] shadow-xl p-6 min-h-[600px]">
+    <PremiumPage>
+      <PremiumHero
+        eyebrow="Réglages premium"
+        title={t('settings.title')}
+        description={t('settings.subtitle')}
+        badge="Sécurité & facturation"
+      />
+
+      <div className="rounded-[28px] border border-white/60 bg-white/50 p-4 shadow-[0_24px_80px_rgba(77,46,129,0.08)] backdrop-blur-sm sm:p-6">
+      <div className="flex-1 min-h-[600px]">
         {/* Header with Save Changes Button in Top-Right */}
         <div className="flex items-center justify-between mb-6">
           <div>
@@ -479,7 +487,8 @@ export const Settings = (): JSX.Element => {
                   </CardContent>
                 </Card>
               </div>
-          </div>
       </div>
+      </div>
+    </PremiumPage>
   );
 };

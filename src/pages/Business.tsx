@@ -1,31 +1,61 @@
-import React, { useEffect, useState } from 'react';
-import { useLanguage } from '../contexts/LanguageContext';
-import { Building2, Phone, Edit3, Save, X } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from "react";
+import { Building2, Edit3, Globe2, MapPinned, Phone, Save, ShieldCheck, X } from "lucide-react";
+
+import { GooglePlaceSearchInput } from "../components/GooglePlaceSearchInput";
+import { PremiumHero, PremiumPage, PremiumPanel, PremiumStat } from "../components/PremiumPage";
+import { useLanguage } from "../contexts/LanguageContext";
 import { getSelectedGameId } from "../lib/adminGame";
 import { ensureDefaultGameForOrg, seedGamesStorage } from "../lib/gamesBootstrap";
 import { ensureDefaultOrgForUser } from "../lib/org";
-import { isSupabaseConfigured, supabase } from "../lib/supabaseClient";
 import { loadGooglePlaceIdForOrg, loadOrgBusinessConfigsForOrg, saveOrgBusinessConfigsForOrgDetailed } from "../lib/orgConfigs";
-import { GooglePlaceSearchInput } from "../components/GooglePlaceSearchInput";
+import { isSupabaseConfigured, supabase } from "../lib/supabaseClient";
 
-export default function Business() {
-  const { t } = useLanguage();
-  const { availableLanguages } = useLanguage();
+type BusinessFormState = {
+  name: string;
+  phone: string;
+  address: string;
+  defaultLanguage: "en" | "fr" | "es";
+  googlePlaceId: string;
+  reviewUrl: string;
+  instagramUrl: string;
+  facebookUrl: string;
+  tiktokUrl: string;
+  tripadvisorUrl: string;
+};
+
+const inputClassName =
+  "w-full rounded-[18px] border border-[#e6dff2] bg-[#faf8ff] px-4 py-3 text-sm text-[#1f1838] outline-none transition focus:border-[#c4bad9] focus:bg-white";
+
+const readLinkState = (value: string): string => {
+  const trimmed = value.trim();
+  return trimmed ? trimmed : "—";
+};
+
+/**
+ * Affiche et édite la fiche Business premium utilisée par l'ensemble du SaaS connecté.
+ *
+ * @returns {JSX.Element} Page Business premium synchronisée avec Supabase.
+ * @throws {never} Les erreurs backend sont capturées puis affichées dans l'interface.
+ * @example
+ * <Business />
+ */
+export default function Business(): JSX.Element {
+  const { t, availableLanguages } = useLanguage();
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [orgContext, setOrgContext] = useState<{ orgId: string; gameId: string } | null>(null);
-  const [businessInfo, setBusinessInfo] = useState({
-    name: 'Mon Entreprise',
-    phone: '+33 1 23 45 67 89',
-    address: '123 Rue de la Paix, 75001 Paris',
-    defaultLanguage: 'fr' as 'en' | 'fr' | 'es',
-    googlePlaceId: '',
-    reviewUrl: '',
-    instagramUrl: '',
-    facebookUrl: '',
-    tiktokUrl: '',
-    tripadvisorUrl: '',
+  const [businessInfo, setBusinessInfo] = useState<BusinessFormState>({
+    name: "Mon Entreprise",
+    phone: "+33 1 23 45 67 89",
+    address: "123 Rue de la Paix, 75001 Paris",
+    defaultLanguage: "fr",
+    googlePlaceId: "",
+    reviewUrl: "",
+    instagramUrl: "",
+    facebookUrl: "",
+    tiktokUrl: "",
+    tripadvisorUrl: "",
   });
 
   const resolveOrgContext = async (): Promise<{ orgId: string; gameId: string } | null> => {
@@ -35,7 +65,6 @@ export default function Business() {
     if (!authData?.user) return null;
 
     const orgId = await ensureDefaultOrgForUser(supabase, authData.user);
-
     if (!orgId) return null;
 
     const selectedGameId = getSelectedGameId(window.localStorage);
@@ -75,7 +104,7 @@ export default function Business() {
           name: storedOrgConfigs.name ?? prev.name,
           address: storedOrgConfigs.address ?? prev.address,
           phone: storedOrgConfigs.phone ?? prev.phone,
-          defaultLanguage: (storedOrgConfigs.defaultLanguage ?? prev.defaultLanguage) as "en" | "fr" | "es",
+          defaultLanguage: (storedOrgConfigs.defaultLanguage ?? prev.defaultLanguage) as BusinessFormState["defaultLanguage"],
           googlePlaceId: storedOrgConfigs.placeId ?? prev.googlePlaceId,
           reviewUrl: storedOrgConfigs.reviewUrl ?? prev.reviewUrl,
           instagramUrl: storedOrgConfigs.instagramUrl ?? prev.instagramUrl,
@@ -85,40 +114,46 @@ export default function Business() {
         }));
         return;
       }
+
       const legacyPlaceId = await loadGooglePlaceIdForOrg(supabase, context.orgId);
-      if (legacyPlaceId) setBusinessInfo((prev) => ({ ...prev, googlePlaceId: legacyPlaceId }));
+      if (legacyPlaceId) {
+        setBusinessInfo((prev) => ({ ...prev, googlePlaceId: legacyPlaceId }));
+      }
     })().catch(() => null);
   }, []);
 
   const handleSave = async () => {
     setSaveError(null);
     setIsSaving(true);
+
     try {
       const context = orgContext ?? (await resolveOrgContext());
-      if (context) {
-        setOrgContext(context);
-        const result = await saveOrgBusinessConfigsForOrgDetailed(supabase, {
-          orgId: context.orgId,
-          gameId: context.gameId,
-          configs: {
-            name: businessInfo.name,
-            address: businessInfo.address,
-            phone: businessInfo.phone,
-            defaultLanguage: businessInfo.defaultLanguage,
-            placeId: businessInfo.googlePlaceId,
-            reviewUrl: businessInfo.reviewUrl,
-            instagramUrl: businessInfo.instagramUrl,
-            facebookUrl: businessInfo.facebookUrl,
-            tiktokUrl: businessInfo.tiktokUrl,
-            tripadvisorUrl: businessInfo.tripadvisorUrl,
-          },
-        });
-        if (!result.ok) {
-          throw new Error(result.error || "Impossible de sauvegarder les informations d'entreprise");
-        }
-      } else {
+      if (!context) {
         throw new Error("Impossible de résoudre le contexte entreprise pour la sauvegarde");
       }
+
+      setOrgContext(context);
+      const result = await saveOrgBusinessConfigsForOrgDetailed(supabase, {
+        orgId: context.orgId,
+        gameId: context.gameId,
+        configs: {
+          name: businessInfo.name,
+          address: businessInfo.address,
+          phone: businessInfo.phone,
+          defaultLanguage: businessInfo.defaultLanguage,
+          placeId: businessInfo.googlePlaceId,
+          reviewUrl: businessInfo.reviewUrl,
+          instagramUrl: businessInfo.instagramUrl,
+          facebookUrl: businessInfo.facebookUrl,
+          tiktokUrl: businessInfo.tiktokUrl,
+          tripadvisorUrl: businessInfo.tripadvisorUrl,
+        },
+      });
+
+      if (!result.ok) {
+        throw new Error(result.error || "Impossible de sauvegarder les informations d'entreprise");
+      }
+
       setIsEditing(false);
     } catch (error) {
       setSaveError(error instanceof Error ? error.message : "Impossible de sauvegarder");
@@ -127,253 +162,229 @@ export default function Business() {
     }
   };
 
-  const handleCancel = () => {
-    setIsEditing(false);
-    // Reset to original values if needed
-  };
+  const connectedPlatforms = useMemo(
+    () => [businessInfo.instagramUrl, businessInfo.facebookUrl, businessInfo.tiktokUrl, businessInfo.tripadvisorUrl].filter((value) => value.trim()).length,
+    [businessInfo.facebookUrl, businessInfo.instagramUrl, businessInfo.tiktokUrl, businessInfo.tripadvisorUrl],
+  );
+
+  const heroActions = (
+    <>
+      {!isEditing ? (
+        <button
+          type="button"
+          onClick={() => setIsEditing(true)}
+          className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-white/12 bg-white/10 px-5 py-3 text-sm font-medium text-white transition hover:bg-white/16"
+        >
+          <Edit3 className="h-4 w-4" />
+          Modifier
+        </button>
+      ) : (
+        <>
+          <button
+            type="button"
+            onClick={handleSave}
+            disabled={isSaving}
+            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-white px-5 py-3 text-sm font-medium text-[#241b3f] transition hover:bg-[#f6f2ff] disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            <Save className="h-4 w-4" />
+            {isSaving ? "Sauvegarde…" : "Sauvegarder"}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setSaveError(null);
+              setIsEditing(false);
+            }}
+            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-white/12 bg-white/10 px-5 py-3 text-sm font-medium text-white transition hover:bg-white/16"
+          >
+            <X className="h-4 w-4" />
+            Annuler
+          </button>
+        </>
+      )}
+    </>
+  );
 
   return (
-    <div className="w-full h-full flex gap-6">
-      {/* Main Content */}
-      <div className="flex-1 bg-theme-gradient rounded-[25px] shadow-xl p-6">
-        {/* Header */}
-        <header className="mb-6">
-          <div className="flex items-center justify-between">
+    <PremiumPage>
+      <PremiumHero
+        eyebrow="Business"
+        title={t("business.title")}
+        description={t("business.subtitle")}
+        badge={isEditing ? "Mode édition" : "Fiche premium active"}
+        actions={heroActions}
+        meta={
+          <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/8 px-3 py-1.5">
+            <ShieldCheck className="h-3.5 w-3.5" />
+            Données réutilisées dans le dashboard, les avis et la fidélité
+          </span>
+        }
+      >
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <PremiumStat label="Établissement" value={businessInfo.name || "—"} hint="Nom affiché dans l'expérience client" icon={<Building2 className="h-5 w-5" />} />
+          <PremiumStat label="Téléphone" value={businessInfo.phone || "—"} hint="Numéro public utilisé dans la fiche" icon={<Phone className="h-5 w-5" />} />
+          <PremiumStat label="Avis" value={businessInfo.googlePlaceId ? "Connecté" : "À connecter"} hint="Google Places + URL de collecte" icon={<MapPinned className="h-5 w-5" />} />
+          <PremiumStat label="Canaux" value={connectedPlatforms} hint="Liens sociaux préremplis pour les actions" icon={<Globe2 className="h-5 w-5" />} />
+        </div>
+      </PremiumHero>
+
+      <div className="grid gap-6 xl:grid-cols-[1.3fr_0.85fr]">
+        <PremiumPanel elevated className="p-5 sm:p-6">
+          <div className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h1 className="text-[#595959] text-[22px] font-montserrat font-medium tracking-[0] leading-[normal] mb-2 transition-all duration-200">
-                {t('business.title')}
-              </h1>
-              <p className="text-[#aeafae] text-[13.5px] [font-family:'Inter',Helvetica] font-normal tracking-[0] leading-[normal]">
-                {t('business.subtitle')}
-              </p>
+              <h2 className="text-[20px] font-semibold text-[#1f1838]">Informations de l'Entreprise</h2>
+              <p className="mt-1 text-sm text-[#6c6485]">Base de vérité partagée par l'onboarding, les avis Google et les actions fidélité.</p>
             </div>
-            <div className="flex items-center justify-end">
-              {!isEditing ? (
-                <button
-                  onClick={() => setIsEditing(true)}
-                  className="bg-[#2a2a2a] hover:bg-[#1a1a1a] text-theme-primary font-medium px-6 py-3 rounded-[25px] shadow-sm flex items-center space-x-2"
-                >
-                  <Edit3 className="w-4 h-4" />
-                  <span>Modifier</span>
-                </button>
+            <span className="inline-flex rounded-full border border-[#ebe2f8] bg-[#f7f2ff] px-3 py-1 text-[11px] font-medium text-[#5f5678]">
+              Responsive et synchronisé
+            </span>
+          </div>
+
+          <div className="grid gap-5 md:grid-cols-2">
+            <div className="md:col-span-2">
+              <label className="mb-2 block text-sm font-medium text-[#3f3757]">Nom de l'Entreprise</label>
+              {isEditing ? (
+                <input
+                  type="text"
+                  value={businessInfo.name}
+                  onChange={(event) => setBusinessInfo((prev) => ({ ...prev, name: event.target.value }))}
+                  className={inputClassName}
+                  placeholder="Nom de votre entreprise"
+                />
               ) : (
-                <div className="flex items-center space-x-3">
-                  <button
-                    onClick={handleSave}
-                    disabled={isSaving}
-                    className="bg-[#2a2a2a] hover:bg-[#1a1a1a] disabled:opacity-60 disabled:cursor-not-allowed text-theme-primary font-medium px-6 py-3 rounded-[25px] shadow-sm flex items-center space-x-2"
-                  >
-                    <Save className="w-4 h-4" />
-                    <span>{isSaving ? "Sauvegarde…" : "Sauvegarder"}</span>
-                  </button>
-                  <button
-                    onClick={handleCancel}
-                    className="bg-[#2a2a2a] hover:bg-[#1a1a1a] text-theme-primary font-medium px-6 py-3 rounded-[25px] shadow-sm flex items-center space-x-2"
-                  >
-                    <X className="w-4 h-4" />
-                    <span>Annuler</span>
-                  </button>
+                <div className="rounded-[18px] border border-[#ece4f8] bg-[#faf8ff] px-4 py-3 text-sm text-[#1f1838]">{businessInfo.name}</div>
+              )}
+            </div>
+
+            <div className="md:col-span-2">
+              <label className="mb-2 block text-sm font-medium text-[#3f3757]">Adresse de l'Entreprise</label>
+              {isEditing ? (
+                <textarea
+                  value={businessInfo.address}
+                  onChange={(event) => setBusinessInfo((prev) => ({ ...prev, address: event.target.value }))}
+                  rows={3}
+                  className={inputClassName}
+                  placeholder="Adresse complète de votre entreprise"
+                />
+              ) : (
+                <div className="rounded-[18px] border border-[#ece4f8] bg-[#faf8ff] px-4 py-3 text-sm text-[#1f1838]">{businessInfo.address}</div>
+              )}
+            </div>
+
+            <div>
+              <label className="mb-2 block text-sm font-medium text-[#3f3757]">Numéro de Téléphone</label>
+              {isEditing ? (
+                <input
+                  type="tel"
+                  value={businessInfo.phone}
+                  onChange={(event) => setBusinessInfo((prev) => ({ ...prev, phone: event.target.value }))}
+                  className={inputClassName}
+                  placeholder="+33 1 23 45 67 89"
+                />
+              ) : (
+                <div className="flex items-center gap-2 rounded-[18px] border border-[#ece4f8] bg-[#faf8ff] px-4 py-3 text-sm text-[#1f1838]">
+                  <Phone className="h-4 w-4 text-[#6c6485]" />
+                  {businessInfo.phone}
+                </div>
+              )}
+            </div>
+
+            <div>
+              <label className="mb-2 block text-sm font-medium text-[#3f3757]">{t("business.defaultLanguage")}</label>
+              <p className="mb-3 text-[11px] leading-5 text-[#847b9d]">{t("business.defaultLanguageDesc")}</p>
+              {isEditing ? (
+                <select
+                  value={businessInfo.defaultLanguage}
+                  onChange={(event) => setBusinessInfo((prev) => ({ ...prev, defaultLanguage: event.target.value as BusinessFormState["defaultLanguage"] }))}
+                  className={inputClassName}
+                >
+                  {availableLanguages.map((language) => (
+                    <option key={language.code} value={language.code}>
+                      {language.flag} {language.name}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <div className="rounded-[18px] border border-[#ece4f8] bg-[#faf8ff] px-4 py-3 text-sm text-[#1f1838]">
+                  {availableLanguages.find((language) => language.code === businessInfo.defaultLanguage)?.flag} {availableLanguages.find((language) => language.code === businessInfo.defaultLanguage)?.name}
                 </div>
               )}
             </div>
           </div>
-        </header>
+        </PremiumPanel>
 
-        <div className="space-y-6">
-
-
-
-          {/* Company Information Block */}
-          <div className="bg-white rounded-[15px] border border-[#e0e0e0] h-fit">
-            <div className="p-6">
-              <h2 className="text-[#595959] text-[18px] [font-family:'Inter',Helvetica] font-semibold mb-6 flex items-center">
-                <Building2 className="w-5 h-5 mr-2" />
-                Informations de l'Entreprise
-              </h2>
-              
-              <div className="space-y-4">
-                {/* Company Name */}
-                <div>
-                  <label className="text-[#6b7280] text-[12px] [font-family:'Inter',Helvetica] font-medium block mb-2">
-                    Nom de l'Entreprise
-                  </label>
-                  {isEditing ? (
-                    <input
-                      type="text"
-                      value={businessInfo.name}
-                      onChange={(e) => setBusinessInfo({...businessInfo, name: e.target.value})}
-                      className="w-full p-3 border border-gray-300 rounded-lg text-[#2d2d2d] text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
-                      placeholder="Nom de votre entreprise"
-                    />
-                  ) : (
-                    <div className="p-3 bg-gray-50 rounded-lg text-[#2d2d2d] text-[14px]">
-                      {businessInfo.name}
-                    </div>
-                  )}
-                </div>
-
-                {/* Company Address */}
-                <div>
-                  <label className="text-[#6b7280] text-[12px] [font-family:'Inter',Helvetica] font-medium block mb-2">
-                    Adresse de l'Entreprise
-                  </label>
-                  {isEditing ? (
-                    <textarea
-                      value={businessInfo.address}
-                      onChange={(e) => setBusinessInfo({...businessInfo, address: e.target.value})}
-                      rows={2}
-                      className="w-full p-3 border border-gray-300 rounded-lg text-[#2d2d2d] text-[14px] resize-none focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
-                      placeholder="Adresse complète de votre entreprise"
-                    />
-                  ) : (
-                    <div className="p-3 bg-gray-50 rounded-lg text-[#2d2d2d] text-[14px]">
-                      {businessInfo.address}
-                    </div>
-                  )}
-                </div>
-
-                {/* Google Place ID */}
-                <div>
-                  <label className="text-[#6b7280] text-[12px] [font-family:'Inter',Helvetica] font-medium block mb-2">
-                    Google Place ID
-                  </label>
-                  <p className="text-[#9ca3af] text-[10px] mb-3">
-                    Optionnel : utilisé pour synchroniser les avis via Google Places.
-                  </p>
-                  {isEditing ? (
-                    <GooglePlaceSearchInput
-                      id="business-google-place-search"
-                      label="Rechercher un établissement"
-                      placeholder="Tapez un nom, une adresse…"
-                      placeId={businessInfo.googlePlaceId}
-                      onPlaceIdChange={(placeId) => setBusinessInfo((prev) => ({ ...prev, googlePlaceId: placeId }))}
-                    />
-                  ) : (
-                    <div className="p-3 bg-gray-50 rounded-lg text-[#2d2d2d] text-[14px] break-all">
-                      {businessInfo.googlePlaceId ? businessInfo.googlePlaceId : "—"}
-                    </div>
-                  )}
-                </div>
-                <div>
-                  <label className="text-[#6b7280] text-[12px] [font-family:'Inter',Helvetica] font-medium block mb-2">
-                    URL d'avis Google
-                  </label>
-                  <p className="text-[#9ca3af] text-[10px] mb-3">
-                    Réutilisée automatiquement dans “Actions à réaliser” pour préremplir l’action Google.
-                  </p>
-                  {isEditing ? (
-                    <input
-                      type="url"
-                      value={businessInfo.reviewUrl}
-                      onChange={(e) => setBusinessInfo({ ...businessInfo, reviewUrl: e.target.value })}
-                      className="w-full p-3 border border-gray-300 rounded-lg text-[#2d2d2d] text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
-                      placeholder="https://search.google.com/local/writereview?placeid=..."
-                    />
-                  ) : (
-                    <div className="p-3 bg-gray-50 rounded-lg text-[#2d2d2d] text-[14px] break-all">
-                      {businessInfo.reviewUrl || "—"}
-                    </div>
-                  )}
-                </div>
-                {/* Phone Number */}
-                <div>
-                  <label className="text-[#6b7280] text-[12px] [font-family:'Inter',Helvetica] font-medium block mb-2">
-                    Numéro de Téléphone
-                  </label>
-                  {isEditing ? (
-                    <input
-                      type="tel"
-                      value={businessInfo.phone}
-                      onChange={(e) => setBusinessInfo({...businessInfo, phone: e.target.value})}
-                      className="w-full p-3 border border-gray-300 rounded-lg text-[#2d2d2d] text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
-                      placeholder="+33 1 23 45 67 89"
-                    />
-                  ) : (
-                    <div className="p-3 bg-gray-50 rounded-lg text-[#2d2d2d] text-[14px] flex items-center">
-                      <Phone className="w-4 h-4 mr-2 text-[#6b7280]" />
-                      {businessInfo.phone}
-                    </div>
-                  )}
-                </div>
-                <div className="pt-2">
-                  <h3 className="text-[#595959] text-[14px] font-semibold mb-3">Plateformes</h3>
-                  <p className="text-[#9ca3af] text-[10px] mb-4">
-                    Ces liens sont réutilisés automatiquement dans “Actions à réaliser” pour éviter de ressaisir chaque URL.
-                  </p>
-
-                  <div className="space-y-4">
-                    {[
-                      { key: "instagramUrl", label: "Instagram", placeholder: "https://instagram.com/votre-compte" },
-                      { key: "facebookUrl", label: "Facebook", placeholder: "https://facebook.com/votre-page" },
-                      { key: "tiktokUrl", label: "TikTok", placeholder: "https://tiktok.com/@votre-compte" },
-                      { key: "tripadvisorUrl", label: "Tripadvisor", placeholder: "https://tripadvisor.com/..." },
-                    ].map((platform) => (
-                      <div key={platform.key}>
-                        <label className="text-[#6b7280] text-[12px] [font-family:'Inter',Helvetica] font-medium block mb-2">
-                          {platform.label}
-                        </label>
-                        {isEditing ? (
-                          <input
-                            type="url"
-                            value={businessInfo[platform.key as keyof typeof businessInfo] as string}
-                            onChange={(e) =>
-                              setBusinessInfo((prev) => ({
-                                ...prev,
-                                [platform.key]: e.target.value,
-                              }))
-                            }
-                            className="w-full p-3 border border-gray-300 rounded-lg text-[#2d2d2d] text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
-                            placeholder={platform.placeholder}
-                          />
-                        ) : (
-                          <div className="p-3 bg-gray-50 rounded-lg text-[#2d2d2d] text-[14px] break-all">
-                            {(businessInfo[platform.key as keyof typeof businessInfo] as string) || "—"}
-                          </div>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-                {/* Default Language Setting */}
-                <div>
-                  <label className="text-[#6b7280] text-[12px] [font-family:'Inter',Helvetica] font-medium block mb-2">
-                    {t('business.defaultLanguage')}
-                  </label>
-                  <p className="text-[#9ca3af] text-[10px] mb-3">
-                    {t('business.defaultLanguageDesc')}
-                  </p>
-                  {isEditing ? (
-                    <select
-                      value={businessInfo.defaultLanguage}
-                      onChange={(e) => setBusinessInfo({...businessInfo, defaultLanguage: e.target.value as 'en' | 'fr' | 'es'})}
-                      className="w-full p-3 border border-gray-300 rounded-lg text-[#2d2d2d] text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent"
-                    >
-                      {availableLanguages.map((lang) => (
-                        <option key={lang.code} value={lang.code}>
-                          {lang.flag} {lang.name}
-                        </option>
-                      ))}
-                    </select>
-                  ) : (
-                    <div className="p-3 bg-gray-50 rounded-lg text-[#2d2d2d] text-[14px] flex items-center">
-                      <span className="mr-2">
-                        {availableLanguages.find(lang => lang.code === businessInfo.defaultLanguage)?.flag}
-                      </span>
-                      {availableLanguages.find(lang => lang.code === businessInfo.defaultLanguage)?.name}
-                    </div>
-                  )}
-                </div>
-
-                {saveError ? (
-                  <div className="rounded-[12px] border border-red-100 bg-red-50 px-4 py-3 text-[12px] text-red-700">
-                    {saveError}
-                  </div>
-                ) : null}
-              </div>
-            </div>
+        <PremiumPanel elevated className="p-5 sm:p-6">
+          <div className="mb-6">
+            <h2 className="text-[20px] font-semibold text-[#1f1838]">Plateformes</h2>
+            <p className="mt-1 text-sm text-[#6c6485]">Ces liens alimentent automatiquement les modules Reviews, Actions à réaliser et tableaux de bord premium.</p>
           </div>
-        </div>
+
+          <div className="space-y-5">
+            <div>
+              <label className="mb-2 block text-sm font-medium text-[#3f3757]">Google Place ID</label>
+              <p className="mb-3 text-[11px] leading-5 text-[#847b9d]">Optionnel : utilisé pour synchroniser les avis via Google Places.</p>
+              {isEditing ? (
+                <GooglePlaceSearchInput
+                  id="business-google-place-search"
+                  label="Rechercher un établissement"
+                  placeholder="Tapez un nom, une adresse…"
+                  placeId={businessInfo.googlePlaceId}
+                  onPlaceIdChange={(placeId) => setBusinessInfo((prev) => ({ ...prev, googlePlaceId: placeId }))}
+                />
+              ) : (
+                <div className="rounded-[18px] border border-[#ece4f8] bg-[#faf8ff] px-4 py-3 text-sm text-[#1f1838] break-all">{businessInfo.googlePlaceId || "—"}</div>
+              )}
+            </div>
+
+            <div>
+              <label className="mb-2 block text-sm font-medium text-[#3f3757]">URL d'avis Google</label>
+              <p className="mb-3 text-[11px] leading-5 text-[#847b9d]">Réutilisée automatiquement dans “Actions à réaliser” pour préremplir l’action Google.</p>
+              {isEditing ? (
+                <input
+                  type="url"
+                  value={businessInfo.reviewUrl}
+                  onChange={(event) => setBusinessInfo((prev) => ({ ...prev, reviewUrl: event.target.value }))}
+                  className={inputClassName}
+                  placeholder="https://search.google.com/local/writereview?placeid=..."
+                />
+              ) : (
+                <div className="rounded-[18px] border border-[#ece4f8] bg-[#faf8ff] px-4 py-3 text-sm text-[#1f1838] break-all">{readLinkState(businessInfo.reviewUrl)}</div>
+              )}
+            </div>
+
+            {[
+              { key: "instagramUrl", label: "Instagram", placeholder: "https://instagram.com/votre-compte" },
+              { key: "facebookUrl", label: "Facebook", placeholder: "https://facebook.com/votre-page" },
+              { key: "tiktokUrl", label: "TikTok", placeholder: "https://tiktok.com/@votre-compte" },
+              { key: "tripadvisorUrl", label: "Tripadvisor", placeholder: "https://tripadvisor.com/..." },
+            ].map((platform) => (
+              <div key={platform.key}>
+                <label className="mb-2 block text-sm font-medium text-[#3f3757]">{platform.label}</label>
+                {isEditing ? (
+                  <input
+                    type="url"
+                    value={businessInfo[platform.key as keyof BusinessFormState] as string}
+                    onChange={(event) =>
+                      setBusinessInfo((prev) => ({
+                        ...prev,
+                        [platform.key]: event.target.value,
+                      }))
+                    }
+                    className={inputClassName}
+                    placeholder={platform.placeholder}
+                  />
+                ) : (
+                  <div className="rounded-[18px] border border-[#ece4f8] bg-[#faf8ff] px-4 py-3 text-sm text-[#1f1838] break-all">
+                    {readLinkState(businessInfo[platform.key as keyof BusinessFormState] as string)}
+                  </div>
+                )}
+              </div>
+            ))}
+
+            {saveError ? <div className="rounded-[18px] border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{saveError}</div> : null}
+          </div>
+        </PremiumPanel>
       </div>
-    </div>
+    </PremiumPage>
   );
 }

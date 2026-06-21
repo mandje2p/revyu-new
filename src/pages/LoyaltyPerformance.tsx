@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Card, CardContent } from "../components/ui/card";
 import { Button } from "../components/ui/button";
 import { BrandLogo } from "../components/BrandLogo";
+import { PremiumHero, PremiumPage } from "../components/PremiumPage";
 import { useTheme } from "../contexts/ThemeContext";
 import { BadgeCheckIcon, ExternalLinkIcon, PlusIcon } from "lucide-react";
 import { getEnabledActions, setEnabledActions as persistEnabledActions, type LoyaltyActionSource } from "../lib/actionsEnabled";
@@ -143,10 +144,15 @@ export const LoyaltyPerformance = (): JSX.Element => {
   }, []);
 
   return (
-    <div
-      className="w-full bg-theme-gradient rounded-[25px] shadow-xl p-6"
-      style={{ background: currentTheme.colors.backgroundGradient }}
-    >
+    <PremiumPage gradient={currentTheme.colors.backgroundGradient}>
+      <PremiumHero
+        eyebrow="Fidélité premium"
+        title="Cockpit fidélité"
+        description="Pilotez l'activation des plateformes, la performance de votre jeu et les points de friction de mesure depuis un cockpit unifié."
+        badge={`${enabledActions.size} canal${enabledActions.size > 1 ? "x" : ""} actif${enabledActions.size > 1 ? "s" : ""}`}
+      />
+
+      <div className="rounded-[28px] border border-white/60 bg-white/50 p-4 shadow-[0_24px_80px_rgba(77,46,129,0.08)] backdrop-blur-sm sm:p-6">
       <div className="space-y-6">
         <div className="flex items-center justify-between gap-4">
           <div className="min-w-0">
@@ -324,6 +330,7 @@ export const LoyaltyPerformance = (): JSX.Element => {
           </div>
         </div>
       </div>
-    </div>
+      </div>
+    </PremiumPage>
   );
 };

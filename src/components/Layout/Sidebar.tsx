@@ -193,7 +193,7 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
         isMobileOpen ? "translate-x-0" : "-translate-x-full"
       } ${isCollapsed ? "lg:w-[86px]" : "lg:w-[268px]"} lg:translate-x-0`}
     >
-      <nav className="flex h-full w-full flex-col bg-[linear-gradient(180deg,#18112d_0%,#140d29_100%)] shadow-[0_28px_90px_rgba(24,17,45,0.34)] lg:rounded-[26px]">
+      <nav className="flex h-full w-full flex-col border-r border-white/10 bg-[linear-gradient(180deg,#140f23_0%,#171227_40%,#120d20_100%)] shadow-[0_28px_90px_rgba(24,17,45,0.34)] lg:rounded-[30px] lg:border lg:border-white/8">
         <div
           className="flex items-center gap-4 px-5 pb-5 pt-6 lg:pt-[23px] lg:pl-[20px]"
           style={{ paddingTop: "calc(env(safe-area-inset-top) + 1rem)" }}
@@ -209,7 +209,7 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
           )}
           {isCollapsed && (
             <img
-              className="mx-auto h-auto w-[32px] object-contain"
+            className="mx-auto h-auto w-[32px] object-contain"
               alt="Logo Icon"
               src="/revyulogo2.png"
             />
@@ -217,7 +217,7 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
           <Button
             variant="ghost"
             size="sm"
-            className="ml-auto h-auto p-0 text-[#cec6df] lg:hidden"
+            className="ml-auto h-auto rounded-full border border-white/10 bg-white/5 p-2 text-[#cec6df] lg:hidden"
             onClick={() => onMobileClose?.()}
             aria-label="Fermer le menu"
           >
@@ -226,7 +226,7 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
           <Button 
             variant="ghost" 
             size="sm" 
-            className={`${isCollapsed ? 'mx-auto' : 'ml-auto mr-2'} hidden h-auto p-0 lg:inline-flex`}
+            className={`${isCollapsed ? 'mx-auto' : 'ml-auto mr-2'} hidden h-auto rounded-full border border-white/10 bg-white/5 p-2 lg:inline-flex`}
             onClick={handleToggleCollapse}
             aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
           >
@@ -240,9 +240,28 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
 
         {!isCollapsed && (
           <div className="px-5 pb-4">
-            <p className="text-[12px] leading-5 text-[#cdc5df]">
-              Votre espace premium Revyu. Configurez votre campagne et activez vos avis.
-            </p>
+            <div className="rounded-[22px] border border-white/10 bg-white/6 px-4 py-3">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-white/45">Premium onboarding</p>
+              <p className="mt-2 text-[12px] leading-5 text-[#cdc5df]">
+                Votre espace premium Revyu. Configurez votre campagne et activez vos avis.
+              </p>
+            </div>
+          </div>
+        )}
+
+        {!isCollapsed && (
+          <div className="mx-4 mb-3 rounded-[22px] border border-white/10 bg-[linear-gradient(135deg,rgba(255,255,255,0.10),rgba(255,255,255,0.03))] px-4 py-3">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-white/45">Pilotage</p>
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              <div className="rounded-[16px] border border-white/8 bg-black/10 px-3 py-2">
+                <div className="text-[10px] uppercase tracking-[0.22em] text-white/35">Avis</div>
+                <div className="mt-1 text-[14px] font-semibold text-white">Google</div>
+              </div>
+              <div className="rounded-[16px] border border-white/8 bg-black/10 px-3 py-2">
+                <div className="text-[10px] uppercase tracking-[0.22em] text-white/35">Jeu</div>
+                <div className="mt-1 text-[14px] font-semibold text-white">Loyalty</div>
+              </div>
+            </div>
           </div>
         )}
 
@@ -252,7 +271,7 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
               variant="ghost"
               onClick={() => handleNavigation({ icon: LayoutDashboardIcon, label: "Mon tableau de bord", path: DASHBOARD_PATH })}
               className={`w-full ${isCollapsed ? 'justify-center px-2.5' : 'justify-start px-4'} h-auto py-3 text-[#d5cde3] hover:text-white hover:bg-white/10 ${
-                isActive(DASHBOARD_PATH) ? "rounded-[20px] border border-white/15 bg-white/12 text-white" : "hover:rounded-[20px]"
+                isActive(DASHBOARD_PATH) ? "rounded-[20px] border border-white/15 bg-[linear-gradient(135deg,rgba(255,255,255,0.18),rgba(255,255,255,0.08))] text-white shadow-[0_14px_30px_rgba(0,0,0,0.18)]" : "hover:rounded-[20px]"
               }`}
               title={isCollapsed ? "Mon tableau de bord" : undefined}
             >
@@ -265,7 +284,7 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
                 <button
                   type="button"
                   onClick={() => setShowLoyaltyMenu((v) => !v)}
-                  className="flex w-full items-center justify-between rounded-[20px] px-4 py-3 text-[#d5cde3] transition-colors hover:bg-white/10 hover:text-white"
+                  className="flex w-full items-center justify-between rounded-[20px] border border-transparent px-4 py-3 text-[#d5cde3] transition-colors hover:bg-white/10 hover:text-white"
                 >
                   <span className="text-[13px] font-medium">Fidélité & Jeux</span>
                   {showLoyaltyMenu ? (
@@ -283,7 +302,7 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
                         type="button"
                         onClick={() => handleNavigation({ icon: LayoutDashboardIcon, label: item.label, path: item.path })}
                         className={`w-full rounded-[18px] px-4 py-3 text-left text-[12px] ${
-                          isActive(item.path) ? "border border-white/10 bg-white/12 text-white" : "text-[#d5cde3] hover:bg-white/8 hover:text-white"
+                          isActive(item.path) ? "border border-white/10 bg-[linear-gradient(135deg,rgba(255,255,255,0.18),rgba(255,255,255,0.08))] text-white" : "text-[#d5cde3] hover:bg-white/8 hover:text-white"
                         }`}
                       >
                         {item.label}
@@ -300,7 +319,7 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
                 variant="ghost"
                 onClick={() => handleNavigation(item)}
                 className={`w-full ${isCollapsed ? 'justify-center px-2.5' : 'justify-start px-4'} relative h-auto py-3 text-[#d5cde3] hover:bg-white/10 hover:text-white ${
-                  isActive(item.path) ? "rounded-[20px] border border-white/15 bg-white/12 text-white" : "hover:rounded-[20px]"
+                  isActive(item.path) ? "rounded-[20px] border border-white/15 bg-[linear-gradient(135deg,rgba(255,255,255,0.18),rgba(255,255,255,0.08))] text-white shadow-[0_14px_30px_rgba(0,0,0,0.18)]" : "hover:rounded-[20px]"
                 }`}
                 title={isCollapsed ? item.label : undefined}
               >
@@ -314,7 +333,7 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
         {!isCollapsed ? (
           <div className="space-y-3 px-4 pb-4">
             <div className="relative">
-              <div className="flex items-center space-x-3 rounded-[20px] border border-white/10 bg-white/10 p-3.5">
+              <div className="flex items-center space-x-3 rounded-[24px] border border-white/10 bg-[linear-gradient(135deg,rgba(255,255,255,0.12),rgba(255,255,255,0.06))] p-3.5 shadow-[0_18px_40px_rgba(0,0,0,0.16)]">
                 <div className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-[#d9d0ec]">
                   {userAvatarUrl ? (
                     <img
@@ -329,7 +348,7 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
                 </div>
                 <div className="flex-1 text-left">
                   <div className="text-[12px] font-medium text-white">{userDisplayName}</div>
-                  <div className="text-[10px] text-[#d5cde3]">Utilisateur</div>
+                  <div className="text-[10px] uppercase tracking-[0.2em] text-[#d5cde3]">Utilisateur</div>
                 </div>
                 <Button
                   variant="ghost"
@@ -347,7 +366,7 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
               <Button
                 variant="ghost"
                 onClick={() => setShowLanguageDropdown(!showLanguageDropdown)}
-                className="w-full justify-start rounded-[18px] px-3 py-2.5 text-[#d5cde3] hover:bg-white/10 hover:text-white"
+                className="w-full justify-start rounded-[18px] border border-white/10 bg-white/4 px-3 py-2.5 text-[#d5cde3] hover:bg-white/10 hover:text-white"
               >
                 <GlobeIcon className="mr-3 h-4 w-4" />
                 <span className="text-[12px]">{(() => {

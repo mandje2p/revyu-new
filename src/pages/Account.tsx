@@ -1,5 +1,6 @@
 import { Card, CardContent } from "../components/ui/card";
 import { Button } from "../components/ui/button";
+import { PremiumHero, PremiumPage } from "../components/PremiumPage";
 import { useAuth } from "../hooks/useAuth";
 import { useTheme } from "../contexts/ThemeContext";
 import { MailIcon, SettingsIcon, UserIcon } from "lucide-react";
@@ -30,7 +31,15 @@ export const Account = (): JSX.Element => {
     null;
 
   return (
-    <div className="w-full bg-theme-gradient rounded-[25px] shadow-xl p-6" style={{ background: currentTheme.colors.backgroundGradient }}>
+    <PremiumPage gradient={currentTheme.colors.backgroundGradient}>
+      <PremiumHero
+        eyebrow="Compte premium"
+        title="Compte"
+        description="Retrouvez ici vos informations de profil, vos accès transverses et l'entrée vers les réglages sensibles."
+        badge={user?.email ? "Profil connecté" : "Session limitée"}
+      />
+
+      <div className="rounded-[28px] border border-white/60 bg-white/50 p-4 shadow-[0_24px_80px_rgba(77,46,129,0.08)] backdrop-blur-sm sm:p-6">
       <div className="space-y-6">
         <div className="flex items-center justify-between gap-4">
           <div>
@@ -102,6 +111,7 @@ export const Account = (): JSX.Element => {
           </CardContent>
         </Card>
       </div>
-    </div>
+      </div>
+    </PremiumPage>
   );
 };

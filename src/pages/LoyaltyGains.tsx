@@ -3,6 +3,7 @@ import { useTheme } from "../contexts/ThemeContext";
 import { Card, CardContent } from "../components/ui/card";
 import { Button } from "../components/ui/button";
 import { ToggleSwitch } from "../components/ui/toggle-switch";
+import { PremiumHero, PremiumPage } from "../components/PremiumPage";
 import { PlusIcon, Trash2Icon } from "lucide-react";
 import {
   buildSnapshotPlayLink,
@@ -426,10 +427,15 @@ export const LoyaltyGains = (): JSX.Element => {
   }, [remoteSnapshot]);
 
   return (
-    <div
-      className="w-full rounded-[25px] bg-theme-gradient p-4 shadow-xl sm:p-6"
-      style={{ background: currentTheme.colors.backgroundGradient }}
-    >
+    <PremiumPage gradient={currentTheme.colors.backgroundGradient}>
+      <PremiumHero
+        eyebrow="Fidélité premium"
+        title="Catalogue des gains"
+        description="Cadrez la promesse client avec une configuration de gains plus premium, tout en conservant la logique de stocks, probabilités et preview publique."
+        badge={alwaysWin ? "100% gagnant" : `PERDU ${lossProbabilityPct}%`}
+      />
+
+      <div className="rounded-[28px] border border-white/60 bg-white/50 p-4 shadow-[0_24px_80px_rgba(77,46,129,0.08)] backdrop-blur-sm sm:p-6">
       <div className="space-y-6">
         <div className="flex flex-col gap-3 min-[420px]:flex-row min-[420px]:items-center min-[420px]:justify-between">
           <div className="min-w-0">
@@ -582,7 +588,7 @@ export const LoyaltyGains = (): JSX.Element => {
           </CardContent>
         </Card>
       </div>
-
-    </div>
+      </div>
+    </PremiumPage>
   );
 };

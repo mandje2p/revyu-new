@@ -4,6 +4,7 @@ import { useTheme } from "../contexts/ThemeContext";
 import { useAuth } from "../hooks/useAuth";
 import { Card, CardContent } from "../components/ui/card";
 import { Button } from "../components/ui/button";
+import { PremiumHero, PremiumPage } from "../components/PremiumPage";
 import { Spinner } from "../components/ui/spinner";
 import { isSupabaseConfigured, supabase } from "../lib/supabaseClient";
 import {
@@ -284,10 +285,15 @@ export const Users = (): JSX.Element => {
   );
 
   return (
-    <div
-      className="w-full rounded-[25px] bg-theme-gradient p-4 shadow-xl sm:p-6"
-      style={{ background: currentTheme.colors.backgroundGradient }}
-    >
+    <PremiumPage gradient={currentTheme.colors.backgroundGradient}>
+      <PremiumHero
+        eyebrow="CRM premium"
+        title="Mes utilisateurs"
+        description="Recherche, segmentation et export de la base joueurs connectée à Supabase, sans casser la pagination ni les filtres métier."
+        badge={`${metrics.totalUsers} profils visibles`}
+      />
+
+      <div className="rounded-[28px] border border-white/60 bg-white/50 p-4 shadow-[0_24px_80px_rgba(77,46,129,0.08)] backdrop-blur-sm sm:p-6">
       <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div>
           <h2 className="text-[18px] font-semibold text-[#2d2d2d] sm:text-[20px]">Mes utilisateurs</h2>
@@ -622,6 +628,7 @@ export const Users = (): JSX.Element => {
           )}
         </CardContent>
       </Card>
-    </div>
+      </div>
+    </PremiumPage>
   );
 };

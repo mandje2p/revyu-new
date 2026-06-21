@@ -4,6 +4,7 @@ import { useTheme } from "../contexts/ThemeContext";
 import { Card, CardContent } from "../components/ui/card";
 import { Button } from "../components/ui/button";
 import { BrandLogo } from "../components/BrandLogo";
+import { PremiumHero, PremiumPage } from "../components/PremiumPage";
 import { ChevronDownIcon, PencilIcon, PlusIcon, Trash2Icon, XIcon } from "lucide-react";
 import { getEnabledActions, setEnabledActions as persistEnabledActions, type LoyaltyActionSource } from "../lib/actionsEnabled";
 import { loadSelectedGameSnapshot, saveActionsConfiguration, syncSnapshotToLocalStorage, type AdminGameSnapshot } from "../lib/adminGame";
@@ -547,7 +548,15 @@ export const LoyaltyActions = (): JSX.Element => {
   };
 
   return (
-    <div className="w-full rounded-[25px] bg-theme-gradient p-4 shadow-xl sm:p-6" style={{ background: currentTheme.colors.backgroundGradient }}>
+    <PremiumPage gradient={currentTheme.colors.backgroundGradient}>
+      <PremiumHero
+        eyebrow="Fidélité premium"
+        title="Actions à réaliser"
+        description="Configurez les actions demandées à vos clients avec des cibles préremplies depuis Business, sans perdre la persistance locale ni la synchro temps réel."
+        badge={`${rows.length}/${MAX_ACTIONS} actions`}
+      />
+
+      <div className="rounded-[28px] border border-white/60 bg-white/50 p-4 shadow-[0_24px_80px_rgba(77,46,129,0.08)] backdrop-blur-sm sm:p-6">
       <div className="space-y-6">
         <div className="flex flex-col gap-3 min-[420px]:flex-row min-[420px]:items-center min-[420px]:justify-between">
           <div className="min-w-0">
@@ -867,6 +876,7 @@ export const LoyaltyActions = (): JSX.Element => {
           </div>
         </div>
       ) : null}
-    </div>
+      </div>
+    </PremiumPage>
   );
 };

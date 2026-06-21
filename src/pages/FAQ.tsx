@@ -2,8 +2,17 @@ import React, { useState } from "react";
 import { Card, CardContent } from "../components/ui/card";
 import { ChevronDownIcon, ChevronUpIcon, PlusIcon, PlayIcon, ClockIcon, HelpCircleIcon, VideoIcon } from "lucide-react";
 import { Button } from "../components/ui/button";
+import { PremiumHero, PremiumPage } from "../components/PremiumPage";
 import { useLanguage } from "../contexts/LanguageContext";
 
+/**
+ * Affiche la FAQ et les tutoriels dans une surface premium alignée avec l'onboarding.
+ *
+ * @returns {JSX.Element} Vue support avec bascule FAQ/tutoriels.
+ * @throws {Error} Si le composant est rendu hors `LanguageProvider`.
+ * @example
+ * <Route path="/faq" element={<FAQ />} />
+ */
 export const FAQ = (): JSX.Element => {
   const { t } = useLanguage();
   const [expandedItems, setExpandedItems] = useState<number[]>([]);
@@ -93,9 +102,15 @@ export const FAQ = (): JSX.Element => {
   };
 
   return (
-    <div className="w-full h-full flex gap-6">
-      {/* Main Content */}
-      <div className="flex-1 bg-theme-gradient rounded-[25px] shadow-xl p-6">
+    <PremiumPage>
+      <PremiumHero
+        eyebrow="Support premium"
+        title={t('faq.title')}
+        description={t('faq.subtitle')}
+        badge={activeTab === 'faq' ? "FAQ" : "Tutoriels"}
+      />
+
+      <div className="rounded-[28px] border border-white/60 bg-white/50 p-4 shadow-[0_24px_80px_rgba(77,46,129,0.08)] backdrop-blur-sm sm:p-6">
         <header className="mb-6">
           <h1 className="text-[#595959] text-[22px] font-montserrat font-medium tracking-[0] leading-[normal] mb-2 transition-all duration-200">
             {t('faq.title')}
@@ -228,6 +243,6 @@ export const FAQ = (): JSX.Element => {
         )}
       </div>
       </div>
-    </div>
+    </PremiumPage>
   );
 };
