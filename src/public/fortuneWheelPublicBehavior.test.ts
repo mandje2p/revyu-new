@@ -53,7 +53,6 @@ async function loadPublicWheel(options?: {
   logSpinPayload?: Record<string, unknown> | null;
   gainEmailPayload?: Record<string, unknown> | null;
   runtimeConfig?: { sbUrl?: string; sbAnonKey?: string };
-  confirmReturn?: boolean;
 }) {
   const fetchMock = vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
     const url = String(input);
@@ -93,7 +92,6 @@ async function loadPublicWheel(options?: {
       Object.defineProperty(window, "fetch", { value: fetchMock, writable: true });
       Object.defineProperty(window, "alert", { value: vi.fn(), writable: true });
       Object.defineProperty(window, "open", { value: openMock, writable: true });
-      Object.defineProperty(window, "confirm", { value: vi.fn(() => options?.confirmReturn ?? true), writable: true });
       Object.defineProperty(window, "requestAnimationFrame", { value: () => 1, writable: true });
       Object.defineProperty(window, "cancelAnimationFrame", { value: () => undefined, writable: true });
       Object.defineProperty(window, "devicePixelRatio", { value: 1, configurable: true });
@@ -236,23 +234,37 @@ describe("fortune-wheel public behavior", () => {
   it("demande une confirmation avant d'arrêter la roue en mode rapide", async () => {
     const { dom } = await loadPublicWheel({
       actions: [{ source: "google", target: "https://google.example/review" }],
-      confirmReturn: false,
     });
 
     const { document } = dom.window;
     const playButton = document.getElementById("btn-jouer") as HTMLButtonElement;
     const actionButton = document.getElementById("btn-ig") as HTMLButtonElement;
     const stopButton = document.getElementById("btn-stop") as HTMLButtonElement;
-    const confirmMock = dom.window.confirm as unknown as ReturnType<typeof vi.fn>;
+    const stopOverlay = document.getElementById("ov-stop") as HTMLDivElement;
+    const cancelButton = document.getElementById("stop-cancel-btn") as HTMLButtonElement;
+    const confirmButton = document.getElementById("stop-confirm-btn") as HTMLButtonElement;
 
     playButton.click();
     actionButton.click();
     stopButton.click();
+    await settle();
 
-    expect(confirmMock).toHaveBeenCalledWith(
-      "As-tu bien effectué l'action demandée, comme laisser un avis ou suivre le compte, avant d'arrêter la roue ?",
-    );
+    expect(stopOverlay.classList.contains("show")).toBe(true);
     expect(stopButton.style.display).toBe("flex");
+
+    cancelButton.click();
+    await settle();
+
+    expect(stopOverlay.classList.contains("show")).toBe(false);
+    expect(stopButton.style.display).toBe("flex");
+
+    stopButton.click();
+    await settle();
+    confirmButton.click();
+    await settle();
+
+    expect(stopOverlay.classList.contains("show")).toBe(false);
+    expect(stopButton.style.display).toBe("none");
 
     dom.window.close();
   });

@@ -86,6 +86,13 @@ export const AuthSignup = (): JSX.Element => {
           <img src="/revyulogo.png" alt="Revyu Logo" className="h-12 w-auto object-contain" />
         </div>
 
+        <div className="mb-8 text-center">
+          <h1 className="text-2xl font-semibold text-gray-900">Créer votre compte</h1>
+          <p className="mt-2 text-sm text-gray-600">
+            Renseignez vos informations pour activer votre espace admin et confirmer votre numéro par SMS.
+          </p>
+        </div>
+
         <form onSubmit={handleSubmit} className="space-y-6">
           <div>
             <label htmlFor="fullName" className="block text-sm font-medium text-gray-700 mb-2">
@@ -186,7 +193,7 @@ export const AuthSignup = (): JSX.Element => {
             disabled={isLoading}
             className="w-full bg-[#2a2a2a] hover:bg-[#1a1a1a] text-[#C4BAD9] font-medium px-6 py-3 rounded-[12px] shadow-sm transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {isLoading ? "Création..." : "Créer le compte"}
+            {isLoading ? "Création..." : "Créer mon compte"}
           </button>
 
           <button

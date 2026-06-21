@@ -741,6 +741,69 @@
         font-family: "Inter", sans-serif;
       }
 
+      .stop-card {
+        background: linear-gradient(160deg, var(--page-tint-dark) 0%, var(--page-bg-0) 100%);
+        border: 2px solid var(--segment-even);
+        border-radius: 24px;
+        padding: 30px 24px 24px;
+        text-align: center;
+        width: 100%;
+        max-width: 340px;
+        margin-top: 16px;
+        box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.08), 0 24px 80px rgba(0, 0, 0, 0.7);
+        animation: card-pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+      }
+      .stop-icon {
+        font-size: 46px;
+        margin-bottom: 8px;
+      }
+      .stop-title {
+        font-family: "Anton", sans-serif;
+        font-size: 30px;
+        color: #fff;
+        letter-spacing: 3px;
+        margin-bottom: 12px;
+      }
+      .stop-sub {
+        font-size: 13px;
+        line-height: 1.6;
+        color: rgba(255, 255, 255, 0.8);
+        margin-bottom: 18px;
+      }
+      .stop-actions {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+      .stop-secondary-btn,
+      .stop-primary-btn {
+        width: 100%;
+        padding: 14px 16px;
+        border-radius: 12px;
+        font-family: "Anton", sans-serif;
+        font-size: 16px;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        cursor: pointer;
+        transition: transform 0.2s ease, filter 0.2s ease, background 0.2s ease;
+      }
+      .stop-secondary-btn:hover,
+      .stop-primary-btn:hover {
+        filter: brightness(1.08);
+        transform: translateY(-1px);
+      }
+      .stop-secondary-btn {
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        background: rgba(255, 255, 255, 0.08);
+        color: #fff;
+      }
+      .stop-primary-btn {
+        border: none;
+        background: var(--segment-even);
+        color: #fff;
+        box-shadow: 0 4px 0 rgba(0, 0, 0, 0.55), 0 8px 20px rgba(0, 0, 0, 0.35);
+      }
+
       .conf {
         position: fixed;
         pointer-events: none;
@@ -848,6 +911,26 @@
           <div class="l-box-s" id="loss-box-sub">Laisse tes coordonnées pour un 2e spin 🎰</div>
         </div>
         <button class="w-btn" id="loss-btn" onclick="resetGame(true)">REJOUER</button>
+      </div>
+    </div>
+
+    <div class="overlay" id="ov-stop" aria-hidden="true">
+      <div class="stop-card" role="dialog" aria-modal="true" aria-labelledby="stop-title" aria-describedby="stop-sub">
+        <div class="stop-icon">✨</div>
+        <div class="w-label">Validation requise</div>
+        <div class="stop-title" id="stop-title">Tu as bien terminé l'action ?</div>
+        <div class="stop-sub" id="stop-sub">
+          Confirme que tu as bien effectué l'action demandée, comme laisser un avis ou suivre le compte, avant
+          d'arrêter la roue.
+        </div>
+        <div class="l-box">
+          <div class="l-box-t">Dernière étape</div>
+          <div class="l-box-s">Une fois validée, la roue s'arrête immédiatement et révèle ton résultat.</div>
+        </div>
+        <div class="stop-actions">
+          <button class="stop-secondary-btn" id="stop-cancel-btn" type="button">Je termine d'abord</button>
+          <button class="stop-primary-btn" id="stop-confirm-btn" type="button">Oui, arrêter la roue</button>
+        </div>
       </div>
     </div>
 
@@ -1960,17 +2043,80 @@
         raf = requestAnimationFrame(fastLoop);
       }
 
+      var stopConfirmResolver = null;
+      var stopConfirmPreviousFocus = null;
+
       /**
-       * Demande une confirmation explicite avant d'arrêter la roue.
-       * @returns {boolean} `true` si le joueur confirme l'arrêt, sinon `false`.
-       * @throws {never} Retourne `true` si `window.confirm` est indisponible.
+       * Ferme la modale de confirmation d'arrêt et résout la promesse en attente.
+       * @param {boolean} confirmed `true` si le joueur confirme l'arrêt, sinon `false`.
+       * @returns {void}
+       * @throws {never} Ne lève pas d'erreur ; ignore les appels si aucune confirmation n'est en attente.
        * @example
-       * if (confirmStopWheel()) stopWheel();
+       * closeStopConfirmModal(true);
+       */
+      function closeStopConfirmModal(confirmed) {
+        var overlay = document.getElementById("ov-stop");
+        if (overlay) {
+          overlay.classList.remove("show");
+          overlay.setAttribute("aria-hidden", "true");
+        }
+
+        if (stopConfirmPreviousFocus && typeof stopConfirmPreviousFocus.focus === "function") {
+          stopConfirmPreviousFocus.focus();
+        }
+        stopConfirmPreviousFocus = null;
+
+        if (!stopConfirmResolver) return;
+        var resolve = stopConfirmResolver;
+        stopConfirmResolver = null;
+        resolve(Boolean(confirmed));
+      }
+
+      /**
+       * Affiche la modale intégrée de validation avant l'arrêt manuel de la roue.
+       * @returns {Promise<boolean>} `true` si le joueur confirme l'arrêt, sinon `false`.
+       * @throws {never} Retourne `true` si la modale n'est pas disponible.
+       * @example
+       * if (await confirmStopWheel()) stopWheel();
        */
       function confirmStopWheel() {
-        if (typeof window.confirm !== "function") return true;
-        return window.confirm("As-tu bien effectué l'action demandée, comme laisser un avis ou suivre le compte, avant d'arrêter la roue ?");
+        var overlay = document.getElementById("ov-stop");
+        var confirmBtn = document.getElementById("stop-confirm-btn");
+        if (!overlay || !confirmBtn) return Promise.resolve(true);
+
+        if (stopConfirmResolver) return Promise.resolve(false);
+
+        stopConfirmPreviousFocus = document.activeElement;
+        overlay.classList.add("show");
+        overlay.setAttribute("aria-hidden", "false");
+        setTimeout(function () {
+          if (typeof confirmBtn.focus === "function") confirmBtn.focus();
+        }, 0);
+
+        return new Promise(function (resolve) {
+          stopConfirmResolver = resolve;
+        });
       }
+
+      document.getElementById("stop-cancel-btn").addEventListener("click", function () {
+        closeStopConfirmModal(false);
+      });
+
+      document.getElementById("stop-confirm-btn").addEventListener("click", function () {
+        closeStopConfirmModal(true);
+      });
+
+      document.getElementById("ov-stop").addEventListener("click", function (event) {
+        if (event.target === event.currentTarget) {
+          closeStopConfirmModal(false);
+        }
+      });
+
+      document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape" && stopConfirmResolver) {
+          closeStopConfirmModal(false);
+        }
+      });
 
       document.getElementById("btn-jouer").addEventListener("click", function () {
         if (state !== "idle") return;
@@ -1989,8 +2135,8 @@
         raf = requestAnimationFrame(fastLoop);
       });
 
-      document.getElementById("btn-stop").addEventListener("click", function () {
-        if (!confirmStopWheel()) return;
+      document.getElementById("btn-stop").addEventListener("click", async function () {
+        if (!(await confirmStopWheel())) return;
         stopWheel();
       });
 

@@ -124,8 +124,9 @@ describe("public/fortune-wheel.html", () => {
     const html = readFileSync(filePath, "utf-8");
 
     expect(html).toContain("function confirmStopWheel()");
-    expect(html).toContain('window.confirm("As-tu bien effectué l\'action demandée, comme laisser un avis ou suivre le compte, avant d\'arrêter la roue ?")');
-    expect(html).toContain("if (!confirmStopWheel()) return;");
+    expect(html).toContain('id="ov-stop"');
+    expect(html).toContain("closeStopConfirmModal(true)");
+    expect(html).toContain("if (!(await confirmStopWheel())) return;");
   });
 
   it("redirige vers l'URL de l'action courante après succès email", () => {

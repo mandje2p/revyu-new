@@ -67,7 +67,8 @@ describe("VerifyPhone", () => {
     await waitFor(() =>
       expect(phoneVerification.sendPhoneOtp).toHaveBeenCalledWith("access-token", { phone: "+33612345678" }),
     );
-    expect(await screen.findByText("Code envoyé par SMS au masked:+33612345678.")).toBeInTheDocument();
+    expect(await screen.findByText("Code de confirmation envoyé par SMS au masked:+33612345678.")).toBeInTheDocument();
+    expect(screen.getByText("Dernier SMS envoyé : masked:+33612345678")).toBeInTheDocument();
     expect(refreshProfile).toHaveBeenCalled();
   });
 
@@ -102,10 +103,11 @@ describe("VerifyPhone", () => {
     );
 
     await user.type(screen.getByLabelText("Téléphone"), "+33 6 12 34 56 78");
-    await user.click(screen.getByRole("button", { name: "Envoyer le code" }));
+    await user.click(screen.getByRole("button", { name: "Envoyer le code par SMS" }));
 
     expect(phoneVerification.sendPhoneOtp).toHaveBeenCalledWith("access-token", { phone: "+33612345678" });
-    expect(await screen.findByText("Code envoyé par SMS au masked:+33612345678.")).toBeInTheDocument();
+    expect(await screen.findByText("Code de confirmation envoyé par SMS au masked:+33612345678.")).toBeInTheDocument();
+    expect(screen.getByText("Dernier SMS envoyé : masked:+33612345678")).toBeInTheDocument();
     expect(refreshProfile).toHaveBeenCalled();
   });
 
@@ -143,7 +145,7 @@ describe("VerifyPhone", () => {
       </MemoryRouter>,
     );
 
-    await user.type(screen.getByLabelText("Code OTP"), "123456");
+    await user.type(screen.getByLabelText("Code de confirmation"), "123456");
     await user.click(screen.getByRole("button", { name: "Valider le code" }));
 
     expect(phoneVerification.verifyPhoneOtp).toHaveBeenCalledWith("access-token", {
@@ -176,10 +178,10 @@ describe("VerifyPhone", () => {
       </MemoryRouter>,
     );
 
-    await user.type(screen.getByLabelText("Code OTP"), "12");
+    await user.type(screen.getByLabelText("Code de confirmation"), "12");
     await user.click(screen.getByRole("button", { name: "Valider le code" }));
 
-    expect(await screen.findByText("Le code OTP doit contenir 6 chiffres.")).toBeInTheDocument();
+    expect(await screen.findByText("Le code de confirmation doit contenir 6 chiffres.")).toBeInTheDocument();
     expect(phoneVerification.verifyPhoneOtp).not.toHaveBeenCalled();
   });
 
@@ -217,7 +219,7 @@ describe("VerifyPhone", () => {
       </MemoryRouter>,
     );
 
-    await user.type(screen.getByLabelText("Code OTP"), "123456");
+    await user.type(screen.getByLabelText("Code de confirmation"), "123456");
     await user.click(screen.getByRole("button", { name: "Valider le code" }));
 
     expect(await screen.findByText("Settings")).toBeInTheDocument();

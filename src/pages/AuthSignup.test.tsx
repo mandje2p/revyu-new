@@ -54,7 +54,8 @@ describe("AuthSignup", () => {
     await user.type(screen.getByLabelText("Téléphone"), "+33 6 12 34 56 78");
     await user.type(screen.getByLabelText("Mot de passe"), "pass123");
     await user.type(screen.getByLabelText("Confirmer le mot de passe"), "pass123");
-    await user.click(screen.getByRole("button", { name: "Créer le compte" }));
+    expect(screen.getByText("Créer votre compte")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Créer mon compte" }));
 
     expect(signup).toHaveBeenCalledWith("new@example.com", "pass123", "+33612345678", "Alice Martin");
     expect(screen.getByTestId("location")).toHaveTextContent(
@@ -88,7 +89,7 @@ describe("AuthSignup", () => {
     await user.type(screen.getByLabelText("Téléphone"), "0612345678");
     await user.type(screen.getByLabelText("Mot de passe"), "pass123");
     await user.type(screen.getByLabelText("Confirmer le mot de passe"), "DIFFERENT");
-    await user.click(screen.getByRole("button", { name: "Créer le compte" }));
+    await user.click(screen.getByRole("button", { name: "Créer mon compte" }));
 
     expect(await screen.findByText("Les mots de passe ne correspondent pas")).toBeInTheDocument();
     expect(signup).not.toHaveBeenCalled();
@@ -114,7 +115,7 @@ describe("AuthSignup", () => {
     await user.type(screen.getByLabelText("Téléphone"), "0612345678");
     await user.type(screen.getByLabelText("Mot de passe"), "pass123");
     await user.type(screen.getByLabelText("Confirmer le mot de passe"), "pass123");
-    await user.click(screen.getByRole("button", { name: "Créer le compte" }));
+    await user.click(screen.getByRole("button", { name: "Créer mon compte" }));
 
     expect(await screen.findByText("Signup failed")).toBeInTheDocument();
   });
@@ -160,7 +161,7 @@ describe("AuthSignup", () => {
     await user.type(screen.getByLabelText("Téléphone"), "abc");
     await user.type(screen.getByLabelText("Mot de passe"), "pass123");
     await user.type(screen.getByLabelText("Confirmer le mot de passe"), "pass123");
-    await user.click(screen.getByRole("button", { name: "Créer le compte" }));
+    await user.click(screen.getByRole("button", { name: "Créer mon compte" }));
 
     expect(await screen.findByText("Le numéro de téléphone est invalide")).toBeInTheDocument();
     expect(signup).not.toHaveBeenCalled();
@@ -186,7 +187,7 @@ describe("AuthSignup", () => {
     await user.type(screen.getByLabelText("Téléphone"), "0612345678");
     await user.type(screen.getByLabelText("Mot de passe"), "pass123");
     await user.type(screen.getByLabelText("Confirmer le mot de passe"), "pass123");
-    await user.click(screen.getByRole("button", { name: "Créer le compte" }));
+    await user.click(screen.getByRole("button", { name: "Créer mon compte" }));
 
     expect(await screen.findByText("Le nom est requis")).toBeInTheDocument();
     expect(signup).not.toHaveBeenCalled();

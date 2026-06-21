@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { CustomLogin } from "./custom-login";
 
@@ -15,7 +16,7 @@ describe("CustomLogin", () => {
 
     expect(screen.getByTestId("custom-login-review-panel")).toHaveClass("hidden", "lg:block");
     expect(screen.getByTestId("custom-login-form")).toHaveClass("max-w-md", "w-full");
-    expect(screen.getByText("Connecte-toi et gere ton espace client")).toBeInTheDocument();
+    expect(screen.getByText("Connecte-toi et gère ton espace client")).toBeInTheDocument();
   });
 
   it("permet de toggler l'affichage du mot de passe", () => {
@@ -28,10 +29,66 @@ describe("CustomLogin", () => {
       />,
     );
 
-    const passwordInput = screen.getByLabelText("Password");
+    const passwordInput = screen.getByLabelText("Mot de passe");
     expect(passwordInput).toHaveAttribute("type", "password");
 
     fireEvent.click(screen.getByRole("button", { name: "Afficher le mot de passe" }));
     expect(passwordInput).toHaveAttribute("type", "text");
+  });
+
+  it("affiche un message inline après la réinitialisation du mot de passe", async () => {
+    const resetPassword = vi.fn().mockResolvedValue(undefined);
+
+    render(
+      <CustomLogin
+        onSignIn={vi.fn().mockResolvedValue(undefined)}
+        onGoogleSignIn={vi.fn().mockResolvedValue(undefined)}
+        onResetPassword={resetPassword}
+        onCreateAccount={vi.fn()}
+      />,
+    );
+
+    fireEvent.change(screen.getByLabelText("Adresse e-mail"), { target: { value: "alice@example.com" } });
+    fireEvent.click(screen.getByRole("button", { name: "Réinitialiser le mot de passe" }));
+
+    expect(resetPassword).toHaveBeenCalledWith("alice@example.com");
+    expect(await screen.findByText("Un lien de réinitialisation a été envoyé à votre adresse e-mail.")).toBeInTheDocument();
+  });
+
+  it("soumet le formulaire de connexion en français", async () => {
+    const user = userEvent.setup();
+    const onSignIn = vi.fn().mockResolvedValue(undefined);
+
+    render(
+      <CustomLogin
+        onSignIn={onSignIn}
+        onGoogleSignIn={vi.fn().mockResolvedValue(undefined)}
+        onResetPassword={vi.fn().mockResolvedValue(undefined)}
+        onCreateAccount={vi.fn()}
+      />,
+    );
+
+    await user.type(screen.getByLabelText("Adresse e-mail"), "alice@example.com");
+    await user.type(screen.getByLabelText("Mot de passe"), "Secret123!");
+    await user.click(screen.getByRole("button", { name: "Se connecter" }));
+
+    expect(onSignIn).toHaveBeenCalledWith("alice@example.com", "Secret123!", false);
+  });
+
+  it("affiche l'erreur Google inline en cas d'échec", async () => {
+    const user = userEvent.setup();
+
+    render(
+      <CustomLogin
+        onSignIn={vi.fn().mockResolvedValue(undefined)}
+        onGoogleSignIn={vi.fn().mockRejectedValue(new Error("OAuth indisponible"))}
+        onResetPassword={vi.fn().mockResolvedValue(undefined)}
+        onCreateAccount={vi.fn()}
+      />,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Continuer avec Google" }));
+
+    expect(await screen.findByText("OAuth indisponible")).toBeInTheDocument();
   });
 });

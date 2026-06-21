@@ -24,7 +24,7 @@ const REVIEWS: Review[] = [
     avatar:
       "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=150&h=150&fit=crop&crop=face&auto=format&q=80",
     content:
-      "Revyu transformed our customer engagement completely. We went from 2-3 reviews per month to over 50, and our Google rating jumped from 4.1 to 4.8 stars!",
+      "Revyu a transformé notre relation client. Nous sommes passés de 2 à 3 avis par mois à plus de 50, et notre note Google est montée de 4,1 à 4,8 étoiles.",
   },
   {
     id: 2,
@@ -33,7 +33,7 @@ const REVIEWS: Review[] = [
     avatar:
       "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&h=150&fit=crop&crop=face&auto=format&q=80",
     content:
-      "Incroyable ! Mes clients s'amusent avec les jeux et laissent naturellement des avis positifs. Mon salon n'a jamais eu autant de visibilite sur Google.",
+      "Incroyable ! Mes clients s'amusent avec les jeux et laissent naturellement des avis positifs. Mon salon n'a jamais eu autant de visibilité sur Google.",
   },
   {
     id: 3,
@@ -42,10 +42,24 @@ const REVIEWS: Review[] = [
     avatar:
       "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&h=150&fit=crop&crop=face&auto=format&q=80",
     content:
-      "I was skeptical at first, but Revyu delivered amazing results. My customers love the interactive experience, and I've seen a 40% increase in positive reviews within just two months.",
+      "J'étais sceptique au départ, mais Revyu a livré des résultats impressionnants. Mes clients adorent l'expérience interactive et j'ai vu les avis positifs augmenter de 40 % en seulement deux mois.",
   },
 ];
 
+/**
+ * Rend l'écran public de connexion avec CTA d'inscription, OAuth Google et preuve sociale.
+ *
+ * @param {CustomLoginProps} props Callbacks d'authentification, de reset mot de passe et de navigation vers l'inscription.
+ * @returns {JSX.Element} Carte de connexion responsive utilisée sur `/` et `/auth`.
+ * @throws {never} Ne lève pas d'erreur ; les échecs d'authentification sont affichés inline.
+ * @example
+ * <CustomLogin
+ *   onSignIn={async () => {}}
+ *   onGoogleSignIn={async () => {}}
+ *   onResetPassword={async () => {}}
+ *   onCreateAccount={() => {}}
+ * />
+ */
 export const CustomLogin: React.FC<CustomLoginProps> = ({
   onSignIn,
   onGoogleSignIn,
@@ -58,6 +72,7 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
   const [currentReviewIndex, setCurrentReviewIndex] = useState(0);
 
   // Rotation automatique des avis toutes les 4 secondes
@@ -72,6 +87,7 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
+    setSuccess("");
     setIsLoading(true);
 
     try {
@@ -85,6 +101,7 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
 
   const handleGoogleSignIn = async () => {
     setError("");
+    setSuccess("");
     setIsLoading(true);
 
     try {
@@ -98,16 +115,18 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
 
   const handleResetPassword = async () => {
     if (!email) {
-      setError("Veuillez entrer votre adresse email");
+      setError("Veuillez renseigner votre adresse e-mail.");
+      setSuccess("");
       return;
     }
 
     setError("");
+    setSuccess("");
     setIsLoading(true);
 
     try {
       await onResetPassword(email);
-      alert("Un lien de réinitialisation a été envoyé à votre email");
+      setSuccess("Un lien de réinitialisation a été envoyé à votre adresse e-mail.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Erreur lors de la réinitialisation");
     } finally {
@@ -121,7 +140,7 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
         <div className="flex flex-col justify-center px-5 py-8 sm:px-8 sm:py-10 lg:px-12 lg:py-12">
           <div className="mx-auto mb-6 flex w-full max-w-md flex-col items-center text-center sm:mb-8 lg:items-start lg:text-left">
             <div className="mb-5 inline-flex rounded-full border border-[#D8CCF3] bg-[#F6F1FF] px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-[#7B4BDB] lg:hidden">
-              Experience Revyu
+                Expérience Revyu
             </div>
             <img
               src="/revyulogo.png"
@@ -130,7 +149,7 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
             />
             <div className="mt-5 space-y-2 lg:hidden">
               <h1 className="text-[28px] font-semibold leading-tight text-[#191827] sm:text-[32px]">
-                Connecte-toi et gere ton espace client
+                Connecte-toi et gère ton espace client
               </h1>
               <p className="text-sm leading-6 text-[#666276] sm:text-base">
                 Une interface pensée pour le mobile, avec accès rapide à tes jeux, gains et avis.
@@ -145,7 +164,7 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
           >
             <div>
               <label htmlFor="email" className="mb-2 block text-sm font-medium text-gray-700">
-                Email Address
+                Adresse e-mail
               </label>
               <input
                 id="email"
@@ -153,14 +172,14 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 className="w-full rounded-xl border border-gray-300 bg-gray-50 px-4 py-3.5 text-base text-gray-900 placeholder-gray-500 transition-all duration-200 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-purple-500"
-                placeholder="Enter your email address"
+                placeholder="vous@exemple.com"
                 required
               />
             </div>
 
             <div>
               <label htmlFor="password" className="mb-2 block text-sm font-medium text-gray-700">
-                Password
+                Mot de passe
               </label>
               <div className="relative">
                 <input
@@ -169,7 +188,7 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   className="w-full rounded-xl border border-gray-300 bg-gray-50 px-4 py-3.5 pr-12 text-base text-gray-900 placeholder-gray-500 transition-all duration-200 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-purple-500"
-                  placeholder="Enter your password"
+                  placeholder="Votre mot de passe"
                   required
                 />
                 <button
@@ -191,7 +210,7 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
                   onChange={(e) => setRememberMe(e.target.checked)}
                   className="w-4 h-4 text-purple-600 border-gray-300 rounded focus:ring-purple-500"
                 />
-                <span>Keep me signed in</span>
+                <span>Rester connecté</span>
               </label>
               <button
                 type="button"
@@ -199,7 +218,7 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
                 className="text-left font-medium text-purple-600 transition-colors hover:text-purple-800 sm:text-right"
                 disabled={isLoading}
               >
-                Reset password
+                Réinitialiser le mot de passe
               </button>
             </div>
 
@@ -209,12 +228,18 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
               </div>
             )}
 
+            {success && (
+              <div className="rounded-xl border border-green-200 bg-green-50 p-3">
+                <p className="text-sm text-green-700">{success}</p>
+              </div>
+            )}
+
             <button
               type="submit"
               disabled={isLoading}
               className="w-full rounded-[14px] bg-[#2A2A2A] px-6 py-3.5 text-base font-medium text-[#C4BAD9] shadow-sm transition-all duration-200 hover:bg-[#1A1A1A] disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {isLoading ? "Signing In..." : "Sign In"}
+              {isLoading ? "Connexion..." : "Se connecter"}
             </button>
 
             <div className="relative">
@@ -222,7 +247,7 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
                 <div className="w-full border-t border-gray-300" />
               </div>
               <div className="relative flex justify-center text-sm">
-                <span className="px-2 bg-white text-gray-500">Or continue with</span>
+                <span className="px-2 bg-white text-gray-500">Ou continuer avec</span>
               </div>
             </div>
 
@@ -238,17 +263,17 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
                 <path fill="currentColor" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" />
                 <path fill="currentColor" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" />
               </svg>
-              <span>Continue with Google</span>
+              <span>Continuer avec Google</span>
             </button>
 
             <div className="text-center">
-              <span className="text-sm text-gray-600">New to our platform? </span>
+              <span className="text-sm text-gray-600">Pas encore de compte ? </span>
               <button
                 type="button"
                 onClick={onCreateAccount}
                 className="text-sm font-medium text-purple-600 transition-colors hover:text-purple-800"
               >
-                Create Account
+                Créer un compte
               </button>
             </div>
           </form>
@@ -279,13 +304,13 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
 
           <div className="absolute left-8 right-8 top-10 z-10 max-w-md space-y-3">
             <span className="inline-flex rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-white/80">
-              Customer Stories
+              Ils utilisent Revyu
             </span>
             <h2 className="text-4xl font-semibold leading-tight text-white">
-              Every review becomes a growth engine for local businesses.
+              Chaque avis devient un moteur de croissance pour les commerces locaux.
             </h2>
             <p className="max-w-sm text-base leading-7 text-white/80">
-              Connect, launch campaigns and keep the same premium experience from desktop to mobile.
+              Connecte-toi, lance tes campagnes et retrouve la même expérience premium du desktop au mobile.
             </p>
           </div>
 
