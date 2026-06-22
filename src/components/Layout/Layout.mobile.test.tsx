@@ -1,4 +1,3 @@
-import React from "react";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
@@ -39,11 +38,13 @@ describe("Layout mobile shell", () => {
       </ThemeProvider>,
     );
 
-    expect(screen.getByRole("heading", { name: "Business" })).toBeInTheDocument();
+    expect(screen.getAllByText("Entreprise").length).toBeGreaterThan(0);
     expect(screen.getByTestId("authenticated-shell-scroll-region").className).not.toContain("pr-1");
 
     await user.click(screen.getByRole("button", { name: "Ouvrir le menu" }));
     expect(screen.getByText("Gérer les avis (réputation)")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Entreprise" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "FAQ" })).toBeInTheDocument();
     expect(screen.getByTestId("authenticated-shell-overlay").className).toContain("opacity-100");
 
     await user.click(screen.getByRole("button", { name: "Fermer le menu" }));
@@ -76,7 +77,7 @@ describe("Layout mobile shell", () => {
       </ThemeProvider>,
     );
 
-    expect(screen.getByRole("heading", { name: "Revyu" })).toBeInTheDocument();
+    expect(screen.getAllByText("Revyu").length).toBeGreaterThan(0);
     expect(screen.getByTestId("authenticated-shell")).toBeInTheDocument();
     expect(screen.getByText("Todo content")).toBeInTheDocument();
   });

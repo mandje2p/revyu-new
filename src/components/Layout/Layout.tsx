@@ -9,7 +9,7 @@ const MOBILE_ROUTE_TITLES: Array<{ match: (pathname: string) => boolean; label: 
   { match: (pathname) => pathname === DASHBOARD_PATH, label: "Tableau de bord" },
   { match: (pathname) => pathname.startsWith("/google-reviews"), label: "Avis Google" },
   { match: (pathname) => pathname.startsWith("/users"), label: "Utilisateurs" },
-  { match: (pathname) => pathname.startsWith("/business"), label: "Business" },
+  { match: (pathname) => pathname.startsWith("/business"), label: "Entreprise" },
   { match: (pathname) => pathname.startsWith("/faq"), label: "FAQ" },
   { match: (pathname) => pathname.startsWith("/settings"), label: "Paramètres" },
   { match: (pathname) => pathname.startsWith("/account"), label: "Compte" },
@@ -96,7 +96,7 @@ export const Layout = (): JSX.Element => {
 
             <div className="min-w-0 flex-1 text-center">
               <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-white/55">Revyu</p>
-              <h1 className="truncate text-[18px] font-semibold text-white">{mobileTitle}</h1>
+              <p className="truncate text-[18px] font-semibold text-white">{mobileTitle}</p>
             </div>
 
             <div className="h-11 w-11 shrink-0" aria-hidden="true" />

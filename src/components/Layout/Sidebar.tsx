@@ -14,7 +14,7 @@ import {
   XIcon,
 } from "lucide-react";
 import React, { useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Button } from "../ui/button";
 import { useLanguage } from "../../contexts/LanguageContext";
 import { useAuth } from "../../hooks/useAuth";
@@ -97,33 +97,20 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
   ];
 
   /**
-   * Gère le clic sur un item de navigation (route) ou d'action (déconnexion).
+   * Déconnecte l'utilisateur puis le redirige vers l'entrée publique.
    *
-   * @param {NavItem | BottomItem} item Item cliqué.
-   * @returns {Promise<void>} Résout une fois la navigation (ou la déconnexion + redirection) traitée.
+   * @returns {Promise<void>} Résout après tentative de déconnexion et redirection.
    * @throws {Error} Si `navigate` n'est pas disponible (composant hors `Router`).
-   *
-   * @remarks
-   * La déconnexion est exécutée dans un `try/finally` afin de garantir la redirection vers `/`
-   * même si `logout()` échoue (erreur réseau, session déjà expirée, etc.). L'erreur est volontairement
-   * ignorée ici pour éviter de bloquer l'utilisateur dans un état intermédiaire.
    * @example
-   * handleNavigation({ icon: LogOutIcon, label: "Déconnexion", action: "logout" });
+   * await handleLogout();
    */
-  const handleNavigation = async (item: NavItem | BottomItem) => {
-    if ("action" in item && item.action === "logout") {
-      try {
-        await logout();
-      } catch {
-      } finally {
-        onMobileClose?.();
-        navigate(AUTH_ENTRY_PATH, { replace: true });
-      }
-      return;
-    }
-    if ("path" in item) {
+  const handleLogout = async () => {
+    try {
+      await logout();
+    } catch {
+    } finally {
       onMobileClose?.();
-      navigate(item.path);
+      navigate(AUTH_ENTRY_PATH, { replace: true });
     }
   };
 
@@ -240,15 +227,17 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
         <div className="flex-1 overflow-y-auto px-4">
           <div className="space-y-1.5">
             <Button
+              asChild
               variant="ghost"
-              onClick={() => handleNavigation({ icon: LayoutDashboardIcon, label: "Mon tableau de bord", path: DASHBOARD_PATH })}
               className={`w-full ${isCollapsed ? 'justify-center px-2.5' : 'justify-start px-4'} relative h-auto py-3 text-[#d5cde3] hover:bg-white/10 hover:text-white ${
                 isActive(DASHBOARD_PATH) ? "rounded-[20px] border border-white/15 bg-[linear-gradient(135deg,rgba(255,255,255,0.18),rgba(255,255,255,0.08))] text-white shadow-[0_14px_30px_rgba(0,0,0,0.18)]" : "hover:rounded-[20px]"
               }`}
               title={isCollapsed ? "Mon tableau de bord" : undefined}
             >
-              <LayoutDashboardIcon className={`h-5 w-5 ${isCollapsed ? '' : 'mr-3'} ${isActive(DASHBOARD_PATH) ? 'text-white' : ''}`} />
-              {!isCollapsed && <span className="text-[13px] font-medium">Mon tableau de bord</span>}
+              <Link to={DASHBOARD_PATH} onClick={() => onMobileClose?.()}>
+                <LayoutDashboardIcon className={`h-5 w-5 ${isCollapsed ? '' : 'mr-3'} ${isActive(DASHBOARD_PATH) ? 'text-white' : ''}`} />
+                {!isCollapsed && <span className="text-[13px] font-medium">Mon tableau de bord</span>}
+              </Link>
             </Button>
 
             {!isCollapsed && (
@@ -265,16 +254,16 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
                 {showLoyaltyMenu && (
                   <div className="mt-1 space-y-1.5 pl-2">
                     {loyaltyItems.map((item) => (
-                      <button
+                      <Link
                         key={item.path}
-                        type="button"
-                        onClick={() => handleNavigation({ icon: LayoutDashboardIcon, label: item.label, path: item.path })}
-                        className={`w-full rounded-[18px] px-4 py-3 text-left text-[12px] ${
+                        to={item.path}
+                        onClick={() => onMobileClose?.()}
+                        className={`block w-full rounded-[18px] px-4 py-3 text-left text-[12px] ${
                           isActive(item.path) ? "border border-white/10 bg-white/12 text-white" : "text-[#d5cde3] hover:bg-white/8 hover:text-white"
                         }`}
                       >
                         {item.label}
-                      </button>
+                      </Link>
                     ))}
                   </div>
                 )}
@@ -283,16 +272,18 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
 
             {navigationItems.slice(1).map((item) => (
               <Button
+                asChild
                 key={item.label}
                 variant="ghost"
-                onClick={() => handleNavigation(item)}
                 className={`w-full ${isCollapsed ? 'justify-center px-2.5' : 'justify-start px-4'} relative h-auto py-3 text-[#d5cde3] hover:bg-white/10 hover:text-white ${
                   isActive(item.path) ? "rounded-[20px] border border-white/15 bg-[linear-gradient(135deg,rgba(255,255,255,0.18),rgba(255,255,255,0.08))] text-white shadow-[0_14px_30px_rgba(0,0,0,0.18)]" : "hover:rounded-[20px]"
                 }`}
                 title={isCollapsed ? item.label : undefined}
               >
-                <item.icon className={`h-5 w-5 ${isCollapsed ? '' : 'mr-3'} ${isActive(item.path) ? 'text-white' : ''}`} />
-                {!isCollapsed && <span className="text-[13px]">{item.label}</span>}
+                <Link to={item.path} onClick={() => onMobileClose?.()}>
+                  <item.icon className={`h-5 w-5 ${isCollapsed ? '' : 'mr-3'} ${isActive(item.path) ? 'text-white' : ''}`} />
+                  {!isCollapsed && <span className="text-[13px]">{item.label}</span>}
+                </Link>
               </Button>
             ))}
           </div>
@@ -319,13 +310,15 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
                   <div className="text-[10px] uppercase tracking-[0.2em] text-[#d5cde3]">PREMIUM</div>
                 </div>
                 <Button
+                  asChild
                   variant="ghost"
-                  onClick={() => navigate("/settings")}
                   className="h-auto rounded-full p-1.5 hover:bg-white/10"
                   title="Ouvrir les paramètres"
                   aria-label="Ouvrir les paramètres"
                 >
-                  <SettingsIcon className="h-4 w-4 text-[#d5cde3] hover:text-white" />
+                  <Link to="/settings" onClick={() => onMobileClose?.()}>
+                    <SettingsIcon className="h-4 w-4 text-[#d5cde3] hover:text-white" />
+                  </Link>
                 </Button>
               </div>
             </div>
@@ -389,7 +382,7 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
             <Button
               key={item.label}
               variant="ghost"
-              onClick={() => handleNavigation(item)}
+              onClick={handleLogout}
               className={`w-full ${isCollapsed ? 'justify-center px-2' : 'justify-start px-3'} h-auto py-2.5 text-[#bdb4cf] transition-all duration-200 hover:rounded-[19px] hover:bg-white/10 hover:text-white`}
               title={isCollapsed ? item.label : undefined}
             >

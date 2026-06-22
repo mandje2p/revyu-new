@@ -117,6 +117,10 @@ function App() {
                 }
               >
                 <Route path={DASHBOARD_PATH} element={<Dashboard />} />
+                <Route path="/dashboard/performance" element={<Navigate to="/loyalty/performance" replace />} />
+                <Route path="/dashboard/actions" element={<Navigate to="/loyalty/actions" replace />} />
+                <Route path="/dashboard/game" element={<Navigate to="/loyalty/customization" replace />} />
+                <Route path="/dashboard/reviews" element={<Navigate to="/google-reviews" replace />} />
                 <Route path="/todo-now" element={<TodoNow />} />
                 <Route path="/loyalty/performance" element={<LoyaltyPerformance />} />
                 <Route path="/loyalty/game-config" element={<LoyaltyGameConfig />} />

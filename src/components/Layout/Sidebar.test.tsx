@@ -1,4 +1,3 @@
-import React from "react";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
@@ -27,6 +26,8 @@ describe("Sidebar", () => {
     expect(screen.getByText("Mon tableau de bord")).toBeInTheDocument();
     expect(screen.getByText("Gérer les avis (réputation)")).toBeInTheDocument();
     expect(screen.getByText("Fidélité & Jeux")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Entreprise" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "FAQ" })).toBeInTheDocument();
     expect(screen.queryByText("Premium onboarding")).not.toBeInTheDocument();
     expect(screen.queryByText("Pilotage")).not.toBeInTheDocument();
     expect(screen.getByText("Accueil & performance")).toBeInTheDocument();

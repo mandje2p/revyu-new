@@ -1,4 +1,3 @@
-import React from "react";
 import { render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { Outlet } from "react-router-dom";
@@ -188,5 +187,27 @@ describe("App routing (auth)", () => {
 
     await waitFor(() => expect(screen.getByText("DashboardMock")).toBeInTheDocument());
     expect(window.location.pathname).toBe("/dashboard");
+  });
+
+  it.each([
+    ["/dashboard/performance", "/loyalty/performance", "LoyaltyPerformanceMock"],
+    ["/dashboard/actions", "/loyalty/actions", "LoyaltyActionsMock"],
+    ["/dashboard/game", "/loyalty/customization", "LoyaltyCustomizationMock"],
+    ["/dashboard/reviews", "/google-reviews", "GoogleReviewsMock"],
+  ])("redirige l'alias legacy %s vers %s", async (legacyPath, expectedPath, expectedScreen) => {
+    const { useAuth } = (await import("./hooks/useAuth")) as any;
+    useAuth.mockReturnValue({
+      isAuthenticated: true,
+      isLoading: false,
+      isProfileLoading: false,
+      isPhoneVerified: true,
+      isOnboardingComplete: true,
+    });
+
+    window.history.pushState({}, "", legacyPath);
+    render(<App />);
+
+    await waitFor(() => expect(screen.getByText(expectedScreen)).toBeInTheDocument());
+    expect(window.location.pathname).toBe(expectedPath);
   });
 });
