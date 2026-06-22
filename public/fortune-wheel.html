@@ -864,7 +864,7 @@
       <div class="btn-wrap">
         <div id="s-idle">
           <button class="btn-jouer" id="btn-jouer">JOUER</button>
-          <div class="btn-sub">Appuie pour lancer la roue</div>
+          <div class="btn-sub" id="btn-sub">Appuie pour lancer la roue</div>
         </div>
         <button class="btn-ig" id="btn-ig" style="display: none">
           <span class="ig-icon" aria-hidden="true">
@@ -926,15 +926,15 @@
     <div class="overlay" id="ov-stop" aria-hidden="true">
       <div class="stop-card" role="dialog" aria-modal="true" aria-labelledby="stop-title" aria-describedby="stop-sub">
         <div class="stop-icon">✨</div>
-        <div class="w-label">Validation requise</div>
+        <div class="w-label" id="stop-label">Validation requise</div>
         <div class="stop-title" id="stop-title">Tu as bien terminé l'action ?</div>
         <div class="stop-sub" id="stop-sub">
           Confirme que tu as bien effectué l'action demandée, comme laisser un avis ou suivre le compte, avant
           d'arrêter la roue.
         </div>
         <div class="l-box">
-          <div class="l-box-t">Dernière étape</div>
-          <div class="l-box-s">Une fois validée, la roue s'arrête immédiatement et révèle ton résultat.</div>
+          <div class="l-box-t" id="stop-box-title">Dernière étape</div>
+          <div class="l-box-s" id="stop-box-sub">Une fois validée, la roue s'arrête immédiatement et révèle ton résultat.</div>
         </div>
         <div class="stop-actions">
           <button class="stop-secondary-btn" id="stop-cancel-btn" type="button">Je termine d'abord</button>
@@ -973,6 +973,165 @@
           return value && String(value).trim() ? String(value).trim() : null;
         } catch (e) {
           return null;
+        }
+      }
+
+      const SUPPORTED_GAME_LANGUAGES = ["fr", "en", "es"];
+      const GAME_I18N = {
+        fr: {
+          gameTitle: "TOURNE & GAGNE !",
+          gameSubtitle: "100% Gratuit — Tente ta chance !",
+          playButton: "JOUER",
+          playButtonSub: "Appuie pour lancer la roue",
+          actionInstagram: "SUIVEZ-NOUS SUR INSTAGRAM",
+          actionGoogle: "LAISSEZ UN AVIS GOOGLE",
+          actionFacebook: "SUIVEZ-NOUS SUR FACEBOOK",
+          actionTiktok: "SUIVEZ-NOUS SUR TIKTOK",
+          actionTripadvisor: "LAISSEZ UN AVIS TRIPADVISOR",
+          actionSub: "pour débloquer l'arrêt de la roue",
+          stopButton: "J'ARRÊTE LA ROUE",
+          winTitle: "Félicitations !",
+          winSub: "Montre cet écran à la caisse",
+          winFormSub: "Laisse tes coordonnées pour recevoir ton gain 🎁",
+          lossTitle: "DOMMAGE !",
+          lossBoxTitle: "RETENTE TA CHANCE !",
+          lossBoxSub: "Laisse tes coordonnées pour un 2e spin 🎰",
+          lossSubmit: "RETENTER MA CHANCE 🎰",
+          winSubmit: "RÉCUPÉRER MON LOT",
+          formLegal:
+            "En cliquant sur « Retenter ma chance », j'accepte que mes informations soient collectées et utilisées pour m'envoyer mon lot par email. Je pourrai me désinscrire à tout moment.",
+          firstNamePlaceholder: "Ton prénom",
+          phonePlaceholder: "06 ou 07...",
+          emailPlaceholder: "ton@email.com",
+          stopLabel: "Validation requise",
+          stopTitle: "Tu as bien terminé l'action ?",
+          stopSub:
+            "Confirme que tu as bien effectué l'action demandée, comme laisser un avis ou suivre le compte, avant d'arrêter la roue.",
+          stopBoxTitle: "Dernière étape",
+          stopBoxSub: "Une fois validée, la roue s'arrête immédiatement et révèle ton résultat.",
+          stopCancel: "Je termine d'abord",
+          stopConfirm: "Oui, arrêter la roue",
+          formAlert: "Merci de remplir tous les champs.",
+          consentError: "Merci d'accepter la collecte de tes informations avant de continuer.",
+          logSpinFallback: "Impossible d'enregistrer ta participation pour le moment.",
+          apiFallback: "Une erreur temporaire est survenue. Merci de réessayer.",
+          contactServerError: "Impossible de contacter le serveur.",
+          sendGainFallback: "Impossible d'envoyer ton gain pour le moment. Merci de réessayer dans quelques instants.",
+          lossSegmentLabel: "PERDU",
+        },
+        en: {
+          gameTitle: "SPIN & WIN!",
+          gameSubtitle: "100% Free — Try your luck!",
+          playButton: "PLAY",
+          playButtonSub: "Tap to spin the wheel",
+          actionInstagram: "FOLLOW US ON INSTAGRAM",
+          actionGoogle: "LEAVE A GOOGLE REVIEW",
+          actionFacebook: "FOLLOW US ON FACEBOOK",
+          actionTiktok: "FOLLOW US ON TIKTOK",
+          actionTripadvisor: "LEAVE A TRIPADVISOR REVIEW",
+          actionSub: "to unlock the wheel stop",
+          stopButton: "STOP THE WHEEL",
+          winTitle: "Congratulations!",
+          winSub: "Show this screen at checkout",
+          winFormSub: "Leave your details to receive your prize 🎁",
+          lossTitle: "TOO BAD!",
+          lossBoxTitle: "TRY AGAIN!",
+          lossBoxSub: "Leave your details for a 2nd spin 🎰",
+          lossSubmit: "TRY AGAIN 🎰",
+          winSubmit: "CLAIM MY PRIZE",
+          formLegal:
+            "By clicking on \"Try again\", I agree that my information may be collected and used to send me my prize by email. I can unsubscribe at any time.",
+          firstNamePlaceholder: "Your first name",
+          phonePlaceholder: "Phone number",
+          emailPlaceholder: "your@email.com",
+          stopLabel: "Confirmation required",
+          stopTitle: "Did you complete the action?",
+          stopSub: "Confirm that you completed the requested action, such as leaving a review or following the account, before stopping the wheel.",
+          stopBoxTitle: "Last step",
+          stopBoxSub: "Once confirmed, the wheel stops immediately and reveals your result.",
+          stopCancel: "I'll finish first",
+          stopConfirm: "Yes, stop the wheel",
+          formAlert: "Please fill in all fields.",
+          consentError: "Please accept the use of your information before continuing.",
+          logSpinFallback: "We couldn't save your participation right now.",
+          apiFallback: "A temporary error occurred. Please try again.",
+          contactServerError: "Unable to contact the server.",
+          sendGainFallback: "Unable to send your prize right now. Please try again in a few moments.",
+          lossSegmentLabel: "LOSE",
+        },
+        es: {
+          gameTitle: "¡GIRA Y GANA!",
+          gameSubtitle: "100% Gratis — ¡Prueba tu suerte!",
+          playButton: "JUGAR",
+          playButtonSub: "Pulsa para girar la ruleta",
+          actionInstagram: "SÍGUENOS EN INSTAGRAM",
+          actionGoogle: "DEJA UNA RESEÑA EN GOOGLE",
+          actionFacebook: "SÍGUENOS EN FACEBOOK",
+          actionTiktok: "SÍGUENOS EN TIKTOK",
+          actionTripadvisor: "DEJA UNA RESEÑA EN TRIPADVISOR",
+          actionSub: "para desbloquear la parada de la ruleta",
+          stopButton: "DETENER LA RULETA",
+          winTitle: "¡Felicidades!",
+          winSub: "Muestra esta pantalla en caja",
+          winFormSub: "Deja tus datos para recibir tu premio 🎁",
+          lossTitle: "¡QUÉ PENA!",
+          lossBoxTitle: "¡INTÉNTALO DE NUEVO!",
+          lossBoxSub: "Deja tus datos para un segundo giro 🎰",
+          lossSubmit: "VOLVER A INTENTAR 🎰",
+          winSubmit: "RECUPERAR MI PREMIO",
+          formLegal:
+            "Al hacer clic en « Volver a intentarlo », acepto que mis datos se recopilen y se utilicen para enviarme mi premio por email. Podré darme de baja en cualquier momento.",
+          firstNamePlaceholder: "Tu nombre",
+          phonePlaceholder: "Número de teléfono",
+          emailPlaceholder: "tu@email.com",
+          stopLabel: "Validación requerida",
+          stopTitle: "¿Has terminado la acción?",
+          stopSub: "Confirma que has realizado la acción solicitada, como dejar una reseña o seguir la cuenta, antes de detener la ruleta.",
+          stopBoxTitle: "Último paso",
+          stopBoxSub: "Una vez validado, la ruleta se detiene inmediatamente y revela tu resultado.",
+          stopCancel: "Primero termino",
+          stopConfirm: "Sí, detener la ruleta",
+          formAlert: "Por favor, completa todos los campos.",
+          consentError: "Acepta el uso de tus datos antes de continuar.",
+          logSpinFallback: "No hemos podido registrar tu participación por el momento.",
+          apiFallback: "Se ha producido un error temporal. Inténtalo de nuevo.",
+          contactServerError: "No se puede contactar con el servidor.",
+          sendGainFallback: "No podemos enviarte tu premio ahora mismo. Inténtalo de nuevo en unos instantes.",
+          lossSegmentLabel: "PIERDE",
+        },
+      };
+
+      function normalizeGameLanguage(value) {
+        if (typeof value !== "string") return "fr";
+        var normalized = value.trim().toLowerCase();
+        return SUPPORTED_GAME_LANGUAGES.indexOf(normalized) >= 0 ? normalized : "fr";
+      }
+
+      function getGameI18n(lang) {
+        return GAME_I18N[normalizeGameLanguage(lang)] || GAME_I18N.fr;
+      }
+
+      function applyGameLanguage(lang) {
+        var strings = getGameI18n(lang);
+        CONFIG.gameLanguage = normalizeGameLanguage(lang);
+        CONFIG.gameTitle = strings.gameTitle;
+        CONFIG.gameSubtitle = strings.gameSubtitle;
+        CONFIG.btnInstagramText = strings.actionInstagram;
+        CONFIG.btnInstagramSub = strings.actionSub;
+        CONFIG.btnStopText = strings.stopButton;
+        CONFIG.winTitle = strings.winTitle;
+        CONFIG.winSub = strings.winSub;
+        CONFIG.lossTitleText = strings.lossTitle;
+        CONFIG.lossBoxTitle = strings.lossBoxTitle;
+        CONFIG.lossBoxSub = strings.lossBoxSub;
+        CONFIG.lossSubmitText = strings.lossSubmit;
+        CONFIG.winSubmitText = strings.winSubmit;
+        CONFIG.formLegal = strings.formLegal;
+        if (Array.isArray(CONFIG.segments)) {
+          CONFIG.segments = CONFIG.segments.map(function (segment) {
+            if (!segment || typeof segment !== "object" || segment.win !== false) return segment;
+            return Object.assign({}, segment, { label: strings.lossSegmentLabel });
+          });
         }
       }
 
@@ -1161,7 +1320,7 @@
        */
       function normalizeLogSpinErrorMessage(message) {
         var rawMessage = typeof message === "string" ? message.trim() : "";
-        if (!rawMessage) return "Impossible d'enregistrer ta participation pour le moment.";
+        if (!rawMessage) return getGameI18n(CONFIG.gameLanguage).logSpinFallback;
         var lower = rawMessage.toLowerCase();
         if (
           lower === "email already exists" ||
@@ -1191,7 +1350,7 @@
         var safeFallback =
           typeof fallbackMessage === "string" && fallbackMessage.trim()
             ? fallbackMessage.trim()
-            : "Une erreur temporaire est survenue. Merci de réessayer.";
+            : getGameI18n(CONFIG.gameLanguage).apiFallback;
         if (!rawMessage) return safeFallback;
         var lower = rawMessage.toLowerCase();
         if (
@@ -1208,7 +1367,7 @@
           lower.includes("failed to lookup existing wins") ||
           lower.includes("unable to resolve player")
         ) {
-          return "Impossible d'enregistrer ta participation pour le moment.";
+          return getGameI18n(CONFIG.gameLanguage).logSpinFallback;
         }
         return rawMessage;
       }
@@ -1227,7 +1386,7 @@
         return callLogSpinEdgeFunction(payload)
           .then(function (resp) {
             if (!resp) {
-              if (shouldThrowOnError) throw new Error("Impossible de contacter le serveur.");
+              if (shouldThrowOnError) throw new Error(getGameI18n(CONFIG.gameLanguage).contactServerError);
               return null;
             }
             return readJsonResponse(resp).then(function (json) {
@@ -1245,7 +1404,7 @@
           .catch(function (error) {
             if (shouldThrowOnError) {
               if (error instanceof Error) throw error;
-              throw new Error("Impossible d'enregistrer ta participation pour le moment.");
+              throw new Error(getGameI18n(CONFIG.gameLanguage).logSpinFallback);
             }
             return null;
           });
@@ -1277,6 +1436,7 @@
       }
 
       const CONFIG = {
+        gameLanguage: "fr",
         logoText: "MON\nLOGO",
         logoImageSrc: null,
         subLabel: "Premier Berliner — Hauts de France",
@@ -1333,6 +1493,8 @@
         webhookUrl: null,
 
       };
+
+      applyGameLanguage(CONFIG.gameLanguage);
 
       (function applyBusinessFromQuery() {
         try {
@@ -1654,6 +1816,8 @@
 
         document.getElementById("main-title").textContent = CONFIG.gameTitle;
         document.getElementById("subtitle").textContent = CONFIG.gameSubtitle;
+        document.getElementById("btn-jouer").textContent = getGameI18n(CONFIG.gameLanguage).playButton;
+        document.getElementById("btn-sub").textContent = getGameI18n(CONFIG.gameLanguage).playButtonSub;
 
         const logoCircle = document.getElementById("logo-circle");
         const hub = document.getElementById("hub");
@@ -1718,6 +1882,7 @@
 
         document.getElementById("win-label").textContent = CONFIG.winTitle;
         document.getElementById("win-sub").textContent = CONFIG.winSub;
+        document.getElementById("win-form-sub").textContent = getGameI18n(CONFIG.gameLanguage).winFormSub;
         var winBtn = document.getElementById("win-btn");
         if (winBtn) winBtn.textContent = CONFIG.winBtnText;
 
@@ -1725,7 +1890,9 @@
         document.getElementById("loss-box-title").textContent = CONFIG.lossBoxTitle;
         document.getElementById("loss-box-sub").textContent = CONFIG.lossBoxSub;
         document.getElementById("f-submit-btn").textContent = CONFIG.winSubmitText;
-        document.getElementById("f-legal").textContent = CONFIG.formLegal;
+        document.getElementById("f-name").setAttribute("placeholder", getGameI18n(CONFIG.gameLanguage).firstNamePlaceholder);
+        document.getElementById("f-phone").setAttribute("placeholder", getGameI18n(CONFIG.gameLanguage).phonePlaceholder);
+        document.getElementById("f-email").setAttribute("placeholder", getGameI18n(CONFIG.gameLanguage).emailPlaceholder);
         var btnJouer = document.getElementById("btn-jouer");
         var btnStop = document.getElementById("btn-stop");
         var outlineLight = shadeHex(CONFIG.wheelOutlineColor, 0.24);
@@ -1736,6 +1903,13 @@
         if (btnStop) btnStop.style.background = actionButtonBackground;
         var lossBtn = document.getElementById("loss-btn");
         if (lossBtn) lossBtn.textContent = CONFIG.lossSubmitText;
+        document.getElementById("stop-label").textContent = getGameI18n(CONFIG.gameLanguage).stopLabel;
+        document.getElementById("stop-title").textContent = getGameI18n(CONFIG.gameLanguage).stopTitle;
+        document.getElementById("stop-sub").textContent = getGameI18n(CONFIG.gameLanguage).stopSub;
+        document.getElementById("stop-box-title").textContent = getGameI18n(CONFIG.gameLanguage).stopBoxTitle;
+        document.getElementById("stop-box-sub").textContent = getGameI18n(CONFIG.gameLanguage).stopBoxSub;
+        document.getElementById("stop-cancel-btn").textContent = getGameI18n(CONFIG.gameLanguage).stopCancel;
+        document.getElementById("stop-confirm-btn").textContent = getGameI18n(CONFIG.gameLanguage).stopConfirm;
         var lossCard = document.querySelector(".loss-card");
         if (lossCard) {
           // #region debug-point loss-theme
@@ -1812,11 +1986,12 @@
        * getActionButtonText("google"); // "LAISSEZ UN AVIS GOOGLE"
        */
       function getActionButtonText(source) {
-        if (source === "google") return "LAISSEZ UN AVIS GOOGLE";
-        if (source === "facebook") return "SUIVEZ-NOUS SUR FACEBOOK";
-        if (source === "tiktok") return "SUIVEZ-NOUS SUR TIKTOK";
-        if (source === "tripadvisor") return "LAISSEZ UN AVIS TRIPADVISOR";
-        return "SUIVEZ-NOUS SUR INSTAGRAM";
+        var strings = getGameI18n(CONFIG.gameLanguage);
+        if (source === "google") return strings.actionGoogle;
+        if (source === "facebook") return strings.actionFacebook;
+        if (source === "tiktok") return strings.actionTiktok;
+        if (source === "tripadvisor") return strings.actionTripadvisor;
+        return strings.actionInstagram;
       }
 
       function applySupabasePayload(payload) {
@@ -1846,8 +2021,10 @@
         if (orgConfigs) {
           var orgBusinessName = typeof orgConfigs.name === "string" ? orgConfigs.name.trim() : "";
           var orgBusinessAddress = typeof orgConfigs.address === "string" ? orgConfigs.address.trim() : "";
+          var orgLanguage = typeof orgConfigs.defaultLanguage === "string" ? normalizeGameLanguage(orgConfigs.defaultLanguage) : null;
           if (!CONFIG.businessName && orgBusinessName) CONFIG.businessName = orgBusinessName;
           if (!CONFIG.businessAddress && orgBusinessAddress) CONFIG.businessAddress = orgBusinessAddress;
+          if (orgLanguage) applyGameLanguage(orgLanguage);
         }
 
         var display = payload.display && typeof payload.display === "object" ? payload.display : null;
@@ -2480,11 +2657,11 @@
         var email = document.getElementById("f-email").value.trim();
         var consent = document.getElementById("f-consent");
         if (!name || !phone || !email) {
-          alert("Merci de remplir tous les champs.");
+          alert(getGameI18n(CONFIG.gameLanguage).formAlert);
           return;
         }
         if (!consent || consent.checked !== true) {
-          setFormError("Merci d'accepter la collecte de tes informations avant de continuer.");
+          setFormError(getGameI18n(CONFIG.gameLanguage).consentError);
           return;
         }
 
@@ -2565,7 +2742,7 @@
                     throw new Error(
                       normalizePublicApiErrorMessage(
                         serverMessage,
-                        "Impossible d'envoyer ton gain pour le moment. Merci de réessayer dans quelques instants.",
+                        getGameI18n(CONFIG.gameLanguage).sendGainFallback,
                       ),
                     );
                   }
@@ -2590,7 +2767,7 @@
             setFormError(
               normalizePublicApiErrorMessage(
                 message,
-                "Impossible d'envoyer ton gain pour le moment. Merci de réessayer dans quelques instants.",
+                getGameI18n(CONFIG.gameLanguage).sendGainFallback,
               ),
             );
           })

@@ -183,6 +183,26 @@ describe("fortune-wheel public behavior", () => {
     dom.window.close();
   });
 
+  it("applique la langue publique définie dans la fiche entreprise", async () => {
+    const { dom } = await loadPublicWheel({
+      url: "https://example.com/fortune-wheel.html?gameId=game-language",
+      publicPayload: {
+        orgConfigs: {
+          defaultLanguage: "en",
+        },
+      },
+      runtimeConfig: { sbUrl: "https://demo.supabase.co", sbAnonKey: "anon" },
+    });
+
+    const { document } = dom.window;
+    expect(document.getElementById("main-title")?.textContent).toBe("SPIN & WIN!");
+    expect(document.getElementById("btn-jouer")?.textContent).toBe("PLAY");
+    expect((document.getElementById("f-name") as HTMLInputElement).placeholder).toBe("Your first name");
+    expect(document.getElementById("stop-confirm-btn")?.textContent).toBe("Yes, stop the wheel");
+
+    dom.window.close();
+  });
+
   it("révèle que submitForm saute l'enrichissement joueur quand un winId existe déjà", async () => {
     const debugEvents: Array<{ type: string; detail: Record<string, unknown> | null }> = [];
     const { dom, fetchMock } = await loadPublicWheel({

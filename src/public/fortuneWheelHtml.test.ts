@@ -76,6 +76,16 @@ describe("public/fortune-wheel.html", () => {
     expect(html).toContain("payloadTargets[source]");
   });
 
+  it("prépare aussi la langue publique du jeu depuis orgConfigs.defaultLanguage", () => {
+    const filePath = path.resolve(process.cwd(), "public", "fortune-wheel.html");
+    const html = readFileSync(filePath, "utf-8");
+
+    expect(html).toContain("const GAME_I18N = {");
+    expect(html).toContain("function normalizeGameLanguage(value)");
+    expect(html).toContain('var orgLanguage = typeof orgConfigs.defaultLanguage === "string" ? normalizeGameLanguage(orgConfigs.defaultLanguage) : null;');
+    expect(html).toContain("if (orgLanguage) applyGameLanguage(orgLanguage);");
+  });
+
   it("applique le nouveau habillage demandé pour la roue publique", () => {
     const filePath = path.resolve(process.cwd(), "public", "fortune-wheel.html");
     const html = readFileSync(filePath, "utf-8");
@@ -159,8 +169,8 @@ describe("public/fortune-wheel.html", () => {
     const html = readFileSync(filePath, "utf-8");
 
     expect(html).toContain("function normalizePublicApiErrorMessage(message, fallbackMessage)");
-    expect(html).toContain('return "Impossible d\'enregistrer ta participation pour le moment.";');
-    expect(html).toContain("Impossible d'envoyer ton gain pour le moment. Merci de réessayer dans quelques instants.");
+    expect(html).toContain("return getGameI18n(CONFIG.gameLanguage).logSpinFallback;");
+    expect(html).toContain("getGameI18n(CONFIG.gameLanguage).sendGainFallback");
     expect(html).not.toContain('setFormError(message);');
   });
 });

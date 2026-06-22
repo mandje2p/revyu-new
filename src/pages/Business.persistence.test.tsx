@@ -1,4 +1,3 @@
-import React from "react";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
@@ -112,7 +111,7 @@ describe("Business (persistance orgConfigs)", () => {
   it("retombe sur l'utilisateur authentifié et crée un game par défaut si aucun selected game n'est présent", async () => {
     const user = userEvent.setup();
 
-    mocks.maybeSingle.mockResolvedValueOnce({ data: null, error: new Error("missing selected game") });
+    mocks.maybeSingle.mockResolvedValueOnce({ data: null, error: new Error("missing selected game") } as never);
 
     render(
       <LanguageProvider>
@@ -173,5 +172,18 @@ describe("Business (persistance orgConfigs)", () => {
         forceSelectedId: true,
       }),
     );
+  });
+
+  it("n'affiche plus le texte d'aide sous la langue par défaut des jeux", async () => {
+    render(
+      <LanguageProvider>
+        <MemoryRouter>
+          <Business />
+        </MemoryRouter>
+      </LanguageProvider>,
+    );
+
+    expect(await screen.findByText("Langue par Défaut des Jeux")).toBeInTheDocument();
+    expect(screen.queryByText("Cette langue sera utilisée par défaut pour tous les nouveaux jeux")).not.toBeInTheDocument();
   });
 });

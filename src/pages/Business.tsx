@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Edit3, Phone, Save, ShieldCheck, X } from "lucide-react";
 
 import { GooglePlaceSearchInput } from "../components/GooglePlaceSearchInput";
@@ -152,6 +152,9 @@ export default function Business(): JSX.Element {
     setIsSaving(true);
 
     try {
+      if (!supabase) {
+        throw new Error("Client Supabase indisponible");
+      }
       const context = orgContext ?? (await resolveOrgContext());
       if (!context) {
         throw new Error("Impossible de résoudre le contexte entreprise pour la sauvegarde");
@@ -342,7 +345,6 @@ export default function Business(): JSX.Element {
 
               <div>
                 <label className="mb-2 block text-sm font-medium text-[#3f3757]">{t("business.defaultLanguage")}</label>
-                <p className="mb-3 text-[11px] leading-5 text-[#847b9d]">{t("business.defaultLanguageDesc")}</p>
                 {isEditing ? (
                   <select
                     value={businessInfo.defaultLanguage}
