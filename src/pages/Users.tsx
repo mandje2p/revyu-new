@@ -117,6 +117,28 @@ const formatDateLabel = (value: string | null): string => {
 };
 
 /**
+ * Formate une date ISO en libellé FR avec heure pour les événements de gain/remise.
+ *
+ * @param {string | null} value Date ISO Supabase.
+ * @returns {string} Date + heure locale ou fallback si absent.
+ * @throws {never} Ne lève pas d'erreur ; retourne "—" si la valeur est absente/invalide.
+ * @example
+ * formatDateTimeLabel("2026-06-16T10:05:00.000Z"); // "16 juin 2026 à 12:05"
+ */
+const formatDateTimeLabel = (value: string | null): string => {
+  if (!value) return "—";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "—";
+  return new Intl.DateTimeFormat("fr-FR", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(date).replace(",", " à");
+};
+
+/**
  * Extrait un message d'erreur Supabase (ou générique) sans exposer d'informations sensibles.
  *
  * @param {unknown} error Erreur capturée lors d'un appel Supabase.
@@ -550,9 +572,9 @@ export const Users = (): JSX.Element => {
                           </td>
                           <td className="px-3 py-4 align-top sm:px-4">
                             <div className="font-medium">{entry.lastGainLabel}</div>
-                            <div className="mt-1 text-[#6b7280]">{formatDateLabel(entry.lastGainAt)}</div>
+                            <div className="mt-1 text-[#6b7280]">{formatDateTimeLabel(entry.lastGainAt)}</div>
                             <div className="mt-2 font-medium">{entry.lastGainRedeemed ? "Récupéré : Oui" : "Récupéré : Non"}</div>
-                            <div className="mt-1 text-[#6b7280]">{formatDateLabel(entry.lastGainRedeemedAt)}</div>
+                            <div className="mt-1 text-[#6b7280]">{formatDateTimeLabel(entry.lastGainRedeemedAt)}</div>
                           </td>
                         </tr>
                       ))}
@@ -586,11 +608,11 @@ export const Users = (): JSX.Element => {
                           </td>
                           <td className="px-4 py-4">
                             <div className="font-medium">{entry.lastGainLabel}</div>
-                            <div className="text-[#6b7280] mt-1">{formatDateLabel(entry.lastGainAt)}</div>
+                            <div className="text-[#6b7280] mt-1">{formatDateTimeLabel(entry.lastGainAt)}</div>
                           </td>
                           <td className="px-4 py-4">
                             <div className="font-medium">{entry.lastGainRedeemed ? "Oui" : "Non"}</div>
-                            <div className="text-[#6b7280] mt-1">{formatDateLabel(entry.lastGainRedeemedAt)}</div>
+                            <div className="text-[#6b7280] mt-1">{formatDateTimeLabel(entry.lastGainRedeemedAt)}</div>
                           </td>
                         </tr>
                       ))}
