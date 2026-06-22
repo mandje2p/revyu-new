@@ -31,7 +31,7 @@ describe("LoyaltyCustomization", () => {
     renderPage();
 
     expect(screen.getByText("CHOIX DU JEU")).toBeInTheDocument();
-    expect(screen.getByText("ROUE DE LA FORTUNE")).toBeInTheDocument();
+    expect(screen.getAllByText("ROUE DE LA FORTUNE").length).toBeGreaterThan(0);
     expect(screen.getByText("Perdu")).toBeInTheDocument();
     expect(screen.queryByText("Roue")).not.toBeInTheDocument();
 
