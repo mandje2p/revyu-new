@@ -52,7 +52,7 @@ export const PremiumPage = ({ children, className }: PremiumPageProps): JSX.Elem
         "relative min-h-full rounded-[32px] bg-transparent p-0",
         className,
       )}
-      style={{ backgroundColor: "var(--theme-content-background, #ECE8F3)" }}
+      style={{ backgroundColor: "transparent" }}
     >
       <div className="relative flex min-h-full flex-col space-y-6">{children}</div>
     </div>
@@ -79,7 +79,7 @@ export const PremiumHero = ({
 }: PremiumHeroProps): JSX.Element => (
   <section
     className={cn(
-      "overflow-hidden rounded-[30px] border border-white/12 bg-[#261a42] px-5 py-6 text-white shadow-[0_35px_100px_rgba(23,18,40,0.20)] sm:px-6 sm:py-7",
+      "overflow-hidden rounded-[30px] border border-white/12 bg-[#261a42] px-5 py-6 text-white sm:px-6 sm:py-7",
       className,
     )}
   >
@@ -114,8 +114,8 @@ export const PremiumHero = ({
 export const PremiumPanel = ({ className, elevated = false, ...props }: PremiumPanelProps): JSX.Element => (
   <div
     className={cn(
-      "rounded-[26px] border border-white/70 bg-white/88 backdrop-blur-sm",
-      elevated ? "shadow-[0_24px_80px_rgba(67,37,124,0.16)]" : "shadow-[0_18px_45px_rgba(76,48,132,0.10)]",
+      "rounded-[26px] border border-white/70 bg-[#F4F4F4]",
+      elevated ? "" : "",
       className,
     )}
     {...props}

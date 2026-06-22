@@ -382,7 +382,7 @@ export const GoogleReviews = (): JSX.Element => {
         badge={syncPayload ? "Synchronisé" : "En attente"}
       />
 
-      <div className="rounded-[28px] border border-white/60 bg-white/50 p-4 shadow-[0_24px_80px_rgba(77,46,129,0.08)] backdrop-blur-sm sm:p-6">
+      <div className="rounded-[28px] border border-white/70 bg-[#F4F4F4] p-4 sm:p-6">
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <Card className="rounded-[22px] border-0 lg:col-span-3" style={{ backgroundColor: currentTheme.colors.cardBackground }}>
           <CardContent className="p-6">

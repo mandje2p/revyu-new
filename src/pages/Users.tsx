@@ -315,7 +315,7 @@ export const Users = (): JSX.Element => {
         badge={`${metrics.totalUsers} profils visibles`}
       />
 
-      <div className="rounded-[28px] border border-white/60 bg-white/50 p-4 shadow-[0_24px_80px_rgba(77,46,129,0.08)] backdrop-blur-sm sm:p-6">
+      <div className="rounded-[28px] border border-white/70 bg-[#F4F4F4] p-4 sm:p-6">
       <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div>
           <h2 className="text-[18px] font-semibold text-[#2d2d2d] sm:text-[20px]">Mes utilisateurs</h2>
