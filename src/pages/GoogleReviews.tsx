@@ -13,6 +13,7 @@ import { isSupabaseConfigured, supabase } from "../lib/supabaseClient";
 import { loadGooglePlaceIdForOrg, loadOrgBusinessConfigsForOrg, saveGooglePlaceIdForOrg } from "../lib/orgConfigs";
 import { GooglePlaceSearchInput } from "../components/GooglePlaceSearchInput";
 import { Link } from "react-router-dom";
+import { cn } from "../lib/utils";
 
 type Review = {
   id: string;
@@ -104,6 +105,22 @@ function normalizeStoredPlacesSyncPayload(value: unknown): PlacesSyncPayload | n
 function getGooglePlacesSyncScope(gameId?: string | null): string {
   const trimmed = safeTrim(gameId);
   return trimmed || DEFAULT_GOOGLE_PLACES_SCOPE;
+}
+
+/**
+ * Retourne la classe commune utilisée pour uniformiser les boutons visibles de la page.
+ *
+ * @param {boolean} [isMuted=false] Indique si le bouton doit apparaître dans un état secondaire.
+ * @returns {string} Classes Tailwind compatibles avec le style "Tester mon jeu".
+ * @throws {never}
+ * @example
+ * getGoogleReviewsButtonClassName(true);
+ */
+function getGoogleReviewsButtonClassName(isMuted = false): string {
+  return cn(
+    "app-shell-button h-auto min-h-[44px] rounded-[30px] px-5 py-3 text-[12px] font-medium normal-case",
+    isMuted ? "opacity-65 hover:opacity-80" : "",
+  );
 }
 
 /**
@@ -367,6 +384,14 @@ export const GoogleReviews = (): JSX.Element => {
     }
   };
 
+  /**
+   * Sauvegarde les réglages locaux de réponse automatique et affiche un accusé visuel temporaire.
+   *
+   * @returns {void}
+   * @throws {never} Les écritures `localStorage` sont laissées remonter au navigateur si indisponibles.
+   * @example
+   * handleSave();
+   */
   const handleSave = () => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
     setSaved(true);
@@ -380,86 +405,65 @@ export const GoogleReviews = (): JSX.Element => {
         title="Réputation Google"
         description="Synchronisez la note, les avis récents et votre stratégie de réponse automatique dans une expérience alignée avec l'onboarding premium."
         badge={syncPayload ? "Synchronisé" : "En attente"}
+        actions={
+          <div className="w-full max-w-[640px]">
+            <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-end">
+              <div className="min-w-0 flex-1">
+                {isPlaceIdLocked ? (
+                  <div className="space-y-2">
+                    <div className="rounded-[18px] border border-white/12 bg-white/10 px-4 py-3 text-white/88">
+                      <div className="text-[11px] text-white/60">Établissement configuré dans Business</div>
+                      <div className="mt-1 break-all text-[12px] font-medium">{lockedPlaceId}</div>
+                    </div>
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="text-[11px] text-white/68">Pour changer le Google Place ID, modifiez la fiche Business.</div>
+                      <Button asChild className={getGoogleReviewsButtonClassName(true)}>
+                        <Link to="/business">Ouvrir Business</Link>
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    <GooglePlaceSearchInput
+                      id="google-place-search"
+                      label="Rechercher un établissement"
+                      placeholder="Tapez un nom, une adresse…"
+                      placeId={placeIdInput}
+                      onPlaceIdChange={handlePlaceIdChange}
+                    />
+                    {placeIdSaveError ? <div className="mt-2 text-[11px] text-red-200">{placeIdSaveError}</div> : null}
+                  </>
+                )}
+              </div>
+
+              <Button
+                className={getGoogleReviewsButtonClassName()}
+                onClick={() => {
+                  setSyncError(null);
+                  setIsSyncing(true);
+                  syncGooglePlaces()
+                    .catch((error) => {
+                      setIsSyncing(false);
+                      setSyncPayload(null);
+                      setSyncError(error instanceof Error ? error.message : "Impossible de synchroniser Google Places");
+                    })
+                    .finally(() => {
+                      setIsSyncing(false);
+                    });
+                }}
+                disabled={isSyncing}
+              >
+                {isSyncing ? "Synchronisation…" : "Synchroniser"}
+              </Button>
+            </div>
+          </div>
+        }
       />
 
-      <div className="rounded-[28px] border border-white/70 bg-[#F4F4F4] p-4 sm:p-6">
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <Card className="rounded-[22px] border-0 lg:col-span-3" style={{ backgroundColor: currentTheme.colors.cardBackground }}>
-          <CardContent className="p-6">
-            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="w-8 h-8 rounded-full bg-white border border-gray-100 flex items-center justify-center">
-                    <BrandLogo domain="google.com" alt="Google Business" className="w-4 h-4" />
-                  </span>
-                  <div>
-                    <h2 className="text-[#2d2d2d] text-[16px] font-semibold">Google Places</h2>
-                    <p className="text-[#6b7280] text-[12px]">
-                      Synchronisez la note et les derniers avis publics via Google Places Details.
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-                <div className="min-w-0">
-                  <div className="w-full sm:w-[360px]">
-                    {isPlaceIdLocked ? (
-                      <div className="space-y-2">
-                        <div className="rounded-[16px] border border-gray-200 bg-white px-3 py-2">
-                          <div className="text-[11px] text-[#6b7280]">Établissement configuré dans Business</div>
-                          <div className="text-[12px] font-medium text-[#2d2d2d] break-all">{lockedPlaceId}</div>
-                        </div>
-                        <div className="flex items-center justify-between gap-3">
-                          <div className="text-[11px] text-[#6b7280]">Pour changer le Google Place ID, modifiez la fiche Business.</div>
-                          <Button asChild variant="outline" size="sm" className="shrink-0">
-                            <Link to="/business">Ouvrir Business</Link>
-                          </Button>
-                        </div>
-                      </div>
-                    ) : (
-                      <>
-                        <GooglePlaceSearchInput
-                          id="google-place-search"
-                          label="Rechercher un établissement"
-                          placeholder="Tapez un nom, une adresse…"
-                          placeId={placeIdInput}
-                          onPlaceIdChange={handlePlaceIdChange}
-                        />
-                        {placeIdSaveError ? <div className="mt-1 text-[11px] text-red-700">{placeIdSaveError}</div> : null}
-                      </>
-                    )}
-                  </div>
-                </div>
-
-              <div className="flex items-center gap-3">
-                <Button
-                  className="bg-[#2a2a2a] hover:bg-[#1a1a1a] text-theme-primary rounded-[18px] px-4 py-2 h-auto"
-                  onClick={() => {
-                    setSyncError(null);
-                    setIsSyncing(true);
-                    syncGooglePlaces()
-                      .catch((error) => {
-                        setIsSyncing(false);
-                        setSyncPayload(null);
-                        setSyncError(error instanceof Error ? error.message : "Impossible de synchroniser Google Places");
-                      })
-                      .finally(() => {
-                        setIsSyncing(false);
-                      });
-                  }}
-                  disabled={isSyncing}
-                >
-                  {isSyncing ? "Synchronisation…" : "Synchroniser"}
-                </Button>
-              </div>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="rounded-[22px] border-0 lg:col-span-2" style={{ backgroundColor: currentTheme.colors.cardBackground }}>
-          <CardContent className="p-6">
+      <div className="rounded-[28px] border border-white/70 bg-[#F4F4F4] p-4 sm:p-5">
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.7fr)_minmax(300px,0.9fr)]">
+          <Card className="rounded-[22px] border-0" style={{ backgroundColor: currentTheme.colors.cardBackground }}>
+            <CardContent className="p-5">
             <div className="flex items-start justify-between mb-4">
               <div>
                 <div className="flex items-center gap-2">
@@ -536,33 +540,34 @@ export const GoogleReviews = (): JSX.Element => {
                 </div>
               </div>
             )}
-          </CardContent>
-        </Card>
+            </CardContent>
+          </Card>
 
-        <Card className="rounded-[22px] border-0" style={{ backgroundColor: currentTheme.colors.cardBackground }}>
-          <CardContent className="p-6">
-            <h2 className="text-[#2d2d2d] text-[16px] font-semibold mb-1">{t("googleReviews.autoReply.title")}</h2>
-            <p className="text-[#6b7280] text-[12px] mb-5">{t("googleReviews.autoReply.subtitle")}</p>
+          <Card className="rounded-[22px] border-0" style={{ backgroundColor: currentTheme.colors.cardBackground }}>
+            <CardContent className="p-5">
+              <h2 className="text-[#2d2d2d] text-[16px] font-semibold mb-1">{t("googleReviews.autoReply.title")}</h2>
+              <p className="text-[#6b7280] text-[12px] mb-5">{t("googleReviews.autoReply.subtitle")}</p>
 
-            <div className="space-y-4">
-              <label className="flex items-center justify-between gap-4">
-                <div>
-                  <div className="text-[12px] font-medium text-[#2d2d2d]">
-                    {t("googleReviews.autoReply.enable")}
+              <div className="space-y-4">
+                <label className="flex items-center justify-between gap-4">
+                  <div>
+                    <div className="text-[12px] font-medium text-[#2d2d2d]">
+                      {t("googleReviews.autoReply.enable")}
+                    </div>
+                    <div className="text-[11px] text-[#6b7280]">
+                      {t("googleReviews.autoReply.enableHint")}
+                    </div>
                   </div>
-                  <div className="text-[11px] text-[#6b7280]">
-                    {t("googleReviews.autoReply.enableHint")}
-                  </div>
-                </div>
-                <ToggleSwitch
-                  checked={settings.enabled}
-                  onCheckedChange={(checked) => setSettings((s) => ({ ...s, enabled: checked }))}
-                />
-              </label>
+                  <ToggleSwitch
+                    checked={settings.enabled}
+                    onCheckedChange={(checked) => setSettings((s) => ({ ...s, enabled: checked }))}
+                  />
+                </label>
 
-              <div>
-                <div className="text-[12px] font-medium text-[#2d2d2d] mb-2">
-                  {t("googleReviews.autoReply.minRating")}
+                <div className="flex gap-2">
+                  <div className="text-[12px] font-medium text-[#2d2d2d] mb-2">
+                    {t("googleReviews.autoReply.minRating")}
+                  </div>
                 </div>
                 <div className="flex gap-2">
                   {[4, 5].map((value) => (
@@ -570,43 +575,37 @@ export const GoogleReviews = (): JSX.Element => {
                       key={value}
                       type="button"
                       onClick={() => setSettings((s) => ({ ...s, minRating: value as 4 | 5 }))}
-                      className={`flex-1 rounded-[16px] px-3 py-2 text-[12px] border transition-colors ${
-                        settings.minRating === value
-                          ? "bg-[#2a2a2a] text-theme-primary border-[#2a2a2a]"
-                          : "bg-white text-[#2d2d2d] border-gray-200 hover:bg-gray-50"
-                      }`}
+                      className={getGoogleReviewsButtonClassName(settings.minRating !== value)}
                     >
                       {t("googleReviews.autoReply.minRatingValue").replace("{rating}", String(value))}
                     </button>
                   ))}
                 </div>
-              </div>
-
-              <div>
-                <div className="text-[12px] font-medium text-[#2d2d2d] mb-2">
-                  {t("googleReviews.autoReply.template")}
+                <div>
+                  <div className="text-[12px] font-medium text-[#2d2d2d] mb-2">
+                    {t("googleReviews.autoReply.template")}
+                  </div>
+                  <textarea
+                    value={settings.template}
+                    onChange={(e) => setSettings((s) => ({ ...s, template: e.target.value }))}
+                    rows={7}
+                    className="w-full rounded-[16px] border border-gray-200 bg-white px-3 py-2 text-[12px] text-[#2d2d2d] focus:outline-none focus:ring-2 focus:ring-[var(--theme-primary)]"
+                  />
+                  <p className="text-[10px] text-[#9ca3af] mt-2">
+                    {t("googleReviews.autoReply.variablesHint")}
+                  </p>
                 </div>
-                <textarea
-                  value={settings.template}
-                  onChange={(e) => setSettings((s) => ({ ...s, template: e.target.value }))}
-                  rows={7}
-                  className="w-full rounded-[16px] border border-gray-200 bg-white px-3 py-2 text-[12px] text-[#2d2d2d] focus:outline-none focus:ring-2 focus:ring-[var(--theme-primary)]"
-                />
-                <p className="text-[10px] text-[#9ca3af] mt-2">
-                  {t("googleReviews.autoReply.variablesHint")}
-                </p>
-              </div>
 
-              <Button
-                onClick={handleSave}
-                className="w-full bg-[#2a2a2a] hover:bg-[#1a1a1a] text-theme-primary rounded-[18px] px-4 py-3 h-auto"
-              >
-                {saved ? t("googleReviews.autoReply.saved") : t("googleReviews.autoReply.save")}
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+                <Button
+                  onClick={handleSave}
+                  className={cn(getGoogleReviewsButtonClassName(), "w-full")}
+                >
+                  {saved ? t("googleReviews.autoReply.saved") : t("googleReviews.autoReply.save")}
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
       </div>
     </PremiumPage>
   );

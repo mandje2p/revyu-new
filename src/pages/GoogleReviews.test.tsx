@@ -1,4 +1,3 @@
-import React from "react";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -78,9 +77,14 @@ describe("GoogleReviews", () => {
       </ThemeProvider>,
     );
 
-    expect(screen.getByText("Google Places")).toBeInTheDocument();
+    expect(screen.getByLabelText("Rechercher un établissement")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Google Places" })).not.toBeInTheDocument();
     expect(screen.getByDisplayValue("Merci {name}, à bientôt !")).toBeInTheDocument();
     expect(screen.getByText("Aucune donnée synchronisée")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Synchroniser" })).toHaveClass("app-shell-button", "normal-case");
+    expect(screen.getByRole("button", { name: "Enregistrer" })).toHaveClass("app-shell-button", "normal-case");
+    expect(screen.getByRole("button", { name: "Avis ≥ 4★" })).toHaveClass("app-shell-button", "normal-case");
+    expect(screen.getByRole("button", { name: "Avis ≥ 5★" })).toHaveClass("app-shell-button", "normal-case");
 
     await user.click(screen.getByRole("button", { name: "Synchroniser" }));
 
@@ -219,5 +223,25 @@ describe("GoogleReviews", () => {
     expect(screen.getByText("Revyu Boulangerie")).toBeInTheDocument();
     expect(screen.getByText("Super accueil")).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("met à jour le seuil minimum avec des boutons uniformisés (cas nominal)", async () => {
+    const user = userEvent.setup();
+
+    render(
+      <ThemeProvider>
+        <LanguageProvider>
+          <GoogleReviews />
+        </LanguageProvider>
+      </ThemeProvider>,
+    );
+
+    const minRatingFiveButton = screen.getByRole("button", { name: "Avis ≥ 5★" });
+    expect(minRatingFiveButton).toHaveClass("app-shell-button", "normal-case", "opacity-65");
+
+    await user.click(minRatingFiveButton);
+
+    expect(screen.getByRole("button", { name: "Avis ≥ 4★" })).toHaveClass("opacity-65");
+    expect(screen.getByRole("button", { name: "Avis ≥ 5★" })).not.toHaveClass("opacity-65");
   });
 });

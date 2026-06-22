@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { CreditCardIcon, EyeIcon, EyeOffIcon, ShieldIcon, SparklesIcon, UserIcon } from "lucide-react";
 
 import { Button } from "../components/ui/button";
@@ -202,6 +202,7 @@ export const Settings = (): JSX.Element => {
         title={t('settings.title')}
         description={t('settings.subtitle')}
         badge="Sécurité & facturation"
+        className="px-5 py-4 sm:px-6 sm:py-5"
         meta={
           <>
             <span className="inline-flex items-center gap-2 rounded-full border border-white/12 bg-white/10 px-3 py-1">
@@ -215,24 +216,24 @@ export const Settings = (): JSX.Element => {
         }
       />
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)]">
-        <PremiumPanel className="p-5 sm:p-6 lg:p-7">
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
+        <PremiumPanel className="p-4 sm:p-5 lg:p-6">
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
             <div>
               <h2 className="text-[22px] font-semibold text-[#1f1838]">Profil administrateur</h2>
-              <p className="mt-2 max-w-2xl text-[13px] leading-6 text-[#6c6485]">
+              <p className="mt-1.5 max-w-2xl text-[12px] leading-5 text-[#6c6485]">
                 Centralisez vos informations de compte et gardez une présentation homogène avec le reste du cockpit premium.
               </p>
             </div>
-            <Button className="rounded-[18px] bg-[#1f1838] px-5 py-2.5 text-[12px] text-white hover:bg-[#2a2146]">
+            <Button className="app-shell-button px-5 py-3 text-[12px]">
               Save Changes
             </Button>
           </div>
 
-          <div className="mt-6 grid gap-6 lg:grid-cols-[280px_minmax(0,1fr)]">
-            <div className="rounded-[24px] border border-[#ece6f6] bg-[#f7f4fb] p-5">
+          <div className="mt-4 grid gap-4 lg:grid-cols-[220px_minmax(0,1fr)]">
+            <div className="rounded-[22px] border border-[#ece6f6] bg-[#f7f4fb] p-4">
               <div className="flex flex-col items-center text-center">
-                <div className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-full bg-[#d9d0ec] shadow-[0_18px_40px_rgba(87,54,145,0.12)]">
+                <div className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-full bg-[#d9d0ec] shadow-[0_14px_28px_rgba(87,54,145,0.12)]">
                   {userAvatarUrl ? (
                     <img
                       src={userAvatarUrl}
@@ -244,35 +245,35 @@ export const Settings = (): JSX.Element => {
                     <UserIcon className="h-8 w-8 text-[#2d2d2d]" />
                   )}
                 </div>
-                <div className="mt-4 text-[16px] font-semibold text-[#1f1838]">{settings.profile.name || "Compte premium"}</div>
-                <div className="mt-1 text-[11px] font-semibold uppercase tracking-[0.3em] text-[#8a7ca8]">PREMIUM</div>
-                <div className="mt-4 w-full space-y-2 rounded-[18px] border border-white bg-white/90 p-4 text-left shadow-[0_10px_30px_rgba(87,54,145,0.08)]">
+                <div className="mt-3 text-[15px] font-semibold text-[#1f1838]">{settings.profile.name || "Compte premium"}</div>
+                <div className="mt-1 text-[10px] font-semibold uppercase tracking-[0.28em] text-[#8a7ca8]">PREMIUM</div>
+                <div className="mt-3 w-full space-y-2 rounded-[18px] border border-white bg-white/90 p-3 text-left shadow-[0_10px_24px_rgba(87,54,145,0.08)]">
                   <div className="text-[11px] uppercase tracking-[0.24em] text-[#8a7ca8]">Email principal</div>
                   <div className="break-all text-[13px] font-medium text-[#2d2d2d]">{settings.profile.email || "—"}</div>
                 </div>
-                <div className="mt-4 flex w-full gap-2">
-                  <Button type="button" variant="outline" className="flex-1 rounded-[16px] border-[#ddd4ee] bg-white text-[12px] text-[#1f1838] hover:bg-[#f5f1fb]">
+                <div className="mt-3 flex w-full gap-2">
+                  <Button type="button" className="app-shell-button flex-1 text-[12px]">
                     Upload
                   </Button>
-                  <Button type="button" variant="outline" className="flex-1 rounded-[16px] border-[#ddd4ee] bg-white text-[12px] text-[#1f1838] hover:bg-[#f5f1fb]">
+                  <Button type="button" className="app-shell-button flex-1 text-[12px]">
                     Remove
                   </Button>
                 </div>
               </div>
             </div>
 
-            <div className="grid gap-4">
-              <div className="rounded-[22px] border border-[#ece6f6] bg-white p-5 shadow-[0_12px_35px_rgba(87,54,145,0.06)]">
+            <div className="grid gap-3">
+              <div className="rounded-[22px] border border-[#ece6f6] bg-white p-4 shadow-[0_10px_24px_rgba(87,54,145,0.06)]">
                 <h3 className="flex items-center gap-2 text-[14px] font-semibold text-[#1f1838]">
                   <UserIcon className="h-4 w-4" />
                   Profile Information
                 </h3>
-                <p className="mt-2 text-[12px] leading-5 text-[#6c6485]">
+                <p className="mt-1.5 text-[12px] leading-5 text-[#6c6485]">
                   Mettez à jour les informations utilisées dans votre espace administrateur premium.
                 </p>
               </div>
 
-              <div className="rounded-[22px] border border-[#ece6f6] bg-white p-5 shadow-[0_12px_35px_rgba(87,54,145,0.06)]">
+              <div className="rounded-[22px] border border-[#ece6f6] bg-white p-4 shadow-[0_10px_24px_rgba(87,54,145,0.06)]">
                 <div>
                   <label className="mb-2 block text-[11px] font-medium uppercase tracking-[0.2em] text-[#8a7ca8]">
                     Full Name
@@ -289,7 +290,7 @@ export const Settings = (): JSX.Element => {
                 </div>
               </div>
 
-              <div className="rounded-[22px] border border-[#ece6f6] bg-white p-5 shadow-[0_12px_35px_rgba(87,54,145,0.06)]">
+              <div className="rounded-[22px] border border-[#ece6f6] bg-white p-4 shadow-[0_10px_24px_rgba(87,54,145,0.06)]">
                 <div>
                   <label className="mb-2 block text-[11px] font-medium uppercase tracking-[0.2em] text-[#8a7ca8]">
                     Email Address
@@ -309,17 +310,17 @@ export const Settings = (): JSX.Element => {
           </div>
         </PremiumPanel>
 
-        <div className="space-y-6">
-          <PremiumPanel className="p-5 sm:p-6">
+        <div className="space-y-4">
+          <PremiumPanel className="p-4 sm:p-5">
             <h3 className="flex items-center gap-2 text-[15px] font-semibold text-[#1f1838]">
               <ShieldIcon className="h-4 w-4" />
               Password Settings
             </h3>
-            <p className="mt-2 text-[12px] leading-5 text-[#6c6485]">
+            <p className="mt-1.5 text-[12px] leading-5 text-[#6c6485]">
               Renforcez la sécurité du compte en mettant à jour votre mot de passe administrateur.
             </p>
 
-            <div className="mt-5 space-y-4">
+            <div className="mt-4 space-y-3">
               <div>
                 <label className="mb-2 block text-[11px] font-medium uppercase tracking-[0.2em] text-[#8a7ca8]">
                   Current Password
@@ -404,7 +405,7 @@ export const Settings = (): JSX.Element => {
                 {passwordErrors.confirm ? <p className="mt-2 text-[11px] text-red-600">{passwordErrors.confirm}</p> : null}
               </div>
 
-              <div className="rounded-[18px] border border-[#ece6f6] bg-[#f8f5fc] p-4 text-[12px] leading-6 text-[#6c6485]">
+              <div className="rounded-[18px] border border-[#ece6f6] bg-[#f8f5fc] p-3 text-[12px] leading-5 text-[#6c6485]">
                 <p className="font-medium text-[#1f1838]">Password requirements:</p>
                 <ul className="mt-2 list-disc space-y-1 pl-5">
                   <li>At least 8 characters long</li>
@@ -427,23 +428,23 @@ export const Settings = (): JSX.Element => {
 
               <Button
                 onClick={handlePasswordChange}
-                className="w-full rounded-[18px] bg-[#1f1838] px-4 py-3 text-[12px] text-white hover:bg-[#2a2146]"
+                className="app-shell-button w-full px-4 py-3 text-[12px]"
               >
                 Change Password
               </Button>
             </div>
           </PremiumPanel>
 
-          <PremiumPanel className="p-5 sm:p-6">
+          <PremiumPanel className="p-4 sm:p-5">
             <h3 className="flex items-center gap-2 text-[15px] font-semibold text-[#1f1838]">
               <CreditCardIcon className="h-4 w-4" />
               Billing Information
             </h3>
-            <p className="mt-2 text-[12px] leading-5 text-[#6c6485]">
+            <p className="mt-1.5 text-[12px] leading-5 text-[#6c6485]">
               Suivez votre abonnement premium et les prochaines échéances depuis le même niveau de finition que les autres pages.
             </p>
 
-            <div className="mt-5 space-y-3">
+            <div className="mt-4 space-y-2.5">
               <div className="flex items-center justify-between rounded-[18px] border border-[#ece6f6] bg-[#fcfbff] px-4 py-3">
                 <span className="text-[12px] text-[#6c6485]">Current Plan</span>
                 <span className="text-[12px] font-semibold text-[#1f1838]">{settings.billing.plan}</span>
@@ -458,11 +459,11 @@ export const Settings = (): JSX.Element => {
               </div>
             </div>
 
-            <div className="mt-5 flex flex-col gap-3 sm:flex-row">
-              <Button className="flex-1 rounded-[18px] bg-[#1f1838] px-4 py-3 text-[12px] text-white hover:bg-[#2a2146]">
+            <div className="mt-4 flex flex-col gap-2.5 sm:flex-row">
+              <Button className="app-shell-button flex-1 px-4 py-3 text-[12px]">
                 Upgrade Plan
               </Button>
-              <Button variant="outline" className="flex-1 rounded-[18px] border-[#ddd4ee] bg-white px-4 py-3 text-[12px] text-[#1f1838] hover:bg-[#f5f1fb]">
+              <Button className="app-shell-button flex-1 px-4 py-3 text-[12px]">
                 View Invoices
               </Button>
             </div>

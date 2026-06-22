@@ -1,4 +1,3 @@
-import React from "react";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
@@ -105,6 +104,7 @@ describe("GoogleReviews (placeId verrouillé via orgConfigs)", () => {
 
     const businessLink = screen.getByRole("link", { name: "Ouvrir Business" });
     expect(businessLink).toHaveAttribute("href", "/business");
+    expect(businessLink).toHaveClass("app-shell-button", "normal-case");
 
     await user.click(screen.getByRole("button", { name: "Synchroniser" }));
     expect(fetchMock).toHaveBeenCalledWith(
@@ -116,4 +116,3 @@ describe("GoogleReviews (placeId verrouillé via orgConfigs)", () => {
     );
   });
 });
-
