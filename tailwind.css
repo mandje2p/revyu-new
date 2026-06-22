@@ -23,6 +23,8 @@
   --theme-border: #e0e0e0;
   --theme-sidebar: #212121;
   --theme-sidebar-hover: #323231;
+  --theme-shell-button: #24173f;
+  --theme-shell-button-hover: #1a102f;
 }
 
 /* Theme-aware utility classes */
@@ -148,6 +150,20 @@
     -webkit-line-clamp: 3;
     -webkit-box-orient: vertical;
     overflow: hidden;
+  }
+
+  .app-shell-button {
+    @apply text-white shadow-sm;
+    background-color: var(--theme-shell-button);
+  }
+
+  .app-shell-button:hover {
+    background-color: var(--theme-shell-button-hover);
+  }
+
+  .app-shell-button:disabled {
+    @apply opacity-50;
+    background-color: var(--theme-shell-button);
   }
   
   /* Page transition animations */

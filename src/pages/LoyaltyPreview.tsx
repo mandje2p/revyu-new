@@ -210,7 +210,7 @@ export const LoyaltyPreview = (): JSX.Element => {
             <div className="flex flex-col items-center gap-3 pt-2">
               <Button
                 onClick={() => window.open(link, "_blank", "noopener,noreferrer")}
-                className="bg-[#3d5afe] hover:bg-[#2f46d9] text-white rounded-[14px] px-10 py-3 h-auto w-full max-w-[420px]"
+                className="app-shell-button h-auto w-full max-w-[420px] rounded-[14px] px-10 py-3"
               >
                 Tester mon jeu
               </Button>

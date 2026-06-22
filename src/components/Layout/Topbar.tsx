@@ -74,7 +74,7 @@ export const Topbar = (): JSX.Element => {
 
             <Button
               onClick={() => navigate("/loyalty/preview")}
-              className="bg-[#3d5afe] hover:bg-[#2f46d9] text-white rounded-[18px] px-3 py-2 h-auto text-[12px]"
+              className="app-shell-button h-auto rounded-[18px] px-3 py-2 text-[12px]"
             >
               <QrCodeIcon className="w-4 h-4 mr-2" />
               QR Code
@@ -82,7 +82,7 @@ export const Topbar = (): JSX.Element => {
 
             <Button
               onClick={() => navigate("/settings")}
-              className="bg-[#3d5afe] hover:bg-[#2f46d9] text-white rounded-[18px] px-3 py-2 h-auto text-[12px]"
+              className="app-shell-button h-auto rounded-[18px] px-3 py-2 text-[12px]"
             >
               <KeyRoundIcon className="w-4 h-4 mr-2" />
               Mon Code PIN

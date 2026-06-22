@@ -98,7 +98,7 @@ export const TodoNow = (): JSX.Element => {
                   </li>
                 </ul>
 
-                <Button className="mt-5 w-full bg-[#3d5afe] hover:bg-[#2f46d9] text-white rounded-[14px] px-6 py-3 h-auto">
+                <Button className="app-shell-button mt-5 h-auto w-full rounded-[14px] px-6 py-3">
                   <MessageSquareIcon className="w-4 h-4 mr-2" />
                   LANCER MA CAMPAGNE SMS
                 </Button>

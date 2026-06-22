@@ -56,7 +56,7 @@ export const LoyaltyGameConfig = (): JSX.Element => {
             <p className="text-[#6b7280] text-[12px] mt-1">Réglez les paramètres principaux de votre programme.</p>
           </div>
           <Button
-            className="bg-[#3d5afe] hover:bg-[#2f46d9] text-white rounded-[18px] px-4 py-2 h-auto text-[12px]"
+            className="app-shell-button h-auto rounded-[18px] px-4 py-2 text-[12px]"
             onClick={() => {
               if (!remoteSnapshot || !isSupabaseConfigured || !supabase || typeof window === "undefined") return;
               saveGameBasics(supabase, window.localStorage, remoteSnapshot, {

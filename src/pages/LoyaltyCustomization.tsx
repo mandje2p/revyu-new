@@ -51,18 +51,18 @@ type WheelMiniPreviewProps = {
  * />
  */
 const ColorField = ({ label, color, text, onColorChange, onTextChange }: ColorFieldProps): JSX.Element => (
-  <div className="flex w-[86px] flex-col items-center gap-2">
-    <div className="text-[11px] font-medium text-[#6b7280]">{label}</div>
+  <div className="flex w-[76px] flex-col items-center gap-1.5">
+    <div className="text-[10px] font-medium text-[#6b7280]">{label}</div>
     <input
       type="color"
       value={color}
       onChange={(e) => onColorChange(e.target.value)}
-      className="h-20 w-14 overflow-hidden rounded-[16px] border border-gray-200 p-0"
+      className="h-14 w-12 overflow-hidden rounded-[12px] border border-gray-200 p-0"
     />
     <input
       value={text}
       onChange={(e) => onTextChange(e.target.value)}
-      className="w-[86px] rounded-[12px] border border-gray-200 px-2.5 py-1.5 text-[11px] text-[#2d2d2d]"
+      className="w-[76px] rounded-[10px] border border-gray-200 px-2 py-1 text-[10px] text-[#2d2d2d]"
     />
   </div>
 );
@@ -126,7 +126,7 @@ const WheelMiniPreview = (props: WheelMiniPreviewProps): JSX.Element => {
   }, []);
 
   return (
-    <div className="relative w-[124px] h-[124px]">
+    <div className="relative h-[104px] w-[104px]">
       <div className="absolute inset-0 rounded-full" style={{ backgroundColor: pageTint }} />
       <div className="absolute inset-[6px] rounded-full" style={{ backgroundImage: gradient }} />
       <div className="absolute inset-[6px] rounded-full" style={{ boxShadow: `inset 0 0 0 1px ${outlineColor}` }} />
@@ -138,8 +138,8 @@ const WheelMiniPreview = (props: WheelMiniPreviewProps): JSX.Element => {
       <div
         className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow-md flex items-center justify-center overflow-hidden"
         style={{
-          width: 44,
-          height: 44,
+          width: 36,
+          height: 36,
           border: `3px solid ${pageTint}`,
         }}
       >
@@ -444,10 +444,11 @@ export const LoyaltyCustomization = (): JSX.Element => {
         title="Jeu & personnalisation"
         description="Retouchez le branding du jeu pour prolonger l'impact visuel du premium onboarding jusque dans l'expérience client finale."
         badge="Branding live"
+        className="px-5 py-4 sm:px-6 sm:py-5"
       />
 
-      <div className="rounded-[28px] border border-white/70 bg-[#F4F4F4] p-4 sm:p-6">
-      <div className="space-y-6">
+      <div className="rounded-[28px] border border-white/70 bg-[#F4F4F4] p-4 sm:p-5">
+      <div className="space-y-4">
         <div className="flex items-center justify-between gap-4">
           <div className="min-w-0">
             <h2 className="text-[#2d2d2d] text-[20px] font-semibold">Jeu & personnalisation</h2>
@@ -462,7 +463,7 @@ export const LoyaltyCustomization = (): JSX.Element => {
         </div>
 
         <Card className="rounded-[22px] border-0" style={{ backgroundColor: currentTheme.colors.cardBackground }}>
-          <CardContent className="p-5">
+          <CardContent className="p-4">
             <div className="flex items-start gap-3">
               <div className="w-1 rounded-full bg-[#3d5afe] mt-1.5" style={{ height: 22 }} />
               <div>
@@ -473,26 +474,26 @@ export const LoyaltyCustomization = (): JSX.Element => {
               </div>
             </div>
 
-            <div className="mt-4 rounded-[18px] border border-[#d9def7] bg-white p-4">
+            <div className="mt-3 rounded-[18px] border border-[#d9def7] bg-white p-3">
               {games.map((game) => (
-                <div key={game.id} className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+                <div key={game.id} className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
                   <div className="max-w-xl">
                     <div className="inline-flex rounded-full border border-[#d9def7] bg-[#eef1ff] px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#3d5afe]">
                       Jeu actif
                     </div>
-                    <div className="mt-3 text-[14px] font-semibold text-[#2d2d2d]">{game.title}</div>
-                    <div className="mt-2 text-[12px] leading-5 text-[#6b7280]">
+                    <div className="mt-2 text-[13px] font-semibold text-[#2d2d2d]">{game.title}</div>
+                    <div className="mt-1.5 text-[11px] leading-5 text-[#6b7280]">
                       La roue de la fortune est actuellement le format diffusé à vos clients. Le branding, les couleurs
                       et le logo ci-dessous s’appliquent directement à ce jeu.
                     </div>
-                    <div className="mt-3 flex flex-wrap gap-2 text-[11px] text-[#5d6475]">
-                      <span className="rounded-full bg-[#f4f6fb] px-3 py-1">Aperçu live</span>
-                      <span className="rounded-full bg-[#f4f6fb] px-3 py-1">Couleurs synchronisées</span>
-                      <span className="rounded-full bg-[#f4f6fb] px-3 py-1">Logo central</span>
+                    <div className="mt-2 flex flex-wrap gap-2 text-[10px] text-[#5d6475]">
+                      <span className="rounded-full bg-[#f4f6fb] px-2.5 py-1">Aperçu live</span>
+                      <span className="rounded-full bg-[#f4f6fb] px-2.5 py-1">Couleurs synchronisées</span>
+                      <span className="rounded-full bg-[#f4f6fb] px-2.5 py-1">Logo central</span>
                     </div>
                   </div>
                   <div className="flex shrink-0 justify-center md:justify-end">
-                    <div className="rounded-[18px] bg-[#e8ecff] px-5 py-4 flex flex-col items-center justify-center">
+                    <div className="flex flex-col items-center justify-center rounded-[16px] bg-[#e8ecff] px-4 py-3">
                       {game.id === "wheel" ? (
                         <WheelMiniPreview
                           segmentColor={segmentColor}
@@ -503,9 +504,9 @@ export const LoyaltyCustomization = (): JSX.Element => {
                           logoDataUrl={logoDataUrl}
                         />
                       ) : (
-                        <img src={game.image} alt={game.title} className="h-[110px] w-[128px] object-contain" />
+                        <img src={game.image} alt={game.title} className="h-[92px] w-[108px] object-contain" />
                       )}
-                      <div className="mt-2 text-[11px] font-semibold text-[#2d2d2d] text-center">{game.title}</div>
+                      <div className="mt-1.5 text-[10px] font-semibold text-[#2d2d2d] text-center">{game.title}</div>
                     </div>
                   </div>
                 </div>
@@ -515,7 +516,7 @@ export const LoyaltyCustomization = (): JSX.Element => {
         </Card>
 
         <Card className="rounded-[22px] border-0" style={{ backgroundColor: currentTheme.colors.cardBackground }}>
-          <CardContent className="p-5">
+          <CardContent className="p-4">
             <div className="flex items-start gap-3">
               <div className="w-1 rounded-full bg-[#3d5afe] mt-1.5" style={{ height: 22 }} />
               <div className="flex-1">
@@ -528,7 +529,7 @@ export const LoyaltyCustomization = (): JSX.Element => {
                   </div>
                   <Button
                     asChild
-                    className="bg-[#3d5afe] hover:bg-[#2f46d9] text-white rounded-[14px] px-5 py-2 h-auto text-[12px] font-semibold shrink-0"
+                    className="app-shell-button h-auto shrink-0 rounded-[14px] px-5 py-2 text-[12px] font-semibold"
                   >
                     <a href={resolvePlayLink()} target="_blank" rel="noopener noreferrer">
                       Voir l’aperçu
@@ -536,10 +537,10 @@ export const LoyaltyCustomization = (): JSX.Element => {
                   </Button>
                 </div>
 
-                <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-[minmax(280px,0.9fr)_minmax(0,1.1fr)]">
-                  <div className="bg-white rounded-[18px] border border-gray-100 p-5">
+                <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-[minmax(230px,0.82fr)_minmax(0,1.18fr)]">
+                  <div className="rounded-[18px] border border-gray-100 bg-white p-4">
                     <div className="text-[12px] font-semibold text-[#2d2d2d]">Votre logo</div>
-                    <div className="mt-3 border border-dashed border-[#3d5afe] rounded-[16px] min-h-[168px] flex flex-col items-center justify-center text-center px-5 py-5">
+                    <div className="mt-2 border border-dashed border-[#3d5afe] rounded-[16px] min-h-[134px] flex flex-col items-center justify-center px-4 py-4 text-center">
                       <input
                         ref={logoInputRef}
                         data-testid="logo-file-input"
@@ -570,26 +571,26 @@ export const LoyaltyCustomization = (): JSX.Element => {
                         <img
                           src={logoDataUrl}
                           alt="Logo sélectionné"
-                          className="h-24 w-24 object-contain rounded-[14px] border border-gray-100 bg-white"
+                          className="h-20 w-20 object-contain rounded-[14px] border border-gray-100 bg-white"
                         />
                       ) : (
-                        <div className="w-12 h-12 rounded-full bg-gray-100 flex items-center justify-center">
+                        <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gray-100">
                           <UploadCloudIcon className="w-5 h-5 text-[#6b7280]" />
                         </div>
                       )}
                       <Button
                         type="button"
                         onClick={() => logoInputRef.current?.click()}
-                        className="mt-3 bg-[#3d5afe] hover:bg-[#2f46d9] text-white rounded-[12px] px-4 py-2 h-auto text-[11px]"
+                        className="app-shell-button mt-3 h-auto rounded-[12px] px-4 py-2 text-[11px]"
                       >
                         SÉLECTIONNEZ VOTRE LOGO
                       </Button>
                     </div>
                   </div>
 
-                  <div className="bg-white rounded-[18px] border border-gray-100 p-5">
+                  <div className="rounded-[18px] border border-gray-100 bg-white p-4">
                     <div className="text-[12px] font-semibold text-[#2d2d2d]">Choisissez vos couleurs</div>
-                    <div className="mt-3 grid grid-cols-2 gap-4 justify-items-center sm:grid-cols-3 xl:grid-cols-5">
+                    <div className="mt-2 grid grid-cols-3 gap-3 justify-items-center md:grid-cols-5">
                       <ColorField
                         label="Segments"
                         color={segmentColor}
@@ -641,7 +642,7 @@ export const LoyaltyCustomization = (): JSX.Element => {
                         onTextChange={(next) => handleHexTextChange(next, setOutlineColorText, setOutlineColor)}
                       />
                     </div>
-                    <div className="mt-3 text-[11px] leading-5 text-[#6b7280]">
+                    <div className="mt-2 text-[10px] leading-4 text-[#6b7280]">
                       Personnalisez votre jeu avec cinq couleurs synchronisées sur la roue, les segments perdants,
                       le fond, les ampoules et le contour.
                     </div>

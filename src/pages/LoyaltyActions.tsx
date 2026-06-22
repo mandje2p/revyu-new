@@ -810,7 +810,7 @@ export const LoyaltyActions = (): JSX.Element => {
                   </Button>
                   <Button
                     type="submit"
-                    className="bg-[#3d5afe] hover:bg-[#2f46d9] text-white rounded-[18px] px-4 py-2 h-auto text-[12px]"
+                    className="app-shell-button h-auto rounded-[18px] px-4 py-2 text-[12px]"
                     disabled={
                       rows.length >= MAX_ACTIONS ||
                       !newActionSource ||
@@ -860,7 +860,7 @@ export const LoyaltyActions = (): JSX.Element => {
                 </Button>
                 <Button
                   type="button"
-                  className="bg-[#3d5afe] hover:bg-[#2f46d9] text-white rounded-[18px] px-4 py-2 h-auto text-[12px]"
+                  className="app-shell-button h-auto rounded-[18px] px-4 py-2 text-[12px]"
                   disabled={!editingRowId}
                   onClick={() => {
                     if (!editingRowId) return;
