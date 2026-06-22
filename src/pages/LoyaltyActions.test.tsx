@@ -1,4 +1,3 @@
-import React from "react";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -158,17 +157,15 @@ describe("LoyaltyActions", () => {
 
     expect(await screen.findByText(/Choisissez une plateforme à ajouter\./)).toBeInTheDocument();
 
-    // "Avis Google" est déjà dans le tableau => elle n'apparaît plus dans la liste, et aucune plateforme
-    // disponible n'est grisée.
-    const platformSelect = screen.getByRole<HTMLSelectElement>("combobox");
-    expect(within(platformSelect).getByRole("option", { name: "Choisir une plateforme" })).toBeDisabled();
-    expect(within(platformSelect).queryByRole("option", { name: "Avis Google" })).not.toBeInTheDocument();
-    expect(within(platformSelect).getByRole("option", { name: "Instagram" })).not.toBeDisabled();
-    expect(within(platformSelect).getByRole("option", { name: "TikTok" })).not.toBeDisabled();
-    expect(within(platformSelect).getByRole("option", { name: "Facebook" })).not.toBeDisabled();
-    expect(within(platformSelect).getByRole("option", { name: "Tripadvisor" })).not.toBeDisabled();
+    const availablePlatforms = screen.getByRole("list", { name: "Plateformes disponibles" });
+    const instagramButton = within(availablePlatforms).getByRole("button", { name: /Instagram/i });
+    expect(within(availablePlatforms).queryByRole("button", { name: /Avis Google/i })).not.toBeInTheDocument();
+    expect(instagramButton).toHaveAttribute("aria-pressed", "true");
+    expect(instagramButton.className).toContain("w-full");
+    expect(within(availablePlatforms).getByRole("button", { name: /TikTok/i })).toHaveAttribute("aria-pressed", "false");
+    expect(within(availablePlatforms).getByRole("button", { name: /Facebook/i })).toHaveAttribute("aria-pressed", "false");
+    expect(within(availablePlatforms).getByRole("button", { name: /Tripadvisor/i })).toHaveAttribute("aria-pressed", "false");
 
-    await user.selectOptions(platformSelect, "instagram");
     await user.click(screen.getByRole("button", { name: "Ajouter" }));
 
     // La modale se ferme, la ligne est ajoutée et c'est persisté
@@ -215,8 +212,7 @@ describe("LoyaltyActions", () => {
 
     expect(await screen.findByText(/Choisissez une plateforme à ajouter\./)).toBeInTheDocument();
 
-    const platformSelect = screen.getByRole<HTMLSelectElement>("combobox");
-    await user.selectOptions(platformSelect, "tiktok");
+    await user.click(screen.getByRole("button", { name: /TikTok/i }));
     await user.click(screen.getByRole("button", { name: "Ajouter" }));
 
     await waitFor(() => {
@@ -228,6 +224,163 @@ describe("LoyaltyActions", () => {
     expect(getStoredActionsForSelectedGame().find((action) => action.source === "tiktok")?.target).toBe(
       "https://tiktok.com/@votre-compte",
     );
+  });
+
+  it("affiche les plateformes disponibles sur des lignes pleine largeur et met à jour la cible au clic", async () => {
+    const user = userEvent.setup();
+    window.localStorage.setItem(ACTIONS_ENABLED_STORAGE_KEY, JSON.stringify(["google", "instagram", "facebook"]));
+    setStoredGames(
+      [
+        {
+          id: "game-1",
+          config: {
+            actions: [{ id: "action-1", source: "google", target: "https://search.google.com/local/writereview?placeid=..." }],
+          },
+        },
+      ],
+      "game-1",
+    );
+
+    render(
+      <ThemeProvider>
+        <MemoryRouter initialEntries={["/loyalty/actions?addAction=1"]}>
+          <Routes>
+            <Route path="/loyalty/actions" element={<LoyaltyActions />} />
+          </Routes>
+        </MemoryRouter>
+      </ThemeProvider>,
+    );
+
+    const availablePlatforms = await screen.findByRole("list", { name: "Plateformes disponibles" });
+    const facebookButton = within(availablePlatforms).getByRole("button", { name: /Facebook/i });
+    const instagramButton = within(availablePlatforms).getByRole("button", { name: /Instagram/i });
+    const targetInput = screen.getByPlaceholderText("https://...") as HTMLInputElement;
+
+    expect(facebookButton.className).toContain("w-full");
+    expect(facebookButton).toHaveAttribute("aria-pressed", "true");
+    expect(targetInput.value).toBe("https://facebook.com/votre-page");
+
+    await user.click(instagramButton);
+
+    expect(instagramButton).toHaveAttribute("aria-pressed", "true");
+    expect(targetInput.value).toBe("https://instagram.com/votre-compte");
+  });
+
+  it("permet de modifier une cible existante via la modale d'édition et persiste la valeur", async () => {
+    const user = userEvent.setup();
+    window.localStorage.setItem(ACTIONS_ENABLED_STORAGE_KEY, JSON.stringify(["google"]));
+    setStoredGames(
+      [
+        {
+          id: "game-1",
+          config: {
+            actions: [{ id: "action-1", source: "google", target: "https://search.google.com/local/writereview?placeid=..." }],
+          },
+        },
+      ],
+      "game-1",
+    );
+
+    render(
+      <ThemeProvider>
+        <MemoryRouter initialEntries={["/loyalty/actions"]}>
+          <Routes>
+            <Route path="/loyalty/actions" element={<LoyaltyActions />} />
+          </Routes>
+        </MemoryRouter>
+      </ThemeProvider>,
+    );
+
+    const table = getRenderedActionsTable();
+    await user.click(within(table).getAllByRole("button", { name: "Modifier le lien" })[0]);
+
+    const targetInput = screen.getByDisplayValue("https://search.google.com/local/writereview?placeid=...") as HTMLInputElement;
+    await user.clear(targetInput);
+    await user.type(targetInput, "https://google.example/new-review");
+    await user.click(screen.getByRole("button", { name: "Enregistrer" }));
+
+    await waitFor(() => {
+      expect(screen.queryByText("Modifier le lien")).not.toBeInTheDocument();
+    });
+
+    const storedActions = getStoredActionsForSelectedGame();
+    expect(storedActions[0]?.target).toBe("https://google.example/new-review");
+    expect(within(table).getAllByText("https://google.example/new-review").length).toBeGreaterThan(0);
+  });
+
+  it("ferme la modale d'ajout via Annuler et nettoie les query params", async () => {
+    const user = userEvent.setup();
+    window.localStorage.setItem(ACTIONS_ENABLED_STORAGE_KEY, JSON.stringify(["google", "instagram"]));
+    setStoredGames(
+      [
+        {
+          id: "game-1",
+          config: {
+            actions: [{ id: "action-1", source: "google", target: "https://search.google.com/local/writereview?placeid=..." }],
+          },
+        },
+      ],
+      "game-1",
+    );
+
+    render(
+      <ThemeProvider>
+        <MemoryRouter initialEntries={["/loyalty/actions?addAction=1&source=instagram"]}>
+          <Routes>
+            <Route
+              path="/loyalty/actions"
+              element={
+                <>
+                  <LocationDisplay />
+                  <LoyaltyActions />
+                </>
+              }
+            />
+          </Routes>
+        </MemoryRouter>
+      </ThemeProvider>,
+    );
+
+    expect(await screen.findByText(/Choisissez une plateforme à ajouter\./)).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Annuler" }));
+
+    await waitFor(() => {
+      expect(screen.queryByText(/Choisissez une plateforme à ajouter\./)).not.toBeInTheDocument();
+    });
+    expect(screen.getByTestId("location")).toHaveTextContent("/loyalty/actions");
+  });
+
+  it("n'ouvre pas la modale d'ajout quand la limite de deux actions est déjà atteinte", () => {
+    window.localStorage.setItem(ACTIONS_ENABLED_STORAGE_KEY, JSON.stringify(["google", "instagram"]));
+    setStoredGames(
+      [
+        {
+          id: "game-1",
+          config: {
+            actions: [
+              { id: "action-1", source: "google", target: "https://search.google.com/local/writereview?placeid=..." },
+              { id: "action-2", source: "instagram", target: "https://instagram.com/votre-compte" },
+            ],
+          },
+        },
+      ],
+      "game-1",
+    );
+
+    render(
+      <ThemeProvider>
+        <MemoryRouter initialEntries={["/loyalty/actions?addAction=1&source=facebook"]}>
+          <Routes>
+            <Route path="/loyalty/actions" element={<LoyaltyActions />} />
+          </Routes>
+        </MemoryRouter>
+      </ThemeProvider>,
+    );
+
+    expect(screen.queryByText(/Choisissez une plateforme à ajouter\./)).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "AJOUTER UNE ACTION +" })).toBeDisabled();
+    expect(screen.getByText(/Limite atteinte/)).toBeInTheDocument();
   });
 
   it("supprime une action via 'Supprimer' et persiste dans localStorage", async () => {
@@ -353,7 +506,7 @@ describe("LoyaltyActions", () => {
     );
 
     expect(await screen.findByText(/Choisissez une plateforme à ajouter\./)).toBeInTheDocument();
-    await user.selectOptions(screen.getByRole("combobox"), "instagram");
+    await user.click(screen.getByRole("button", { name: /Instagram/i }));
     await user.click(screen.getByRole("button", { name: "Ajouter" }));
 
     await waitFor(() => {

@@ -5,7 +5,7 @@ import { Card, CardContent } from "../components/ui/card";
 import { Button } from "../components/ui/button";
 import { BrandLogo } from "../components/BrandLogo";
 import { PremiumHero, PremiumPage } from "../components/PremiumPage";
-import { ChevronDownIcon, PencilIcon, PlusIcon, Trash2Icon, XIcon } from "lucide-react";
+import { PencilIcon, PlusIcon, Trash2Icon, XIcon } from "lucide-react";
 import { getEnabledActions, setEnabledActions as persistEnabledActions, type LoyaltyActionSource } from "../lib/actionsEnabled";
 import { loadSelectedGameSnapshot, saveActionsConfiguration, syncSnapshotToLocalStorage, type AdminGameSnapshot } from "../lib/adminGame";
 import { getDefaultActionTarget, loadOrgBusinessConfigsForOrg, type OrgBusinessConfigs } from "../lib/orgConfigs";
@@ -354,10 +354,11 @@ export const LoyaltyActions = (): JSX.Element => {
   }, []);
 
   useEffect(() => {
-    if (!isSupabaseConfigured || !supabase || typeof window === "undefined") return;
+    const supabaseClient = supabase;
+    if (!isSupabaseConfigured || !supabaseClient || typeof window === "undefined") return;
 
     let isMounted = true;
-    loadSelectedGameSnapshot(supabase, window.localStorage)
+    loadSelectedGameSnapshot(supabaseClient, window.localStorage)
       .then(async (snapshot) => {
         if (!isMounted || !snapshot) return;
         syncSnapshotToLocalStorage(window.localStorage, snapshot);
@@ -384,7 +385,7 @@ export const LoyaltyActions = (): JSX.Element => {
           setRows(snapshot.actions);
         }
 
-        const nextBusinessConfigs = await loadOrgBusinessConfigsForOrg(supabase, snapshot.orgId);
+        const nextBusinessConfigs = await loadOrgBusinessConfigsForOrg(supabaseClient, snapshot.orgId);
         if (!isMounted) return;
         setBusinessConfigs(nextBusinessConfigs);
       })
@@ -423,8 +424,8 @@ export const LoyaltyActions = (): JSX.Element => {
   /**
    * Ouvre la modale d'ajout d'action en synchronisant les plateformes activées et la sélection initiale.
    *
-   * La liste affichée dans le `<select>` contient toutes les plateformes encore disponibles pour ce jeu
-   * (sans option grisée). Si l'utilisateur ajoute une action sur une plateforme encore inactive, elle sera
+   * La liste affichée dans la modale contient toutes les plateformes encore disponibles sur des lignes
+   * pleine largeur (sans option grisée). Si l'utilisateur ajoute une action sur une plateforme encore inactive, elle sera
    * automatiquement activée (et reflétée dans “Accueil & performance” via `revyu.actions.enabled.v1`).
    *
    * @returns void
@@ -479,6 +480,20 @@ export const LoyaltyActions = (): JSX.Element => {
     next.delete("addAction");
     next.delete("source");
     setSearchParams(next, { replace: true });
+  };
+
+  /**
+   * Sélectionne une plateforme à ajouter et préremplit sa cible recommandée.
+   *
+   * @param {LoyaltyActionSource} nextSource Plateforme choisie par l'utilisateur dans la liste.
+   * @returns {void}
+   * @throws {never} Utilise toujours une URL par défaut sûre, même sans config Business.
+   * @example
+   * selectNewActionSource("instagram");
+   */
+  const selectNewActionSource = (nextSource: LoyaltyActionSource) => {
+    setNewActionSource(nextSource);
+    setNewActionTarget(getDefaultActionTarget(nextSource, businessConfigs));
   };
 
   const sortedActionDefinitions = useMemo(() => {
@@ -771,26 +786,39 @@ export const LoyaltyActions = (): JSX.Element => {
               <form onSubmit={handleSubmitNewAction} className="space-y-4">
                 <div className="space-y-2">
                   <label className="text-[12px] text-[#6b7280]">Plateforme</label>
-                  <div className="relative">
-                    <select
-                      value={newActionSource}
-                      onChange={(e) => {
-                        const nextSource = (e.target.value || "").trim() as LoyaltyActionSource;
-                        setNewActionSource(nextSource);
-                        setNewActionTarget(getDefaultActionTarget(nextSource, businessConfigs));
-                      }}
-                      className="w-full rounded-[12px] border border-gray-200 px-3 py-2 text-[12px] text-[#2d2d2d] bg-white appearance-none pr-8"
-                    >
-                      <option value="" disabled>
-                        Choisir une plateforme
-                      </option>
-                      {selectableActionDefinitions.map((def) => (
-                        <option key={def.id} value={def.id}>
-                          {def.title}
-                        </option>
-                      ))}
-                    </select>
-                    <ChevronDownIcon className="w-4 h-4 text-[#6b7280] absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <div className="space-y-2" role="list" aria-label="Plateformes disponibles">
+                    {selectableActionDefinitions.map((def) => {
+                      const isSelected = newActionSource === def.id;
+                      return (
+                        <button
+                          key={def.id}
+                          type="button"
+                          role="button"
+                          aria-pressed={isSelected}
+                          className={`flex w-full items-center justify-between gap-3 rounded-[14px] border px-3 py-3 text-left transition ${
+                            isSelected
+                              ? "border-[#3d5afe] bg-[#eef2ff] shadow-[0_0_0_1px_rgba(61,90,254,0.14)]"
+                              : "border-gray-200 bg-white hover:border-[#c7d2fe] hover:bg-[#f8faff]"
+                          }`}
+                          onClick={() => selectNewActionSource(def.id)}
+                        >
+                          <span className="flex min-w-0 items-center gap-3">
+                            {def.domain ? (
+                              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-gray-100 bg-white">
+                                <BrandLogo domain={def.domain} alt={def.title} className="h-5 w-5" />
+                              </span>
+                            ) : null}
+                            <span className="min-w-0">
+                              <span className="block text-[13px] font-semibold text-[#2d2d2d]">{def.title}</span>
+                              <span className="block text-[11px] text-[#6b7280]">Utiliser le lien recommandé pour {def.title.toLowerCase()}.</span>
+                            </span>
+                          </span>
+                          <span className={`shrink-0 text-[11px] font-medium ${isSelected ? "text-[#3d5afe]" : "text-[#9ca3af]"}`}>
+                            {isSelected ? "Sélectionnée" : "Disponible"}
+                          </span>
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
 

@@ -72,6 +72,7 @@ async function loadPublicWheel(options?: {
 }) {
   const logSpinResponses = Array.isArray(options?.logSpinResponses) ? [...options.logSpinResponses] : [];
   const fetchMock = vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
+    void init;
     const url = String(input);
     if (url.includes("/rpc/get_public_game_payload")) {
       return {
@@ -437,6 +438,41 @@ describe("fortune-wheel public behavior", () => {
 
     expect(stopOverlay.classList.contains("show")).toBe(false);
     expect(stopButton.style.display).toBe("flex");
+
+    dom.window.close();
+  });
+
+  it("réinitialise proprement la confirmation d'arrêt pour éviter un blocage au spin suivant", async () => {
+    const { dom } = await loadPublicWheel({
+      actions: [{ source: "google", target: "https://google.example/review" }],
+    });
+
+    const exposed = dom.window as PublicWheelWindow;
+    const { document } = dom.window;
+    const playButton = document.getElementById("btn-jouer") as HTMLButtonElement;
+    const actionButton = document.getElementById("btn-ig") as HTMLButtonElement;
+    const stopButton = document.getElementById("btn-stop") as HTMLButtonElement;
+    const stopOverlay = document.getElementById("ov-stop") as HTMLDivElement;
+
+    playButton.click();
+    actionButton.click();
+    stopButton.click();
+    await settle();
+
+    expect(stopOverlay.classList.contains("show")).toBe(true);
+
+    exposed.resetGame(false);
+    await settle();
+
+    expect(stopOverlay.classList.contains("show")).toBe(false);
+    expect(stopOverlay.getAttribute("aria-hidden")).toBe("true");
+
+    playButton.click();
+    actionButton.click();
+    stopButton.click();
+    await settle();
+
+    expect(stopOverlay.classList.contains("show")).toBe(true);
 
     dom.window.close();
   });
