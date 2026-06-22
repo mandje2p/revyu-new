@@ -109,7 +109,7 @@ describe("public/fortune-wheel.html", () => {
     expect(html).toContain("if (lossBtn) lossBtn.textContent = CONFIG.lossSubmitText;");
     expect(html).not.toContain("if (lossBtn) lossBtn.textContent = CONFIG.winBtnText;");
     expect(html).toContain("background: linear-gradient(160deg, var(--page-tint-dark) 0%, var(--page-bg-0) 100%);");
-    expect(html).toContain("border: 2px solid var(--segment-even);");
+    expect(html).toContain("border: 2px solid var(--wheel-outline-color, #1a4bcc);");
     expect(html).not.toContain("background: linear-gradient(160deg, #05020e 0%, #0e2a80 100%);");
     expect(html).toContain("color-mix(in srgb, var(--wheel-outline-color, #1a4bcc) 28%, #101010)");
     expect(html).not.toContain('hub.style.background = "#ffffff";');
@@ -117,6 +117,10 @@ describe("public/fortune-wheel.html", () => {
     expect(html).not.toContain('id="business-address"');
     expect(html).toContain("ctx.arc(CX, CY, R * 0.31, 0, 2 * Math.PI);");
     expect(html).toContain("ctx.fillStyle = CONFIG.bgColor;");
+    expect(html).toContain("--popup-button-bg");
+    expect(html).toContain("--popup-button-shadow");
+    expect(html).toContain("background: var(--popup-button-bg);");
+    expect(html).toContain("border: 1px solid var(--popup-outline-strong);");
   });
 
   it("demande une confirmation avant l'arrêt manuel de la roue", () => {

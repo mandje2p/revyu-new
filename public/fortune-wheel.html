@@ -44,6 +44,12 @@
         --loss-segment-color: #ffffff;
         --bulb-color: #ffca4f;
         --wheel-outline-color: #1a4bcc;
+        --popup-accent-light: #3a7fff;
+        --popup-accent-dark: #0e2a80;
+        --popup-outline-soft: rgba(26, 75, 204, 0.32);
+        --popup-outline-strong: rgba(26, 75, 204, 0.6);
+        --popup-button-bg: linear-gradient(135deg, #1a4bcc 0%, #3a7fff 52%, #0e2a80 100%);
+        --popup-button-shadow: 0 4px 0 rgba(0, 0, 0, 0.55), 0 10px 24px rgba(26, 75, 204, 0.28);
       }
 
       /* ════════════════════════════════════════════════
@@ -529,13 +535,13 @@
 
       .win-card {
         background: linear-gradient(160deg, var(--page-tint-dark) 0%, var(--page-bg-0) 100%);
-        border: 2px solid var(--segment-even);
+        border: 2px solid var(--wheel-outline-color, #1a4bcc);
         border-radius: 24px;
         padding: 36px 28px;
         text-align: center;
         width: 100%;
         max-width: 320px;
-        box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.08), 0 24px 80px rgba(0, 0, 0, 0.7);
+        box-shadow: 0 0 0 3px var(--popup-outline-soft), 0 0 0 7px rgba(255, 255, 255, 0.08), 0 24px 80px rgba(0, 0, 0, 0.7);
         animation: card-pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
         margin-top: 30px;
       }
@@ -571,28 +577,28 @@
       }
       .w-btn {
         padding: 14px 40px;
-        background: var(--segment-even);
+        background: var(--popup-button-bg);
         color: #fff;
         font-family: "Anton", sans-serif;
         font-size: 17px;
         letter-spacing: 3px;
         text-transform: uppercase;
-        border: none;
+        border: 1px solid var(--popup-outline-strong);
         border-radius: 12px;
         cursor: pointer;
-        box-shadow: 0 4px 0 rgba(0, 0, 0, 0.55), 0 8px 20px rgba(0, 0, 0, 0.35);
+        box-shadow: var(--popup-button-shadow);
       }
 
       .loss-card {
         background: linear-gradient(160deg, var(--page-tint-dark) 0%, var(--page-bg-0) 100%);
-        border: 2px solid var(--segment-even);
+        border: 2px solid var(--wheel-outline-color, #1a4bcc);
         border-radius: 24px;
         padding: 32px 24px;
         text-align: center;
         width: 100%;
         max-width: 340px;
         margin-top: 16px;
-        box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.08), 0 24px 80px rgba(0, 0, 0, 0.7);
+        box-shadow: 0 0 0 3px var(--popup-outline-soft), 0 0 0 7px rgba(255, 255, 255, 0.08), 0 24px 80px rgba(0, 0, 0, 0.7);
         animation: card-pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
       }
       @keyframes card-pop {
@@ -670,7 +676,7 @@
         color: rgba(200, 190, 255, 0.35);
       }
       .f-field:focus {
-        border-color: var(--segment-even);
+        border-color: var(--wheel-outline-color, #1a4bcc);
         background: rgba(255, 255, 255, 0.1);
       }
 
@@ -713,21 +719,23 @@
       .f-submit {
         width: 100%;
         padding: 16px;
-        background: var(--segment-even);
+        background: var(--popup-button-bg);
         color: #fff;
         font-family: "Anton", sans-serif;
         font-size: 17px;
         letter-spacing: 3px;
         text-transform: uppercase;
-        border: 1px solid rgba(255, 255, 255, 0.15);
+        border: 1px solid var(--popup-outline-strong);
         border-radius: 12px;
         cursor: pointer;
         outline: none;
         margin-bottom: 12px;
-        transition: background 0.2s, color 0.2s;
+        transition: background 0.2s, color 0.2s, transform 0.2s ease, filter 0.2s ease;
+        box-shadow: var(--popup-button-shadow);
       }
       .f-submit:hover {
         filter: brightness(1.08);
+        transform: translateY(-1px);
       }
       .f-dismiss {
         font-size: 13px;
@@ -743,14 +751,14 @@
 
       .stop-card {
         background: linear-gradient(160deg, var(--page-tint-dark) 0%, var(--page-bg-0) 100%);
-        border: 2px solid var(--segment-even);
+        border: 2px solid var(--wheel-outline-color, #1a4bcc);
         border-radius: 24px;
         padding: 30px 24px 24px;
         text-align: center;
         width: 100%;
         max-width: 340px;
         margin-top: 16px;
-        box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.08), 0 24px 80px rgba(0, 0, 0, 0.7);
+        box-shadow: 0 0 0 3px var(--popup-outline-soft), 0 0 0 7px rgba(255, 255, 255, 0.08), 0 24px 80px rgba(0, 0, 0, 0.7);
         animation: card-pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
       }
       .stop-icon {
@@ -793,15 +801,16 @@
         transform: translateY(-1px);
       }
       .stop-secondary-btn {
-        border: 1px solid rgba(255, 255, 255, 0.2);
-        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid var(--popup-outline-strong);
+        background: color-mix(in srgb, var(--wheel-outline-color, #1a4bcc) 26%, rgba(255, 255, 255, 0.06));
         color: #fff;
+        box-shadow: 0 4px 0 rgba(0, 0, 0, 0.42), 0 8px 18px rgba(26, 75, 204, 0.16);
       }
       .stop-primary-btn {
-        border: none;
-        background: var(--segment-even);
+        border: 1px solid var(--popup-outline-strong);
+        background: var(--popup-button-bg);
         color: #fff;
-        box-shadow: 0 4px 0 rgba(0, 0, 0, 0.55), 0 8px 20px rgba(0, 0, 0, 0.35);
+        box-shadow: var(--popup-button-shadow);
       }
 
       .conf {
@@ -1575,6 +1584,24 @@
         document.documentElement.style.setProperty("--primary-light", CONFIG.primaryLight);
         document.documentElement.style.setProperty("--bulb-color", CONFIG.bulbColor);
         document.documentElement.style.setProperty("--wheel-outline-color", CONFIG.wheelOutlineColor);
+        document.documentElement.style.setProperty("--popup-accent-light", shadeHex(CONFIG.wheelOutlineColor, 0.24));
+        document.documentElement.style.setProperty("--popup-accent-dark", shadeHex(CONFIG.wheelOutlineColor, -0.3));
+        document.documentElement.style.setProperty("--popup-outline-soft", hexToRgba(CONFIG.wheelOutlineColor, 0.32));
+        document.documentElement.style.setProperty("--popup-outline-strong", hexToRgba(CONFIG.wheelOutlineColor, 0.6));
+        document.documentElement.style.setProperty(
+          "--popup-button-bg",
+          "linear-gradient(135deg, " +
+            CONFIG.wheelOutlineColor +
+            " 0%, " +
+            shadeHex(CONFIG.wheelOutlineColor, 0.24) +
+            " 52%, " +
+            shadeHex(CONFIG.wheelOutlineColor, -0.3) +
+            " 100%)"
+        );
+        document.documentElement.style.setProperty(
+          "--popup-button-shadow",
+          "0 4px 0 rgba(0, 0, 0, 0.55), 0 10px 24px " + hexToRgba(CONFIG.wheelOutlineColor, 0.28)
+        );
 
         var pageDark = shadeHex(CONFIG.pageTint, -0.18);
         var pageLight = shadeHex(CONFIG.pageTint, 0.18);
