@@ -2408,6 +2408,65 @@
 
       var stopConfirmResolver = null;
       var stopConfirmPreviousFocus = null;
+      var socialActionWindowRequested = false;
+      var socialActionWindowBlurred = false;
+      var socialActionWindowRefocused = false;
+      var stopConfirmPendingAfterFocus = false;
+
+      /**
+       * Réinitialise l'état de confirmation différée après une action sociale.
+       * @returns {void}
+       * @throws {never} Ne lève jamais d'erreur et remet uniquement des drapeaux UI à zéro.
+       * @example
+       * resetStopConfirmFlowState();
+       */
+      function resetStopConfirmFlowState() {
+        socialActionWindowRequested = false;
+        socialActionWindowBlurred = false;
+        socialActionWindowRefocused = false;
+        stopConfirmPendingAfterFocus = false;
+      }
+
+      /**
+       * Marque la roue comme quittée après l'ouverture de la fenêtre sociale.
+       * @returns {void}
+       * @throws {never} Ignore les cas où aucune action sociale n'est en cours.
+       * @example
+       * markSocialActionWindowBlurred();
+       */
+      function markSocialActionWindowBlurred() {
+        if (!socialActionWindowRequested || state !== "fast") return;
+        socialActionWindowBlurred = true;
+      }
+
+      /**
+       * Ouvre la modale d'arrêt différée si le joueur est revenu sur la roue.
+       * @returns {void}
+       * @throws {never} N'interrompt pas la roue si la confirmation est annulée ou indisponible.
+       * @example
+       * maybeResolvePendingStopConfirm();
+       */
+      function maybeResolvePendingStopConfirm() {
+        if (!stopConfirmPendingAfterFocus || !socialActionWindowRefocused || state !== "fast") return;
+        stopConfirmPendingAfterFocus = false;
+        confirmStopWheel().then(function (confirmed) {
+          if (!confirmed) return;
+          stopWheel();
+        });
+      }
+
+      /**
+       * Débloque la confirmation d'arrêt quand la page reprend le focus après l'action sociale.
+       * @returns {void}
+       * @throws {never} Ignore les retours de focus qui ne correspondent pas au flow social courant.
+       * @example
+       * handleWheelFocusReturn();
+       */
+      function handleWheelFocusReturn() {
+        if (!socialActionWindowRequested || !socialActionWindowBlurred) return;
+        socialActionWindowRefocused = true;
+        maybeResolvePendingStopConfirm();
+      }
 
       /**
        * Restaure le focus avant la modale d'arrêt si l'élément existe encore dans le DOM.
@@ -2476,6 +2535,25 @@
         });
       }
 
+      /**
+       * Lance la confirmation d'arrêt immédiatement ou la diffère jusqu'au retour de focus.
+       * @returns {void}
+       * @throws {never} Ignore les clics tant que la fenêtre sociale n'a pas repris le focus.
+       * @example
+       * requestStopWheelConfirmation();
+       */
+      function requestStopWheelConfirmation() {
+        if (state !== "fast" || !socialActionWindowRequested) return;
+        if (!socialActionWindowRefocused) {
+          stopConfirmPendingAfterFocus = true;
+          return;
+        }
+        confirmStopWheel().then(function (confirmed) {
+          if (!confirmed) return;
+          stopWheel();
+        });
+      }
+
       document.getElementById("stop-cancel-btn").addEventListener("click", function () {
         closeStopConfirmModal(false);
       });
@@ -2496,8 +2574,25 @@
         }
       });
 
+      window.addEventListener("blur", function () {
+        markSocialActionWindowBlurred();
+      });
+
+      window.addEventListener("focus", function () {
+        handleWheelFocusReturn();
+      });
+
+      document.addEventListener("visibilitychange", function () {
+        if (document.hidden) {
+          markSocialActionWindowBlurred();
+          return;
+        }
+        handleWheelFocusReturn();
+      });
+
       document.getElementById("btn-jouer").addEventListener("click", function () {
         if (state !== "idle") return;
+        resetStopConfirmFlowState();
         state = "slow";
         setUI("slow");
         raf = requestAnimationFrame(slowLoop);
@@ -2509,15 +2604,18 @@
         if (!target) return;
         const w = window.open(target, "_blank", "noopener,noreferrer");
         if (w) w.opener = null;
+        socialActionWindowRequested = true;
+        socialActionWindowBlurred = false;
+        socialActionWindowRefocused = false;
+        stopConfirmPendingAfterFocus = false;
         cancelAnimationFrame(raf);
         state = "fast";
         setUI("fast");
         raf = requestAnimationFrame(fastLoop);
       });
 
-      document.getElementById("btn-stop").addEventListener("click", async function () {
-        if (!(await confirmStopWheel())) return;
-        stopWheel();
+      document.getElementById("btn-stop").addEventListener("click", function () {
+        requestStopWheelConfirmation();
       });
 
       document.getElementById("hub").addEventListener("click", function () {
@@ -2698,6 +2796,7 @@
 
       function resetGame(advanceAction) {
         closeStopConfirmModal(false);
+        resetStopConfirmFlowState();
         document.getElementById("ov-win").classList.remove("show");
         document.getElementById("ov-loss").classList.remove("show");
 

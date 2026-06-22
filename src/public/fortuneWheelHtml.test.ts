@@ -150,9 +150,12 @@ describe("public/fortune-wheel.html", () => {
     const html = readFileSync(filePath, "utf-8");
 
     expect(html).toContain("function confirmStopWheel()");
+    expect(html).toContain("function requestStopWheelConfirmation()");
     expect(html).toContain('id="ov-stop"');
     expect(html).toContain("closeStopConfirmModal(true)");
-    expect(html).toContain("if (!(await confirmStopWheel())) return;");
+    expect(html).toContain('window.addEventListener("focus", function () {');
+    expect(html).toContain("stopConfirmPendingAfterFocus = true;");
+    expect(html).toContain("handleWheelFocusReturn();");
   });
 
   it("redirige vers l'URL de l'action courante après succès email", () => {

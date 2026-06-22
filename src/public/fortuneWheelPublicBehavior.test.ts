@@ -404,7 +404,7 @@ describe("fortune-wheel public behavior", () => {
     dom.window.close();
   });
 
-  it("demande une confirmation avant d'arrêter la roue en mode rapide", async () => {
+  it("affiche la confirmation d'arrêt seulement après le retour de focus sur la roue", async () => {
     const { dom } = await loadPublicWheel({
       actions: [{ source: "google", target: "https://google.example/review" }],
     });
@@ -422,8 +422,14 @@ describe("fortune-wheel public behavior", () => {
     stopButton.click();
     await settle();
 
-    expect(stopOverlay.classList.contains("show")).toBe(true);
+    expect(stopOverlay.classList.contains("show")).toBe(false);
     expect(stopButton.style.display).toBe("flex");
+
+    dom.window.dispatchEvent(new dom.window.Event("blur"));
+    dom.window.dispatchEvent(new dom.window.Event("focus"));
+    await settle();
+
+    expect(stopOverlay.classList.contains("show")).toBe(true);
 
     cancelButton.click();
     await settle();
@@ -433,6 +439,9 @@ describe("fortune-wheel public behavior", () => {
 
     stopButton.click();
     await settle();
+
+    expect(stopOverlay.classList.contains("show")).toBe(true);
+
     confirmButton.click();
     await settle();
 
@@ -459,6 +468,12 @@ describe("fortune-wheel public behavior", () => {
     stopButton.click();
     await settle();
 
+    expect(stopOverlay.classList.contains("show")).toBe(false);
+
+    dom.window.dispatchEvent(new dom.window.Event("blur"));
+    dom.window.dispatchEvent(new dom.window.Event("focus"));
+    await settle();
+
     expect(stopOverlay.classList.contains("show")).toBe(true);
 
     exposed.resetGame(false);
@@ -470,6 +485,12 @@ describe("fortune-wheel public behavior", () => {
     playButton.click();
     actionButton.click();
     stopButton.click();
+    await settle();
+
+    expect(stopOverlay.classList.contains("show")).toBe(false);
+
+    dom.window.dispatchEvent(new dom.window.Event("blur"));
+    dom.window.dispatchEvent(new dom.window.Event("focus"));
     await settle();
 
     expect(stopOverlay.classList.contains("show")).toBe(true);
@@ -521,6 +542,11 @@ describe("fortune-wheel public behavior", () => {
     actionButton.click();
     stopButton.click();
     await settle();
+
+    dom.window.dispatchEvent(new dom.window.Event("blur"));
+    dom.window.dispatchEvent(new dom.window.Event("focus"));
+    await settle();
+
     confirmButton.click();
     await settle();
 
