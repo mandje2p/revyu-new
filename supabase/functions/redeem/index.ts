@@ -1,5 +1,6 @@
 // @ts-ignore Remote ESM import resolved by the Supabase Edge Functions runtime.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.107.0";
+import { resolveRedeemRpcFailure } from "../_shared/hardening.ts";
 import { buildCorsHeaders, extractBearerToken, isAllowedOrigin, readAllowedFrontendOrigins, safeTrim } from "../_shared/security.ts";
 
 declare const Deno: {
@@ -49,6 +50,13 @@ type BusinessInfo = {
 type MemberUser = {
   id: string;
   email?: string | null;
+};
+
+type RedeemWinTokenRow = {
+  org_id: string;
+  win_id: string;
+  redeemed_at: string;
+  already_redeemed: boolean;
 };
 
 /**
@@ -209,54 +217,41 @@ Deno.serve(async (req: Request) => {
   }
 
   const clientInfo = buildClientInfo(redemption);
+  const { data: redeemed, error: redeemError } = await client
+    .rpc("redeem_win_token", {
+      p_token: token,
+      p_member_user_id: member.id,
+    })
+    .single<RedeemWinTokenRow>();
 
-  if (redemption.redeemed_at || redemption.win?.redeemed_at || redemption.win?.status === "redeemed") {
+  if (redeemError) {
+    const mappedError = resolveRedeemRpcFailure(redeemError);
+    if (mappedError?.status === 401) {
+      return jsonResponse(401, {
+        error: mappedError.error,
+        prizeLabel: redemption.win?.prize?.label ?? null,
+        businessName: businessInfo.name,
+        logoDataUrl: businessInfo.logoDataUrl,
+      }, req);
+    }
+    if (mappedError) return jsonResponse(mappedError.status, { error: mappedError.error }, req);
+    return jsonResponse(500, { error: "Failed to redeem token", details: redeemError.message }, req);
+  }
+
+  if (redeemed.already_redeemed) {
     return jsonResponse(409, {
       error: "Already redeemed",
-      redeemedAt: redemption.redeemed_at ?? redemption.win?.redeemed_at ?? null,
+      redeemedAt: redeemed.redeemed_at ?? redemption.redeemed_at ?? redemption.win?.redeemed_at ?? null,
       prizeLabel: redemption.win?.prize?.label ?? null,
       businessName: businessInfo.name,
       logoDataUrl: businessInfo.logoDataUrl,
       client: clientInfo,
     }, req);
   }
-
-  const nowIso = new Date().toISOString();
-
-  const { data: updatedRedemptions, error: updateRedemptionError } = await client
-    .from("win_redemptions")
-    .update({ redeemed_at: nowIso })
-    .eq("id", redemption.id)
-    .is("redeemed_at", null)
-    .select("id, redeemed_at");
-
-  if (updateRedemptionError) {
-    return jsonResponse(500, { error: "Failed to redeem token", details: updateRedemptionError.message }, req);
-  }
-
-  if (!updatedRedemptions || updatedRedemptions.length === 0) {
-    return jsonResponse(409, {
-      error: "Already redeemed",
-      redeemedAt: nowIso,
-      prizeLabel: redemption.win?.prize?.label ?? null,
-      businessName: businessInfo.name,
-      logoDataUrl: businessInfo.logoDataUrl,
-      client: clientInfo,
-    }, req);
-  }
-
-  const { error: updateWinError } = await client
-    .from("wins")
-    .update({ redeemed_at: nowIso, status: "redeemed" })
-    .eq("id", redemption.win_id)
-    .neq("status", "canceled")
-    .is("redeemed_at", null);
-
-  if (updateWinError) return jsonResponse(500, { error: "Failed to update win", details: updateWinError.message }, req);
 
   return jsonResponse(200, {
     ok: true,
-    redeemedAt: nowIso,
+    redeemedAt: redeemed.redeemed_at,
     prizeLabel: redemption.win?.prize?.label ?? null,
     businessName: businessInfo.name,
     logoDataUrl: businessInfo.logoDataUrl,

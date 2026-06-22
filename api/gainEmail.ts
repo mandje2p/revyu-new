@@ -47,11 +47,43 @@ export function sanitizeAppOrigin(value: unknown): string | null {
   }
 }
 
+/**
+ * Parse une liste d'origines d'application configurées et supprime les doublons.
+ *
+ * @param {unknown} value Valeur brute d'une variable d'environnement (`APP_ORIGINS`).
+ * @returns {string[]} Origines HTTP(S) normalisées prêtes à être utilisées dans une allowlist.
+ * @throws {never} Ne lève pas d'erreur ; ignore les entrées invalides.
+ * @example
+ * parseConfiguredAppOrigins("https://app.revyu.fr https://preview.revyu.fr");
+ */
+export function parseConfiguredAppOrigins(value: unknown): string[] {
+  if (typeof value !== "string") return [];
+
+  return value
+    .split(/[,\s]+/)
+    .map((entry) => sanitizeAppOrigin(entry))
+    .filter((entry): entry is string => Boolean(entry))
+    .filter((entry, index, list) => list.indexOf(entry) === index);
+}
+
 export function resolveAppOriginFromHeaders(
   headers: Record<string, string | string[] | undefined>,
   fallbackOrigin?: string | null,
+  allowedOrigins?: string[],
 ): string | null {
   const explicitFallback = sanitizeAppOrigin(fallbackOrigin);
+  const normalizedAllowedOrigins = Array.isArray(allowedOrigins)
+    ? allowedOrigins
+        .map((origin) => sanitizeAppOrigin(origin))
+        .filter((origin): origin is string => Boolean(origin))
+        .filter((origin, index, list) => list.indexOf(origin) === index)
+    : [];
+
+  const pickOrigin = (candidate: string | null): string | null => {
+    if (!candidate) return null;
+    if (normalizedAllowedOrigins.length === 0) return candidate;
+    return normalizedAllowedOrigins.includes(candidate) ? candidate : null;
+  };
 
   const forwardedHost = readHeaderValue(headers["x-forwarded-host"]) ?? readHeaderValue(headers.host);
   const forwardedProto =
@@ -60,19 +92,25 @@ export function resolveAppOriginFromHeaders(
 
   if (forwardedHost) {
     const reconstructed = sanitizeAppOrigin(`${forwardedProto}://${forwardedHost}`);
-    if (reconstructed) return reconstructed;
+    const allowedReconstructed = pickOrigin(reconstructed);
+    if (allowedReconstructed) return allowedReconstructed;
   }
 
   const originHeader = sanitizeAppOrigin(readHeaderValue(headers.origin));
-  if (originHeader) return originHeader;
+  const allowedOriginHeader = pickOrigin(originHeader);
+  if (allowedOriginHeader) return allowedOriginHeader;
 
   const refererHeader = readHeaderValue(headers.referer);
   if (refererHeader) {
     const refererOrigin = sanitizeAppOrigin(refererHeader);
-    if (refererOrigin) return refererOrigin;
+    const allowedRefererOrigin = pickOrigin(refererOrigin);
+    if (allowedRefererOrigin) return allowedRefererOrigin;
   }
 
-  return explicitFallback;
+  const allowedFallback = pickOrigin(explicitFallback);
+  if (allowedFallback) return allowedFallback;
+
+  return normalizedAllowedOrigins[0] ?? explicitFallback;
 }
 
 export function buildGainEmailHtml(input: GainEmailTemplateInput): string {

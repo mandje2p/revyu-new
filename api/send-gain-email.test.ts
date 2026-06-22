@@ -91,7 +91,7 @@ describe("send-gain-email API", () => {
   it("parseSendGainEmailBody rejette un payload sans identifiant exploitable (cas d'erreur)", () => {
     expect(parseSendGainEmailBody({ email: "client@revyu.fr" })).toEqual({
       ok: false,
-      error: "winId or (gameId and externalId) is required",
+      error: "externalId is required",
     });
   });
 
@@ -137,7 +137,7 @@ describe("send-gain-email API", () => {
         headers: expect.objectContaining({
           apikey: "anon-key",
           Authorization: "Bearer anon-key",
-          Origin: "https://preview.revyu.fr",
+          Origin: "https://app.revyu.fr",
           "x-revyu-internal-secret": "shared-secret",
         }),
       }),
@@ -182,6 +182,7 @@ describe("send-gain-email API", () => {
         method: "POST",
         body: {
           winId: "win-1",
+          externalId: "player-1",
           email: "client@revyu.fr",
         },
         headers: {
@@ -212,6 +213,7 @@ describe("send-gain-email API", () => {
         method: "POST",
         body: {
           winId: "win-1",
+          externalId: "player-1",
           email: "client@revyu.fr",
         },
         headers: {
@@ -242,6 +244,7 @@ describe("send-gain-email API", () => {
         method: "POST",
         body: {
           winId: "win-1",
+          externalId: "player-1",
           email: "client@revyu.fr",
         },
         headers: {
@@ -265,6 +268,7 @@ describe("send-gain-email API", () => {
         method: "POST",
         body: {
           winId: "win-1",
+          externalId: "player-1",
           email: "client@revyu.fr",
         },
         headers: {
@@ -289,6 +293,7 @@ describe("send-gain-email API", () => {
         method: "POST",
         body: {
           winId: "win-1",
+          externalId: "player-1",
           email: "client@revyu.fr",
         },
         headers: {
@@ -349,6 +354,74 @@ describe("send-gain-email API", () => {
       }),
     );
     expect((fetchMock.mock.calls[0]?.[1] as { headers?: Record<string, string> }).headers?.["x-revyu-internal-secret"]).toBeUndefined();
+    expect(res.statusCode).toBe(200);
+  });
+
+  it("rejette un payload sans externalId pour lier le gain au bon joueur (cas d'erreur)", async () => {
+    const res = createMockResponse();
+    await handler(
+      {
+        method: "POST",
+        body: {
+          winId: "win-1",
+          email: "client@revyu.fr",
+        },
+        headers: {
+          host: "localhost:3000",
+        },
+      },
+      res,
+    );
+
+    expect(res.statusCode).toBe(400);
+    expect(res.jsonBody).toEqual({ error: "externalId is required" });
+    expect(createTransportMock).not.toHaveBeenCalled();
+    expect(sendMailMock).not.toHaveBeenCalled();
+  });
+
+  it("retombe sur APP_ORIGIN si le host entrant n'est pas autorisé", async () => {
+    vi.stubEnv("APP_ORIGINS", "https://preview.revyu.fr");
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: vi.fn().mockResolvedValue({
+        ok: true,
+        winId: "win-1",
+        token: "tok_123",
+        redeemUrl: "https://app.revyu.fr/redeem?token=tok_123",
+        qrDataUrl: "data:image/png;base64,AAA",
+        prizeLabel: "Café offert",
+      }),
+    });
+
+    vi.stubGlobal("fetch", fetchMock);
+
+    const res = createMockResponse();
+    await handler(
+      {
+        method: "POST",
+        body: {
+          winId: "win-1",
+          externalId: "player-1",
+          email: "client@revyu.fr",
+        },
+        headers: {
+          "x-forwarded-proto": "https",
+          "x-forwarded-host": "evil.example",
+        },
+      },
+      res,
+    );
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      "https://test.supabase.co/functions/v1/issue",
+      expect.objectContaining({
+        headers: expect.objectContaining({
+          Origin: "https://app.revyu.fr",
+          Referer: "https://app.revyu.fr/",
+        }),
+      }),
+    );
     expect(res.statusCode).toBe(200);
   });
 });

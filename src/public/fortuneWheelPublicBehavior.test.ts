@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
+// @ts-expect-error `jsdom` est disponible en devDependency pendant les tests Vitest.
 import { JSDOM } from "jsdom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -21,6 +22,13 @@ const settle = async () => {
   await Promise.resolve();
   await Promise.resolve();
   await new Promise((resolve) => setTimeout(resolve, 0));
+};
+
+type PublicWheelWindow = Window & {
+  showResult: (index: number) => void;
+  submitForm: () => void;
+  resetGame: (advanceAction: boolean) => void;
+  trackWin: (payload?: Record<string, unknown> | null, options?: Record<string, unknown> | null) => Promise<unknown>;
 };
 
 const createCanvasContext = () => {
@@ -99,38 +107,53 @@ async function loadPublicWheel(options?: {
     url: options?.url ?? "https://example.com/fortune-wheel.html?gameId=game-1",
     runScripts: "dangerously",
     pretendToBeVisual: true,
-    beforeParse(window) {
+    beforeParse(window: Window) {
+      const domWindow = window as Window & typeof globalThis;
       const openMock = vi.fn(() => null);
-      Object.defineProperty(window, "fetch", { value: fetchMock, writable: true });
-      Object.defineProperty(window, "alert", { value: vi.fn(), writable: true });
-      Object.defineProperty(window, "open", { value: openMock, writable: true });
-      Object.defineProperty(window, "requestAnimationFrame", { value: () => 1, writable: true });
-      Object.defineProperty(window, "cancelAnimationFrame", { value: () => undefined, writable: true });
-      Object.defineProperty(window, "devicePixelRatio", { value: 1, configurable: true });
-      Object.defineProperty(window.performance, "now", { value: () => 0, configurable: true });
-      Object.defineProperty(window.HTMLElement.prototype, "offsetWidth", {
+      Object.defineProperty(domWindow, "fetch", { value: fetchMock, writable: true });
+      Object.defineProperty(domWindow, "alert", { value: vi.fn(), writable: true });
+      Object.defineProperty(domWindow, "open", { value: openMock, writable: true });
+      Object.defineProperty(domWindow, "requestAnimationFrame", { value: () => 1, writable: true });
+      Object.defineProperty(domWindow, "cancelAnimationFrame", { value: () => undefined, writable: true });
+      Object.defineProperty(domWindow, "devicePixelRatio", { value: 1, configurable: true });
+      Object.defineProperty(domWindow.performance, "now", { value: () => 0, configurable: true });
+      Object.defineProperty(domWindow.HTMLElement.prototype, "offsetWidth", {
         configurable: true,
         get() {
           return this.id === "ww" ? 320 : 0;
         },
       });
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      (window.HTMLCanvasElement.prototype as any).getContext = () => createCanvasContext();
+      (domWindow.HTMLCanvasElement.prototype as any).getContext = () => createCanvasContext();
 
       if (options?.actions) {
-        window.localStorage.setItem("revyu.wheelActions.v1", JSON.stringify(options.actions));
+        domWindow.localStorage.setItem("revyu.wheelActions.v1", JSON.stringify(options.actions));
       }
       if (options?.runtimeConfig?.sbUrl) {
-        window.localStorage.setItem("revyu.public.supabase.url", options.runtimeConfig.sbUrl);
+        domWindow.localStorage.setItem("revyu.public.supabase.url", options.runtimeConfig.sbUrl);
       }
       if (options?.runtimeConfig?.sbAnonKey) {
-        window.localStorage.setItem("revyu.public.supabase.anonKey", options.runtimeConfig.sbAnonKey);
+        domWindow.localStorage.setItem("revyu.public.supabase.anonKey", options.runtimeConfig.sbAnonKey);
       }
     },
   });
 
   await settle();
   return { dom, fetchMock };
+}
+
+async function primeWinningState(exposed: PublicWheelWindow, segmentIndex = 1) {
+  await exposed.trackWin(
+    {
+      spin: {
+        serverSelect: true,
+      },
+    },
+    { throwOnError: true },
+  );
+  await settle();
+  exposed.showResult(segmentIndex);
+  await settle();
 }
 
 afterEach(() => {
@@ -183,6 +206,27 @@ describe("fortune-wheel public behavior", () => {
     dom.window.close();
   });
 
+  it("ignore une target d'action publique non http(s) pour éviter une redirection dangereuse", async () => {
+    const { dom } = await loadPublicWheel({
+      url: "https://example.com/fortune-wheel.html?gameId=game-targets-invalid",
+      actions: [{ source: "google", target: "javascript:alert(1)" }],
+    });
+
+    const { document } = dom.window;
+    const playButton = document.getElementById("btn-jouer") as HTMLButtonElement;
+    const actionButton = document.getElementById("btn-ig") as HTMLButtonElement;
+    const openMock = dom.window.open as unknown as ReturnType<typeof vi.fn>;
+    const stopButton = document.getElementById("btn-stop") as HTMLButtonElement;
+
+    playButton.click();
+    actionButton.click();
+
+    expect(openMock).not.toHaveBeenCalled();
+    expect(stopButton.style.display).toBe("none");
+
+    dom.window.close();
+  });
+
   it("applique la langue publique définie dans la fiche entreprise", async () => {
     const { dom } = await loadPublicWheel({
       url: "https://example.com/fortune-wheel.html?gameId=game-language",
@@ -216,17 +260,13 @@ describe("fortune-wheel public behavior", () => {
       debugEvents.push(customEvent.detail);
     }) as EventListener);
 
-    const exposed = dom.window as Window & {
-      showResult: (index: number) => void;
-      submitForm: () => void;
-    };
+    const exposed = dom.window as PublicWheelWindow;
 
     const nameInput = dom.window.document.getElementById("f-name") as HTMLInputElement;
     const phoneInput = dom.window.document.getElementById("f-phone") as HTMLInputElement;
     const emailInput = dom.window.document.getElementById("f-email") as HTMLInputElement;
 
-    exposed.showResult(1);
-    await settle();
+    await primeWinningState(exposed);
 
     nameInput.value = "Mandje";
     phoneInput.value = "0612345678";
@@ -273,17 +313,13 @@ describe("fortune-wheel public behavior", () => {
       runtimeConfig: { sbUrl: "https://demo.supabase.co", sbAnonKey: "anon" },
     });
 
-    const exposed = dom.window as Window & {
-      showResult: (index: number) => void;
-      submitForm: () => void;
-    };
+    const exposed = dom.window as PublicWheelWindow;
     const nameInput = dom.window.document.getElementById("f-name") as HTMLInputElement;
     const phoneInput = dom.window.document.getElementById("f-phone") as HTMLInputElement;
     const emailInput = dom.window.document.getElementById("f-email") as HTMLInputElement;
     const errorBox = dom.window.document.getElementById("f-error") as HTMLDivElement;
 
-    exposed.showResult(1);
-    await settle();
+    await primeWinningState(exposed);
 
     nameInput.value = "Mandje";
     phoneInput.value = "0612345678";
@@ -312,17 +348,13 @@ describe("fortune-wheel public behavior", () => {
       runtimeConfig: { sbUrl: "https://demo.supabase.co", sbAnonKey: "anon" },
     });
 
-    const exposed = dom.window as Window & {
-      showResult: (index: number) => void;
-      submitForm: () => void;
-    };
+    const exposed = dom.window as PublicWheelWindow;
     const nameInput = dom.window.document.getElementById("f-name") as HTMLInputElement;
     const phoneInput = dom.window.document.getElementById("f-phone") as HTMLInputElement;
     const emailInput = dom.window.document.getElementById("f-email") as HTMLInputElement;
     const errorBox = dom.window.document.getElementById("f-error") as HTMLDivElement;
 
-    exposed.showResult(1);
-    await settle();
+    await primeWinningState(exposed);
 
     nameInput.value = "Mandje";
     phoneInput.value = "0612345678";
@@ -349,17 +381,13 @@ describe("fortune-wheel public behavior", () => {
       runtimeConfig: { sbUrl: "https://demo.supabase.co", sbAnonKey: "anon" },
     });
 
-    const exposed = dom.window as Window & {
-      showResult: (index: number) => void;
-      submitForm: () => void;
-    };
+    const exposed = dom.window as PublicWheelWindow;
     const nameInput = dom.window.document.getElementById("f-name") as HTMLInputElement;
     const phoneInput = dom.window.document.getElementById("f-phone") as HTMLInputElement;
     const emailInput = dom.window.document.getElementById("f-email") as HTMLInputElement;
     const errorBox = dom.window.document.getElementById("f-error") as HTMLDivElement;
 
-    exposed.showResult(1);
-    await settle();
+    await primeWinningState(exposed);
 
     nameInput.value = "Mandje";
     phoneInput.value = "0612345678";
@@ -408,7 +436,7 @@ describe("fortune-wheel public behavior", () => {
     await settle();
 
     expect(stopOverlay.classList.contains("show")).toBe(false);
-    expect(stopButton.style.display).toBe("none");
+    expect(stopButton.style.display).toBe("flex");
 
     dom.window.close();
   });
@@ -433,6 +461,38 @@ describe("fortune-wheel public behavior", () => {
     expect(localStorage.getItem("revyu.wheelActionIndex.v1.game-1")).toBe("1");
     expect(actionLabel).toHaveTextContent("SUIVEZ-NOUS SUR FACEBOOK");
     expect(actionIcon).toHaveAttribute("data-platform", "facebook");
+
+    dom.window.close();
+  });
+
+  it("demande un résultat durci au serveur avant d'animer l'arrêt de la roue", async () => {
+    const { dom, fetchMock } = await loadPublicWheel({
+      actions: [{ source: "google", target: "https://google.example/review" }],
+      logSpinPayload: {
+        winId: "win-server-selected",
+        spinResult: { win: true, prizeLabel: "BOISSON" },
+      },
+      runtimeConfig: { sbUrl: "https://demo.supabase.co", sbAnonKey: "anon" },
+    });
+
+    const { document } = dom.window;
+    const playButton = document.getElementById("btn-jouer") as HTMLButtonElement;
+    const actionButton = document.getElementById("btn-ig") as HTMLButtonElement;
+    const stopButton = document.getElementById("btn-stop") as HTMLButtonElement;
+    const confirmButton = document.getElementById("stop-confirm-btn") as HTMLButtonElement;
+
+    playButton.click();
+    actionButton.click();
+    stopButton.click();
+    await settle();
+    confirmButton.click();
+    await settle();
+
+    const logSpinCalls = fetchMock.mock.calls.filter(([input]) => String(input).includes("/functions/v1/log-spin"));
+    const firstBody = JSON.parse(String(logSpinCalls[0]?.[1]?.body ?? "{}"));
+
+    expect(logSpinCalls).toHaveLength(1);
+    expect(firstBody.spin).toEqual({ serverSelect: true });
 
     dom.window.close();
   });
@@ -465,14 +525,29 @@ describe("fortune-wheel public behavior", () => {
       runtimeConfig: { sbUrl: "https://demo.supabase.co", sbAnonKey: "anon" },
     });
 
-    const exposed = dom.window as Window & {
-      showResult: (index: number) => void;
-      resetGame: (advanceAction: boolean) => void;
-    };
+    const exposed = dom.window as PublicWheelWindow;
 
+    await exposed.trackWin(
+      {
+        spin: {
+          serverSelect: true,
+        },
+      },
+      { throwOnError: true },
+    );
+    await settle();
     exposed.showResult(0);
     await settle();
     exposed.resetGame(false);
+    await exposed.trackWin(
+      {
+        spin: {
+          serverSelect: true,
+        },
+      },
+      { throwOnError: true },
+    );
+    await settle();
     exposed.showResult(1);
     await settle();
 
@@ -501,18 +576,14 @@ describe("fortune-wheel public behavior", () => {
       runtimeConfig: { sbUrl: "https://demo.supabase.co", sbAnonKey: "anon" },
     });
 
-    const exposed = dom.window as Window & {
-      showResult: (index: number) => void;
-      submitForm: () => void;
-    };
+    const exposed = dom.window as PublicWheelWindow;
     const nameInput = dom.window.document.getElementById("f-name") as HTMLInputElement;
     const phoneInput = dom.window.document.getElementById("f-phone") as HTMLInputElement;
     const emailInput = dom.window.document.getElementById("f-email") as HTMLInputElement;
     const alertMock = dom.window.alert as unknown as ReturnType<typeof vi.fn>;
     const openMock = dom.window.open as unknown as ReturnType<typeof vi.fn>;
 
-    exposed.showResult(1);
-    await settle();
+    await primeWinningState(exposed);
 
     nameInput.value = "Mandje";
     phoneInput.value = "0612345678";
@@ -525,6 +596,27 @@ describe("fortune-wheel public behavior", () => {
     expect(alertMock).toHaveBeenCalledWith("Ton QR code vient de t'être envoyé par email.");
     expect(openMock).toHaveBeenCalledWith("https://tripadvisor.example/review", "_top");
     expect(openMock).not.toHaveBeenCalledWith("https://app.revyu.fr/redeem?token=tok_redirect", "_top");
+
+    dom.window.close();
+  });
+
+  it("ignore un sbUrl public invalide et n'appelle ni RPC ni log-spin", async () => {
+    const { dom, fetchMock } = await loadPublicWheel({
+      url: "https://example.com/fortune-wheel.html?gameId=game-invalid-sb&sbUrl=javascript:alert(1)",
+      runtimeConfig: { sbAnonKey: "anon" },
+    });
+
+    const exposed = dom.window as PublicWheelWindow;
+
+    exposed.showResult(1);
+    await settle();
+
+    const supabaseCalls = fetchMock.mock.calls.filter(([input]) => {
+      const url = String(input);
+      return url.includes("/rpc/get_public_game_payload") || url.includes("/functions/v1/log-spin");
+    });
+
+    expect(supabaseCalls).toHaveLength(0);
 
     dom.window.close();
   });

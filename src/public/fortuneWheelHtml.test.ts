@@ -11,6 +11,18 @@ describe("public/fortune-wheel.html", () => {
     expect(html).not.toContain("/functions/v1/play");
   });
 
+  it("demande désormais la sélection du gain côté serveur avant l'animation", () => {
+    const filePath = path.resolve(process.cwd(), "public", "fortune-wheel.html");
+    const html = readFileSync(filePath, "utf-8");
+
+    expect(html).toContain("window.trackWin = trackWin;");
+    expect(html).toContain("function resolveServerResultSegmentIndex(response)");
+    expect(html).toContain("function animateWheelToSegment(targetIdx)");
+    expect(html).toContain("serverSelect: true");
+    expect(html).not.toContain("function pickTargetSegmentIndex()");
+    expect(html).not.toContain("function selectWeightedIndex(weights)");
+  });
+
   it("passe par l'API Vercel pour l'envoi SMTP du gain", () => {
     const filePath = path.resolve(process.cwd(), "public", "fortune-wheel.html");
     const html = readFileSync(filePath, "utf-8");
@@ -147,11 +159,22 @@ describe("public/fortune-wheel.html", () => {
     const filePath = path.resolve(process.cwd(), "public", "fortune-wheel.html");
     const html = readFileSync(filePath, "utf-8");
 
+    expect(html).toContain("function sanitizePublicAbsoluteUrl(value, options)");
     expect(html).toContain("function getCurrentActionTarget()");
     expect(html).toContain("function redirectToCurrentActionTarget()");
+    expect(html).toContain("sanitizePublicAbsoluteUrl(CONFIG.btnInstagramUrl, { allowHttpLocalhost: true })");
     expect(html).toContain('window.open(target, "_top");');
     expect(html).toContain("window.top.location.href = target;");
     expect(html).toContain("window.location.href = target;");
+  });
+
+  it("sanitise aussi l'URL Supabase publique avant tout appel réseau", () => {
+    const filePath = path.resolve(process.cwd(), "public", "fortune-wheel.html");
+    const html = readFileSync(filePath, "utf-8");
+
+    expect(html).toContain("function sanitizeSupabaseBaseUrl(value)");
+    expect(html).toContain('sanitizeSupabaseBaseUrl(getQueryValue(window.location.search, "sbUrl"))');
+    expect(html).toContain('sanitizeSupabaseBaseUrl(getPublicRuntimeValueFromStorage(PUBLIC_SB_URL_STORAGE_KEY))');
   });
 
   it("normalise les conflits email de log-spin avant toute tentative send-gain-email", () => {

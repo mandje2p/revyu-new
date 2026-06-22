@@ -1,5 +1,5 @@
 import nodemailer from "nodemailer";
-import { buildGainEmailHtml, buildGainEmailText, resolveAppOriginFromHeaders } from "./gainEmail.js";
+import { buildGainEmailHtml, buildGainEmailText, parseConfiguredAppOrigins, resolveAppOriginFromHeaders } from "./gainEmail.js";
 
 type SendGainEmailRequestBody = {
   winId?: string | null;
@@ -49,6 +49,21 @@ function readSupabaseConfig(): { url: string | null; anonKey: string | null } {
 
 function readSupabaseServerKey(): string | null {
   return safeTrim(process.env.SERVICE_ROLE_KEY) ?? safeTrim(process.env.SUPABASE_SERVICE_ROLE_KEY);
+}
+
+/**
+ * Lit la liste d'origines frontend explicitement autorisées pour le flux gain/redeem.
+ *
+ * @returns {string[]} Origines sûres dérivées de `APP_ORIGIN` et `APP_ORIGINS`.
+ * @throws {never} Ne lève pas d'erreur ; retourne un tableau vide si rien n'est configuré.
+ * @example
+ * const origins = readAllowedAppOrigins();
+ */
+function readAllowedAppOrigins(): string[] {
+  const primary = parseConfiguredAppOrigins(safeTrim(process.env.APP_ORIGIN) ?? "")[0] ?? null;
+  const extra = parseConfiguredAppOrigins(process.env.APP_ORIGINS);
+  if (!primary) return extra;
+  return [primary, ...extra.filter((origin) => origin !== primary)];
 }
 
 function readSmtpConfig(): {
@@ -137,9 +152,8 @@ export function parseSendGainEmailBody(
   const externalId = safeTrim(raw.externalId);
 
   if (!email) return { ok: false, error: "email is required" };
-  if (!winId && !(gameId && externalId)) {
-    return { ok: false, error: "winId or (gameId and externalId) is required" };
-  }
+  if (!externalId) return { ok: false, error: "externalId is required" };
+  if (!winId && !gameId) return { ok: false, error: "winId or gameId is required" };
 
   return {
     ok: true,
@@ -189,11 +203,12 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
   const serverKey = readSupabaseServerKey();
   const internalFunctionsSecret = readInternalFunctionsSecret();
   const smtp = readSmtpConfig();
+  const allowedAppOrigins = readAllowedAppOrigins();
   const fallbackOrigin =
     safeTrim(process.env.APP_ORIGIN) ??
     safeTrim(process.env.VERCEL_PROJECT_PRODUCTION_URL) ??
     (safeTrim(process.env.VERCEL_URL) ? `https://${safeTrim(process.env.VERCEL_URL)}` : null);
-  const appOrigin = resolveAppOriginFromHeaders(req.headers, fallbackOrigin);
+  const appOrigin = resolveAppOriginFromHeaders(req.headers, fallbackOrigin, allowedAppOrigins);
 
   if (!supabaseUrl) {
     res.status(500).json({ error: "Missing SUPABASE_URL (or VITE_SUPABASE_URL)" });
@@ -261,6 +276,8 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
 
     const prizeLabel = safeTrim(issueBody.prizeLabel) ?? "Votre gain";
     const businessName = safeTrim(issueBody.businessName) ?? "Votre commerce";
+    const redeemUrl = safeTrim(issueBody.redeemUrl) as string;
+    const qrDataUrl = safeTrim(issueBody.qrDataUrl) as string;
     const transport = nodemailer.createTransport({
       host: smtp.host,
       port: smtp.port,
@@ -280,16 +297,16 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
         prizeLabel,
         businessName,
         gameName: "Roue de la fortune",
-        redeemUrl: issueBody.redeemUrl,
-        qrDataUrl: issueBody.qrDataUrl,
+        redeemUrl,
+        qrDataUrl,
       }),
       text: buildGainEmailText({
         fullName: parsedBody.value.fullName ?? null,
         prizeLabel,
         businessName,
         gameName: "Roue de la fortune",
-        redeemUrl: issueBody.redeemUrl,
-        qrDataUrl: issueBody.qrDataUrl,
+        redeemUrl,
+        qrDataUrl,
       }),
     });
 

@@ -1170,6 +1170,53 @@
         return /^[A-Za-z0-9_-]{1,120}$/.test(trimmed) ? trimmed : null;
       }
 
+      /**
+       * Normalise une URL publique absolue et rejette les schémas non sûrs.
+       * @param {unknown} value URL candidate lue depuis l'URL, le storage ou le payload public.
+       * @param {{ allowHttpLocalhost?: boolean } | null | undefined} options Options de validation pour les usages dev/public.
+       * @returns {string | null} URL normalisée prête à l'usage, sinon `null`.
+       * @throws {never} Ne lève pas d'erreur ; retourne `null` pour toute URL invalide.
+       * @example
+       * sanitizePublicAbsoluteUrl("https://app.revyu.fr/review");
+       */
+      function sanitizePublicAbsoluteUrl(value, options) {
+        if (typeof value !== "string") return null;
+        var trimmed = value.trim();
+        if (!trimmed) return null;
+        try {
+          var url = new URL(trimmed);
+          var protocol = String(url.protocol || "").toLowerCase();
+          var hostname = String(url.hostname || "").toLowerCase();
+          var isLocalhost = hostname === "localhost" || hostname === "127.0.0.1";
+          if (protocol === "https:") return url.toString();
+          if (protocol === "http:" && Boolean(options && options.allowHttpLocalhost) && isLocalhost) {
+            return url.toString();
+          }
+          return null;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      /**
+       * Normalise l'URL de base Supabase utilisée par la roue publique.
+       * @param {unknown} value Valeur brute (`sbUrl`) provenant de l'URL ou du storage.
+       * @returns {string | null} Origine HTTP(S) de Supabase sans chemin, querystring ni hash.
+       * @throws {never} Ne lève pas d'erreur ; retourne `null` si la valeur n'est pas exploitable.
+       * @example
+       * sanitizeSupabaseBaseUrl("https://demo.supabase.co/rest/v1");
+       */
+      function sanitizeSupabaseBaseUrl(value) {
+        var normalized = sanitizePublicAbsoluteUrl(value, { allowHttpLocalhost: true });
+        if (!normalized) return null;
+        try {
+          var url = new URL(normalized);
+          return url.origin.replace(/\/+$/, "");
+        } catch (e) {
+          return null;
+        }
+      }
+
       const PARENT_SEARCH = getParentSearch();
       const PUBLIC_SB_URL_STORAGE_KEY = "revyu.public.supabase.url";
       const PUBLIC_SB_ANON_KEY_STORAGE_KEY = "revyu.public.supabase.anonKey";
@@ -1184,9 +1231,9 @@
       }
 
       const SB_URL =
-        getQueryValue(window.location.search, "sbUrl") ||
-        getQueryValue(PARENT_SEARCH, "sbUrl") ||
-        getPublicRuntimeValueFromStorage(PUBLIC_SB_URL_STORAGE_KEY);
+        sanitizeSupabaseBaseUrl(getQueryValue(window.location.search, "sbUrl")) ||
+        sanitizeSupabaseBaseUrl(getQueryValue(PARENT_SEARCH, "sbUrl")) ||
+        sanitizeSupabaseBaseUrl(getPublicRuntimeValueFromStorage(PUBLIC_SB_URL_STORAGE_KEY));
       const SB_ANON_KEY =
         getQueryValue(window.location.search, "sbAnonKey") ||
         getQueryValue(PARENT_SEARCH, "sbAnonKey") ||
@@ -1198,9 +1245,9 @@
 
       function getRuntimeSbUrl() {
         return (
-          getQueryValue(window.location.search, "sbUrl") ||
-          getQueryValue(PARENT_SEARCH, "sbUrl") ||
-          getPublicRuntimeValueFromStorage(PUBLIC_SB_URL_STORAGE_KEY) ||
+          sanitizeSupabaseBaseUrl(getQueryValue(window.location.search, "sbUrl")) ||
+          sanitizeSupabaseBaseUrl(getQueryValue(PARENT_SEARCH, "sbUrl")) ||
+          sanitizeSupabaseBaseUrl(getPublicRuntimeValueFromStorage(PUBLIC_SB_URL_STORAGE_KEY)) ||
           SB_URL ||
           null
         );
@@ -1409,6 +1456,7 @@
             return null;
           });
       }
+      window.trackWin = trackWin;
 
       function callPublicGamePayloadRpc() {
         const sbUrl = getRuntimeSbUrl();
@@ -1629,7 +1677,11 @@
               var source = typeof action.source === "string" ? action.source.trim() : "";
               var target = typeof action.target === "string" ? action.target.trim() : "";
               if (!source) return null;
-              return { id: "action-" + index, source: source, target: target };
+              return {
+                id: "action-" + index,
+                source: source,
+                target: sanitizePublicAbsoluteUrl(target, { allowHttpLocalhost: true }) || "",
+              };
             })
             .filter(Boolean);
 
@@ -2095,7 +2147,11 @@
                 target = payloadTargets[source].trim();
               }
               if (!source) return null;
-              return { id: "action-" + index, source: source, target: target };
+              return {
+                id: "action-" + index,
+                source: source,
+                target: sanitizePublicAbsoluteUrl(target, { allowHttpLocalhost: true }) || "",
+              };
             })
             .filter(Boolean);
 
@@ -2108,7 +2164,11 @@
             .map(function (source, index) {
               var target = typeof payloadTargets[source] === "string" ? payloadTargets[source].trim() : "";
               if (!target) return null;
-              return { id: "target-" + index, source: source, target: target };
+              return {
+                id: "target-" + index,
+                source: source,
+                target: sanitizePublicAbsoluteUrl(target, { allowHttpLocalhost: true }) || "",
+              };
             })
             .filter(Boolean);
           if (fallbackActions.length > 0) {
@@ -2152,8 +2212,9 @@
         var current = CONFIG.actions[idx % CONFIG.actions.length];
         if (!current || typeof current !== "object") return;
         var normalizedSource = getActionButtonSource(typeof current.source === "string" ? current.source.trim() : "");
+        var sanitizedTarget = sanitizePublicAbsoluteUrl(current.target, { allowHttpLocalhost: true });
         CONFIG.currentActionSource = normalizedSource;
-        if (typeof current.target === "string" && current.target.trim()) CONFIG.btnInstagramUrl = current.target.trim();
+        CONFIG.btnInstagramUrl = sanitizedTarget || "";
         CONFIG.btnInstagramText = getActionButtonText(normalizedSource);
       }
 
@@ -2429,7 +2490,9 @@
 
       document.getElementById("btn-ig").addEventListener("click", function () {
         if (state !== "slow") return;
-        const w = window.open(CONFIG.btnInstagramUrl, "_blank", "noopener,noreferrer");
+        const target = getCurrentActionTarget();
+        if (!target) return;
+        const w = window.open(target, "_blank", "noopener,noreferrer");
         if (w) w.opener = null;
         cancelAnimationFrame(raf);
         state = "fast";
@@ -2446,17 +2509,51 @@
         if (state === "idle") document.getElementById("btn-jouer").click();
       });
 
-      function stopWheel() {
-        if (state !== "fast") return;
-        cancelAnimationFrame(raf);
-        state = "result";
-        setUI("result");
+      /**
+       * Résout l'index du segment à afficher à partir de la réponse serveur durcie.
+       * @param {Record<string, unknown> | null | undefined} response Payload retourné par `log-spin`.
+       * @returns {number} Index exploitable dans `CONFIG.segments`.
+       * @throws {never} Retourne le segment perdant ou `0` si le payload est incomplet.
+       * @example
+       * const targetIdx = resolveServerResultSegmentIndex({ spinResult: { win: true, prizeLabel: "BOISSON" } });
+       */
+      function resolveServerResultSegmentIndex(response) {
+        if (!Array.isArray(CONFIG.segments) || CONFIG.segments.length === 0) return 0;
+        var spinResult = response && typeof response === "object" && response.spinResult && typeof response.spinResult === "object" ? response.spinResult : null;
+        var isWin = Boolean(spinResult && spinResult.win === true);
+        var lossIndex = CONFIG.segments.findIndex(function (seg) {
+          return seg && seg.win === false;
+        });
+        if (!isWin) return lossIndex >= 0 ? lossIndex : 0;
 
+        var prizeLabel = spinResult && typeof spinResult.prizeLabel === "string" ? spinResult.prizeLabel.trim().toUpperCase() : "";
+        if (prizeLabel) {
+          var matchingIndex = CONFIG.segments.findIndex(function (seg) {
+            return seg && seg.win === true && typeof seg.label === "string" && seg.label.trim().toUpperCase() === prizeLabel;
+          });
+          if (matchingIndex >= 0) return matchingIndex;
+        }
+
+        var firstWinningIndex = CONFIG.segments.findIndex(function (seg) {
+          return seg && seg.win === true;
+        });
+        return firstWinningIndex >= 0 ? firstWinningIndex : lossIndex >= 0 ? lossIndex : 0;
+      }
+
+      /**
+       * Anime la roue jusqu'au segment retourné par le serveur.
+       * @param {number} targetIdx Index cible déjà validé côté backend.
+       * @returns {void}
+       * @throws {never} L'animation reste purement visuelle ; le résultat métier est déjà figé côté serveur.
+       * @example
+       * animateWheelToSegment(2);
+       */
+      function animateWheelToSegment(targetIdx) {
         var from = angle;
         refreshWheelGeometry();
-        var targetIdx = pickTargetSegmentIndex();
+        var safeTargetIdx = Math.max(0, Math.min(CONFIG.segments.length - 1, Number(targetIdx) || 0));
         var ptr = (3 * Math.PI) / 2;
-        var targetNorm = (targetIdx + 0.5) * ARC;
+        var targetNorm = (safeTargetIdx + 0.5) * ARC;
         var angleFinal = ((ptr - targetNorm) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI);
         var spins = 3 + Math.floor(Math.random() * 3);
         var delta = ((angleFinal - from) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI);
@@ -2476,64 +2573,48 @@
 
           angle = total % (2 * Math.PI);
           setTimeout(function () {
-            showResult(targetIdx);
+            showResult(safeTargetIdx);
           }, 400);
         }
         requestAnimationFrame(decel);
       }
 
-      function pickTargetSegmentIndex() {
-        if (!Array.isArray(CONFIG.segments) || CONFIG.segments.length === 0) return 0;
-        var lossWeight = Math.max(0, Math.min(1, Number(CONFIG.lossProbabilityPct) / 100));
-        var winIndices = [];
-        var winProbs = [];
+      /**
+       * Demande au backend le résultat durci du spin puis n'utilise le client que pour l'animation.
+       * @returns {void}
+       * @throws {never} En cas d'échec réseau, la roue repart en mode rapide pour éviter un blocage de l'UI.
+       * @example
+       * stopWheel();
+       */
+      function stopWheel() {
+        if (state !== "fast") return;
+        cancelAnimationFrame(raf);
+        state = "result";
+        setUI("result");
+        setFormError(null);
+        LAST_WIN_ID = null;
+        LAST_PRIZE_LABEL = null;
 
-        CONFIG.segments.forEach(function (seg, index) {
-          if (seg && seg.win) {
-            winIndices.push(index);
-            var prob = typeof seg.probabilityPct === "number" && Number.isFinite(seg.probabilityPct) ? seg.probabilityPct : 0;
-            winProbs.push(Math.max(0, Math.min(100, prob)));
-          }
-        });
-
-        var weights = new Array(CONFIG.segments.length).fill(0);
-        var winCount = winIndices.length;
-
-        if (winCount === 0) {
-          return Math.floor(Math.random() * CONFIG.segments.length);
-        }
-
-        var sumProb = winProbs.reduce(function (acc, v) {
-          return acc + v;
-        }, 0);
-
-        var winTotal = 1 - lossWeight;
-        winIndices.forEach(function (segIndex, idx) {
-          if (sumProb > 0) weights[segIndex] = winTotal * (winProbs[idx] / sumProb);
-          else weights[segIndex] = winTotal / winCount;
-        });
-
-        var lossIndex = CONFIG.segments.findIndex(function (seg) {
-          return seg && seg.win === false;
-        });
-        if (lossIndex >= 0) weights[lossIndex] = lossWeight;
-
-        return selectWeightedIndex(weights);
-      }
-
-      function selectWeightedIndex(weights) {
-        var total = weights.reduce(function (acc, w) {
-          return acc + (typeof w === "number" && Number.isFinite(w) ? w : 0);
-        }, 0);
-        if (total <= 0) return Math.floor(Math.random() * Math.max(1, weights.length));
-
-        var r = Math.random() * total;
-        for (var i = 0; i < weights.length; i++) {
-          var w = typeof weights[i] === "number" && Number.isFinite(weights[i]) ? weights[i] : 0;
-          if (r <= w) return i;
-          r -= w;
-        }
-        return Math.max(0, weights.length - 1);
+        LAST_WIN_REQUEST = trackWin(
+          {
+            spin: {
+              serverSelect: true,
+            },
+          },
+          { throwOnError: true },
+        )
+          .then(function (response) {
+            var targetIdx = resolveServerResultSegmentIndex(response);
+            animateWheelToSegment(targetIdx);
+            return response;
+          })
+          .catch(function (error) {
+            state = "fast";
+            setUI("fast");
+            raf = requestAnimationFrame(fastLoop);
+            setFormError(error instanceof Error ? error.message : getGameI18n(CONFIG.gameLanguage).logSpinFallback);
+            return null;
+          });
       }
 
       /**
@@ -2544,7 +2625,7 @@
        * const target = getCurrentActionTarget();
        */
       function getCurrentActionTarget() {
-        return typeof CONFIG.btnInstagramUrl === "string" && CONFIG.btnInstagramUrl.trim() ? CONFIG.btnInstagramUrl.trim() : null;
+        return sanitizePublicAbsoluteUrl(CONFIG.btnInstagramUrl, { allowHttpLocalhost: true });
       }
 
       /**
@@ -2598,25 +2679,6 @@
           if (lossEmojiEl) lossEmojiEl.textContent = seg && typeof seg.emoji === "string" ? seg.emoji : "";
           document.getElementById("ov-loss").classList.add("show");
         }
-
-        LAST_WIN_REQUEST = trackWin({
-          spin: {
-            win: Boolean(seg && seg.win),
-            prizeLabel: seg && typeof seg.label === "string" ? seg.label : null,
-            segmentIndex: idx,
-          },
-        });
-        // #region debug-point track-result-payload
-        emitWheelDebug("track-win-called", {
-          source: "showResult",
-          hasLastWinId: Boolean(LAST_WIN_ID),
-          spin: {
-            win: Boolean(seg && seg.win),
-            prizeLabel: seg && typeof seg.label === "string" ? seg.label : null,
-            segmentIndex: idx,
-          },
-        });
-        // #endregion
       }
 
       function resetGame(advanceAction) {

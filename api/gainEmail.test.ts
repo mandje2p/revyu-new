@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { buildGainEmailHtml, buildGainEmailText, resolveAppOriginFromHeaders, sanitizeAppOrigin } from "./gainEmail";
+import {
+  buildGainEmailHtml,
+  buildGainEmailText,
+  parseConfiguredAppOrigins,
+  resolveAppOriginFromHeaders,
+  sanitizeAppOrigin,
+} from "./gainEmail";
 
 describe("api/gainEmail helpers", () => {
   it("sanitizeAppOrigin normalise une origine https et retire le slash final (cas nominal)", () => {
@@ -32,6 +38,27 @@ describe("api/gainEmail helpers", () => {
     );
 
     expect(origin).toBe("https://fallback.revyu.fr");
+  });
+
+  it("parseConfiguredAppOrigins déduplique les origines valides configurées", () => {
+    expect(parseConfiguredAppOrigins("https://app.revyu.fr https://preview.revyu.fr https://app.revyu.fr")).toEqual([
+      "https://app.revyu.fr",
+      "https://preview.revyu.fr",
+    ]);
+  });
+
+  it("resolveAppOriginFromHeaders ignore un host forgé hors allowlist", () => {
+    const origin = resolveAppOriginFromHeaders(
+      {
+        "x-forwarded-proto": "https",
+        "x-forwarded-host": "evil.example",
+        origin: "https://evil.example",
+      },
+      "https://app.revyu.fr",
+      ["https://app.revyu.fr", "https://preview.revyu.fr"],
+    );
+
+    expect(origin).toBe("https://app.revyu.fr");
   });
 
   it("buildGainEmailHtml échappe les champs dynamiques et intègre le lien de redeem (cas nominal)", () => {
