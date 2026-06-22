@@ -445,7 +445,7 @@ export const LoyaltyGains = (): JSX.Element => {
             {isSaved ? <div className="text-[12px] text-[#6b7280]">Enregistré</div> : null}
             <Button
               variant="outline"
-              className="h-auto min-h-[42px] rounded-[18px] px-4 py-2 text-[12px] text-[#2d2d2d]"
+              className="h-auto min-h-[42px] px-4 py-2 text-[12px] text-[#2d2d2d]"
               onClick={handleSave}
             >
               ENREGISTRER
@@ -503,7 +503,7 @@ export const LoyaltyGains = (): JSX.Element => {
                 ) : null}
 
                 <div className="mt-5 grid grid-cols-1 gap-2 min-[420px]:grid-cols-2 lg:flex lg:items-center lg:justify-end">
-                  <Button asChild variant="outline" className="h-auto min-h-[42px] rounded-[18px] px-4 py-2 text-[12px] text-[#6b7280]">
+                  <Button asChild variant="outline" className="h-auto min-h-[42px] px-4 py-2 text-[12px] text-[#6b7280]">
                     <a href={playLink} target="_blank" rel="noopener noreferrer">
                       LANCER LE TIRAGE AU SORT
                     </a>
@@ -520,7 +520,7 @@ export const LoyaltyGains = (): JSX.Element => {
                       };
                       updateGains([...gains, next]);
                     }}
-                    className="h-auto min-h-[42px] rounded-[18px] bg-[#3d5afe] px-4 py-2 text-[12px] text-white hover:bg-[#2f46d9]"
+                    className="app-shell-button h-auto min-h-[42px] px-4 py-2 text-[12px]"
                   >
                     AJOUTER UN GAIN +
                   </Button>

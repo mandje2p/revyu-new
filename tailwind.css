@@ -153,7 +153,7 @@
   }
 
   .app-shell-button {
-    @apply text-white shadow-sm;
+    @apply rounded-[30px] text-white shadow-sm;
     background-color: var(--theme-shell-button);
   }
 

@@ -66,7 +66,7 @@ export const Topbar = (): JSX.Element => {
             <Button
               variant="ghost"
               onClick={() => navigate("/faq")}
-              className="rounded-[18px] h-auto px-3 py-2 text-[12px] text-[#2d2d2d] hover:bg-white/60"
+              className="h-auto px-3 py-2 text-[12px] text-[#2d2d2d] hover:bg-white/60"
             >
               <MailIcon className="w-4 h-4 mr-2" />
               Contactez-nous
@@ -74,7 +74,7 @@ export const Topbar = (): JSX.Element => {
 
             <Button
               onClick={() => navigate("/loyalty/preview")}
-              className="app-shell-button h-auto rounded-[18px] px-3 py-2 text-[12px]"
+              className="app-shell-button h-auto px-3 py-2 text-[12px]"
             >
               <QrCodeIcon className="w-4 h-4 mr-2" />
               QR Code
@@ -82,7 +82,7 @@ export const Topbar = (): JSX.Element => {
 
             <Button
               onClick={() => navigate("/settings")}
-              className="app-shell-button h-auto rounded-[18px] px-3 py-2 text-[12px]"
+              className="app-shell-button h-auto px-3 py-2 text-[12px]"
             >
               <KeyRoundIcon className="w-4 h-4 mr-2" />
               Mon Code PIN

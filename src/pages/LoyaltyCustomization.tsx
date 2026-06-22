@@ -529,7 +529,7 @@ export const LoyaltyCustomization = (): JSX.Element => {
                   </div>
                   <Button
                     asChild
-                    className="app-shell-button h-auto shrink-0 rounded-[14px] px-5 py-2 text-[12px] font-semibold"
+                    className="app-shell-button h-auto shrink-0 px-5 py-2 text-[12px] font-semibold"
                   >
                     <a href={resolvePlayLink()} target="_blank" rel="noopener noreferrer">
                       Voir l’aperçu
@@ -581,7 +581,7 @@ export const LoyaltyCustomization = (): JSX.Element => {
                       <Button
                         type="button"
                         onClick={() => logoInputRef.current?.click()}
-                        className="app-shell-button mt-3 h-auto rounded-[12px] px-4 py-2 text-[11px]"
+                        className="app-shell-button mt-3 h-auto px-4 py-2 text-[11px]"
                       >
                         SÉLECTIONNEZ VOTRE LOGO
                       </Button>

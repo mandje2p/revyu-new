@@ -580,7 +580,7 @@ export const LoyaltyActions = (): JSX.Element => {
                 onClick={() => {
                   openModal();
                 }}
-                className="h-auto min-h-[42px] rounded-[18px] bg-[#3d5afe] px-4 py-2 text-[12px] text-white hover:bg-[#2f46d9]"
+                className="app-shell-button h-auto min-h-[42px] px-4 py-2 text-[12px]"
                 disabled={rows.length >= MAX_ACTIONS}
               >
                 AJOUTER UNE ACTION +
@@ -805,12 +805,12 @@ export const LoyaltyActions = (): JSX.Element => {
                 </div>
 
                 <div className="flex items-center justify-end gap-2">
-                  <Button variant="outline" type="button" onClick={closeModal} className="rounded-[18px] h-auto px-4 py-2 text-[12px]">
+                  <Button variant="outline" type="button" onClick={closeModal} className="h-auto px-4 py-2 text-[12px]">
                     Annuler
                   </Button>
                   <Button
                     type="submit"
-                    className="app-shell-button h-auto rounded-[18px] px-4 py-2 text-[12px]"
+                    className="app-shell-button h-auto px-4 py-2 text-[12px]"
                     disabled={
                       rows.length >= MAX_ACTIONS ||
                       !newActionSource ||
@@ -855,12 +855,12 @@ export const LoyaltyActions = (): JSX.Element => {
                 />
               </div>
               <div className="flex items-center justify-end gap-2">
-                <Button variant="outline" type="button" onClick={closeEditModal} className="rounded-[18px] h-auto px-4 py-2 text-[12px]">
+                <Button variant="outline" type="button" onClick={closeEditModal} className="h-auto px-4 py-2 text-[12px]">
                   Annuler
                 </Button>
                 <Button
                   type="button"
-                  className="app-shell-button h-auto rounded-[18px] px-4 py-2 text-[12px]"
+                  className="app-shell-button h-auto px-4 py-2 text-[12px]"
                   disabled={!editingRowId}
                   onClick={() => {
                     if (!editingRowId) return;
