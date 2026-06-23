@@ -929,16 +929,16 @@
         <div class="w-label" id="stop-label">Validation requise</div>
         <div class="stop-title" id="stop-title">Tu as bien terminé l'action ?</div>
         <div class="stop-sub" id="stop-sub">
-          Confirme que tu as bien effectué l'action demandée, comme laisser un avis ou suivre le compte, avant
-          d'arrêter la roue.
+          Confirme que tu as bien effectué l'action demandée, comme laisser un avis ou suivre le compte, avant de
+          lancer la roue en mode rapide.
         </div>
         <div class="l-box">
           <div class="l-box-t" id="stop-box-title">Dernière étape</div>
-          <div class="l-box-s" id="stop-box-sub">Une fois validée, la roue s'arrête immédiatement et révèle ton résultat.</div>
+          <div class="l-box-s" id="stop-box-sub">Une fois validée, la roue passe en mode rapide : tu pourras l'arrêter quand tu veux.</div>
         </div>
         <div class="stop-actions">
           <button class="stop-secondary-btn" id="stop-cancel-btn" type="button">Je termine d'abord</button>
-          <button class="stop-primary-btn" id="stop-confirm-btn" type="button">Oui, arrêter la roue</button>
+          <button class="stop-primary-btn" id="stop-confirm-btn" type="button">Oui, lancer la roue</button>
         </div>
       </div>
     </div>
@@ -1006,11 +1006,11 @@
           stopLabel: "Validation requise",
           stopTitle: "Tu as bien terminé l'action ?",
           stopSub:
-            "Confirme que tu as bien effectué l'action demandée, comme laisser un avis ou suivre le compte, avant d'arrêter la roue.",
+            "Confirme que tu as bien effectué l'action demandée, comme laisser un avis ou suivre le compte, avant de lancer la roue en mode rapide.",
           stopBoxTitle: "Dernière étape",
-          stopBoxSub: "Une fois validée, la roue s'arrête immédiatement et révèle ton résultat.",
+          stopBoxSub: "Une fois validée, la roue passe en mode rapide : tu pourras l'arrêter quand tu veux.",
           stopCancel: "Je termine d'abord",
-          stopConfirm: "Oui, arrêter la roue",
+          stopConfirm: "Oui, lancer la roue",
           formAlert: "Merci de remplir tous les champs.",
           consentError: "Merci d'accepter la collecte de tes informations avant de continuer.",
           logSpinFallback: "Impossible d'enregistrer ta participation pour le moment.",
@@ -1046,11 +1046,11 @@
           emailPlaceholder: "your@email.com",
           stopLabel: "Confirmation required",
           stopTitle: "Did you complete the action?",
-          stopSub: "Confirm that you completed the requested action, such as leaving a review or following the account, before stopping the wheel.",
+          stopSub: "Confirm that you completed the requested action, such as leaving a review or following the account, before starting the fast spin.",
           stopBoxTitle: "Last step",
-          stopBoxSub: "Once confirmed, the wheel stops immediately and reveals your result.",
+          stopBoxSub: "Once confirmed, the wheel switches to fast mode: you'll be able to stop it whenever you want.",
           stopCancel: "I'll finish first",
-          stopConfirm: "Yes, stop the wheel",
+          stopConfirm: "Yes, start the wheel",
           formAlert: "Please fill in all fields.",
           consentError: "Please accept the use of your information before continuing.",
           logSpinFallback: "We couldn't save your participation right now.",
@@ -1086,11 +1086,11 @@
           emailPlaceholder: "tu@email.com",
           stopLabel: "Validación requerida",
           stopTitle: "¿Has terminado la acción?",
-          stopSub: "Confirma que has realizado la acción solicitada, como dejar una reseña o seguir la cuenta, antes de detener la ruleta.",
+          stopSub: "Confirma que has realizado la acción solicitada, como dejar una reseña o seguir la cuenta, antes de iniciar el giro rápido.",
           stopBoxTitle: "Último paso",
-          stopBoxSub: "Una vez validado, la ruleta se detiene inmediatamente y revela tu resultado.",
+          stopBoxSub: "Una vez validado, la ruleta pasa a modo rápido: podrás detenerla cuando quieras.",
           stopCancel: "Primero termino",
-          stopConfirm: "Sí, detener la ruleta",
+          stopConfirm: "Sí, iniciar la ruleta",
           formAlert: "Por favor, completa todos los campos.",
           consentError: "Acepta el uso de tus datos antes de continuar.",
           logSpinFallback: "No hemos podido registrar tu participación por el momento.",
@@ -1633,11 +1633,14 @@
       (function applyStoredActions() {
         try {
           var actions = null;
+          var hasRemoteRuntime = Boolean(getRuntimeSbUrl() && getRuntimeGameId());
 
-          var wheelActionsRaw = window.localStorage.getItem("revyu.wheelActions.v1");
-          if (wheelActionsRaw) {
-            var wheelParsed = JSON.parse(wheelActionsRaw);
-            if (Array.isArray(wheelParsed)) actions = wheelParsed;
+          if (!hasRemoteRuntime) {
+            var wheelActionsRaw = window.localStorage.getItem("revyu.wheelActions.v1");
+            if (wheelActionsRaw) {
+              var wheelParsed = JSON.parse(wheelActionsRaw);
+              if (Array.isArray(wheelParsed)) actions = wheelParsed;
+            }
           }
 
           if (!Array.isArray(actions) || actions.length === 0) {
@@ -2157,6 +2160,7 @@
 
           if (nextActions.length > 0) {
             CONFIG.actions = nextActions;
+            CURRENT_ACTION_INDEX = 0;
             applyCurrentActionFromStorage();
           }
         } else if (payloadTargets) {
@@ -2173,6 +2177,7 @@
             .filter(Boolean);
           if (fallbackActions.length > 0) {
             CONFIG.actions = fallbackActions;
+            CURRENT_ACTION_INDEX = 0;
             applyCurrentActionFromStorage();
           } else {
             CONFIG.actions = [];
@@ -2184,31 +2189,14 @@
         return true;
       }
 
-      function getActionIndexStorageKey() {
-        var suffix = GAME_ID && String(GAME_ID).trim() ? String(GAME_ID).trim() : "default";
-        return "revyu.wheelActionIndex.v1." + suffix;
-      }
-
-      function readActionIndex() {
-        try {
-          var raw = window.localStorage.getItem(getActionIndexStorageKey());
-          var parsed = raw ? Number(raw) : 0;
-          if (!Number.isFinite(parsed) || parsed < 0) return 0;
-          return Math.floor(parsed);
-        } catch (e) {
-          return 0;
-        }
-      }
-
-      function writeActionIndex(next) {
-        try {
-          window.localStorage.setItem(getActionIndexStorageKey(), String(next));
-        } catch (e) {}
-      }
+      // Note: la roue publique ne persiste plus l'index d'action en localStorage afin de
+      // toujours repartir de la première action (évite des incohérences quand plusieurs
+      // joueurs utilisent le même appareil).
+      var CURRENT_ACTION_INDEX = 0;
 
       function applyCurrentActionFromStorage() {
         if (!Array.isArray(CONFIG.actions) || CONFIG.actions.length === 0) return;
-        var idx = readActionIndex();
+        var idx = Number(CURRENT_ACTION_INDEX) || 0;
         var current = CONFIG.actions[idx % CONFIG.actions.length];
         if (!current || typeof current !== "object") return;
         var normalizedSource = getActionButtonSource(typeof current.source === "string" ? current.source.trim() : "");
@@ -2220,8 +2208,7 @@
 
       function advanceActionAndApply() {
         if (!Array.isArray(CONFIG.actions) || CONFIG.actions.length === 0) return;
-        var idx = readActionIndex();
-        writeActionIndex(idx + 1);
+        CURRENT_ACTION_INDEX = (Number(CURRENT_ACTION_INDEX) || 0) + 1;
         applyCurrentActionFromStorage();
       }
 
@@ -2383,8 +2370,9 @@
       var raf = null;
 
       function setUI(s) {
+        var hasCurrentActionTarget = typeof CONFIG.btnInstagramUrl === "string" && CONFIG.btnInstagramUrl.trim() !== "";
         document.getElementById("s-idle").style.display = s === "idle" ? "block" : "none";
-        document.getElementById("btn-ig").style.display = s === "slow" ? "flex" : "none";
+        document.getElementById("btn-ig").style.display = s === "slow" && hasCurrentActionTarget ? "flex" : "none";
         document.getElementById("btn-stop").style.display = s === "fast" ? "flex" : "none";
       }
 
@@ -2406,25 +2394,34 @@
         raf = requestAnimationFrame(fastLoop);
       }
 
-      var stopConfirmResolver = null;
-      var stopConfirmPreviousFocus = null;
+      var actionConfirmResolver = null;
+      var actionConfirmPreviousFocus = null;
       var socialActionWindowRequested = false;
       var socialActionWindowBlurred = false;
       var socialActionWindowRefocused = false;
-      var stopConfirmPendingAfterFocus = false;
+      var socialActionWindowRefocusHandled = false;
+      var socialActionWindowRef = null;
+      var socialActionWindowPollTimer = null;
+      var actionConfirmPendingAfterFocus = false;
 
       /**
-       * Réinitialise l'état de confirmation différée après une action sociale.
+       * Réinitialise l'état de confirmation après une action sociale.
        * @returns {void}
        * @throws {never} Ne lève jamais d'erreur et remet uniquement des drapeaux UI à zéro.
        * @example
-       * resetStopConfirmFlowState();
+       * resetSocialActionConfirmFlowState();
        */
-      function resetStopConfirmFlowState() {
+      function resetSocialActionConfirmFlowState() {
         socialActionWindowRequested = false;
         socialActionWindowBlurred = false;
         socialActionWindowRefocused = false;
-        stopConfirmPendingAfterFocus = false;
+        socialActionWindowRefocusHandled = false;
+        actionConfirmPendingAfterFocus = false;
+        socialActionWindowRef = null;
+        if (socialActionWindowPollTimer) {
+          window.clearInterval(socialActionWindowPollTimer);
+          socialActionWindowPollTimer = null;
+        }
       }
 
       /**
@@ -2435,28 +2432,60 @@
        * markSocialActionWindowBlurred();
        */
       function markSocialActionWindowBlurred() {
-        if (!socialActionWindowRequested || state !== "fast") return;
+        if (!socialActionWindowRequested || state !== "slow") return;
         socialActionWindowBlurred = true;
       }
 
       /**
-       * Ouvre la modale d'arrêt différée si le joueur est revenu sur la roue.
+       * Démarre une surveillance légère de la fenêtre sociale pour détecter sa fermeture.
        * @returns {void}
-       * @throws {never} N'interrompt pas la roue si la confirmation est annulée ou indisponible.
+       * @throws {never} Nettoie silencieusement tout timer existant avant d'en recréer un.
        * @example
-       * maybeResolvePendingStopConfirm();
+       * startSocialActionWindowCloseWatcher();
        */
-      function maybeResolvePendingStopConfirm() {
-        if (!stopConfirmPendingAfterFocus || !socialActionWindowRefocused || state !== "fast") return;
-        stopConfirmPendingAfterFocus = false;
-        confirmStopWheel().then(function (confirmed) {
-          if (!confirmed) return;
-          stopWheel();
+      function startSocialActionWindowCloseWatcher() {
+        if (socialActionWindowPollTimer) {
+          window.clearInterval(socialActionWindowPollTimer);
+          socialActionWindowPollTimer = null;
+        }
+        if (!socialActionWindowRef) return;
+        socialActionWindowPollTimer = window.setInterval(function () {
+          try {
+            if (!socialActionWindowRef || socialActionWindowRef.closed !== true) return;
+          } catch (e) {
+            return;
+          }
+
+          window.clearInterval(socialActionWindowPollTimer);
+          socialActionWindowPollTimer = null;
+          socialActionWindowRef = null;
+          socialActionWindowBlurred = true;
+          handleWheelFocusReturn();
+        }, 250);
+      }
+
+      /**
+       * Ouvre la modale de confirmation différée si le joueur est revenu sur la roue.
+       * @returns {void}
+       * @throws {never} N'interrompt pas la roue si la confirmation est annulée.
+       * @example
+       * maybeResolvePendingActionConfirm();
+       */
+      function maybeResolvePendingActionConfirm() {
+        if (!actionConfirmPendingAfterFocus || !socialActionWindowRefocused || state !== "slow") return;
+        socialActionWindowRefocusHandled = true;
+        confirmSocialAction().then(function (confirmed) {
+          if (!confirmed) {
+            socialActionWindowRefocusHandled = false;
+            return;
+          }
+          actionConfirmPendingAfterFocus = false;
+          startFastSpin();
         });
       }
 
       /**
-       * Débloque la confirmation d'arrêt quand la page reprend le focus après l'action sociale.
+       * Débloque la confirmation quand la page reprend le focus après l'action sociale.
        * @returns {void}
        * @throws {never} Ignore les retours de focus qui ne correspondent pas au flow social courant.
        * @example
@@ -2464,66 +2493,67 @@
        */
       function handleWheelFocusReturn() {
         if (!socialActionWindowRequested || !socialActionWindowBlurred) return;
+        if (socialActionWindowRefocusHandled) return;
         socialActionWindowRefocused = true;
-        maybeResolvePendingStopConfirm();
+        maybeResolvePendingActionConfirm();
       }
 
       /**
-       * Restaure le focus avant la modale d'arrêt si l'élément existe encore dans le DOM.
+       * Restaure le focus avant la modale si l'élément existe encore dans le DOM.
        * @returns {void}
        * @throws {never} Ignore silencieusement tout élément supprimé ou non focalisable.
        * @example
-       * restoreStopConfirmFocus();
+       * restoreActionConfirmFocus();
        */
-      function restoreStopConfirmFocus() {
+      function restoreActionConfirmFocus() {
         if (
-          stopConfirmPreviousFocus &&
-          stopConfirmPreviousFocus.isConnected === true &&
-          typeof stopConfirmPreviousFocus.focus === "function"
+          actionConfirmPreviousFocus &&
+          actionConfirmPreviousFocus.isConnected === true &&
+          typeof actionConfirmPreviousFocus.focus === "function"
         ) {
-          stopConfirmPreviousFocus.focus();
+          actionConfirmPreviousFocus.focus();
         }
-        stopConfirmPreviousFocus = null;
+        actionConfirmPreviousFocus = null;
       }
 
       /**
-       * Ferme la modale de confirmation d'arrêt et résout la promesse en attente.
-       * @param {boolean} confirmed `true` si le joueur confirme l'arrêt, sinon `false`.
+       * Ferme la modale de confirmation et résout la promesse en attente.
+       * @param {boolean} confirmed `true` si le joueur confirme, sinon `false`.
        * @returns {void}
        * @throws {never} Ne lève pas d'erreur ; ignore les appels si aucune confirmation n'est en attente.
        * @example
-       * closeStopConfirmModal(true);
+       * closeActionConfirmModal(true);
        */
-      function closeStopConfirmModal(confirmed) {
+      function closeActionConfirmModal(confirmed) {
         var overlay = document.getElementById("ov-stop");
         if (overlay) {
           overlay.classList.remove("show");
           overlay.setAttribute("aria-hidden", "true");
         }
 
-        restoreStopConfirmFocus();
+        restoreActionConfirmFocus();
 
-        if (!stopConfirmResolver) return;
-        var resolve = stopConfirmResolver;
-        stopConfirmResolver = null;
+        if (!actionConfirmResolver) return;
+        var resolve = actionConfirmResolver;
+        actionConfirmResolver = null;
         resolve(Boolean(confirmed));
       }
 
       /**
-       * Affiche la modale intégrée de validation avant l'arrêt manuel de la roue.
-       * @returns {Promise<boolean>} `true` si le joueur confirme l'arrêt, sinon `false`.
+       * Affiche la modale intégrée de validation après une action sociale.
+       * @returns {Promise<boolean>} `true` si le joueur confirme, sinon `false`.
        * @throws {never} Retourne `true` si la modale n'est pas disponible.
        * @example
-       * if (await confirmStopWheel()) stopWheel();
+       * if (await confirmSocialAction()) startFastSpin();
        */
-      function confirmStopWheel() {
+      function confirmSocialAction() {
         var overlay = document.getElementById("ov-stop");
         var confirmBtn = document.getElementById("stop-confirm-btn");
         if (!overlay || !confirmBtn) return Promise.resolve(true);
 
-        if (stopConfirmResolver) return Promise.resolve(false);
+        if (actionConfirmResolver) return Promise.resolve(false);
 
-        stopConfirmPreviousFocus = document.activeElement;
+        actionConfirmPreviousFocus = document.activeElement;
         overlay.classList.add("show");
         overlay.setAttribute("aria-hidden", "false");
         setTimeout(function () {
@@ -2531,46 +2561,59 @@
         }, 0);
 
         return new Promise(function (resolve) {
-          stopConfirmResolver = resolve;
+          actionConfirmResolver = resolve;
         });
       }
 
       /**
-       * Lance la confirmation d'arrêt immédiatement ou la diffère jusqu'au retour de focus.
+       * Lance la confirmation après l'action sociale immédiatement ou la diffère jusqu'au retour de focus.
        * @returns {void}
-       * @throws {never} Ignore les clics tant que la fenêtre sociale n'a pas repris le focus.
+       * @throws {never} Ignore les clics tant qu'aucune action sociale n'est en cours.
        * @example
-       * requestStopWheelConfirmation();
+       * requestSocialActionConfirmation();
        */
-      function requestStopWheelConfirmation() {
-        if (state !== "fast" || !socialActionWindowRequested) return;
-        if (!socialActionWindowRefocused) {
-          stopConfirmPendingAfterFocus = true;
+      function requestSocialActionConfirmation() {
+        if (state !== "slow" || !socialActionWindowRequested) return;
+        if (actionConfirmResolver) return;
+        if (!socialActionWindowBlurred || !socialActionWindowRefocused) {
+          actionConfirmPendingAfterFocus = true;
           return;
         }
-        confirmStopWheel().then(function (confirmed) {
-          if (!confirmed) return;
-          stopWheel();
-        });
+        maybeResolvePendingActionConfirm();
+      }
+
+      /**
+       * Passe la roue du mode lent au mode rapide après confirmation.
+       * @returns {void}
+       * @throws {never} Ignore l'appel si la roue n'est pas en mode lent.
+       * @example
+       * startFastSpin();
+       */
+      function startFastSpin() {
+        if (state !== "slow") return;
+        cancelAnimationFrame(raf);
+        state = "fast";
+        setUI("fast");
+        raf = requestAnimationFrame(fastLoop);
       }
 
       document.getElementById("stop-cancel-btn").addEventListener("click", function () {
-        closeStopConfirmModal(false);
+        closeActionConfirmModal(false);
       });
 
       document.getElementById("stop-confirm-btn").addEventListener("click", function () {
-        closeStopConfirmModal(true);
+        closeActionConfirmModal(true);
       });
 
       document.getElementById("ov-stop").addEventListener("click", function (event) {
         if (event.target === event.currentTarget) {
-          closeStopConfirmModal(false);
+          closeActionConfirmModal(false);
         }
       });
 
       document.addEventListener("keydown", function (event) {
-        if (event.key === "Escape" && stopConfirmResolver) {
-          closeStopConfirmModal(false);
+        if (event.key === "Escape" && actionConfirmResolver) {
+          closeActionConfirmModal(false);
         }
       });
 
@@ -2592,7 +2635,7 @@
 
       document.getElementById("btn-jouer").addEventListener("click", function () {
         if (state !== "idle") return;
-        resetStopConfirmFlowState();
+        resetSocialActionConfirmFlowState();
         state = "slow";
         setUI("slow");
         raf = requestAnimationFrame(slowLoop);
@@ -2604,18 +2647,23 @@
         if (!target) return;
         const w = window.open(target, "_blank", "noopener,noreferrer");
         if (w) w.opener = null;
+        socialActionWindowRef = w || null;
         socialActionWindowRequested = true;
         socialActionWindowBlurred = false;
         socialActionWindowRefocused = false;
-        stopConfirmPendingAfterFocus = false;
-        cancelAnimationFrame(raf);
-        state = "fast";
-        setUI("fast");
-        raf = requestAnimationFrame(fastLoop);
+        socialActionWindowRefocusHandled = false;
+        actionConfirmPendingAfterFocus = true;
+        if (!w) {
+          socialActionWindowBlurred = true;
+          socialActionWindowRefocused = true;
+        } else {
+          startSocialActionWindowCloseWatcher();
+        }
+        requestSocialActionConfirmation();
       });
 
       document.getElementById("btn-stop").addEventListener("click", function () {
-        requestStopWheelConfirmation();
+        stopWheel();
       });
 
       document.getElementById("hub").addEventListener("click", function () {
@@ -2795,8 +2843,8 @@
       }
 
       function resetGame(advanceAction) {
-        closeStopConfirmModal(false);
-        resetStopConfirmFlowState();
+        closeActionConfirmModal(false);
+        resetSocialActionConfirmFlowState();
         document.getElementById("ov-win").classList.remove("show");
         document.getElementById("ov-loss").classList.remove("show");
 

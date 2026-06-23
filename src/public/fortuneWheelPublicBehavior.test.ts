@@ -71,13 +71,22 @@ async function loadPublicWheel(options?: {
   runtimeConfig?: { sbUrl?: string; sbAnonKey?: string };
 }) {
   const logSpinResponses = Array.isArray(options?.logSpinResponses) ? [...options.logSpinResponses] : [];
+  const actionWindowRef = {
+    closed: false,
+    opener: null as null | Window,
+  };
+  const resolvedPublicPayload =
+    options?.publicPayload ??
+    (options?.runtimeConfig?.sbUrl && Array.isArray(options?.actions) && options.actions.length > 0
+      ? { actions: options.actions }
+      : null);
   const fetchMock = vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
     void init;
     const url = String(input);
     if (url.includes("/rpc/get_public_game_payload")) {
       return {
         ok: true,
-        json: async () => options?.publicPayload ?? null,
+        json: async () => resolvedPublicPayload,
       };
     }
 
@@ -110,7 +119,7 @@ async function loadPublicWheel(options?: {
     pretendToBeVisual: true,
     beforeParse(window: Window) {
       const domWindow = window as Window & typeof globalThis;
-      const openMock = vi.fn(() => null);
+      const openMock = vi.fn(() => actionWindowRef);
       Object.defineProperty(domWindow, "fetch", { value: fetchMock, writable: true });
       Object.defineProperty(domWindow, "alert", { value: vi.fn(), writable: true });
       Object.defineProperty(domWindow, "open", { value: openMock, writable: true });
@@ -140,7 +149,7 @@ async function loadPublicWheel(options?: {
   });
 
   await settle();
-  return { dom, fetchMock };
+  return { dom, fetchMock, actionWindowRef };
 }
 
 async function primeWinningState(exposed: PublicWheelWindow, segmentIndex = 1) {
@@ -243,7 +252,7 @@ describe("fortune-wheel public behavior", () => {
     expect(document.getElementById("main-title")?.textContent).toBe("SPIN & WIN!");
     expect(document.getElementById("btn-jouer")?.textContent).toBe("PLAY");
     expect((document.getElementById("f-name") as HTMLInputElement).placeholder).toBe("Your first name");
-    expect(document.getElementById("stop-confirm-btn")?.textContent).toBe("Yes, stop the wheel");
+    expect(document.getElementById("stop-confirm-btn")?.textContent).toBe("Yes, start the wheel");
 
     dom.window.close();
   });
@@ -404,7 +413,7 @@ describe("fortune-wheel public behavior", () => {
     dom.window.close();
   });
 
-  it("affiche la confirmation d'arrêt seulement après le retour de focus sur la roue", async () => {
+  it("affiche la popup seulement au retour sur la roue puis passe en vitesse rapide après confirmation", async () => {
     const { dom } = await loadPublicWheel({
       actions: [{ source: "google", target: "https://google.example/review" }],
     });
@@ -419,11 +428,10 @@ describe("fortune-wheel public behavior", () => {
 
     playButton.click();
     actionButton.click();
-    stopButton.click();
     await settle();
 
     expect(stopOverlay.classList.contains("show")).toBe(false);
-    expect(stopButton.style.display).toBe("flex");
+    expect(stopButton.style.display).toBe("none");
 
     dom.window.dispatchEvent(new dom.window.Event("blur"));
     dom.window.dispatchEvent(new dom.window.Event("focus"));
@@ -435,9 +443,9 @@ describe("fortune-wheel public behavior", () => {
     await settle();
 
     expect(stopOverlay.classList.contains("show")).toBe(false);
-    expect(stopButton.style.display).toBe("flex");
+    expect(stopButton.style.display).toBe("none");
 
-    stopButton.click();
+    dom.window.dispatchEvent(new dom.window.Event("focus"));
     await settle();
 
     expect(stopOverlay.classList.contains("show")).toBe(true);
@@ -451,7 +459,35 @@ describe("fortune-wheel public behavior", () => {
     dom.window.close();
   });
 
-  it("réinitialise proprement la confirmation d'arrêt pour éviter un blocage au spin suivant", async () => {
+  it("affiche aussi la popup quand la fenêtre sociale est simplement fermée", async () => {
+    const { dom, actionWindowRef } = await loadPublicWheel({
+      actions: [{ source: "google", target: "https://google.example/review" }],
+    });
+
+    const { document } = dom.window;
+    const playButton = document.getElementById("btn-jouer") as HTMLButtonElement;
+    const actionButton = document.getElementById("btn-ig") as HTMLButtonElement;
+    const stopOverlay = document.getElementById("ov-stop") as HTMLDivElement;
+    const confirmButton = document.getElementById("stop-confirm-btn") as HTMLButtonElement;
+
+    playButton.click();
+    actionButton.click();
+    await settle();
+
+    expect(stopOverlay.classList.contains("show")).toBe(false);
+
+    actionWindowRef.closed = true;
+    await new Promise((resolve) => setTimeout(resolve, 300));
+
+    expect(stopOverlay.classList.contains("show")).toBe(true);
+
+    confirmButton.click();
+    await settle();
+
+    dom.window.close();
+  });
+
+  it("réinitialise proprement la popup de confirmation pour éviter un blocage au spin suivant", async () => {
     const { dom } = await loadPublicWheel({
       actions: [{ source: "google", target: "https://google.example/review" }],
     });
@@ -460,16 +496,11 @@ describe("fortune-wheel public behavior", () => {
     const { document } = dom.window;
     const playButton = document.getElementById("btn-jouer") as HTMLButtonElement;
     const actionButton = document.getElementById("btn-ig") as HTMLButtonElement;
-    const stopButton = document.getElementById("btn-stop") as HTMLButtonElement;
     const stopOverlay = document.getElementById("ov-stop") as HTMLDivElement;
 
     playButton.click();
     actionButton.click();
-    stopButton.click();
     await settle();
-
-    expect(stopOverlay.classList.contains("show")).toBe(false);
-
     dom.window.dispatchEvent(new dom.window.Event("blur"));
     dom.window.dispatchEvent(new dom.window.Event("focus"));
     await settle();
@@ -484,11 +515,7 @@ describe("fortune-wheel public behavior", () => {
 
     playButton.click();
     actionButton.click();
-    stopButton.click();
     await settle();
-
-    expect(stopOverlay.classList.contains("show")).toBe(false);
-
     dom.window.dispatchEvent(new dom.window.Event("blur"));
     dom.window.dispatchEvent(new dom.window.Event("focus"));
     await settle();
@@ -515,9 +542,28 @@ describe("fortune-wheel public behavior", () => {
 
     resetGame(true);
 
-    expect(localStorage.getItem("revyu.wheelActionIndex.v1.game-1")).toBe("1");
+    expect(localStorage.getItem("revyu.wheelActionIndex.v1.game-1")).toBeNull();
     expect(actionLabel).toHaveTextContent("SUIVEZ-NOUS SUR FACEBOOK");
     expect(actionIcon).toHaveAttribute("data-platform", "facebook");
+
+    dom.window.close();
+  });
+
+  it("privilégie la première action renvoyée par le payload public plutôt qu'un ancien cache local", async () => {
+    const { dom } = await loadPublicWheel({
+      actions: [{ source: "instagram", target: "https://instagram.example/revyu" }],
+      publicPayload: {
+        actions: [{ source: "google", target: "https://google.example/review" }],
+      },
+      runtimeConfig: { sbUrl: "https://demo.supabase.co", sbAnonKey: "anon" },
+    });
+
+    const { document } = dom.window;
+    const actionLabel = document.getElementById("ig-main");
+    const actionIcon = document.getElementById("ig-icon-img");
+
+    expect(actionLabel).toHaveTextContent("LAISSEZ UN AVIS GOOGLE");
+    expect(actionIcon).toHaveAttribute("data-platform", "google");
 
     dom.window.close();
   });
@@ -540,7 +586,6 @@ describe("fortune-wheel public behavior", () => {
 
     playButton.click();
     actionButton.click();
-    stopButton.click();
     await settle();
 
     dom.window.dispatchEvent(new dom.window.Event("blur"));
@@ -548,6 +593,9 @@ describe("fortune-wheel public behavior", () => {
     await settle();
 
     confirmButton.click();
+    await settle();
+
+    stopButton.click();
     await settle();
 
     const logSpinCalls = fetchMock.mock.calls.filter(([input]) => String(input).includes("/functions/v1/log-spin"));

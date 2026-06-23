@@ -145,16 +145,16 @@ describe("public/fortune-wheel.html", () => {
     expect(html).toContain("border: 1px solid var(--popup-outline-strong);");
   });
 
-  it("demande une confirmation avant l'arrêt manuel de la roue", () => {
+  it("demande une confirmation avant de passer la roue en mode rapide", () => {
     const filePath = path.resolve(process.cwd(), "public", "fortune-wheel.html");
     const html = readFileSync(filePath, "utf-8");
 
-    expect(html).toContain("function confirmStopWheel()");
-    expect(html).toContain("function requestStopWheelConfirmation()");
+    expect(html).toContain("function confirmSocialAction()");
+    expect(html).toContain("function requestSocialActionConfirmation()");
+    expect(html).toContain("function startFastSpin()");
     expect(html).toContain('id="ov-stop"');
-    expect(html).toContain("closeStopConfirmModal(true)");
+    expect(html).toContain("closeActionConfirmModal(true)");
     expect(html).toContain('window.addEventListener("focus", function () {');
-    expect(html).toContain("stopConfirmPendingAfterFocus = true;");
     expect(html).toContain("handleWheelFocusReturn();");
   });
 
