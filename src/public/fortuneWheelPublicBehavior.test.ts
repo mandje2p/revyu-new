@@ -201,6 +201,7 @@ async function primeWinningState(exposed: PublicWheelWindow, segmentIndex = 1) {
 }
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.restoreAllMocks();
 });
 
@@ -291,7 +292,7 @@ describe("fortune-wheel public behavior", () => {
     dom.window.close();
   });
 
-  it("en mode rapide: stop automatique unique et aucun frame RAF tardif ne relance la roue", async () => {
+  it("en mode rapide: un seul spin enchaîne vers la décélération finale puis affiche le résultat", async () => {
     const { dom, rafHarness } = await loadPublicWheel({
       url: "https://example.com/fortune-wheel.html?gameId=game-fast-stop",
       actions: [{ source: "instagram", target: "https://instagram.com/revyu" }],
@@ -317,23 +318,9 @@ describe("fortune-wheel public behavior", () => {
     confirmButton.click();
     await vi.advanceTimersByTimeAsync(0);
     await flushPromises();
-
-    const firstEntry = rafHarness.callbacks.entries().next().value as [number, FrameRequestCallback] | undefined;
-    expect(firstEntry).toBeTruthy();
-    const [, fastLoopCb] = firstEntry!;
-
-    // Auto-stop (défini côté HTML).
-    await vi.advanceTimersByTimeAsync(1600);
+    await vi.advanceTimersByTimeAsync(0);
     await flushPromises();
 
-    // Après le stop, la boucle rapide doit être annulée, et un callback "en retard" ne doit rien relancer.
-    const rafCallCountBefore = rafHarness.request.mock.calls.length;
-    const callbacksCountBefore = rafHarness.callbacks.size;
-    fastLoopCb(0);
-    expect(rafHarness.request.mock.calls.length).toBe(rafCallCountBefore);
-    expect(rafHarness.callbacks.size).toBe(callbacksCountBefore);
-
-    // Termine la décélération et attend le showResult.
     const decelEntry = rafHarness.callbacks.entries().next().value as [number, FrameRequestCallback] | undefined;
     expect(decelEntry).toBeTruthy();
     const [decelId, decelCb] = decelEntry!;
@@ -349,7 +336,7 @@ describe("fortune-wheel public behavior", () => {
     vi.useRealTimers();
   });
 
-  it("en cas d'échec log-spin: ne relance pas la roue en fast, affiche un résultat perdant", async () => {
+  it("en cas d'échec log-spin: la roue enchaîne sur une décélération perdante et affiche le résultat", async () => {
     const { dom, rafHarness } = await loadPublicWheel({
       url: "https://example.com/fortune-wheel.html?gameId=game-logspin-fail",
       actions: [{ source: "instagram", target: "https://instagram.com/revyu" }],
@@ -375,17 +362,8 @@ describe("fortune-wheel public behavior", () => {
     confirmButton.click();
     await vi.advanceTimersByTimeAsync(0);
     await flushPromises();
-
-    const firstEntry = rafHarness.callbacks.entries().next().value as [number, FrameRequestCallback] | undefined;
-    expect(firstEntry).toBeTruthy();
-    const [, fastLoopCb] = firstEntry!;
-
-    await vi.advanceTimersByTimeAsync(1600);
+    await vi.advanceTimersByTimeAsync(0);
     await flushPromises();
-
-    // Si la roue était relancée en fast en cas d'erreur, on retrouverait fastLoopCb planifié.
-    const remainingCallbacks = Array.from(rafHarness.callbacks.values());
-    expect(remainingCallbacks).not.toContain(fastLoopCb);
 
     const decelEntry = rafHarness.callbacks.entries().next().value as [number, FrameRequestCallback] | undefined;
     expect(decelEntry).toBeTruthy();

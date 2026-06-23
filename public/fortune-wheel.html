@@ -2368,23 +2368,6 @@
       var state = "idle";
       var angle = 0;
       var raf = null;
-      var autoStopWheelTimer = null;
-      var FAST_SPIN_AUTO_STOP_DELAY_MS = 1400;
-
-      function clearAutoStopWheelTimer() {
-        if (autoStopWheelTimer) {
-          window.clearTimeout(autoStopWheelTimer);
-          autoStopWheelTimer = null;
-        }
-      }
-
-      function scheduleAutoStopWheel() {
-        clearAutoStopWheelTimer();
-        autoStopWheelTimer = window.setTimeout(function () {
-          autoStopWheelTimer = null;
-          stopWheel();
-        }, FAST_SPIN_AUTO_STOP_DELAY_MS);
-      }
 
       function setUI(s) {
         var hasCurrentActionTarget = typeof CONFIG.btnInstagramUrl === "string" && CONFIG.btnInstagramUrl.trim() !== "";
@@ -2416,6 +2399,7 @@
       var SLOW_SPIN_RAD_PER_MS = TAU / 12000;
       var FAST_SPIN_RAD_PER_MS = TAU / 420;
       var slowSpinPaused = false;
+      var spinRequestSequence = 0;
 
       function resetFrameClock() {
         lastFrameTs = null;
@@ -2649,7 +2633,7 @@
         state = "fast";
         setUI("fast");
         raf = requestAnimationFrame(fastLoop);
-        scheduleAutoStopWheel();
+        stopWheel();
       }
 
       document.getElementById("stop-cancel-btn").addEventListener("click", function () {
@@ -2806,11 +2790,7 @@
        */
       function stopWheel() {
         if (state !== "fast") return;
-        clearAutoStopWheelTimer();
-        cancelAnimationFrame(raf);
-        resetFrameClock();
-        state = "result";
-        setUI("result");
+        var requestId = ++spinRequestSequence;
         setFormError(null);
         LAST_WIN_ID = null;
         LAST_PRIZE_LABEL = null;
@@ -2824,14 +2804,22 @@
           { throwOnError: true },
         )
           .then(function (response) {
+            if (requestId !== spinRequestSequence || state !== "fast") return response;
             var targetIdx = resolveServerResultSegmentIndex(response);
+            cancelAnimationFrame(raf);
+            resetFrameClock();
+            state = "result";
+            setUI("result");
             animateWheelToSegment(targetIdx);
             return response;
           })
-          .catch(function (error) {
-            // En cas d'échec réseau, on stop quand même la roue et on affiche un résultat.
-            // Par défaut, on retombe sur le segment perdant pour éviter d'afficher un gain non confirmé.
+          .catch(function () {
+            if (requestId !== spinRequestSequence || state !== "fast") return null;
             var fallbackIndex = resolveServerResultSegmentIndex(null);
+            cancelAnimationFrame(raf);
+            resetFrameClock();
+            state = "result";
+            setUI("result");
             animateWheelToSegment(fallbackIndex);
             setFormError(getGameI18n(CONFIG.gameLanguage).logSpinFallback);
             return null;
@@ -2905,7 +2893,7 @@
       function resetGame(advanceAction) {
         closeActionConfirmModal(false);
         resetSocialActionConfirmFlowState();
-        clearAutoStopWheelTimer();
+        spinRequestSequence += 1;
         cancelAnimationFrame(raf);
         slowSpinPaused = false;
         document.getElementById("ov-win").classList.remove("show");
