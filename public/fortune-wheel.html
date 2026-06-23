@@ -1048,7 +1048,7 @@
           stopTitle: "Did you complete the action?",
           stopSub: "Confirm that you completed the requested action, such as leaving a review or following the account, before starting the fast spin.",
           stopBoxTitle: "Last step",
-          stopBoxSub: "Once confirmed, the wheel switches to fast mode: you'll be able to stop it whenever you want.",
+          stopBoxSub: "Once confirmed, the wheel spins fast and stops automatically on the result.",
           stopCancel: "I'll finish first",
           stopConfirm: "Yes, start the wheel",
           formAlert: "Please fill in all fields.",
@@ -1088,7 +1088,7 @@
           stopTitle: "¿Has terminado la acción?",
           stopSub: "Confirma que has realizado la acción solicitada, como dejar una reseña o seguir la cuenta, antes de iniciar el giro rápido.",
           stopBoxTitle: "Último paso",
-          stopBoxSub: "Una vez validado, la ruleta pasa a modo rápido: podrás detenerla cuando quieras.",
+          stopBoxSub: "Una vez validado, la ruleta gira rápido y se detiene automáticamente en el resultado.",
           stopCancel: "Primero termino",
           stopConfirm: "Sí, iniciar la ruleta",
           formAlert: "Por favor, completa todos los campos.",
@@ -2397,18 +2397,35 @@
         return 1 - Math.pow(1 - t, 4);
       }
 
-      function slowLoop() {
-        angle += 0.004;
-        if (angle > 2 * Math.PI) angle -= 2 * Math.PI;
+      function slowLoop(now) {
+        if (state !== "slow") return;
+        advanceAngle(now, SLOW_SPIN_RAD_PER_MS);
         drawWheel(angle);
         raf = requestAnimationFrame(slowLoop);
       }
 
-      function fastLoop() {
-        angle += 0.1;
-        if (angle > 2 * Math.PI) angle -= 2 * Math.PI;
+      function fastLoop(now) {
+        if (state !== "fast") return;
+        advanceAngle(now, FAST_SPIN_RAD_PER_MS);
         drawWheel(angle);
         raf = requestAnimationFrame(fastLoop);
+      }
+
+      var TAU = 2 * Math.PI;
+      var lastFrameTs = null;
+      var SLOW_SPIN_RAD_PER_MS = TAU / 12000;
+      var FAST_SPIN_RAD_PER_MS = TAU / 600;
+
+      function resetFrameClock() {
+        lastFrameTs = null;
+      }
+
+      function advanceAngle(now, radPerMs) {
+        var ts = typeof now === "number" ? now : performance.now();
+        var prev = lastFrameTs === null ? ts : lastFrameTs;
+        var dt = Math.max(0, ts - prev);
+        lastFrameTs = ts;
+        angle = (angle + radPerMs * dt) % TAU;
       }
 
       var actionConfirmResolver = null;
@@ -2600,7 +2617,7 @@
       }
 
       /**
-       * Passe la roue du mode lent au mode rapide après confirmation.
+       * Passe la roue du mode lent au mode rapide après confirmation, puis programme un stop automatique.
        * @returns {void}
        * @throws {never} Ignore l'appel si la roue n'est pas en mode lent.
        * @example
@@ -2609,6 +2626,7 @@
       function startFastSpin() {
         if (state !== "slow") return;
         cancelAnimationFrame(raf);
+        resetFrameClock();
         state = "fast";
         setUI("fast");
         raf = requestAnimationFrame(fastLoop);
@@ -2656,6 +2674,7 @@
         resetSocialActionConfirmFlowState();
         state = "slow";
         setUI("slow");
+        resetFrameClock();
         raf = requestAnimationFrame(slowLoop);
       });
 
@@ -2761,7 +2780,7 @@
       /**
        * Demande au backend le résultat durci du spin puis n'utilise le client que pour l'animation.
        * @returns {void}
-       * @throws {never} En cas d'échec réseau, la roue repart en mode rapide pour éviter un blocage de l'UI.
+       * @throws {never} En cas d'échec réseau, affiche un résultat "perdu" pour éviter un gain non confirmé.
        * @example
        * stopWheel();
        */
@@ -2769,6 +2788,7 @@
         if (state !== "fast") return;
         clearAutoStopWheelTimer();
         cancelAnimationFrame(raf);
+        resetFrameClock();
         state = "result";
         setUI("result");
         setFormError(null);
@@ -2789,11 +2809,11 @@
             return response;
           })
           .catch(function (error) {
-            state = "fast";
-            setUI("fast");
-            raf = requestAnimationFrame(fastLoop);
-            scheduleAutoStopWheel();
-            setFormError(error instanceof Error ? error.message : getGameI18n(CONFIG.gameLanguage).logSpinFallback);
+            // En cas d'échec réseau, on stop quand même la roue et on affiche un résultat.
+            // Par défaut, on retombe sur le segment perdant pour éviter d'afficher un gain non confirmé.
+            var fallbackIndex = resolveServerResultSegmentIndex(null);
+            animateWheelToSegment(fallbackIndex);
+            setFormError(getGameI18n(CONFIG.gameLanguage).logSpinFallback);
             return null;
           });
       }

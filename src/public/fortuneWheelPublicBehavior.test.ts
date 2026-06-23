@@ -15,6 +15,12 @@ type MockJsonResponse = {
   payload?: Record<string, unknown> | null;
 };
 
+type RafHarness = {
+  callbacks: Map<number, FrameRequestCallback>;
+  request: ReturnType<typeof vi.fn>;
+  cancel: ReturnType<typeof vi.fn>;
+};
+
 const filePath = path.resolve(process.cwd(), "public", "fortune-wheel.html");
 const html = readFileSync(filePath, "utf-8");
 
@@ -22,6 +28,11 @@ const settle = async () => {
   await Promise.resolve();
   await Promise.resolve();
   await new Promise((resolve) => setTimeout(resolve, 0));
+};
+
+const flushPromises = async () => {
+  await Promise.resolve();
+  await Promise.resolve();
 };
 
 type PublicWheelWindow = Window & {
@@ -70,6 +81,17 @@ async function loadPublicWheel(options?: {
   gainEmailResponse?: MockJsonResponse | null;
   runtimeConfig?: { sbUrl?: string; sbAnonKey?: string };
 }) {
+  const rafCallbacks = new Map<number, FrameRequestCallback>();
+  let nextRafId = 0;
+  const requestAnimationFrameMock = vi.fn((cb: FrameRequestCallback) => {
+    nextRafId += 1;
+    rafCallbacks.set(nextRafId, cb);
+    return nextRafId;
+  });
+  const cancelAnimationFrameMock = vi.fn((id: number) => {
+    rafCallbacks.delete(id);
+  });
+
   const logSpinResponses = Array.isArray(options?.logSpinResponses) ? [...options.logSpinResponses] : [];
   const actionWindowRef = {
     closed: false,
@@ -123,10 +145,17 @@ async function loadPublicWheel(options?: {
       Object.defineProperty(domWindow, "fetch", { value: fetchMock, writable: true });
       Object.defineProperty(domWindow, "alert", { value: vi.fn(), writable: true });
       Object.defineProperty(domWindow, "open", { value: openMock, writable: true });
-      Object.defineProperty(domWindow, "requestAnimationFrame", { value: () => 1, writable: true });
-      Object.defineProperty(domWindow, "cancelAnimationFrame", { value: () => undefined, writable: true });
+      Object.defineProperty(domWindow, "requestAnimationFrame", { value: requestAnimationFrameMock, writable: true });
+      Object.defineProperty(domWindow, "cancelAnimationFrame", { value: cancelAnimationFrameMock, writable: true });
       Object.defineProperty(domWindow, "devicePixelRatio", { value: 1, configurable: true });
       Object.defineProperty(domWindow.performance, "now", { value: () => 0, configurable: true });
+      Object.defineProperty(domWindow, "__revyuRafHarness", {
+        value: {
+          callbacks: rafCallbacks,
+          request: requestAnimationFrameMock,
+          cancel: cancelAnimationFrameMock,
+        } satisfies RafHarness,
+      });
       Object.defineProperty(domWindow.HTMLElement.prototype, "offsetWidth", {
         configurable: true,
         get() {
@@ -149,7 +178,12 @@ async function loadPublicWheel(options?: {
   });
 
   await settle();
-  return { dom, fetchMock, actionWindowRef };
+  return {
+    dom,
+    fetchMock,
+    actionWindowRef,
+    rafHarness: (dom.window as unknown as { __revyuRafHarness: RafHarness }).__revyuRafHarness,
+  };
 }
 
 async function primeWinningState(exposed: PublicWheelWindow, segmentIndex = 1) {
@@ -255,6 +289,117 @@ describe("fortune-wheel public behavior", () => {
     expect(document.getElementById("stop-confirm-btn")?.textContent).toBe("Yes, start the wheel");
 
     dom.window.close();
+  });
+
+  it("en mode rapide: stop automatique unique et aucun frame RAF tardif ne relance la roue", async () => {
+    const { dom, rafHarness } = await loadPublicWheel({
+      url: "https://example.com/fortune-wheel.html?gameId=game-fast-stop",
+      actions: [{ source: "instagram", target: "https://instagram.com/revyu" }],
+      runtimeConfig: { sbUrl: "https://demo.supabase.co", sbAnonKey: "anon" },
+      logSpinPayload: { spinResult: { win: false } },
+    });
+
+    vi.useFakeTimers();
+    vi.spyOn(Math, "random").mockReturnValue(0);
+
+    const { document } = dom.window;
+    const playButton = document.getElementById("btn-jouer") as HTMLButtonElement;
+    const actionButton = document.getElementById("btn-ig") as HTMLButtonElement;
+    const confirmButton = document.getElementById("stop-confirm-btn") as HTMLButtonElement;
+
+    playButton.click();
+    actionButton.click();
+    dom.window.dispatchEvent(new dom.window.Event("blur"));
+    dom.window.dispatchEvent(new dom.window.Event("focus"));
+    await vi.advanceTimersByTimeAsync(0);
+    await flushPromises();
+
+    confirmButton.click();
+    await vi.advanceTimersByTimeAsync(0);
+    await flushPromises();
+
+    const firstEntry = rafHarness.callbacks.entries().next().value as [number, FrameRequestCallback] | undefined;
+    expect(firstEntry).toBeTruthy();
+    const [, fastLoopCb] = firstEntry!;
+
+    // Auto-stop (défini côté HTML).
+    await vi.advanceTimersByTimeAsync(1600);
+    await flushPromises();
+
+    // Après le stop, la boucle rapide doit être annulée, et un callback "en retard" ne doit rien relancer.
+    const rafCallCountBefore = rafHarness.request.mock.calls.length;
+    const callbacksCountBefore = rafHarness.callbacks.size;
+    fastLoopCb(0);
+    expect(rafHarness.request.mock.calls.length).toBe(rafCallCountBefore);
+    expect(rafHarness.callbacks.size).toBe(callbacksCountBefore);
+
+    // Termine la décélération et attend le showResult.
+    const decelEntry = rafHarness.callbacks.entries().next().value as [number, FrameRequestCallback] | undefined;
+    expect(decelEntry).toBeTruthy();
+    const [decelId, decelCb] = decelEntry!;
+    decelCb(5000);
+    rafHarness.callbacks.delete(decelId);
+
+    await vi.advanceTimersByTimeAsync(450);
+    await flushPromises();
+
+    expect(document.getElementById("ov-loss")?.classList.contains("show")).toBe(true);
+
+    dom.window.close();
+    vi.useRealTimers();
+  });
+
+  it("en cas d'échec log-spin: ne relance pas la roue en fast, affiche un résultat perdant", async () => {
+    const { dom, rafHarness } = await loadPublicWheel({
+      url: "https://example.com/fortune-wheel.html?gameId=game-logspin-fail",
+      actions: [{ source: "instagram", target: "https://instagram.com/revyu" }],
+      runtimeConfig: { sbUrl: "https://demo.supabase.co", sbAnonKey: "anon" },
+      logSpinResponses: [{ ok: false, status: 500, payload: { message: "boom" } }],
+    });
+
+    vi.useFakeTimers();
+    vi.spyOn(Math, "random").mockReturnValue(0);
+
+    const { document } = dom.window;
+    const playButton = document.getElementById("btn-jouer") as HTMLButtonElement;
+    const actionButton = document.getElementById("btn-ig") as HTMLButtonElement;
+    const confirmButton = document.getElementById("stop-confirm-btn") as HTMLButtonElement;
+
+    playButton.click();
+    actionButton.click();
+    dom.window.dispatchEvent(new dom.window.Event("blur"));
+    dom.window.dispatchEvent(new dom.window.Event("focus"));
+    await vi.advanceTimersByTimeAsync(0);
+    await flushPromises();
+
+    confirmButton.click();
+    await vi.advanceTimersByTimeAsync(0);
+    await flushPromises();
+
+    const firstEntry = rafHarness.callbacks.entries().next().value as [number, FrameRequestCallback] | undefined;
+    expect(firstEntry).toBeTruthy();
+    const [, fastLoopCb] = firstEntry!;
+
+    await vi.advanceTimersByTimeAsync(1600);
+    await flushPromises();
+
+    // Si la roue était relancée en fast en cas d'erreur, on retrouverait fastLoopCb planifié.
+    const remainingCallbacks = Array.from(rafHarness.callbacks.values());
+    expect(remainingCallbacks).not.toContain(fastLoopCb);
+
+    const decelEntry = rafHarness.callbacks.entries().next().value as [number, FrameRequestCallback] | undefined;
+    expect(decelEntry).toBeTruthy();
+    const [decelId, decelCb] = decelEntry!;
+    decelCb(5000);
+    rafHarness.callbacks.delete(decelId);
+
+    await vi.advanceTimersByTimeAsync(450);
+    await flushPromises();
+
+    expect(document.getElementById("ov-loss")?.classList.contains("show")).toBe(true);
+
+    dom.window.close();
+    vi.useRealTimers();
   });
 
   it("révèle que submitForm saute l'enrichissement joueur quand un winId existe déjà", async () => {
