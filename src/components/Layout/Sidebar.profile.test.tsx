@@ -67,7 +67,7 @@ describe("Sidebar (profil)", () => {
       </LanguageProvider>,
     );
 
-    expect(screen.getByRole("button", { name: "Ouvrir les paramètres" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Ouvrir les paramètres" })).toBeInTheDocument();
     expect(screen.queryByText("Compte")).not.toBeInTheDocument();
     expect(screen.queryByText("Paramètres")).not.toBeInTheDocument();
   });
@@ -95,7 +95,7 @@ describe("Sidebar (profil)", () => {
       </LanguageProvider>,
     );
 
-    await user.click(screen.getByRole("button", { name: "Ouvrir les paramètres" }));
+    await user.click(screen.getByRole("link", { name: "Ouvrir les paramètres" }));
     expect(screen.getByTestId("location")).toHaveTextContent("/settings");
   });
 });

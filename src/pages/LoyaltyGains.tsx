@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTheme } from "../contexts/ThemeContext";
 import { Card, CardContent } from "../components/ui/card";
 import { Button } from "../components/ui/button";
 import { ToggleSwitch } from "../components/ui/toggle-switch";
 import { PremiumHero, PremiumPage } from "../components/PremiumPage";
-import { PlusIcon, Trash2Icon } from "lucide-react";
+import { Spinner } from "../components/ui/spinner";
+import { Trash2Icon } from "lucide-react";
 import {
   buildSnapshotPlayLink,
   loadSelectedGameSnapshot,
@@ -298,7 +299,9 @@ export const LoyaltyGains = (): JSX.Element => {
     return readLossProbabilityPctForSelectedGame();
   });
   const [alwaysWin, setAlwaysWin] = useState(() => lossProbabilityPct === 0);
-  const [isSaved, setIsSaved] = useState(false);
+  const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [saveRevision, setSaveRevision] = useState(0);
   const [remoteSnapshot, setRemoteSnapshot] = useState<AdminGameSnapshot | null>(null);
 
   const [gains, setGains] = useState<GainRow[]>(() => {
@@ -314,6 +317,31 @@ export const LoyaltyGains = (): JSX.Element => {
           { id: "4", name: "-10%", category: "Codes promo", probability: 25, stockInitial: "-", stockUnlimited: true },
         ];
   });
+
+  const remoteSnapshotRef = useRef<AdminGameSnapshot | null>(null);
+  const gainsRef = useRef<GainRow[]>(gains);
+  const lossProbabilityRef = useRef<number>(lossProbabilityPct);
+  const saveRevisionRef = useRef<number>(saveRevision);
+  const inFlightSaveRef = useRef(false);
+  const queuedSaveRef = useRef(false);
+  const autosaveTimeoutRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    remoteSnapshotRef.current = remoteSnapshot;
+  }, [remoteSnapshot]);
+
+  useEffect(() => {
+    gainsRef.current = gains;
+  }, [gains]);
+
+  useEffect(() => {
+    lossProbabilityRef.current = lossProbabilityPct;
+    setAlwaysWin(lossProbabilityPct === 0);
+  }, [lossProbabilityPct]);
+
+  useEffect(() => {
+    saveRevisionRef.current = saveRevision;
+  }, [saveRevision]);
 
   useEffect(() => {
     const next = readPrizesForSelectedGame();
@@ -358,6 +386,102 @@ export const LoyaltyGains = (): JSX.Element => {
   }, []);
 
   /**
+   * Marque la configuration comme "modifiée" afin de déclencher l'auto-save (debounced) côté Supabase.
+   *
+   * - Réinitialise l'UI de sauvegarde (on repasse en état "idle")
+   * - Incrémente un compteur local afin d'orchestrer le `useEffect` de debounce
+   *
+   * @returns {void}
+   * @example
+   * // Après une saisie utilisateur
+   * markDirty();
+   */
+  const markDirty = () => {
+    setSaveStatus("idle");
+    setSaveError(null);
+    setSaveRevision((value) => value + 1);
+  };
+
+  /**
+   * Persiste la configuration (gains + probabilité PERDU) dans Supabase.
+   *
+   * Déclenchée :
+   * - automatiquement (debounced) après une modification utilisateur
+   * - manuellement via le bouton "ENREGISTRER"
+   * - via "Réessayer" en cas d'erreur
+   *
+   * Gestion de concurrence :
+   * - si une sauvegarde est déjà en cours, une relance est "queue" et rejouée en fin de requête.
+   *
+   * @returns {Promise<void>} Résout une fois la sauvegarde terminée (succès ou erreur UI).
+   * @throws {never} Les erreurs Supabase sont capturées et reflétées via `saveStatus="error"`.
+   * @example
+   * await runRemoteSave();
+   */
+  const runRemoteSave = async (): Promise<void> => {
+    if (!isSupabaseConfigured || !supabase || typeof window === "undefined") return;
+    const snapshot = remoteSnapshotRef.current;
+    if (!snapshot) return;
+
+    if (inFlightSaveRef.current) {
+      queuedSaveRef.current = true;
+      return;
+    }
+
+    const revisionAtStart = saveRevisionRef.current;
+    inFlightSaveRef.current = true;
+    setSaveStatus("saving");
+    setSaveError(null);
+
+    try {
+      const nextSnapshot = await savePrizesConfiguration(
+        supabase,
+        window.localStorage,
+        snapshot,
+        gainsRef.current,
+        { lossProbabilityPct: lossProbabilityRef.current },
+      );
+
+      if (!nextSnapshot) {
+        throw new Error("savePrizesConfiguration returned null");
+      }
+
+      remoteSnapshotRef.current = nextSnapshot;
+      setRemoteSnapshot(nextSnapshot);
+      setGains(nextSnapshot.prizes);
+      setLossProbabilityPct(nextSnapshot.wheel.lossProbabilityPct);
+      setSaveStatus("saved");
+    } catch (error) {
+      const message = error instanceof Error && error.message ? error.message : "unknown error";
+      setSaveStatus("error");
+      setSaveError(message);
+    } finally {
+      inFlightSaveRef.current = false;
+    }
+
+    if (queuedSaveRef.current || saveRevisionRef.current !== revisionAtStart) {
+      queuedSaveRef.current = false;
+      window.setTimeout(() => {
+        void runRemoteSave();
+      }, 300);
+    }
+  };
+
+  useEffect(() => {
+    if (!remoteSnapshot || !isSupabaseConfigured || !supabase || typeof window === "undefined") return;
+    if (saveRevision === 0) return;
+
+    if (autosaveTimeoutRef.current) window.clearTimeout(autosaveTimeoutRef.current);
+    autosaveTimeoutRef.current = window.setTimeout(() => {
+      void runRemoteSave();
+    }, 900);
+
+    return () => {
+      if (autosaveTimeoutRef.current) window.clearTimeout(autosaveTimeoutRef.current);
+    };
+  }, [remoteSnapshot, saveRevision]);
+
+  /**
    * Met à jour l'état des gains affichés et persiste immédiatement la configuration.
    *
    * @param next Nouvelle liste de gains à appliquer au jeu sélectionné.
@@ -368,7 +492,7 @@ export const LoyaltyGains = (): JSX.Element => {
    */
   const updateGains = (next: GainRow[]) => {
     setGains(next);
-    setIsSaved(false);
+    markDirty();
     writePrizesForSelectedGame(next);
     writeWheelPrizes(next, lossProbabilityPct);
   };
@@ -376,8 +500,7 @@ export const LoyaltyGains = (): JSX.Element => {
   const updateLossProbability = (next: number) => {
     const normalized = Math.max(0, Math.min(100, Math.round(next)));
     setLossProbabilityPct(normalized);
-    setAlwaysWin(normalized === 0);
-    setIsSaved(false);
+    markDirty();
     writeWheelSettingsForSelectedGame(normalized);
     writeWheelPrizes(gains, normalized);
   };
@@ -398,16 +521,12 @@ export const LoyaltyGains = (): JSX.Element => {
     writePrizesForSelectedGame(gains);
     writeWheelSettingsForSelectedGame(lossProbabilityPct);
     writeWheelPrizes(gains, lossProbabilityPct);
-    setIsSaved(true);
-    if (!remoteSnapshot || !isSupabaseConfigured || !supabase || typeof window === "undefined") return;
-    savePrizesConfiguration(supabase, window.localStorage, remoteSnapshot, gains, { lossProbabilityPct })
-      .then((snapshot) => {
-        if (!snapshot) return;
-        setRemoteSnapshot(snapshot);
-        setGains(snapshot.prizes);
-        setLossProbabilityPct(snapshot.wheel.lossProbabilityPct);
-      })
-      .catch(() => null);
+    setSaveError(null);
+    if (!remoteSnapshot || !isSupabaseConfigured || !supabase || typeof window === "undefined") {
+      setSaveStatus("saved");
+      return;
+    }
+    void runRemoteSave();
   };
 
   /**
@@ -442,7 +561,25 @@ export const LoyaltyGains = (): JSX.Element => {
             <h2 className="text-[18px] font-semibold text-[#2d2d2d] sm:text-[20px]">Gains &amp; conditions</h2>
           </div>
           <div className="flex flex-wrap items-center gap-2 min-[420px]:justify-end lg:gap-3">
-            {isSaved ? <div className="text-[12px] text-[#6b7280]">Enregistré</div> : null}
+            {saveStatus === "saving" ? (
+              <div className="inline-flex items-center gap-2 text-[12px] text-[#6b7280]" aria-live="polite">
+                <Spinner size="sm" className="!w-3.5 !h-3.5 !border-2" />
+                Enregistrement…
+              </div>
+            ) : null}
+            {saveStatus === "saved" ? <div className="text-[12px] text-[#6b7280]">Enregistré</div> : null}
+            {saveStatus === "error" ? (
+              <div
+                className="inline-flex items-center gap-2 text-[12px] text-red-600"
+                aria-live="polite"
+                title={saveError ?? undefined}
+              >
+                Erreur d&apos;enregistrement
+                <button type="button" className="underline" onClick={() => void runRemoteSave()}>
+                  Réessayer
+                </button>
+              </div>
+            ) : null}
             <Button
               variant="outline"
               className="h-auto min-h-[42px] px-4 py-2 text-[12px] text-[#2d2d2d]"
@@ -572,14 +709,6 @@ export const LoyaltyGains = (): JSX.Element => {
                           </td>
                         </tr>
                       ))}
-                      <tr className="border-t border-gray-100">
-                        <td colSpan={3} className="px-3 py-3 sm:px-4">
-                          <button type="button" className="text-[12px] text-[#3d5afe] inline-flex items-center gap-2">
-                            <PlusIcon className="w-4 h-4" />
-                            Ajouter un gain
-                          </button>
-                        </td>
-                      </tr>
                     </tbody>
                   </table>
                 </div>

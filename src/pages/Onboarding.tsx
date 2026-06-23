@@ -1,5 +1,5 @@
 import React from "react";
-import { CheckCircle2Icon, ChevronLeftIcon, ChevronRightIcon, PlusIcon, SparklesIcon, Trash2Icon } from "lucide-react";
+import { CheckCircle2Icon, ChevronLeftIcon, ChevronRightIcon, SparklesIcon, Trash2Icon } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { GooglePlaceSearchInput } from "../components/GooglePlaceSearchInput";
 import { Progress } from "../components/ui/progress";
@@ -156,29 +156,6 @@ export const Onboarding = (): JSX.Element => {
       if (!current) return current;
       const prizes = current.wheel.prizes.map((prize, index) => (index === prizeIndex ? { ...prize, ...patch } : prize));
       return { ...current, wheel: { ...current.wheel, prizes } };
-    });
-  };
-
-  const addPrize = () => {
-    setDraft((current) => {
-      if (!current) return current;
-      return {
-        ...current,
-        wheel: {
-          ...current.wheel,
-          prizes: [
-            ...current.wheel.prizes,
-            {
-              id: `onboarding-prize-${Date.now()}`,
-              name: "",
-              category: "Autre",
-              probability: 10,
-              stockInitial: "20",
-              stockUnlimited: false,
-            },
-          ],
-        },
-      };
     });
   };
 
@@ -594,14 +571,6 @@ export const Onboarding = (): JSX.Element => {
                     </div>
                   ))}
 
-                  <button
-                    type="button"
-                    onClick={addPrize}
-                    className="inline-flex items-center gap-2 rounded-full bg-[#2a2146] px-4 py-3 text-sm font-medium text-[#efe8ff] transition hover:bg-[#1f1838]"
-                  >
-                    <PlusIcon className="h-4 w-4" />
-                    Ajouter un gain
-                  </button>
                 </div>
               </div>
             ) : null}
