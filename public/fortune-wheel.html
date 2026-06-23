@@ -2414,7 +2414,8 @@
       var TAU = 2 * Math.PI;
       var lastFrameTs = null;
       var SLOW_SPIN_RAD_PER_MS = TAU / 12000;
-      var FAST_SPIN_RAD_PER_MS = TAU / 600;
+      var FAST_SPIN_RAD_PER_MS = TAU / 420;
+      var slowSpinPaused = false;
 
       function resetFrameClock() {
         lastFrameTs = null;
@@ -2426,6 +2427,21 @@
         var dt = Math.max(0, ts - prev);
         lastFrameTs = ts;
         angle = (angle + radPerMs * dt) % TAU;
+      }
+
+      function pauseSlowSpin() {
+        if (state !== "slow" || slowSpinPaused) return;
+        cancelAnimationFrame(raf);
+        raf = null;
+        slowSpinPaused = true;
+        resetFrameClock();
+      }
+
+      function resumeSlowSpin() {
+        if (state !== "slow" || !slowSpinPaused) return;
+        slowSpinPaused = false;
+        resetFrameClock();
+        raf = requestAnimationFrame(slowLoop);
       }
 
       var actionConfirmResolver = null;
@@ -2511,6 +2527,7 @@
         confirmSocialAction().then(function (confirmed) {
           if (!confirmed) {
             socialActionWindowRefocusHandled = false;
+            resumeSlowSpin();
             return;
           }
           actionConfirmPendingAfterFocus = false;
@@ -2587,6 +2604,7 @@
 
         if (actionConfirmResolver) return Promise.resolve(false);
 
+        pauseSlowSpin();
         actionConfirmPreviousFocus = document.activeElement;
         overlay.classList.add("show");
         overlay.setAttribute("aria-hidden", "false");
@@ -2627,6 +2645,7 @@
         if (state !== "slow") return;
         cancelAnimationFrame(raf);
         resetFrameClock();
+        slowSpinPaused = false;
         state = "fast";
         setUI("fast");
         raf = requestAnimationFrame(fastLoop);
@@ -2672,6 +2691,7 @@
       document.getElementById("btn-jouer").addEventListener("click", function () {
         if (state !== "idle") return;
         resetSocialActionConfirmFlowState();
+        slowSpinPaused = false;
         state = "slow";
         setUI("slow");
         resetFrameClock();
@@ -2887,6 +2907,7 @@
         resetSocialActionConfirmFlowState();
         clearAutoStopWheelTimer();
         cancelAnimationFrame(raf);
+        slowSpinPaused = false;
         document.getElementById("ov-win").classList.remove("show");
         document.getElementById("ov-loss").classList.remove("show");
 

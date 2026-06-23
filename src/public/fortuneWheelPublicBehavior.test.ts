@@ -558,8 +558,8 @@ describe("fortune-wheel public behavior", () => {
     dom.window.close();
   });
 
-  it("affiche la popup seulement au retour sur la roue puis passe en vitesse rapide après confirmation", async () => {
-    const { dom } = await loadPublicWheel({
+  it("fige la roue sous le popup puis déclenche un seul départ rapide après confirmation", async () => {
+    const { dom, rafHarness } = await loadPublicWheel({
       actions: [{ source: "google", target: "https://google.example/review" }],
     });
 
@@ -583,23 +583,27 @@ describe("fortune-wheel public behavior", () => {
     await settle();
 
     expect(stopOverlay.classList.contains("show")).toBe(true);
+    expect(rafHarness.callbacks.size).toBe(0);
 
     cancelButton.click();
     await settle();
 
     expect(stopOverlay.classList.contains("show")).toBe(false);
     expect(stopButton.style.display).toBe("none");
+    expect(rafHarness.callbacks.size).toBeGreaterThan(0);
 
     dom.window.dispatchEvent(new dom.window.Event("focus"));
     await settle();
 
     expect(stopOverlay.classList.contains("show")).toBe(true);
+    expect(rafHarness.callbacks.size).toBe(0);
 
     confirmButton.click();
     await settle();
 
     expect(stopOverlay.classList.contains("show")).toBe(false);
     expect(stopButton.style.display).toBe("none");
+    expect(rafHarness.callbacks.size).toBeGreaterThan(0);
 
     dom.window.close();
   });
