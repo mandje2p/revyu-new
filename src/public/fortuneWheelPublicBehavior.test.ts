@@ -454,7 +454,7 @@ describe("fortune-wheel public behavior", () => {
     await settle();
 
     expect(stopOverlay.classList.contains("show")).toBe(false);
-    expect(stopButton.style.display).toBe("flex");
+    expect(stopButton.style.display).toBe("none");
 
     dom.window.close();
   });
@@ -568,7 +568,7 @@ describe("fortune-wheel public behavior", () => {
     dom.window.close();
   });
 
-  it("demande un résultat durci au serveur avant d'animer l'arrêt de la roue", async () => {
+  it("demande un résultat durci au serveur automatiquement après validation du popup", async () => {
     const { dom, fetchMock } = await loadPublicWheel({
       actions: [{ source: "google", target: "https://google.example/review" }],
       logSpinPayload: {
@@ -594,8 +594,9 @@ describe("fortune-wheel public behavior", () => {
 
     confirmButton.click();
     await settle();
+    expect(stopButton.style.display).toBe("none");
 
-    stopButton.click();
+    await new Promise((resolve) => setTimeout(resolve, 1500));
     await settle();
 
     const logSpinCalls = fetchMock.mock.calls.filter(([input]) => String(input).includes("/functions/v1/log-spin"));

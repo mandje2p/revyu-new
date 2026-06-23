@@ -934,7 +934,7 @@
         </div>
         <div class="l-box">
           <div class="l-box-t" id="stop-box-title">Dernière étape</div>
-          <div class="l-box-s" id="stop-box-sub">Une fois validée, la roue passe en mode rapide : tu pourras l'arrêter quand tu veux.</div>
+          <div class="l-box-s" id="stop-box-sub">Une fois validée, la roue repart vite puis s'arrête automatiquement sur le résultat.</div>
         </div>
         <div class="stop-actions">
           <button class="stop-secondary-btn" id="stop-cancel-btn" type="button">Je termine d'abord</button>
@@ -1008,7 +1008,7 @@
           stopSub:
             "Confirme que tu as bien effectué l'action demandée, comme laisser un avis ou suivre le compte, avant de lancer la roue en mode rapide.",
           stopBoxTitle: "Dernière étape",
-          stopBoxSub: "Une fois validée, la roue passe en mode rapide : tu pourras l'arrêter quand tu veux.",
+          stopBoxSub: "Une fois validée, la roue repart vite puis s'arrête automatiquement sur le résultat.",
           stopCancel: "Je termine d'abord",
           stopConfirm: "Oui, lancer la roue",
           formAlert: "Merci de remplir tous les champs.",
@@ -2368,12 +2368,29 @@
       var state = "idle";
       var angle = 0;
       var raf = null;
+      var autoStopWheelTimer = null;
+      var FAST_SPIN_AUTO_STOP_DELAY_MS = 1400;
+
+      function clearAutoStopWheelTimer() {
+        if (autoStopWheelTimer) {
+          window.clearTimeout(autoStopWheelTimer);
+          autoStopWheelTimer = null;
+        }
+      }
+
+      function scheduleAutoStopWheel() {
+        clearAutoStopWheelTimer();
+        autoStopWheelTimer = window.setTimeout(function () {
+          autoStopWheelTimer = null;
+          stopWheel();
+        }, FAST_SPIN_AUTO_STOP_DELAY_MS);
+      }
 
       function setUI(s) {
         var hasCurrentActionTarget = typeof CONFIG.btnInstagramUrl === "string" && CONFIG.btnInstagramUrl.trim() !== "";
         document.getElementById("s-idle").style.display = s === "idle" ? "block" : "none";
         document.getElementById("btn-ig").style.display = s === "slow" && hasCurrentActionTarget ? "flex" : "none";
-        document.getElementById("btn-stop").style.display = s === "fast" ? "flex" : "none";
+        document.getElementById("btn-stop").style.display = "none";
       }
 
       function easeOut(t) {
@@ -2595,6 +2612,7 @@
         state = "fast";
         setUI("fast");
         raf = requestAnimationFrame(fastLoop);
+        scheduleAutoStopWheel();
       }
 
       document.getElementById("stop-cancel-btn").addEventListener("click", function () {
@@ -2749,6 +2767,7 @@
        */
       function stopWheel() {
         if (state !== "fast") return;
+        clearAutoStopWheelTimer();
         cancelAnimationFrame(raf);
         state = "result";
         setUI("result");
@@ -2773,6 +2792,7 @@
             state = "fast";
             setUI("fast");
             raf = requestAnimationFrame(fastLoop);
+            scheduleAutoStopWheel();
             setFormError(error instanceof Error ? error.message : getGameI18n(CONFIG.gameLanguage).logSpinFallback);
             return null;
           });
@@ -2845,6 +2865,8 @@
       function resetGame(advanceAction) {
         closeActionConfirmModal(false);
         resetSocialActionConfirmFlowState();
+        clearAutoStopWheelTimer();
+        cancelAnimationFrame(raf);
         document.getElementById("ov-win").classList.remove("show");
         document.getElementById("ov-loss").classList.remove("show");
 
