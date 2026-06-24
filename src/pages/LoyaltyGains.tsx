@@ -412,6 +412,7 @@ export const LoyaltyGains = (): JSX.Element => {
    *
    * Gestion de concurrence :
    * - si une sauvegarde est déjà en cours, une relance est "queue" et rejouée en fin de requête.
+   * - une réponse distante obsolète n'écrase jamais des modifications locales plus récentes encore en cours d'édition.
    *
    * @returns {Promise<void>} Résout une fois la sauvegarde terminée (succès ou erreur UI).
    * @throws {never} Les erreurs Supabase sont capturées et reflétées via `saveStatus="error"`.
@@ -446,11 +447,16 @@ export const LoyaltyGains = (): JSX.Element => {
         throw new Error("savePrizesConfiguration returned null");
       }
 
+      const hasNewerLocalChanges = queuedSaveRef.current || saveRevisionRef.current !== revisionAtStart;
       remoteSnapshotRef.current = nextSnapshot;
       setRemoteSnapshot(nextSnapshot);
-      setGains(nextSnapshot.prizes);
-      setLossProbabilityPct(nextSnapshot.wheel.lossProbabilityPct);
-      setSaveStatus("saved");
+      if (!hasNewerLocalChanges) {
+        setGains(nextSnapshot.prizes);
+        setLossProbabilityPct(nextSnapshot.wheel.lossProbabilityPct);
+        setSaveStatus("saved");
+      } else {
+        setSaveStatus("idle");
+      }
     } catch (error) {
       const message = error instanceof Error && error.message ? error.message : "unknown error";
       setSaveStatus("error");
