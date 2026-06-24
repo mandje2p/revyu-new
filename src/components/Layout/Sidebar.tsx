@@ -12,13 +12,20 @@ import {
   UserIcon,
   StarIcon,
   XIcon,
+  ShieldCheckIcon,
+  Undo2Icon,
 } from "lucide-react";
 import React, { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Button } from "../ui/button";
 import { useLanguage } from "../../contexts/LanguageContext";
 import { useAuth } from "../../hooks/useAuth";
-import { AUTH_ENTRY_PATH, DASHBOARD_PATH } from "../../lib/routes";
+import { AUTH_ENTRY_PATH, DASHBOARD_PATH, SUPER_ADMIN_PATH } from "../../lib/routes";
+import {
+  clearSuperAdminImpersonation,
+  isSuperAdminEmail,
+  readSuperAdminImpersonation,
+} from "../../lib/superAdmin";
 
 type IconType = React.ComponentType<{ className?: string }>;
 
@@ -79,9 +86,15 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
     if (typeof avatarUrl === "string" && avatarUrl.trim()) return avatarUrl;
     return null;
   })();
+  const isSuperAdmin = isSuperAdminEmail(user?.email);
+  const activeImpersonation =
+    typeof window === "undefined" ? null : readSuperAdminImpersonation(window.localStorage);
+
+  const primaryNavigationItems: NavItem[] = [
+    ...(isSuperAdmin ? [{ icon: ShieldCheckIcon, label: "Super-admin", path: SUPER_ADMIN_PATH }] : []),
+  ];
 
   const navigationItems: NavItem[] = [
-    { icon: LayoutDashboardIcon, label: "Mon tableau de bord", path: DASHBOARD_PATH },
     { icon: StarIcon, label: "Gérer les avis (réputation)", path: "/google-reviews" },
     { icon: UserIcon, label: "Mes utilisateurs", path: "/users" },
     { icon: Building2Icon, label: t('nav.business'), path: "/business" },
@@ -166,6 +179,22 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
     onCollapseChange(newCollapsedState);
   };
 
+  /**
+   * Coupe l'impersonation super-admin active puis renvoie vers le cockpit de supervision.
+   *
+   * @returns {void}
+   * @throws {Error} Si `navigate` n'est pas disponible hors `Router`.
+   * @example
+   * handleStopImpersonation();
+   */
+  const handleStopImpersonation = () => {
+    if (typeof window !== "undefined") {
+      clearSuperAdminImpersonation(window.localStorage);
+    }
+    onMobileClose?.();
+    navigate(SUPER_ADMIN_PATH, { replace: true });
+  };
+
   const bottomItems: BottomItem[] = [
     {
       icon: LogOutIcon,
@@ -240,6 +269,23 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
               </Link>
             </Button>
 
+            {primaryNavigationItems.map((item) => (
+              <Button
+                asChild
+                key={item.label}
+                variant="ghost"
+                className={`w-full ${isCollapsed ? 'justify-center px-2.5' : 'justify-start px-4'} relative h-auto py-3 text-[#d5cde3] hover:bg-white/10 hover:text-white ${
+                  isActive(item.path) ? "rounded-[20px] border border-white/15 bg-[linear-gradient(135deg,rgba(255,255,255,0.18),rgba(255,255,255,0.08))] text-white shadow-[0_14px_30px_rgba(0,0,0,0.18)]" : "hover:rounded-[20px]"
+                }`}
+                title={isCollapsed ? item.label : undefined}
+              >
+                <Link to={item.path} onClick={() => onMobileClose?.()}>
+                  <item.icon className={`h-5 w-5 ${isCollapsed ? '' : 'mr-3'} ${isActive(item.path) ? 'text-white' : ''}`} />
+                  {!isCollapsed && <span className="text-[13px]">{item.label}</span>}
+                </Link>
+              </Button>
+            ))}
+
             {!isCollapsed && (
               <div className="mt-2">
                 <button
@@ -270,7 +316,7 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
               </div>
             )}
 
-            {navigationItems.slice(1).map((item) => (
+            {navigationItems.map((item) => (
               <Button
                 asChild
                 key={item.label}
@@ -291,6 +337,32 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
 
         {!isCollapsed ? (
           <div className="space-y-3 px-4 pb-4">
+            {isSuperAdmin && activeImpersonation ? (
+              <div className="rounded-[24px] border border-[#6f5b9f] bg-[#2a1d48] p-3.5 shadow-[0_18px_40px_rgba(0,0,0,0.16)]">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="text-[10px] font-semibold uppercase tracking-[0.24em] text-[#cdbef2]">
+                      Impersonation active
+                    </div>
+                    <div className="mt-1 text-[12px] font-medium text-white">
+                      {activeImpersonation.orgName ?? activeImpersonation.accountEmail ?? "Tenant"}
+                    </div>
+                    <div className="mt-1 text-[11px] text-[#d5cde3]">{activeImpersonation.gameName ?? "Jeu principal"}</div>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    className="h-auto rounded-full border border-white/10 bg-white/5 p-2 text-[#d5cde3] hover:bg-white/10 hover:text-white"
+                    onClick={handleStopImpersonation}
+                    aria-label="Quitter l'impersonation"
+                    title="Quitter l'impersonation"
+                  >
+                    <Undo2Icon className="h-4 w-4" />
+                  </Button>
+                </div>
+              </div>
+            ) : null}
+
             <div className="relative">
               <div className="flex items-center space-x-3 rounded-[24px] border border-white/10 bg-[linear-gradient(135deg,rgba(255,255,255,0.12),rgba(255,255,255,0.06))] p-3.5 shadow-[0_18px_40px_rgba(0,0,0,0.16)]">
                 <div className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-[#d9d0ec]">

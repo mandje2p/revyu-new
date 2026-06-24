@@ -330,6 +330,35 @@ describe("users helpers", () => {
     expect(users).toHaveLength(2);
   });
 
+  it("loadUsersWithGains privilégie l'org impersonée du super-admin quand elle est présente", async () => {
+    window.localStorage.setItem(
+      "revyu.superAdminImpersonation.v1",
+      JSON.stringify({
+        accountId: "user-1",
+        accountKind: "saas_user",
+        orgId: "org-impersonated",
+        gameId: "game-1",
+      }),
+    );
+
+    const responses = {
+      players: createAwaitableQuery({ data: samplePlayers, error: null }),
+      spins: createAwaitableQuery({ data: sampleSpins, error: null }),
+      wins: createAwaitableQuery({ data: sampleWins, error: null }),
+      prizes: createAwaitableQuery({ data: samplePrizes, error: null }),
+    };
+
+    const client = {
+      from: vi.fn((table: keyof typeof responses) => responses[table]),
+    } as any;
+
+    const users = await loadUsersWithGains(client, "user-1");
+
+    expect(users).toHaveLength(2);
+    expect(client.from).not.toHaveBeenCalledWith("memberships");
+    expect(responses.players.chain.eq).toHaveBeenCalledWith("org_id", "org-impersonated");
+  });
+
   it("deletePlayerForCurrentOrg supprime le joueur dans l'organisation courante (cas nominal)", async () => {
     const memberships = createAwaitableQuery({ data: { org_id: "org-1" }, error: null });
     const playersDelete = createAwaitableDeleteQuery({ error: null });

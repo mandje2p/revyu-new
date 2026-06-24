@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { getSuperAdminImpersonatedOrgId } from "./superAdmin";
 
 export type PlayerRow = {
   id: string;
@@ -327,7 +328,8 @@ export function usersToCsv(users: UserWithGains[]): string {
 }
 
 /**
- * Résout l'organisation courante d'un utilisateur via l'adhésion explicite puis le profil par défaut.
+ * Résout l'organisation courante d'un utilisateur via l'impersonation super-admin,
+ * l'adhésion explicite puis le profil par défaut.
  *
  * @param {SupabaseClient} client Client Supabase déjà initialisé.
  * @param {string} userId Identifiant de l'utilisateur authentifié.
@@ -337,6 +339,11 @@ export function usersToCsv(users: UserWithGains[]): string {
  * const orgId = await resolveCurrentOrgId(supabase, currentUser.id);
  */
 async function resolveCurrentOrgId(client: SupabaseClient, userId: string): Promise<string | null> {
+  if (typeof window !== "undefined") {
+    const impersonatedOrgId = getSuperAdminImpersonatedOrgId(window.localStorage);
+    if (impersonatedOrgId) return impersonatedOrgId;
+  }
+
   const { data: membership, error: membershipError } = await client
     .from("memberships")
     .select("org_id")

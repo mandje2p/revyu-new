@@ -29,6 +29,8 @@ import { PublicAuthRoute } from "./components/PublicAuthRoute";
 import { AuthCallback } from "./pages/AuthCallback";
 import { VerifyPhone } from "./pages/VerifyPhone";
 import { Onboarding } from "./pages/Onboarding";
+import { SuperAdminDashboard } from "./pages/SuperAdminDashboard";
+import { useAuth } from "./hooks/useAuth";
 import {
   AUTH_ALIAS_PATH,
   AUTH_CALLBACK_PATH,
@@ -37,7 +39,30 @@ import {
   AUTH_LOGIN_PATH,
   AUTH_SIGNUP_PATH,
   DASHBOARD_PATH,
+  SUPER_ADMIN_PATH,
 } from "./lib/routes";
+import { isSuperAdminUser, readSuperAdminImpersonation } from "./lib/superAdmin";
+
+/**
+ * Route intermédiaire du dashboard : redirige le super-admin vers son cockpit
+ * dédié tant qu'aucune impersonation tenant n'est active.
+ *
+ * @returns {JSX.Element} Dashboard classique ou redirection vers `/super-admin`.
+ * @throws {Error} Si utilisé hors `AuthProvider`.
+ * @example
+ * <Route path="/dashboard" element={<DashboardEntry />} />
+ */
+const DashboardEntry = (): JSX.Element => {
+  const { user } = useAuth();
+  const hasActiveImpersonation =
+    typeof window !== "undefined" ? Boolean(readSuperAdminImpersonation(window.localStorage)) : false;
+
+  if (isSuperAdminUser(user) && !hasActiveImpersonation) {
+    return <Navigate to={SUPER_ADMIN_PATH} replace />;
+  }
+
+  return <Dashboard />;
+};
 
 /**
  * Assemble le routage principal de l'application avec accueil auth public sur `/`
@@ -116,7 +141,8 @@ function App() {
                   </ProtectedRoute>
                 }
               >
-                <Route path={DASHBOARD_PATH} element={<Dashboard />} />
+                <Route path={DASHBOARD_PATH} element={<DashboardEntry />} />
+                <Route path={SUPER_ADMIN_PATH} element={<SuperAdminDashboard />} />
                 <Route path="/dashboard/performance" element={<Navigate to="/loyalty/performance" replace />} />
                 <Route path="/dashboard/actions" element={<Navigate to="/loyalty/actions" replace />} />
                 <Route path="/dashboard/game" element={<Navigate to="/loyalty/customization" replace />} />

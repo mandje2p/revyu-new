@@ -9,6 +9,11 @@ export const AUTH_ENTRY_PATH = "/";
 export const DASHBOARD_PATH = "/dashboard";
 
 /**
+ * Chemin privé réservé au cockpit super-admin.
+ */
+export const SUPER_ADMIN_PATH = "/super-admin";
+
+/**
  * Alias historiques conservés pour ne pas casser les anciens liens d'auth.
  */
 export const AUTH_ALIAS_PATH = "/auth";

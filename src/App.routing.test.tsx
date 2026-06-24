@@ -42,6 +42,9 @@ vi.mock("./pages/AuthCallback", () => ({
 vi.mock("./pages/VerifyPhone", () => ({
   VerifyPhone: () => <div>VerifyPhoneMock</div>,
 }));
+vi.mock("./pages/SuperAdminDashboard", () => ({
+  SuperAdminDashboard: () => <div>SuperAdminDashboardMock</div>,
+}));
 
 vi.mock("./pages/Dashboard", () => ({
   Dashboard: () => <div>DashboardMock</div>,
@@ -209,5 +212,53 @@ describe("App routing (auth)", () => {
 
     await waitFor(() => expect(screen.getByText(expectedScreen)).toBeInTheDocument());
     expect(window.location.pathname).toBe(expectedPath);
+  });
+
+  it("redirige /dashboard vers /super-admin pour paul@revyu.co hors impersonation", async () => {
+    const { useAuth } = (await import("./hooks/useAuth")) as any;
+
+    useAuth.mockReturnValue({
+      user: { email: "paul@revyu.co" },
+      isAuthenticated: true,
+      isLoading: false,
+      isProfileLoading: false,
+      isPhoneVerified: true,
+      isOnboardingComplete: true,
+    });
+
+    window.history.pushState({}, "", "/dashboard");
+    render(<App />);
+
+    await waitFor(() => expect(screen.getByText("SuperAdminDashboardMock")).toBeInTheDocument());
+    expect(window.location.pathname).toBe("/super-admin");
+  });
+
+  it("laisse /dashboard sur le dashboard classique si une impersonation est déjà active", async () => {
+    const { useAuth } = (await import("./hooks/useAuth")) as any;
+
+    useAuth.mockReturnValue({
+      user: { email: "paul@revyu.co" },
+      isAuthenticated: true,
+      isLoading: false,
+      isProfileLoading: false,
+      isPhoneVerified: true,
+      isOnboardingComplete: true,
+    });
+
+    window.localStorage.setItem(
+      "revyu.superAdminImpersonation.v1",
+      JSON.stringify({
+        accountId: "user-1",
+        orgId: "org-1",
+        gameId: "game-1",
+        accountKind: "saas_user",
+      }),
+    );
+
+    window.history.pushState({}, "", "/dashboard");
+    render(<App />);
+
+    await waitFor(() => expect(screen.getByText("DashboardMock")).toBeInTheDocument());
+    expect(window.location.pathname).toBe("/dashboard");
   });
 });
