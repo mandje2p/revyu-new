@@ -279,7 +279,7 @@ export function filterUsersWithGains(
  * @example
  * escapeCsvCell('Jean "JR"'); // "\"Jean \"\"JR\"\"\""
  */
-const escapeCsvCell = (value: string): string => `"${value.replaceAll('"', '""')}"`;
+const escapeCsvCell = (value: string): string => `"${value.split('"').join('""')}"`;
 
 /**
  * Transforme une liste d'utilisateurs en CSV (UTF-8) pour export.
@@ -512,4 +512,30 @@ export async function loadUsersWithGains(client: SupabaseClient, userId: string)
   });
   // #endregion
   return users;
+}
+
+/**
+ * Supprime un joueur de l'organisation courante via Supabase en laissant les politiques/cascades SQL faire le ménage lié.
+ *
+ * @param {SupabaseClient} client Client Supabase initialisé côté application.
+ * @param {string} userId Identifiant de l'utilisateur authentifié qui déclenche la suppression.
+ * @param {string} playerId Identifiant du joueur à supprimer.
+ * @returns {Promise<void>}
+ * @throws {Error} Si aucune organisation active n'est résolue pour l'utilisateur courant.
+ * @throws {unknown} Propage l'erreur Supabase si la suppression SQL échoue.
+ * @example
+ * await deletePlayerForCurrentOrg(supabase, currentUser.id, "player-123");
+ */
+export async function deletePlayerForCurrentOrg(
+  client: SupabaseClient,
+  userId: string,
+  playerId: string,
+): Promise<void> {
+  const orgId = await resolveCurrentOrgId(client, userId);
+  if (!orgId) {
+    throw new Error("Aucune organisation active n'est disponible pour supprimer ce joueur.");
+  }
+
+  const { error } = await client.from("players").delete().eq("org_id", orgId).eq("id", playerId);
+  if (error) throw error;
 }

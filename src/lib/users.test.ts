@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   buildUsersWithGains,
+  deletePlayerForCurrentOrg,
   filterUsersWithGains,
   loadUsersWithGains,
   usersToCsv,
@@ -30,6 +31,25 @@ const createAwaitableQuery = <T,>(result: T) => {
 
   return {
     select: vi.fn(() => chain),
+    chain,
+  };
+};
+
+const createAwaitableDeleteQuery = <T,>(result: T) => {
+  const chain: {
+    eq: ReturnType<typeof vi.fn>;
+    then: Promise<T>["then"];
+    catch: Promise<T>["catch"];
+    finally: Promise<T>["finally"];
+  } = {
+    eq: vi.fn(() => chain),
+    then: Promise.resolve(result).then.bind(Promise.resolve(result)),
+    catch: Promise.resolve(result).catch.bind(Promise.resolve(result)),
+    finally: Promise.resolve(result).finally.bind(Promise.resolve(result)),
+  };
+
+  return {
+    delete: vi.fn(() => chain),
     chain,
   };
 };
@@ -308,5 +328,43 @@ describe("users helpers", () => {
 
     expect(client.from).toHaveBeenCalledWith("profiles");
     expect(users).toHaveLength(2);
+  });
+
+  it("deletePlayerForCurrentOrg supprime le joueur dans l'organisation courante (cas nominal)", async () => {
+    const memberships = createAwaitableQuery({ data: { org_id: "org-1" }, error: null });
+    const playersDelete = createAwaitableDeleteQuery({ error: null });
+
+    const client = {
+      from: vi.fn((table: string) => {
+        if (table === "memberships") return memberships;
+        if (table === "players") return playersDelete;
+        throw new Error(`Unexpected table ${table}`);
+      }),
+    } as any;
+
+    await deletePlayerForCurrentOrg(client, "user-1", "player-1");
+
+    expect(client.from).toHaveBeenCalledWith("memberships");
+    expect(client.from).toHaveBeenCalledWith("players");
+    expect(playersDelete.delete).toHaveBeenCalledTimes(1);
+    expect(playersDelete.chain.eq.mock.calls).toEqual([
+      ["org_id", "org-1"],
+      ["id", "player-1"],
+    ]);
+  });
+
+  it("deletePlayerForCurrentOrg propage l'erreur Supabase si la suppression échoue (cas d'erreur)", async () => {
+    const memberships = createAwaitableQuery({ data: { org_id: "org-1" }, error: null });
+    const playersDelete = createAwaitableDeleteQuery({ error: new Error("delete failed") });
+
+    const client = {
+      from: vi.fn((table: string) => {
+        if (table === "memberships") return memberships;
+        if (table === "players") return playersDelete;
+        throw new Error(`Unexpected table ${table}`);
+      }),
+    } as any;
+
+    await expect(deletePlayerForCurrentOrg(client, "user-1", "player-1")).rejects.toThrow("delete failed");
   });
 });

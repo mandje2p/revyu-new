@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
-import { SearchIcon, RefreshCwIcon, TrophyIcon, UsersIcon, GiftIcon } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { SearchIcon, RefreshCwIcon, TrophyIcon, UsersIcon, GiftIcon, Trash2Icon } from "lucide-react";
 import { useTheme } from "../contexts/ThemeContext";
 import { useAuth } from "../hooks/useAuth";
 import { Card, CardContent } from "../components/ui/card";
@@ -8,6 +8,7 @@ import { PremiumHero, PremiumPage } from "../components/PremiumPage";
 import { Spinner } from "../components/ui/spinner";
 import { isSupabaseConfigured, supabase } from "../lib/supabaseClient";
 import {
+  deletePlayerForCurrentOrg,
   filterUsersWithGains,
   loadUsersWithGains,
   usersToCsv,
@@ -158,7 +159,19 @@ const resolveSupabaseErrorMessage = (error: unknown, fallback: string): string =
 };
 
 /**
- * Page utilisateurs : charge les joueurs de l'organisation, propose recherche/filtres et expose les gains Supabase.
+ * Construit le texte de confirmation affiché avant une suppression définitive de joueur.
+ *
+ * @param {UserWithGains} user Joueur ciblé dans l'interface.
+ * @returns {string} Message de confirmation explicite avec rappel de l'action irréversible.
+ * @throws {never} Ne lève pas d'erreur.
+ * @example
+ * buildDeletePlayerConfirmationMessage({ id: "p1", displayName: "Marie", email: null, phone: null, joinedAt: "...", totalGains: 0, redeemedGains: 0, lastGainLabel: "Aucun gain", lastGainAt: null, lastGainRedeemed: false, lastGainRedeemedAt: null });
+ */
+const buildDeletePlayerConfirmationMessage = (user: UserWithGains): string =>
+  `Supprimer définitivement ${user.displayName} ? Cette action supprime le joueur de Supabase et laisse les cascades existantes nettoyer les données liées.`;
+
+/**
+ * Page utilisateurs : charge les joueurs de l'organisation, propose recherche/filtres, suppression admin et expose les gains Supabase.
  *
  * @returns {JSX.Element} Vue liste des utilisateurs enrichie par les gains.
  * @throws {Error} Si le composant est rendu hors `ThemeProvider` ou `AuthProvider`.
@@ -177,14 +190,17 @@ export const Users = (): JSX.Element => {
   const [currentPage, setCurrentPage] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [actionErrorMessage, setActionErrorMessage] = useState<string | null>(null);
+  const [deletingPlayerId, setDeletingPlayerId] = useState<string | null>(null);
   const [isDesktopViewport, setIsDesktopViewport] = useState<boolean>(() => readIsDesktopViewport());
+  const isMountedRef = useRef(true);
 
-  useEffect(() => {
-    let isMounted = true;
+  const refreshUsers = useCallback(
+    async (options?: { preserveUsersOnError?: boolean }) => {
+      const preserveUsersOnError = options?.preserveUsersOnError ?? false;
 
-    const fetchUsers = async () => {
       if (!user?.id) {
-        if (!isMounted) return;
+        if (!isMountedRef.current) return;
         setUsers([]);
         setIsLoading(false);
         setErrorMessage("Aucun utilisateur connecté.");
@@ -192,37 +208,41 @@ export const Users = (): JSX.Element => {
       }
 
       if (!isSupabaseConfigured || !supabase) {
-        if (!isMounted) return;
+        if (!isMountedRef.current) return;
         setUsers([]);
         setIsLoading(false);
         setErrorMessage("Connectez Supabase pour charger la liste des utilisateurs.");
         return;
       }
 
-      if (isMounted) {
+      if (isMountedRef.current) {
         setIsLoading(true);
         setErrorMessage(null);
       }
 
       try {
         const nextUsers = await loadUsersWithGains(supabase, user.id);
-        if (!isMounted) return;
+        if (!isMountedRef.current) return;
         setUsers(nextUsers);
       } catch (error) {
-        if (!isMounted) return;
-        setUsers([]);
+        if (!isMountedRef.current) return;
+        if (!preserveUsersOnError) setUsers([]);
         setErrorMessage(resolveSupabaseErrorMessage(error, "Impossible de charger les utilisateurs depuis Supabase."));
       } finally {
-        if (isMounted) setIsLoading(false);
+        if (isMountedRef.current) setIsLoading(false);
       }
-    };
+    },
+    [user?.id],
+  );
 
-    fetchUsers().catch(() => null);
+  useEffect(() => {
+    isMountedRef.current = true;
+    refreshUsers().catch(() => null);
 
     return () => {
-      isMounted = false;
+      isMountedRef.current = false;
     };
-  }, [user?.id]);
+  }, [refreshUsers]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -306,6 +326,35 @@ export const Users = (): JSX.Element => {
     [visibleUsers],
   );
 
+  const handleDeletePlayer = useCallback(
+    async (entry: UserWithGains) => {
+      if (!user?.id || !isSupabaseConfigured || !supabase) {
+        setActionErrorMessage("Connectez Supabase pour supprimer cet utilisateur.");
+        return;
+      }
+
+      const confirmed =
+        typeof window === "undefined" ? false : window.confirm(buildDeletePlayerConfirmationMessage(entry));
+      if (!confirmed) return;
+
+      setActionErrorMessage(null);
+      setDeletingPlayerId(entry.id);
+
+      try {
+        await deletePlayerForCurrentOrg(supabase, user.id, entry.id);
+        if (!isMountedRef.current) return;
+        setUsers((currentUsers) => currentUsers.filter((currentUser) => currentUser.id !== entry.id));
+        await refreshUsers({ preserveUsersOnError: true });
+      } catch (error) {
+        if (!isMountedRef.current) return;
+        setActionErrorMessage(resolveSupabaseErrorMessage(error, "Impossible de supprimer cet utilisateur depuis Supabase."));
+      } finally {
+        if (isMountedRef.current) setDeletingPlayerId(null);
+      }
+    },
+    [refreshUsers, user?.id],
+  );
+
   return (
     <PremiumPage>
       <PremiumHero
@@ -329,21 +378,8 @@ export const Users = (): JSX.Element => {
             variant="outline"
             className="h-auto min-h-[42px] rounded-[18px] px-4 py-2 text-[12px] text-[#2d2d2d]"
             onClick={() => {
-              setIsLoading(true);
-              setErrorMessage(null);
-              if (!user?.id || !isSupabaseConfigured || !supabase) {
-                setUsers([]);
-                setIsLoading(false);
-                setErrorMessage("Connectez Supabase pour charger la liste des utilisateurs.");
-                return;
-              }
-              loadUsersWithGains(supabase, user.id)
-                .then((nextUsers) => setUsers(nextUsers))
-                .catch((error) => {
-                  setUsers([]);
-                  setErrorMessage(resolveSupabaseErrorMessage(error, "Impossible de charger les utilisateurs depuis Supabase."));
-                })
-                .finally(() => setIsLoading(false));
+              setActionErrorMessage(null);
+              refreshUsers().catch(() => null);
             }}
           >
             <RefreshCwIcon className="w-4 h-4 mr-2" />
@@ -524,6 +560,7 @@ export const Users = (): JSX.Element => {
           )}
 
           {periodWarning ? <div className="text-[11px] text-[#9ca3af] -mt-3 mb-4">{periodWarning}</div> : null}
+          {actionErrorMessage ? <div className="mb-4 text-[12px] font-medium text-[#b42318]">{actionErrorMessage}</div> : null}
 
           {isLoading ? (
             <div className="min-h-[220px] flex items-center justify-center">
@@ -569,6 +606,17 @@ export const Users = (): JSX.Element => {
                               <div>{entry.email || "—"}</div>
                               <div>{entry.phone || "—"}</div>
                             </div>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              className="mt-3 h-auto min-h-[36px] rounded-[14px] px-3 py-2 text-[12px] text-[#b42318] hover:text-[#7a271a]"
+                              onClick={() => handleDeletePlayer(entry)}
+                              disabled={deletingPlayerId === entry.id}
+                              aria-label={`Supprimer ${entry.displayName}`}
+                            >
+                              <Trash2Icon className="mr-2 h-4 w-4" />
+                              {deletingPlayerId === entry.id ? "Suppression..." : "Supprimer"}
+                            </Button>
                           </td>
                           <td className="px-3 py-4 align-top sm:px-4">
                             <div className="font-medium">{entry.lastGainLabel}</div>
@@ -591,6 +639,7 @@ export const Users = (): JSX.Element => {
                         <th className="px-4 py-3 font-medium">Téléphone</th>
                         <th className="px-4 py-3 font-medium">Gain (dernier)</th>
                         <th className="px-4 py-3 font-medium">Statut récupéré</th>
+                        <th className="px-4 py-3 font-medium text-right">Actions</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -613,6 +662,19 @@ export const Users = (): JSX.Element => {
                           <td className="px-4 py-4">
                             <div className="font-medium">{entry.lastGainRedeemed ? "Oui" : "Non"}</div>
                             <div className="text-[#6b7280] mt-1">{formatDateTimeLabel(entry.lastGainRedeemedAt)}</div>
+                          </td>
+                          <td className="px-4 py-4 text-right">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              className="h-auto min-h-[36px] rounded-[14px] px-3 py-2 text-[12px] text-[#b42318] hover:text-[#7a271a]"
+                              onClick={() => handleDeletePlayer(entry)}
+                              disabled={deletingPlayerId === entry.id}
+                              aria-label={`Supprimer ${entry.displayName}`}
+                            >
+                              <Trash2Icon className="mr-2 h-4 w-4" />
+                              {deletingPlayerId === entry.id ? "Suppression..." : "Supprimer"}
+                            </Button>
                           </td>
                         </tr>
                       ))}
