@@ -12,7 +12,7 @@ import {
   UsersIcon,
   XIcon,
 } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { PremiumHero, PremiumPage, PremiumStat } from "../components/PremiumPage";
 import { Button } from "../components/ui/button";
 import { Card, CardContent } from "../components/ui/card";
@@ -64,6 +64,8 @@ const kindLabels: Record<SuperAdminDashboardAccount["account_kind"], string> = {
   saas_user: "Utilisateur SaaS",
   prospect: "Prospect",
 };
+
+const USERS_PER_PAGE = 25;
 
 /**
  * Nettoie une valeur texte nullable pour les comparaisons et affichages.
@@ -130,7 +132,7 @@ function resolveDashboardErrorMessage(error: unknown): string {
     const message = (error as { message?: unknown }).message;
     if (typeof message === "string" && message.trim()) return message.trim();
   }
-  return "Impossible de charger le cockpit super-admin.";
+  return "Impossible de charger le cockpit administration.";
 }
 
 /**
@@ -143,12 +145,12 @@ function resolveDashboardErrorMessage(error: unknown): string {
  */
 export const SuperAdminDashboard = (): JSX.Element => {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { currentTheme } = useTheme();
   const { user } = useAuth();
   const [accounts, setAccounts] = useState<SuperAdminDashboardAccount[]>([]);
   const [prospectImports, setProspectImports] = useState<ProspectImportRow[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
-  const [activeTab, setActiveTab] = useState<SuperAdminTab>("saas");
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [isMergingCsv, setIsMergingCsv] = useState(false);
@@ -160,17 +162,32 @@ export const SuperAdminDashboard = (): JSX.Element => {
   const [csvDrafts, setCsvDrafts] = useState<ProspectImportDraft[]>([]);
   const [csvSummary, setCsvSummary] = useState<CsvImportSummary | null>(null);
   const [csvFileName, setCsvFileName] = useState<string | null>(null);
+  const [currentPage, setCurrentPage] = useState(1);
   const csvInputRef = useRef<HTMLInputElement | null>(null);
 
   const isAllowed = isSuperAdminUser(user);
+  const activeTab: SuperAdminTab = searchParams.get("tab") === "prospects" ? "prospects" : "saas";
   const activeImpersonation =
     typeof window === "undefined" ? null : readSuperAdminImpersonation(window.localStorage);
+
+  const handleTabChange = useCallback(
+    (tab: SuperAdminTab) => {
+      const nextParams = new URLSearchParams(searchParams);
+      if (tab === "prospects") {
+        nextParams.set("tab", "prospects");
+      } else {
+        nextParams.delete("tab");
+      }
+      setSearchParams(nextParams, { replace: true });
+    },
+    [searchParams, setSearchParams],
+  );
 
   const refreshAccounts = useCallback(async () => {
     if (!isAllowed) {
       setAccounts([]);
       setProspectImports([]);
-      setErrorMessage("Accès réservé au super-admin Revyu.");
+      setErrorMessage("Accès réservé à l'administration Revyu.");
       setIsLoading(false);
       return;
     }
@@ -231,6 +248,31 @@ export const SuperAdminDashboard = (): JSX.Element => {
       ].some((value) => safeTrim(value)?.toLowerCase().includes(normalizedSearch));
     });
   }, [activeTab, enrichedAccounts, searchTerm]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [activeTab, searchTerm]);
+
+  const totalPages = useMemo(
+    () => Math.max(1, Math.ceil(filteredAccounts.length / USERS_PER_PAGE)),
+    [filteredAccounts.length],
+  );
+
+  useEffect(() => {
+    setCurrentPage((page) => Math.min(page, totalPages));
+  }, [totalPages]);
+
+  const paginatedAccounts = useMemo(() => {
+    const startIndex = (currentPage - 1) * USERS_PER_PAGE;
+    return filteredAccounts.slice(startIndex, startIndex + USERS_PER_PAGE);
+  }, [currentPage, filteredAccounts]);
+
+  const visiblePageNumbers = useMemo(() => {
+    if (totalPages <= 5) return Array.from({ length: totalPages }, (_, index) => index + 1);
+    if (currentPage <= 3) return [1, 2, 3, 4, 5];
+    if (currentPage >= totalPages - 2) return [totalPages - 4, totalPages - 3, totalPages - 2, totalPages - 1, totalPages];
+    return [currentPage - 2, currentPage - 1, currentPage, currentPage + 1, currentPage + 2];
+  }, [currentPage, totalPages]);
 
   const metrics = useMemo(() => {
     const saasUsers = enrichedAccounts.filter((account) => account.account_kind === "saas_user");
@@ -364,7 +406,7 @@ export const SuperAdminDashboard = (): JSX.Element => {
         setCsvDrafts(drafts);
         setCsvSummary(summarizeCsvImport(drafts, prospectImports, accounts));
         setCsvFileName(file.name);
-        setActiveTab("prospects");
+        handleTabChange("prospects");
         setActionErrorMessage(null);
       } catch (error) {
         setCsvDrafts([]);
@@ -413,9 +455,9 @@ export const SuperAdminDashboard = (): JSX.Element => {
   return (
     <PremiumPage>
       <PremiumHero
-        eyebrow="Super-admin Revyu"
-        title="Cockpit SaaS & prospects"
-        description="Lecture centralisée des comptes authentifiés, de leur niveau d’activation et de leur espace tenant avec une entrée d’impersonation sans mot de passe hardcodé."
+        eyebrow="Administration Revyu"
+        title="Utilisateurs et prospection"
+        description="Vue centralisée des comptes SaaS et prospects avec édition, recherche et entrée d’impersonation pour assister les clients."
         badge={activeImpersonation ? `Impersonation active : ${activeImpersonation.orgName ?? activeImpersonation.accountEmail ?? "tenant"}` : "Mode supervision"}
         actions={
           <Button
@@ -429,7 +471,7 @@ export const SuperAdminDashboard = (): JSX.Element => {
         }
       >
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <PremiumStat label="Utilisateurs SaaS" value={formatCount(metrics.saasUsers)} hint="Comptes avec organisation rattachée" />
+          <PremiumStat label="Utilisateurs" value={formatCount(metrics.saasUsers)} hint="Comptes avec organisation rattachée" />
           <PremiumStat label="Prospects" value={formatCount(metrics.prospects)} hint="Comptes encore sans tenant exploitable" />
           <PremiumStat label="Actifs" value={formatCount(metrics.activeAccounts)} hint="Onboarding finalisé" />
           <PremiumStat
@@ -443,7 +485,7 @@ export const SuperAdminDashboard = (): JSX.Element => {
       <div className="rounded-[28px] border border-white/70 bg-[#F4F4F4] p-4 sm:p-6">
         <div className="mb-6 flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
           <div>
-            <h2 className="text-[20px] font-semibold text-[#2d2d2d]">Supervision commerciale</h2>
+            <h2 className="text-[20px] font-semibold text-[#2d2d2d]">Tableau de bord admin</h2>
             <p className="mt-1 text-[12px] text-[#6b7280]">
               La classification est calculée depuis les tables existantes `auth.users`, `profiles`, `memberships`, `orgs` et `games`.
             </p>
@@ -456,18 +498,18 @@ export const SuperAdminDashboard = (): JSX.Element => {
                 className={`rounded-[14px] px-4 py-2 text-[12px] font-medium ${
                   activeTab === "saas" ? "bg-[#1f1838] text-white" : "text-[#6b7280]"
                 }`}
-                onClick={() => setActiveTab("saas")}
+                onClick={() => handleTabChange("saas")}
               >
-                Utilisateurs SaaS
+                Utilisateurs
               </button>
               <button
                 type="button"
                 className={`rounded-[14px] px-4 py-2 text-[12px] font-medium ${
                   activeTab === "prospects" ? "bg-[#1f1838] text-white" : "text-[#6b7280]"
                 }`}
-                onClick={() => setActiveTab("prospects")}
+                onClick={() => handleTabChange("prospects")}
               >
-                Prospects
+                Prospection
               </button>
             </div>
 
@@ -512,7 +554,7 @@ export const SuperAdminDashboard = (): JSX.Element => {
                 <div>
                   <div className="text-[12px] text-[#6b7280]">Segment courant</div>
                   <div className="mt-2 text-[22px] font-semibold text-[#2d2d2d]">
-                    {activeTab === "saas" ? "Utilisateurs SaaS" : "Prospects"}
+                    {activeTab === "saas" ? "Utilisateurs" : "Prospection"}
                   </div>
                 </div>
                 <ShieldCheckIcon className="h-5 w-5 text-[#6b7280]" />
@@ -526,6 +568,13 @@ export const SuperAdminDashboard = (): JSX.Element => {
                 <div>
                   <div className="text-[12px] text-[#6b7280]">Résultats visibles</div>
                   <div className="mt-2 text-[22px] font-semibold text-[#2d2d2d]">{formatCount(filteredAccounts.length)}</div>
+                  <div className="mt-1 text-[12px] text-[#6b7280]">
+                    {activeTab === "saas"
+                      ? `Page ${currentPage}/${totalPages} · ${formatCount((currentPage - 1) * USERS_PER_PAGE + 1)} à ${formatCount(
+                          Math.min(filteredAccounts.length, currentPage * USERS_PER_PAGE),
+                        )}`
+                      : "Liste complète filtrée"}
+                  </div>
                 </div>
                 <UsersIcon className="h-5 w-5 text-[#6b7280]" />
               </div>
@@ -763,7 +812,53 @@ export const SuperAdminDashboard = (): JSX.Element => {
                 </div>
               </div>
             ) : (
-              <div className="overflow-x-auto">
+              <div>
+                {activeTab === "saas" ? (
+                  <div className="mb-4 flex flex-col gap-3 rounded-[18px] border border-gray-200 bg-white px-4 py-3 text-[12px] text-[#6b7280] sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                      Affichage de <span className="font-semibold text-[#2d2d2d]">{formatCount((currentPage - 1) * USERS_PER_PAGE + 1)}</span> à{" "}
+                      <span className="font-semibold text-[#2d2d2d]">
+                        {formatCount(Math.min(currentPage * USERS_PER_PAGE, filteredAccounts.length))}
+                      </span>{" "}
+                      sur <span className="font-semibold text-[#2d2d2d]">{formatCount(filteredAccounts.length)}</span> utilisateurs
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="rounded-[14px] px-3 py-2 text-[12px]"
+                        disabled={currentPage === 1}
+                        onClick={() => setCurrentPage((page) => Math.max(1, page - 1))}
+                      >
+                        Précédent
+                      </Button>
+                      {visiblePageNumbers.map((pageNumber) => (
+                        <Button
+                          key={pageNumber}
+                          type="button"
+                          variant={pageNumber === currentPage ? "default" : "outline"}
+                          className={`rounded-[14px] px-3 py-2 text-[12px] ${
+                            pageNumber === currentPage ? "bg-[#1f1838] text-white hover:bg-[#2b2252]" : ""
+                          }`}
+                          onClick={() => setCurrentPage(pageNumber)}
+                        >
+                          {pageNumber}
+                        </Button>
+                      ))}
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="rounded-[14px] px-3 py-2 text-[12px]"
+                        disabled={currentPage === totalPages}
+                        onClick={() => setCurrentPage((page) => Math.min(totalPages, page + 1))}
+                      >
+                        Suivant
+                      </Button>
+                    </div>
+                  </div>
+                ) : null}
+
+                <div className="overflow-x-auto">
                 <table className="w-full min-w-[980px] border border-gray-200 bg-white text-left">
                   <thead className="bg-gray-50">
                     <tr className="text-[11px] text-[#6b7280]">
@@ -777,7 +872,7 @@ export const SuperAdminDashboard = (): JSX.Element => {
                     </tr>
                   </thead>
                   <tbody>
-                    {filteredAccounts.map((account) => {
+                    {(activeTab === "saas" ? paginatedAccounts : filteredAccounts).map((account) => {
                       const canImpersonate = Boolean(account.org_id);
                       const isBusy = impersonatingAccountId === account.account_id;
 
@@ -863,6 +958,7 @@ export const SuperAdminDashboard = (): JSX.Element => {
                     })}
                   </tbody>
                 </table>
+                </div>
               </div>
             )}
           </CardContent>

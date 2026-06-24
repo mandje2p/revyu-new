@@ -7,6 +7,20 @@ import { LanguageProvider } from "../../contexts/LanguageContext";
 import { Sidebar } from "./Sidebar";
 import { AuthProvider } from "../../hooks/useAuth";
 
+vi.mock("../../hooks/useAuth", async () => {
+  const actual = await vi.importActual<typeof import("../../hooks/useAuth")>("../../hooks/useAuth");
+  return {
+    ...actual,
+    useAuth: vi.fn(() => ({
+      user: {
+        email: "mandje@example.com",
+        user_metadata: { full_name: "Mandje" },
+      },
+      logout: vi.fn(),
+    })),
+  };
+});
+
 describe("Sidebar", () => {
   it("garde le sous-menu fidélité mais supprime les deux encarts du haut, puis masque les libellés quand la sidebar est repliée", async () => {
     const user = userEvent.setup();
@@ -65,5 +79,36 @@ describe("Sidebar", () => {
     ).toThrowError("useLanguage must be used within a LanguageProvider");
 
     consoleErrorSpy.mockRestore();
+  });
+
+  it("affiche un menu minimal en mode super-admin avec badge ADMIN", async () => {
+    const { useAuth } = (await import("../../hooks/useAuth")) as any;
+
+    useAuth.mockReturnValue({
+      user: {
+        email: "paul@revyu.co",
+        user_metadata: { full_name: "Paul Admin" },
+      },
+      logout: vi.fn(),
+    });
+
+    render(
+      <AuthProvider>
+        <LanguageProvider>
+          <MemoryRouter initialEntries={["/super-admin"]}>
+            <Sidebar onCollapseChange={vi.fn()} />
+          </MemoryRouter>
+        </LanguageProvider>
+      </AuthProvider>,
+    );
+
+    expect(screen.getByText("Utilisateurs")).toBeInTheDocument();
+    expect(screen.getByText("Prospection")).toBeInTheDocument();
+    expect(screen.getByText("ADMIN")).toBeInTheDocument();
+    expect(screen.queryByText("Fidélité & Jeux")).not.toBeInTheDocument();
+    expect(screen.queryByText("Mes utilisateurs")).not.toBeInTheDocument();
+    expect(screen.queryByText("Gérer les avis (réputation)")).not.toBeInTheDocument();
+    expect(screen.queryByText("Entreprise")).not.toBeInTheDocument();
+    expect(screen.queryByText("FAQ")).not.toBeInTheDocument();
   });
 });

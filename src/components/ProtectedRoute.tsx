@@ -2,6 +2,7 @@ import React from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { AUTH_ENTRY_PATH, ONBOARDING_PATH, VERIFY_PHONE_PATH } from '../lib/routes';
+import { isSuperAdminUser } from '../lib/superAdmin';
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -28,8 +29,9 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
   allowUnverified = false,
   allowIncompleteOnboarding = false,
 }) => {
-  const { isAuthenticated, isLoading, isProfileLoading, isPhoneVerified, isOnboardingComplete } = useAuth();
+  const { user, isAuthenticated, isLoading, isProfileLoading, isPhoneVerified, isOnboardingComplete } = useAuth();
   const location = useLocation();
+  const isSuperAdmin = isSuperAdminUser(user);
 
   if (isLoading || (isAuthenticated && isProfileLoading)) {
     return (
@@ -46,11 +48,11 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
     return <Navigate to={AUTH_ENTRY_PATH} state={{ from: location }} replace />;
   }
 
-  if (!allowUnverified && !isPhoneVerified) {
+  if (!isSuperAdmin && !allowUnverified && !isPhoneVerified) {
     return <Navigate to={VERIFY_PHONE_PATH} state={{ from: location }} replace />;
   }
 
-  if (!allowIncompleteOnboarding && isPhoneVerified && !isOnboardingComplete) {
+  if (!isSuperAdmin && !allowIncompleteOnboarding && isPhoneVerified && !isOnboardingComplete) {
     return <Navigate to={ONBOARDING_PATH} state={{ from: location }} replace />;
   }
 

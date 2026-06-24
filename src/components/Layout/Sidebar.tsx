@@ -12,11 +12,10 @@ import {
   UserIcon,
   StarIcon,
   XIcon,
-  ShieldCheckIcon,
   Undo2Icon,
 } from "lucide-react";
 import React, { useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { Button } from "../ui/button";
 import { useLanguage } from "../../contexts/LanguageContext";
 import { useAuth } from "../../hooks/useAuth";
@@ -63,6 +62,7 @@ type SidebarProps = {
 export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose }: SidebarProps): JSX.Element => {
   const location = useLocation();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { language, setLanguage, t } = useLanguage();
   const { logout, user } = useAuth();
   const [isCollapsed, setIsCollapsed] = useState(false);
@@ -90,16 +90,31 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
   const activeImpersonation =
     typeof window === "undefined" ? null : readSuperAdminImpersonation(window.localStorage);
 
-  const primaryNavigationItems: NavItem[] = [
-    ...(isSuperAdmin ? [{ icon: ShieldCheckIcon, label: "Super-admin", path: SUPER_ADMIN_PATH }] : []),
-  ];
+  const primaryNavigationItems: Array<NavItem & { isCurrent?: boolean }> = isSuperAdmin
+    ? [
+        {
+          icon: UserIcon,
+          label: "Utilisateurs",
+          path: SUPER_ADMIN_PATH,
+          isCurrent: location.pathname === SUPER_ADMIN_PATH && searchParams.get("tab") !== "prospects",
+        },
+        {
+          icon: Building2Icon,
+          label: "Prospection",
+          path: `${SUPER_ADMIN_PATH}?tab=prospects`,
+          isCurrent: location.pathname === SUPER_ADMIN_PATH && searchParams.get("tab") === "prospects",
+        },
+      ]
+    : [];
 
-  const navigationItems: NavItem[] = [
-    { icon: StarIcon, label: "Gérer les avis (réputation)", path: "/google-reviews" },
-    { icon: UserIcon, label: "Mes utilisateurs", path: "/users" },
-    { icon: Building2Icon, label: t('nav.business'), path: "/business" },
-    { icon: HelpCircleIcon, label: t('nav.faq'), path: "/faq" },
-  ];
+  const navigationItems: NavItem[] = isSuperAdmin
+    ? []
+    : [
+        { icon: StarIcon, label: "Gérer les avis (réputation)", path: "/google-reviews" },
+        { icon: UserIcon, label: "Mes utilisateurs", path: "/users" },
+        { icon: Building2Icon, label: t('nav.business'), path: "/business" },
+        { icon: HelpCircleIcon, label: t('nav.faq'), path: "/faq" },
+      ];
 
   const loyaltyItems: Array<{ label: string; path: string }> = [
     { label: "Accueil & performance", path: "/loyalty/performance" },
@@ -255,19 +270,21 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
         </div>
         <div className="flex-1 overflow-y-auto px-4">
           <div className="space-y-1.5">
-            <Button
-              asChild
-              variant="ghost"
-              className={`w-full ${isCollapsed ? 'justify-center px-2.5' : 'justify-start px-4'} relative h-auto py-3 text-[#d5cde3] hover:bg-white/10 hover:text-white ${
-                isActive(DASHBOARD_PATH) ? "rounded-[20px] border border-white/15 bg-[linear-gradient(135deg,rgba(255,255,255,0.18),rgba(255,255,255,0.08))] text-white shadow-[0_14px_30px_rgba(0,0,0,0.18)]" : "hover:rounded-[20px]"
-              }`}
-              title={isCollapsed ? "Mon tableau de bord" : undefined}
-            >
-              <Link to={DASHBOARD_PATH} onClick={() => onMobileClose?.()}>
-                <LayoutDashboardIcon className={`h-5 w-5 ${isCollapsed ? '' : 'mr-3'} ${isActive(DASHBOARD_PATH) ? 'text-white' : ''}`} />
-                {!isCollapsed && <span className="text-[13px] font-medium">Mon tableau de bord</span>}
-              </Link>
-            </Button>
+            {!isSuperAdmin ? (
+              <Button
+                asChild
+                variant="ghost"
+                className={`w-full ${isCollapsed ? 'justify-center px-2.5' : 'justify-start px-4'} relative h-auto py-3 text-[#d5cde3] hover:bg-white/10 hover:text-white ${
+                  isActive(DASHBOARD_PATH) ? "rounded-[20px] border border-white/15 bg-[linear-gradient(135deg,rgba(255,255,255,0.18),rgba(255,255,255,0.08))] text-white shadow-[0_14px_30px_rgba(0,0,0,0.18)]" : "hover:rounded-[20px]"
+                }`}
+                title={isCollapsed ? "Mon tableau de bord" : undefined}
+              >
+                <Link to={DASHBOARD_PATH} onClick={() => onMobileClose?.()}>
+                  <LayoutDashboardIcon className={`h-5 w-5 ${isCollapsed ? '' : 'mr-3'} ${isActive(DASHBOARD_PATH) ? 'text-white' : ''}`} />
+                  {!isCollapsed && <span className="text-[13px] font-medium">Mon tableau de bord</span>}
+                </Link>
+              </Button>
+            ) : null}
 
             {primaryNavigationItems.map((item) => (
               <Button
@@ -275,18 +292,18 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
                 key={item.label}
                 variant="ghost"
                 className={`w-full ${isCollapsed ? 'justify-center px-2.5' : 'justify-start px-4'} relative h-auto py-3 text-[#d5cde3] hover:bg-white/10 hover:text-white ${
-                  isActive(item.path) ? "rounded-[20px] border border-white/15 bg-[linear-gradient(135deg,rgba(255,255,255,0.18),rgba(255,255,255,0.08))] text-white shadow-[0_14px_30px_rgba(0,0,0,0.18)]" : "hover:rounded-[20px]"
+                  item.isCurrent ? "rounded-[20px] border border-white/15 bg-[linear-gradient(135deg,rgba(255,255,255,0.18),rgba(255,255,255,0.08))] text-white shadow-[0_14px_30px_rgba(0,0,0,0.18)]" : "hover:rounded-[20px]"
                 }`}
                 title={isCollapsed ? item.label : undefined}
               >
                 <Link to={item.path} onClick={() => onMobileClose?.()}>
-                  <item.icon className={`h-5 w-5 ${isCollapsed ? '' : 'mr-3'} ${isActive(item.path) ? 'text-white' : ''}`} />
+                  <item.icon className={`h-5 w-5 ${isCollapsed ? '' : 'mr-3'} ${item.isCurrent ? 'text-white' : ''}`} />
                   {!isCollapsed && <span className="text-[13px]">{item.label}</span>}
                 </Link>
               </Button>
             ))}
 
-            {!isCollapsed && (
+            {!isCollapsed && !isSuperAdmin && (
               <div className="mt-2">
                 <button
                   type="button"
@@ -379,7 +396,7 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
                 </div>
                 <div className="flex-1 text-left">
                   <div className="text-[12px] font-medium text-white">{userDisplayName}</div>
-                  <div className="text-[10px] uppercase tracking-[0.2em] text-[#d5cde3]">PREMIUM</div>
+                  <div className="text-[10px] uppercase tracking-[0.2em] text-[#d5cde3]">{isSuperAdmin ? "ADMIN" : "PREMIUM"}</div>
                 </div>
                 <Button
                   asChild

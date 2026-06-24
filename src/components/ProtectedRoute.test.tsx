@@ -1,4 +1,3 @@
-import React from "react";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
@@ -218,5 +217,34 @@ describe("ProtectedRoute", () => {
     );
 
     expect(screen.getByText("Onboarding")).toBeInTheDocument();
+  });
+
+  it("laisse passer le super-admin sans verify-phone ni onboarding wizard", async () => {
+    const { useAuth } = (await import("../hooks/useAuth")) as any;
+    useAuth.mockReturnValue({
+      user: { email: "paul@revyu.co" },
+      isAuthenticated: true,
+      isLoading: false,
+      isProfileLoading: false,
+      isPhoneVerified: false,
+      isOnboardingComplete: false,
+    });
+
+    render(
+      <MemoryRouter initialEntries={["/dashboard"]}>
+        <Routes>
+          <Route
+            path="/dashboard"
+            element={
+              <ProtectedRoute>
+                <div>Dashboard</div>
+              </ProtectedRoute>
+            }
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText("Dashboard")).toBeInTheDocument();
   });
 });

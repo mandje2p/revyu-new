@@ -171,7 +171,7 @@ describe("SuperAdminDashboard", () => {
 
     renderSuperAdminDashboard();
 
-    await user.click(await screen.findByRole("button", { name: "Prospects" }));
+    await user.click(await screen.findByRole("button", { name: "Prospection" }));
 
     const input = document.querySelector('input[type="file"]') as HTMLInputElement | null;
     expect(input).not.toBeNull();
@@ -278,7 +278,7 @@ describe("SuperAdminDashboard", () => {
 
     renderSuperAdminDashboard();
 
-    await user.click(await screen.findByRole("button", { name: "Prospects" }));
+    await user.click(await screen.findByRole("button", { name: "Prospection" }));
     await user.click(screen.getByRole("button", { name: /Modifier prospect@revyu\.co/i }));
 
     expect(await screen.findByText(/Édition détail compte/i)).toBeInTheDocument();
@@ -335,5 +335,69 @@ describe("SuperAdminDashboard", () => {
 
     expect(await screen.findByText("Accès indisponible")).toBeInTheDocument();
     expect(screen.getByText("rpc failed")).toBeInTheDocument();
+  });
+
+  it("pagine la liste utilisateurs par blocs de 25 comptes", async () => {
+    const user = userEvent.setup();
+
+    mockUseAuth.mockReturnValue({
+      user: { email: "paul@revyu.co" },
+    });
+    mockRpc.mockImplementation(async (fn: string) => {
+      if (fn === "super_admin_dashboard_accounts") {
+        return {
+          data: Array.from({ length: 30 }, (_, index) => ({
+            account_id: `user-${index + 1}`,
+            email: `client${index + 1}@revyu.co`,
+            full_name: `Client ${index + 1}`,
+            phone: null,
+            role: "user",
+            created_at: "2026-06-20T10:00:00.000Z",
+            last_sign_in_at: null,
+            phone_verified_at: null,
+            onboarding_completed_at: null,
+            org_id: null,
+            org_name: null,
+            org_created_at: null,
+            membership_role: null,
+            membership_created_at: null,
+            primary_game_id: null,
+            primary_game_name: null,
+            players_count: 0,
+            spins_count: 0,
+            account_kind: "saas_user",
+            lifecycle_stage: "workspace_ready",
+          })),
+          error: null,
+        };
+      }
+      return { data: null, error: null };
+    });
+    mockFrom.mockReturnValue({
+      select: vi.fn(() => ({
+        order: vi.fn().mockResolvedValue({ data: [], error: null }),
+      })),
+      update: vi.fn(() => ({
+        eq: vi.fn().mockResolvedValue({ error: null }),
+      })),
+    });
+
+    renderSuperAdminDashboard();
+
+    expect(await screen.findByText("Client 1")).toBeInTheDocument();
+    expect(screen.getByText("Client 25")).toBeInTheDocument();
+    expect(screen.queryByText("Client 26")).not.toBeInTheDocument();
+    expect(
+      screen.getAllByText((content, node) => node?.textContent?.includes("Affichage de 1 à 25 sur 30 utilisateurs") ?? false).length,
+    ).toBeGreaterThan(0);
+
+    await user.click(screen.getByRole("button", { name: "Suivant" }));
+
+    expect(await screen.findByText("Client 26")).toBeInTheDocument();
+    expect(screen.getByText("Client 30")).toBeInTheDocument();
+    expect(screen.queryByText("Client 1")).not.toBeInTheDocument();
+    expect(
+      screen.getAllByText((content, node) => node?.textContent?.includes("Affichage de 26 à 30 sur 30 utilisateurs") ?? false).length,
+    ).toBeGreaterThan(0);
   });
 });
