@@ -111,4 +111,50 @@ describe("Sidebar", () => {
     expect(screen.queryByText("Entreprise")).not.toBeInTheDocument();
     expect(screen.queryByText("FAQ")).not.toBeInTheDocument();
   });
+
+  it("affiche le menu premium complet pendant une impersonation super-admin", async () => {
+    const { useAuth } = (await import("../../hooks/useAuth")) as any;
+
+    window.localStorage.setItem(
+      "revyu.superAdminImpersonation.v1",
+      JSON.stringify({
+        accountId: "user-1",
+        accountEmail: "client@revyu.co",
+        accountKind: "saas_user",
+        orgId: "org-1",
+        orgName: "Client Org",
+        gameId: "game-1",
+        gameName: "Jeu 1",
+        activatedAt: "2026-06-24T22:00:00.000Z",
+      }),
+    );
+
+    useAuth.mockReturnValue({
+      user: {
+        email: "paul@revyu.co",
+        user_metadata: { full_name: "Paul Admin" },
+      },
+      logout: vi.fn(),
+    });
+
+    render(
+      <AuthProvider>
+        <LanguageProvider>
+          <MemoryRouter initialEntries={["/dashboard"]}>
+            <Sidebar onCollapseChange={vi.fn()} />
+          </MemoryRouter>
+        </LanguageProvider>
+      </AuthProvider>,
+    );
+
+    expect(screen.getByText("Mon tableau de bord")).toBeInTheDocument();
+    expect(screen.getByText("Fidélité & Jeux")).toBeInTheDocument();
+    expect(screen.getByText("Mes utilisateurs")).toBeInTheDocument();
+    expect(screen.getByText("Entreprise")).toBeInTheDocument();
+    expect(screen.getByText("FAQ")).toBeInTheDocument();
+    expect(screen.getByText("PREMIUM")).toBeInTheDocument();
+    expect(screen.getByText("client@revyu.co")).toBeInTheDocument();
+    expect(screen.queryByText("Utilisateurs")).not.toBeInTheDocument();
+    expect(screen.queryByText("Prospection")).not.toBeInTheDocument();
+  });
 });

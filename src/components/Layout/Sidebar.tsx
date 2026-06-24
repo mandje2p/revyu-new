@@ -69,8 +69,10 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
   const [showLanguageDropdown, setShowLanguageDropdown] = useState(false);
   const [showLoyaltyMenu, setShowLoyaltyMenu] = useState(true);
 
+  const activeImpersonation =
+    typeof window === "undefined" ? null : readSuperAdminImpersonation(window.localStorage);
   const userMetadata = (user?.user_metadata ?? {}) as Record<string, unknown>;
-  const userDisplayName = (() => {
+  const baseUserDisplayName = (() => {
     const fullName = userMetadata.full_name;
     if (typeof fullName === "string" && fullName.trim()) return fullName;
     const name = userMetadata.name;
@@ -78,6 +80,7 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
     if (typeof user?.email === "string" && user.email.trim()) return user.email;
     return "Compte";
   })();
+  const userDisplayName = activeImpersonation?.accountEmail ?? baseUserDisplayName;
 
   const userAvatarUrl = (() => {
     const picture = userMetadata.picture;
@@ -87,10 +90,9 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
     return null;
   })();
   const isSuperAdmin = isSuperAdminEmail(user?.email);
-  const activeImpersonation =
-    typeof window === "undefined" ? null : readSuperAdminImpersonation(window.localStorage);
+  const isAdminShell = isSuperAdmin && !activeImpersonation;
 
-  const primaryNavigationItems: Array<NavItem & { isCurrent?: boolean }> = isSuperAdmin
+  const primaryNavigationItems: Array<NavItem & { isCurrent?: boolean }> = isAdminShell
     ? [
         {
           icon: UserIcon,
@@ -107,7 +109,7 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
       ]
     : [];
 
-  const navigationItems: NavItem[] = isSuperAdmin
+  const navigationItems: NavItem[] = isAdminShell
     ? []
     : [
         { icon: StarIcon, label: "Gérer les avis (réputation)", path: "/google-reviews" },
@@ -270,7 +272,7 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
         </div>
         <div className="flex-1 overflow-y-auto px-4">
           <div className="space-y-1.5">
-            {!isSuperAdmin ? (
+            {!isAdminShell ? (
               <Button
                 asChild
                 variant="ghost"
@@ -303,7 +305,7 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
               </Button>
             ))}
 
-            {!isCollapsed && !isSuperAdmin && (
+            {!isCollapsed && !isAdminShell && (
               <div className="mt-2">
                 <button
                   type="button"
@@ -396,7 +398,7 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
                 </div>
                 <div className="flex-1 text-left">
                   <div className="text-[12px] font-medium text-white">{userDisplayName}</div>
-                  <div className="text-[10px] uppercase tracking-[0.2em] text-[#d5cde3]">{isSuperAdmin ? "ADMIN" : "PREMIUM"}</div>
+                  <div className="text-[10px] uppercase tracking-[0.2em] text-[#d5cde3]">{isAdminShell ? "ADMIN" : "PREMIUM"}</div>
                 </div>
                 <Button
                   asChild
