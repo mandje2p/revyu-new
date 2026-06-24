@@ -41,15 +41,19 @@ export function resolveLogSpinRpcFailure(error: RpcErrorLike): RpcFailureRespons
   const code = safeTrim(error?.code);
   const message = safeTrim(error?.message);
   if (!message) return null;
+  const lowerMessage = message.toLowerCase();
 
   if (
     code === "23505" &&
-    (message.includes("déjà") || message.includes("players_org_email_uidx") || message.includes("players_org_email_key"))
+    (lowerMessage.includes("déjà") ||
+      lowerMessage.includes("players_org_email_uidx") ||
+      lowerMessage.includes("players_or_email_uidx") ||
+      lowerMessage.includes("players_org_email_key"))
   ) {
     return { status: 409, error: message };
   }
 
-  if (code === "P0002" || message === "Game not found") {
+  if (code === "P0002" || lowerMessage === "game not found") {
     return { status: 404, error: "Game not found" };
   }
 
@@ -69,8 +73,9 @@ export function resolveRedeemRpcFailure(error: RpcErrorLike): RpcFailureResponse
   const code = safeTrim(error?.code);
   const message = safeTrim(error?.message);
   if (!message) return null;
+  const lowerMessage = message.toLowerCase();
 
-  if (code === "P0002" && message === "Redemption not found") {
+  if (code === "P0002" && lowerMessage === "redemption not found") {
     return { status: 404, error: "Redemption not found" };
   }
 

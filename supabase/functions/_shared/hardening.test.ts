@@ -14,7 +14,19 @@ describe("supabase/functions/_shared/hardening", () => {
       status: 409,
       error: "Cet email a déjà été utilisé.",
     });
+    expect(resolveLogSpinRpcFailure({ code: "23505", message: "CET EMAIL A DÉJÀ ÉTÉ UTILISÉ." })).toEqual({
+      status: 409,
+      error: "CET EMAIL A DÉJÀ ÉTÉ UTILISÉ.",
+    });
+    expect(resolveLogSpinRpcFailure({ code: "23505", message: 'duplicate key value violates unique constraint "PLAYERS_OR_EMAIL_UIDX"' })).toEqual({
+      status: 409,
+      error: 'duplicate key value violates unique constraint "PLAYERS_OR_EMAIL_UIDX"',
+    });
     expect(resolveLogSpinRpcFailure({ code: "P0002", message: "Game not found" })).toEqual({
+      status: 404,
+      error: "Game not found",
+    });
+    expect(resolveLogSpinRpcFailure({ code: "P0002", message: "GAME NOT FOUND" })).toEqual({
       status: 404,
       error: "Game not found",
     });
@@ -27,6 +39,10 @@ describe("supabase/functions/_shared/hardening", () => {
       error: "Member authentication required to redeem this token",
     });
     expect(resolveRedeemRpcFailure({ code: "P0002", message: "Redemption not found" })).toEqual({
+      status: 404,
+      error: "Redemption not found",
+    });
+    expect(resolveRedeemRpcFailure({ code: "P0002", message: "REDEMPTION NOT FOUND" })).toEqual({
       status: 404,
       error: "Redemption not found",
     });

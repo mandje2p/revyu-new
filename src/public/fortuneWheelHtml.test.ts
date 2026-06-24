@@ -191,6 +191,8 @@ describe("public/fortune-wheel.html", () => {
     expect(html).toContain('return "Cet email a déjà été utilisé.";');
     expect(html).toContain('return "Cet email a déjà gagné.";');
     expect(html).toContain("trackWin(enrichmentPayload, { throwOnError: true })");
+    expect(html).not.toContain("prizeLabel: LAST_PRIZE_LABEL");
+    expect(html).not.toContain('spin: {\n                  win: true,');
   });
 
   it("masque aussi les erreurs techniques de send-gain-email côté UI", () => {
@@ -201,5 +203,21 @@ describe("public/fortune-wheel.html", () => {
     expect(html).toContain("return getGameI18n(CONFIG.gameLanguage).logSpinFallback;");
     expect(html).toContain("getGameI18n(CONFIG.gameLanguage).sendGainFallback");
     expect(html).not.toContain('setFormError(message);');
+  });
+
+  it("affiche json.details pour les erreurs log-spin et accepte win_id en alias", () => {
+    const filePath = path.resolve(process.cwd(), "public", "fortune-wheel.html");
+    const html = readFileSync(filePath, "utf-8");
+
+    expect(html).toContain("typeof json.details === \"string\"");
+    expect(html).toContain("typeof json.win_id === \"string\"");
+  });
+
+  it("traduit 'Win not found' en message FR côté formulaire", () => {
+    const filePath = path.resolve(process.cwd(), "public", "fortune-wheel.html");
+    const html = readFileSync(filePath, "utf-8");
+
+    expect(html).toContain('lower === "win not found"');
+    expect(html).toContain('return "Gain introuvable."');
   });
 });

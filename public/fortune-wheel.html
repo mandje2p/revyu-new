@@ -1448,6 +1448,9 @@
             : getGameI18n(CONFIG.gameLanguage).apiFallback;
         if (!rawMessage) return safeFallback;
         var lower = rawMessage.toLowerCase();
+        if (lower === "win not found" || lower.includes("win not found")) {
+          return "Gain introuvable.";
+        }
         if (
           lower.includes("missing or invalid internal secret") ||
           lower.includes("internal secret") ||
@@ -1472,7 +1475,7 @@
        * @param {Record<string, unknown> | null | undefined} payload Données envoyées à `log-spin`.
        * @param {{ throwOnError?: boolean } | null | undefined} options Options de gestion d'erreur pour le flux public.
        * @returns {Promise<Record<string, unknown> | null>} Réponse JSON Supabase ou `null` si l'appel est ignoré.
-       * @throws {Error} Lance une erreur métier normalisée si `throwOnError` vaut `true`.
+       * @throws {Error} Lance une erreur métier normalisée si `throwOnError` vaut `true` (affiche `json.details` si présent).
        * @example
        * await trackWin({ email: "client@revyu.fr" }, { throwOnError: true });
        */
@@ -1486,13 +1489,23 @@
             }
             return readJsonResponse(resp).then(function (json) {
               if (!resp.ok) {
-                var serverMessage =
-                  json && typeof json === "object" && (json.error || json.message) ? String(json.error || json.message) : "";
+                var serverMessage = "";
+                if (json && typeof json === "object") {
+                  serverMessage =
+                    typeof json.details === "string" && json.details.trim()
+                      ? String(json.details)
+                      : json.error || json.message
+                        ? String(json.error || json.message)
+                        : "";
+                }
                 var errorMessage = normalizeLogSpinErrorMessage(serverMessage);
                 if (shouldThrowOnError) throw new Error(errorMessage);
                 return null;
               }
-              if (json && typeof json.winId === "string") LAST_WIN_ID = json.winId;
+              if (json && typeof json === "object") {
+                if (typeof json.winId === "string") LAST_WIN_ID = json.winId;
+                else if (typeof json.win_id === "string") LAST_WIN_ID = json.win_id;
+              }
               return json;
             });
           })
@@ -3061,7 +3074,7 @@
       /**
        * Valide le formulaire gagnant, envoie l'email de gain puis redirige vers l'action publique courante.
        * @returns {void}
-       * @throws {never} Affiche une erreur UI si un champ est manquant ou si l'API répond en erreur.
+       * @throws {never} Affiche une erreur UI si un champ est manquant, si le backend n'a pas confirmé de win (`winId`), ou si l'API répond en erreur.
        * @example
        * submitForm();
        */
@@ -3106,23 +3119,15 @@
             });
             // #endregion
             if (!shouldEnrichPlayer) return null;
+            if (!LAST_WIN_ID) {
+              throw new Error(getGameI18n(CONFIG.gameLanguage).logSpinFallback);
+            }
             var enrichmentPayload = {
               email: email,
               fullName: name,
               phone: phone,
             };
-            if (LAST_WIN_ID) {
-              return trackWin(enrichmentPayload, { throwOnError: true });
-            }
-            return trackWin(
-              Object.assign({}, enrichmentPayload, {
-                spin: {
-                  win: true,
-                  prizeLabel: LAST_PRIZE_LABEL,
-                },
-              }),
-              { throwOnError: true },
-            );
+            return trackWin(enrichmentPayload, { throwOnError: true });
           })
           .then(function () {
             if (CONFIG.webhookUrl) {
@@ -3135,6 +3140,9 @@
               });
             }
             const runtimeGameId = getRuntimeGameId();
+            if (!LAST_WIN_ID && !runtimeGameId) {
+              throw new Error(getGameI18n(CONFIG.gameLanguage).logSpinFallback);
+            }
             return callGainEmailApi({
               winId: LAST_WIN_ID,
               gameId: runtimeGameId,
