@@ -1,5 +1,4 @@
-import React from "react";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -23,6 +22,9 @@ type StoredGame = {
   id: string;
   config?: {
     prizes?: StoredPrize[];
+    wheel?: {
+      lossProbabilityPct?: number;
+    };
   };
 };
 
@@ -56,6 +58,15 @@ const getStoredWheelPrizes = (): StoredPrize[] => {
     return (parsed as { prizes: StoredPrize[] }).prizes;
   }
   return [];
+};
+
+const getStoredLossProbabilityForSelectedGame = (): number | null => {
+  const selectedId = window.localStorage.getItem(SELECTED_GAME_ID_KEY);
+  const raw = window.localStorage.getItem(GAMES_STORAGE_KEY);
+  if (!selectedId || !raw) return null;
+  const games = JSON.parse(raw) as StoredGame[];
+  const selected = games.find((g) => g.id === selectedId);
+  return selected?.config?.wheel?.lossProbabilityPct ?? null;
 };
 
 describe("LoyaltyGains", () => {
@@ -131,7 +142,7 @@ describe("LoyaltyGains", () => {
     expect(probabilityInputs[0]).toHaveValue(42);
   });
 
-  it("ajoute une ligne via le bouton 'AJOUTER UN GAIN +' et persiste dans localStorage", async () => {
+  it("ajoute une ligne via le bouton 'AJOUTER UN GAIN +' sans persister avant ENREGISTRER puis sauvegarde au clic", async () => {
     const user = userEvent.setup();
     setStoredGames(
       [
@@ -152,7 +163,10 @@ describe("LoyaltyGains", () => {
     await user.click(screen.getByRole("button", { name: "AJOUTER UN GAIN +" }));
 
     expect(await screen.findByDisplayValue("Nouveau gain")).toBeInTheDocument();
+    expect(getStoredPrizesForSelectedGame()).toHaveLength(1);
+    expect(getStoredWheelPrizes()).toHaveLength(0);
 
+    await user.click(screen.getByRole("button", { name: "ENREGISTRER" }));
     await waitFor(() => {
       const prizes = getStoredPrizesForSelectedGame();
       expect(prizes).toHaveLength(2);
@@ -160,7 +174,7 @@ describe("LoyaltyGains", () => {
     });
   });
 
-  it("retire un gain 'Codes promo' via le bouton 'Supprimer' et persiste dans localStorage", async () => {
+  it("retire un gain via le bouton 'Supprimer' sans persister avant ENREGISTRER puis sauvegarde au clic", async () => {
     const user = userEvent.setup();
     setStoredGames(
       [
@@ -188,7 +202,9 @@ describe("LoyaltyGains", () => {
     await waitFor(() => {
       expect(screen.queryByDisplayValue("-15%")).not.toBeInTheDocument();
     });
+    expect(getStoredPrizesForSelectedGame()).toHaveLength(2);
 
+    await user.click(screen.getByRole("button", { name: "ENREGISTRER" }));
     await waitFor(() => {
       const prizes = getStoredPrizesForSelectedGame();
       expect(prizes).toHaveLength(1);
@@ -196,7 +212,7 @@ describe("LoyaltyGains", () => {
     });
   });
 
-  it("met à jour le nom d'un gain via l'input et persiste dans localStorage", async () => {
+  it("met à jour le nom d'un gain sans persister avant ENREGISTRER puis sauvegarde au clic", async () => {
     const user = userEvent.setup();
     setStoredGames(
       [
@@ -219,11 +235,32 @@ describe("LoyaltyGains", () => {
     await user.type(input, "Nouveau nom");
 
     expect(input).toHaveValue("Nouveau nom");
+    expect(getStoredPrizesForSelectedGame()[0]?.name).toBe("Ancien nom");
 
+    await user.click(screen.getByRole("button", { name: "ENREGISTRER" }));
     await waitFor(() => {
       const prizes = getStoredPrizesForSelectedGame();
       expect(prizes).toHaveLength(1);
       expect(prizes[0].name).toBe("Nouveau nom");
+    });
+  });
+
+  it("ne persiste pas la probabilité PERDU avant ENREGISTRER puis la sauvegarde au clic", async () => {
+    const user = userEvent.setup();
+    setStoredGames([{ id: "game-1", config: { prizes: [], wheel: { lossProbabilityPct: 10 } } }], "game-1");
+
+    renderPage();
+
+    const input = screen.getByRole<HTMLInputElement>("spinbutton", { name: "Probabilité PERDU" });
+    fireEvent.change(input, { target: { value: "35" } });
+
+    expect(input).toHaveValue(35);
+    expect(getStoredLossProbabilityForSelectedGame()).toBe(10);
+
+    await user.click(screen.getByRole("button", { name: "ENREGISTRER" }));
+
+    await waitFor(() => {
+      expect(getStoredLossProbabilityForSelectedGame()).toBe(35);
     });
   });
 

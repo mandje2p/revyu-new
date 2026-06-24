@@ -96,7 +96,7 @@ const baseSnapshot = {
   performance: { plays: 0, contacts: 0, gainsDistributed: 0, giftsRedeemed: 0, follows: 0 },
 };
 
-describe("LoyaltyGains (auto-save Supabase)", () => {
+describe("LoyaltyGains (sauvegarde manuelle Supabase)", () => {
   beforeEach(() => {
     window.localStorage.clear();
     adminGameMocks.syncSnapshotToLocalStorageMock.mockReset();
@@ -111,7 +111,7 @@ describe("LoyaltyGains (auto-save Supabase)", () => {
   });
 
   it(
-    "déclenche une sauvegarde Supabase debounced quand on modifie un gain",
+    "n'envoie pas de sauvegarde Supabase tant que l'utilisateur n'a pas cliqué sur ENREGISTRER",
     async () => {
       const user = userEvent.setup();
 
@@ -137,7 +137,7 @@ describe("LoyaltyGains (auto-save Supabase)", () => {
 
       expect(adminGameMocks.savePrizesConfigurationMock).not.toHaveBeenCalled();
 
-      await new Promise((resolve) => setTimeout(resolve, 920));
+      await user.click(screen.getByRole("button", { name: "ENREGISTRER" }));
       expect(screen.getByText("Enregistrement…")).toBeInTheDocument();
 
       await waitFor(() => {
@@ -152,30 +152,42 @@ describe("LoyaltyGains (auto-save Supabase)", () => {
   );
 
   it(
-    "affiche une erreur et un bouton de retry si la sauvegarde Supabase échoue",
+    "affiche une erreur et permet de relancer la sauvegarde via le bouton de retry",
     async () => {
       const user = userEvent.setup();
 
       adminGameMocks.loadSelectedGameSnapshotMock.mockResolvedValue(baseSnapshot);
-      adminGameMocks.savePrizesConfigurationMock.mockImplementation(async () => {
-        throw new Error("boom");
-      });
+      adminGameMocks.savePrizesConfigurationMock
+        .mockImplementationOnce(async () => {
+          throw new Error("boom");
+        })
+        .mockResolvedValueOnce({
+          ...baseSnapshot,
+          configVersion: 2,
+          prizes: [{ ...baseSnapshot.prizes[0], name: "Café X" }],
+        });
 
       renderPage();
 
       const input = await screen.findByDisplayValue<HTMLInputElement>("Café");
       await user.type(input, " X");
 
-      await new Promise((resolve) => setTimeout(resolve, 920));
+      await user.click(screen.getByRole("button", { name: "ENREGISTRER" }));
 
       expect(await screen.findByText("Erreur d'enregistrement")).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "Réessayer" })).toBeInTheDocument();
+
+      await user.click(screen.getByRole("button", { name: "Réessayer" }));
+
+      await waitFor(() => {
+        expect(adminGameMocks.savePrizesConfigurationMock).toHaveBeenCalledTimes(2);
+      });
+      expect(await screen.findByText("Enregistré")).toBeInTheDocument();
     },
     10_000,
   );
 
   it(
-    "n'écrase pas une saisie plus récente quand une réponse de sauvegarde obsolète revient",
+    "n'écrase pas une saisie plus récente quand une réponse de sauvegarde manuelle obsolète revient",
     async () => {
       const user = userEvent.setup();
       const firstSave = createDeferred<typeof baseSnapshot>();
@@ -192,7 +204,7 @@ describe("LoyaltyGains (auto-save Supabase)", () => {
       await user.clear(input);
       await user.type(input, "Café Deluxe");
 
-      await new Promise((resolve) => setTimeout(resolve, 920));
+      await user.click(screen.getByRole("button", { name: "ENREGISTRER" }));
       await waitFor(() => {
         expect(adminGameMocks.savePrizesConfigurationMock).toHaveBeenCalledTimes(1);
       });
@@ -212,6 +224,10 @@ describe("LoyaltyGains (auto-save Supabase)", () => {
       await waitFor(() => {
         expect(screen.getByDisplayValue("Café Deluxe Plus")).toBeInTheDocument();
       });
+
+      expect(screen.queryByText("Enregistré")).not.toBeInTheDocument();
+
+      await user.click(screen.getByRole("button", { name: "ENREGISTRER" }));
 
       await waitFor(() => {
         expect(adminGameMocks.savePrizesConfigurationMock).toHaveBeenCalledTimes(2);

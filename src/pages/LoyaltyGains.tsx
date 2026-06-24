@@ -278,11 +278,12 @@ const writeWheelPrizes = (prizes: GainRow[], lossProbabilityPct: number) => {
 };
 
 /**
- * Page "Gains & conditions" du module fidélité : édition des lots/probabilités et sauvegarde dans `localStorage`.
+ * Page "Gains & conditions" du module fidélité : édition des lots/probabilités avec sauvegarde manuelle.
  *
- * La page persiste les gains dans :
+ * La page conserve un brouillon local en mémoire pendant l'édition, puis persiste au clic sur "ENREGISTRER" :
  * - la config du jeu sélectionné (`revyu.games.v1`)
  * - la clé dédiée à la roue (`revyu.wheelPrizes.v1`) consommée par `fortune-wheel.html`
+ * - la configuration distante Supabase quand elle est disponible
  *
  * Note UI : la suppression d'un gain se fait via un bouton icône (corbeille) sans libellé visible.
  * L'accessibilité est assurée via `aria-label="Supprimer"` sur le bouton.
@@ -323,8 +324,6 @@ export const LoyaltyGains = (): JSX.Element => {
   const lossProbabilityRef = useRef<number>(lossProbabilityPct);
   const saveRevisionRef = useRef<number>(saveRevision);
   const inFlightSaveRef = useRef(false);
-  const queuedSaveRef = useRef(false);
-  const autosaveTimeoutRef = useRef<number | null>(null);
 
   useEffect(() => {
     remoteSnapshotRef.current = remoteSnapshot;
@@ -386,10 +385,10 @@ export const LoyaltyGains = (): JSX.Element => {
   }, []);
 
   /**
-   * Marque la configuration comme "modifiée" afin de déclencher l'auto-save (debounced) côté Supabase.
+   * Marque le brouillon local comme modifié en attente d'une sauvegarde manuelle.
    *
    * - Réinitialise l'UI de sauvegarde (on repasse en état "idle")
-   * - Incrémente un compteur local afin d'orchestrer le `useEffect` de debounce
+   * - Incrémente une révision locale pour détecter d'éventuelles modifications survenues pendant un enregistrement
    *
    * @returns {void}
    * @example
@@ -406,12 +405,11 @@ export const LoyaltyGains = (): JSX.Element => {
    * Persiste la configuration (gains + probabilité PERDU) dans Supabase.
    *
    * Déclenchée :
-   * - automatiquement (debounced) après une modification utilisateur
    * - manuellement via le bouton "ENREGISTRER"
    * - via "Réessayer" en cas d'erreur
    *
    * Gestion de concurrence :
-   * - si une sauvegarde est déjà en cours, une relance est "queue" et rejouée en fin de requête.
+   * - si une sauvegarde est déjà en cours, les nouveaux clics sont ignorés jusqu'à la fin de la requête.
    * - une réponse distante obsolète n'écrase jamais des modifications locales plus récentes encore en cours d'édition.
    *
    * @returns {Promise<void>} Résout une fois la sauvegarde terminée (succès ou erreur UI).
@@ -424,10 +422,7 @@ export const LoyaltyGains = (): JSX.Element => {
     const snapshot = remoteSnapshotRef.current;
     if (!snapshot) return;
 
-    if (inFlightSaveRef.current) {
-      queuedSaveRef.current = true;
-      return;
-    }
+    if (inFlightSaveRef.current) return;
 
     const revisionAtStart = saveRevisionRef.current;
     inFlightSaveRef.current = true;
@@ -447,7 +442,7 @@ export const LoyaltyGains = (): JSX.Element => {
         throw new Error("savePrizesConfiguration returned null");
       }
 
-      const hasNewerLocalChanges = queuedSaveRef.current || saveRevisionRef.current !== revisionAtStart;
+      const hasNewerLocalChanges = saveRevisionRef.current !== revisionAtStart;
       remoteSnapshotRef.current = nextSnapshot;
       setRemoteSnapshot(nextSnapshot);
       if (!hasNewerLocalChanges) {
@@ -464,51 +459,35 @@ export const LoyaltyGains = (): JSX.Element => {
     } finally {
       inFlightSaveRef.current = false;
     }
-
-    if (queuedSaveRef.current || saveRevisionRef.current !== revisionAtStart) {
-      queuedSaveRef.current = false;
-      window.setTimeout(() => {
-        void runRemoteSave();
-      }, 300);
-    }
   };
 
-  useEffect(() => {
-    if (!remoteSnapshot || !isSupabaseConfigured || !supabase || typeof window === "undefined") return;
-    if (saveRevision === 0) return;
-
-    if (autosaveTimeoutRef.current) window.clearTimeout(autosaveTimeoutRef.current);
-    autosaveTimeoutRef.current = window.setTimeout(() => {
-      void runRemoteSave();
-    }, 900);
-
-    return () => {
-      if (autosaveTimeoutRef.current) window.clearTimeout(autosaveTimeoutRef.current);
-    };
-  }, [remoteSnapshot, saveRevision]);
-
   /**
-   * Met à jour l'état des gains affichés et persiste immédiatement la configuration.
+   * Met à jour le brouillon local des gains affichés sans persister immédiatement la configuration.
    *
    * @param next Nouvelle liste de gains à appliquer au jeu sélectionné.
    * @returns void
-   * @throws {never} Les erreurs de persistance sont gérées par `writePrizesForSelectedGame`.
+   * @throws {never} Ne lève pas d'erreur ; le brouillon reste purement local jusqu'au clic sur "ENREGISTRER".
    * @example
    * updateGains([{ id: "1", name: "Boisson", category: "Boisson", probability: 25, stockInitial: "-", stockUnlimited: true }]);
    */
   const updateGains = (next: GainRow[]) => {
     setGains(next);
     markDirty();
-    writePrizesForSelectedGame(next);
-    writeWheelPrizes(next, lossProbabilityPct);
   };
 
+  /**
+   * Met à jour le brouillon local de la probabilité "PERDU" sans persister immédiatement la configuration.
+   *
+   * @param next Nouvelle probabilité brute saisie par l'utilisateur.
+   * @returns void
+   * @throws {never} Ne lève pas d'erreur ; la valeur est normalisée entre 0 et 100 puis conservée localement.
+   * @example
+   * updateLossProbability(40);
+   */
   const updateLossProbability = (next: number) => {
     const normalized = Math.max(0, Math.min(100, Math.round(next)));
     setLossProbabilityPct(normalized);
     markDirty();
-    writeWheelSettingsForSelectedGame(normalized);
-    writeWheelPrizes(gains, normalized);
   };
 
   /**
@@ -581,7 +560,7 @@ export const LoyaltyGains = (): JSX.Element => {
                 title={saveError ?? undefined}
               >
                 Erreur d&apos;enregistrement
-                <button type="button" className="underline" onClick={() => void runRemoteSave()}>
+                <button type="button" className="underline" onClick={handleSave}>
                   Réessayer
                 </button>
               </div>
@@ -590,6 +569,7 @@ export const LoyaltyGains = (): JSX.Element => {
               variant="outline"
               className="h-auto min-h-[42px] px-4 py-2 text-[12px] text-[#2d2d2d]"
               onClick={handleSave}
+              disabled={saveStatus === "saving"}
             >
               ENREGISTRER
             </Button>
