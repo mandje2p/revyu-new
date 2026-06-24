@@ -1220,6 +1220,7 @@
       const PARENT_SEARCH = getParentSearch();
       const PUBLIC_SB_URL_STORAGE_KEY = "revyu.public.supabase.url";
       const PUBLIC_SB_ANON_KEY_STORAGE_KEY = "revyu.public.supabase.anonKey";
+      const PUBLIC_RUNTIME_API_URL = "/api/public-runtime";
 
       function getPublicRuntimeValueFromStorage(key) {
         try {
@@ -1273,6 +1274,49 @@
         );
       }
 
+      let PUBLIC_RUNTIME_PROMISE = null;
+
+      function persistPublicSupabaseRuntime(url, anonKey) {
+        try {
+          if (url) window.localStorage.setItem(PUBLIC_SB_URL_STORAGE_KEY, url);
+          if (anonKey) window.localStorage.setItem(PUBLIC_SB_ANON_KEY_STORAGE_KEY, anonKey);
+        } catch (error) {}
+      }
+
+      function readPublicSupabaseRuntime() {
+        var url = getRuntimeSbUrl();
+        var anonKey = getRuntimeSbAnonKey();
+        if (url && anonKey) return Promise.resolve({ url: url, anonKey: anonKey });
+        if (PUBLIC_RUNTIME_PROMISE) return PUBLIC_RUNTIME_PROMISE;
+
+        PUBLIC_RUNTIME_PROMISE = fetch(PUBLIC_RUNTIME_API_URL, {
+          method: "GET",
+          headers: { Accept: "application/json" },
+        })
+          .then(function (response) {
+            if (!response.ok) return null;
+            return response.json().catch(function () {
+              return null;
+            });
+          })
+          .then(function (runtime) {
+            if (!runtime || typeof runtime !== "object") return null;
+            var nextUrl = sanitizeSupabaseBaseUrl(runtime.url);
+            var nextAnonKey = typeof runtime.anonKey === "string" && runtime.anonKey.trim() ? runtime.anonKey.trim() : null;
+            if (!nextUrl || !nextAnonKey) return null;
+            persistPublicSupabaseRuntime(nextUrl, nextAnonKey);
+            return { url: nextUrl, anonKey: nextAnonKey };
+          })
+          .catch(function () {
+            return null;
+          })
+          .finally(function () {
+            PUBLIC_RUNTIME_PROMISE = null;
+          });
+
+        return PUBLIC_RUNTIME_PROMISE;
+      }
+
       const GAIN_EMAIL_API_URL = "/api/send-gain-email";
 
       let LAST_WIN_ID = null;
@@ -1302,33 +1346,37 @@
       let PLAYER_EXTERNAL_ID = createExternalId();
 
       function callLogSpinEdgeFunction(payload) {
-        const sbUrl = getRuntimeSbUrl();
-        const sbAnonKey = getRuntimeSbAnonKey();
         const gameId = getRuntimeGameId();
-        if (!sbUrl || !gameId) return Promise.resolve(null);
+        if (!gameId) return Promise.resolve(null);
 
-        const edgeLogSpinUrl = sbUrl.replace(/\/+$/, "") + "/functions/v1/log-spin";
+        return readPublicSupabaseRuntime().then(function (runtime) {
+          const sbUrl = runtime && runtime.url ? runtime.url : getRuntimeSbUrl();
+          const sbAnonKey = runtime && runtime.anonKey ? runtime.anonKey : getRuntimeSbAnonKey();
+          if (!sbUrl) return null;
 
-        const headers = { "Content-Type": "application/json" };
-        if (sbAnonKey) {
-          headers["apikey"] = sbAnonKey;
-          headers["Authorization"] = "Bearer " + sbAnonKey;
-        }
+          const edgeLogSpinUrl = sbUrl.replace(/\/+$/, "") + "/functions/v1/log-spin";
 
-        return fetch(edgeLogSpinUrl, {
-          method: "POST",
-          headers: headers,
-          body: JSON.stringify(
-            Object.assign(
-              {
-                gameId: gameId,
-                externalId: PLAYER_EXTERNAL_ID,
-              },
-              payload || {},
+          const headers = { "Content-Type": "application/json" };
+          if (sbAnonKey) {
+            headers["apikey"] = sbAnonKey;
+            headers["Authorization"] = "Bearer " + sbAnonKey;
+          }
+
+          return fetch(edgeLogSpinUrl, {
+            method: "POST",
+            headers: headers,
+            body: JSON.stringify(
+              Object.assign(
+                {
+                  gameId: gameId,
+                  externalId: PLAYER_EXTERNAL_ID,
+                },
+                payload || {},
+              ),
             ),
-          ),
-        }).catch(function () {
-          return null;
+          }).catch(function () {
+            return null;
+          });
         });
       }
 
@@ -1459,29 +1507,52 @@
       window.trackWin = trackWin;
 
       function callPublicGamePayloadRpc() {
-        const sbUrl = getRuntimeSbUrl();
-        const sbAnonKey = getRuntimeSbAnonKey();
         const gameId = getRuntimeGameId();
-        if (!sbUrl || !sbAnonKey || !gameId) return Promise.resolve(null);
-        return fetch(sbUrl.replace(/\/+$/, "") + "/rest/v1/rpc/get_public_game_payload", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            apikey: sbAnonKey,
-            Authorization: "Bearer " + sbAnonKey,
-          },
-          body: JSON.stringify({ p_game_id: gameId }),
-        })
-          .then(function (response) {
-            if (!response.ok) return null;
-            return response.json().catch(function () {
+        if (!gameId) return Promise.resolve(null);
+        return readPublicSupabaseRuntime().then(function (runtime) {
+          const sbUrl = runtime && runtime.url ? runtime.url : getRuntimeSbUrl();
+          const sbAnonKey = runtime && runtime.anonKey ? runtime.anonKey : getRuntimeSbAnonKey();
+          if (!sbUrl || !sbAnonKey) return null;
+          return fetch(sbUrl.replace(/\/+$/, "") + "/rest/v1/rpc/get_public_game_payload", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              apikey: sbAnonKey,
+              Authorization: "Bearer " + sbAnonKey,
+            },
+            body: JSON.stringify({ p_game_id: gameId }),
+          })
+            .then(function (response) {
+              if (!response.ok) return null;
+              return response.json().catch(function () {
+                return null;
+              });
+            })
+            .catch(function () {
               return null;
             });
-          })
-          .catch(function () {
-            return null;
-          });
+        });
       }
+
+      // #region debug-point A:wheel-runtime
+      function reportWheelDebug(hypothesisId, msg, data) {
+        try {
+          fetch("http://127.0.0.1:7777/event", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              sessionId: "wheel-always-loss",
+              runId: "pre-fix",
+              hypothesisId: hypothesisId,
+              location: "public/fortune-wheel.html",
+              msg: "[DEBUG] " + msg,
+              data: data && typeof data === "object" ? data : {},
+              ts: Date.now(),
+            }),
+          }).catch(function () {});
+        } catch (error) {}
+      }
+      // #endregion
 
       const CONFIG = {
         gameLanguage: "fr",
@@ -2050,6 +2121,39 @@
       }
 
       function applySupabasePayload(payload) {
+        // #region debug-point B:public-payload
+        reportWheelDebug("B", "payload_received", {
+          hasPayload: Boolean(payload && typeof payload === "object"),
+          wheelLossProbabilityPct:
+            payload && payload.wheel && typeof payload.wheel === "object" && typeof payload.wheel.lossProbabilityPct === "number"
+              ? payload.wheel.lossProbabilityPct
+              : null,
+          prizes:
+            payload && Array.isArray(payload.prizes)
+              ? payload.prizes.map(function (prize) {
+                  return prize && typeof prize === "object"
+                    ? {
+                        name: typeof prize.name === "string" ? prize.name : null,
+                        probability: typeof prize.probability === "number" ? prize.probability : null,
+                        quantity: typeof prize.quantity === "number" ? prize.quantity : null,
+                        isActive: prize.isActive === true,
+                      }
+                    : null;
+                })
+              : [],
+          actions:
+            payload && Array.isArray(payload.actions)
+              ? payload.actions.map(function (action) {
+                  return action && typeof action === "object"
+                    ? {
+                        source: typeof action.source === "string" ? action.source : null,
+                        target: typeof action.target === "string" ? action.target : null,
+                      }
+                    : null;
+                })
+              : [],
+        });
+        // #endregion
         if (!payload || typeof payload !== "object") return false;
 
         var theme = payload.theme && typeof payload.theme === "object" ? payload.theme : null;
@@ -2162,6 +2266,15 @@
             CONFIG.actions = nextActions;
             CURRENT_ACTION_INDEX = 0;
             applyCurrentActionFromStorage();
+            // #region debug-point E:action-selection
+            reportWheelDebug("E", "actions_applied", {
+              currentActionSource: CONFIG.currentActionSource,
+              buttonLabel: CONFIG.btnInstagramText,
+              actions: nextActions.map(function (action) {
+                return { source: action.source, target: action.target };
+              }),
+            });
+            // #endregion
           }
         } else if (payloadTargets) {
           var fallbackActions = ["google", "instagram", "tiktok", "facebook", "tripadvisor"]
@@ -2806,6 +2919,19 @@
           .then(function (response) {
             if (requestId !== spinRequestSequence || state !== "fast") return response;
             var targetIdx = resolveServerResultSegmentIndex(response);
+            // #region debug-point A:server-spin-result
+            reportWheelDebug("A", "log_spin_response", {
+              response: response,
+              resolvedTargetIndex: targetIdx,
+              resolvedSegment:
+                Array.isArray(CONFIG.segments) && CONFIG.segments[targetIdx]
+                  ? {
+                      label: CONFIG.segments[targetIdx].label || null,
+                      win: CONFIG.segments[targetIdx].win === true,
+                    }
+                  : null,
+            });
+            // #endregion
             cancelAnimationFrame(raf);
             resetFrameClock();
             state = "result";
@@ -2816,6 +2942,18 @@
           .catch(function () {
             if (requestId !== spinRequestSequence || state !== "fast") return null;
             var fallbackIndex = resolveServerResultSegmentIndex(null);
+            // #region debug-point C:server-spin-error
+            reportWheelDebug("C", "log_spin_fallback_loss", {
+              fallbackIndex: fallbackIndex,
+              fallbackSegment:
+                Array.isArray(CONFIG.segments) && CONFIG.segments[fallbackIndex]
+                  ? {
+                      label: CONFIG.segments[fallbackIndex].label || null,
+                      win: CONFIG.segments[fallbackIndex].win === true,
+                    }
+                  : null,
+            });
+            // #endregion
             cancelAnimationFrame(raf);
             resetFrameClock();
             state = "result";

@@ -80,6 +80,7 @@ async function loadPublicWheel(options?: {
   gainEmailPayload?: Record<string, unknown> | null;
   gainEmailResponse?: MockJsonResponse | null;
   runtimeConfig?: { sbUrl?: string; sbAnonKey?: string };
+  apiRuntimeResponse?: { url?: string; anonKey?: string } | null;
 }) {
   const rafCallbacks = new Map<number, FrameRequestCallback>();
   let nextRafId = 0;
@@ -105,6 +106,13 @@ async function loadPublicWheel(options?: {
   const fetchMock = vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
     void init;
     const url = String(input);
+    if (url.includes("/api/public-runtime")) {
+      return {
+        ok: true,
+        json: async () => options?.apiRuntimeResponse ?? null,
+      };
+    }
+
     if (url.includes("/rpc/get_public_game_payload")) {
       return {
         ok: true,
@@ -249,6 +257,34 @@ describe("fortune-wheel public behavior", () => {
     expect(openMock).toHaveBeenCalledWith("https://google.example/review", "_blank", "noopener,noreferrer");
 
     dom.window.close();
+  });
+
+  it("charge aussi la runtime publique Supabase via /api/public-runtime quand le lien public est court", async () => {
+    const { fetchMock } = await loadPublicWheel({
+      url: "https://example.com/fortune-wheel.html?gameId=game-runtime",
+      apiRuntimeResponse: { url: "https://demo.supabase.co", anonKey: "anon-key" },
+      publicPayload: {
+        prizes: [{ name: "Boisson offerte", probability: 90, isActive: true }],
+        wheel: { lossProbabilityPct: 10 },
+      },
+    });
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/public-runtime",
+      expect.objectContaining({
+        method: "GET",
+      }),
+    );
+    expect(fetchMock).toHaveBeenCalledWith(
+      "https://demo.supabase.co/rest/v1/rpc/get_public_game_payload",
+      expect.objectContaining({
+        method: "POST",
+        headers: expect.objectContaining({
+          apikey: "anon-key",
+          Authorization: "Bearer anon-key",
+        }),
+      }),
+    );
   });
 
   it("ignore une target d'action publique non http(s) pour éviter une redirection dangereuse", async () => {

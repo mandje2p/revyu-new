@@ -75,8 +75,11 @@ describe("public/fortune-wheel.html", () => {
 
     expect(html).toContain('const PUBLIC_SB_URL_STORAGE_KEY = "revyu.public.supabase.url"');
     expect(html).toContain('const PUBLIC_SB_ANON_KEY_STORAGE_KEY = "revyu.public.supabase.anonKey"');
+    expect(html).toContain('const PUBLIC_RUNTIME_API_URL = "/api/public-runtime"');
     expect(html).toContain("getPublicRuntimeValueFromStorage(PUBLIC_SB_URL_STORAGE_KEY)");
     expect(html).toContain("getPublicRuntimeValueFromStorage(PUBLIC_SB_ANON_KEY_STORAGE_KEY)");
+    expect(html).toContain("function readPublicSupabaseRuntime()");
+    expect(html).toContain("fetch(PUBLIC_RUNTIME_API_URL");
   });
 
   it("consomme aussi orgConfigs et targets depuis le payload RPC public", () => {
