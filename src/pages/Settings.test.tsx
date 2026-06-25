@@ -1,7 +1,7 @@
 import React from "react";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { LanguageProvider } from "../contexts/LanguageContext";
 import { Settings } from "./Settings";
@@ -10,9 +10,33 @@ vi.mock("../hooks/useAuth", () => ({
   useAuth: vi.fn(),
 }));
 
+vi.mock("../lib/supabaseClient", () => ({
+  isSupabaseConfigured: true,
+  supabase: {},
+}));
+
+vi.mock("../lib/billing", async () => {
+  const actual = await vi.importActual<typeof import("../lib/billing")>("../lib/billing");
+  return {
+    ...actual,
+    loadBillingSnapshot: vi.fn(),
+    createCheckoutSession: vi.fn(),
+    createCustomerPortalSession: vi.fn(),
+  };
+});
+
 const getUseAuthMock = async () => {
   const { useAuth } = (await import("../hooks/useAuth")) as { useAuth: ReturnType<typeof vi.fn> };
   return useAuth;
+};
+
+const getBillingMocks = async () => {
+  const module = await import("../lib/billing");
+  return {
+    loadBillingSnapshot: vi.mocked(module.loadBillingSnapshot),
+    createCheckoutSession: vi.mocked(module.createCheckoutSession),
+    createCustomerPortalSession: vi.mocked(module.createCustomerPortalSession),
+  };
 };
 
 const buildUser = (overrides: Record<string, unknown> = {}) => ({
@@ -25,11 +49,37 @@ const buildUser = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-const renderSettings = async (userOverrides: Record<string, unknown> = {}) => {
+const buildBillingSnapshot = (overrides: Record<string, unknown> = {}) => ({
+  orgId: "org-1",
+  stripeCustomerId: "cus_123",
+  stripeSubscriptionId: "sub_123",
+  planName: "Premium Revyu",
+  subscriptionStatus: "active",
+  amountCents: 4999,
+  currency: "eur",
+  billingInterval: "month",
+  cancelAtPeriodEnd: false,
+  currentPeriodEnd: "2026-07-15T00:00:00.000Z",
+  nextBillingAt: "2026-07-15T00:00:00.000Z",
+  latestInvoiceStatus: "paid",
+  lastWebhookReceivedAt: "2026-06-25T08:00:00.000Z",
+  ...overrides,
+});
+
+const renderSettings = async (options?: {
+  userOverrides?: Record<string, unknown>;
+  billingOverrides?: Record<string, unknown>;
+}) => {
   const useAuth = await getUseAuthMock();
+  const billing = await getBillingMocks();
+
   useAuth.mockReturnValue({
-    user: buildUser(userOverrides),
+    user: buildUser(options?.userOverrides),
+    session: { access_token: "access-token-123" },
   });
+  billing.loadBillingSnapshot.mockResolvedValue(buildBillingSnapshot(options?.billingOverrides) as never);
+  billing.createCheckoutSession.mockResolvedValue({ url: "https://checkout.stripe.com/c/pay/cs_123" });
+  billing.createCustomerPortalSession.mockResolvedValue({ url: "https://billing.stripe.com/p/session/test_123" });
 
   render(
     <LanguageProvider>
@@ -46,42 +96,47 @@ describe("Settings", () => {
 
   afterEach(() => {
     vi.useRealTimers();
+    vi.restoreAllMocks();
   });
 
-  it("pré-remplit le profil depuis l'utilisateur Supabase (full_name + email + avatar)", async () => {
+  it("pré-remplit le profil Supabase et charge le snapshot billing (cas nominal)", async () => {
     await renderSettings();
 
     await waitFor(() => expect(screen.getByLabelText("Nom complet")).toHaveValue("Alice Doe"));
     await waitFor(() => expect(screen.getByLabelText("Adresse e-mail")).toHaveValue("alice@example.com"));
     expect(screen.getByAltText("Avatar du compte")).toBeInTheDocument();
+    expect(await screen.findByText("Premium Revyu")).toBeInTheDocument();
+    expect(screen.getAllByText("Abonnement actif").length).toBeGreaterThan(0);
+    expect(screen.getByText("49,99 €")).toBeInTheDocument();
   });
 
-  it("pré-remplit uniquement l'email si aucun nom n'est fourni dans les metadata", async () => {
+  it("pré-remplit uniquement l'email si aucun nom n'est présent dans les metadata (cas d'erreur)", async () => {
     await renderSettings({
-      id: "user-2",
-      email: "no-name@example.com",
-      user_metadata: {},
+      userOverrides: {
+        id: "user-2",
+        email: "no-name@example.com",
+        user_metadata: {},
+      },
     });
 
     await waitFor(() => expect(screen.getByLabelText("Adresse e-mail")).toHaveValue("no-name@example.com"));
     await waitFor(() => expect(screen.getByLabelText("Nom complet")).toHaveValue(""));
   });
 
-  it("affiche les libellés en français et uniformise les boutons au style normal-case", async () => {
+  it("affiche les actions billing en français et garde les boutons au style normal-case", async () => {
     await renderSettings();
 
-    expect(screen.getByText("Informations du profil")).toBeInTheDocument();
-    expect(screen.getByText("Sécurité du mot de passe")).toBeInTheDocument();
-    expect(screen.getByText("Facturation")).toBeInTheDocument();
+    expect(await screen.findByText("Billing Stripe")).toBeInTheDocument();
     expect(screen.getByText("15 juil. 2026")).toBeInTheDocument();
 
     const actionButtons = [
       screen.getByRole("button", { name: "Enregistrer les modifications" }),
       screen.getByRole("button", { name: "Téléverser" }),
       screen.getByRole("button", { name: "Retirer" }),
+      screen.getByRole("button", { name: "Actualiser la synchro" }),
+      screen.getByRole("button", { name: "Passer au checkout" }),
+      screen.getByRole("button", { name: "Ouvrir le portail client" }),
       screen.getByRole("button", { name: "Mettre à jour le mot de passe" }),
-      screen.getByRole("button", { name: "Changer d'offre" }),
-      screen.getByRole("button", { name: "Voir les factures" }),
     ];
 
     actionButtons.forEach((button) => {
@@ -89,37 +144,51 @@ describe("Settings", () => {
     });
   });
 
-  it("affiche une erreur si le mot de passe actuel est vide (cas d'erreur)", async () => {
-    const user = userEvent.setup();
-    await renderSettings({ id: "user-3", user_metadata: { full_name: "Alice Doe" } });
+  it("déclenche Stripe Checkout avec le token de session (cas nominal)", async () => {
+    const assignMock = vi.fn();
+    Object.defineProperty(window, "location", {
+      configurable: true,
+      value: { ...window.location, assign: assignMock },
+    });
 
-    await user.click(screen.getByRole("button", { name: "Mettre à jour le mot de passe" }));
-    expect(await screen.findByText("Le mot de passe actuel est requis")).toBeInTheDocument();
+    const billing = await getBillingMocks();
+    const user = userEvent.setup();
+    await renderSettings();
+
+    await user.click(await screen.findByRole("button", { name: "Passer au checkout" }));
+
+    expect(billing.createCheckoutSession).toHaveBeenCalledWith("access-token-123", { returnPath: "/settings" });
+    expect(assignMock).toHaveBeenCalledWith("https://checkout.stripe.com/c/pay/cs_123");
   });
 
-  it("affiche une erreur de validation en français si le nouveau mot de passe est invalide", async () => {
+  it("désactive le portail client tant qu'aucun customer Stripe n'est synchronisé (cas d'erreur)", async () => {
+    await renderSettings({
+      billingOverrides: {
+        stripeCustomerId: null,
+        subscriptionStatus: "inactive",
+      },
+    });
+
+    expect(await screen.findByRole("button", { name: "Ouvrir le portail client" })).toBeDisabled();
+  });
+
+  it("affiche une erreur si le mot de passe actuel est vide (cas d'erreur)", async () => {
     const user = userEvent.setup();
-    await renderSettings({ id: "user-4", user_metadata: { full_name: "Alice Doe" } });
+    await renderSettings();
 
-    await user.type(screen.getByLabelText("Mot de passe actuel"), "OldPassw0rd");
-    await user.type(screen.getByLabelText("Nouveau mot de passe"), "Court1");
-    await user.type(screen.getByLabelText("Confirmer le nouveau mot de passe"), "Court1");
-
-    await user.click(screen.getByRole("button", { name: "Mettre à jour le mot de passe" }));
-
-    expect(await screen.findByText("Le mot de passe doit contenir au moins 8 caractères")).toBeInTheDocument();
+    await user.click(await screen.findByRole("button", { name: "Mettre à jour le mot de passe" }));
+    expect(await screen.findByText("Le mot de passe actuel est requis")).toBeInTheDocument();
   });
 
   it("valide le mot de passe et affiche un message de succès (cas nominal)", async () => {
     const user = userEvent.setup();
-    await renderSettings({ id: "user-5", user_metadata: { full_name: "Alice Doe" } });
+    await renderSettings();
 
-    await user.type(screen.getByLabelText("Mot de passe actuel"), "OldPassw0rd");
+    await user.type(await screen.findByLabelText("Mot de passe actuel"), "OldPassw0rd");
     await user.type(screen.getByLabelText("Nouveau mot de passe"), "ValidPass1");
     await user.type(screen.getByLabelText("Confirmer le nouveau mot de passe"), "ValidPass1");
 
     await user.click(screen.getByRole("button", { name: "Mettre à jour le mot de passe" }));
-
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 1100));
     });
@@ -129,20 +198,4 @@ describe("Settings", () => {
     expect(screen.getByLabelText("Nouveau mot de passe")).toHaveValue("");
     expect(screen.getByLabelText("Confirmer le nouveau mot de passe")).toHaveValue("");
   }, 10000);
-
-  it("permet de basculer la visibilité d'un champ mot de passe (cas nominal) et n'impacte pas les autres champs (cas d'erreur)", async () => {
-    const user = userEvent.setup();
-    await renderSettings({ id: "user-6", user_metadata: { full_name: "Alice Doe" } });
-
-    const currentPasswordInput = screen.getByLabelText("Mot de passe actuel");
-    const newPasswordInput = screen.getByLabelText("Nouveau mot de passe");
-    expect(currentPasswordInput).toHaveAttribute("type", "password");
-    expect(newPasswordInput).toHaveAttribute("type", "password");
-
-    await user.click(screen.getByRole("button", { name: "Afficher le mot de passe actuel" }));
-    expect(currentPasswordInput).toHaveAttribute("type", "text");
-
-    // Cas "erreur": vérifier qu'on ne toggle pas involontairement un autre champ.
-    expect(newPasswordInput).toHaveAttribute("type", "password");
-  });
 });

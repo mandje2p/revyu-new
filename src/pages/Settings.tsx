@@ -1,9 +1,29 @@
-import { useEffect, useState } from "react";
-import { CreditCardIcon, EyeIcon, EyeOffIcon, ShieldIcon, SparklesIcon, UserIcon } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  CreditCardIcon,
+  ExternalLinkIcon,
+  EyeIcon,
+  EyeOffIcon,
+  RefreshCwIcon,
+  ShieldIcon,
+  SparklesIcon,
+  UserIcon,
+} from "lucide-react";
 
 import { Button } from "../components/ui/button";
 import { PremiumHero, PremiumPage, PremiumPanel } from "../components/PremiumPage";
 import { useAuth } from "../hooks/useAuth";
+import {
+  createCheckoutSession,
+  createCustomerPortalSession,
+  DEFAULT_BILLING_SNAPSHOT,
+  formatBillingAmount,
+  formatBillingDateLabel,
+  getBillingIntervalLabel,
+  getBillingStatusLabel,
+  loadBillingSnapshot,
+} from "../lib/billing";
+import { isSupabaseConfigured, supabase } from "../lib/supabaseClient";
 
 type PasswordField = "current" | "new" | "confirm";
 
@@ -30,56 +50,44 @@ const getPasswordToggleLabel = (field: PasswordField, isVisible: boolean): strin
 };
 
 /**
- * Formate une date ISO pour l'affichage de la facturation en français court.
- *
- * @param {string} isoDate Date au format ISO (`YYYY-MM-DD`).
- * @returns {string} Date formatée pour l'interface française.
- * @example
- * getFrenchBillingDate("2026-07-15");
- */
-const getFrenchBillingDate = (isoDate: string): string =>
-  new Intl.DateTimeFormat("fr-FR", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  }).format(new Date(`${isoDate}T00:00:00`));
-
-/**
- * Page Paramètres affichant les informations de profil (issues de Supabase), la gestion du mot de passe et la facturation.
+ * Page Paramètres affichant les informations de profil, la sécurité et la facturation Stripe synchronisée.
  *
  * @returns {JSX.Element} L'UI de la page Settings.
- * @throws {Error} Si le composant est rendu hors d'un `AuthProvider` (hook `useAuth`).
+ * @throws {Error} Si le composant est rendu hors d'un `AuthProvider`.
  * @example
- * // Route React Router
  * <Route path="/settings" element={<Settings />} />
  */
 export const Settings = (): JSX.Element => {
-  const { user } = useAuth();
-  const [settings, setSettings] = useState(() => ({
-    profile: {
-      name: "",
-      email: "",
-    },
-    billing: {
-      plan: "Premium",
-      nextBilling: "2026-07-15",
-      amount: "€49.99",
-    },
-  }));
+  const { user, session } = useAuth();
+  const [profile, setProfile] = useState({
+    name: "",
+    email: "",
+  });
+  const [billingSnapshot, setBillingSnapshot] = useState(DEFAULT_BILLING_SNAPSHOT);
+  const [billingError, setBillingError] = useState("");
+  const [billingMessage, setBillingMessage] = useState("");
+  const [isBillingLoading, setIsBillingLoading] = useState(true);
+  const [isCheckoutLoading, setIsCheckoutLoading] = useState(false);
+  const [isPortalLoading, setIsPortalLoading] = useState(false);
+  const [passwordData, setPasswordData] = useState({
+    currentPassword: "",
+    newPassword: "",
+    confirmPassword: "",
+  });
+  const [showPasswords, setShowPasswords] = useState<Record<PasswordField, boolean>>({
+    current: false,
+    new: false,
+    confirm: false,
+  });
+  const [passwordErrors, setPasswordErrors] = useState({
+    current: "",
+    new: "",
+    confirm: "",
+    general: "",
+  });
+  const [passwordSuccess, setPasswordSuccess] = useState("");
 
-  /**
-   * Métadonnées utilisateur Supabase (provider OAuth, profil, etc.) utilisées pour enrichir l'UI.
-   * Les champs observés ici sont notamment `full_name`, `name`, `picture` et `avatar_url`.
-   *
-   * @type {Record<string, unknown>}
-   */
   const userMetadata = (user?.user_metadata ?? {}) as Record<string, unknown>;
-
-  /**
-   * Nom d'affichage dérivé des métadonnées Supabase (`full_name` ou `name`).
-   *
-   * @type {string}
-   */
   const userDisplayName = (() => {
     const fullName = userMetadata.full_name;
     if (typeof fullName === "string" && fullName.trim()) return fullName;
@@ -87,12 +95,6 @@ export const Settings = (): JSX.Element => {
     if (typeof name === "string" && name.trim()) return name;
     return "";
   })();
-
-  /**
-   * URL d'avatar dérivée des métadonnées Supabase (`picture` ou `avatar_url`).
-   *
-   * @type {string | null}
-   */
   const userAvatarUrl = (() => {
     const picture = userMetadata.picture;
     if (typeof picture === "string" && picture.trim()) return picture;
@@ -104,73 +106,79 @@ export const Settings = (): JSX.Element => {
   useEffect(() => {
     if (!user) return;
 
-    setSettings((prev) => ({
-      ...prev,
-      profile: {
-        name: userDisplayName || prev.profile.name,
-        email: user.email ?? prev.profile.email,
-      },
-    }));
+    setProfile({
+      name: userDisplayName,
+      email: user.email ?? "",
+    });
   }, [user, user?.email, userDisplayName]);
 
-  const [passwordData, setPasswordData] = useState({
-    currentPassword: "",
-    newPassword: "",
-    confirmPassword: "",
-  });
-
-  const [showPasswords, setShowPasswords] = useState<Record<PasswordField, boolean>>({
-    current: false,
-    new: false,
-    confirm: false,
-  });
-
-  const [passwordErrors, setPasswordErrors] = useState({
-    current: "",
-    new: "",
-    confirm: "",
-    general: "",
-  });
-
-  const [passwordSuccess, setPasswordSuccess] = useState("");
-  const nextBillingDateLabel = getFrenchBillingDate(settings.billing.nextBilling);
-
-  /**
-   * Valide un mot de passe selon des règles minimales (longueur, minuscules, majuscules, chiffres).
-   *
-   * @param {string} password Mot de passe à valider.
-   * @returns {string} Message d'erreur si invalide, sinon une chaîne vide.
-   * @example
-   * const error = validatePassword("Test1234");
-   * if (error) console.error(error);
-   */
-  const validatePassword = (password: string): string => {
-    if (password.length < 8) {
-      return "Le mot de passe doit contenir au moins 8 caractères";
+  const refreshBilling = useCallback(async (): Promise<void> => {
+    if (!user || !isSupabaseConfigured || !supabase) {
+      setBillingSnapshot(DEFAULT_BILLING_SNAPSHOT);
+      setBillingError(isSupabaseConfigured ? "" : "Supabase n'est pas configuré pour charger la facturation.");
+      setIsBillingLoading(false);
+      return;
     }
-    if (!/(?=.*[a-z])/.test(password)) {
-      return "Le mot de passe doit contenir au moins une minuscule";
-    }
-    if (!/(?=.*[A-Z])/.test(password)) {
-      return "Le mot de passe doit contenir au moins une majuscule";
-    }
-    if (!/(?=.*\d)/.test(password)) {
-      return "Le mot de passe doit contenir au moins un chiffre";
-    }
-    return "";
-  };
 
-  /**
-   * Lance la procédure de changement de mot de passe côté UI (validation puis feedback utilisateur).
-   *
-   * @returns {void}
-   * @remarks
-   * Actuellement, le changement est simulé via `setTimeout`. Dans une implémentation réelle,
-   * cette fonction doit appeler une API (ex: Supabase `updateUser`) et renseigner `passwordErrors.general`
-   * en cas d'échec serveur.
-   * @example
-   * <Button onClick={handlePasswordChange}>Change Password</Button>
-   */
+    setIsBillingLoading(true);
+    try {
+      const snapshot = await loadBillingSnapshot(supabase, user);
+      setBillingSnapshot(snapshot);
+      setBillingError("");
+    } catch (error) {
+      setBillingSnapshot(DEFAULT_BILLING_SNAPSHOT);
+      setBillingError(error instanceof Error ? error.message : "Impossible de charger la facturation.");
+    } finally {
+      setIsBillingLoading(false);
+    }
+  }, [user]);
+
+  useEffect(() => {
+    refreshBilling().catch(() => null);
+  }, [refreshBilling]);
+
+  const handleBillingRedirect = useCallback((url: string): void => {
+    window.location.assign(url);
+  }, []);
+
+  const handleCheckout = useCallback(async (): Promise<void> => {
+    if (!session?.access_token) {
+      setBillingError("Session invalide ou expirée.");
+      return;
+    }
+
+    setIsCheckoutLoading(true);
+    setBillingError("");
+    setBillingMessage("");
+    try {
+      const result = await createCheckoutSession(session.access_token, { returnPath: "/settings" });
+      handleBillingRedirect(result.url);
+    } catch (error) {
+      setBillingError(error instanceof Error ? error.message : "Impossible de démarrer Stripe Checkout.");
+    } finally {
+      setIsCheckoutLoading(false);
+    }
+  }, [handleBillingRedirect, session?.access_token]);
+
+  const handlePortal = useCallback(async (): Promise<void> => {
+    if (!session?.access_token) {
+      setBillingError("Session invalide ou expirée.");
+      return;
+    }
+
+    setIsPortalLoading(true);
+    setBillingError("");
+    setBillingMessage("");
+    try {
+      const result = await createCustomerPortalSession(session.access_token, { returnPath: "/settings" });
+      handleBillingRedirect(result.url);
+    } catch (error) {
+      setBillingError(error instanceof Error ? error.message : "Impossible d'ouvrir le portail client Stripe.");
+    } finally {
+      setIsPortalLoading(false);
+    }
+  }, [handleBillingRedirect, session?.access_token]);
+
   const handlePasswordChange = (): void => {
     setPasswordErrors({
       current: "",
@@ -188,11 +196,31 @@ export const Settings = (): JSX.Element => {
       return;
     }
 
-    const newPasswordError = validatePassword(passwordData.newPassword);
-    if (newPasswordError) {
+    if (passwordData.newPassword.length < 8) {
       setPasswordErrors((prev) => ({
         ...prev,
-        new: newPasswordError,
+        new: "Le mot de passe doit contenir au moins 8 caractères",
+      }));
+      return;
+    }
+    if (!/(?=.*[a-z])/.test(passwordData.newPassword)) {
+      setPasswordErrors((prev) => ({
+        ...prev,
+        new: "Le mot de passe doit contenir au moins une minuscule",
+      }));
+      return;
+    }
+    if (!/(?=.*[A-Z])/.test(passwordData.newPassword)) {
+      setPasswordErrors((prev) => ({
+        ...prev,
+        new: "Le mot de passe doit contenir au moins une majuscule",
+      }));
+      return;
+    }
+    if (!/(?=.*\d)/.test(passwordData.newPassword)) {
+      setPasswordErrors((prev) => ({
+        ...prev,
+        new: "Le mot de passe doit contenir au moins un chiffre",
       }));
       return;
     }
@@ -215,14 +243,6 @@ export const Settings = (): JSX.Element => {
     }, 1000);
   };
 
-  /**
-   * Alterne l'affichage (masqué/visible) d'un champ mot de passe.
-   *
-   * @param {PasswordField} field Le champ concerné.
-   * @returns {void}
-   * @example
-   * togglePasswordVisibility("new");
-   */
   const togglePasswordVisibility = (field: PasswordField): void => {
     setShowPasswords((prev) => ({
       ...prev,
@@ -230,23 +250,36 @@ export const Settings = (): JSX.Element => {
     }));
   };
 
+  const statusLabel = useMemo(() => getBillingStatusLabel(billingSnapshot.subscriptionStatus), [billingSnapshot.subscriptionStatus]);
+  const amountLabel = useMemo(
+    () => formatBillingAmount(billingSnapshot.amountCents, billingSnapshot.currency),
+    [billingSnapshot.amountCents, billingSnapshot.currency],
+  );
+  const nextBillingDateLabel = useMemo(
+    () => formatBillingDateLabel(billingSnapshot.nextBillingAt),
+    [billingSnapshot.nextBillingAt],
+  );
+  const billingIntervalLabel = useMemo(
+    () => getBillingIntervalLabel(billingSnapshot.billingInterval),
+    [billingSnapshot.billingInterval],
+  );
+  const hasPortalAccess = Boolean(billingSnapshot.stripeCustomerId);
+
   return (
     <PremiumPage>
       <PremiumHero
         eyebrow="Réglages premium"
         title="Paramètres du compte"
-        description="Gérez vos préférences de compte et vos réglages de sécurité."
-        badge="Sécurité & facturation"
+        description="Gérez votre profil, votre sécurité et la facturation Stripe synchronisée dans Supabase."
+        badge="Sécurité & billing"
         className="px-4 py-3 sm:px-5 sm:py-4"
         meta={
           <>
             <span className="inline-flex items-center gap-2 rounded-full border border-white/12 bg-white/10 px-3 py-1 text-[11px]">
               <SparklesIcon className="h-3.5 w-3.5" />
-              Plan {settings.billing.plan}
+              Plan {billingSnapshot.planName}
             </span>
-            <span className="inline-flex rounded-full border border-white/12 bg-white/10 px-3 py-1 text-[11px]">
-              Compte administrateur sécurisé
-            </span>
+            <span className="inline-flex rounded-full border border-white/12 bg-white/10 px-3 py-1 text-[11px]">{statusLabel}</span>
           </>
         }
       />
@@ -260,9 +293,7 @@ export const Settings = (): JSX.Element => {
                 Gérez l'identité du compte et les coordonnées visibles dans votre espace premium.
               </p>
             </div>
-            <Button className={`${actionButtonClassName} w-full sm:w-auto`}>
-              Enregistrer les modifications
-            </Button>
+            <Button className={`${actionButtonClassName} w-full sm:w-auto`}>Enregistrer les modifications</Button>
           </div>
 
           <div className="mt-3 grid gap-3 lg:grid-cols-[200px_minmax(0,1fr)]">
@@ -280,11 +311,11 @@ export const Settings = (): JSX.Element => {
                     <UserIcon className="h-7 w-7 text-[#2d2d2d]" />
                   )}
                 </div>
-                <div className="mt-2.5 text-[14px] font-semibold text-[#1f1838]">{settings.profile.name || "Compte premium"}</div>
+                <div className="mt-2.5 text-[14px] font-semibold text-[#1f1838]">{profile.name || "Compte premium"}</div>
                 <div className="mt-1 text-[10px] font-semibold uppercase tracking-[0.24em] text-[#8a7ca8]">Premium</div>
                 <div className="mt-2.5 w-full space-y-1.5 rounded-[18px] border border-white bg-white/90 p-2.5 text-left shadow-[0_10px_24px_rgba(87,54,145,0.08)]">
                   <div className="text-[10px] uppercase tracking-[0.2em] text-[#8a7ca8]">Email principal</div>
-                  <div className="break-all text-[12px] font-medium text-[#2d2d2d]">{settings.profile.email || "—"}</div>
+                  <div className="break-all text-[12px] font-medium text-[#2d2d2d]">{profile.email || "—"}</div>
                 </div>
                 <div className="mt-2.5 flex w-full gap-2">
                   <Button type="button" className={`${actionButtonClassName} flex-1 px-3`}>
@@ -314,12 +345,9 @@ export const Settings = (): JSX.Element => {
                     <input
                       id="settings-full-name"
                       type="text"
-                      value={settings.profile.name}
+                      value={profile.name}
                       className="w-full rounded-[16px] border border-[#ddd4ee] bg-[#fcfbff] px-3.5 py-2.5 text-[13px] text-[#2d2d2d] outline-none transition focus:border-[#b8a8d1] focus:ring-2 focus:ring-[#ece5f8]"
-                      onChange={(event) => setSettings((prev) => ({
-                        ...prev,
-                        profile: { ...prev.profile, name: event.target.value },
-                      }))}
+                      onChange={(event) => setProfile((prev) => ({ ...prev, name: event.target.value }))}
                     />
                   </div>
 
@@ -330,185 +358,215 @@ export const Settings = (): JSX.Element => {
                     <input
                       id="settings-email"
                       type="email"
-                      value={settings.profile.email}
+                      value={profile.email}
                       className="w-full rounded-[16px] border border-[#ddd4ee] bg-[#fcfbff] px-3.5 py-2.5 text-[13px] text-[#2d2d2d] outline-none transition focus:border-[#b8a8d1] focus:ring-2 focus:ring-[#ece5f8]"
-                      onChange={(event) => setSettings((prev) => ({
-                        ...prev,
-                        profile: { ...prev.profile, email: event.target.value },
-                      }))}
+                      onChange={(event) => setProfile((prev) => ({ ...prev, email: event.target.value }))}
                     />
                   </div>
+                </div>
+              </div>
+
+              <div className="rounded-[20px] border border-[#ece6f6] bg-white p-3.5 shadow-[0_10px_24px_rgba(87,54,145,0.06)]">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <h3 className="flex items-center gap-2 text-[14px] font-semibold text-[#1f1838]">
+                      <CreditCardIcon className="h-4 w-4" />
+                      Billing Stripe
+                    </h3>
+                    <p className="mt-1 text-[11px] leading-5 text-[#6c6485]">
+                      Checkout, portail client et synchronisation Supabase via webhook existant.
+                    </p>
+                  </div>
+                  <Button
+                    type="button"
+                    onClick={() => {
+                      setBillingMessage("Synchronisation relancée.");
+                      refreshBilling().catch(() => null);
+                    }}
+                    className={`${actionButtonClassName} shrink-0 px-3`}
+                  >
+                    <RefreshCwIcon className={`mr-2 h-4 w-4 ${isBillingLoading ? "animate-spin" : ""}`} />
+                    Actualiser la synchro
+                  </Button>
+                </div>
+
+                <div className="mt-3 grid gap-2 sm:grid-cols-3">
+                  <div className="rounded-[18px] border border-[#ece6f6] bg-[#fcfbff] px-3.5 py-3">
+                    <span className="text-[11px] text-[#6c6485]">Offre actuelle</span>
+                    <p className="mt-1 text-[13px] font-semibold text-[#1f1838]">{billingSnapshot.planName}</p>
+                    <p className="mt-1 text-[11px] text-[#7f7399]">{statusLabel}</p>
+                  </div>
+                  <div className="rounded-[18px] border border-[#ece6f6] bg-[#fcfbff] px-3.5 py-3">
+                    <span className="text-[11px] text-[#6c6485]">Prochaine échéance</span>
+                    <p className="mt-1 text-[13px] font-semibold text-[#1f1838]">{nextBillingDateLabel}</p>
+                    <p className="mt-1 text-[11px] text-[#7f7399]">{billingIntervalLabel}</p>
+                  </div>
+                  <div className="rounded-[18px] border border-[#ece6f6] bg-[#fcfbff] px-3.5 py-3">
+                    <span className="text-[11px] text-[#6c6485]">Montant</span>
+                    <p className="mt-1 text-[13px] font-semibold text-[#1f1838]">{amountLabel}</p>
+                    <p className="mt-1 text-[11px] text-[#7f7399]">
+                      {billingSnapshot.lastWebhookReceivedAt
+                        ? `Webhook reçu le ${formatBillingDateLabel(billingSnapshot.lastWebhookReceivedAt)}`
+                        : "Webhook Stripe en attente"}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="mt-3 rounded-[18px] border border-[#ece6f6] bg-[#f8f5fc] p-3">
+                  <p className="text-[12px] font-semibold text-[#1f1838]">État de synchronisation</p>
+                  <p className="mt-1 text-[11px] leading-5 text-[#6c6485]">
+                    Customer&nbsp;: {billingSnapshot.stripeCustomerId ?? "non synchronisé"} — Subscription&nbsp;:{" "}
+                    {billingSnapshot.stripeSubscriptionId ?? "non synchronisée"}
+                  </p>
+                  {billingSnapshot.cancelAtPeriodEnd ? (
+                    <p className="mt-2 text-[11px] text-[#8f3d2a]">Résiliation en fin de période confirmée dans Stripe.</p>
+                  ) : null}
+                  {billingMessage ? <p className="mt-2 text-[11px] text-[#2d2448]">{billingMessage}</p> : null}
+                  {billingError ? <p className="mt-2 text-[11px] text-red-600">{billingError}</p> : null}
+                </div>
+
+                <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+                  <Button
+                    type="button"
+                    onClick={() => void handleCheckout()}
+                    disabled={isCheckoutLoading}
+                    className={`${actionButtonClassName} flex-1`}
+                  >
+                    <ExternalLinkIcon className="mr-2 h-4 w-4" />
+                    {isCheckoutLoading ? "Ouverture du checkout..." : "Passer au checkout"}
+                  </Button>
+                  <Button
+                    type="button"
+                    onClick={() => void handlePortal()}
+                    disabled={isPortalLoading || !hasPortalAccess}
+                    className={`${actionButtonClassName} flex-1`}
+                  >
+                    <CreditCardIcon className="mr-2 h-4 w-4" />
+                    {isPortalLoading ? "Ouverture du portail..." : "Ouvrir le portail client"}
+                  </Button>
                 </div>
               </div>
             </div>
           </div>
         </PremiumPanel>
 
-        <div className="space-y-3">
-          <PremiumPanel className="p-3.5 sm:p-4">
-            <h3 className="flex items-center gap-2 text-[15px] font-semibold text-[#1f1838]">
-              <ShieldIcon className="h-4 w-4" />
-              Sécurité du mot de passe
-            </h3>
-            <p className="mt-1 text-[11px] leading-5 text-[#6c6485]">
-              Renforcez la sécurité du compte avec un mot de passe renouvelé et conforme.
-            </p>
+        <PremiumPanel className="p-3.5 sm:p-4">
+          <h3 className="flex items-center gap-2 text-[15px] font-semibold text-[#1f1838]">
+            <ShieldIcon className="h-4 w-4" />
+            Sécurité du mot de passe
+          </h3>
+          <p className="mt-1 text-[11px] leading-5 text-[#6c6485]">
+            Renforcez la sécurité du compte avec un mot de passe renouvelé et conforme.
+          </p>
 
-            <div className="mt-3 space-y-2.5">
-              <div>
-                <label htmlFor="settings-current-password" className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.18em] text-[#8a7ca8]">
-                  Mot de passe actuel
-                </label>
-                <div className="relative">
-                  <input
-                    id="settings-current-password"
-                    type={showPasswords.current ? "text" : "password"}
-                    value={passwordData.currentPassword}
-                    className={`w-full rounded-[16px] border bg-[#fcfbff] px-3.5 py-2.5 pr-12 text-[13px] text-[#2d2d2d] outline-none transition focus:ring-2 focus:ring-[#ece5f8] ${
-                      passwordErrors.current ? "border-red-500" : "border-[#ddd4ee] focus:border-[#b8a8d1]"
-                    }`}
-                    onChange={(event) => setPasswordData((prev) => ({
-                      ...prev,
-                      currentPassword: event.target.value,
-                    }))}
-                    placeholder="Saisissez le mot de passe actuel"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => togglePasswordVisibility("current")}
-                    aria-label={getPasswordToggleLabel("current", showPasswords.current)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 text-[#6b7280] transition hover:bg-[#f3eefb] hover:text-[#1f1838]"
-                  >
-                    {showPasswords.current ? <EyeOffIcon className="h-4 w-4" /> : <EyeIcon className="h-4 w-4" />}
-                  </button>
-                </div>
-                {passwordErrors.current ? <p className="mt-2 text-[11px] text-red-600">{passwordErrors.current}</p> : null}
+          <div className="mt-3 space-y-2.5">
+            <div>
+              <label htmlFor="settings-current-password" className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.18em] text-[#8a7ca8]">
+                Mot de passe actuel
+              </label>
+              <div className="relative">
+                <input
+                  id="settings-current-password"
+                  type={showPasswords.current ? "text" : "password"}
+                  value={passwordData.currentPassword}
+                  className={`w-full rounded-[16px] border bg-[#fcfbff] px-3.5 py-2.5 pr-12 text-[13px] text-[#2d2d2d] outline-none transition focus:ring-2 focus:ring-[#ece5f8] ${
+                    passwordErrors.current ? "border-red-500" : "border-[#ddd4ee] focus:border-[#b8a8d1]"
+                  }`}
+                  onChange={(event) => setPasswordData((prev) => ({ ...prev, currentPassword: event.target.value }))}
+                  placeholder="Saisissez le mot de passe actuel"
+                />
+                <button
+                  type="button"
+                  onClick={() => togglePasswordVisibility("current")}
+                  aria-label={getPasswordToggleLabel("current", showPasswords.current)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 text-[#6b7280] transition hover:bg-[#f3eefb] hover:text-[#1f1838]"
+                >
+                  {showPasswords.current ? <EyeOffIcon className="h-4 w-4" /> : <EyeIcon className="h-4 w-4" />}
+                </button>
               </div>
-
-              <div>
-                <label htmlFor="settings-new-password" className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.18em] text-[#8a7ca8]">
-                  Nouveau mot de passe
-                </label>
-                <div className="relative">
-                  <input
-                    id="settings-new-password"
-                    type={showPasswords.new ? "text" : "password"}
-                    value={passwordData.newPassword}
-                    className={`w-full rounded-[16px] border bg-[#fcfbff] px-3.5 py-2.5 pr-12 text-[13px] text-[#2d2d2d] outline-none transition focus:ring-2 focus:ring-[#ece5f8] ${
-                      passwordErrors.new ? "border-red-500" : "border-[#ddd4ee] focus:border-[#b8a8d1]"
-                    }`}
-                    onChange={(event) => setPasswordData((prev) => ({
-                      ...prev,
-                      newPassword: event.target.value,
-                    }))}
-                    placeholder="Saisissez le nouveau mot de passe"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => togglePasswordVisibility("new")}
-                    aria-label={getPasswordToggleLabel("new", showPasswords.new)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 text-[#6b7280] transition hover:bg-[#f3eefb] hover:text-[#1f1838]"
-                  >
-                    {showPasswords.new ? <EyeOffIcon className="h-4 w-4" /> : <EyeIcon className="h-4 w-4" />}
-                  </button>
-                </div>
-                {passwordErrors.new ? <p className="mt-2 text-[11px] text-red-600">{passwordErrors.new}</p> : null}
-              </div>
-
-              <div>
-                <label htmlFor="settings-confirm-password" className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.18em] text-[#8a7ca8]">
-                  Confirmer le nouveau mot de passe
-                </label>
-                <div className="relative">
-                  <input
-                    id="settings-confirm-password"
-                    type={showPasswords.confirm ? "text" : "password"}
-                    value={passwordData.confirmPassword}
-                    className={`w-full rounded-[16px] border bg-[#fcfbff] px-3.5 py-2.5 pr-12 text-[13px] text-[#2d2d2d] outline-none transition focus:ring-2 focus:ring-[#ece5f8] ${
-                      passwordErrors.confirm ? "border-red-500" : "border-[#ddd4ee] focus:border-[#b8a8d1]"
-                    }`}
-                    onChange={(event) => setPasswordData((prev) => ({
-                      ...prev,
-                      confirmPassword: event.target.value,
-                    }))}
-                    placeholder="Confirmez le nouveau mot de passe"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => togglePasswordVisibility("confirm")}
-                    aria-label={getPasswordToggleLabel("confirm", showPasswords.confirm)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 text-[#6b7280] transition hover:bg-[#f3eefb] hover:text-[#1f1838]"
-                  >
-                    {showPasswords.confirm ? <EyeOffIcon className="h-4 w-4" /> : <EyeIcon className="h-4 w-4" />}
-                  </button>
-                </div>
-                {passwordErrors.confirm ? <p className="mt-2 text-[11px] text-red-600">{passwordErrors.confirm}</p> : null}
-              </div>
-
-              <div className="rounded-[18px] border border-[#ece6f6] bg-[#f8f5fc] p-3 text-[11px] leading-5 text-[#6c6485]">
-                <p className="font-medium text-[#1f1838]">Exigences du mot de passe :</p>
-                <ul className="mt-1.5 list-disc space-y-0.5 pl-5">
-                  <li>8 caractères minimum</li>
-                  <li>Au moins une majuscule et une minuscule</li>
-                  <li>Au moins un chiffre</li>
-                </ul>
-              </div>
-
-              {passwordSuccess ? (
-                <div className="rounded-[18px] border border-green-200 bg-green-50 p-3">
-                  <p className="text-[11px] text-green-700">{passwordSuccess}</p>
-                </div>
-              ) : null}
-
-              {passwordErrors.general ? (
-                <div className="rounded-[18px] border border-red-200 bg-red-50 p-3">
-                  <p className="text-[11px] text-red-700">{passwordErrors.general}</p>
-                </div>
-              ) : null}
-
-              <Button
-                onClick={handlePasswordChange}
-                className={`${actionButtonClassName} w-full`}
-              >
-                Mettre à jour le mot de passe
-              </Button>
-            </div>
-          </PremiumPanel>
-
-          <PremiumPanel className="p-3.5 sm:p-4">
-            <h3 className="flex items-center gap-2 text-[15px] font-semibold text-[#1f1838]">
-              <CreditCardIcon className="h-4 w-4" />
-              Facturation
-            </h3>
-            <p className="mt-1 text-[11px] leading-5 text-[#6c6485]">
-              Gardez un suivi rapide de votre offre, de l'échéance et du montant facturé.
-            </p>
-
-            <div className="mt-3 grid gap-2 sm:grid-cols-3">
-              <div className="rounded-[18px] border border-[#ece6f6] bg-[#fcfbff] px-3.5 py-3">
-                <span className="text-[11px] text-[#6c6485]">Offre actuelle</span>
-                <p className="mt-1 text-[13px] font-semibold text-[#1f1838]">{settings.billing.plan}</p>
-              </div>
-              <div className="rounded-[18px] border border-[#ece6f6] bg-[#fcfbff] px-3.5 py-3">
-                <span className="text-[11px] text-[#6c6485]">Prochaine échéance</span>
-                <p className="mt-1 text-[13px] font-semibold text-[#1f1838]">{nextBillingDateLabel}</p>
-              </div>
-              <div className="rounded-[18px] border border-[#ece6f6] bg-[#fcfbff] px-3.5 py-3">
-                <span className="text-[11px] text-[#6c6485]">Montant</span>
-                <p className="mt-1 text-[13px] font-semibold text-[#1f1838]">{settings.billing.amount}</p>
-              </div>
+              {passwordErrors.current ? <p className="mt-2 text-[11px] text-red-600">{passwordErrors.current}</p> : null}
             </div>
 
-            <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-              <Button className={`${actionButtonClassName} flex-1`}>
-                Changer d'offre
-              </Button>
-              <Button className={`${actionButtonClassName} flex-1`}>
-                Voir les factures
-              </Button>
+            <div>
+              <label htmlFor="settings-new-password" className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.18em] text-[#8a7ca8]">
+                Nouveau mot de passe
+              </label>
+              <div className="relative">
+                <input
+                  id="settings-new-password"
+                  type={showPasswords.new ? "text" : "password"}
+                  value={passwordData.newPassword}
+                  className={`w-full rounded-[16px] border bg-[#fcfbff] px-3.5 py-2.5 pr-12 text-[13px] text-[#2d2d2d] outline-none transition focus:ring-2 focus:ring-[#ece5f8] ${
+                    passwordErrors.new ? "border-red-500" : "border-[#ddd4ee] focus:border-[#b8a8d1]"
+                  }`}
+                  onChange={(event) => setPasswordData((prev) => ({ ...prev, newPassword: event.target.value }))}
+                  placeholder="Saisissez le nouveau mot de passe"
+                />
+                <button
+                  type="button"
+                  onClick={() => togglePasswordVisibility("new")}
+                  aria-label={getPasswordToggleLabel("new", showPasswords.new)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 text-[#6b7280] transition hover:bg-[#f3eefb] hover:text-[#1f1838]"
+                >
+                  {showPasswords.new ? <EyeOffIcon className="h-4 w-4" /> : <EyeIcon className="h-4 w-4" />}
+                </button>
+              </div>
+              {passwordErrors.new ? <p className="mt-2 text-[11px] text-red-600">{passwordErrors.new}</p> : null}
             </div>
-          </PremiumPanel>
-        </div>
+
+            <div>
+              <label htmlFor="settings-confirm-password" className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.18em] text-[#8a7ca8]">
+                Confirmer le nouveau mot de passe
+              </label>
+              <div className="relative">
+                <input
+                  id="settings-confirm-password"
+                  type={showPasswords.confirm ? "text" : "password"}
+                  value={passwordData.confirmPassword}
+                  className={`w-full rounded-[16px] border bg-[#fcfbff] px-3.5 py-2.5 pr-12 text-[13px] text-[#2d2d2d] outline-none transition focus:ring-2 focus:ring-[#ece5f8] ${
+                    passwordErrors.confirm ? "border-red-500" : "border-[#ddd4ee] focus:border-[#b8a8d1]"
+                  }`}
+                  onChange={(event) => setPasswordData((prev) => ({ ...prev, confirmPassword: event.target.value }))}
+                  placeholder="Confirmez le nouveau mot de passe"
+                />
+                <button
+                  type="button"
+                  onClick={() => togglePasswordVisibility("confirm")}
+                  aria-label={getPasswordToggleLabel("confirm", showPasswords.confirm)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 text-[#6b7280] transition hover:bg-[#f3eefb] hover:text-[#1f1838]"
+                >
+                  {showPasswords.confirm ? <EyeOffIcon className="h-4 w-4" /> : <EyeIcon className="h-4 w-4" />}
+                </button>
+              </div>
+              {passwordErrors.confirm ? <p className="mt-2 text-[11px] text-red-600">{passwordErrors.confirm}</p> : null}
+            </div>
+
+            <div className="rounded-[18px] border border-[#ece6f6] bg-[#f8f5fc] p-3 text-[11px] leading-5 text-[#6c6485]">
+              <p className="font-medium text-[#1f1838]">Exigences du mot de passe :</p>
+              <ul className="mt-1.5 list-disc space-y-0.5 pl-5">
+                <li>8 caractères minimum</li>
+                <li>Au moins une majuscule et une minuscule</li>
+                <li>Au moins un chiffre</li>
+              </ul>
+            </div>
+
+            {passwordSuccess ? (
+              <div className="rounded-[18px] border border-green-200 bg-green-50 p-3">
+                <p className="text-[11px] text-green-700">{passwordSuccess}</p>
+              </div>
+            ) : null}
+
+            {passwordErrors.general ? (
+              <div className="rounded-[18px] border border-red-200 bg-red-50 p-3">
+                <p className="text-[11px] text-red-700">{passwordErrors.general}</p>
+              </div>
+            ) : null}
+
+            <Button onClick={handlePasswordChange} className={`${actionButtonClassName} w-full`}>
+              Mettre à jour le mot de passe
+            </Button>
+          </div>
+        </PremiumPanel>
       </div>
     </PremiumPage>
   );

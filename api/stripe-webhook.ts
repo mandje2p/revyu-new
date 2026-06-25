@@ -4,6 +4,7 @@ import {
   type StripeWebhookEvent,
   type StripeWebhookRequest,
 } from "./_shared/stripeWebhook.js";
+import { syncStripeWebhookEvent } from "./_shared/stripeBilling.js";
 
 type ApiResponse = {
   setHeader(name: string, value: string): void;
@@ -100,12 +101,15 @@ export default async function handler(req: StripeWebhookRequest & { method?: str
       toleranceSeconds,
     });
     const result = handleStripeWebhookEvent(event);
+    const syncResult = result.handled ? await syncStripeWebhookEvent(event) : { synced: false, orgId: null };
 
     res.status(200).json({
       received: true,
       handled: result.handled,
+      synced: syncResult.synced,
       type: event.type,
       objectId: result.objectId,
+      orgId: syncResult.orgId,
       livemode: event.livemode ?? false,
     });
   } catch (error) {

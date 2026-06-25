@@ -1,6 +1,10 @@
 import crypto from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("./_shared/stripeBilling", () => ({
+  syncStripeWebhookEvent: vi.fn(),
+}));
+
 import handler, { handleStripeWebhookEvent } from "./stripe-webhook";
 import { readRawRequestBody, verifyStripeWebhookSignature } from "./_shared/stripeWebhook";
 
@@ -148,10 +152,12 @@ describe("stripe webhook helpers", () => {
 });
 
 describe("stripe-webhook API", () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     vi.unstubAllEnvs();
     vi.stubEnv("STRIPE_WEBHOOK_SECRET", "whsec_test");
     vi.stubEnv("STRIPE_WEBHOOK_TOLERANCE_SECONDS", "300");
+    const { syncStripeWebhookEvent } = await import("./_shared/stripeBilling");
+    vi.mocked(syncStripeWebhookEvent).mockResolvedValue({ synced: true, orgId: "org_123" });
   });
 
   it("accepte un webhook Stripe signé via un flux brut compatible Vercel (cas nominal)", async () => {
@@ -170,8 +176,10 @@ describe("stripe-webhook API", () => {
     expect(res.jsonBody).toEqual({
       received: true,
       handled: true,
+      synced: true,
       type: "checkout.session.completed",
       objectId: "cs_test_1",
+      orgId: "org_123",
       livemode: false,
     });
   });
