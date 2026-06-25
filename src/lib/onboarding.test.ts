@@ -127,6 +127,7 @@ const buildDraft = (overrides?: Record<string, unknown>) => ({
     lossProbabilityPct: 20,
     prizes: buildDefaultOnboardingPrizes(),
   },
+  billingPlan: "monthly" as const,
   ...overrides,
 });
 
@@ -160,6 +161,7 @@ describe("onboarding helpers", () => {
     expect(draft.business.name).toBe("Revyu Café");
     expect(draft.google.reviewUrl).toContain("placeid=ChIJ123");
     expect(draft.wheel.prizes).toEqual(buildDefaultOnboardingPrizes());
+    expect(draft.billingPlan).toBe("monthly");
   });
 
   it("détecte les étapes complètes et retourne la première étape incomplète (cas nominal)", () => {
@@ -194,6 +196,7 @@ describe("onboarding helpers", () => {
           },
         ],
       },
+      billingPlan: "monthly" as const,
     };
 
     expect(isBusinessStepComplete(draft.business)).toBe(true);
@@ -245,6 +248,7 @@ describe("onboarding helpers", () => {
         lossProbabilityPct: 20,
         prizes: buildDefaultOnboardingPrizes(),
       },
+      billingPlan: "monthly" as const,
     };
 
     expect(getEnabledActionSourcesFromDraft(draft)).toEqual(["google", "instagram", "facebook"]);
@@ -307,6 +311,7 @@ describe("onboarding helpers", () => {
         stockUnlimited: false,
       }),
     ]);
+    expect(draft.billingPlan).toBe("monthly");
   });
 
   it("considère un compte legacy comme déjà onboardé quand plusieurs signaux de configuration existent", () => {

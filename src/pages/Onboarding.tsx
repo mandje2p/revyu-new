@@ -4,6 +4,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { GooglePlaceSearchInput } from "../components/GooglePlaceSearchInput";
 import { Progress } from "../components/ui/progress";
 import { useAuth } from "../hooks/useAuth";
+import { getBillingPlanOptions, writeBillingPlanPreference } from "../lib/billing";
 import {
   clearPersistedOnboardingDraft,
   finalizeOnboarding,
@@ -59,6 +60,7 @@ function formatProbabilityTotal(value: number): string {
 export const Onboarding = (): JSX.Element => {
   const navigate = useNavigate();
   const location = useLocation();
+  const billingPlans = React.useMemo(() => getBillingPlanOptions(), []);
   const redirectPath = React.useMemo(
     () =>
       sanitizeInternalRedirectPath((location.state as { from?: { pathname?: string } } | null)?.from?.pathname, {
@@ -76,7 +78,7 @@ export const Onboarding = (): JSX.Element => {
       }),
     [location.state],
   );
-  const { user, profile, isProfileLoading, refreshProfile, isOnboardingComplete } = useAuth();
+  const { user, session, profile, isProfileLoading, refreshProfile, isOnboardingComplete } = useAuth();
   const [context, setContext] = React.useState<OnboardingContext | null>(null);
   const [draft, setDraft] = React.useState<OnboardingDraft | null>(null);
   const [stepIndex, setStepIndex] = React.useState(0);
@@ -149,6 +151,10 @@ export const Onboarding = (): JSX.Element => {
   const totalProbability = React.useMemo(
     () => (draft?.wheel.prizes ?? []).reduce((sum, prize) => sum + (Number.isFinite(prize.probability) ? prize.probability : 0), 0),
     [draft?.wheel.prizes],
+  );
+  const selectedPlan = React.useMemo(
+    () => billingPlans.find((plan) => plan.code === draft?.billingPlan) ?? billingPlans[0],
+    [billingPlans, draft?.billingPlan],
   );
 
   const updatePrize = (prizeIndex: number, patch: Partial<OnboardingDraft["wheel"]["prizes"][number]>) => {
@@ -224,6 +230,7 @@ export const Onboarding = (): JSX.Element => {
 
       const nextSnapshot = await finalizeOnboarding(supabase, window.localStorage, context, draft, user.id);
       setContext({ ...context, snapshot: nextSnapshot, gameId: nextSnapshot.gameId });
+      writeBillingPlanPreference(window.localStorage, draft.billingPlan);
       clearPersistedOnboardingDraft(window.localStorage, user.id, context);
       await refreshProfile();
       navigate(redirectPath, { replace: true });
@@ -613,10 +620,66 @@ export const Onboarding = (): JSX.Element => {
                     <p className="mt-1 text-sm text-[#61597a]">Nombre de gains : {draft.wheel.prizes.length}</p>
                   </div>
                   <div className="rounded-[22px] border border-[#ede6f9] bg-[#faf8ff] p-5">
+                    <div className="flex items-center justify-between gap-3">
+                      <div>
+                        <p className="text-sm font-semibold text-[#2d2448]">Plan de billing</p>
+                        <p className="mt-2 text-sm leading-6 text-[#61597a]">
+                          Votre choix est mémorisé et repris automatiquement au prochain checkout Stripe.
+                        </p>
+                      </div>
+                      <span className="rounded-full bg-[#efe9ff] px-3 py-1 text-[11px] font-semibold text-[#4d3f77]">
+                        {selectedPlan.badge}
+                      </span>
+                    </div>
+
+                    <div className="mt-4 grid gap-3">
+                      {billingPlans.map((plan) => {
+                        const isActive = draft.billingPlan === plan.code;
+                        return (
+                          <button
+                            key={plan.code}
+                            type="button"
+                            onClick={() =>
+                              setDraft((current) => (current ? { ...current, billingPlan: plan.code } : current))
+                            }
+                            className={`rounded-[18px] border px-4 py-4 text-left transition ${
+                              isActive
+                                ? "border-[#2a2146] bg-[#2a2146] text-white shadow-[0_18px_32px_rgba(42,33,70,0.16)]"
+                                : "border-[#e6dff2] bg-white text-[#2d2448] hover:border-[#c4bad9]"
+                            }`}
+                            aria-pressed={isActive}
+                          >
+                            <div className="flex items-start justify-between gap-3">
+                              <div>
+                                <p className="text-sm font-semibold">{plan.label}</p>
+                                <p className={`mt-1 text-sm ${isActive ? "text-white/78" : "text-[#625c7d]"}`}>{plan.description}</p>
+                              </div>
+                              <span
+                                className={`rounded-full px-3 py-1 text-[11px] font-semibold ${
+                                  isActive ? "bg-white/14 text-white" : "bg-[#f2ecff] text-[#4d3f77]"
+                                }`}
+                              >
+                                {plan.shortLabel}
+                              </span>
+                            </div>
+                            <p className={`mt-3 text-[12px] font-medium ${isActive ? "text-white/82" : "text-[#4d3f77]"}`}>{plan.priceLabel}</p>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <p className="mt-3 text-[12px] text-[#625c7d]">
+                      Session Stripe prête pour {selectedPlan.shortLabel.toLowerCase()} après ouverture de votre espace admin.
+                    </p>
+                  </div>
+                  <div className="rounded-[22px] border border-[#ede6f9] bg-[#faf8ff] p-5">
                     <p className="text-sm font-semibold text-[#2d2448]">Déblocage final</p>
                     <p className="mt-3 text-sm leading-6 text-[#61597a]">
                       Cliquez sur « Finaliser et ouvrir l'espace admin » pour activer les actions premium et clôturer
                       définitivement l'onboarding.
+                    </p>
+                    <p className="mt-3 text-[12px] text-[#7b7396]">
+                      Session {session?.access_token ? "prête" : "à relancer"} pour lancer le checkout {selectedPlan.shortLabel.toLowerCase()} plus tard.
                     </p>
                   </div>
                 </div>

@@ -72,7 +72,7 @@ describe("stripe-checkout API", () => {
   it("retourne une URL Checkout Stripe quand le compte est éligible (cas nominal)", async () => {
     const res = createMockResponse();
 
-    await handler({ method: "POST", headers: {}, body: { returnPath: "/settings" } }, res);
+    await handler({ method: "POST", headers: {}, body: { returnPath: "/settings", plan: "yearly" } }, res);
 
     expect(res.statusCode).toBe(200);
     expect(res.jsonBody).toEqual({
@@ -81,6 +81,13 @@ describe("stripe-checkout API", () => {
       url: "https://checkout.stripe.com/c/pay/cs_123",
       checkoutSessionId: "cs_123",
     });
+    const { createStripeCheckoutSession } = await import("./_shared/stripeBilling");
+    expect(createStripeCheckoutSession).toHaveBeenCalledWith(
+      expect.objectContaining({
+        returnPath: "/settings",
+        plan: "yearly",
+      }),
+    );
   });
 
   it("bloque le checkout si un abonnement gérable existe déjà (cas d'erreur)", async () => {

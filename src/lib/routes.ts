@@ -12,6 +12,8 @@ export const DASHBOARD_PATH = "/dashboard";
  * Chemin privé réservé au cockpit super-admin.
  */
 export const SUPER_ADMIN_PATH = "/super-admin";
+export const SUPER_ADMIN_USERS_PATH = "/super-admin/users";
+export const SUPER_ADMIN_PROSPECTION_PATH = "/super-admin/prospection";
 
 /**
  * Alias historiques conservés pour ne pas casser les anciens liens d'auth.

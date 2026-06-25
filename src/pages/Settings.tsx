@@ -14,14 +14,20 @@ import { Button } from "../components/ui/button";
 import { PremiumHero, PremiumPage, PremiumPanel } from "../components/PremiumPage";
 import { useAuth } from "../hooks/useAuth";
 import {
+  type BillingPlanCode,
   createCheckoutSession,
   createCustomerPortalSession,
   DEFAULT_BILLING_SNAPSHOT,
   formatBillingAmount,
   formatBillingDateLabel,
   getBillingIntervalLabel,
+  getBillingPlanOptions,
   getBillingStatusLabel,
+  getBillingStatusTone,
   loadBillingSnapshot,
+  readBillingPlanPreference,
+  resolveBillingPlanPreference,
+  writeBillingPlanPreference,
 } from "../lib/billing";
 import { isSupabaseConfigured, supabase } from "../lib/supabaseClient";
 
@@ -59,11 +65,13 @@ const getPasswordToggleLabel = (field: PasswordField, isVisible: boolean): strin
  */
 export const Settings = (): JSX.Element => {
   const { user, session } = useAuth();
+  const billingPlans = useMemo(() => getBillingPlanOptions(), []);
   const [profile, setProfile] = useState({
     name: "",
     email: "",
   });
   const [billingSnapshot, setBillingSnapshot] = useState(DEFAULT_BILLING_SNAPSHOT);
+  const [selectedPlan, setSelectedPlan] = useState<BillingPlanCode>("monthly");
   const [billingError, setBillingError] = useState("");
   const [billingMessage, setBillingMessage] = useState("");
   const [isBillingLoading, setIsBillingLoading] = useState(true);
@@ -137,6 +145,12 @@ export const Settings = (): JSX.Element => {
     refreshBilling().catch(() => null);
   }, [refreshBilling]);
 
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const persistedPlan = readBillingPlanPreference(window.localStorage);
+    setSelectedPlan(resolveBillingPlanPreference(billingSnapshot.billingInterval, persistedPlan));
+  }, [billingSnapshot.billingInterval]);
+
   const handleBillingRedirect = useCallback((url: string): void => {
     window.location.assign(url);
   }, []);
@@ -151,14 +165,15 @@ export const Settings = (): JSX.Element => {
     setBillingError("");
     setBillingMessage("");
     try {
-      const result = await createCheckoutSession(session.access_token, { returnPath: "/settings" });
+      writeBillingPlanPreference(window.localStorage, selectedPlan);
+      const result = await createCheckoutSession(session.access_token, { returnPath: "/settings", plan: selectedPlan });
       handleBillingRedirect(result.url);
     } catch (error) {
       setBillingError(error instanceof Error ? error.message : "Impossible de démarrer Stripe Checkout.");
     } finally {
       setIsCheckoutLoading(false);
     }
-  }, [handleBillingRedirect, session?.access_token]);
+  }, [handleBillingRedirect, selectedPlan, session?.access_token]);
 
   const handlePortal = useCallback(async (): Promise<void> => {
     if (!session?.access_token) {
@@ -251,6 +266,7 @@ export const Settings = (): JSX.Element => {
   };
 
   const statusLabel = useMemo(() => getBillingStatusLabel(billingSnapshot.subscriptionStatus), [billingSnapshot.subscriptionStatus]);
+  const statusTone = useMemo(() => getBillingStatusTone(billingSnapshot.subscriptionStatus), [billingSnapshot.subscriptionStatus]);
   const amountLabel = useMemo(
     () => formatBillingAmount(billingSnapshot.amountCents, billingSnapshot.currency),
     [billingSnapshot.amountCents, billingSnapshot.currency],
@@ -264,6 +280,22 @@ export const Settings = (): JSX.Element => {
     [billingSnapshot.billingInterval],
   );
   const hasPortalAccess = Boolean(billingSnapshot.stripeCustomerId);
+  const selectedPlanOption = useMemo(
+    () => billingPlans.find((plan) => plan.code === selectedPlan) ?? billingPlans[0],
+    [billingPlans, selectedPlan],
+  );
+  const statusBadgeClassName = useMemo(() => {
+    switch (statusTone) {
+      case "success":
+        return "border-emerald-200 bg-emerald-50 text-emerald-700";
+      case "warning":
+        return "border-amber-200 bg-amber-50 text-amber-700";
+      case "danger":
+        return "border-rose-200 bg-rose-50 text-rose-700";
+      default:
+        return "border-slate-200 bg-slate-50 text-slate-700";
+    }
+  }, [statusTone]);
 
   return (
     <PremiumPage>
@@ -418,11 +450,64 @@ export const Settings = (): JSX.Element => {
                     Customer&nbsp;: {billingSnapshot.stripeCustomerId ?? "non synchronisé"} — Subscription&nbsp;:{" "}
                     {billingSnapshot.stripeSubscriptionId ?? "non synchronisée"}
                   </p>
+                  <div className="mt-3 flex flex-wrap items-center gap-2">
+                    <span className={`inline-flex rounded-full border px-3 py-1 text-[11px] font-medium ${statusBadgeClassName}`}>
+                      Statut billing · {statusLabel}
+                    </span>
+                    <span className="inline-flex rounded-full border border-[#e7def4] bg-white px-3 py-1 text-[11px] font-medium text-[#4d3f77]">
+                      Plan checkout · {selectedPlanOption.shortLabel}
+                    </span>
+                  </div>
                   {billingSnapshot.cancelAtPeriodEnd ? (
                     <p className="mt-2 text-[11px] text-[#8f3d2a]">Résiliation en fin de période confirmée dans Stripe.</p>
                   ) : null}
                   {billingMessage ? <p className="mt-2 text-[11px] text-[#2d2448]">{billingMessage}</p> : null}
                   {billingError ? <p className="mt-2 text-[11px] text-red-600">{billingError}</p> : null}
+                </div>
+
+                <div className="mt-3 rounded-[18px] border border-[#ece6f6] bg-white p-3">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <p className="text-[12px] font-semibold text-[#1f1838]">Plan à utiliser au checkout</p>
+                      <p className="mt-1 text-[11px] leading-5 text-[#6c6485]">
+                        Le choix effectué à la fin de l'onboarding est repris ici et reste modifiable avant Stripe.
+                      </p>
+                    </div>
+                    <span className="rounded-full bg-[#f3ecff] px-3 py-1 text-[11px] font-semibold text-[#4d3f77]">
+                      {selectedPlanOption.badge}
+                    </span>
+                  </div>
+
+                  <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                    {billingPlans.map((plan) => {
+                      const isSelected = plan.code === selectedPlan;
+                      return (
+                        <button
+                          key={plan.code}
+                          type="button"
+                          onClick={() => {
+                            setSelectedPlan(plan.code);
+                            writeBillingPlanPreference(window.localStorage, plan.code);
+                          }}
+                          className={`rounded-[16px] border px-3.5 py-3 text-left transition ${
+                            isSelected
+                              ? "border-[#2a2146] bg-[#2a2146] text-white shadow-[0_12px_24px_rgba(42,33,70,0.12)]"
+                              : "border-[#ece6f6] bg-[#fcfbff] text-[#1f1838] hover:border-[#cdbce8]"
+                          }`}
+                          aria-pressed={isSelected}
+                        >
+                          <div className="flex items-center justify-between gap-3">
+                            <div className="text-[13px] font-semibold">{plan.label}</div>
+                            <span className={`rounded-full px-2.5 py-1 text-[10px] font-semibold ${isSelected ? "bg-white/15 text-white" : "bg-[#f2ecff] text-[#4d3f77]"}`}>
+                              {plan.shortLabel}
+                            </span>
+                          </div>
+                          <div className={`mt-2 text-[11px] ${isSelected ? "text-white/75" : "text-[#6c6485]"}`}>{plan.description}</div>
+                          <div className={`mt-2 text-[11px] font-medium ${isSelected ? "text-white/86" : "text-[#4d3f77]"}`}>{plan.priceLabel}</div>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
 
                 <div className="mt-3 flex flex-col gap-2 sm:flex-row">

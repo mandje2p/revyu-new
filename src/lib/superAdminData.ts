@@ -7,6 +7,7 @@ export type ProspectImportRow = {
   phone: string | null;
   company: string | null;
   notes: string | null;
+  contacted: boolean;
   merged_user_id: string | null;
   created_at: string | null;
   updated_at: string | null;
@@ -28,6 +29,7 @@ export type EnrichedSuperAdminAccount = SuperAdminDashboardAccount & {
   prospect_import_id: string | null;
   company: string | null;
   notes: string | null;
+  contacted: boolean;
 };
 
 export type CsvImportSummary = {
@@ -225,6 +227,7 @@ export function mergeSuperAdminAccounts(
       prospect_import_id: imported?.id ?? null,
       company: imported?.company ?? null,
       notes: imported?.notes ?? null,
+      contacted: imported?.contacted ?? false,
     };
   });
 
@@ -253,6 +256,7 @@ export function mergeSuperAdminAccounts(
     prospect_import_id: row.id,
     company: row.company,
     notes: row.notes,
+    contacted: row.contacted,
   }));
 
   return [...mergedAccounts, ...importOnlyAccounts].sort((left, right) => {

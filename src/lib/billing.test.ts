@@ -6,14 +6,19 @@ vi.mock("./org", () => ({
 }));
 
 import {
+  BILLING_PLAN_STORAGE_KEY,
   createCheckoutSession,
   createCustomerPortalSession,
   formatBillingAmount,
   formatBillingDateLabel,
   getBillingIntervalLabel,
+  getBillingStatusTone,
   getBillingStatusLabel,
   isManagedBillingStatus,
   loadBillingSnapshot,
+  readBillingPlanPreference,
+  resolveBillingPlanPreference,
+  writeBillingPlanPreference,
 } from "./billing";
 
 const buildUser = (overrides: Partial<User> = {}): User =>
@@ -35,6 +40,8 @@ describe("billing helpers", () => {
   it("traduit les statuts Stripe et gère le fallback (cas nominal + erreur)", () => {
     expect(getBillingStatusLabel("active")).toBe("Abonnement actif");
     expect(getBillingStatusLabel("mystery_status")).toBe("Statut Stripe à vérifier");
+    expect(getBillingStatusTone("active")).toBe("success");
+    expect(getBillingStatusTone("canceled")).toBe("danger");
     expect(isManagedBillingStatus("past_due")).toBe(true);
     expect(isManagedBillingStatus("inactive")).toBe(false);
   });
@@ -46,6 +53,21 @@ describe("billing helpers", () => {
     expect(formatBillingDateLabel("date-invalide")).toBe("En attente");
     expect(getBillingIntervalLabel("month")).toBe("par mois");
     expect(getBillingIntervalLabel(null)).toBe("cadence à confirmer");
+  });
+
+  it("résout et persiste la préférence de plan billing côté navigateur (cas nominal + erreur)", () => {
+    window.localStorage.removeItem(BILLING_PLAN_STORAGE_KEY);
+
+    expect(resolveBillingPlanPreference("year", null)).toBe("yearly");
+    expect(resolveBillingPlanPreference(null, "monthly")).toBe("monthly");
+    expect(readBillingPlanPreference(window.localStorage)).toBeNull();
+
+    writeBillingPlanPreference(window.localStorage, "yearly");
+    expect(window.localStorage.getItem(BILLING_PLAN_STORAGE_KEY)).toBe("yearly");
+    expect(readBillingPlanPreference(window.localStorage)).toBe("yearly");
+
+    window.localStorage.setItem(BILLING_PLAN_STORAGE_KEY, "invalid-plan");
+    expect(readBillingPlanPreference(window.localStorage)).toBeNull();
   });
 });
 
@@ -113,7 +135,7 @@ describe("billing API client", () => {
     });
     vi.stubGlobal("fetch", fetchMock);
 
-    const result = await createCheckoutSession("token-123", { returnPath: "/settings" });
+    const result = await createCheckoutSession("token-123", { returnPath: "/settings", plan: "yearly" });
 
     expect(result).toEqual({ url: "https://checkout.stripe.com/c/pay/cs_test" });
     expect(fetchMock).toHaveBeenCalledWith(
@@ -121,6 +143,7 @@ describe("billing API client", () => {
       expect.objectContaining({
         method: "POST",
         headers: expect.objectContaining({ Authorization: "Bearer token-123" }),
+        body: JSON.stringify({ returnPath: "/settings", plan: "yearly" }),
       }),
     );
   });

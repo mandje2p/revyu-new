@@ -19,6 +19,7 @@ import {
   type GameActionSettings,
   type GamePrizeSettings,
 } from "./adminGame";
+import type { BillingPlanCode } from "./billing";
 
 export type OnboardingBusinessDraft = {
   name: string;
@@ -50,6 +51,7 @@ export type OnboardingDraft = {
   google: OnboardingGoogleDraft;
   social: OnboardingSocialDraft;
   wheel: OnboardingWheelDraft;
+  billingPlan: BillingPlanCode;
 };
 
 export type OnboardingContext = {
@@ -144,6 +146,7 @@ function mergeOnboardingDraft(baseDraft: OnboardingDraft, persistedDraft: unknow
       lossProbabilityPct: clampProbability(wheel.lossProbabilityPct, baseDraft.wheel.lossProbabilityPct),
       prizes: nextPrizes,
     },
+    billingPlan: (typeof persistedDraft.billingPlan === "string" ? persistedDraft.billingPlan : null) === "yearly" ? "yearly" : baseDraft.billingPlan,
   };
 }
 
@@ -268,6 +271,7 @@ export function buildOnboardingDraft(
       lossProbabilityPct: snapshot.wheel.lossProbabilityPct,
       prizes: snapshot.prizes.length > 0 ? snapshot.prizes : defaultPrizes,
     },
+    billingPlan: "monthly",
   };
 }
 

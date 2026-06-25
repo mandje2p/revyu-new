@@ -30,6 +30,8 @@ import { AuthCallback } from "./pages/AuthCallback";
 import { VerifyPhone } from "./pages/VerifyPhone";
 import { Onboarding } from "./pages/Onboarding";
 import { SuperAdminDashboard } from "./pages/SuperAdminDashboard";
+import { SuperAdminUsers } from "./pages/SuperAdminUsers";
+import { SuperAdminProspection } from "./pages/SuperAdminProspection";
 import { useAuth } from "./hooks/useAuth";
 import {
   AUTH_ALIAS_PATH,
@@ -40,6 +42,8 @@ import {
   AUTH_SIGNUP_PATH,
   DASHBOARD_PATH,
   SUPER_ADMIN_PATH,
+  SUPER_ADMIN_PROSPECTION_PATH,
+  SUPER_ADMIN_USERS_PATH,
 } from "./lib/routes";
 import { isSuperAdminUser, readSuperAdminImpersonation } from "./lib/superAdmin";
 
@@ -143,6 +147,8 @@ function App() {
               >
                 <Route path={DASHBOARD_PATH} element={<DashboardEntry />} />
                 <Route path={SUPER_ADMIN_PATH} element={<SuperAdminDashboard />} />
+                <Route path={SUPER_ADMIN_USERS_PATH} element={<SuperAdminUsers />} />
+                <Route path={SUPER_ADMIN_PROSPECTION_PATH} element={<SuperAdminProspection />} />
                 <Route path="/dashboard/performance" element={<Navigate to="/loyalty/performance" replace />} />
                 <Route path="/dashboard/actions" element={<Navigate to="/loyalty/actions" replace />} />
                 <Route path="/dashboard/game" element={<Navigate to="/loyalty/customization" replace />} />

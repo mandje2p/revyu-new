@@ -39,10 +39,14 @@ type StripeBillingPortalResponse = {
 
 type StripeBillingConfig = {
   secretKey: string | null;
-  priceId: string | null;
+  defaultPriceId: string | null;
+  monthlyPriceId: string | null;
+  yearlyPriceId: string | null;
   appOrigin: string | null;
   allowedOrigins: string[];
 };
+
+type BillingPlanCode = "monthly" | "yearly";
 
 const BILLING_SELECT_COLUMNS =
   "org_id, stripe_customer_id, stripe_subscription_id, stripe_checkout_session_id, stripe_price_id, stripe_product_id, plan_name, subscription_status, amount_cents, currency, billing_interval, cancel_at_period_end, current_period_start, current_period_end, next_billing_at, checkout_completed_at, latest_invoice_id, latest_invoice_status, last_webhook_event_id, last_webhook_event_type, last_webhook_received_at";
@@ -148,13 +152,45 @@ function mergeTrackingFields(event: StripeWebhookEvent): Pick<
   };
 }
 
+/**
+ * Charge la configuration billing Stripe depuis les variables d'environnement supportées.
+ *
+ * @returns {StripeBillingConfig} Configuration normalisée prête pour les helpers Checkout/Portal.
+ * @throws {never} Ne lève pas d'erreur ; la validation fine est réalisée plus tard.
+ * @example
+ * const config = readStripeBillingConfig();
+ */
 function readStripeBillingConfig(): StripeBillingConfig {
   return {
     secretKey: safeTrim(process.env.STRIPE_SECRET_KEY),
-    priceId: safeTrim(process.env.STRIPE_PRICE_ID),
+    defaultPriceId: safeTrim(process.env.STRIPE_PRICE_ID),
+    monthlyPriceId: safeTrim(process.env.STRIPE_PRICE_ID_MONTHLY),
+    yearlyPriceId: safeTrim(process.env.STRIPE_PRICE_ID_YEARLY),
     appOrigin: readDefaultAppOrigin(),
     allowedOrigins: parseConfiguredAppOrigins(process.env.APP_ORIGINS),
   };
+}
+
+/**
+ * Résout le price id Stripe à utiliser selon le plan demandé.
+ *
+ * @param {StripeBillingConfig} config Configuration Stripe chargée depuis l'environnement.
+ * @param {BillingPlanCode} plan Plan demandé par le frontend.
+ * @returns {string} Price id Stripe à injecter dans Checkout.
+ * @throws {Error} Si aucun price id compatible n'est configuré pour le plan ciblé.
+ * @example
+ * resolveStripePriceForPlan(config, "monthly");
+ */
+function resolveStripePriceForPlan(config: StripeBillingConfig, plan: BillingPlanCode): string {
+  if (plan === "yearly") {
+    const yearlyPriceId = config.yearlyPriceId ?? (config.defaultPriceId && !config.monthlyPriceId ? config.defaultPriceId : null);
+    if (yearlyPriceId) return yearlyPriceId;
+    throw new Error("Missing STRIPE_PRICE_ID_YEARLY.");
+  }
+
+  const monthlyPriceId = config.monthlyPriceId ?? config.defaultPriceId;
+  if (monthlyPriceId) return monthlyPriceId;
+  throw new Error("Missing STRIPE_PRICE_ID or STRIPE_PRICE_ID_MONTHLY.");
 }
 
 async function stripeApiRequest<T>(path: string, body: URLSearchParams): Promise<T> {
@@ -332,7 +368,7 @@ export async function loadBillingSubscriptionForOrg(
 /**
  * Crée une session Stripe Checkout pour l'organisation courante.
  *
- * @param {{ user: User; orgId: string; headers: Record<string, string | string[] | undefined>; customerId?: string | null; returnPath?: string | null }} input Paramètres métier de la session.
+ * @param {{ user: User; orgId: string; headers: Record<string, string | string[] | undefined>; customerId?: string | null; returnPath?: string | null; plan?: BillingPlanCode }} input Paramètres métier de la session.
  * @returns {Promise<{ id: string; url: string }>} Identifiant et URL de redirection Stripe.
  * @throws {Error} Si la configuration Stripe ou l'origine applicative sont absentes.
  * @example
@@ -344,29 +380,32 @@ export async function createStripeCheckoutSession(input: {
   headers: Record<string, string | string[] | undefined>;
   customerId?: string | null;
   returnPath?: string | null;
+  plan?: BillingPlanCode;
 }): Promise<{ id: string; url: string }> {
   const config = readStripeBillingConfig();
-  if (!config.priceId) {
-    throw new Error("Missing STRIPE_PRICE_ID.");
-  }
-
   const appOrigin = resolveAppOriginFromHeaders(input.headers, config.appOrigin, config.allowedOrigins);
   if (!appOrigin) {
     throw new Error("Missing APP_URL/FRONTEND_URL or request origin.");
   }
 
+  const plan = input.plan === "yearly" ? "yearly" : "monthly";
+  const priceId = resolveStripePriceForPlan(config, plan);
   const returnPath = normalizeInternalReturnPath(input.returnPath ?? "/settings");
   const params = new URLSearchParams();
   params.set("mode", "subscription");
   params.set("success_url", `${appOrigin}${returnPath}?billing=success`);
   params.set("cancel_url", `${appOrigin}${returnPath}?billing=cancelled`);
-  params.set("line_items[0][price]", config.priceId);
+  params.set("line_items[0][price]", priceId);
   params.set("line_items[0][quantity]", "1");
   params.set("client_reference_id", input.orgId);
   params.set("metadata[org_id]", input.orgId);
   params.set("metadata[user_id]", input.user.id);
+  params.set("metadata[plan_code]", plan);
+  params.set("metadata[plan_name]", plan === "yearly" ? "Premium annuel" : "Premium mensuel");
   params.set("subscription_data[metadata][org_id]", input.orgId);
   params.set("subscription_data[metadata][user_id]", input.user.id);
+  params.set("subscription_data[metadata][plan_code]", plan);
+  params.set("subscription_data[metadata][plan_name]", plan === "yearly" ? "Premium annuel" : "Premium mensuel");
 
   if (input.user.email) {
     params.set("metadata[user_email]", input.user.email);

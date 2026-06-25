@@ -15,11 +15,17 @@ import {
   Undo2Icon,
 } from "lucide-react";
 import React, { useState } from "react";
-import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Button } from "../ui/button";
 import { useLanguage } from "../../contexts/LanguageContext";
 import { useAuth } from "../../hooks/useAuth";
-import { AUTH_ENTRY_PATH, DASHBOARD_PATH, SUPER_ADMIN_PATH } from "../../lib/routes";
+import {
+  AUTH_ENTRY_PATH,
+  DASHBOARD_PATH,
+  SUPER_ADMIN_PATH,
+  SUPER_ADMIN_PROSPECTION_PATH,
+  SUPER_ADMIN_USERS_PATH,
+} from "../../lib/routes";
 import {
   clearSuperAdminImpersonation,
   isSuperAdminEmail,
@@ -62,7 +68,6 @@ type SidebarProps = {
 export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose }: SidebarProps): JSX.Element => {
   const location = useLocation();
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
   const { language, setLanguage, t } = useLanguage();
   const { logout, user } = useAuth();
   const [isCollapsed, setIsCollapsed] = useState(false);
@@ -95,16 +100,22 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
   const primaryNavigationItems: Array<NavItem & { isCurrent?: boolean }> = isAdminShell
     ? [
         {
+          icon: LayoutDashboardIcon,
+          label: "Tableau de bord",
+          path: SUPER_ADMIN_PATH,
+          isCurrent: location.pathname === SUPER_ADMIN_PATH,
+        },
+        {
           icon: UserIcon,
           label: "Utilisateurs",
-          path: SUPER_ADMIN_PATH,
-          isCurrent: location.pathname === SUPER_ADMIN_PATH && searchParams.get("tab") !== "prospects",
+          path: SUPER_ADMIN_USERS_PATH,
+          isCurrent: location.pathname === SUPER_ADMIN_USERS_PATH,
         },
         {
           icon: Building2Icon,
           label: "Prospection",
-          path: `${SUPER_ADMIN_PATH}?tab=prospects`,
-          isCurrent: location.pathname === SUPER_ADMIN_PATH && searchParams.get("tab") === "prospects",
+          path: SUPER_ADMIN_PROSPECTION_PATH,
+          isCurrent: location.pathname === SUPER_ADMIN_PROSPECTION_PATH,
         },
       ]
     : [];

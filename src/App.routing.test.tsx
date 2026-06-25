@@ -45,6 +45,12 @@ vi.mock("./pages/VerifyPhone", () => ({
 vi.mock("./pages/SuperAdminDashboard", () => ({
   SuperAdminDashboard: () => <div>SuperAdminDashboardMock</div>,
 }));
+vi.mock("./pages/SuperAdminUsers", () => ({
+  SuperAdminUsers: () => <div>SuperAdminUsersMock</div>,
+}));
+vi.mock("./pages/SuperAdminProspection", () => ({
+  SuperAdminProspection: () => <div>SuperAdminProspectionMock</div>,
+}));
 
 vi.mock("./pages/Dashboard", () => ({
   Dashboard: () => <div>DashboardMock</div>,
@@ -231,6 +237,42 @@ describe("App routing (auth)", () => {
 
     await waitFor(() => expect(screen.getByText("SuperAdminDashboardMock")).toBeInTheDocument());
     expect(window.location.pathname).toBe("/super-admin");
+  });
+
+  it("rend /super-admin/users sur la page utilisateurs dédiée", async () => {
+    const { useAuth } = (await import("./hooks/useAuth")) as any;
+    useAuth.mockReturnValue({
+      user: { email: "paul@revyu.co" },
+      isAuthenticated: true,
+      isLoading: false,
+      isProfileLoading: false,
+      isPhoneVerified: true,
+      isOnboardingComplete: true,
+    });
+
+    window.history.pushState({}, "", "/super-admin/users");
+    render(<App />);
+
+    await waitFor(() => expect(screen.getByText("SuperAdminUsersMock")).toBeInTheDocument());
+    expect(window.location.pathname).toBe("/super-admin/users");
+  });
+
+  it("rend /super-admin/prospection sur la page prospection dédiée", async () => {
+    const { useAuth } = (await import("./hooks/useAuth")) as any;
+    useAuth.mockReturnValue({
+      user: { email: "paul@revyu.co" },
+      isAuthenticated: true,
+      isLoading: false,
+      isProfileLoading: false,
+      isPhoneVerified: true,
+      isOnboardingComplete: true,
+    });
+
+    window.history.pushState({}, "", "/super-admin/prospection");
+    render(<App />);
+
+    await waitFor(() => expect(screen.getByText("SuperAdminProspectionMock")).toBeInTheDocument());
+    expect(window.location.pathname).toBe("/super-admin/prospection");
   });
 
   it("laisse /dashboard sur le dashboard classique si une impersonation est déjà active", async () => {

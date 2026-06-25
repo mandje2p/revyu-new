@@ -36,11 +36,48 @@ export type BillingSnapshot = {
   lastWebhookReceivedAt: string | null;
 };
 
+export type BillingPlanCode = "monthly" | "yearly";
+
+export type BillingPlanOption = {
+  code: BillingPlanCode;
+  label: string;
+  shortLabel: string;
+  description: string;
+  priceLabel: string;
+  interval: "month" | "year";
+  badge: string;
+};
+
 type BillingActionResponse = {
   ok?: boolean;
   url?: string;
   error?: string;
 };
+
+const BILLING_PLAN_CODES = new Set<BillingPlanCode>(["monthly", "yearly"]);
+
+export const BILLING_PLAN_STORAGE_KEY = "revyu.billing.selectedPlan.v1";
+
+export const BILLING_PLAN_OPTIONS: BillingPlanOption[] = [
+  {
+    code: "monthly",
+    label: "Premium mensuel",
+    shortLabel: "Mensuel",
+    description: "Activation rapide avec paiement chaque mois.",
+    priceLabel: "Facturation mensuelle",
+    interval: "month",
+    badge: "Flexible",
+  },
+  {
+    code: "yearly",
+    label: "Premium annuel",
+    shortLabel: "Annuel",
+    description: "Engagement annuel pour stabiliser le budget premium.",
+    priceLabel: "Facturation annuelle",
+    interval: "year",
+    badge: "12 mois",
+  },
+] as const;
 
 export const DEFAULT_BILLING_SNAPSHOT: BillingSnapshot = {
   orgId: null,
@@ -97,7 +134,7 @@ async function parseBillingActionError(response: Response): Promise<string> {
 async function postBillingAction(
   path: string,
   accessToken: string,
-  payload: { returnPath?: string },
+  payload: { returnPath?: string; plan?: BillingPlanCode },
 ): Promise<{ url: string }> {
   const response = await fetch(path, {
     method: "POST",
@@ -147,6 +184,31 @@ export function getBillingStatusLabel(status: string): string {
       return "Aucun abonnement actif";
     default:
       return "Statut Stripe à vérifier";
+  }
+}
+
+/**
+ * Retourne la variante visuelle adaptée au statut billing courant.
+ *
+ * @param {string} status Statut brut Stripe ou interne.
+ * @returns {"success" | "warning" | "danger" | "neutral"} Tonalité UI à appliquer.
+ * @throws {never} Ne lève pas d'erreur.
+ * @example
+ * getBillingStatusTone("active");
+ */
+export function getBillingStatusTone(status: string): "success" | "warning" | "danger" | "neutral" {
+  switch (status) {
+    case "active":
+    case "trialing":
+      return "success";
+    case "past_due":
+    case "incomplete":
+    case "unpaid":
+      return "warning";
+    case "canceled":
+      return "danger";
+    default:
+      return "neutral";
   }
 }
 
@@ -235,6 +297,85 @@ export function getBillingIntervalLabel(interval: string | null): string {
 }
 
 /**
+ * Retourne les plans front disponibles pour le choix utilisateur.
+ *
+ * @returns {BillingPlanOption[]} Catalogue billing affichable dans l'UI.
+ * @throws {never} Ne lève pas d'erreur.
+ * @example
+ * const plans = getBillingPlanOptions();
+ */
+export function getBillingPlanOptions(): BillingPlanOption[] {
+  return BILLING_PLAN_OPTIONS;
+}
+
+/**
+ * Normalise un code de plan brut en préférence billing exploitable.
+ *
+ * @param {unknown} value Valeur candidate issue du storage, d'un formulaire ou d'une API.
+ * @returns {BillingPlanCode | null} Code valide ou `null` si la valeur est inconnue.
+ * @throws {never} Ne lève pas d'erreur.
+ * @example
+ * parseBillingPlanCode("yearly");
+ */
+export function parseBillingPlanCode(value: unknown): BillingPlanCode | null {
+  return typeof value === "string" && BILLING_PLAN_CODES.has(value as BillingPlanCode) ? (value as BillingPlanCode) : null;
+}
+
+/**
+ * Déduit la préférence billing initiale depuis le snapshot Stripe et/ou le storage local.
+ *
+ * @param {string | null} billingInterval Intervalle réellement synchronisé depuis Stripe.
+ * @param {BillingPlanCode | null} persistedPlan Préférence locale déjà mémorisée.
+ * @returns {BillingPlanCode} Plan front à présélectionner.
+ * @throws {never} Ne lève pas d'erreur.
+ * @example
+ * resolveBillingPlanPreference("year", null);
+ */
+export function resolveBillingPlanPreference(
+  billingInterval: string | null,
+  persistedPlan: BillingPlanCode | null,
+): BillingPlanCode {
+  if (billingInterval === "year") return "yearly";
+  if (billingInterval === "month") return "monthly";
+  return persistedPlan ?? "monthly";
+}
+
+/**
+ * Lit la préférence billing mémorisée côté navigateur.
+ *
+ * @param {Storage} storage Storage navigateur à consulter.
+ * @returns {BillingPlanCode | null} Préférence valide ou `null` si absente/corrompue.
+ * @throws {never} Ne lève pas d'erreur ; ignore le storage indisponible.
+ * @example
+ * const plan = readBillingPlanPreference(window.localStorage);
+ */
+export function readBillingPlanPreference(storage: Storage): BillingPlanCode | null {
+  try {
+    return parseBillingPlanCode(storage.getItem(BILLING_PLAN_STORAGE_KEY));
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Persiste la préférence billing courante côté navigateur.
+ *
+ * @param {Storage} storage Storage navigateur à écrire.
+ * @param {BillingPlanCode} plan Code du plan sélectionné.
+ * @returns {void}
+ * @throws {never} Ne lève pas d'erreur ; ignore les échecs de storage.
+ * @example
+ * writeBillingPlanPreference(window.localStorage, "monthly");
+ */
+export function writeBillingPlanPreference(storage: Storage, plan: BillingPlanCode): void {
+  try {
+    storage.setItem(BILLING_PLAN_STORAGE_KEY, plan);
+  } catch {
+    // ignore storage write failures
+  }
+}
+
+/**
  * Charge le snapshot de facturation courant depuis Supabase pour l'organisation du compte.
  *
  * @param {SupabaseClient} client Client Supabase front authentifié.
@@ -269,7 +410,7 @@ export async function loadBillingSnapshot(client: SupabaseClient, user: User): P
  * Demande au backend la création d'une session Stripe Checkout.
  *
  * @param {string} accessToken JWT de session Supabase du compte courant.
- * @param {{ returnPath?: string }} [payload] Paramètres de redirection front.
+ * @param {{ returnPath?: string; plan?: BillingPlanCode }} [payload] Paramètres de redirection front et plan ciblé.
  * @returns {Promise<{ url: string }>} URL externe Stripe à ouvrir immédiatement.
  * @throws {Error} Si l'API backend ou le réseau échoue.
  * @example
@@ -277,7 +418,7 @@ export async function loadBillingSnapshot(client: SupabaseClient, user: User): P
  */
 export async function createCheckoutSession(
   accessToken: string,
-  payload: { returnPath?: string } = {},
+  payload: { returnPath?: string; plan?: BillingPlanCode } = {},
 ): Promise<{ url: string }> {
   return postBillingAction("/api/stripe-checkout", accessToken, payload);
 }

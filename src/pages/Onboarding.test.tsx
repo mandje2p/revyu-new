@@ -128,6 +128,7 @@ const buildDraft = (overrides?: Record<string, unknown>) => ({
       },
     ],
   },
+  billingPlan: "monthly" as const,
   ...overrides,
 });
 
@@ -148,6 +149,7 @@ describe("Onboarding", () => {
     const { useAuth } = (await import("../hooks/useAuth")) as any;
     useAuth.mockReturnValue({
       user: { id: "user-1" },
+      session: { access_token: "token-123" },
       profile: { phone: "+33612345678" },
       isProfileLoading: false,
       isOnboardingComplete: false,
@@ -227,7 +229,7 @@ describe("Onboarding", () => {
     expect(await screen.findByRole("heading", { name: "Récapitulatif" })).toBeInTheDocument();
   });
 
-  it("finalise l'onboarding et redirige vers la page demandée", async () => {
+  it("mémorise le plan choisi puis finalise l'onboarding et redirige vers la page demandée", async () => {
     const onboardingModule = (await import("../lib/onboarding")) as any;
     const { useAuth } = (await import("../hooks/useAuth")) as any;
     const refreshProfile = vi.fn().mockResolvedValue({
@@ -236,6 +238,7 @@ describe("Onboarding", () => {
     });
     useAuth.mockReturnValue({
       user: { id: "user-1" },
+      session: { access_token: "token-123" },
       profile: { phone: "+33612345678" },
       isProfileLoading: false,
       isOnboardingComplete: false,
@@ -253,10 +256,12 @@ describe("Onboarding", () => {
     renderPage();
 
     expect(await screen.findByRole("heading", { name: "Récapitulatif" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /Premium annuel/i }));
     await user.click(screen.getByRole("button", { name: /Finaliser et ouvrir l'espace admin/i }));
 
     await waitFor(() => expect(onboardingModule.finalizeOnboarding).toHaveBeenCalled());
     await waitFor(() => expect(refreshProfile).toHaveBeenCalled());
+    expect(window.localStorage.getItem("revyu.billing.selectedPlan.v1")).toBe("yearly");
     expect(await screen.findByText("Dashboard")).toBeInTheDocument();
     expect(screen.getByTestId("location")).toHaveTextContent("/dashboard");
   });

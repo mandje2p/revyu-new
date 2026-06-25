@@ -7,6 +7,7 @@ import {
 
 type CheckoutRequestBody = {
   returnPath?: string | null;
+  plan?: "monthly" | "yearly" | null;
 };
 
 const BLOCKING_STATUSES = new Set(["active", "trialing", "past_due", "incomplete"]);
@@ -28,11 +29,15 @@ function parseCheckoutBody(body: unknown): { ok: true; value: CheckoutRequestBod
   if (rawBody.returnPath != null && typeof rawBody.returnPath !== "string") {
     return { ok: false, error: "Le chemin de retour est invalide." };
   }
+  if (rawBody.plan != null && rawBody.plan !== "monthly" && rawBody.plan !== "yearly") {
+    return { ok: false, error: "Le plan demandé est invalide." };
+  }
 
   return {
     ok: true,
     value: {
       returnPath: rawBody.returnPath ?? null,
+      plan: rawBody.plan ?? null,
     },
   };
 }
@@ -104,6 +109,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
       headers: req.headers,
       customerId: existingBilling?.stripe_customer_id ?? null,
       returnPath: parsedBody.value.returnPath ?? "/settings",
+      plan: parsedBody.value.plan ?? "monthly",
     });
 
     res.status(200).json({

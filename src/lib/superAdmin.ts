@@ -27,6 +27,11 @@ export type SuperAdminDashboardAccount = {
   primary_game_name: string | null;
   players_count: number;
   spins_count: number;
+  billing_plan_name?: string | null;
+  billing_subscription_status?: string | null;
+  billing_amount_cents?: number | null;
+  billing_interval?: string | null;
+  billing_next_billing_at?: string | null;
   account_kind: SuperAdminAccountKind;
   lifecycle_stage: SuperAdminLifecycleStage;
 };

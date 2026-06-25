@@ -128,6 +128,8 @@ describe("Settings", () => {
 
     expect(await screen.findByText("Billing Stripe")).toBeInTheDocument();
     expect(screen.getByText("15 juil. 2026")).toBeInTheDocument();
+    expect(screen.getByText(/Statut billing · Abonnement actif/i)).toBeInTheDocument();
+    expect(screen.getByText(/Plan checkout · Mensuel/i)).toBeInTheDocument();
 
     const actionButtons = [
       screen.getByRole("button", { name: "Enregistrer les modifications" }),
@@ -144,7 +146,7 @@ describe("Settings", () => {
     });
   });
 
-  it("déclenche Stripe Checkout avec le token de session (cas nominal)", async () => {
+  it("déclenche Stripe Checkout avec le token de session et le plan sélectionné (cas nominal)", async () => {
     const assignMock = vi.fn();
     Object.defineProperty(window, "location", {
       configurable: true,
@@ -155,9 +157,10 @@ describe("Settings", () => {
     const user = userEvent.setup();
     await renderSettings();
 
+    await user.click(await screen.findByRole("button", { name: /Premium annuel/i }));
     await user.click(await screen.findByRole("button", { name: "Passer au checkout" }));
 
-    expect(billing.createCheckoutSession).toHaveBeenCalledWith("access-token-123", { returnPath: "/settings" });
+    expect(billing.createCheckoutSession).toHaveBeenCalledWith("access-token-123", { returnPath: "/settings", plan: "yearly" });
     expect(assignMock).toHaveBeenCalledWith("https://checkout.stripe.com/c/pay/cs_123");
   });
 

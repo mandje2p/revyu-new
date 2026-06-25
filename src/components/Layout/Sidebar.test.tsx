@@ -102,6 +102,7 @@ describe("Sidebar", () => {
       </AuthProvider>,
     );
 
+    expect(screen.getByText("Tableau de bord")).toBeInTheDocument();
     expect(screen.getByText("Utilisateurs")).toBeInTheDocument();
     expect(screen.getByText("Prospection")).toBeInTheDocument();
     expect(screen.getByText("ADMIN")).toBeInTheDocument();

@@ -38,10 +38,11 @@ describe("stripeBilling Stripe API", () => {
     vi.restoreAllMocks();
     vi.stubEnv("STRIPE_SECRET_KEY", "sk_test_123");
     vi.stubEnv("STRIPE_PRICE_ID", "price_123");
+    vi.stubEnv("STRIPE_PRICE_ID_YEARLY", "price_year_123");
     vi.stubEnv("APP_URL", "https://app.revyu.fr");
   });
 
-  it("crée une session Stripe Checkout avec les métadonnées d'organisation (cas nominal)", async () => {
+  it("crée une session Stripe Checkout avec le price id du plan ciblé et les métadonnées d'organisation (cas nominal)", async () => {
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
       text: async () => JSON.stringify({ id: "cs_test_123", url: "https://checkout.stripe.com/c/pay/cs_test_123" }),
@@ -52,6 +53,7 @@ describe("stripeBilling Stripe API", () => {
       user: { id: "user-1", email: "billing@example.com", user_metadata: {} } as never,
       orgId: "org-1",
       headers: { origin: "https://app.revyu.fr" },
+      plan: "yearly",
     });
 
     expect(result).toEqual({
@@ -59,8 +61,10 @@ describe("stripeBilling Stripe API", () => {
       url: "https://checkout.stripe.com/c/pay/cs_test_123",
     });
     const requestOptions = fetchMock.mock.calls[0]?.[1] as { body: string };
-    expect(requestOptions.body).toContain("line_items%5B0%5D%5Bprice%5D=price_123");
+    expect(requestOptions.body).toContain("line_items%5B0%5D%5Bprice%5D=price_year_123");
     expect(requestOptions.body).toContain("metadata%5Borg_id%5D=org-1");
+    expect(requestOptions.body).toContain("metadata%5Bplan_code%5D=yearly");
+    expect(requestOptions.body).toContain("metadata%5Bplan_name%5D=Premium+annuel");
   });
 
   it("échoue si Stripe ne renvoie pas d'URL de portail (cas d'erreur)", async () => {
