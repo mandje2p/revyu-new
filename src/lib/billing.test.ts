@@ -7,16 +7,23 @@ vi.mock("./org", () => ({
 
 import {
   BILLING_PLAN_STORAGE_KEY,
+  computeNextBillingDate,
   createCheckoutSession,
   createCustomerPortalSession,
   formatBillingAmount,
   formatBillingDateLabel,
+  getAvailableBillingPlansForInterval,
   getBillingIntervalLabel,
+  getBillingPlanOptions,
   getBillingStatusTone,
   getBillingStatusLabel,
+  getPlanBadge,
   isManagedBillingStatus,
+  isOnboardingBillingStatus,
+  isPreviewAccessible,
   loadBillingSnapshot,
   readBillingPlanPreference,
+  resolveBillingAccessState,
   resolveBillingPlanPreference,
   writeBillingPlanPreference,
 } from "./billing";
@@ -44,6 +51,22 @@ describe("billing helpers", () => {
     expect(getBillingStatusTone("canceled")).toBe("danger");
     expect(isManagedBillingStatus("past_due")).toBe(true);
     expect(isManagedBillingStatus("inactive")).toBe(false);
+    expect(isOnboardingBillingStatus("trialing")).toBe(true);
+    expect(
+      isOnboardingBillingStatus({
+        subscriptionStatus: "inactive",
+        checkoutSessionId: "cs_123",
+        checkoutCompletedAt: "2026-06-26T09:00:00.000Z",
+      }),
+    ).toBe(true);
+    expect(isOnboardingBillingStatus("past_due")).toBe(false);
+    expect(
+      isOnboardingBillingStatus({
+        subscriptionStatus: "inactive",
+        checkoutSessionId: "cs_123",
+        checkoutCompletedAt: null,
+      }),
+    ).toBe(false);
   });
 
   it("formate les montants, dates et intervalles avec un fallback sûr (cas nominal + erreur)", () => {
@@ -55,16 +78,77 @@ describe("billing helpers", () => {
     expect(getBillingIntervalLabel(null)).toBe("cadence à confirmer");
   });
 
+  it("filtre les plans disponibles selon l'intervalle de l'abonnement courant (cas nominal + erreur)", () => {
+    const codes = (interval: string | null) => getAvailableBillingPlansForInterval(interval).map((plan) => plan.code);
+
+    expect(codes("year")).toEqual(["yearly"]);
+    expect(codes("month")).toEqual(["monthly_intro", "yearly"]);
+    expect(codes(null)).toEqual(["trial", "monthly_intro", "yearly"]);
+    expect(codes("day")).toEqual(["trial", "monthly_intro", "yearly"]);
+  });
+
+  it("calcule les badges Bronze / Silver / Gold selon statut + intervalle (cas nominal + erreur)", () => {
+    expect(getPlanBadge({ subscriptionStatus: "trialing", billingInterval: null })?.tier).toBe("bronze");
+    expect(getPlanBadge({ subscriptionStatus: "active", billingInterval: "year" })?.tier).toBe("gold");
+    expect(getPlanBadge({ subscriptionStatus: "active", billingInterval: "month" })?.tier).toBe("silver");
+    expect(getPlanBadge({ subscriptionStatus: "active", billingInterval: null })?.tier).toBe("silver");
+    expect(getPlanBadge(null)).toBeNull();
+    expect(getPlanBadge({ subscriptionStatus: "inactive", billingInterval: "month" })).toBeNull();
+  });
+
+  it("calcule la prochaine échéance +1 mois / +1 an (cas nominal + erreur)", () => {
+    expect(computeNextBillingDate("2026-06-15T00:00:00.000Z", "month")).toMatch(/^2026-07-15/);
+    expect(computeNextBillingDate("2026-06-15T00:00:00.000Z", "year")).toMatch(/^2027-06-15/);
+    expect(computeNextBillingDate(null, "month", new Date("2026-06-15T00:00:00.000Z"))).toMatch(/^2026-07-15/);
+    expect(computeNextBillingDate("not-a-date", "month")).toBeNull();
+    expect(computeNextBillingDate("2026-06-15T00:00:00.000Z", null)).toBeNull();
+    expect(computeNextBillingDate("2026-06-15T00:00:00.000Z", "day")).toBeNull();
+  });
+
+  it("détecte les accès SAAS en fonction du statut Stripe (cas nominal + erreur)", () => {
+    const now = new Date("2026-06-26T12:00:00.000Z");
+
+    const trialingActive = resolveBillingAccessState(
+      { subscriptionStatus: "trialing", currentPeriodEnd: "2026-07-01T00:00:00.000Z" },
+      now,
+    );
+    expect(trialingActive.isTrialActive).toBe(true);
+    expect(trialingActive.isTrialExpired).toBe(false);
+    expect(trialingActive.isReadOnlyAccess).toBe(false);
+
+    const trialingExpired = resolveBillingAccessState(
+      { subscriptionStatus: "trialing", currentPeriodEnd: "2026-06-20T00:00:00.000Z" },
+      now,
+    );
+    expect(trialingExpired.isTrialExpired).toBe(true);
+    expect(trialingExpired.isReadOnlyAccess).toBe(true);
+
+    const active = resolveBillingAccessState(
+      { subscriptionStatus: "active", currentPeriodEnd: "2026-07-01T00:00:00.000Z" },
+      now,
+    );
+    expect(active.isActiveSubscription).toBe(true);
+    expect(active.isReadOnlyAccess).toBe(false);
+
+    const inactive = resolveBillingAccessState(
+      { subscriptionStatus: "inactive", currentPeriodEnd: null },
+      now,
+    );
+    expect(inactive.isReadOnlyAccess).toBe(true);
+    expect(isPreviewAccessible({ subscriptionStatus: "inactive", currentPeriodEnd: null }, now)).toBe(false);
+  });
+
   it("résout et persiste la préférence de plan billing côté navigateur (cas nominal + erreur)", () => {
     window.localStorage.removeItem(BILLING_PLAN_STORAGE_KEY);
 
     expect(resolveBillingPlanPreference("year", null)).toBe("yearly");
-    expect(resolveBillingPlanPreference(null, "monthly")).toBe("monthly");
+    expect(resolveBillingPlanPreference(null, "trial")).toBe("trial");
+    expect(resolveBillingPlanPreference("month", "monthly_intro")).toBe("monthly_intro");
     expect(readBillingPlanPreference(window.localStorage)).toBeNull();
 
-    writeBillingPlanPreference(window.localStorage, "yearly");
-    expect(window.localStorage.getItem(BILLING_PLAN_STORAGE_KEY)).toBe("yearly");
-    expect(readBillingPlanPreference(window.localStorage)).toBe("yearly");
+    writeBillingPlanPreference(window.localStorage, "monthly_intro");
+    expect(window.localStorage.getItem(BILLING_PLAN_STORAGE_KEY)).toBe("monthly_intro");
+    expect(readBillingPlanPreference(window.localStorage)).toBe("monthly_intro");
 
     window.localStorage.setItem(BILLING_PLAN_STORAGE_KEY, "invalid-plan");
     expect(readBillingPlanPreference(window.localStorage)).toBeNull();
@@ -81,6 +165,7 @@ describe("loadBillingSnapshot", () => {
         org_id: "org-1",
         stripe_customer_id: "cus_123",
         stripe_subscription_id: "sub_123",
+        stripe_checkout_session_id: "cs_123",
         stripe_price_id: "price_123",
         stripe_product_id: "prod_123",
         plan_name: "Premium Revyu",
@@ -91,6 +176,7 @@ describe("loadBillingSnapshot", () => {
         cancel_at_period_end: false,
         current_period_end: "2026-07-15T00:00:00.000Z",
         next_billing_at: null,
+        checkout_completed_at: "2026-06-25T08:05:00.000Z",
         latest_invoice_status: "paid",
         last_webhook_received_at: "2026-06-25T08:00:00.000Z",
       },
@@ -107,6 +193,8 @@ describe("loadBillingSnapshot", () => {
         orgId: "org-1",
         stripeCustomerId: "cus_123",
         subscriptionStatus: "active",
+        checkoutSessionId: "cs_123",
+        checkoutCompletedAt: "2026-06-25T08:05:00.000Z",
         amountCents: 4999,
         nextBillingAt: "2026-07-15T00:00:00.000Z",
       }),
@@ -135,7 +223,11 @@ describe("billing API client", () => {
     });
     vi.stubGlobal("fetch", fetchMock);
 
-    const result = await createCheckoutSession("token-123", { returnPath: "/settings", plan: "yearly" });
+    const result = await createCheckoutSession("token-123", {
+      returnPath: "/onboarding?step=summary&plan=trial",
+      cancelPath: "/onboarding?step=plans&plan=trial",
+      plan: "trial",
+    });
 
     expect(result).toEqual({ url: "https://checkout.stripe.com/c/pay/cs_test" });
     expect(fetchMock).toHaveBeenCalledWith(
@@ -143,7 +235,11 @@ describe("billing API client", () => {
       expect.objectContaining({
         method: "POST",
         headers: expect.objectContaining({ Authorization: "Bearer token-123" }),
-        body: JSON.stringify({ returnPath: "/settings", plan: "yearly" }),
+        body: JSON.stringify({
+          returnPath: "/onboarding?step=summary&plan=trial",
+          cancelPath: "/onboarding?step=plans&plan=trial",
+          plan: "trial",
+        }),
       }),
     );
   });

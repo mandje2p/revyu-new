@@ -42,6 +42,9 @@ vi.mock("./pages/AuthCallback", () => ({
 vi.mock("./pages/VerifyPhone", () => ({
   VerifyPhone: () => <div>VerifyPhoneMock</div>,
 }));
+vi.mock("./pages/Onboarding", () => ({
+  Onboarding: () => <div>OnboardingMock</div>,
+}));
 vi.mock("./pages/SuperAdminDashboard", () => ({
   SuperAdminDashboard: () => <div>SuperAdminDashboardMock</div>,
 }));
@@ -154,14 +157,15 @@ describe("App routing (auth)", () => {
     expect(window.location.pathname).toBe("/");
   });
 
-  it("rend /verify-phone pour un utilisateur connecté non vérifié", async () => {
+  it("redirige /verify-phone vers /onboarding pendant le bypass temporaire du téléphone", async () => {
     const { useAuth } = (await import("./hooks/useAuth")) as any;
     useAuth.mockReturnValue({ isAuthenticated: true, isLoading: false, isProfileLoading: false, isPhoneVerified: false });
 
     window.history.pushState({}, "", "/verify-phone");
     render(<App />);
 
-    expect(screen.getByText("VerifyPhoneMock")).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByText("OnboardingMock")).toBeInTheDocument());
+    expect(window.location.pathname).toBe("/onboarding");
   });
 
   it("redirige /dashboard vers / quand non authentifié", async () => {

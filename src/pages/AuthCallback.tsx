@@ -104,7 +104,7 @@ export const AuthCallback = (): JSX.Element => {
         });
 
         if (shouldRedirectToVerifyPhone) {
-          navigate(VERIFY_PHONE_PATH, { replace: true, state: { from: { pathname: redirect } } });
+          navigate(ONBOARDING_PATH, { replace: true, state: { from: { pathname: redirect } } });
           return;
         }
 

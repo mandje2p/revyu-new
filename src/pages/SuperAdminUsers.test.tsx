@@ -99,9 +99,8 @@ describe("SuperAdminUsers", () => {
     renderUsersPage();
 
     expect(await screen.findByRole("heading", { name: "Utilisateurs SaaS" })).toBeInTheDocument();
-    expect(screen.getByText("Premium mensuel")).toBeInTheDocument();
+    expect(screen.getByText("Silver")).toBeInTheDocument();
     expect(screen.getByText("Actif")).toBeInTheDocument();
-    expect(screen.getByText("Téléphone vérifié")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: /Se connecter à client@revyu\.co/i }));
     expect(await screen.findByText("Dashboard impersoné")).toBeInTheDocument();

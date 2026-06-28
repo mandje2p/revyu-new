@@ -1,5 +1,6 @@
 import { BrowserRouter as Router, Navigate, Routes, Route } from "react-router-dom";
 import { LanguageProvider } from "./contexts/LanguageContext";
+import { ToastProvider } from "./components/Toast";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { Layout } from "./components/Layout/Layout";
 import { Dashboard } from "./pages/Dashboard";
@@ -27,7 +28,6 @@ import { AuthProvider } from "./hooks/useAuth";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { PublicAuthRoute } from "./components/PublicAuthRoute";
 import { AuthCallback } from "./pages/AuthCallback";
-import { VerifyPhone } from "./pages/VerifyPhone";
 import { Onboarding } from "./pages/Onboarding";
 import { SuperAdminDashboard } from "./pages/SuperAdminDashboard";
 import { SuperAdminUsers } from "./pages/SuperAdminUsers";
@@ -41,9 +41,11 @@ import {
   AUTH_LOGIN_PATH,
   AUTH_SIGNUP_PATH,
   DASHBOARD_PATH,
+  ONBOARDING_PATH,
   SUPER_ADMIN_PATH,
   SUPER_ADMIN_PROSPECTION_PATH,
   SUPER_ADMIN_USERS_PATH,
+  VERIFY_PHONE_PATH,
 } from "./lib/routes";
 import { isSuperAdminUser, readSuperAdminImpersonation } from "./lib/superAdmin";
 
@@ -82,7 +84,8 @@ function App() {
     <ThemeProvider>
       <LanguageProvider>
         <AuthProvider>
-          <Router>
+          <ToastProvider>
+            <Router>
             <Routes>
               <Route path={AUTH_ENTRY_PATH} element={<AuthLanding />} />
               <Route
@@ -120,17 +123,17 @@ function App() {
               <Route path={AUTH_CALLBACK_PATH} element={<AuthCallback />} />
               <Route path="/games/*" element={<Navigate to={DASHBOARD_PATH} replace />} />
               <Route
-                path="/verify-phone"
+                path={VERIFY_PHONE_PATH}
                 element={
-                  <ProtectedRoute allowUnverified>
-                    <VerifyPhone />
+                  <ProtectedRoute allowUnverified allowIncompleteOnboarding>
+                    <Navigate to={ONBOARDING_PATH} replace />
                   </ProtectedRoute>
                 }
               />
               <Route
-                path="/onboarding"
+                path={ONBOARDING_PATH}
                 element={
-                  <ProtectedRoute allowIncompleteOnboarding>
+                  <ProtectedRoute allowUnverified allowIncompleteOnboarding>
                     <Onboarding />
                   </ProtectedRoute>
                 }
@@ -170,9 +173,10 @@ function App() {
               </Route>
             </Routes>
           </Router>
-        </AuthProvider>
-      </LanguageProvider>
-    </ThemeProvider>
+        </ToastProvider>
+      </AuthProvider>
+    </LanguageProvider>
+  </ThemeProvider>
   );
 }
 

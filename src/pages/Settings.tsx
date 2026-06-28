@@ -4,7 +4,7 @@ import {
   ExternalLinkIcon,
   EyeIcon,
   EyeOffIcon,
-  RefreshCwIcon,
+  MailIcon,
   ShieldIcon,
   SparklesIcon,
   UserIcon,
@@ -12,20 +12,21 @@ import {
 
 import { Button } from "../components/ui/button";
 import { PremiumHero, PremiumPage, PremiumPanel } from "../components/PremiumPage";
+import { useToast } from "../components/Toast";
 import { useAuth } from "../hooks/useAuth";
+import { hasPasswordProvider } from "../lib/authProviders";
 import {
   type BillingPlanCode,
-  createCheckoutSession,
   createCustomerPortalSession,
   DEFAULT_BILLING_SNAPSHOT,
-  formatBillingAmount,
-  formatBillingDateLabel,
+  getAvailableBillingPlansForInterval,
   getBillingIntervalLabel,
   getBillingPlanOptions,
   getBillingStatusLabel,
   getBillingStatusTone,
   loadBillingSnapshot,
   readBillingPlanPreference,
+  resolveBillingAccessState,
   resolveBillingPlanPreference,
   writeBillingPlanPreference,
 } from "../lib/billing";
@@ -65,18 +66,20 @@ const getPasswordToggleLabel = (field: PasswordField, isVisible: boolean): strin
  */
 export const Settings = (): JSX.Element => {
   const { user, session } = useAuth();
+  const { pushToast } = useToast();
   const billingPlans = useMemo(() => getBillingPlanOptions(), []);
   const [profile, setProfile] = useState({
     name: "",
     email: "",
   });
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [billingSnapshot, setBillingSnapshot] = useState(DEFAULT_BILLING_SNAPSHOT);
-  const [selectedPlan, setSelectedPlan] = useState<BillingPlanCode>("monthly");
+  const [selectedPlan, setSelectedPlan] = useState<BillingPlanCode>(() => billingPlans[0]?.code ?? "trial");
   const [billingError, setBillingError] = useState("");
   const [billingMessage, setBillingMessage] = useState("");
-  const [isBillingLoading, setIsBillingLoading] = useState(true);
-  const [isCheckoutLoading, setIsCheckoutLoading] = useState(false);
   const [isPortalLoading, setIsPortalLoading] = useState(false);
+  const [newEmail, setNewEmail] = useState("");
+  const [isUpdatingEmail, setIsUpdatingEmail] = useState(false);
   const [passwordData, setPasswordData] = useState({
     currentPassword: "",
     newPassword: "",
@@ -94,6 +97,12 @@ export const Settings = (): JSX.Element => {
     general: "",
   });
   const [passwordSuccess, setPasswordSuccess] = useState("");
+  const [isSettingSocialPassword, setIsSettingSocialPassword] = useState(false);
+  const [socialPasswordDraft, setSocialPasswordDraft] = useState({
+    password: "",
+    confirm: "",
+  });
+  const [showSocialPasswordForm, setShowSocialPasswordForm] = useState(false);
 
   const userMetadata = (user?.user_metadata ?? {}) as Record<string, unknown>;
   const userDisplayName = (() => {
@@ -103,6 +112,7 @@ export const Settings = (): JSX.Element => {
     if (typeof name === "string" && name.trim()) return name;
     return "";
   })();
+  const userHasPassword = useMemo(() => hasPasswordProvider(user), [user]);
   const userAvatarUrl = (() => {
     const picture = userMetadata.picture;
     if (typeof picture === "string" && picture.trim()) return picture;
@@ -118,17 +128,16 @@ export const Settings = (): JSX.Element => {
       name: userDisplayName,
       email: user.email ?? "",
     });
-  }, [user, user?.email, userDisplayName]);
+    setAvatarUrl(userAvatarUrl);
+  }, [user, user?.email, userDisplayName, userAvatarUrl]);
 
   const refreshBilling = useCallback(async (): Promise<void> => {
     if (!user || !isSupabaseConfigured || !supabase) {
       setBillingSnapshot(DEFAULT_BILLING_SNAPSHOT);
       setBillingError(isSupabaseConfigured ? "" : "Supabase n'est pas configuré pour charger la facturation.");
-      setIsBillingLoading(false);
       return;
     }
 
-    setIsBillingLoading(true);
     try {
       const snapshot = await loadBillingSnapshot(supabase, user);
       setBillingSnapshot(snapshot);
@@ -136,8 +145,6 @@ export const Settings = (): JSX.Element => {
     } catch (error) {
       setBillingSnapshot(DEFAULT_BILLING_SNAPSHOT);
       setBillingError(error instanceof Error ? error.message : "Impossible de charger la facturation.");
-    } finally {
-      setIsBillingLoading(false);
     }
   }, [user]);
 
@@ -154,26 +161,6 @@ export const Settings = (): JSX.Element => {
   const handleBillingRedirect = useCallback((url: string): void => {
     window.location.assign(url);
   }, []);
-
-  const handleCheckout = useCallback(async (): Promise<void> => {
-    if (!session?.access_token) {
-      setBillingError("Session invalide ou expirée.");
-      return;
-    }
-
-    setIsCheckoutLoading(true);
-    setBillingError("");
-    setBillingMessage("");
-    try {
-      writeBillingPlanPreference(window.localStorage, selectedPlan);
-      const result = await createCheckoutSession(session.access_token, { returnPath: "/settings", plan: selectedPlan });
-      handleBillingRedirect(result.url);
-    } catch (error) {
-      setBillingError(error instanceof Error ? error.message : "Impossible de démarrer Stripe Checkout.");
-    } finally {
-      setIsCheckoutLoading(false);
-    }
-  }, [handleBillingRedirect, selectedPlan, session?.access_token]);
 
   const handlePortal = useCallback(async (): Promise<void> => {
     if (!session?.access_token) {
@@ -193,6 +180,118 @@ export const Settings = (): JSX.Element => {
       setIsPortalLoading(false);
     }
   }, [handleBillingRedirect, session?.access_token]);
+
+  const handleAvatarUpload = useCallback((event: React.ChangeEvent<HTMLInputElement>): void => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        setAvatarUrl(reader.result);
+        setBillingMessage("Photo de profil prête à être enregistrée.");
+      }
+    };
+    reader.readAsDataURL(file);
+    event.target.value = "";
+  }, []);
+
+  const handleAvatarRemove = useCallback((): void => {
+    setAvatarUrl(null);
+    setBillingMessage("Photo de profil supprimée. Enregistrez pour confirmer.");
+  }, []);
+
+  const handleUpdateEmail = useCallback(async (): Promise<void> => {
+    const trimmed = newEmail.trim().toLowerCase();
+    if (!trimmed) {
+      pushToast({ message: "Veuillez saisir une adresse e-mail.", tone: "error" });
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+      pushToast({ message: "Adresse e-mail invalide.", tone: "error" });
+      return;
+    }
+    if (trimmed === (user?.email ?? "").toLowerCase()) {
+      pushToast({ message: "Cette adresse est identique à votre e-mail actuel.", tone: "error" });
+      return;
+    }
+    if (!isSupabaseConfigured || !supabase) {
+      pushToast({ message: "Supabase n'est pas configuré.", tone: "error" });
+      return;
+    }
+
+    setIsUpdatingEmail(true);
+    try {
+      const { error } = await supabase.auth.updateUser({ email: trimmed });
+      if (error) {
+        const message = error.message ?? "";
+        const isRateLimit =
+          error.status === 429 ||
+          /rate.?limit/i.test(message) ||
+          /too many requests/i.test(message);
+        pushToast({
+          tone: "error",
+          message: isRateLimit
+            ? "Trop de tentatives. Supabase bloque les changements d'e-mail pendant ~1 heure. Réessaie plus tard ou utilise un autre navigateur."
+            : message || "Impossible de mettre à jour l'e-mail.",
+        });
+        return;
+      }
+      pushToast({
+        tone: "success",
+        message: `E-mail de confirmation envoyé à ${trimmed}.`,
+      });
+      setNewEmail("");
+    } catch (error) {
+      pushToast({
+        tone: "error",
+        message: error instanceof Error ? error.message : "Erreur inattendue.",
+      });
+    } finally {
+      setIsUpdatingEmail(false);
+    }
+  }, [newEmail, user?.email, pushToast]);
+
+  const handleSetSocialPassword = useCallback(async (): Promise<void> => {
+    const { password, confirm } = socialPasswordDraft;
+    if (password.length < 8) {
+      pushToast({ message: "Le mot de passe doit contenir au moins 8 caractères.", tone: "error" });
+      return;
+    }
+    if (!/(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/.test(password)) {
+      pushToast({ message: "Le mot de passe doit contenir majuscule, minuscule et chiffre.", tone: "error" });
+      return;
+    }
+    if (password !== confirm) {
+      pushToast({ message: "Les mots de passe ne correspondent pas.", tone: "error" });
+      return;
+    }
+    if (!isSupabaseConfigured || !supabase) {
+      pushToast({ message: "Supabase n'est pas configuré.", tone: "error" });
+      return;
+    }
+
+    setIsSettingSocialPassword(true);
+    try {
+      const { error } = await supabase.auth.updateUser({ password });
+      if (error) {
+        pushToast({
+          tone: "error",
+          message: error.message || "Impossible de définir le mot de passe.",
+        });
+        return;
+      }
+      pushToast({ tone: "success", message: "Mot de passe défini. Vous pouvez maintenant vous connecter avec votre e-mail." });
+      setSocialPasswordDraft({ password: "", confirm: "" });
+      setShowSocialPasswordForm(false);
+    } catch (error) {
+      pushToast({
+        tone: "error",
+        message: error instanceof Error ? error.message : "Erreur inattendue.",
+      });
+    } finally {
+      setIsSettingSocialPassword(false);
+    }
+  }, [socialPasswordDraft, pushToast]);
 
   const handlePasswordChange = (): void => {
     setPasswordErrors({
@@ -267,24 +366,23 @@ export const Settings = (): JSX.Element => {
 
   const statusLabel = useMemo(() => getBillingStatusLabel(billingSnapshot.subscriptionStatus), [billingSnapshot.subscriptionStatus]);
   const statusTone = useMemo(() => getBillingStatusTone(billingSnapshot.subscriptionStatus), [billingSnapshot.subscriptionStatus]);
-  const amountLabel = useMemo(
-    () => formatBillingAmount(billingSnapshot.amountCents, billingSnapshot.currency),
-    [billingSnapshot.amountCents, billingSnapshot.currency],
-  );
-  const nextBillingDateLabel = useMemo(
-    () => formatBillingDateLabel(billingSnapshot.nextBillingAt),
-    [billingSnapshot.nextBillingAt],
-  );
   const billingIntervalLabel = useMemo(
     () => getBillingIntervalLabel(billingSnapshot.billingInterval),
     [billingSnapshot.billingInterval],
   );
   const hasPortalAccess = Boolean(billingSnapshot.stripeCustomerId);
-  const selectedPlanOption = useMemo(
-    () => billingPlans.find((plan) => plan.code === selectedPlan) ?? billingPlans[0],
-    [billingPlans, selectedPlan],
+  const billingAccess = useMemo(
+    () => resolveBillingAccessState(billingSnapshot),
+    [billingSnapshot],
+  );
+  const availableBillingPlans = useMemo(
+    () => getAvailableBillingPlansForInterval(billingSnapshot.billingInterval),
+    [billingSnapshot.billingInterval],
   );
   const statusBadgeClassName = useMemo(() => {
+    if (billingAccess.isTrialExpired) {
+      return "border-orange-200 bg-orange-50 text-orange-700";
+    }
     switch (statusTone) {
       case "success":
         return "border-emerald-200 bg-emerald-50 text-emerald-700";
@@ -295,7 +393,7 @@ export const Settings = (): JSX.Element => {
       default:
         return "border-slate-200 bg-slate-50 text-slate-700";
     }
-  }, [statusTone]);
+  }, [billingAccess.isTrialExpired, statusTone]);
 
   return (
     <PremiumPage>
@@ -322,41 +420,58 @@ export const Settings = (): JSX.Element => {
             <div>
               <h2 className="text-[20px] font-semibold text-[#1f1838]">Profil administrateur</h2>
               <p className="mt-1 max-w-2xl text-[11px] leading-5 text-[#6c6485]">
-                Gérez l'identité du compte et les coordonnées visibles dans votre espace premium.
+                Identité du compte et coordonnées visibles dans votre espace premium.
               </p>
             </div>
             <Button className={`${actionButtonClassName} w-full sm:w-auto`}>Enregistrer les modifications</Button>
           </div>
 
-          <div className="mt-3 grid gap-3 lg:grid-cols-[200px_minmax(0,1fr)]">
-            <div className="rounded-[20px] border border-[#ece6f6] bg-[#f7f4fb] p-3.5">
-              <div className="flex flex-col items-center text-center">
-                <div className="flex h-14 w-14 items-center justify-center overflow-hidden rounded-full bg-[#d9d0ec] shadow-[0_14px_28px_rgba(87,54,145,0.12)]">
-                  {userAvatarUrl ? (
+          <div className="mt-3 grid gap-3 lg:grid-cols-[240px_minmax(0,1fr)]">
+            <div className="flex flex-col items-center justify-start rounded-[20px] border border-[#ece6f6] bg-[#f7f4fb] p-4">
+              <div className="relative">
+                <div className="relative flex h-24 w-24 items-center justify-center overflow-hidden rounded-full bg-[#d9d0ec] shadow-[0_14px_28px_rgba(87,54,145,0.18)]">
+                  {avatarUrl ? (
                     <img
-                      src={userAvatarUrl}
+                      src={avatarUrl}
                       alt="Avatar du compte"
                       className="h-full w-full object-cover"
                       referrerPolicy="no-referrer"
                     />
                   ) : (
-                    <UserIcon className="h-7 w-7 text-[#2d2d2d]" />
+                    <UserIcon className="h-12 w-12 text-[#2d2d2d]" />
                   )}
                 </div>
-                <div className="mt-2.5 text-[14px] font-semibold text-[#1f1838]">{profile.name || "Compte premium"}</div>
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={handleAvatarUpload}
+                />
+              </div>
+              <div className="mt-3 text-center">
+                <div className="text-[14px] font-semibold text-[#1f1838]">{profile.name || "Compte premium"}</div>
                 <div className="mt-1 text-[10px] font-semibold uppercase tracking-[0.24em] text-[#8a7ca8]">Premium</div>
-                <div className="mt-2.5 w-full space-y-1.5 rounded-[18px] border border-white bg-white/90 p-2.5 text-left shadow-[0_10px_24px_rgba(87,54,145,0.08)]">
-                  <div className="text-[10px] uppercase tracking-[0.2em] text-[#8a7ca8]">Email principal</div>
-                  <div className="break-all text-[12px] font-medium text-[#2d2d2d]">{profile.email || "—"}</div>
-                </div>
-                <div className="mt-2.5 flex w-full gap-2">
-                  <Button type="button" className={`${actionButtonClassName} flex-1 px-3`}>
-                    Téléverser
-                  </Button>
-                  <Button type="button" className={`${actionButtonClassName} flex-1 px-3`}>
-                    Retirer
-                  </Button>
-                </div>
+              </div>
+              <div className="mt-3 flex w-full gap-2">
+                <label
+                  className={`${actionButtonClassName} flex-1 cursor-pointer text-center`}
+                >
+                  Téléverser
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={handleAvatarUpload}
+                  />
+                </label>
+                <Button
+                  type="button"
+                  onClick={handleAvatarRemove}
+                  disabled={!avatarUrl}
+                  className={`${actionButtonClassName} flex-1 px-3 disabled:cursor-not-allowed disabled:opacity-50`}
+                >
+                  Retirer
+                </Button>
               </div>
             </div>
 
@@ -396,6 +511,38 @@ export const Settings = (): JSX.Element => {
                     />
                   </div>
                 </div>
+
+                <div className="mt-3 rounded-[16px] border border-[#ece6f6] bg-[#faf7ff] p-3">
+                  <div className="flex items-center gap-2">
+                    <MailIcon className="h-4 w-4 text-[#6c6485]" />
+                    <h4 className="text-[12px] font-semibold text-[#1f1838]">Changer d'adresse e-mail</h4>
+                  </div>
+                  <p className="mt-1 text-[11px] leading-5 text-[#6c6485]">
+                    Saisissez une nouvelle adresse : Supabase enverra un lien de confirmation à cette adresse pour valider le changement.
+                  </p>
+                  <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-center">
+                    <input
+                      type="email"
+                      inputMode="email"
+                      autoComplete="email"
+                      placeholder="nouvelle@adresse.fr"
+                      aria-label="Nouvelle adresse e-mail"
+                      data-testid="settings-new-email"
+                      value={newEmail}
+                      onChange={(event) => setNewEmail(event.target.value)}
+                      disabled={isUpdatingEmail}
+                      className="w-full flex-1 rounded-[14px] border border-[#ddd4ee] bg-white px-3 py-2 text-[12px] text-[#2d2d2d] outline-none transition focus:border-[#b8a8d1] focus:ring-2 focus:ring-[#ece5f8] disabled:opacity-60"
+                    />
+                    <Button
+                      type="button"
+                      onClick={() => void handleUpdateEmail()}
+                      disabled={isUpdatingEmail || !newEmail.trim()}
+                      className={`${actionButtonClassName} w-full sm:w-auto`}
+                    >
+                      {isUpdatingEmail ? "Envoi..." : "Mettre à jour"}
+                    </Button>
+                  </div>
+                </div>
               </div>
 
               <div className="rounded-[20px] border border-[#ece6f6] bg-white p-3.5 shadow-[0_10px_24px_rgba(87,54,145,0.06)]">
@@ -403,146 +550,107 @@ export const Settings = (): JSX.Element => {
                   <div>
                     <h3 className="flex items-center gap-2 text-[14px] font-semibold text-[#1f1838]">
                       <CreditCardIcon className="h-4 w-4" />
-                      Billing Stripe
+                      Abonnement Stripe
                     </h3>
                     <p className="mt-1 text-[11px] leading-5 text-[#6c6485]">
-                      Checkout, portail client et synchronisation Supabase via webhook existant.
+                      Statut de l’abonnement et changement de plan en un coup d’œil.
                     </p>
                   </div>
-                  <Button
-                    type="button"
-                    onClick={() => {
-                      setBillingMessage("Synchronisation relancée.");
-                      refreshBilling().catch(() => null);
-                    }}
-                    className={`${actionButtonClassName} shrink-0 px-3`}
+                  <span
+                    data-testid="settings-billing-status"
+                    className={`inline-flex shrink-0 rounded-full border px-3 py-1 text-[11px] font-medium ${statusBadgeClassName}`}
                   >
-                    <RefreshCwIcon className={`mr-2 h-4 w-4 ${isBillingLoading ? "animate-spin" : ""}`} />
-                    Actualiser la synchro
-                  </Button>
+                    {billingAccess.isTrialExpired ? "Période d'essai expirée" : statusLabel}
+                  </span>
                 </div>
 
-                <div className="mt-3 grid gap-2 sm:grid-cols-3">
-                  <div className="rounded-[18px] border border-[#ece6f6] bg-[#fcfbff] px-3.5 py-3">
-                    <span className="text-[11px] text-[#6c6485]">Offre actuelle</span>
-                    <p className="mt-1 text-[13px] font-semibold text-[#1f1838]">{billingSnapshot.planName}</p>
-                    <p className="mt-1 text-[11px] text-[#7f7399]">{statusLabel}</p>
-                  </div>
-                  <div className="rounded-[18px] border border-[#ece6f6] bg-[#fcfbff] px-3.5 py-3">
-                    <span className="text-[11px] text-[#6c6485]">Prochaine échéance</span>
-                    <p className="mt-1 text-[13px] font-semibold text-[#1f1838]">{nextBillingDateLabel}</p>
-                    <p className="mt-1 text-[11px] text-[#7f7399]">{billingIntervalLabel}</p>
-                  </div>
-                  <div className="rounded-[18px] border border-[#ece6f6] bg-[#fcfbff] px-3.5 py-3">
-                    <span className="text-[11px] text-[#6c6485]">Montant</span>
-                    <p className="mt-1 text-[13px] font-semibold text-[#1f1838]">{amountLabel}</p>
+                <div className="mt-3 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                  <div>
+                    <p className="text-[10px] uppercase tracking-[0.2em] text-[#8a7ca8]">Offre actuelle</p>
+                    <p className="mt-1 text-[15px] font-semibold text-[#1f1838]" data-testid="settings-current-offer">
+                      {billingAccess.isTrialExpired
+                        ? "Période d'essai expirée"
+                        : `${billingSnapshot.planName} · ${billingIntervalLabel}`}
+                    </p>
                     <p className="mt-1 text-[11px] text-[#7f7399]">
-                      {billingSnapshot.lastWebhookReceivedAt
-                        ? `Webhook reçu le ${formatBillingDateLabel(billingSnapshot.lastWebhookReceivedAt)}`
-                        : "Webhook Stripe en attente"}
+                      {billingAccess.isTrialExpired
+                        ? "Votre essai gratuit de 7 jours est terminé. Souscrivez à un abonnement pour relancer votre jeu."
+                        : billingSnapshot.cancelAtPeriodEnd
+                          ? "Résiliation prévue en fin de période."
+                          : "Renouvellement automatique selon le plan choisi."}
                     </p>
-                  </div>
-                </div>
-
-                <div className="mt-3 rounded-[18px] border border-[#ece6f6] bg-[#f8f5fc] p-3">
-                  <p className="text-[12px] font-semibold text-[#1f1838]">État de synchronisation</p>
-                  <p className="mt-1 text-[11px] leading-5 text-[#6c6485]">
-                    Customer&nbsp;: {billingSnapshot.stripeCustomerId ?? "non synchronisé"} — Subscription&nbsp;:{" "}
-                    {billingSnapshot.stripeSubscriptionId ?? "non synchronisée"}
-                  </p>
-                  <div className="mt-3 flex flex-wrap items-center gap-2">
-                    <span className={`inline-flex rounded-full border px-3 py-1 text-[11px] font-medium ${statusBadgeClassName}`}>
-                      Statut billing · {statusLabel}
-                    </span>
-                    <span className="inline-flex rounded-full border border-[#e7def4] bg-white px-3 py-1 text-[11px] font-medium text-[#4d3f77]">
-                      Plan checkout · {selectedPlanOption.shortLabel}
-                    </span>
-                  </div>
-                  {billingSnapshot.cancelAtPeriodEnd ? (
-                    <p className="mt-2 text-[11px] text-[#8f3d2a]">Résiliation en fin de période confirmée dans Stripe.</p>
-                  ) : null}
-                  {billingMessage ? <p className="mt-2 text-[11px] text-[#2d2448]">{billingMessage}</p> : null}
-                  {billingError ? <p className="mt-2 text-[11px] text-red-600">{billingError}</p> : null}
-                </div>
-
-                <div className="mt-3 rounded-[18px] border border-[#ece6f6] bg-white p-3">
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <p className="text-[12px] font-semibold text-[#1f1838]">Plan à utiliser au checkout</p>
-                      <p className="mt-1 text-[11px] leading-5 text-[#6c6485]">
-                        Le choix effectué à la fin de l'onboarding est repris ici et reste modifiable avant Stripe.
-                      </p>
-                    </div>
-                    <span className="rounded-full bg-[#f3ecff] px-3 py-1 text-[11px] font-semibold text-[#4d3f77]">
-                      {selectedPlanOption.badge}
-                    </span>
-                  </div>
-
-                  <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                    {billingPlans.map((plan) => {
-                      const isSelected = plan.code === selectedPlan;
-                      return (
-                        <button
-                          key={plan.code}
+                    {billingAccess.isTrialExpired ? (
+                      <div className="mt-3">
+                        <Button
                           type="button"
-                          onClick={() => {
-                            setSelectedPlan(plan.code);
-                            writeBillingPlanPreference(window.localStorage, plan.code);
-                          }}
-                          className={`rounded-[16px] border px-3.5 py-3 text-left transition ${
-                            isSelected
-                              ? "border-[#2a2146] bg-[#2a2146] text-white shadow-[0_12px_24px_rgba(42,33,70,0.12)]"
-                              : "border-[#ece6f6] bg-[#fcfbff] text-[#1f1838] hover:border-[#cdbce8]"
-                          }`}
-                          aria-pressed={isSelected}
+                          onClick={() => void handlePortal()}
+                          disabled={isPortalLoading || !hasPortalAccess}
+                          className={`${actionButtonClassName} w-full sm:w-auto`}
                         >
-                          <div className="flex items-center justify-between gap-3">
-                            <div className="text-[13px] font-semibold">{plan.label}</div>
-                            <span className={`rounded-full px-2.5 py-1 text-[10px] font-semibold ${isSelected ? "bg-white/15 text-white" : "bg-[#f2ecff] text-[#4d3f77]"}`}>
-                              {plan.shortLabel}
-                            </span>
-                          </div>
-                          <div className={`mt-2 text-[11px] ${isSelected ? "text-white/75" : "text-[#6c6485]"}`}>{plan.description}</div>
-                          <div className={`mt-2 text-[11px] font-medium ${isSelected ? "text-white/86" : "text-[#4d3f77]"}`}>{plan.priceLabel}</div>
-                        </button>
-                      );
-                    })}
+                          <ExternalLinkIcon className="mr-2 h-4 w-4" />
+                          {isPortalLoading ? "Ouverture du portail..." : "Changer d’abonnement via Stripe"}
+                        </Button>
+                      </div>
+                    ) : null}
                   </div>
+
+                  {!billingAccess.isTrialExpired ? (
+                    <div className="flex flex-wrap gap-2" role="group" aria-label="Changer d’abonnement">
+                      {availableBillingPlans.map((plan) => {
+                        const isSelected = plan.code === selectedPlan;
+                        return (
+                          <button
+                            key={plan.code}
+                            type="button"
+                            onClick={() => {
+                              setSelectedPlan(plan.code);
+                              writeBillingPlanPreference(window.localStorage, plan.code);
+                            }}
+                            className={`rounded-full border px-3.5 py-2 text-[11px] font-medium transition ${
+                              isSelected
+                                ? "border-[#2a2146] bg-[#2a2146] text-white shadow-[0_12px_24px_rgba(42,33,70,0.12)]"
+                                : "border-[#ece6f6] bg-white text-[#1f1838] hover:border-[#cdbce8]"
+                            }`}
+                            aria-pressed={isSelected}
+                          >
+                            {plan.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ) : null}
                 </div>
 
-                <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-                  <Button
-                    type="button"
-                    onClick={() => void handleCheckout()}
-                    disabled={isCheckoutLoading}
-                    className={`${actionButtonClassName} flex-1`}
-                  >
-                    <ExternalLinkIcon className="mr-2 h-4 w-4" />
-                    {isCheckoutLoading ? "Ouverture du checkout..." : "Passer au checkout"}
-                  </Button>
-                  <Button
-                    type="button"
-                    onClick={() => void handlePortal()}
-                    disabled={isPortalLoading || !hasPortalAccess}
-                    className={`${actionButtonClassName} flex-1`}
-                  >
-                    <CreditCardIcon className="mr-2 h-4 w-4" />
-                    {isPortalLoading ? "Ouverture du portail..." : "Ouvrir le portail client"}
-                  </Button>
-                </div>
+                {!billingAccess.isTrialExpired ? (
+                  <div className="mt-3">
+                    <Button
+                      type="button"
+                      onClick={() => void handlePortal()}
+                      disabled={isPortalLoading || !hasPortalAccess}
+                      className={`${actionButtonClassName} w-full sm:w-auto`}
+                    >
+                      <ExternalLinkIcon className="mr-2 h-4 w-4" />
+                      {isPortalLoading ? "Ouverture du portail..." : "Changer d’abonnement"}
+                    </Button>
+                  </div>
+                ) : null}
+
+                {billingMessage ? <p className="mt-2 text-[11px] text-[#2d2448]">{billingMessage}</p> : null}
+                {billingError ? <p className="mt-2 text-[11px] text-red-600">{billingError}</p> : null}
               </div>
             </div>
           </div>
         </PremiumPanel>
 
-        <PremiumPanel className="p-3.5 sm:p-4">
-          <h3 className="flex items-center gap-2 text-[15px] font-semibold text-[#1f1838]">
-            <ShieldIcon className="h-4 w-4" />
-            Sécurité du mot de passe
-          </h3>
-          <p className="mt-1 text-[11px] leading-5 text-[#6c6485]">
-            Renforcez la sécurité du compte avec un mot de passe renouvelé et conforme.
-          </p>
+        {userHasPassword ? (
+          <PremiumPanel className="p-3.5 sm:p-4">
+            <h3 className="flex items-center gap-2 text-[15px] font-semibold text-[#1f1838]">
+              <ShieldIcon className="h-4 w-4" />
+              Sécurité du mot de passe
+            </h3>
+            <p className="mt-1 text-[11px] leading-5 text-[#6c6485]">
+              Renforcez la sécurité du compte avec un mot de passe renouvelé et conforme.
+            </p>
 
           <div className="mt-3 space-y-2.5">
             <div>
@@ -652,6 +760,95 @@ export const Settings = (): JSX.Element => {
             </Button>
           </div>
         </PremiumPanel>
+        ) : (
+          <PremiumPanel className="p-3.5 sm:p-4">
+            <h3 className="flex items-center gap-2 text-[15px] font-semibold text-[#1f1838]">
+              <ShieldIcon className="h-4 w-4" />
+              Définir un mot de passe
+            </h3>
+            <p className="mt-1 text-[11px] leading-5 text-[#6c6485]">
+              Votre compte a été créé via un service tiers (Google, Apple, etc.). Définissez un mot de passe pour pouvoir aussi vous connecter avec votre e-mail.
+            </p>
+
+            {!showSocialPasswordForm ? (
+              <Button
+                type="button"
+                onClick={() => {
+                  setShowSocialPasswordForm(true);
+                }}
+                className={`${actionButtonClassName} mt-3 w-full sm:w-auto`}
+              >
+                Définir un mot de passe
+              </Button>
+            ) : null}
+
+            {showSocialPasswordForm ? (
+              <div className="mt-3 space-y-2.5">
+                <div>
+                  <label
+                    htmlFor="settings-social-password"
+                    className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.18em] text-[#8a7ca8]"
+                  >
+                    Nouveau mot de passe
+                  </label>
+                  <input
+                    id="settings-social-password"
+                    type="password"
+                    autoComplete="new-password"
+                    data-testid="settings-social-password"
+                    value={socialPasswordDraft.password}
+                    onChange={(event) =>
+                      setSocialPasswordDraft((prev) => ({ ...prev, password: event.target.value }))
+                    }
+                    placeholder="Saisissez le nouveau mot de passe"
+                    className="w-full rounded-[16px] border border-[#ddd4ee] bg-[#fcfbff] px-3.5 py-2.5 text-[13px] text-[#2d2d2d] outline-none transition focus:border-[#b8a8d1] focus:ring-2 focus:ring-[#ece5f8]"
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="settings-social-password-confirm"
+                    className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.18em] text-[#8a7ca8]"
+                  >
+                    Confirmer le mot de passe
+                  </label>
+                  <input
+                    id="settings-social-password-confirm"
+                    type="password"
+                    autoComplete="new-password"
+                    data-testid="settings-social-password-confirm"
+                    value={socialPasswordDraft.confirm}
+                    onChange={(event) =>
+                      setSocialPasswordDraft((prev) => ({ ...prev, confirm: event.target.value }))
+                    }
+                    placeholder="Confirmez le nouveau mot de passe"
+                    className="w-full rounded-[16px] border border-[#ddd4ee] bg-[#fcfbff] px-3.5 py-2.5 text-[13px] text-[#2d2d2d] outline-none transition focus:border-[#b8a8d1] focus:ring-2 focus:ring-[#ece5f8]"
+                  />
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    type="button"
+                    onClick={() => void handleSetSocialPassword()}
+                    disabled={isSettingSocialPassword || !socialPasswordDraft.password || !socialPasswordDraft.confirm}
+                    className={`${actionButtonClassName} flex-1`}
+                  >
+                    {isSettingSocialPassword ? "Enregistrement..." : "Enregistrer le mot de passe"}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={() => {
+                      setShowSocialPasswordForm(false);
+                      setSocialPasswordDraft({ password: "", confirm: "" });
+                    }}
+                    className="h-auto px-4 py-2 text-[12px] text-[#6b7280]"
+                  >
+                    Annuler
+                  </Button>
+                </div>
+              </div>
+            ) : null}
+          </PremiumPanel>
+        )}
       </div>
     </PremiumPage>
   );

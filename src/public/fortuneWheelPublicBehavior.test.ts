@@ -120,7 +120,7 @@ async function loadPublicWheel(options?: {
       };
     }
 
-    if (url.includes("/functions/v1/log-spin")) {
+    if (url.includes("/api/log-spin") || url.includes("/functions/v1/log-spin")) {
       const nextLogSpinResponse = logSpinResponses.shift();
       return {
         ok: nextLogSpinResponse?.ok ?? true,
@@ -446,7 +446,7 @@ describe("fortune-wheel public behavior", () => {
     await settle();
 
     const branchEvent = debugEvents.find((entry) => entry.type === "submit-form-branch");
-    const logSpinCalls = fetchMock.mock.calls.filter(([input]) => String(input).includes("/functions/v1/log-spin"));
+    const logSpinCalls = fetchMock.mock.calls.filter(([input]) => String(input).includes("/api/log-spin"));
     const enrichmentBody = JSON.parse(String(logSpinCalls[1]?.[1]?.body ?? "{}"));
     expect(fetchMock).toHaveBeenCalled();
     expect(branchEvent).toMatchObject({
@@ -762,7 +762,7 @@ describe("fortune-wheel public behavior", () => {
     await new Promise((resolve) => setTimeout(resolve, 1500));
     await settle();
 
-    const logSpinCalls = fetchMock.mock.calls.filter(([input]) => String(input).includes("/functions/v1/log-spin"));
+    const logSpinCalls = fetchMock.mock.calls.filter(([input]) => String(input).includes("/api/log-spin"));
     const firstBody = JSON.parse(String(logSpinCalls[0]?.[1]?.body ?? "{}"));
 
     expect(logSpinCalls).toHaveLength(1);
@@ -825,7 +825,7 @@ describe("fortune-wheel public behavior", () => {
     exposed.showResult(1);
     await settle();
 
-    const logSpinCalls = fetchMock.mock.calls.filter(([input]) => String(input).includes("/functions/v1/log-spin"));
+    const logSpinCalls = fetchMock.mock.calls.filter(([input]) => String(input).includes("/api/log-spin"));
     const firstBody = JSON.parse(String(logSpinCalls[0]?.[1]?.body ?? "{}"));
     const secondBody = JSON.parse(String(logSpinCalls[1]?.[1]?.body ?? "{}"));
 
@@ -887,7 +887,7 @@ describe("fortune-wheel public behavior", () => {
 
     const supabaseCalls = fetchMock.mock.calls.filter(([input]) => {
       const url = String(input);
-      return url.includes("/rpc/get_public_game_payload") || url.includes("/functions/v1/log-spin");
+      return url.includes("/rpc/get_public_game_payload") || url.includes("/api/log-spin") || url.includes("/functions/v1/log-spin");
     });
 
     expect(supabaseCalls).toHaveLength(0);

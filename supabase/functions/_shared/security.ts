@@ -55,6 +55,40 @@ export function parseConfiguredOrigins(value: unknown): string[] {
 }
 
 /**
+ * Ajoute les alias de domaine Revyu `.fr` / `.co` pour éviter de bloquer le frontend
+ * quand l'infrastructure a migré d'un TLD à l'autre.
+ *
+ * @param {string[]} origins Origines explicitement configurées.
+ * @returns {string[]} Liste enrichie avec les alias `.fr` / `.co` pertinents.
+ * @throws {never} Ignore toute origine non reconnue ou hors domaine Revyu.
+ * @example
+ * expandRevyuDomainAliases(["https://app.revyu.fr"]); // ["https://app.revyu.fr", "https://app.revyu.co"]
+ */
+export function expandRevyuDomainAliases(origins: string[]): string[] {
+  const expanded = new Set<string>();
+
+  for (const origin of origins) {
+    const sanitized = sanitizeOrigin(origin);
+    if (!sanitized) continue;
+    expanded.add(sanitized);
+
+    try {
+      const url = new URL(sanitized);
+      const host = url.hostname;
+      if (host.endsWith(".revyu.fr")) {
+        expanded.add(`${url.protocol}//${host.replace(/\.fr$/, ".co")}`);
+      } else if (host.endsWith(".revyu.co")) {
+        expanded.add(`${url.protocol}//${host.replace(/\.co$/, ".fr")}`);
+      }
+    } catch {
+      // ignore malformed origins already filtered by sanitizeOrigin
+    }
+  }
+
+  return [...expanded];
+}
+
+/**
  * Lit les origines frontend autorisées depuis l'environnement.
  *
  * @param {{ get(name: string): string | undefined }} env Lecteur d'environnement compatible Deno/Node.
@@ -66,7 +100,8 @@ export function parseConfiguredOrigins(value: unknown): string[] {
 export function readAllowedFrontendOrigins(env: { get(name: string): string | undefined }): string[] {
   const primary = sanitizeOrigin(env.get("APP_ORIGIN"));
   const configured = parseConfiguredOrigins(env.get("APP_ORIGINS"));
-  return primary ? [primary, ...configured.filter((origin) => origin !== primary)] : configured;
+  const baseOrigins = primary ? [primary, ...configured.filter((origin) => origin !== primary)] : configured;
+  return expandRevyuDomainAliases(baseOrigins);
 }
 
 /**

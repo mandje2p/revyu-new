@@ -1,9 +1,10 @@
 import React from "react";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { LanguageProvider } from "../contexts/LanguageContext";
+import { ToastProvider } from "../components/Toast";
 import { Settings } from "./Settings";
 
 vi.mock("../hooks/useAuth", () => ({
@@ -12,7 +13,11 @@ vi.mock("../hooks/useAuth", () => ({
 
 vi.mock("../lib/supabaseClient", () => ({
   isSupabaseConfigured: true,
-  supabase: {},
+  supabase: {
+    auth: {
+      updateUser: vi.fn(),
+    },
+  },
 }));
 
 vi.mock("../lib/billing", async () => {
@@ -42,9 +47,21 @@ const getBillingMocks = async () => {
 const buildUser = (overrides: Record<string, unknown> = {}) => ({
   id: "user-1",
   email: "alice@example.com",
+  identities: [{ provider: "email" }],
   user_metadata: {
     full_name: "Alice Doe",
     picture: "https://example.com/avatar.png",
+  },
+  ...overrides,
+});
+
+const buildSocialUser = (overrides: Record<string, unknown> = {}) => ({
+  id: "user-google",
+  email: "alice.google@example.com",
+  identities: [{ provider: "google" }],
+  user_metadata: {
+    full_name: "Alice Google",
+    picture: "https://example.com/avatar-google.png",
   },
   ...overrides,
 });
@@ -69,12 +86,15 @@ const buildBillingSnapshot = (overrides: Record<string, unknown> = {}) => ({
 const renderSettings = async (options?: {
   userOverrides?: Record<string, unknown>;
   billingOverrides?: Record<string, unknown>;
+  asSocialUser?: boolean;
 }) => {
   const useAuth = await getUseAuthMock();
   const billing = await getBillingMocks();
 
+  const baseUser = options?.asSocialUser ? buildSocialUser(options.userOverrides) : buildUser(options?.userOverrides);
+
   useAuth.mockReturnValue({
-    user: buildUser(options?.userOverrides),
+    user: baseUser,
     session: { access_token: "access-token-123" },
   });
   billing.loadBillingSnapshot.mockResolvedValue(buildBillingSnapshot(options?.billingOverrides) as never);
@@ -83,7 +103,9 @@ const renderSettings = async (options?: {
 
   render(
     <LanguageProvider>
-      <Settings />
+      <ToastProvider>
+        <Settings />
+      </ToastProvider>
     </LanguageProvider>,
   );
 };
@@ -103,14 +125,12 @@ describe("Settings", () => {
     await renderSettings();
 
     await waitFor(() => expect(screen.getByLabelText("Nom complet")).toHaveValue("Alice Doe"));
-    await waitFor(() => expect(screen.getByLabelText("Adresse e-mail")).toHaveValue("alice@example.com"));
     expect(screen.getByAltText("Avatar du compte")).toBeInTheDocument();
-    expect(await screen.findByText("Premium Revyu")).toBeInTheDocument();
     expect(screen.getAllByText("Abonnement actif").length).toBeGreaterThan(0);
-    expect(screen.getByText("49,99 €")).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "Changer d’abonnement" })).toBeInTheDocument();
   });
 
-  it("pré-remplit uniquement l'email si aucun nom n'est présent dans les metadata (cas d'erreur)", async () => {
+  it("pré-remplit uniquement le nom si aucun nom n'est présent dans les metadata (cas d'erreur)", async () => {
     await renderSettings({
       userOverrides: {
         id: "user-2",
@@ -119,25 +139,20 @@ describe("Settings", () => {
       },
     });
 
-    await waitFor(() => expect(screen.getByLabelText("Adresse e-mail")).toHaveValue("no-name@example.com"));
     await waitFor(() => expect(screen.getByLabelText("Nom complet")).toHaveValue(""));
   });
 
-  it("affiche les actions billing en français et garde les boutons au style normal-case", async () => {
+  it("affiche les actions d'abonnement en français et garde les boutons au style normal-case", async () => {
     await renderSettings();
 
-    expect(await screen.findByText("Billing Stripe")).toBeInTheDocument();
-    expect(screen.getByText("15 juil. 2026")).toBeInTheDocument();
-    expect(screen.getByText(/Statut billing · Abonnement actif/i)).toBeInTheDocument();
-    expect(screen.getByText(/Plan checkout · Mensuel/i)).toBeInTheDocument();
+    expect(await screen.findByText("Abonnement Stripe")).toBeInTheDocument();
+    expect(screen.getByTestId("settings-billing-status")).toHaveTextContent("Abonnement actif");
+    const group = screen.getByRole("group", { name: "Changer d’abonnement" });
+    expect(within(group).getByRole("button", { name: "Premium annuel" })).toBeInTheDocument();
 
     const actionButtons = [
       screen.getByRole("button", { name: "Enregistrer les modifications" }),
-      screen.getByRole("button", { name: "Téléverser" }),
-      screen.getByRole("button", { name: "Retirer" }),
-      screen.getByRole("button", { name: "Actualiser la synchro" }),
-      screen.getByRole("button", { name: "Passer au checkout" }),
-      screen.getByRole("button", { name: "Ouvrir le portail client" }),
+      screen.getByRole("button", { name: "Changer d’abonnement" }),
       screen.getByRole("button", { name: "Mettre à jour le mot de passe" }),
     ];
 
@@ -146,7 +161,31 @@ describe("Settings", () => {
     });
   });
 
-  it("déclenche Stripe Checkout avec le token de session et le plan sélectionné (cas nominal)", async () => {
+  it("propose des boutons Téléverser / Retirer sous l'avatar avec email éditable", async () => {
+    const user = userEvent.setup();
+    await renderSettings();
+
+    const uploadLabel = screen.getByText((_, node) => {
+      if (!node || node.nodeName !== "LABEL") return false;
+      return /Téléverser/.test(node.textContent ?? "");
+    });
+    expect(uploadLabel).toBeInTheDocument();
+
+    expect(screen.getByLabelText("Nom complet")).toHaveValue("Alice Doe");
+    const emailInput = screen.getByLabelText("Adresse e-mail");
+    expect(emailInput).toHaveValue("alice@example.com");
+    await user.clear(emailInput);
+    await user.type(emailInput, "nouveau@example.com");
+    expect(emailInput).toHaveValue("nouveau@example.com");
+
+    const removeButton = screen.getByRole("button", { name: "Retirer" });
+    expect(removeButton).not.toBeDisabled();
+    await user.click(removeButton);
+    expect(screen.queryByAltText("Avatar du compte")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Retirer" })).toBeDisabled();
+  });
+
+  it("ouvre le portail client Stripe quand on clique sur 'Changer d'abonnement' (cas nominal)", async () => {
     const assignMock = vi.fn();
     Object.defineProperty(window, "location", {
       configurable: true,
@@ -157,22 +196,56 @@ describe("Settings", () => {
     const user = userEvent.setup();
     await renderSettings();
 
-    await user.click(await screen.findByRole("button", { name: /Premium annuel/i }));
-    await user.click(await screen.findByRole("button", { name: "Passer au checkout" }));
+    await user.click(await screen.findByRole("button", { name: "Changer d’abonnement" }));
 
-    expect(billing.createCheckoutSession).toHaveBeenCalledWith("access-token-123", { returnPath: "/settings", plan: "yearly" });
-    expect(assignMock).toHaveBeenCalledWith("https://checkout.stripe.com/c/pay/cs_123");
+    expect(billing.createCustomerPortalSession).toHaveBeenCalledWith("access-token-123", { returnPath: "/settings" });
+    expect(assignMock).toHaveBeenCalledWith("https://billing.stripe.com/p/session/test_123");
   });
 
-  it("désactive le portail client tant qu'aucun customer Stripe n'est synchronisé (cas d'erreur)", async () => {
+  it("n'autorise pas la rétrogradation vers l'essai gratuit quand l'abonnement est mensuel", async () => {
+    await renderSettings();
+
+    const group = await screen.findByRole("group", { name: "Changer d’abonnement" });
+    expect(within(group).queryByRole("button", { name: /Essai gratuit/i })).not.toBeInTheDocument();
+    expect(within(group).getByRole("button", { name: "Premium mensuel" })).toBeInTheDocument();
+    expect(within(group).getByRole("button", { name: "Premium annuel" })).toBeInTheDocument();
+  });
+
+  it("affiche uniquement le plan annuel quand l'abonnement courant est annuel", async () => {
     await renderSettings({
       billingOverrides: {
-        stripeCustomerId: null,
-        subscriptionStatus: "inactive",
+        billingInterval: "year",
       },
     });
 
-    expect(await screen.findByRole("button", { name: "Ouvrir le portail client" })).toBeDisabled();
+    const group = await screen.findByRole("group", { name: "Changer d’abonnement" });
+    expect(within(group).queryByRole("button", { name: "Premium mensuel" })).not.toBeInTheDocument();
+    expect(within(group).queryByRole("button", { name: /Essai gratuit/i })).not.toBeInTheDocument();
+    expect(within(group).getByRole("button", { name: "Premium annuel" })).toBeInTheDocument();
+  });
+
+  it("propose les 3 plans pendant l'essai (cas nominal)", async () => {
+    await renderSettings({
+      billingOverrides: {
+        billingInterval: null,
+        subscriptionStatus: "trialing",
+      },
+    });
+
+    const group = await screen.findByRole("group", { name: "Changer d’abonnement" });
+    expect(within(group).getByRole("button", { name: /Essai gratuit/i })).toBeInTheDocument();
+    expect(within(group).getByRole("button", { name: "Premium mensuel" })).toBeInTheDocument();
+    expect(within(group).getByRole("button", { name: "Premium annuel" })).toBeInTheDocument();
+  });
+
+  it("permet de supprimer la photo de profil via le bouton Retirer (cas nominal)", async () => {
+    const user = userEvent.setup();
+    await renderSettings();
+
+    const deleteButton = await screen.findByRole("button", { name: "Retirer" });
+    await user.click(deleteButton);
+    expect(screen.queryByAltText("Avatar du compte")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Retirer" })).toBeDisabled();
   });
 
   it("affiche une erreur si le mot de passe actuel est vide (cas d'erreur)", async () => {
@@ -201,4 +274,176 @@ describe("Settings", () => {
     expect(screen.getByLabelText("Nouveau mot de passe")).toHaveValue("");
     expect(screen.getByLabelText("Confirmer le nouveau mot de passe")).toHaveValue("");
   }, 10000);
+
+  it("déclenche supabase.auth.updateUser avec le nouvel email (cas nominal)", async () => {
+    const user = userEvent.setup();
+    const supabaseModule = await import("../lib/supabaseClient");
+    const updateUserMock = vi.mocked(
+      (supabaseModule.supabase as unknown as { auth: { updateUser: ReturnType<typeof vi.fn> } }).auth.updateUser,
+    );
+    updateUserMock.mockResolvedValueOnce({ data: { user: null }, error: null } as never);
+
+    await renderSettings();
+
+    const newEmailInput = await screen.findByTestId("settings-new-email");
+    await user.type(newEmailInput, "nouvelle@adresse.fr");
+
+    await user.click(screen.getByRole("button", { name: "Mettre à jour" }));
+
+    await waitFor(() => {
+      expect(updateUserMock).toHaveBeenCalledWith({ email: "nouvelle@adresse.fr" });
+    });
+    expect(await screen.findByTestId("toast-success")).toHaveTextContent(
+      "E-mail de confirmation envoyé à nouvelle@adresse.fr",
+    );
+  });
+
+  it("affiche une erreur générique si supabase.auth.updateUser échoue (cas d'erreur)", async () => {
+    const user = userEvent.setup();
+    const supabaseModule = await import("../lib/supabaseClient");
+    const updateUserMock = vi.mocked(
+      (supabaseModule.supabase as unknown as { auth: { updateUser: ReturnType<typeof vi.fn> } }).auth.updateUser,
+    );
+    updateUserMock.mockResolvedValueOnce({
+      data: { user: null },
+      error: { message: "Invalid email address", name: "AuthApiError", status: 422 },
+    } as never);
+
+    await renderSettings();
+
+    await user.type(await screen.findByTestId("settings-new-email"), "invalide@revyu.fr");
+    await user.click(screen.getByRole("button", { name: "Mettre à jour" }));
+
+    expect(await screen.findByTestId("toast-error")).toHaveTextContent("Invalid email address");
+  });
+
+  it("refuse l'email identique à l'email courant sans appeler Supabase (cas d'erreur)", async () => {
+    const user = userEvent.setup();
+    const supabaseModule = await import("../lib/supabaseClient");
+    const updateUserMock = vi.mocked(
+      (supabaseModule.supabase as unknown as { auth: { updateUser: ReturnType<typeof vi.fn> } }).auth.updateUser,
+    );
+
+    await renderSettings();
+
+    await user.type(await screen.findByTestId("settings-new-email"), "alice@example.com");
+    await user.click(screen.getByRole("button", { name: "Mettre à jour" }));
+
+    expect(await screen.findByTestId("toast-error")).toHaveTextContent(
+      "Cette adresse est identique à votre e-mail actuel",
+    );
+    expect(updateUserMock).not.toHaveBeenCalled();
+  });
+
+  it("refuse un email invalide sans appeler Supabase (cas d'erreur)", async () => {
+    const user = userEvent.setup();
+    const supabaseModule = await import("../lib/supabaseClient");
+    const updateUserMock = vi.mocked(
+      (supabaseModule.supabase as unknown as { auth: { updateUser: ReturnType<typeof vi.fn> } }).auth.updateUser,
+    );
+
+    await renderSettings();
+
+    await user.type(await screen.findByTestId("settings-new-email"), "pas-un-email");
+    await user.click(screen.getByRole("button", { name: "Mettre à jour" }));
+
+    expect(await screen.findByTestId("toast-error")).toHaveTextContent("Adresse e-mail invalide");
+    expect(updateUserMock).not.toHaveBeenCalled();
+  });
+
+  it("masque la section 'Changer le mot de passe' pour un utilisateur inscrit via Google (cas nominal)", async () => {
+    await renderSettings({ asSocialUser: true });
+
+    expect(screen.queryByRole("heading", { name: "Sécurité du mot de passe" })).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Définir un mot de passe" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Définir un mot de passe" })).toBeInTheDocument();
+  });
+
+  it("définit le mot de passe via supabase.auth.updateUser pour un utilisateur Google (cas nominal)", async () => {
+    const user = userEvent.setup();
+    const supabaseModule = await import("../lib/supabaseClient");
+    const updateUserMock = vi.mocked(
+      (supabaseModule.supabase as unknown as { auth: { updateUser: ReturnType<typeof vi.fn> } }).auth.updateUser,
+    );
+    updateUserMock.mockResolvedValueOnce({ data: { user: null }, error: null } as never);
+
+    await renderSettings({ asSocialUser: true });
+
+    await user.click(screen.getByRole("button", { name: "Définir un mot de passe" }));
+
+    await user.type(await screen.findByTestId("settings-social-password"), "ValidPass1");
+    await user.type(screen.getByTestId("settings-social-password-confirm"), "ValidPass1");
+
+    await user.click(screen.getByRole("button", { name: "Enregistrer le mot de passe" }));
+
+    await waitFor(() => {
+      expect(updateUserMock).toHaveBeenCalledWith({ password: "ValidPass1" });
+    });
+    expect(await screen.findByTestId("toast-success")).toHaveTextContent(
+      "Mot de passe défini",
+    );
+  });
+
+  it("refuse un mot de passe trop court pour un utilisateur Google sans appeler Supabase (cas d'erreur)", async () => {
+    const user = userEvent.setup();
+    const supabaseModule = await import("../lib/supabaseClient");
+    const updateUserMock = vi.mocked(
+      (supabaseModule.supabase as unknown as { auth: { updateUser: ReturnType<typeof vi.fn> } }).auth.updateUser,
+    );
+
+    await renderSettings({ asSocialUser: true });
+    await user.click(screen.getByRole("button", { name: "Définir un mot de passe" }));
+
+    await user.type(await screen.findByTestId("settings-social-password"), "short");
+    await user.type(screen.getByTestId("settings-social-password-confirm"), "short");
+
+    await user.click(screen.getByRole("button", { name: "Enregistrer le mot de passe" }));
+
+    expect(await screen.findByTestId("toast-error")).toHaveTextContent(
+      "au moins 8 caractères",
+    );
+    expect(updateUserMock).not.toHaveBeenCalled();
+  });
+
+  it("affiche un message dédié quand Supabase renvoie 429 rate limit (cas d'erreur)", async () => {
+    const user = userEvent.setup();
+    const supabaseModule = await import("../lib/supabaseClient");
+    const updateUserMock = vi.mocked(
+      (supabaseModule.supabase as unknown as { auth: { updateUser: ReturnType<typeof vi.fn> } }).auth.updateUser,
+    );
+    updateUserMock.mockResolvedValueOnce({
+      data: { user: null },
+      error: { message: "Email rate limit exceeded", name: "AuthApiError", status: 429 },
+    } as never);
+
+    await renderSettings();
+
+    await user.type(await screen.findByTestId("settings-new-email"), "limite@revyu.fr");
+    await user.click(screen.getByRole("button", { name: "Mettre à jour" }));
+
+    const errorBox = await screen.findByTestId("toast-error");
+    expect(errorBox).toHaveTextContent("Trop de tentatives");
+    expect(errorBox).toHaveTextContent("1 heure");
+  });
+
+  it("affiche un message de succès persistant après envoi du changement d'email (cas nominal)", async () => {
+    const user = userEvent.setup();
+    const supabaseModule = await import("../lib/supabaseClient");
+    const updateUserMock = vi.mocked(
+      (supabaseModule.supabase as unknown as { auth: { updateUser: ReturnType<typeof vi.fn> } }).auth.updateUser,
+    );
+    updateUserMock.mockResolvedValueOnce({ data: { user: null }, error: null } as never);
+
+    await renderSettings();
+
+    await user.type(await screen.findByTestId("settings-new-email"), "succes@revyu.fr");
+    await user.click(screen.getByRole("button", { name: "Mettre à jour" }));
+
+    const success = await screen.findByTestId("toast-success");
+    expect(success).toHaveTextContent("E-mail de confirmation envoyé à succes@revyu.fr");
+
+    // L'user peut fermer le toast manuellement.
+    await user.click(screen.getByRole("button", { name: "Fermer la notification" }));
+    expect(screen.queryByTestId("toast-success")).not.toBeInTheDocument();
+  });
 });

@@ -72,7 +72,18 @@ describe("stripe-checkout API", () => {
   it("retourne une URL Checkout Stripe quand le compte est éligible (cas nominal)", async () => {
     const res = createMockResponse();
 
-    await handler({ method: "POST", headers: {}, body: { returnPath: "/settings", plan: "yearly" } }, res);
+    await handler(
+      {
+        method: "POST",
+        headers: {},
+        body: {
+          returnPath: "/onboarding?step=summary&plan=trial",
+          cancelPath: "/onboarding?step=plans&plan=trial",
+          plan: "trial",
+        },
+      },
+      res,
+    );
 
     expect(res.statusCode).toBe(200);
     expect(res.jsonBody).toEqual({
@@ -84,8 +95,9 @@ describe("stripe-checkout API", () => {
     const { createStripeCheckoutSession } = await import("./_shared/stripeBilling");
     expect(createStripeCheckoutSession).toHaveBeenCalledWith(
       expect.objectContaining({
-        returnPath: "/settings",
-        plan: "yearly",
+        returnPath: "/onboarding?step=summary&plan=trial",
+        cancelPath: "/onboarding?step=plans&plan=trial",
+        plan: "trial",
       }),
     );
   });

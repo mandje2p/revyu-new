@@ -101,7 +101,7 @@ describe("ProtectedRoute", () => {
     expect(screen.getByText("Loading...")).toBeInTheDocument();
   });
 
-  it("redirige vers /verify-phone quand le compte n'a pas encore vérifié son téléphone", async () => {
+  it("redirige vers /onboarding quand le compte n'a pas encore terminé l'onboarding, même si le téléphone n'est pas vérifié", async () => {
     const { useAuth } = (await import("../hooks/useAuth")) as any;
     useAuth.mockReturnValue({
       isAuthenticated: true,
@@ -123,33 +123,33 @@ describe("ProtectedRoute", () => {
               </ProtectedRoute>
             }
           />
-          <Route path="/verify-phone" element={<div>VerifyPhone</div>} />
+          <Route path="/onboarding" element={<div>Onboarding</div>} />
         </Routes>
       </MemoryRouter>,
     );
 
-    expect(screen.getByTestId("location")).toHaveTextContent("/verify-phone");
-    expect(screen.getByText("VerifyPhone")).toBeInTheDocument();
+    expect(screen.getByTestId("location")).toHaveTextContent("/onboarding");
+    expect(screen.getByText("Onboarding")).toBeInTheDocument();
   });
 
-  it("autorise explicitement la page /verify-phone tant que le téléphone n'est pas vérifié", async () => {
+  it("laisse passer un compte non vérifié si l'onboarding est déjà terminé", async () => {
     const { useAuth } = (await import("../hooks/useAuth")) as any;
     useAuth.mockReturnValue({
       isAuthenticated: true,
       isLoading: false,
       isProfileLoading: false,
       isPhoneVerified: false,
-      isOnboardingComplete: false,
+      isOnboardingComplete: true,
     });
 
     render(
-      <MemoryRouter initialEntries={["/verify-phone"]}>
+      <MemoryRouter initialEntries={["/dashboard"]}>
         <Routes>
           <Route
-            path="/verify-phone"
+            path="/dashboard"
             element={
-              <ProtectedRoute allowUnverified>
-                <div>VerifyPhone</div>
+              <ProtectedRoute>
+                <div>Dashboard</div>
               </ProtectedRoute>
             }
           />
@@ -157,7 +157,7 @@ describe("ProtectedRoute", () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByText("VerifyPhone")).toBeInTheDocument();
+    expect(screen.getByText("Dashboard")).toBeInTheDocument();
   });
 
   it("redirige vers /onboarding quand le téléphone est vérifié mais que l'onboarding n'est pas terminé", async () => {

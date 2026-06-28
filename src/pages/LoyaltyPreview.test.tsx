@@ -11,6 +11,20 @@ vi.mock("../lib/supabaseClient", () => ({
   supabase: null,
 }));
 
+vi.mock("../hooks/useAuth", () => ({
+  useAuth: () => ({
+    user: null,
+    session: null,
+    isLoading: false,
+    isAuthenticated: false,
+    exchangeCodeForSession: vi.fn(),
+    refreshProfile: vi.fn(),
+    signOut: vi.fn(),
+    requestPhoneVerification: vi.fn(),
+    confirmPhoneVerification: vi.fn(),
+  }),
+}));
+
 const toDataURLMock = vi.fn();
 
 vi.mock("qrcode", () => ({
@@ -57,7 +71,7 @@ describe("LoyaltyPreview", () => {
     const qrImg = await screen.findByAltText("QR code du jeu");
     expect(qrImg).toHaveAttribute("src", "data:image/png;base64,TEST");
 
-    const downloadBtn = screen.getByRole("button", { name: "Télécharger" });
+    const downloadBtn = screen.getByRole("button", { name: "Télécharger le QR code" });
     expect(downloadBtn).toBeEnabled();
     await user.click(downloadBtn);
     expect(anchorClick).toHaveBeenCalledTimes(1);

@@ -111,9 +111,10 @@ export async function readRawRequestBody(req: StripeWebhookRequest): Promise<str
     return directBody;
   }
 
-  if (req[Symbol.asyncIterator]) {
+  const asyncIteratorFactory = req[Symbol.asyncIterator];
+  if (typeof asyncIteratorFactory === "function") {
     const chunks: Buffer[] = [];
-    for await (const chunk of req) {
+    for await (const chunk of asyncIteratorFactory.call(req)) {
       chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
     }
     return Buffer.concat(chunks).toString("utf8");

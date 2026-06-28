@@ -42,11 +42,12 @@ type StripeBillingConfig = {
   defaultPriceId: string | null;
   monthlyPriceId: string | null;
   yearlyPriceId: string | null;
+  monthlyIntroCouponId: string | null;
   appOrigin: string | null;
   allowedOrigins: string[];
 };
 
-type BillingPlanCode = "monthly" | "yearly";
+export type BillingPlanCode = "trial" | "monthly_intro" | "yearly";
 
 const BILLING_SELECT_COLUMNS =
   "org_id, stripe_customer_id, stripe_subscription_id, stripe_checkout_session_id, stripe_price_id, stripe_product_id, plan_name, subscription_status, amount_cents, currency, billing_interval, cancel_at_period_end, current_period_start, current_period_end, next_billing_at, checkout_completed_at, latest_invoice_id, latest_invoice_status, last_webhook_event_id, last_webhook_event_type, last_webhook_received_at";
@@ -155,7 +156,7 @@ function mergeTrackingFields(event: StripeWebhookEvent): Pick<
 /**
  * Charge la configuration billing Stripe depuis les variables d'environnement supportées.
  *
- * @returns {StripeBillingConfig} Configuration normalisée prête pour les helpers Checkout/Portal.
+ * @returns {StripeBillingConfig} Configuration normalisée prête pour les helpers Checkout/Portal, avec support des alias Vercel `STRIPE_PRICE_MONTHLY` et `STRIPE_PRICE_YEARLY`.
  * @throws {never} Ne lève pas d'erreur ; la validation fine est réalisée plus tard.
  * @example
  * const config = readStripeBillingConfig();
@@ -163,9 +164,11 @@ function mergeTrackingFields(event: StripeWebhookEvent): Pick<
 function readStripeBillingConfig(): StripeBillingConfig {
   return {
     secretKey: safeTrim(process.env.STRIPE_SECRET_KEY),
-    defaultPriceId: safeTrim(process.env.STRIPE_PRICE_ID),
-    monthlyPriceId: safeTrim(process.env.STRIPE_PRICE_ID_MONTHLY),
-    yearlyPriceId: safeTrim(process.env.STRIPE_PRICE_ID_YEARLY),
+    defaultPriceId: safeTrim(process.env.STRIPE_PRICE_ID) ?? safeTrim(process.env.STRIPE_PRICE),
+    monthlyPriceId: safeTrim(process.env.STRIPE_PRICE_ID_MONTHLY) ?? safeTrim(process.env.STRIPE_PRICE_MONTHLY),
+    yearlyPriceId: safeTrim(process.env.STRIPE_PRICE_ID_YEARLY) ?? safeTrim(process.env.STRIPE_PRICE_YEARLY),
+    monthlyIntroCouponId:
+      safeTrim(process.env.STRIPE_COUPON_ID_MONTHLY_INTRO) ?? safeTrim(process.env.STRIPE_COUPON_ID_MONTHLY_PROMO),
     appOrigin: readDefaultAppOrigin(),
     allowedOrigins: parseConfiguredAppOrigins(process.env.APP_ORIGINS),
   };
@@ -176,21 +179,52 @@ function readStripeBillingConfig(): StripeBillingConfig {
  *
  * @param {StripeBillingConfig} config Configuration Stripe chargée depuis l'environnement.
  * @param {BillingPlanCode} plan Plan demandé par le frontend.
- * @returns {string} Price id Stripe à injecter dans Checkout.
+ * @returns {string} Price id Stripe à injecter dans Checkout après prise en compte des aliases `STRIPE_PRICE_*`.
  * @throws {Error} Si aucun price id compatible n'est configuré pour le plan ciblé.
  * @example
- * resolveStripePriceForPlan(config, "monthly");
+ * resolveStripePriceForPlan(config, "trial");
  */
 function resolveStripePriceForPlan(config: StripeBillingConfig, plan: BillingPlanCode): string {
   if (plan === "yearly") {
     const yearlyPriceId = config.yearlyPriceId ?? (config.defaultPriceId && !config.monthlyPriceId ? config.defaultPriceId : null);
     if (yearlyPriceId) return yearlyPriceId;
-    throw new Error("Missing STRIPE_PRICE_ID_YEARLY.");
+    throw new Error("Missing STRIPE_PRICE_ID_YEARLY or STRIPE_PRICE_YEARLY.");
   }
 
   const monthlyPriceId = config.monthlyPriceId ?? config.defaultPriceId;
   if (monthlyPriceId) return monthlyPriceId;
-  throw new Error("Missing STRIPE_PRICE_ID or STRIPE_PRICE_ID_MONTHLY.");
+  throw new Error("Missing STRIPE_PRICE_ID, STRIPE_PRICE, STRIPE_PRICE_ID_MONTHLY, or STRIPE_PRICE_MONTHLY.");
+}
+
+function appendQueryParam(path: string, key: string, value: string): string {
+  return `${path}${path.includes("?") ? "&" : "?"}${encodeURIComponent(key)}=${encodeURIComponent(value)}`;
+}
+
+function getPlanLabel(plan: BillingPlanCode): string {
+  switch (plan) {
+    case "trial":
+      return "Essai gratuit 7 jours";
+    case "monthly_intro":
+      return "Premium mensuel -20%";
+    default:
+      return "Premium annuel";
+  }
+}
+
+async function resolveMonthlyIntroCouponId(config: StripeBillingConfig): Promise<string> {
+  if (config.monthlyIntroCouponId) return config.monthlyIntroCouponId;
+
+  const params = new URLSearchParams();
+  params.set("percent_off", "20");
+  params.set("duration", "once");
+  params.set("name", "Revyu -20% premier mois");
+
+  const coupon = await stripeApiRequest<{ id?: string | null }>("/coupons", params);
+  const couponId = readString(coupon.id);
+  if (!couponId) {
+    throw new Error("Stripe coupon creation failed for monthly introduction plan.");
+  }
+  return couponId;
 }
 
 async function stripeApiRequest<T>(path: string, body: URLSearchParams): Promise<T> {
@@ -333,7 +367,8 @@ export async function resolveOrgIdForUser(client: SupabaseClient, user: User): P
 
     if (!error && data?.org_id) return data.org_id;
 
-    const rpc = await client.rpc<string>("create_org", { p_name: inferOrgNameFromUser(user) });
+    type CreateOrgRpcArgs = { p_name: string };
+    const rpc = await client.rpc<string, CreateOrgRpcArgs>("create_org", { p_name: inferOrgNameFromUser(user) });
     if (rpc.error) return null;
     return rpc.data ?? null;
   } catch {
@@ -368,7 +403,7 @@ export async function loadBillingSubscriptionForOrg(
 /**
  * Crée une session Stripe Checkout pour l'organisation courante.
  *
- * @param {{ user: User; orgId: string; headers: Record<string, string | string[] | undefined>; customerId?: string | null; returnPath?: string | null; plan?: BillingPlanCode }} input Paramètres métier de la session.
+ * @param {{ user: User; orgId: string; headers: Record<string, string | string[] | undefined>; customerId?: string | null; returnPath?: string | null; cancelPath?: string | null; plan?: BillingPlanCode }} input Paramètres métier de la session.
  * @returns {Promise<{ id: string; url: string }>} Identifiant et URL de redirection Stripe.
  * @throws {Error} Si la configuration Stripe ou l'origine applicative sont absentes.
  * @example
@@ -380,6 +415,7 @@ export async function createStripeCheckoutSession(input: {
   headers: Record<string, string | string[] | undefined>;
   customerId?: string | null;
   returnPath?: string | null;
+  cancelPath?: string | null;
   plan?: BillingPlanCode;
 }): Promise<{ id: string; url: string }> {
   const config = readStripeBillingConfig();
@@ -388,24 +424,26 @@ export async function createStripeCheckoutSession(input: {
     throw new Error("Missing APP_URL/FRONTEND_URL or request origin.");
   }
 
-  const plan = input.plan === "yearly" ? "yearly" : "monthly";
+  const plan: BillingPlanCode =
+    input.plan === "yearly" || input.plan === "trial" || input.plan === "monthly_intro" ? input.plan : "trial";
   const priceId = resolveStripePriceForPlan(config, plan);
   const returnPath = normalizeInternalReturnPath(input.returnPath ?? "/settings");
+  const cancelPath = normalizeInternalReturnPath(input.cancelPath ?? input.returnPath ?? "/settings");
   const params = new URLSearchParams();
   params.set("mode", "subscription");
-  params.set("success_url", `${appOrigin}${returnPath}?billing=success`);
-  params.set("cancel_url", `${appOrigin}${returnPath}?billing=cancelled`);
+  params.set("success_url", `${appOrigin}${appendQueryParam(returnPath, "billing", "success")}`);
+  params.set("cancel_url", `${appOrigin}${appendQueryParam(cancelPath, "billing", "cancelled")}`);
   params.set("line_items[0][price]", priceId);
   params.set("line_items[0][quantity]", "1");
   params.set("client_reference_id", input.orgId);
   params.set("metadata[org_id]", input.orgId);
   params.set("metadata[user_id]", input.user.id);
   params.set("metadata[plan_code]", plan);
-  params.set("metadata[plan_name]", plan === "yearly" ? "Premium annuel" : "Premium mensuel");
+  params.set("metadata[plan_name]", getPlanLabel(plan));
   params.set("subscription_data[metadata][org_id]", input.orgId);
   params.set("subscription_data[metadata][user_id]", input.user.id);
   params.set("subscription_data[metadata][plan_code]", plan);
-  params.set("subscription_data[metadata][plan_name]", plan === "yearly" ? "Premium annuel" : "Premium mensuel");
+  params.set("subscription_data[metadata][plan_name]", getPlanLabel(plan));
 
   if (input.user.email) {
     params.set("metadata[user_email]", input.user.email);
@@ -417,6 +455,15 @@ export async function createStripeCheckoutSession(input: {
     params.set("customer", normalizedCustomerId);
   } else if (input.user.email) {
     params.set("customer_email", input.user.email);
+  }
+
+  if (plan === "trial") {
+    params.set("subscription_data[trial_period_days]", "7");
+  }
+
+  if (plan === "monthly_intro") {
+    const couponId = await resolveMonthlyIntroCouponId(config);
+    params.set("discounts[0][coupon]", couponId);
   }
 
   const session = await stripeApiRequest<StripeCheckoutSessionResponse>("/checkout/sessions", params);
@@ -453,7 +500,10 @@ export async function createStripePortalSession(input: {
 
   const params = new URLSearchParams();
   params.set("customer", input.customerId);
-  params.set("return_url", `${appOrigin}${normalizeInternalReturnPath(input.returnPath ?? "/settings")}?billing=portal`);
+  params.set(
+    "return_url",
+    `${appOrigin}${appendQueryParam(normalizeInternalReturnPath(input.returnPath ?? "/settings"), "billing", "portal")}`,
+  );
 
   const session = await stripeApiRequest<StripeBillingPortalResponse>("/billing_portal/sessions", params);
   const portalUrl = readString(session.url);
@@ -553,6 +603,8 @@ function buildSubscriptionPayload(
 ): Partial<BillingSubscriptionRow> {
   const price = readSubscriptionPrice(object);
   const recurring = toObject(price?.recurring);
+  const interval = readString(recurring?.interval) ?? existing?.billing_interval ?? null;
+  const nextPlanName = derivePlanNameFromInterval(interval) ?? derivePlanNameFromInterval(existing?.billing_interval ?? null);
 
   return {
     org_id: orgId,
@@ -560,17 +612,19 @@ function buildSubscriptionPayload(
     stripe_subscription_id: readString(object.id) ?? existing?.stripe_subscription_id ?? null,
     stripe_price_id: readString(price?.id) ?? existing?.stripe_price_id ?? null,
     stripe_product_id: readString(price?.product) ?? existing?.stripe_product_id ?? null,
-    plan_name: readString(price?.nickname) ?? readString(getObjectMetadata(object).plan_name) ?? existing?.plan_name ?? "Premium",
+    plan_name:
+      readString(price?.nickname) ?? readString(getObjectMetadata(object).plan_name) ?? nextPlanName ?? existing?.plan_name ?? "Premium",
     subscription_status:
       readString(object.status) ?? (event.type === "customer.subscription.deleted" ? "canceled" : existing?.subscription_status ?? "inactive"),
     amount_cents: readNumber(price?.unit_amount) ?? existing?.amount_cents ?? null,
     currency: readString(price?.currency) ?? existing?.currency ?? null,
-    billing_interval: readString(recurring?.interval) ?? existing?.billing_interval ?? null,
+    billing_interval: interval,
     cancel_at_period_end: readBoolean(object.cancel_at_period_end) ?? existing?.cancel_at_period_end ?? false,
     current_period_start: readUnixTimestampAsIso(object.current_period_start) ?? existing?.current_period_start ?? null,
     current_period_end: readUnixTimestampAsIso(object.current_period_end) ?? existing?.current_period_end ?? null,
     next_billing_at: readUnixTimestampAsIso(object.current_period_end) ?? existing?.next_billing_at ?? null,
     latest_invoice_id: readString(object.latest_invoice) ?? existing?.latest_invoice_id ?? null,
+    checkout_completed_at: existing?.checkout_completed_at ?? mergeTrackingFields(event).last_webhook_received_at,
     ...mergeTrackingFields(event),
   };
 }
@@ -583,7 +637,11 @@ function buildInvoicePayload(
 ): Partial<BillingSubscriptionRow> {
   const price = readInvoicePrice(object);
   const recurring = toObject(price?.recurring);
+  const interval = readString(recurring?.interval) ?? existing?.billing_interval ?? null;
+  const nextPlanName = derivePlanNameFromInterval(interval) ?? derivePlanNameFromInterval(existing?.billing_interval ?? null);
   const invoiceStatus = readString(object.status) ?? (event.type === "invoice.payment_succeeded" ? "paid" : "open");
+  const periodStart = readInvoicePeriodStart(object);
+  const periodEnd = readInvoicePeriodEnd(object) ?? readUnixTimestampAsIso(object.period_end);
 
   return {
     org_id: orgId,
@@ -591,7 +649,8 @@ function buildInvoicePayload(
     stripe_subscription_id: readString(object.subscription) ?? existing?.stripe_subscription_id ?? null,
     stripe_price_id: readString(price?.id) ?? existing?.stripe_price_id ?? null,
     stripe_product_id: readString(price?.product) ?? existing?.stripe_product_id ?? null,
-    plan_name: readString(price?.nickname) ?? existing?.plan_name ?? "Premium",
+    plan_name:
+      readString(price?.nickname) ?? readString(getObjectMetadata(object).plan_name) ?? nextPlanName ?? existing?.plan_name ?? "Premium",
     subscription_status:
       event.type === "invoice.payment_failed"
         ? "past_due"
@@ -599,12 +658,67 @@ function buildInvoicePayload(
     amount_cents:
       readNumber(price?.unit_amount) ?? readNumber(object.amount_paid) ?? readNumber(object.amount_due) ?? existing?.amount_cents ?? null,
     currency: readString(object.currency) ?? readString(price?.currency) ?? existing?.currency ?? null,
-    billing_interval: readString(recurring?.interval) ?? existing?.billing_interval ?? null,
-    next_billing_at: readInvoicePeriodEnd(object) ?? existing?.next_billing_at ?? null,
+    billing_interval: interval,
+    cancel_at_period_end: existing?.cancel_at_period_end ?? false,
+    current_period_start: periodStart ?? existing?.current_period_start ?? null,
+    current_period_end: periodEnd ?? existing?.current_period_end ?? null,
+    next_billing_at: periodEnd ?? readInvoiceNextBillingAt(object) ?? existing?.next_billing_at ?? null,
     latest_invoice_id: readString(object.id) ?? existing?.latest_invoice_id ?? null,
     latest_invoice_status: invoiceStatus,
+    checkout_completed_at: existing?.checkout_completed_at ?? mergeTrackingFields(event).last_webhook_received_at,
     ...mergeTrackingFields(event),
   };
+}
+
+/**
+ * Déduit un nom de plan français à partir de l'intervalle de facturation Stripe.
+ *
+ * @param {string | null} interval Valeur brute de `price.recurring.interval` ou `billing_interval`.
+ * @returns {string | null} Libellé interne (`"Premium mensuel"`, `"Premium annuel"`, etc.) ou `null` si indéterminé.
+ * @throws {never} Ne lève pas d'erreur.
+ * @example
+ * derivePlanNameFromInterval("year"); // "Premium annuel"
+ */
+function derivePlanNameFromInterval(interval: string | null): string | null {
+  const normalized = (interval ?? "").trim().toLowerCase();
+  if (normalized === "year" || normalized === "annuel") return "Premium annuel";
+  if (normalized === "month" || normalized === "mensuel") return "Premium mensuel";
+  return null;
+}
+
+function readInvoicePeriodStart(value: Record<string, unknown>): string | null {
+  const lines = toObject(value.lines);
+  const data = Array.isArray(lines?.data) ? lines.data : [];
+  const firstLine = toObject(data[0]);
+  const period = toObject(firstLine?.period);
+  return readUnixTimestampAsIso(period?.start);
+}
+
+function readInvoiceNextBillingAt(value: Record<string, unknown>): string | null {
+  const subscriptionDetails = toObject(value.parent_subscription_details);
+  if (subscriptionDetails) {
+    const nextBilling = readUnixTimestampAsIso(subscriptionDetails.next_billing_at);
+    if (nextBilling) return nextBilling;
+  }
+
+  const lines = toObject(value.lines);
+  const data = Array.isArray(lines?.data) ? lines.data : [];
+  const firstLine = toObject(data[0]);
+  const period = toObject(firstLine?.period);
+  return readUnixTimestampAsIso(period?.end);
+}
+
+function isStaleWebhookEvent(event: StripeWebhookEvent, existing: BillingSubscriptionRow | null): boolean {
+  if (!existing?.last_webhook_received_at || !event.created) {
+    return false;
+  }
+
+  const lastReceivedAt = Date.parse(existing.last_webhook_received_at);
+  if (!Number.isFinite(lastReceivedAt)) {
+    return false;
+  }
+
+  return event.created * 1000 < lastReceivedAt;
 }
 
 /**
@@ -627,11 +741,19 @@ export async function syncStripeWebhookEvent(event: StripeWebhookEvent): Promise
     customerId: readString(object.customer),
     subscriptionId: event.type.startsWith("customer.subscription") ? readString(object.id) : readString(object.subscription),
   };
-  const existing = await findBillingSubscriptionByStripeRefs(client, refs);
+  let existing = await findBillingSubscriptionByStripeRefs(client, refs);
   const orgId = readMetadataOrgId(object) ?? readString(object.client_reference_id) ?? existing?.org_id ?? null;
 
   if (!orgId) {
     return { synced: false, orgId: null };
+  }
+
+  if (!existing) {
+    existing = await loadBillingSubscriptionForOrg(client, orgId).catch(() => null);
+  }
+
+  if (isStaleWebhookEvent(event, existing)) {
+    return { synced: false, orgId };
   }
 
   let payload: Partial<BillingSubscriptionRow> | null = null;

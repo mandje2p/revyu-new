@@ -6,6 +6,7 @@ export type BillingRow = {
   org_id: string;
   stripe_customer_id: string | null;
   stripe_subscription_id: string | null;
+  stripe_checkout_session_id: string | null;
   stripe_price_id: string | null;
   stripe_product_id: string | null;
   plan_name: string | null;
@@ -16,6 +17,7 @@ export type BillingRow = {
   cancel_at_period_end: boolean;
   current_period_end: string | null;
   next_billing_at: string | null;
+  checkout_completed_at: string | null;
   latest_invoice_status: string | null;
   last_webhook_received_at: string | null;
 };
@@ -24,6 +26,7 @@ export type BillingSnapshot = {
   orgId: string | null;
   stripeCustomerId: string | null;
   stripeSubscriptionId: string | null;
+  checkoutSessionId: string | null;
   planName: string;
   subscriptionStatus: string;
   amountCents: number | null;
@@ -32,11 +35,27 @@ export type BillingSnapshot = {
   cancelAtPeriodEnd: boolean;
   currentPeriodEnd: string | null;
   nextBillingAt: string | null;
+  checkoutCompletedAt: string | null;
   latestInvoiceStatus: string | null;
   lastWebhookReceivedAt: string | null;
 };
 
-export type BillingPlanCode = "monthly" | "yearly";
+export type BillingAccessState = {
+  /** L'utilisateur a un abonnement actif (payant). */
+  isActiveSubscription: boolean;
+  /** L'utilisateur est dans sa période d'essai gratuite et elle n'est pas encore expirée. */
+  isTrialActive: boolean;
+  /** La période d'essai Stripe `trialing` est arrivée à échéance et aucun paiement n'a démarré. */
+  isTrialExpired: boolean;
+  /** Le SAAS doit afficher les pages en lecture seule (aperçus bloqués, CTA portail Stripe). */
+  isReadOnlyAccess: boolean;
+  /** Date de fin d'essai calculée (ISO) quand l'utilisateur est en essai. */
+  trialEndAt: string | null;
+  /** Date courante utilisée pour les calculs d'expiration. */
+  nowIso: string;
+};
+
+export type BillingPlanCode = "trial" | "monthly_intro" | "yearly";
 
 export type BillingPlanOption = {
   code: BillingPlanCode;
@@ -54,19 +73,28 @@ type BillingActionResponse = {
   error?: string;
 };
 
-const BILLING_PLAN_CODES = new Set<BillingPlanCode>(["monthly", "yearly"]);
+const BILLING_PLAN_CODES = new Set<BillingPlanCode>(["trial", "monthly_intro", "yearly"]);
 
 export const BILLING_PLAN_STORAGE_KEY = "revyu.billing.selectedPlan.v1";
 
 export const BILLING_PLAN_OPTIONS: BillingPlanOption[] = [
   {
-    code: "monthly",
-    label: "Premium mensuel",
-    shortLabel: "Mensuel",
-    description: "Activation rapide avec paiement chaque mois.",
-    priceLabel: "Facturation mensuelle",
+    code: "trial",
+    label: "Essai gratuit 7 jours",
+    shortLabel: "Essai 7 jours",
+    description: "7 jours offerts puis bascule automatique sur le forfait mensuel premium.",
+    priceLabel: "Gratuit aujourd'hui, puis mensuel",
     interval: "month",
-    badge: "Flexible",
+    badge: "Sans engagement",
+  },
+  {
+    code: "monthly_intro",
+    label: "Premium mensuel",
+    shortLabel: "Mensuel -20%",
+    description: "Activation immédiate avec 20% de remise sur le premier mois.",
+    priceLabel: "Paiement mensuel, remise premier mois",
+    interval: "month",
+    badge: "Promo lancement",
   },
   {
     code: "yearly",
@@ -83,6 +111,7 @@ export const DEFAULT_BILLING_SNAPSHOT: BillingSnapshot = {
   orgId: null,
   stripeCustomerId: null,
   stripeSubscriptionId: null,
+  checkoutSessionId: null,
   planName: "Premium",
   subscriptionStatus: "inactive",
   amountCents: null,
@@ -91,6 +120,7 @@ export const DEFAULT_BILLING_SNAPSHOT: BillingSnapshot = {
   cancelAtPeriodEnd: false,
   currentPeriodEnd: null,
   nextBillingAt: null,
+  checkoutCompletedAt: null,
   latestInvoiceStatus: null,
   lastWebhookReceivedAt: null,
 };
@@ -107,6 +137,7 @@ function mapBillingRowToSnapshot(row: BillingRow | null, orgId: string | null): 
     orgId,
     stripeCustomerId: row.stripe_customer_id,
     stripeSubscriptionId: row.stripe_subscription_id,
+    checkoutSessionId: row.stripe_checkout_session_id?.trim() ? row.stripe_checkout_session_id.trim() : null,
     planName: row.plan_name?.trim() ? row.plan_name.trim() : DEFAULT_BILLING_SNAPSHOT.planName,
     subscriptionStatus: row.subscription_status?.trim() ? row.subscription_status.trim() : DEFAULT_BILLING_SNAPSHOT.subscriptionStatus,
     amountCents: typeof row.amount_cents === "number" ? row.amount_cents : null,
@@ -115,6 +146,7 @@ function mapBillingRowToSnapshot(row: BillingRow | null, orgId: string | null): 
     cancelAtPeriodEnd: Boolean(row.cancel_at_period_end),
     currentPeriodEnd: row.current_period_end?.trim() ? row.current_period_end.trim() : null,
     nextBillingAt: row.next_billing_at?.trim() ? row.next_billing_at.trim() : row.current_period_end?.trim() ? row.current_period_end.trim() : null,
+    checkoutCompletedAt: row.checkout_completed_at?.trim() ? row.checkout_completed_at.trim() : null,
     latestInvoiceStatus: row.latest_invoice_status?.trim() ? row.latest_invoice_status.trim() : null,
     lastWebhookReceivedAt: row.last_webhook_received_at?.trim() ? row.last_webhook_received_at.trim() : null,
   };
@@ -134,7 +166,7 @@ async function parseBillingActionError(response: Response): Promise<string> {
 async function postBillingAction(
   path: string,
   accessToken: string,
-  payload: { returnPath?: string; plan?: BillingPlanCode },
+  payload: { returnPath?: string; cancelPath?: string; plan?: BillingPlanCode },
 ): Promise<{ url: string }> {
   const response = await fetch(path, {
     method: "POST",
@@ -226,6 +258,34 @@ export function isManagedBillingStatus(status: string): boolean {
 }
 
 /**
+ * Indique si le statut courant autorise la finalisation de l'onboarding premium.
+ *
+ * @param {string | Pick<BillingSnapshot, "subscriptionStatus" | "checkoutSessionId" | "checkoutCompletedAt">} value Statut brut ou snapshot billing courant.
+ * @returns {boolean} `true` si Stripe confirme un abonnement actif/essai ou un checkout déjà finalisé côté base.
+ * @throws {never} Ne lève pas d'erreur.
+ * @example
+ * isOnboardingBillingStatus({ subscriptionStatus: "inactive", checkoutSessionId: "cs_123", checkoutCompletedAt: "2026-06-26T09:00:00.000Z" });
+ */
+export function isOnboardingBillingStatus(
+  value: string | Pick<BillingSnapshot, "subscriptionStatus" | "checkoutSessionId" | "checkoutCompletedAt">,
+): boolean {
+  const snapshot =
+    typeof value === "string"
+      ? {
+          subscriptionStatus: value,
+          checkoutSessionId: null,
+          checkoutCompletedAt: null,
+        }
+      : value;
+
+  return (
+    snapshot.subscriptionStatus === "active" ||
+    snapshot.subscriptionStatus === "trialing" ||
+    Boolean(snapshot.checkoutSessionId && snapshot.checkoutCompletedAt)
+  );
+}
+
+/**
  * Formate un montant Stripe en devise lisible pour l'UI.
  *
  * @param {number | null} amountCents Montant brut en centimes.
@@ -244,6 +304,96 @@ export function formatBillingAmount(amountCents: number | null, currency: string
     style: "currency",
     currency: currency?.trim()?.toUpperCase() || "EUR",
   }).format(amountCents / 100);
+}
+
+export type BillingPlanTier = "bronze" | "silver" | "gold";
+
+export type BillingPlanBadge = {
+  tier: BillingPlanTier;
+  label: string;
+  /** Couleur Tailwind prête à coller sur la pastille. */
+  className: string;
+};
+
+/**
+ * Palette Bronze / Silver / Gold appliquée au cockpit super-admin et aux badges client.
+ */
+const BILLING_TIER_BADGES: Record<BillingPlanTier, BillingPlanBadge> = {
+  bronze: {
+    tier: "bronze",
+    label: "Bronze",
+    className: "border-amber-300 bg-amber-100 text-amber-800",
+  },
+  silver: {
+    tier: "silver",
+    label: "Silver",
+    className: "border-slate-300 bg-slate-200 text-slate-700",
+  },
+  gold: {
+    tier: "gold",
+    label: "Gold",
+    className: "border-yellow-400 bg-yellow-100 text-yellow-900",
+  },
+};
+
+/**
+ * Détermine le tier Bronze / Silver / Gold d'un compte à partir du statut Stripe
+ * et de l'intervalle de facturation.
+ *
+ * - Statut `trialing` (essai 7 jours) → Bronze.
+ * - Statut `active` + intervalle `year` → Gold.
+ * - Statut `active` + intervalle `month` (ou null) → Silver.
+ * - Sans statut exploitable → null (la pastille n'est pas rendue).
+ *
+ * @param {Pick<BillingSnapshot, "subscriptionStatus" | "billingInterval"> | null} snapshot Snapshot billing.
+ * @returns {BillingPlanBadge | null} Badge prêt pour l'UI ou `null`.
+ * @throws {never} Ne lève pas d'erreur.
+ * @example
+ * getPlanBadge({ subscriptionStatus: "active", billingInterval: "year" });
+ */
+export function getPlanBadge(
+  snapshot: Pick<BillingSnapshot, "subscriptionStatus" | "billingInterval"> | null,
+): BillingPlanBadge | null {
+  if (!snapshot) return null;
+  const status = snapshot.subscriptionStatus?.trim() ?? "";
+  if (status === "trialing") {
+    return BILLING_TIER_BADGES.bronze;
+  }
+  if (status === "active") {
+    return snapshot.billingInterval === "year" ? BILLING_TIER_BADGES.gold : BILLING_TIER_BADGES.silver;
+  }
+  return null;
+}
+
+/**
+ * Calcule la prochaine échéance d'abonnement en ajoutant un mois (intervalle `month`)
+ * ou un an (intervalle `year`) à la date de référence.
+ *
+ * @param {string | null} referenceIso Date ISO de départ (`current_period_end`, `next_billing_at` ou date du jour).
+ * @param {string | null} interval Intervalle Stripe (`month` ou `year`).
+ * @param {Date | number} [now=Date.now()] Date courante en cas d'absence de référence.
+ * @returns {string | null} Prochaine échéance ISO ou `null` si l'intervalle est absent.
+ * @throws {never} Ne lève pas d'erreur.
+ * @example
+ * computeNextBillingDate("2026-06-26T08:57:00.000Z", "year"); // 2027-06-26...
+ */
+export function computeNextBillingDate(
+  referenceIso: string | null,
+  interval: string | null,
+  now: Date | number = Date.now(),
+): string | null {
+  if (!interval) return null;
+  const base = referenceIso ? new Date(referenceIso) : new Date(now instanceof Date ? now.getTime() : now);
+  if (Number.isNaN(base.getTime())) return null;
+  const next = new Date(base);
+  if (interval === "year") {
+    next.setFullYear(next.getFullYear() + 1);
+  } else if (interval === "month") {
+    next.setMonth(next.getMonth() + 1);
+  } else {
+    return null;
+  }
+  return next.toISOString();
 }
 
 /**
@@ -309,6 +459,107 @@ export function getBillingPlanOptions(): BillingPlanOption[] {
 }
 
 /**
+ * Restreint la liste des plans selon l'intervalle de facturation déjà souscrit.
+ *
+ * Règles métier :
+ * - Abonnement annuel (`year`) : seul le plan annuel reste accessible (pas de rétrogradation).
+ * - Abonnement mensuel (`month`) : mensuel et annuel sont proposés (pas de retour à l'essai gratuit 7 jours).
+ * - Aucun intervalle détecté (essai, inactif, etc.) : les trois plans sont proposés.
+ *
+ * @param {string | null} billingInterval Intervalle réellement synchronisé depuis Stripe.
+ * @returns {BillingPlanOption[]} Sous-ensemble des plans disponibles pour la situation courante.
+ * @throws {never} Ne lève pas d'erreur.
+ * @example
+ * getAvailableBillingPlansForInterval("year"); // => [plan annuel uniquement]
+ */
+export function getAvailableBillingPlansForInterval(billingInterval: string | null): BillingPlanOption[] {
+  if (billingInterval === "year") {
+    return BILLING_PLAN_OPTIONS.filter((plan) => plan.code === "yearly");
+  }
+
+  if (billingInterval === "month") {
+    return BILLING_PLAN_OPTIONS.filter((plan) => plan.code === "monthly_intro" || plan.code === "yearly");
+  }
+
+  return BILLING_PLAN_OPTIONS;
+}
+
+function parseIsoDate(value: string | null | undefined): number | null {
+  if (!value || typeof value !== "string") return null;
+  const timestamp = Date.parse(value);
+  return Number.isFinite(timestamp) ? timestamp : null;
+}
+
+/**
+ * Calcule l'état d'accès au SAAS à partir du snapshot billing courant.
+ *
+ * Règles :
+ * - `active` ou `trialing` non expiré : SAAS complet (aperçus disponibles).
+ * - `trialing` expiré ou statut sans paiement (inactive, incomplete, canceled...) : SAAS en lecture seule,
+ *   `isTrialExpired` est vrai quand le statut est `trialing` et que `current_period_end` est passé.
+ * - `past_due` / `unpaid` : l'utilisateur reste privilégié mais les aperçus sont désactivés par sécurité.
+ *
+ * @param {Pick<BillingSnapshot, "subscriptionStatus" | "currentPeriodEnd"> | null} snapshot Snapshot billing ou `null` pour un compte sans données.
+ * @param {Date | number} [now=Date.now()] Date courante pour le calcul d'expiration.
+ * @returns {BillingAccessState} Drapeaux dérivés pour piloter l'UI.
+ * @throws {never} Ne lève pas d'erreur.
+ * @example
+ * resolveBillingAccessState({ subscriptionStatus: "trialing", currentPeriodEnd: "2026-06-20T00:00:00.000Z" }, new Date("2026-06-26"));
+ */
+export function resolveBillingAccessState(
+  snapshot: Pick<BillingSnapshot, "subscriptionStatus" | "currentPeriodEnd"> | null,
+  now: Date | number = Date.now(),
+): BillingAccessState {
+  const nowMs = now instanceof Date ? now.getTime() : now;
+  const nowIso = new Date(nowMs).toISOString();
+  const status = snapshot?.subscriptionStatus?.trim() ?? "";
+  const periodEndMs = parseIsoDate(snapshot?.currentPeriodEnd ?? null);
+
+  if (!snapshot) {
+    return {
+      isActiveSubscription: false,
+      isTrialActive: false,
+      isTrialExpired: false,
+      isReadOnlyAccess: true,
+      trialEndAt: null,
+      nowIso,
+    };
+  }
+
+  const isActiveSubscription = status === "active";
+  const isTrialActive = status === "trialing" && (periodEndMs == null || periodEndMs > nowMs);
+  const isTrialExpired = status === "trialing" && periodEndMs != null && periodEndMs <= nowMs;
+  const isRestrictedStatus = status === "past_due" || status === "unpaid" || status === "incomplete" || status === "incomplete_expired";
+  const isReadOnlyAccess = isTrialExpired || (!isActiveSubscription && !isTrialActive && status !== "") || isRestrictedStatus;
+
+  return {
+    isActiveSubscription,
+    isTrialActive,
+    isTrialExpired,
+    isReadOnlyAccess,
+    trialEndAt: periodEndMs != null ? new Date(periodEndMs).toISOString() : null,
+    nowIso,
+  };
+}
+
+/**
+ * Indique si l'utilisateur peut lancer un aperçu live (Tester mon jeu, QR code, copie de lien).
+ *
+ * @param {Pick<BillingSnapshot, "subscriptionStatus" | "currentPeriodEnd"> | null} snapshot Snapshot billing ou `null`.
+ * @param {Date | number} [now] Date courante pour le calcul d'expiration.
+ * @returns {boolean} `true` quand les aperçus doivent rester actifs.
+ * @throws {never} Ne lève pas d'erreur.
+ * @example
+ * isPreviewAccessible(snapshot);
+ */
+export function isPreviewAccessible(
+  snapshot: Pick<BillingSnapshot, "subscriptionStatus" | "currentPeriodEnd"> | null,
+  now?: Date | number,
+): boolean {
+  return !resolveBillingAccessState(snapshot, now).isReadOnlyAccess;
+}
+
+/**
  * Normalise un code de plan brut en préférence billing exploitable.
  *
  * @param {unknown} value Valeur candidate issue du storage, d'un formulaire ou d'une API.
@@ -336,8 +587,8 @@ export function resolveBillingPlanPreference(
   persistedPlan: BillingPlanCode | null,
 ): BillingPlanCode {
   if (billingInterval === "year") return "yearly";
-  if (billingInterval === "month") return "monthly";
-  return persistedPlan ?? "monthly";
+  if (billingInterval === "month") return persistedPlan === "trial" ? "trial" : persistedPlan ?? "monthly_intro";
+  return persistedPlan ?? "trial";
 }
 
 /**
@@ -365,7 +616,7 @@ export function readBillingPlanPreference(storage: Storage): BillingPlanCode | n
  * @returns {void}
  * @throws {never} Ne lève pas d'erreur ; ignore les échecs de storage.
  * @example
- * writeBillingPlanPreference(window.localStorage, "monthly");
+ * writeBillingPlanPreference(window.localStorage, "trial");
  */
 export function writeBillingPlanPreference(storage: Storage, plan: BillingPlanCode): void {
   try {
@@ -394,7 +645,7 @@ export async function loadBillingSnapshot(client: SupabaseClient, user: User): P
   const { data, error } = await client
     .from("org_billing_subscriptions")
     .select(
-      "org_id, stripe_customer_id, stripe_subscription_id, stripe_price_id, stripe_product_id, plan_name, subscription_status, amount_cents, currency, billing_interval, cancel_at_period_end, current_period_end, next_billing_at, latest_invoice_status, last_webhook_received_at",
+      "org_id, stripe_customer_id, stripe_subscription_id, stripe_checkout_session_id, stripe_price_id, stripe_product_id, plan_name, subscription_status, amount_cents, currency, billing_interval, cancel_at_period_end, current_period_end, next_billing_at, checkout_completed_at, latest_invoice_status, last_webhook_received_at",
     )
     .eq("org_id", orgId)
     .maybeSingle<BillingRow>();
@@ -410,7 +661,7 @@ export async function loadBillingSnapshot(client: SupabaseClient, user: User): P
  * Demande au backend la création d'une session Stripe Checkout.
  *
  * @param {string} accessToken JWT de session Supabase du compte courant.
- * @param {{ returnPath?: string; plan?: BillingPlanCode }} [payload] Paramètres de redirection front et plan ciblé.
+ * @param {{ returnPath?: string; cancelPath?: string; plan?: BillingPlanCode }} [payload] Paramètres de redirection front et plan ciblé.
  * @returns {Promise<{ url: string }>} URL externe Stripe à ouvrir immédiatement.
  * @throws {Error} Si l'API backend ou le réseau échoue.
  * @example
@@ -418,7 +669,7 @@ export async function loadBillingSnapshot(client: SupabaseClient, user: User): P
  */
 export async function createCheckoutSession(
   accessToken: string,
-  payload: { returnPath?: string; plan?: BillingPlanCode } = {},
+  payload: { returnPath?: string; cancelPath?: string; plan?: BillingPlanCode } = {},
 ): Promise<{ url: string }> {
   return postBillingAction("/api/stripe-checkout", accessToken, payload);
 }

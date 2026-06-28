@@ -1,4 +1,3 @@
-import React from "react";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -9,6 +8,15 @@ import { Onboarding } from "./Onboarding";
 vi.mock("../hooks/useAuth", () => ({
   useAuth: vi.fn(),
 }));
+
+vi.mock("../lib/billing", async () => {
+  const actual = await vi.importActual<typeof import("../lib/billing")>("../lib/billing");
+  return {
+    ...actual,
+    createCheckoutSession: vi.fn(),
+    loadBillingSnapshot: vi.fn(),
+  };
+});
 
 vi.mock("../lib/supabaseClient", () => ({
   isSupabaseConfigured: true,
@@ -128,7 +136,7 @@ const buildDraft = (overrides?: Record<string, unknown>) => ({
       },
     ],
   },
-  billingPlan: "monthly" as const,
+  billingPlan: "trial" as const,
   ...overrides,
 });
 
@@ -146,7 +154,9 @@ const renderPage = () =>
 describe("Onboarding", () => {
   beforeEach(async () => {
     vi.clearAllMocks();
+    window.localStorage.clear();
     const { useAuth } = (await import("../hooks/useAuth")) as any;
+    const billingModule = (await import("../lib/billing")) as any;
     useAuth.mockReturnValue({
       user: { id: "user-1" },
       session: { access_token: "token-123" },
@@ -154,6 +164,9 @@ describe("Onboarding", () => {
       isProfileLoading: false,
       isOnboardingComplete: false,
       refreshProfile: vi.fn().mockResolvedValue(null),
+    });
+    billingModule.loadBillingSnapshot.mockResolvedValue({
+      subscriptionStatus: "active",
     });
   });
 
@@ -209,7 +222,7 @@ describe("Onboarding", () => {
     expect(await screen.findByRole("heading", { name: "Réseaux sociaux" })).toBeInTheDocument();
   });
 
-  it("sauvegarde la roue puis affiche le récapitulatif", async () => {
+  it("sauvegarde la roue puis affiche l'étape Plans", async () => {
     const onboardingModule = (await import("../lib/onboarding")) as any;
     onboardingModule.loadOnboardingBootstrap.mockResolvedValue({
       context: baseContext,
@@ -226,11 +239,91 @@ describe("Onboarding", () => {
     await user.click(screen.getByRole("button", { name: /continuer/i }));
 
     await waitFor(() => expect(onboardingModule.persistWheelStep).toHaveBeenCalled());
-    expect(await screen.findByRole("heading", { name: "Récapitulatif" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Plans" })).toBeInTheDocument();
   });
 
-  it("mémorise le plan choisi puis finalise l'onboarding et redirige vers la page demandée", async () => {
+  it("sélectionne un plan puis ouvre Stripe Checkout au clic sur Valider", async () => {
     const onboardingModule = (await import("../lib/onboarding")) as any;
+    const billingModule = (await import("../lib/billing")) as any;
+    onboardingModule.loadOnboardingBootstrap.mockResolvedValue({
+      context: baseContext,
+      draft: buildDraft(),
+    });
+    onboardingModule.getFirstIncompleteStepIndex.mockReturnValue(4);
+    billingModule.createCheckoutSession.mockResolvedValue({
+      url: "https://checkout.stripe.com/c/pay/cs_test_intro",
+    });
+    const assignMock = vi.fn();
+    Object.defineProperty(window, "location", {
+      value: { ...window.location, assign: assignMock },
+      writable: true,
+    });
+
+    const user = userEvent.setup();
+    renderPage();
+
+    expect(await screen.findByRole("heading", { name: "Plans" })).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: /Bronze|Silver|Or/i })).toHaveLength(3);
+    expect(screen.queryByText("Callback conservé")).not.toBeInTheDocument();
+    expect(screen.queryByText("Campagne prête")).not.toBeInTheDocument();
+    expect(screen.getByTestId("onboarding-plans-grid")).toHaveClass("flex-1", "items-stretch");
+    expect(screen.getByTestId("onboarding-plan-card-trial")).toHaveClass("h-full");
+    expect(screen.getByTestId("onboarding-plan-card-monthly_intro")).toHaveClass("h-full");
+    expect(screen.getByTestId("onboarding-plan-card-yearly")).toHaveClass("h-full");
+
+    const monthlyPlanButton = screen.getByRole("button", { name: /Silver/i });
+    await user.click(monthlyPlanButton);
+
+    expect(billingModule.createCheckoutSession).not.toHaveBeenCalled();
+    expect(monthlyPlanButton).toHaveAttribute("aria-pressed", "true");
+    expect(window.localStorage.getItem("revyu.billing.selectedPlan.v1")).toBe("monthly_intro");
+
+    await user.click(screen.getByRole("button", { name: /^Valider$/i }));
+
+    await waitFor(() => expect(billingModule.createCheckoutSession).toHaveBeenCalled());
+    expect(billingModule.createCheckoutSession).toHaveBeenCalledWith("token-123", {
+      plan: "monthly_intro",
+      returnPath: "/onboarding?step=summary&plan=monthly_intro",
+      cancelPath: "/onboarding?step=plans&plan=monthly_intro",
+    });
+    expect(window.localStorage.getItem("revyu.billing.selectedPlan.v1")).toBe("monthly_intro");
+    expect(assignMock).toHaveBeenCalledWith("https://checkout.stripe.com/c/pay/cs_test_intro");
+  });
+
+  it("ouvre bien l'étape 6 même si la synchronisation Stripe est encore en cours", async () => {
+    const onboardingModule = (await import("../lib/onboarding")) as any;
+    const billingModule = (await import("../lib/billing")) as any;
+
+    onboardingModule.loadOnboardingBootstrap.mockResolvedValue({
+      context: baseContext,
+      draft: buildDraft(),
+    });
+    onboardingModule.getFirstIncompleteStepIndex.mockReturnValue(4);
+    billingModule.loadBillingSnapshot.mockResolvedValue({
+      subscriptionStatus: "inactive",
+    });
+
+    render(
+      <MemoryRouter initialEntries={[{ pathname: "/onboarding", search: "?step=summary&plan=yearly&billing=success", state: { from: { pathname: "/dashboard" } } }]}>
+        <LocationDisplay />
+        <Routes>
+          <Route path="/onboarding" element={<Onboarding />} />
+          <Route path="/dashboard" element={<div>Dashboard</div>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByRole("heading", { name: "Récap" })).toBeInTheDocument();
+    expect(screen.getByText("Synchronisation Stripe en cours")).toBeInTheDocument();
+    expect(screen.getByTestId("onboarding-billing-sync-card")).toBeInTheDocument();
+    expect(screen.getByTestId("onboarding-summary-grid")).toHaveClass("w-full", "md:grid-cols-2");
+    expect(screen.queryByText("Prêt pour l'ouverture admin")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Vérifier Stripe puis ouvrir l'espace admin/i })).toBeInTheDocument();
+  });
+
+  it("finalise l'onboarding depuis l'étape 6 Récap après retour Stripe", async () => {
+    const onboardingModule = (await import("../lib/onboarding")) as any;
+    const billingModule = (await import("../lib/billing")) as any;
     const { useAuth } = (await import("../hooks/useAuth")) as any;
     const refreshProfile = vi.fn().mockResolvedValue({
       phone: "+33612345678",
@@ -251,12 +344,25 @@ describe("Onboarding", () => {
     });
     onboardingModule.getFirstIncompleteStepIndex.mockReturnValue(4);
     onboardingModule.finalizeOnboarding.mockResolvedValue(baseContext.snapshot);
+    billingModule.loadBillingSnapshot.mockResolvedValue({
+      subscriptionStatus: "inactive",
+      checkoutSessionId: "cs_test_123",
+      checkoutCompletedAt: "2026-06-26T09:00:00.000Z",
+    });
 
     const user = userEvent.setup();
-    renderPage();
+    render(
+      <MemoryRouter initialEntries={[{ pathname: "/onboarding", search: "?step=summary&plan=yearly&billing=success", state: { from: { pathname: "/dashboard" } } }]}>
+        <LocationDisplay />
+        <Routes>
+          <Route path="/onboarding" element={<Onboarding />} />
+          <Route path="/dashboard" element={<div>Dashboard</div>} />
+        </Routes>
+      </MemoryRouter>,
+    );
 
-    expect(await screen.findByRole("heading", { name: "Récapitulatif" })).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: /Premium annuel/i }));
+    expect(await screen.findByRole("heading", { name: "Récap" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Finaliser et ouvrir l'espace admin/i })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /Finaliser et ouvrir l'espace admin/i }));
 
     await waitFor(() => expect(onboardingModule.finalizeOnboarding).toHaveBeenCalled());

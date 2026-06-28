@@ -3,10 +3,12 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 
 describe("public/fortune-wheel.html", () => {
-  it("appelle l'Edge Function log-spin (et plus play)", () => {
+  it("appelle l'API Vercel log-spin avec fallback edge (et plus play)", () => {
     const filePath = path.resolve(process.cwd(), "public", "fortune-wheel.html");
     const html = readFileSync(filePath, "utf-8");
 
+    expect(html).toContain('const LOG_SPIN_API_URL = "/api/log-spin"');
+    expect(html).toContain("fetch(LOG_SPIN_API_URL");
     expect(html).toContain("/functions/v1/log-spin");
     expect(html).not.toContain("/functions/v1/play");
   });

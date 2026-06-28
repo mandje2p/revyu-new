@@ -1,7 +1,7 @@
 import React from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
-import { AUTH_ENTRY_PATH, ONBOARDING_PATH, VERIFY_PHONE_PATH } from '../lib/routes';
+import { AUTH_ENTRY_PATH, ONBOARDING_PATH } from '../lib/routes';
 import { isSuperAdminUser } from '../lib/superAdmin';
 
 interface ProtectedRouteProps {
@@ -11,25 +11,25 @@ interface ProtectedRouteProps {
 }
 
 /**
- * Protège une route privée en exigeant une session active et, par défaut, un téléphone vérifié.
+ * Protège une route privée en exigeant une session active et, par défaut, un onboarding finalisé.
  *
  * @param {{ children: React.ReactNode; allowUnverified?: boolean; allowIncompleteOnboarding?: boolean }} props Propriétés du composant.
  * @param {React.ReactNode} props.children Contenu privé à rendre si l'accès est autorisé.
- * @param {boolean} [props.allowUnverified=false] Autorise exceptionnellement l'accès à un utilisateur connecté mais non vérifié.
+ * @param {boolean} [props.allowUnverified=false] Conserve le contrat historique ; la vérification téléphone est temporairement bypassée.
  * @param {boolean} [props.allowIncompleteOnboarding=false] Autorise exceptionnellement l'accès à l'écran d'onboarding tant qu'il n'est pas finalisé.
  * @returns {JSX.Element} Les enfants, un écran de chargement ou une redirection adaptée.
  * @throws {never} Ne lève pas d'erreur ; les refus d'accès sont gérés par redirection.
  * @example
- * <ProtectedRoute allowUnverified>
- *   <VerifyPhone />
+ * <ProtectedRoute allowIncompleteOnboarding>
+ *   <Onboarding />
  * </ProtectedRoute>
  */
 export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
   children,
-  allowUnverified = false,
+  allowUnverified: _allowUnverified = false,
   allowIncompleteOnboarding = false,
 }) => {
-  const { user, isAuthenticated, isLoading, isProfileLoading, isPhoneVerified, isOnboardingComplete } = useAuth();
+  const { user, isAuthenticated, isLoading, isProfileLoading, isOnboardingComplete } = useAuth();
   const location = useLocation();
   const isSuperAdmin = isSuperAdminUser(user);
 
@@ -48,11 +48,7 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
     return <Navigate to={AUTH_ENTRY_PATH} state={{ from: location }} replace />;
   }
 
-  if (!isSuperAdmin && !allowUnverified && !isPhoneVerified) {
-    return <Navigate to={VERIFY_PHONE_PATH} state={{ from: location }} replace />;
-  }
-
-  if (!isSuperAdmin && !allowIncompleteOnboarding && isPhoneVerified && !isOnboardingComplete) {
+  if (!isSuperAdmin && !allowIncompleteOnboarding && !isOnboardingComplete) {
     return <Navigate to={ONBOARDING_PATH} state={{ from: location }} replace />;
   }
 

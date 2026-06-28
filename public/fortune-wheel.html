@@ -1317,6 +1317,7 @@
         return PUBLIC_RUNTIME_PROMISE;
       }
 
+      const LOG_SPIN_API_URL = "/api/log-spin";
       const GAIN_EMAIL_API_URL = "/api/send-gain-email";
 
       let LAST_WIN_ID = null;
@@ -1349,35 +1350,54 @@
         const gameId = getRuntimeGameId();
         if (!gameId) return Promise.resolve(null);
 
-        return readPublicSupabaseRuntime().then(function (runtime) {
-          const sbUrl = runtime && runtime.url ? runtime.url : getRuntimeSbUrl();
-          const sbAnonKey = runtime && runtime.anonKey ? runtime.anonKey : getRuntimeSbAnonKey();
-          if (!sbUrl) return null;
-
-          const edgeLogSpinUrl = sbUrl.replace(/\/+$/, "") + "/functions/v1/log-spin";
-
-          const headers = { "Content-Type": "application/json" };
-          if (sbAnonKey) {
-            headers["apikey"] = sbAnonKey;
-            headers["Authorization"] = "Bearer " + sbAnonKey;
-          }
-
-          return fetch(edgeLogSpinUrl, {
-            method: "POST",
-            headers: headers,
-            body: JSON.stringify(
-              Object.assign(
-                {
-                  gameId: gameId,
-                  externalId: PLAYER_EXTERNAL_ID,
-                },
-                payload || {},
-              ),
+        return fetch(LOG_SPIN_API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(
+            Object.assign(
+              {
+                gameId: gameId,
+                externalId: PLAYER_EXTERNAL_ID,
+              },
+              payload || {},
             ),
-          }).catch(function () {
+          ),
+        })
+          .then(function (response) {
+            if (response && response.status !== 404) return response;
+            return readPublicSupabaseRuntime().then(function (runtime) {
+              const sbUrl = runtime && runtime.url ? runtime.url : getRuntimeSbUrl();
+              const sbAnonKey = runtime && runtime.anonKey ? runtime.anonKey : getRuntimeSbAnonKey();
+              if (!sbUrl) return null;
+
+              const edgeLogSpinUrl = sbUrl.replace(/\/+$/, "") + "/functions/v1/log-spin";
+
+              const headers = { "Content-Type": "application/json" };
+              if (sbAnonKey) {
+                headers["apikey"] = sbAnonKey;
+                headers["Authorization"] = "Bearer " + sbAnonKey;
+              }
+
+              return fetch(edgeLogSpinUrl, {
+                method: "POST",
+                headers: headers,
+                body: JSON.stringify(
+                  Object.assign(
+                    {
+                      gameId: gameId,
+                      externalId: PLAYER_EXTERNAL_ID,
+                    },
+                    payload || {},
+                  ),
+                ),
+              }).catch(function () {
+                return null;
+              });
+            });
+          })
+          .catch(function () {
             return null;
           });
-        });
       }
 
       function callGainEmailApi(payload) {

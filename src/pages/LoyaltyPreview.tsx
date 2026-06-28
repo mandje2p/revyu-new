@@ -1,14 +1,21 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTheme } from "../contexts/ThemeContext";
 import { Card, CardContent } from "../components/ui/card";
 import { Button } from "../components/ui/button";
 import { PremiumHero, PremiumPage } from "../components/PremiumPage";
-import { CopyIcon, DownloadIcon } from "lucide-react";
+import { CopyIcon, DownloadIcon, ExternalLinkIcon } from "lucide-react";
 import QRCode from "qrcode";
 import { getGameIdFromStorage, resolvePlayLink } from "../lib/playLink";
 import { isSupabaseConfigured, supabase } from "../lib/supabaseClient";
 import { ensureDefaultOrgForUser } from "../lib/org";
 import { ensureDefaultGameForOrg, seedGamesStorage } from "../lib/gamesBootstrap";
+import {
+  createCustomerPortalSession,
+  DEFAULT_BILLING_SNAPSHOT,
+  loadBillingSnapshot,
+  resolveBillingAccessState,
+} from "../lib/billing";
+import { useAuth } from "../hooks/useAuth";
 
 /**
  * Page "Aperçu & test" du module fidélité : génération du lien de jeu, QR code et actions de partage.
@@ -21,10 +28,35 @@ import { ensureDefaultGameForOrg, seedGamesStorage } from "../lib/gamesBootstrap
  */
 export const LoyaltyPreview = (): JSX.Element => {
   const { currentTheme } = useTheme();
+  const { user, session } = useAuth();
   const [copied, setCopied] = useState(false);
   const [qrCodeDataUrl, setQrCodeDataUrl] = useState<string | null>(null);
   const [qrCodeError, setQrCodeError] = useState<string | null>(null);
   const [link, setLink] = useState(() => resolvePlayLink());
+  const [billingSnapshot, setBillingSnapshot] = useState(DEFAULT_BILLING_SNAPSHOT);
+  const [portalError, setPortalError] = useState("");
+  const [isPortalLoading, setIsPortalLoading] = useState(false);
+
+  const accessState = useMemo(
+    () => resolveBillingAccessState(billingSnapshot),
+    [billingSnapshot],
+  );
+  const isTrialExpired = accessState.isTrialExpired;
+  const hasPortalAccess = Boolean(billingSnapshot.stripeCustomerId);
+
+  useEffect(() => {
+    if (!user || !isSupabaseConfigured || !supabase) return;
+    let cancelled = false;
+    loadBillingSnapshot(supabase, user)
+      .then((snapshot) => {
+        if (cancelled) return;
+        setBillingSnapshot(snapshot);
+      })
+      .catch(() => null);
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
 
   useEffect(() => {
     let cancelled = false;
@@ -142,6 +174,27 @@ export const LoyaltyPreview = (): JSX.Element => {
     anchor.click();
   };
 
+  const handleOpenPortal = useCallback(async () => {
+    if (!session?.access_token) {
+      setPortalError("Session invalide : reconnectez-vous pour gérer votre abonnement.");
+      return;
+    }
+    if (!hasPortalAccess) {
+      setPortalError("Aucune souscription Stripe active. Démarrez un abonnement depuis vos paramètres.");
+      return;
+    }
+    setIsPortalLoading(true);
+    setPortalError("");
+    try {
+      const result = await createCustomerPortalSession(session.access_token, { returnPath: "/loyalty/preview" });
+      window.location.assign(result.url);
+    } catch (error) {
+      setPortalError(error instanceof Error ? error.message : "Impossible d'ouvrir le portail client Stripe.");
+    } finally {
+      setIsPortalLoading(false);
+    }
+  }, [hasPortalAccess, session?.access_token]);
+
   return (
     <PremiumPage>
       <PremiumHero
@@ -175,7 +228,14 @@ export const LoyaltyPreview = (): JSX.Element => {
               <div className="text-[#6b7280] text-[11px] mt-2">Lien du jeu</div>
               <div className="mt-2 flex items-center gap-2 bg-white border border-gray-200 rounded-[12px] px-3 py-2">
                 <div className="text-[11px] text-[#2d2d2d] truncate flex-1 font-mono">{link}</div>
-                <button type="button" onClick={handleCopy} className="p-1 rounded hover:bg-gray-50" aria-label="Copier">
+                <button
+                  type="button"
+                  onClick={handleCopy}
+                  disabled={isTrialExpired}
+                  className="p-1 rounded hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed"
+                  aria-label="Copier le lien du jeu"
+                  title={isTrialExpired ? "Indisponible pendant l'essai expiré" : "Copier le lien du jeu"}
+                >
                   <CopyIcon className="w-4 h-4 text-[#6b7280]" />
                 </button>
               </div>
@@ -199,18 +259,43 @@ export const LoyaltyPreview = (): JSX.Element => {
               <button
                 type="button"
                 onClick={handleDownloadQrCode}
-                disabled={!qrCodeDataUrl}
+                disabled={!qrCodeDataUrl || isTrialExpired}
                 className="p-2 rounded hover:bg-white/60 disabled:opacity-40 disabled:cursor-not-allowed"
-                aria-label="Télécharger"
+                aria-label="Télécharger le QR code"
+                title={isTrialExpired ? "Indisponible pendant l'essai expiré" : "Télécharger le QR code"}
               >
                 <DownloadIcon className="w-5 h-5 text-[#3d5afe]" />
               </button>
             </div>
 
             <div className="flex flex-col items-center gap-3 pt-2">
+              {isTrialExpired ? (
+                <div
+                  role="alert"
+                  data-testid="trial-expired-banner"
+                  className="w-full max-w-[420px] rounded-[16px] border border-orange-300 bg-orange-50 p-4 text-left"
+                >
+                  <p className="text-[13px] font-semibold text-[#2d2d2d]">Période d'essai expirée</p>
+                  <p className="mt-1 text-[11px] leading-5 text-[#6b7280]">
+                    Vos 7 jours d'essai sont terminés. Pour relancer votre jeu, copier le lien ou télécharger le QR code, souscrivez à un abonnement via le portail Stripe ci-dessous.
+                  </p>
+                  {portalError ? <p className="mt-2 text-[11px] text-rose-700">{portalError}</p> : null}
+                  <Button
+                    type="button"
+                    onClick={() => void handleOpenPortal()}
+                    disabled={isPortalLoading || !hasPortalAccess}
+                    className="app-shell-button mt-3 h-auto w-full px-6 py-2 text-[12px]"
+                  >
+                    <ExternalLinkIcon className="mr-2 h-4 w-4" />
+                    {isPortalLoading ? "Ouverture du portail..." : "Changer d'abonnement via Stripe"}
+                  </Button>
+                </div>
+              ) : null}
               <Button
                 onClick={() => window.open(link, "_blank", "noopener,noreferrer")}
-                className="app-shell-button h-auto w-full max-w-[420px] px-10 py-3"
+                disabled={isTrialExpired}
+                className="app-shell-button h-auto w-full max-w-[420px] px-10 py-3 disabled:opacity-50 disabled:cursor-not-allowed"
+                title={isTrialExpired ? "Indisponible pendant l'essai expiré" : undefined}
               >
                 Tester mon jeu
               </Button>

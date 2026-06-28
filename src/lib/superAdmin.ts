@@ -158,6 +158,7 @@ export async function updateProspectImport(
     phone?: string | null;
     company?: string | null;
     notes?: string | null;
+    contacted?: boolean | null;
     merged_user_id?: string | null;
   },
 ): Promise<void> {
@@ -166,6 +167,7 @@ export async function updateProspectImport(
     ...(patch.phone !== undefined ? { phone: safeTrim(patch.phone) } : {}),
     ...(patch.company !== undefined ? { company: safeTrim(patch.company) } : {}),
     ...(patch.notes !== undefined ? { notes: safeTrim(patch.notes) } : {}),
+    ...(patch.contacted !== undefined ? { contacted: Boolean(patch.contacted) } : {}),
     ...(patch.merged_user_id !== undefined ? { merged_user_id: safeTrim(patch.merged_user_id) } : {}),
   };
 

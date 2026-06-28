@@ -21,11 +21,13 @@ import { Spinner } from "../components/ui/spinner";
 import { useTheme } from "../contexts/ThemeContext";
 import { useAuth } from "../hooks/useAuth";
 import {
+  computeNextBillingDate,
   formatBillingAmount,
   formatBillingDateLabel,
   getBillingIntervalLabel,
   getBillingStatusLabel,
   getBillingStatusTone,
+  getPlanBadge,
 } from "../lib/billing";
 import { ensureDefaultGameForOrg } from "../lib/gamesBootstrap";
 import {
@@ -479,6 +481,46 @@ export const SuperAdminWorkspace = ({ section }: { section: SuperAdminSection })
       notes: account.notes ?? "",
     });
   }, []);
+
+  const toggleContacted = useCallback(
+    async (account: EnrichedSuperAdminAccount) => {
+      if (!supabase || !account.email) {
+        setActionErrorMessage("Connectez Supabase pour mettre à jour la pastille CRM.");
+        return;
+      }
+      if (!account.prospect_import_id && account.account_kind !== "prospect") {
+        setActionErrorMessage("Cette pastille n'est disponible que pour les prospects.");
+        return;
+      }
+
+      const nextContacted = !account.contacted;
+
+      // Optimistic update sur la source de vérité (prospect_imports).
+      setProspectImports((current) =>
+        current.map((entry) =>
+          entry.id === account.prospect_import_id ? { ...entry, contacted: nextContacted } : entry,
+        ),
+      );
+
+      try {
+        if (account.prospect_import_id) {
+          await updateProspectImport(supabase, account.prospect_import_id, { contacted: nextContacted });
+        } else {
+          await refreshAccounts();
+        }
+      } catch (error) {
+        // Rollback optimiste en cas d'échec Supabase.
+        setProspectImports((current) =>
+          current.map((entry) =>
+            entry.id === account.prospect_import_id ? { ...entry, contacted: account.contacted } : entry,
+          ),
+        );
+        setActionErrorMessage(resolveDashboardErrorMessage(error));
+      }
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
 
   const handleSaveDetails = useCallback(async () => {
     if (!selectedAccount || !editForm || !supabase) return;
@@ -1251,7 +1293,14 @@ export const SuperAdminWorkspace = ({ section }: { section: SuperAdminSection })
                             const canImpersonate = Boolean(account.org_id);
                             const isBusy = impersonatingAccountId === account.account_id;
                             const billingStatus = account.billing_subscription_status ?? "inactive";
-                            const billingPlanName = account.billing_plan_name ?? (billingStatus === "inactive" ? "Aucun abonnement" : "Premium");
+                            const planBadge = getPlanBadge({
+                              subscriptionStatus: billingStatus,
+                              billingInterval: account.billing_interval ?? null,
+                            });
+                            const nextBillingIso = computeNextBillingDate(
+                              account.billing_next_billing_at ?? null,
+                              account.billing_interval ?? null,
+                            );
 
                             return (
                               <tr key={account.account_id} className="border-t border-gray-100 text-[12px] text-[#2d2d2d]">
@@ -1261,28 +1310,17 @@ export const SuperAdminWorkspace = ({ section }: { section: SuperAdminSection })
                                   <div className="mt-2 inline-flex rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-[11px] font-medium text-slate-700">
                                     {kindLabels[account.account_kind]}
                                   </div>
-                                  <div className="mt-2 text-[#6b7280]">Créé le {formatDateTime(account.created_at)}</div>
-                                  <div className="mt-1 text-[#6b7280]">Téléphone : {account.phone ?? "—"} · rôle : {account.role ?? "user"}</div>
                                 </td>
 
                                 <td className="px-4 py-4 align-top">
                                   <div className={`inline-flex rounded-full border px-3 py-1 text-[11px] font-medium ${getLifecycleBadgeClassName(account.lifecycle_stage)}`}>
                                     {stageLabels[account.lifecycle_stage]}
                                   </div>
-                                  <div className="mt-2 flex flex-wrap gap-2">
-                                    <span className={`inline-flex rounded-full border px-3 py-1 text-[11px] font-medium ${getBooleanBadgeClassName(Boolean(account.phone_verified_at))}`}>
-                                      {account.phone_verified_at ? "Téléphone vérifié" : "Téléphone à vérifier"}
-                                    </span>
-                                    <span className={`inline-flex rounded-full border px-3 py-1 text-[11px] font-medium ${getBooleanBadgeClassName(Boolean(account.onboarding_completed_at))}`}>
-                                      {account.onboarding_completed_at ? "Onboarding terminé" : "Onboarding à finaliser"}
-                                    </span>
-                                  </div>
                                 </td>
 
                                 <td className="px-4 py-4 align-top">
                                   <div className="font-medium">{account.org_name ?? "Aucune organisation"}</div>
                                   <div className="mt-1 text-[#6b7280]">Rôle membership : {account.membership_role ?? "—"}</div>
-                                  <div className="mt-1 text-[#6b7280]">Players : {formatCount(account.players_count)} · Spins : {formatCount(account.spins_count)}</div>
                                 </td>
 
                                 <td className="px-4 py-4 align-top">
@@ -1291,30 +1329,46 @@ export const SuperAdminWorkspace = ({ section }: { section: SuperAdminSection })
                                 </td>
 
                                 <td className="px-4 py-4 align-top">
-                                  <div className={`inline-flex rounded-full border px-3 py-1 text-[11px] font-medium ${getBillingBadgeClassName(billingStatus)}`}>
-                                    {getBillingStatusLabel(billingStatus)}
-                                  </div>
-                                  <div className="mt-2 font-medium">{billingPlanName}</div>
+                                  {planBadge ? (
+                                    <div className={`inline-flex rounded-full border px-3 py-1 text-[11px] font-medium ${planBadge.className}`}>
+                                      {planBadge.label}
+                                    </div>
+                                  ) : (
+                                    <div className={`inline-flex rounded-full border px-3 py-1 text-[11px] font-medium ${getBillingBadgeClassName(billingStatus)}`}>
+                                      {getBillingStatusLabel(billingStatus)}
+                                    </div>
+                                  )}
                                   <div className="mt-1 text-[#6b7280]">
                                     {formatBillingAmount(account.billing_amount_cents ?? null, "eur")}
                                     {account.billing_interval ? ` · ${getBillingIntervalLabel(account.billing_interval)}` : ""}
                                   </div>
-                                  <div className="mt-1 text-[#6b7280]">Prochaine échéance : {formatBillingDateLabel(account.billing_next_billing_at ?? null)}</div>
+                                  <div className="mt-1 text-[#6b7280]">
+                                    Prochaine échéance : {formatBillingDateLabel(nextBillingIso ?? account.billing_next_billing_at ?? null)}
+                                  </div>
                                 </td>
 
                                 <td className="px-4 py-4 align-top">
-                                  <div className="font-medium">{account.company ?? "—"}</div>
-                                  <div className="mt-1 text-[#6b7280]">{account.notes ?? "Aucune note CRM"}</div>
-                                  <div className="mt-2 flex flex-wrap gap-2">
-                                    <span className={`inline-flex rounded-full border px-3 py-1 text-[11px] font-medium ${getSourceBadgeClassName(account.source)}`}>
-                                      {sourceLabels[account.source]}
-                                    </span>
-                                    {isProspectsSection ? (
-                                      <span className={`inline-flex rounded-full border px-3 py-1 text-[11px] font-medium ${getBooleanBadgeClassName(account.contacted)}`}>
-                                        {account.contacted ? "Contacté" : "À contacter"}
-                                      </span>
-                                    ) : null}
-                                  </div>
+                                  {isProspectsSection ? (
+                                    <button
+                                      type="button"
+                                      onClick={() => void toggleContacted(account)}
+                                      aria-pressed={account.contacted}
+                                      aria-label={
+                                        account.contacted
+                                          ? `Marquer ${account.email ?? account.account_id} comme non contacté`
+                                          : `Marquer ${account.email ?? account.account_id} comme contacté`
+                                      }
+                                      className={`inline-flex rounded-full border px-3 py-1 text-[11px] font-medium transition ${
+                                        account.contacted
+                                          ? "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
+                                          : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
+                                      }`}
+                                    >
+                                      {account.contacted ? "Contacté" : "Non contacté"}
+                                    </button>
+                                  ) : (
+                                    <span className="text-[12px] text-[#6b7280]">—</span>
+                                  )}
                                 </td>
 
                                 <td className="px-4 py-4 align-top">
@@ -1327,26 +1381,25 @@ export const SuperAdminWorkspace = ({ section }: { section: SuperAdminSection })
                                     <Button
                                       type="button"
                                       variant="outline"
-                                      className="h-auto min-h-[38px] rounded-[14px] px-3 py-2 text-[12px] text-[#2d2d2d]"
+                                      className="h-9 w-9 rounded-[14px] p-0 text-[#2d2d2d]"
                                       onClick={() => selectAccountForEdition(account)}
                                       aria-label={`Modifier ${account.email ?? account.account_id}`}
+                                      title={`Modifier ${account.email ?? account.account_id}`}
                                     >
-                                      <PencilLineIcon className="mr-2 h-4 w-4" />
-                                      Modifier
+                                      <PencilLineIcon className="h-4 w-4" />
                                     </Button>
                                     <Button
                                       type="button"
                                       variant="outline"
-                                      className="h-auto min-h-[38px] rounded-[14px] px-3 py-2 text-[12px] text-[#2d2d2d]"
+                                      className="h-9 w-9 rounded-[14px] p-0 text-[#2d2d2d]"
                                       disabled={!canImpersonate || isBusy}
                                       onClick={() => handleImpersonation(account)}
                                       aria-label={`Se connecter à ${account.email ?? account.account_id}`}
+                                      title={isBusy ? "Ouverture..." : `Se connecter à ${account.email ?? account.account_id}`}
                                     >
-                                      <LogInIcon className="mr-2 h-4 w-4" />
-                                      {isBusy ? "Ouverture..." : "Se connecter"}
+                                      <LogInIcon className="h-4 w-4" />
                                     </Button>
                                   </div>
-                                  {!canImpersonate ? <div className="mt-2 text-[11px] text-[#9ca3af]">Aucun tenant exploitable pour l’instant.</div> : null}
                                 </td>
                               </tr>
                             );

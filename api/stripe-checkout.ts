@@ -1,5 +1,6 @@
 import { createAuthenticatedSupabaseClient, readBearerToken, type ApiRequest, type ApiResponse } from "./_shared/phoneVerification.js";
 import {
+  type BillingPlanCode,
   createStripeCheckoutSession,
   loadBillingSubscriptionForOrg,
   resolveOrgIdForUser,
@@ -7,8 +8,11 @@ import {
 
 type CheckoutRequestBody = {
   returnPath?: string | null;
-  plan?: "monthly" | "yearly" | null;
+  cancelPath?: string | null;
+  plan?: BillingPlanCode | null;
 };
+
+const BILLING_PLAN_CODES = new Set<BillingPlanCode>(["trial", "monthly_intro", "yearly"]);
 
 const BLOCKING_STATUSES = new Set(["active", "trialing", "past_due", "incomplete"]);
 
@@ -29,7 +33,10 @@ function parseCheckoutBody(body: unknown): { ok: true; value: CheckoutRequestBod
   if (rawBody.returnPath != null && typeof rawBody.returnPath !== "string") {
     return { ok: false, error: "Le chemin de retour est invalide." };
   }
-  if (rawBody.plan != null && rawBody.plan !== "monthly" && rawBody.plan !== "yearly") {
+  if (rawBody.cancelPath != null && typeof rawBody.cancelPath !== "string") {
+    return { ok: false, error: "Le chemin d'annulation est invalide." };
+  }
+  if (rawBody.plan != null && !BILLING_PLAN_CODES.has(rawBody.plan)) {
     return { ok: false, error: "Le plan demandé est invalide." };
   }
 
@@ -37,6 +44,7 @@ function parseCheckoutBody(body: unknown): { ok: true; value: CheckoutRequestBod
     ok: true,
     value: {
       returnPath: rawBody.returnPath ?? null,
+      cancelPath: rawBody.cancelPath ?? null,
       plan: rawBody.plan ?? null,
     },
   };
@@ -109,7 +117,8 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
       headers: req.headers,
       customerId: existingBilling?.stripe_customer_id ?? null,
       returnPath: parsedBody.value.returnPath ?? "/settings",
-      plan: parsedBody.value.plan ?? "monthly",
+      cancelPath: parsedBody.value.cancelPath ?? null,
+      plan: parsedBody.value.plan ?? "trial",
     });
 
     res.status(200).json({

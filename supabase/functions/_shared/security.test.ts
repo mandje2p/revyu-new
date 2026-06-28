@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildCorsHeaders,
   constantTimeEqual,
+  expandRevyuDomainAliases,
   extractBearerToken,
   hasExpectedInternalSecret,
   isAllowedOrigin,
@@ -33,7 +34,21 @@ describe("supabase/functions/_shared/security", () => {
       },
     };
 
-    expect(readAllowedFrontendOrigins(env)).toEqual(["https://app.revyu.fr", "https://preview.revyu.fr"]);
+    expect(readAllowedFrontendOrigins(env)).toEqual([
+      "https://app.revyu.fr",
+      "https://app.revyu.co",
+      "https://preview.revyu.fr",
+      "https://preview.revyu.co",
+    ]);
+  });
+
+  it("expandRevyuDomainAliases ajoute les alias .fr/.co sans doublons", () => {
+    expect(expandRevyuDomainAliases(["https://app.revyu.fr", "https://preview.revyu.co"])).toEqual([
+      "https://app.revyu.fr",
+      "https://app.revyu.co",
+      "https://preview.revyu.co",
+      "https://preview.revyu.fr",
+    ]);
   });
 
   it("resolveRequestOrigin retombe sur Referer quand Origin est absent", () => {
@@ -49,11 +64,11 @@ describe("supabase/functions/_shared/security", () => {
   it("isAllowedOrigin valide seulement les origines présentes dans l'allowlist", () => {
     const req = new Request("https://functions.revyu.fr/log-spin", {
       headers: {
-        Origin: "https://app.revyu.fr",
+        Origin: "https://app.revyu.co",
       },
     });
 
-    expect(isAllowedOrigin(req, ["https://app.revyu.fr"])).toBe(true);
+    expect(isAllowedOrigin(req, ["https://app.revyu.fr", "https://app.revyu.co"])).toBe(true);
     expect(isAllowedOrigin(req, ["https://preview.revyu.fr"])).toBe(false);
   });
 

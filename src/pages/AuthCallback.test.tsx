@@ -199,7 +199,7 @@ describe("AuthCallback", () => {
     expect(sessionStorage.getItem("revyu_oauth_redirect")).toBe(null);
   });
 
-  it("redirige vers /verify-phone tant que le téléphone n'est pas vérifié", async () => {
+  it("redirige vers /onboarding tant que le téléphone n'est pas vérifié (verify-phone bypassé)", async () => {
     const exchangeCodeForSession = vi.fn().mockResolvedValue(undefined);
     const { useAuth } = (await import("../hooks/useAuth")) as any;
     const supabaseClient = (await import("../lib/supabaseClient")) as any;
@@ -231,12 +231,12 @@ describe("AuthCallback", () => {
         <LocationDisplay />
         <Routes>
           <Route path="/auth/callback" element={<AuthCallback />} />
-          <Route path="/verify-phone" element={<div>VerifyPhone</div>} />
+          <Route path="/onboarding" element={<div>Onboarding</div>} />
         </Routes>
       </MemoryRouter>,
     );
 
-    await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent("/verify-phone"));
+    await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent("/onboarding"));
   });
 
   it("redirige vers /onboarding quand le téléphone est vérifié mais pas l'onboarding", async () => {
