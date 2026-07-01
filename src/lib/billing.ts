@@ -690,3 +690,52 @@ export async function createCustomerPortalSession(
 ): Promise<{ url: string }> {
   return postBillingAction("/api/stripe-portal", accessToken, payload);
 }
+
+/**
+ * Démarre (ou réinitialise) l'essai gratuit Bronze côté serveur — sans Stripe, sans CB.
+ *
+ * Le backend `POST /api/start-bronze-trial` écrit la ligne `org_billing_subscriptions`
+ * avec `subscription_status='trialing'`, `bronze_trial_ends_at = now() + 7 jours` et
+ * `current_period_end` aligné, pour que `resolveBillingAccessState()` reconnaisse
+ * l'utilisateur comme `isTrialActive` jusqu'à échéance.
+ *
+ * @param {string} accessToken JWT de session Supabase du compte courant.
+ * @returns {Promise<{ orgId: string; bronzeTrialEndsAt: string; currentPeriodEnd: string }>} Identifiant d'organisation et date de fin d'essai (ISO).
+ * @throws {Error} Si l'API backend échoue ou renvoie un compte déjà abonné Stripe.
+ * @example
+ * const { bronzeTrialEndsAt } = await startBronzeTrial(session.access_token);
+ */
+export async function startBronzeTrial(
+  accessToken: string,
+): Promise<{ orgId: string; bronzeTrialEndsAt: string; currentPeriodEnd: string }> {
+  const response = await fetch("/api/start-bronze-trial", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({}),
+  });
+
+  if (!response.ok) {
+    throw new Error(await parseBillingActionError(response));
+  }
+
+  const data = (await response.json()) as {
+    ok?: boolean;
+    orgId?: string;
+    bronzeTrialEndsAt?: string;
+    currentPeriodEnd?: string;
+    error?: string;
+  };
+
+  if (!data.orgId || !data.bronzeTrialEndsAt) {
+    throw new Error("Réponse serveur invalide pour le démarrage de l'essai Bronze.");
+  }
+
+  return {
+    orgId: data.orgId,
+    bronzeTrialEndsAt: data.bronzeTrialEndsAt,
+    currentPeriodEnd: data.currentPeriodEnd ?? data.bronzeTrialEndsAt,
+  };
+}

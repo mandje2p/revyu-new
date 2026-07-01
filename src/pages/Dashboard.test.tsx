@@ -1,11 +1,16 @@
 import React from "react";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 
 import { ThemeProvider } from "../contexts/ThemeContext";
+import { ToastProvider } from "../components/Toast";
 import { Dashboard } from "./Dashboard";
+
+vi.mock("../hooks/useAuth", () => ({
+  useAuth: () => ({ user: null, session: null }),
+}));
 
 const LocationDisplay = () => {
   const location = useLocation();
@@ -15,19 +20,21 @@ const LocationDisplay = () => {
 const renderDashboard = (initialEntries: string[] = ["/"]) =>
   render(
     <ThemeProvider>
-      <MemoryRouter initialEntries={initialEntries}>
-        <LocationDisplay />
-        <Routes>
-          <Route
-            path="/"
-            element={<Dashboard />}
-          />
-          <Route path="/google-reviews" element={<div>Google Reviews Page</div>} />
-          <Route path="/loyalty/actions" element={<div>Actions Page</div>} />
-          <Route path="/loyalty/preview" element={<div>Preview Page</div>} />
-          <Route path="/business" element={<div>Business Page</div>} />
-        </Routes>
-      </MemoryRouter>
+      <ToastProvider>
+        <MemoryRouter initialEntries={initialEntries}>
+          <LocationDisplay />
+          <Routes>
+            <Route
+              path="/"
+              element={<Dashboard />}
+            />
+            <Route path="/google-reviews" element={<div>Google Reviews Page</div>} />
+            <Route path="/loyalty/actions" element={<div>Actions Page</div>} />
+            <Route path="/loyalty/preview" element={<div>Preview Page</div>} />
+            <Route path="/business" element={<div>Business Page</div>} />
+          </Routes>
+        </MemoryRouter>
+      </ToastProvider>
     </ThemeProvider>,
   );
 

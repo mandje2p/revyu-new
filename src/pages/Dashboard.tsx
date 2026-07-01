@@ -21,6 +21,9 @@ import {
   type OrgBusinessConfigs,
 } from "../lib/orgConfigs";
 import { isSupabaseConfigured, supabase } from "../lib/supabaseClient";
+import { useAuth } from "../hooks/useAuth";
+import { loadBillingSnapshot, resolveBillingAccessState, type BillingSnapshot } from "../lib/billing";
+import { useToast } from "../components/Toast";
 
 const GOOGLE_PLACES_SYNC_STORAGE_KEY = "revyu:googlePlacesSync.v1";
 const DEFAULT_GOOGLE_PLACES_SCOPE = "default";
@@ -83,8 +86,11 @@ function readGooglePlacesSummary(gameId?: string | null): GooglePlacesSummary | 
 export const Dashboard = (): JSX.Element => {
   const navigate = useNavigate();
   const { currentTheme } = useTheme();
+  const { user, session } = useAuth();
+  const { pushToast } = useToast();
   const [interactionTab, setInteractionTab] = useState<"participants" | "reviews">("participants");
   const [snapshot, setSnapshot] = useState<AdminGameSnapshot | null>(null);
+  const [billingSnapshot, setBillingSnapshot] = useState<BillingSnapshot | null>(null);
   const [businessConfigs, setBusinessConfigs] = useState<OrgBusinessConfigs | null>(null);
   const [googleSummary, setGoogleSummary] = useState<GooglePlacesSummary | null>(null);
 
@@ -97,6 +103,23 @@ export const Dashboard = (): JSX.Element => {
     const client = supabase;
 
     let isMounted = true;
+    if (user) {
+      loadBillingSnapshot(client, user)
+        .then((billing) => {
+          if (!isMounted) return;
+          setBillingSnapshot(billing);
+          const access = resolveBillingAccessState(billing);
+          if (access.isTrialExpired) {
+            pushToast({
+              tone: "info",
+              message:
+                "Votre essai Bronze de 7 jours est terminé. Choisissez un abonnement mensuel ou annuel pour continuer.",
+              durationMs: 9000,
+            });
+          }
+        })
+        .catch(() => null);
+    }
     loadSelectedGameSnapshot(client, window.localStorage)
       .then(async (nextSnapshot) => {
         if (!isMounted || !nextSnapshot) return;

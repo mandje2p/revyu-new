@@ -25,6 +25,7 @@ import {
   readBillingPlanPreference,
   resolveBillingAccessState,
   resolveBillingPlanPreference,
+  startBronzeTrial,
   writeBillingPlanPreference,
 } from "./billing";
 
@@ -253,6 +254,48 @@ describe("billing API client", () => {
 
     await expect(createCustomerPortalSession("token-123")).rejects.toThrow(
       "Aucun client Stripe synchronisé pour ce compte.",
+    );
+  });
+});
+
+describe("startBronzeTrial", () => {
+  it("appelle /api/start-bronze-trial avec le Bearer et renvoie les dates d'essai", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        ok: true,
+        orgId: "org-1",
+        bronzeTrialEndsAt: "2026-07-08T10:00:00.000Z",
+        currentPeriodEnd: "2026-07-08T10:00:00.000Z",
+      }),
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const result = await startBronzeTrial("token-bronze");
+
+    expect(fetchMock).toHaveBeenCalledWith("/api/start-bronze-trial", {
+      method: "POST",
+      headers: { Authorization: "Bearer token-bronze", "Content-Type": "application/json" },
+      body: JSON.stringify({}),
+    });
+    expect(result).toEqual({
+      orgId: "org-1",
+      bronzeTrialEndsAt: "2026-07-08T10:00:00.000Z",
+      currentPeriodEnd: "2026-07-08T10:00:00.000Z",
+    });
+  });
+
+  it("propage l'erreur renvoyée par l'API Bronze (ex: abonnement Stripe déjà actif)", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: false,
+        json: async () => ({ error: "Un abonnement Stripe est déjà actif sur ce compte." }),
+      }),
+    );
+
+    await expect(startBronzeTrial("token-bronze")).rejects.toThrow(
+      "Un abonnement Stripe est déjà actif sur ce compte.",
     );
   });
 });

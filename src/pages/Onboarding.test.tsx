@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 
 import { Onboarding } from "./Onboarding";
+import { ToastProvider } from "../components/Toast";
 
 vi.mock("../hooks/useAuth", () => ({
   useAuth: vi.fn(),
@@ -142,13 +143,15 @@ const buildDraft = (overrides?: Record<string, unknown>) => ({
 
 const renderPage = () =>
   render(
-    <MemoryRouter initialEntries={[{ pathname: "/onboarding", state: { from: { pathname: "/dashboard" } } }]}>
-      <LocationDisplay />
-      <Routes>
-        <Route path="/onboarding" element={<Onboarding />} />
-        <Route path="/dashboard" element={<div>Dashboard</div>} />
-      </Routes>
-    </MemoryRouter>,
+    <ToastProvider>
+      <MemoryRouter initialEntries={[{ pathname: "/onboarding", state: { from: { pathname: "/dashboard" } } }]}>
+        <LocationDisplay />
+        <Routes>
+          <Route path="/onboarding" element={<Onboarding />} />
+          <Route path="/dashboard" element={<div>Dashboard</div>} />
+        </Routes>
+      </MemoryRouter>
+    </ToastProvider>,
   );
 
 describe("Onboarding", () => {
@@ -263,7 +266,15 @@ describe("Onboarding", () => {
     renderPage();
 
     expect(await screen.findByRole("heading", { name: "Plans" })).toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: /Bronze|Silver|Or/i })).toHaveLength(3);
+    const planButtons = screen
+      .getAllByTestId(/onboarding-plan-card-/)
+      .filter((node) => node.tagName === "BUTTON");
+    expect(planButtons).toHaveLength(3);
+    expect(planButtons.some((node) => node.getAttribute("data-testid") === "onboarding-plan-card-trial")).toBe(true);
+    expect(planButtons.some((node) => node.getAttribute("data-testid") === "onboarding-plan-card-monthly_intro")).toBe(true);
+    expect(planButtons.some((node) => node.getAttribute("data-testid") === "onboarding-plan-card-yearly")).toBe(true);
+    expect(screen.getAllByTestId("onboarding-plan-no-card-badge")).toHaveLength(1);
+    expect(screen.getByRole("button", { name: /sans carte bancaire/i })).toBeInTheDocument();
     expect(screen.queryByText("Callback conservé")).not.toBeInTheDocument();
     expect(screen.queryByText("Campagne prête")).not.toBeInTheDocument();
     expect(screen.getByTestId("onboarding-plans-grid")).toHaveClass("flex-1", "items-stretch");
@@ -278,7 +289,7 @@ describe("Onboarding", () => {
     expect(monthlyPlanButton).toHaveAttribute("aria-pressed", "true");
     expect(window.localStorage.getItem("revyu.billing.selectedPlan.v1")).toBe("monthly_intro");
 
-    await user.click(screen.getByRole("button", { name: /^Valider$/i }));
+    await user.click(screen.getByRole("button", { name: /Procéder au paiement/i }));
 
     await waitFor(() => expect(billingModule.createCheckoutSession).toHaveBeenCalled());
     expect(billingModule.createCheckoutSession).toHaveBeenCalledWith("token-123", {
@@ -288,6 +299,41 @@ describe("Onboarding", () => {
     });
     expect(window.localStorage.getItem("revyu.billing.selectedPlan.v1")).toBe("monthly_intro");
     expect(assignMock).toHaveBeenCalledWith("https://checkout.stripe.com/c/pay/cs_test_intro");
+  });
+
+  it("Bronze : active l'essai sans Stripe et sans CB, affiche le badge 'Sans CB'", async () => {
+    const onboardingModule = (await import("../lib/onboarding")) as any;
+    const billingModule = (await import("../lib/billing")) as any;
+
+    onboardingModule.loadOnboardingBootstrap.mockResolvedValue({
+      context: baseContext,
+      draft: buildDraft(),
+    });
+    onboardingModule.getFirstIncompleteStepIndex.mockReturnValue(4);
+    billingModule.loadBillingSnapshot.mockResolvedValue({ subscriptionStatus: "inactive" });
+    billingModule.startBronzeTrial = vi.fn().mockResolvedValue({
+      orgId: "org-1",
+      bronzeTrialEndsAt: "2026-07-08T10:00:00.000Z",
+      currentPeriodEnd: "2026-07-08T10:00:00.000Z",
+    });
+
+    const user = userEvent.setup();
+    renderPage();
+
+    expect(await screen.findByRole("heading", { name: "Plans" })).toBeInTheDocument();
+
+    const bronzeCard = screen.getByTestId("onboarding-plan-card-trial");
+    expect(bronzeCard).toBeInTheDocument();
+    expect(bronzeCard.getAttribute("aria-label")).toMatch(/sans carte bancaire/i);
+    expect(screen.getAllByTestId("onboarding-plan-no-card-badge")).toHaveLength(1);
+
+    await user.click(screen.getByRole("button", { name: /Activer Bronze/i }));
+
+    await waitFor(() => expect(billingModule.startBronzeTrial).toHaveBeenCalledWith("token-123"));
+    expect(billingModule.createCheckoutSession).not.toHaveBeenCalled();
+
+    const toast = await screen.findByTestId("toast-success");
+    expect(toast).toHaveTextContent(/Bronze activé/i);
   });
 
   it("ouvre bien l'étape 6 même si la synchronisation Stripe est encore en cours", async () => {
@@ -304,13 +350,15 @@ describe("Onboarding", () => {
     });
 
     render(
-      <MemoryRouter initialEntries={[{ pathname: "/onboarding", search: "?step=summary&plan=yearly&billing=success", state: { from: { pathname: "/dashboard" } } }]}>
-        <LocationDisplay />
-        <Routes>
-          <Route path="/onboarding" element={<Onboarding />} />
-          <Route path="/dashboard" element={<div>Dashboard</div>} />
-        </Routes>
-      </MemoryRouter>,
+      <ToastProvider>
+        <MemoryRouter initialEntries={[{ pathname: "/onboarding", search: "?step=summary&plan=yearly&billing=success", state: { from: { pathname: "/dashboard" } } }]}>
+          <LocationDisplay />
+          <Routes>
+            <Route path="/onboarding" element={<Onboarding />} />
+            <Route path="/dashboard" element={<div>Dashboard</div>} />
+          </Routes>
+        </MemoryRouter>
+      </ToastProvider>,
     );
 
     expect(await screen.findByRole("heading", { name: "Récap" })).toBeInTheDocument();
@@ -352,13 +400,15 @@ describe("Onboarding", () => {
 
     const user = userEvent.setup();
     render(
-      <MemoryRouter initialEntries={[{ pathname: "/onboarding", search: "?step=summary&plan=yearly&billing=success", state: { from: { pathname: "/dashboard" } } }]}>
-        <LocationDisplay />
-        <Routes>
-          <Route path="/onboarding" element={<Onboarding />} />
-          <Route path="/dashboard" element={<div>Dashboard</div>} />
-        </Routes>
-      </MemoryRouter>,
+      <ToastProvider>
+        <MemoryRouter initialEntries={[{ pathname: "/onboarding", search: "?step=summary&plan=yearly&billing=success", state: { from: { pathname: "/dashboard" } } }]}>
+          <LocationDisplay />
+          <Routes>
+            <Route path="/onboarding" element={<Onboarding />} />
+            <Route path="/dashboard" element={<div>Dashboard</div>} />
+          </Routes>
+        </MemoryRouter>
+      </ToastProvider>,
     );
 
     expect(await screen.findByRole("heading", { name: "Récap" })).toBeInTheDocument();

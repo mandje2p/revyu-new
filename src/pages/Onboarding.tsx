@@ -4,12 +4,14 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { GooglePlaceSearchInput } from "../components/GooglePlaceSearchInput";
 import { Progress } from "../components/ui/progress";
 import { useAuth } from "../hooks/useAuth";
+import { useToast } from "../components/Toast";
 import {
   createCheckoutSession,
   getBillingPlanOptions,
   isOnboardingBillingStatus,
   loadBillingSnapshot,
   parseBillingPlanCode,
+  startBronzeTrial,
   writeBillingPlanPreference,
   type BillingPlanOption,
   type BillingPlanCode,
@@ -52,7 +54,11 @@ const STEPS = [
   { id: "google", title: "Google", subtitle: "Connectez votre fiche d'avis en quelques instants." },
   { id: "social", title: "Réseaux sociaux", subtitle: "Ajoutez vos canaux pour prolonger l'engagement." },
   { id: "wheel", title: "Roue & gains", subtitle: "Configurez votre campagne premium avec précision." },
-  { id: "plans", title: "Plans", subtitle: "Choisissez l'offre premium puis validez avant Stripe Checkout." },
+  {
+    id: "plans",
+    title: "Plans",
+    subtitle: "Choisissez Bronze pour démarrer sans carte bancaire, ou Silver / Or pour aller plus loin.",
+  },
   { id: "summary", title: "Récap", subtitle: "Confirmez votre activation après le retour Stripe." },
 ] as const;
 
@@ -255,7 +261,7 @@ function getPlanCardStatusLabel(isActive: boolean): string {
 function getOnboardingPlanCaption(plan: BillingPlanOption): string {
   switch (plan.code) {
     case "trial":
-      return "Démarrage rapide avec 7 jours pour tout configurer.";
+      return "7 jours d'essai, aucune carte bancaire requise. Passez à Silver ou Gold à tout moment.";
     case "monthly_intro":
       return "Cadence mensuelle souple avec remise de lancement.";
     case "yearly":
@@ -263,6 +269,19 @@ function getOnboardingPlanCaption(plan: BillingPlanOption): string {
     default:
       return "Checkout Stripe sécurisé puis retour sur le récap.";
   }
+}
+
+/**
+ * Indique si le code de plan correspond au Bronze (essai gratuit sans CB).
+ *
+ * @param {BillingPlanCode} planCode Code de plan.
+ * @returns {boolean} `true` pour le plan trial (Bronze).
+ * @throws {never} Ne lève pas d'erreur.
+ * @example
+ * isBronzePlanCode("trial"); // true
+ */
+function isBronzePlanCode(planCode: BillingPlanCode): boolean {
+  return planCode === "trial";
 }
 
 /**
@@ -296,22 +315,6 @@ function getConfiguredSocialChannelsLabel(social: OnboardingDraft["social"]): st
 export const Onboarding = (): JSX.Element => {
   const navigate = useNavigate();
   const location = useLocation();
-  // #region debug-point C:callback-query
-  React.useEffect(() => {
-    fetch("http://127.0.0.1:7777/event", {
-      method: "POST",
-      body: JSON.stringify({
-        sessionId: "onboarding-stripe-403",
-        runId: "pre-fix",
-        hypothesisId: "C",
-        location: "src/pages/Onboarding.tsx:callback-query",
-        msg: "[DEBUG] Callback query received in onboarding",
-        data: { search: location.search },
-        ts: Date.now(),
-      }),
-    }).catch(() => {});
-  }, [location.search]);
-  // #endregion
   const billingPlans = React.useMemo(() => getBillingPlanOptions(), []);
   const stripeCallbackStatus = React.useMemo<StripeCallbackStatus>(() => {
     const value = new URLSearchParams(location.search).get("billing");
@@ -343,6 +346,7 @@ export const Onboarding = (): JSX.Element => {
     [location.state],
   );
   const { user, session, profile, isProfileLoading, refreshProfile, isOnboardingComplete } = useAuth();
+  const { pushToast } = useToast();
   const [context, setContext] = React.useState<OnboardingContext | null>(null);
   const [draft, setDraft] = React.useState<OnboardingDraft | null>(null);
   const [stepIndex, setStepIndex] = React.useState(0);
@@ -397,43 +401,7 @@ export const Onboarding = (): JSX.Element => {
 
         if (firstIncompleteStepIndex >= 4 && stripeCallbackStatus === "success" && stripeRequestedStep === "summary") {
           nextStepIndex = 5;
-          // #region debug-point B:bootstrap-billing-sync
-          fetch("http://127.0.0.1:7777/event", {
-            method: "POST",
-            body: JSON.stringify({
-              sessionId: "onboarding-stripe-403",
-              runId: "pre-fix",
-              hypothesisId: "B",
-              location: "src/pages/Onboarding.tsx:bootstrap-billing-sync",
-              msg: "[DEBUG] Billing sync requested during Stripe return bootstrap",
-              data: {
-                firstIncompleteStepIndex,
-                stripeCallbackStatus,
-                stripeRequestedStep,
-                stripeRequestedPlan,
-              },
-              ts: Date.now(),
-            }),
-          }).catch(() => {});
-          // #endregion
           const billingSync = await loadOnboardingBillingSnapshotWithRetry(supabaseClient, user, [0]);
-          // #region debug-point A:bootstrap-billing-sync-result
-          fetch("http://127.0.0.1:7777/event", {
-            method: "POST",
-            body: JSON.stringify({
-              sessionId: "onboarding-stripe-403",
-              runId: "pre-fix",
-              hypothesisId: "A",
-              location: "src/pages/Onboarding.tsx:bootstrap-billing-sync-result",
-              msg: "[DEBUG] Billing sync result during Stripe return bootstrap",
-              data: {
-                isReady: billingSync.isReady,
-                subscriptionStatus: billingSync.snapshot?.subscriptionStatus ?? null,
-              },
-              ts: Date.now(),
-            }),
-          }).catch(() => {});
-          // #endregion
           nextBillingConfirmed = billingSync.isReady;
         }
 
@@ -466,7 +434,7 @@ export const Onboarding = (): JSX.Element => {
     if (isBootstrapping) return;
     if (stepIndex < 4) return;
     if (stripeCallbackStatus === "cancelled") {
-      setError("La souscription Stripe a été annulée. Choisissez un plan pour reprendre l'activation.");
+      setError("L'activation a été annulée. Choisissez un plan Bronze (sans CB) ou Silver / Gold pour reprendre.");
       setStepIndex(4);
       return;
     }
@@ -486,23 +454,6 @@ export const Onboarding = (): JSX.Element => {
 
     loadOnboardingBillingSnapshotWithRetry(supabase, user, [0, 1800])
       .then((result) => {
-        // #region debug-point B:summary-retry-result
-        fetch("http://127.0.0.1:7777/event", {
-          method: "POST",
-          body: JSON.stringify({
-            sessionId: "onboarding-stripe-403",
-            runId: "pre-fix",
-            hypothesisId: "B",
-            location: "src/pages/Onboarding.tsx:summary-retry-result",
-            msg: "[DEBUG] Summary retry billing sync result",
-            data: {
-              isReady: result.isReady,
-              subscriptionStatus: result.snapshot?.subscriptionStatus ?? null,
-            },
-            ts: Date.now(),
-          }),
-        }).catch(() => {});
-        // #endregion
         if (!active || !result.isReady) return;
         setIsBillingConfirmed(true);
       })
@@ -565,7 +516,8 @@ export const Onboarding = (): JSX.Element => {
   };
 
   /**
-   * Ouvre Stripe Checkout avec le plan déjà sélectionné dans l'étape Plans.
+   * Valide le plan choisi à l'étape "Plans" : démarre l'essai Bronze sans Stripe
+   * (aucune carte bancaire demandée) ou ouvre Stripe Checkout pour Silver / Gold.
    *
    * @param {BillingPlanCode} planCode Code du plan premium confirmé par l'utilisateur.
    * @returns {Promise<void>}
@@ -583,6 +535,17 @@ export const Onboarding = (): JSX.Element => {
     setIsSubmitting(true);
 
     try {
+      if (planCode === "trial") {
+        const result = await startBronzeTrial(session.access_token);
+        setIsBillingConfirmed(true);
+        pushToast({
+          tone: "success",
+          message: `Bronze activé : 7 jours d'essai offerts, sans carte bancaire. Expire le ${new Date(result.bronzeTrialEndsAt).toLocaleDateString("fr-FR")}.`,
+        });
+        setStepIndex(5);
+        return;
+      }
+
       const result = await createCheckoutSession(session.access_token, {
         plan: planCode,
         returnPath: buildOnboardingBillingPath("summary", planCode),
@@ -591,7 +554,7 @@ export const Onboarding = (): JSX.Element => {
 
       window.location.assign(result.url);
     } catch (nextError) {
-      setError(nextError instanceof Error ? nextError.message : "Impossible d'ouvrir Stripe Checkout.");
+      setError(nextError instanceof Error ? nextError.message : "Impossible d'activer votre plan.");
       setIsSubmitting(false);
     }
   };
@@ -646,7 +609,7 @@ export const Onboarding = (): JSX.Element => {
       }
 
       if (stepIndex === 4) {
-        throw new Error("Sélectionnez un plan puis cliquez sur Valider pour ouvrir Stripe Checkout.");
+        throw new Error("Sélectionnez un plan puis cliquez sur Valider pour finaliser votre activation.");
       }
 
       const billingSync = await loadOnboardingBillingSnapshotWithRetry(
@@ -654,24 +617,6 @@ export const Onboarding = (): JSX.Element => {
         user,
         isBillingConfirmed ? [0] : ONBOARDING_BILLING_SYNC_RETRY_DELAYS_MS,
       );
-      // #region debug-point A:final-billing-sync-result
-      fetch("http://127.0.0.1:7777/event", {
-        method: "POST",
-        body: JSON.stringify({
-          sessionId: "onboarding-stripe-403",
-          runId: "pre-fix",
-          hypothesisId: "A",
-          location: "src/pages/Onboarding.tsx:final-billing-sync-result",
-          msg: "[DEBUG] Final step billing sync result",
-          data: {
-            isReady: billingSync.isReady,
-            subscriptionStatus: billingSync.snapshot?.subscriptionStatus ?? null,
-            isBillingConfirmed,
-          },
-          ts: Date.now(),
-        }),
-      }).catch(() => {});
-      // #endregion
       if (!billingSync.isReady) {
         throw new Error("Le retour Stripe est bien reçu, mais la synchronisation de l'abonnement n'est pas encore terminée. Réessayez dans quelques secondes.");
       }
@@ -1035,10 +980,10 @@ export const Onboarding = (): JSX.Element => {
             {stepIndex === 4 ? (
               <div className="flex h-full min-h-0 flex-col gap-6 pt-6 md:pt-10">
                 <div className="max-w-3xl">
-                  <p className="text-xs uppercase tracking-[0.32em] text-[#7b7396]">Étape Stripe</p>
-                  <h2 className="mt-3 text-2xl font-semibold text-[#1f1838]">Choisissez votre plan premium</h2>
+                  <p className="text-xs uppercase tracking-[0.32em] text-[#7b7396]">Étape Plans</p>
+                  <h2 className="mt-3 text-2xl font-semibold text-[#1f1838]">Choisissez votre plan</h2>
                   <p className="mt-2 text-sm leading-6 text-[#625c7d]">
-                    Sélectionnez Bronze, Silver ou Or. La carte retenue est envoyée à Stripe au clic sur Valider.
+                    Bronze démarre votre essai <strong>sans carte bancaire</strong>. Silver et Gold ouvrent Stripe Checkout au clic sur Valider.
                   </p>
                 </div>
 
@@ -1047,6 +992,7 @@ export const Onboarding = (): JSX.Element => {
                     const isActive = draft.billingPlan === plan.code;
                     const styles = getOnboardingPlanStyles(plan.code);
                     const tierLabel = getOnboardingPlanTier(plan.code);
+                    const isBronze = isBronzePlanCode(plan.code);
                     return (
                       <button
                         key={plan.code}
@@ -1054,8 +1000,9 @@ export const Onboarding = (): JSX.Element => {
                         type="button"
                         onClick={() => handlePlanSelection(plan.code)}
                         aria-pressed={isActive}
+                        aria-label={isBronze ? `${tierLabel} — sans carte bancaire, 7 jours d'essai` : tierLabel}
                         disabled={isSubmitting}
-                        className={`flex h-full min-h-[310px] flex-col rounded-[28px] border p-5 text-left transition ${
+                        className={`flex h-full min-h-[340px] flex-col rounded-[28px] border p-5 text-left transition ${
                           isActive
                             ? "border-[#2a2146] bg-[#2a2146] text-white shadow-[0_22px_48px_rgba(42,33,70,0.18)]"
                             : `${styles.border} ${styles.surface} text-[#2d2448] hover:border-[#c4bad9] hover:bg-white`
@@ -1069,13 +1016,27 @@ export const Onboarding = (): JSX.Element => {
                           >
                             {tierLabel}
                           </span>
-                          <span
-                            className={`rounded-full px-3 py-1 text-[11px] font-medium ${
-                              isActive ? "border border-white/10 bg-white/10 text-white/80" : "border border-transparent bg-white/70 text-[#7a7293]"
-                            }`}
-                          >
-                            {plan.badge}
-                          </span>
+                          <div className="flex items-center gap-2">
+                            {isBronze ? (
+                              <span
+                                data-testid="onboarding-plan-no-card-badge"
+                                className={`rounded-full border px-3 py-1 text-[11px] font-bold uppercase tracking-[0.12em] ${
+                                  isActive
+                                    ? "border-emerald-200/60 bg-emerald-200/20 text-emerald-50"
+                                    : "border-emerald-300 bg-emerald-50 text-emerald-700"
+                                }`}
+                              >
+                                Sans CB
+                              </span>
+                            ) : null}
+                            <span
+                              className={`rounded-full px-3 py-1 text-[11px] font-medium ${
+                                isActive ? "border border-white/10 bg-white/10 text-white/80" : "border border-transparent bg-white/70 text-[#7a7293]"
+                              }`}
+                            >
+                              {plan.badge}
+                            </span>
+                          </div>
                         </div>
 
                         <div className="mt-8">
@@ -1097,7 +1058,11 @@ export const Onboarding = (): JSX.Element => {
                           </div>
                           <p className={`mt-3 text-lg font-semibold ${isActive ? "text-white" : "text-[#1f1838]"}`}>{plan.priceLabel}</p>
                           <p className={`mt-3 text-xs leading-5 ${isActive ? "text-white/80" : "text-[#7b7396]"}`}>
-                            {getPlanCardStatusLabel(isActive)}
+                            {isActive
+                              ? isBronze
+                                ? "Valider pour activer Bronze (sans CB)"
+                                : "Valider pour ouvrir Stripe Checkout"
+                              : "Cliquer pour sélectionner"}
                           </p>
                         </div>
                       </button>
@@ -1193,10 +1158,12 @@ export const Onboarding = (): JSX.Element => {
             >
               {isSubmitting
                 ? stepIndex === 4
-                  ? "Redirection..."
+                  ? "Activation..."
                   : "Enregistrement..."
                 : stepIndex === 4
-                  ? "Valider"
+                  ? isBronzePlanCode(selectedPlan.code)
+                    ? "Activer Bronze (sans CB)"
+                    : "Procéder au paiement"
                   : stepIndex === 5
                     ? getFinalStepButtonLabel(isBillingConfirmed)
                     : "Continuer"}
