@@ -10,6 +10,12 @@ import { REVUY_PENDING_TOAST_KEY } from "./routes";
 export interface PendingToast {
   tone: ToastTone;
   message: string;
+  /**
+   * Durée d'affichage du toast en millisecondes (par défaut 4000ms).
+   * Permet de surcharger pour les messages importants qui doivent rester
+   * plus longtemps à l'écran (ex: confirmation d'inscription).
+   */
+  durationMs?: number;
 }
 
 function isValidPendingToast(value: unknown): value is PendingToast {

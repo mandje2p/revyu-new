@@ -373,7 +373,8 @@ describe("AuthCallback", () => {
     expect(stored).not.toBeNull();
     const parsed = JSON.parse(stored as string);
     expect(parsed.tone).toBe("success");
-    expect(parsed.message).toMatch(/E-mail et inscription confirmés/);
-    expect(parsed.message).toMatch(/identifiants/);
+    expect(parsed.message).toMatch(/Inscription confirmée/);
+    expect(parsed.message).toMatch(/veuillez vous connecter/i);
+    expect(parsed.durationMs).toBe(12000);
   });
 });

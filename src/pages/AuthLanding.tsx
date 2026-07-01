@@ -41,7 +41,7 @@ export const AuthLanding = ({ initialMode = "signin" }: AuthLandingProps): JSX.E
   useEffect(() => {
     const pending = consumePendingToast();
     if (!pending) return;
-    pushToast({ tone: pending.tone, message: pending.message });
+    pushToast({ tone: pending.tone, message: pending.message, durationMs: pending.durationMs });
   }, [pushToast]);
 
   /**
