@@ -366,7 +366,7 @@ describe("Onboarding", () => {
     expect(screen.getByTestId("onboarding-billing-sync-card")).toBeInTheDocument();
     expect(screen.getByTestId("onboarding-summary-grid")).toHaveClass("w-full", "md:grid-cols-2");
     expect(screen.queryByText("Prêt pour l'ouverture admin")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Vérifier Stripe puis ouvrir l'espace admin/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Vérifier l'activation puis accéder à Revyu/i })).toBeInTheDocument();
   });
 
   it("finalise l'onboarding depuis l'étape 6 Récap après retour Stripe", async () => {
@@ -412,8 +412,8 @@ describe("Onboarding", () => {
     );
 
     expect(await screen.findByRole("heading", { name: "Récap" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Finaliser et ouvrir l'espace admin/i })).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: /Finaliser et ouvrir l'espace admin/i }));
+    expect(screen.getByRole("button", { name: /Accéder à Revyu/i })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /Accéder à Revyu/i }));
 
     await waitFor(() => expect(onboardingModule.finalizeOnboarding).toHaveBeenCalled());
     await waitFor(() => expect(refreshProfile).toHaveBeenCalled());

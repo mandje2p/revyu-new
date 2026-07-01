@@ -59,7 +59,7 @@ const STEPS = [
     title: "Plans",
     subtitle: "Choisissez Bronze pour démarrer sans carte bancaire, ou Silver / Or pour aller plus loin.",
   },
-  { id: "summary", title: "Récap", subtitle: "Confirmez votre activation après le retour Stripe." },
+  { id: "summary", title: "Récap", subtitle: "Vérifiez votre activation puis accédez à votre espace Revyu." },
 ] as const;
 
 type StripeCallbackStatus = "success" | "cancelled" | null;
@@ -233,7 +233,7 @@ function getBillingSyncDescription(isBillingConfirmed: boolean): string {
  * getFinalStepButtonLabel(false);
  */
 function getFinalStepButtonLabel(isBillingConfirmed: boolean): string {
-  return isBillingConfirmed ? "Finaliser et ouvrir l'espace admin" : "Vérifier Stripe puis ouvrir l'espace admin";
+  return isBillingConfirmed ? "Accéder à Revyu" : "Vérifier l'activation puis accéder à Revyu";
 }
 
 /**
@@ -543,6 +543,7 @@ export const Onboarding = (): JSX.Element => {
           message: `Bronze activé : 7 jours d'essai offerts, sans carte bancaire. Expire le ${new Date(result.bronzeTrialEndsAt).toLocaleDateString("fr-FR")}.`,
         });
         setStepIndex(5);
+        setIsSubmitting(false);
         return;
       }
 
@@ -1075,9 +1076,11 @@ export const Onboarding = (): JSX.Element => {
             {stepIndex === 5 ? (
               <div className="flex h-full min-h-0 flex-col gap-4">
                 <div className="rounded-[24px] border border-emerald-200 bg-[linear-gradient(135deg,#e9fff5_0%,#ffffff_100%)] p-5">
-                  <p className="text-xs uppercase tracking-[0.32em] text-emerald-700">Retour Stripe</p>
+                  <p className="text-xs uppercase tracking-[0.32em] text-emerald-700">
+                    {isBronzePlanCode(selectedPlan.code) ? "Activation Bronze" : "Retour Stripe"}
+                  </p>
                   <h2 className="mt-3 text-2xl font-semibold text-[#1f1838]">
-                    {stripeCallbackStatus === "success" && isBillingConfirmed ? "Souscription confirmée" : "Finalisez votre activation"}
+                    {stripeCallbackStatus === "success" && isBillingConfirmed ? "Abonnement confirmé" : "Finalisez votre activation"}
                   </h2>
                   <p className="mt-2 text-sm leading-6 text-[#5d5675]">
                     Votre plan <span className="font-semibold text-[#1f1838]">{getOnboardingPlanTier(selectedPlan.code)}</span> est prêt.
@@ -1092,7 +1095,9 @@ export const Onboarding = (): JSX.Element => {
                   <p className={`text-sm font-semibold ${isBillingConfirmed ? "text-[#24613f]" : "text-[#8a6512]"}`}>{getBillingSyncLabel(isBillingConfirmed)}</p>
                   <p className={`mt-2 text-sm ${isBillingConfirmed ? "text-[#4a6a58]" : "text-[#7b631f]"}`}>{getBillingSyncDescription(isBillingConfirmed)}</p>
                   <p className="mt-3 text-xs leading-5 text-[#64816f]">
-                    Le callback Stripe vous ramène bien sur l'étape 6 avant l'ouverture de l'espace admin.
+                    {isBronzePlanCode(selectedPlan.code)
+                      ? "Bronze est activé sans carte bancaire : vous accédez directement à votre espace."
+                      : "Le callback Stripe vous ramène bien sur l'étape 6 avant l'ouverture de l'espace admin."}
                   </p>
                 </div>
 
