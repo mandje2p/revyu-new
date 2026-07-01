@@ -96,9 +96,85 @@ function mapProfileRow(row: AuthProfileRow | null | undefined, fallbackPhone: st
       typeof row?.phone_verified_at === "string" && row.phone_verified_at.trim() ? row.phone_verified_at.trim() : null,
     onboarding_completed_at:
       typeof row?.onboarding_completed_at === "string" && row.onboarding_completed_at.trim()
-        ? row.onboarding_completed_at.trim()
-        : null,
+        ? row.onboarding_completed_at.trim() : null,
   };
+}
+
+/**
+ * Patterns d'erreurs SMTP IONOS indiquant qu'une adresse e-mail destinataire est invalide
+ * ou que le domaine n'a pas de record MX/A/AAAA configuré.
+ *
+ * On les détecte côté front pour afficher un message clair à l'utilisateur, au lieu
+ * du générique "Error sending confirmation email" renvoyé par Supabase Auth.
+ */
+const UNDELIVERABLE_EMAIL_PATTERNS: RegExp[] = [
+  /mailbox unavailable/i,
+  /no such user/i,
+  /user (?:does not|doesn't) exist/i,
+  /address not found/i,
+  /recipient (?:rejected|unknown)/i,
+  /invalid DNS MX/i,
+  /invalid DNS A\/AAAA/i,
+  /MX or A\/AAAA resource record/i,
+  /requested action not taken/i,
+  /\b550\b/,
+  /\b554\b/,
+  /\b553\b/,
+  /\b551\b/,
+  /\b552\b/,
+];
+
+/**
+ * Convertit une erreur Supabase en message utilisateur exploitable, en français.
+ *
+ * Détecte notamment le cas "le domaine destinataire n'a pas de DNS" / "mailbox
+ * unavailable" pour proposer un message clair à la place du générique
+ * "Error sending confirmation email" renvoyé par Supabase Auth.
+ *
+ * @param {unknown} error Erreur brute (Supabase `AuthApiError` ou autre).
+ * @returns {string} Message prêt à afficher dans l'UI.
+ * @throws {never} Ne lève jamais ; retourne un fallback si la forme est inattendue.
+ * @example
+ * const message = friendlyAuthError(authError);
+ */
+export function friendlyAuthError(error: unknown): string {
+  const message = error instanceof Error ? error.message : typeof error === "string" ? error : "";
+  if (!message) {
+    return "Une erreur inattendue est survenue. Réessayez dans quelques instants.";
+  }
+
+  const normalized = message.toLowerCase();
+  const isUndeliverable = UNDELIVERABLE_EMAIL_PATTERNS.some((pattern) => pattern.test(normalized));
+
+  if (isUndeliverable) {
+    return "Cette adresse e-mail n'existe pas ou ne peut pas recevoir de messages. Vérifiez l'adresse saisie puis réessayez.";
+  }
+
+  if (/rate.?limit|too many requests|email rate limit/i.test(normalized)) {
+    return "Trop de tentatives. Réessayez dans quelques minutes.";
+  }
+
+  if (/user already registered|already been registered|email address.*already/i.test(normalized)) {
+    return "Cette adresse e-mail est déjà utilisée. Connectez-vous ou utilisez une autre adresse.";
+  }
+
+  if (/password/i.test(normalized) && /short|weak|characters/i.test(normalized)) {
+    return "Mot de passe trop faible : utilisez au moins 8 caractères avec majuscule, minuscule et chiffre.";
+  }
+
+  if (/invalid login|invalid credentials|invalid email or password/i.test(normalized)) {
+    return "Identifiants incorrects. Vérifiez votre e-mail et votre mot de passe.";
+  }
+
+  if (/token.*expired|expired.*token/i.test(normalized)) {
+    return "Le lien a expiré. Demandez un nouveau lien.";
+  }
+
+  if (/network|fetch|failed to fetch/i.test(normalized)) {
+    return "Connexion impossible. Vérifiez votre réseau et réessayez.";
+  }
+
+  return message;
 }
 
 /**
@@ -321,7 +397,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }): JSX.Element
           },
         },
       });
-      if (error) throw error;
+      if (error) {
+        throw new Error(friendlyAuthError(error));
+      }
       setSession(data.session ?? null);
       setUser(data.session?.user ?? null);
       return { hasActiveSession: Boolean(data.session) };

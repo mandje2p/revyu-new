@@ -1,7 +1,9 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { CustomLogin } from "../components/ui/custom-login";
+import { useToast } from "../components/Toast";
 import { useAuth } from "../hooks/useAuth";
+import { consumePendingToast } from "../lib/pendingToast";
 import {
   AUTH_ALIAS_PATH,
   AUTH_CALLBACK_PATH,
@@ -10,6 +12,7 @@ import {
   AUTH_LOGIN_PATH,
   AUTH_SIGNUP_PATH,
   DASHBOARD_PATH,
+  REVUY_OAUTH_REDIRECT_KEY,
   sanitizeInternalRedirectPath,
   VERIFY_PHONE_PATH,
 } from "../lib/routes";
@@ -21,6 +24,9 @@ type AuthLandingProps = {
 /**
  * Affiche l'écran public de connexion à la racine et calcule la meilleure redirection post-auth.
  *
+ * Au montage, lit un éventuel "toast différé" déposé par `AuthCallback` (ex: confirmation
+ * d'e-mail réussie) et le pousse via `useToast()` puis le supprime de `sessionStorage`.
+ *
  * @returns {JSX.Element} Le formulaire de connexion principal avec CTA d'inscription et OAuth Google.
  * @throws {never} Ne lève pas d'erreur ; les échecs d'auth sont affichés dans l'interface enfant.
  * @example
@@ -30,6 +36,13 @@ export const AuthLanding = ({ initialMode = "signin" }: AuthLandingProps): JSX.E
   const navigate = useNavigate();
   const location = useLocation();
   const { login, signup, signInWithGoogle, forgotPassword } = useAuth();
+  const { pushToast } = useToast();
+
+  useEffect(() => {
+    const pending = consumePendingToast();
+    if (!pending) return;
+    pushToast({ tone: pending.tone, message: pending.message });
+  }, [pushToast]);
 
   /**
    * Sécurise la redirection après connexion/OAuth et évite les boucles vers les écrans publics d'auth.
@@ -53,7 +66,7 @@ export const AuthLanding = ({ initialMode = "signin" }: AuthLandingProps): JSX.E
 
   const handleGoogleSignIn = async () => {
     const from = getSafeRedirectPath();
-    sessionStorage.setItem("revyu_oauth_redirect", from);
+    sessionStorage.setItem(REVUY_OAUTH_REDIRECT_KEY, from);
     await signInWithGoogle(true);
   };
 

@@ -25,6 +25,20 @@ export const AUTH_FORGOT_PASSWORD_PATH = "/auth/forgot-password";
 export const AUTH_CALLBACK_PATH = "/auth/callback";
 
 /**
+ * Clé `sessionStorage` consommée par l'écran d'auth pour afficher un toast
+ * post-callback (ex: "E-mail confirmé, vous pouvez vous connecter").
+ *
+ * Valeur sérialisée : `{ tone: "success" | "info" | "error", message: string }`.
+ */
+export const REVUY_PENDING_TOAST_KEY = "revyu.pending_toast";
+
+/**
+ * Clé `sessionStorage` utilisée par l'OAuth Google pour mémoriser la route d'origine
+ * à rejoindre après le callback Supabase. Lue puis supprimée par `AuthCallback`.
+ */
+export const REVUY_OAUTH_REDIRECT_KEY = "revyu_oauth_redirect";
+
+/**
  * Chemins privés liés au parcours d'activation.
  */
 export const VERIFY_PHONE_PATH = "/verify-phone";

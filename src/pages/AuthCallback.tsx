@@ -5,6 +5,7 @@ import { isSupabaseConfigured, supabase } from "../lib/supabaseClient";
 import { ensureDefaultOrgForUserDetailed } from "../lib/org";
 import { ensureDefaultGameForOrg, seedGamesStorage } from "../lib/gamesBootstrap";
 import { resolveLegacyOnboardingCompletion } from "../lib/onboarding";
+import { setPendingToast } from "../lib/pendingToast";
 import {
   AUTH_ALIAS_PATH,
   AUTH_CALLBACK_PATH,
@@ -14,9 +15,39 @@ import {
   AUTH_SIGNUP_PATH,
   DASHBOARD_PATH,
   ONBOARDING_PATH,
+  REVUY_OAUTH_REDIRECT_KEY,
   VERIFY_PHONE_PATH,
   sanitizeInternalRedirectPath,
 } from "../lib/routes";
+
+/**
+ * Délai (en secondes) sous lequel on considère une confirmation d'e-mail comme "fraîche".
+ *
+ * Si `user.email_confirmed_at` est défini à une date postérieure à `now - FRESH_CONFIRM_WINDOW_S`,
+ * on en déduit que l'utilisateur vient de cliquer sur le lien de confirmation de Supabase
+ * et on le renvoie explicitement sur la page de connexion avec un toast de succès.
+ */
+const FRESH_CONFIRM_WINDOW_S = 120;
+
+/**
+ * Détermine si la session issue du callback correspond à une confirmation d'e-mail fraîche.
+ *
+ * Heuristique : `user.email_confirmed_at` est défini et date de moins de `FRESH_CONFIRM_WINDOW_S`.
+ *
+ * @param {{ email_confirmed_at?: string | null }} user Utilisateur Supabase courant.
+ * @returns {boolean} `true` si la confirmation est considérée comme venant de se produire.
+ * @throws {never} Ne lève pas d'erreur ; les timestamps invalides renvoient `false`.
+ * @example
+ * isFreshEmailConfirmation(currentUser); // true après un clic sur le lien de confirmation
+ */
+function isFreshEmailConfirmation(user: { email_confirmed_at?: string | null } | null | undefined): boolean {
+  if (!user || typeof user.email_confirmed_at !== "string" || !user.email_confirmed_at.trim()) {
+    return false;
+  }
+  const confirmedAt = Date.parse(user.email_confirmed_at);
+  if (Number.isNaN(confirmedAt)) return false;
+  return Date.now() - confirmedAt <= FRESH_CONFIRM_WINDOW_S * 1000;
+}
 
 /**
  * Page de callback OAuth/PKCE : échange le code contre une session puis redirige l'utilisateur.
@@ -56,6 +87,7 @@ export const AuthCallback = (): JSX.Element => {
         hasHandledRef.current = true;
         let shouldRedirectToVerifyPhone = false;
         let shouldRedirectToOnboarding = false;
+        let freshEmailConfirmation = false;
         if (isSupabaseConfigured && supabase) {
           const { data } = await supabase.auth.getSession();
           const currentSession = data.session ?? session;
@@ -63,6 +95,8 @@ export const AuthCallback = (): JSX.Element => {
           if (!currentUser) {
             throw new Error("Session utilisateur introuvable après authentification");
           }
+
+          freshEmailConfirmation = isFreshEmailConfirmation(currentUser);
 
           const { orgId } = await ensureDefaultOrgForUserDetailed(supabase, currentUser);
           if (orgId) {
@@ -89,8 +123,8 @@ export const AuthCallback = (): JSX.Element => {
           shouldRedirectToVerifyPhone = !phoneVerifiedAt;
           shouldRedirectToOnboarding = Boolean(phoneVerifiedAt) && !onboardingCompletedAt;
         }
-        const rawRedirect = sessionStorage.getItem("revyu_oauth_redirect");
-        sessionStorage.removeItem("revyu_oauth_redirect");
+        const rawRedirect = sessionStorage.getItem(REVUY_OAUTH_REDIRECT_KEY);
+        sessionStorage.removeItem(REVUY_OAUTH_REDIRECT_KEY);
         const redirect = sanitizeInternalRedirectPath(rawRedirect, {
           fallbackPath: DASHBOARD_PATH,
           blockedPaths: [
@@ -102,6 +136,15 @@ export const AuthCallback = (): JSX.Element => {
             AUTH_CALLBACK_PATH,
           ],
         });
+
+        if (freshEmailConfirmation) {
+          setPendingToast({
+            tone: "success",
+            message: "Votre adresse e-mail est confirmée. Connectez-vous avec vos identifiants pour accéder à votre espace.",
+          });
+          navigate(AUTH_LOGIN_PATH, { replace: true });
+          return;
+        }
 
         if (shouldRedirectToVerifyPhone) {
           navigate(ONBOARDING_PATH, { replace: true, state: { from: { pathname: redirect } } });

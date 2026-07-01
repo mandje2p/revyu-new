@@ -330,4 +330,49 @@ describe("AuthCallback", () => {
     await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent("/users"));
     expect(onboardingModule.resolveLegacyOnboardingCompletion).toHaveBeenCalledTimes(1);
   });
+
+  it("confirmation d'e-mail fraîche : dépose un toast et redirige vers /auth/login", async () => {
+    const exchangeCodeForSession = vi.fn().mockResolvedValue(undefined);
+    const { useAuth } = (await import("../hooks/useAuth")) as any;
+    const supabaseClient = (await import("../lib/supabaseClient")) as any;
+    useAuth.mockReturnValue({ exchangeCodeForSession, session: null, isLoading: false });
+    supabaseClient.supabase.auth.getSession.mockResolvedValueOnce({
+      data: {
+        session: {
+          user: {
+            id: "u-fresh",
+            email_confirmed_at: new Date().toISOString(),
+          },
+        },
+      },
+    });
+    supabaseClient.supabase.from.mockReturnValueOnce({
+      select: vi.fn(() => ({
+        eq: vi.fn(() => ({
+          maybeSingle: vi.fn(async () => ({
+            data: { phone_verified_at: null, onboarding_completed_at: null },
+            error: null,
+          })),
+        })),
+      })),
+    });
+
+    render(
+      <MemoryRouter initialEntries={["/auth/callback"]}>
+        <LocationDisplay />
+        <Routes>
+          <Route path="/auth/callback" element={<AuthCallback />} />
+          <Route path="/auth/login" element={<div>Login</div>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent("/auth/login"));
+
+    const stored = sessionStorage.getItem("revyu.pending_toast");
+    expect(stored).not.toBeNull();
+    const parsed = JSON.parse(stored as string);
+    expect(parsed.tone).toBe("success");
+    expect(parsed.message).toMatch(/confirmée/);
+  });
 });

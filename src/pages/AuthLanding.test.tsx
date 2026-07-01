@@ -5,6 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 
 import { AuthLanding } from "./AuthLanding";
+import { ToastProvider } from "../components/Toast";
+import { REVUY_OAUTH_REDIRECT_KEY } from "../lib/routes";
 
 vi.mock("../hooks/useAuth", () => ({
   useAuth: vi.fn(),
@@ -35,6 +37,8 @@ const LocationDisplay = () => {
   return <div data-testid="location">{location.pathname}</div>;
 };
 
+const renderWithProviders = (ui: React.ReactNode) => render(<ToastProvider>{ui}</ToastProvider>);
+
 describe("AuthLanding", () => {
   beforeEach(() => {
     sessionStorage.clear();
@@ -53,7 +57,7 @@ describe("AuthLanding", () => {
     const { useAuth } = (await import("../hooks/useAuth")) as any;
     useAuth.mockReturnValue({ login, signInWithGoogle, forgotPassword });
 
-    render(
+    renderWithProviders(
       <MemoryRouter initialEntries={[{ pathname: "/auth", state: { from: { pathname: "/business" } } }] as any}>
         <LocationDisplay />
         <Routes>
@@ -78,7 +82,7 @@ describe("AuthLanding", () => {
     const { useAuth } = (await import("../hooks/useAuth")) as any;
     useAuth.mockReturnValue({ login, signInWithGoogle, forgotPassword });
 
-    render(
+    renderWithProviders(
       <MemoryRouter initialEntries={["/auth"]}>
         <LocationDisplay />
         <Routes>
@@ -102,7 +106,7 @@ describe("AuthLanding", () => {
     const { useAuth } = (await import("../hooks/useAuth")) as any;
     useAuth.mockReturnValue({ login, signInWithGoogle, forgotPassword });
 
-    render(
+    renderWithProviders(
       <MemoryRouter
         initialEntries={[{ pathname: "/auth", state: { from: { pathname: "https://evil.example.com/phish" } } }] as any}
       >
@@ -127,7 +131,7 @@ describe("AuthLanding", () => {
     const { useAuth } = (await import("../hooks/useAuth")) as any;
     useAuth.mockReturnValue({ login, signInWithGoogle, forgotPassword });
 
-    render(
+    renderWithProviders(
       <MemoryRouter initialEntries={[{ pathname: "/auth", state: { from: { pathname: "/users" } } }] as any}>
         <Routes>
           <Route path="/auth" element={<AuthLanding />} />
@@ -137,7 +141,7 @@ describe("AuthLanding", () => {
 
     await user.click(screen.getByRole("button", { name: "Google" }));
 
-    expect(sessionStorage.getItem("revyu_oauth_redirect")).toBe("/users");
+    expect(sessionStorage.getItem(REVUY_OAUTH_REDIRECT_KEY)).toBe("/users");
     expect(signInWithGoogle).toHaveBeenCalledWith(true);
   });
 
@@ -152,7 +156,7 @@ describe("AuthLanding", () => {
       forgotPassword: vi.fn(),
     });
 
-    render(
+    renderWithProviders(
       <MemoryRouter initialEntries={["/auth"]}>
         <LocationDisplay />
         <Routes>
@@ -171,7 +175,7 @@ describe("AuthLanding", () => {
     const { useAuth } = (await import("../hooks/useAuth")) as any;
     useAuth.mockReturnValue({ login: vi.fn(), signup: vi.fn(), signInWithGoogle: vi.fn(), forgotPassword: vi.fn() });
 
-    render(
+    renderWithProviders(
       <MemoryRouter initialEntries={["/auth/signup"]}>
         <Routes>
           <Route path="/auth/signup" element={<AuthLanding initialMode="signup" />} />
@@ -180,5 +184,26 @@ describe("AuthLanding", () => {
     );
 
     expect(screen.getByTestId("mode")).toHaveTextContent("signup");
+  });
+
+  it("consomme un toast différé présent en sessionStorage au montage et l'affiche", async () => {
+    const { useAuth } = (await import("../hooks/useAuth")) as any;
+    useAuth.mockReturnValue({ login: vi.fn(), signup: vi.fn(), signInWithGoogle: vi.fn(), forgotPassword: vi.fn() });
+
+    sessionStorage.setItem(
+      "revyu.pending_toast",
+      JSON.stringify({ tone: "success", message: "E-mail confirmé, bienvenue !" }),
+    );
+
+    renderWithProviders(
+      <MemoryRouter initialEntries={["/auth"]}>
+        <Routes>
+          <Route path="/auth" element={<AuthLanding />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByTestId("toast-success")).toHaveTextContent("E-mail confirmé, bienvenue !");
+    expect(sessionStorage.getItem("revyu.pending_toast")).toBeNull();
   });
 });

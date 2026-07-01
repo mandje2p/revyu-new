@@ -3,7 +3,7 @@ import { render, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act } from "react";
 import type { Session } from "@supabase/supabase-js";
-import { AuthProvider, useAuth } from "./useAuth";
+import { AuthProvider, friendlyAuthError, useAuth } from "./useAuth";
 
 vi.mock("../lib/org", () => ({
   ensureDefaultOrgForUser: vi.fn().mockResolvedValue(null),
@@ -102,6 +102,42 @@ describe("useAuth / AuthProvider", () => {
     };
     expect(() => render(<BrokenConsumer />)).toThrowError("useAuth must be used within an AuthProvider");
     consoleErrorSpy.mockRestore();
+  });
+
+  describe("friendlyAuthError", () => {
+    it("détecte le pattern SMTP 'mailbox unavailable' / 'invalid DNS MX'", () => {
+      const message = friendlyAuthError(
+        new Error('gomail: 550 "Requested action not taken: mailbox unavailable\ninvalid DNS MX or A/AAAA resource record"'),
+      );
+      expect(message).toContain("n'existe pas ou ne peut pas recevoir de messages");
+    });
+
+    it("détecte '550' / '554' comme bounce SMTP", () => {
+      expect(friendlyAuthError(new Error("smtp 550 user unknown"))).toMatch(/n'existe pas/);
+      expect(friendlyAuthError(new Error("554 delivery failed"))).toMatch(/n'existe pas/);
+    });
+
+    it("détecte 'user already registered'", () => {
+      expect(friendlyAuthError(new Error("User already registered"))).toMatch(/déjà utilisée/);
+    });
+
+    it("détecte 'rate limit' / 'too many requests'", () => {
+      expect(friendlyAuthError(new Error("Email rate limit exceeded"))).toMatch(/Trop de tentatives/);
+      expect(friendlyAuthError(new Error("Too many requests"))).toMatch(/Trop de tentatives/);
+    });
+
+    it("détecte 'invalid credentials'", () => {
+      expect(friendlyAuthError(new Error("Invalid login credentials"))).toMatch(/Identifiants incorrects/);
+    });
+
+    it("retombe sur le message original pour une erreur non reconnue", () => {
+      expect(friendlyAuthError(new Error("Quelque chose d'inattendu"))).toBe("Quelque chose d'inattendu");
+    });
+
+    it("retourne un fallback pour une valeur vide", () => {
+      expect(friendlyAuthError(null)).toMatch(/inattendue/);
+      expect(friendlyAuthError("")).toMatch(/inattendue/);
+    });
   });
 
   it("AuthProvider: si getSession rejette (catch), reste non authentifié et repasse isLoading à false", async () => {
@@ -291,6 +327,50 @@ describe("useAuth / AuthProvider", () => {
     );
 
     supabaseClient.__setConfigured(true);
+  });
+
+  it("signup: traduit une erreur SMTP 'mailbox unavailable' en message FR actionnable", async () => {
+    const supabaseClient = (await import("../lib/supabaseClient")) as any;
+    supabaseClient.__auth.getSession.mockResolvedValueOnce({ data: { session: null }, error: null });
+    supabaseClient.__auth.signUp.mockResolvedValueOnce({
+      data: { session: null },
+      error: new Error(
+        'gomail: could not send email 1: 550 "Requested action not taken: mailbox unavailable\ninvalid DNS MX or A/AAAA resource record"',
+      ),
+    });
+
+    let latest: any;
+    render(
+      <AuthProvider>
+        <CaptureAuth onChange={(v) => (latest = v)} />
+      </AuthProvider>,
+    );
+    await waitFor(() => expect(latest?.isLoading).toBe(false));
+
+    await expect(latest.signup("paul@revyu2.co", "pwd", "+33612345678", "Paul")).rejects.toThrow(
+      "Cette adresse e-mail n'existe pas ou ne peut pas recevoir de messages.",
+    );
+  });
+
+  it("signup: traduit une erreur 'user already registered' en FR", async () => {
+    const supabaseClient = (await import("../lib/supabaseClient")) as any;
+    supabaseClient.__auth.getSession.mockResolvedValueOnce({ data: { session: null }, error: null });
+    supabaseClient.__auth.signUp.mockResolvedValueOnce({
+      data: { session: null },
+      error: new Error("User already registered"),
+    });
+
+    let latest: any;
+    render(
+      <AuthProvider>
+        <CaptureAuth onChange={(v) => (latest = v)} />
+      </AuthProvider>,
+    );
+    await waitFor(() => expect(latest?.isLoading).toBe(false));
+
+    await expect(latest.signup("dup@revyu.co", "pwd", "+33612345678", "Dup")).rejects.toThrow(
+      "Cette adresse e-mail est déjà utilisée.",
+    );
   });
 
   it("signInWithGoogle: lance l'OAuth (sans purger les tokens pour préserver le PKCE)", async () => {
