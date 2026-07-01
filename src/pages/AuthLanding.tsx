@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { CustomLogin } from "../components/ui/custom-login";
 import { useToast } from "../components/Toast";
 import { useAuth } from "../hooks/useAuth";
-import { consumePendingToast } from "../lib/pendingToast";
+import { consumePendingToast, setPendingToast } from "../lib/pendingToast";
 import {
   AUTH_ALIAS_PATH,
   AUTH_CALLBACK_PATH,
@@ -76,14 +76,20 @@ export const AuthLanding = ({ initialMode = "signin" }: AuthLandingProps): JSX.E
 
   const handleSignUp = async (email: string, password: string, phone: string, fullName: string) => {
     const signupResult = await signup(email, password, phone, fullName);
-    navigate(signupResult.hasActiveSession ? VERIFY_PHONE_PATH : AUTH_LOGIN_PATH, {
+    if (!signupResult.hasActiveSession) {
+      setPendingToast({
+        tone: "info",
+        message: `E-mail de confirmation envoyé à ${email.trim().toLowerCase()}. Vérifiez votre boîte de réception puis cliquez sur le lien pour valider votre inscription.`,
+      });
+      navigate(AUTH_LOGIN_PATH, { replace: true });
+      return;
+    }
+    navigate(VERIFY_PHONE_PATH, {
       replace: true,
-      state: signupResult.hasActiveSession
-        ? {
-            autoSendOtp: true,
-            prefilledPhone: phone,
-          }
-        : undefined,
+      state: {
+        autoSendOtp: true,
+        prefilledPhone: phone,
+      },
     });
   };
 
