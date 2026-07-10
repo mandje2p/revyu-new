@@ -342,6 +342,7 @@ describe("AuthCallback", () => {
           user: {
             id: "u-fresh",
             email_confirmed_at: new Date().toISOString(),
+            app_metadata: { provider: "email" },
           },
         },
       },
@@ -376,5 +377,54 @@ describe("AuthCallback", () => {
     expect(parsed.message).toMatch(/Inscription confirmée/);
     expect(parsed.message).toMatch(/veuillez vous connecter/i);
     expect(parsed.durationMs).toBe(12000);
+  });
+
+  it("Google OAuth : email_confirmed_at récent NE déclenche PAS le redirect /auth/login (bug Google OAuth)", async () => {
+    const exchangeCodeForSession = vi.fn().mockResolvedValue(undefined);
+    const { useAuth } = (await import("../hooks/useAuth")) as any;
+    const supabaseClient = (await import("../lib/supabaseClient")) as any;
+    useAuth.mockReturnValue({ exchangeCodeForSession, session: null, isLoading: false });
+    supabaseClient.supabase.auth.getSession.mockResolvedValueOnce({
+      data: {
+        session: {
+          user: {
+            id: "u-google",
+            email_confirmed_at: new Date().toISOString(),
+            app_metadata: { provider: "google" },
+          },
+        },
+      },
+    });
+    supabaseClient.supabase.from.mockReturnValueOnce({
+      select: vi.fn(() => ({
+        eq: vi.fn(() => ({
+          maybeSingle: vi.fn(async () => ({
+            data: { phone_verified_at: null, onboarding_completed_at: null },
+            error: null,
+          })),
+        })),
+      })),
+    });
+
+    sessionStorage.removeItem("revyu.pending_toast");
+
+    render(
+      <MemoryRouter initialEntries={["/auth/callback"]}>
+        <LocationDisplay />
+        <Routes>
+          <Route path="/auth/callback" element={<AuthCallback />} />
+          <Route path="/onboarding" element={<div data-testid="onboarding" />} />
+          <Route path="/dashboard" element={<div data-testid="dashboard" />} />
+          <Route path="/auth/login" element={<div data-testid="login" />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    // Le user Google doit être redirigé vers /onboarding (ou /dashboard), JAMAIS /auth/login.
+    await waitFor(() =>
+      expect(screen.getByTestId("location").textContent).not.toBe("/auth/login"),
+    );
+    expect(screen.queryByTestId("login")).toBeNull();
+    expect(sessionStorage.getItem("revyu.pending_toast")).toBeNull();
   });
 });

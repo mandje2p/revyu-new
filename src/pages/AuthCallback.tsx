@@ -26,22 +26,49 @@ import {
  * Si `user.email_confirmed_at` est défini à une date postérieure à `now - FRESH_CONFIRM_WINDOW_S`,
  * on en déduit que l'utilisateur vient de cliquer sur le lien de confirmation de Supabase
  * et on le renvoie explicitement sur la page de connexion avec un toast de succès.
+ *
+ * ⚠️ Cette heuristique ne s'applique **qu'aux comptes email/password** : pour les
+ * providers OAuth (Google, etc.), l'e-mail est confirmé par construction et la
+ * session est déjà active → on ne doit PAS renvoyer l'utilisateur sur la page
+ * de connexion (il a déjà une session et doit aller au dashboard / onboarding).
  */
 const FRESH_CONFIRM_WINDOW_S = 120;
 
 /**
- * Détermine si la session issue du callback correspond à une confirmation d'e-mail fraîche.
- *
- * Heuristique : `user.email_confirmed_at` est défini et date de moins de `FRESH_CONFIRM_WINDOW_S`.
- *
- * @param {{ email_confirmed_at?: string | null }} user Utilisateur Supabase courant.
- * @returns {boolean} `true` si la confirmation est considérée comme venant de se produire.
- * @throws {never} Ne lève pas d'erreur ; les timestamps invalides renvoient `false`.
- * @example
- * isFreshEmailConfirmation(currentUser); // true après un clic sur le lien de confirmation
+ * Liste des providers qui confirment l'e-mail de l'utilisateur par construction
+ * (OAuth sociaux). Pour ces providers, `email_confirmed_at` peut être positionné
+ * à `now()` sans qu'il s'agisse d'une confirmation manuelle récente, et l'utilisateur
+ * dispose déjà d'une session active.
  */
-function isFreshEmailConfirmation(user: { email_confirmed_at?: string | null } | null | undefined): boolean {
+const OAUTH_CONFIRMING_PROVIDERS = new Set(["google", "apple", "facebook", "github", "azure", "twitter", "linkedin", "discord", "bitbucket", "gitlab", "notion", "slack", "spotify", "twitch", "workos", "zoom"]);
+
+/**
+ * Détermine si l'utilisateur s'est authentifié via un provider OAuth qui confirme
+ * l'e-mail (Google, Apple, etc.). Pour ces cas, `email_confirmed_at` est posé par le
+ * provider lui-même, donc l'heuristique `isFreshEmailConfirmation` ne doit PAS
+ * déclencher le redirect vers /auth/login (l'utilisateur a déjà sa session).
+ */
+function isOauthConfirmingProvider(user: { app_metadata?: { provider?: unknown } | null } | null | undefined): boolean {
+  if (!user) return false;
+  const provider = user.app_metadata?.provider;
+  if (typeof provider !== "string" || !provider.trim()) return false;
+  return OAUTH_CONFIRMING_PROVIDERS.has(provider.trim().toLowerCase());
+}
+
+/**
+ * Détermine si la session issue du callback correspond à une confirmation d'e-mail fraîche
+ * pour un compte email/password.
+ *
+ * Heuristique : `user.email_confirmed_at` est défini et date de moins de `FRESH_CONFIRM_WINDOW_S`,
+ * ET l'utilisateur ne s'est PAS authentifié via un provider OAuth confirmant l'e-mail.
+ */
+function isFreshEmailConfirmation(
+  user: { email_confirmed_at?: string | null; app_metadata?: { provider?: unknown } | null } | null | undefined,
+): boolean {
   if (!user || typeof user.email_confirmed_at !== "string" || !user.email_confirmed_at.trim()) {
+    return false;
+  }
+  if (isOauthConfirmingProvider(user)) {
     return false;
   }
   const confirmedAt = Date.parse(user.email_confirmed_at);
