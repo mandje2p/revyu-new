@@ -19,7 +19,7 @@ import {
   type GameActionSettings,
   type GamePrizeSettings,
 } from "./adminGame";
-import { parseBillingPlanCode, type BillingPlanCode } from "./billing";
+import { parseBillingPlanCode, BILLING_PLAN_STORAGE_KEY, type BillingPlanCode } from "./billing";
 
 export type OnboardingBusinessDraft = {
   name: string;
@@ -237,17 +237,21 @@ export function buildDefaultOnboardingPrizes(): GamePrizeSettings[] {
  * @param {OrgBusinessConfigs | null} configs Configuration Business existante.
  * @param {AdminGameSnapshot} snapshot Snapshot du jeu admin sélectionné.
  * @param {string | null | undefined} fallbackPhone Téléphone de secours issu du profil auth.
+ * @param {Storage | undefined} storage Stockage navigateur pour lire la préférence de plan pré-sélectionné.
  * @returns {OnboardingDraft} Brouillon prêt à être affiché dans l'assistant multi-étapes.
  * @throws {never} Ne lève pas d'erreur.
  * @example
- * const draft = buildOnboardingDraft(configs, snapshot, "+33612345678");
+ * const draft = buildOnboardingDraft(configs, snapshot, "+33612345678", window.localStorage);
  */
 export function buildOnboardingDraft(
   configs: OrgBusinessConfigs | null,
   snapshot: AdminGameSnapshot,
   fallbackPhone?: string | null,
+  storage?: Storage,
 ): OnboardingDraft {
   const defaultPrizes = buildDefaultOnboardingPrizes();
+  const selectedPlan = storage ? parseBillingPlanCode(storage.getItem(BILLING_PLAN_STORAGE_KEY)) : null;
+  const billingPlan = selectedPlan ?? "trial";
 
   return {
     business: {
@@ -271,7 +275,7 @@ export function buildOnboardingDraft(
       lossProbabilityPct: snapshot.wheel.lossProbabilityPct,
       prizes: snapshot.prizes.length > 0 ? snapshot.prizes : defaultPrizes,
     },
-    billingPlan: "trial",
+    billingPlan,
   };
 }
 
@@ -496,7 +500,7 @@ export async function loadOnboardingBootstrap(
   if (!context) return null;
 
   const configs = await loadOrgBusinessConfigsForOrg(client, context.orgId);
-  const draft = readPersistedOnboardingDraft(storage, user.id, context, buildOnboardingDraft(configs, context.snapshot, fallbackPhone));
+  const draft = readPersistedOnboardingDraft(storage, user.id, context, buildOnboardingDraft(configs, context.snapshot, fallbackPhone, storage));
 
   return {
     context,

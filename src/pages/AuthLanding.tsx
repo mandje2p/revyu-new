@@ -4,6 +4,7 @@ import { CustomLogin } from "../components/ui/custom-login";
 import { useToast } from "../components/Toast";
 import { useAuth } from "../hooks/useAuth";
 import { consumePendingToast, setPendingToast } from "../lib/pendingToast";
+import { writeBillingPlanPreference, parseBillingPlanCode } from "../lib/billing";
 import {
   AUTH_ALIAS_PATH,
   AUTH_CALLBACK_PATH,
@@ -43,6 +44,21 @@ export const AuthLanding = ({ initialMode = "signin" }: AuthLandingProps): JSX.E
     if (!pending) return;
     pushToast({ tone: pending.tone, message: pending.message, durationMs: pending.durationMs });
   }, [pushToast]);
+
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const planParam = params.get("plan");
+    if (!planParam) return;
+
+    let normalizedPlan = planParam.toLowerCase();
+    if (normalizedPlan === "monthly" || normalizedPlan === "month") normalizedPlan = "monthly_intro";
+    if (normalizedPlan === "annual") normalizedPlan = "yearly";
+
+    const planCode = parseBillingPlanCode(normalizedPlan);
+    if (planCode) {
+      writeBillingPlanPreference(window.localStorage, planCode);
+    }
+  }, [location.search]);
 
   /**
    * Sécurise la redirection après connexion/OAuth et évite les boucles vers les écrans publics d'auth.
