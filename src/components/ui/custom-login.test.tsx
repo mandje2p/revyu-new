@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { CustomLogin } from "./custom-login";
 
 describe("CustomLogin", () => {
-  it("masque le panneau visuel sur mobile et garde un formulaire pleine largeur", () => {
+  it("affiche les deux formulaires côte à côte par défaut", () => {
     render(
       <CustomLogin
         onSignIn={vi.fn().mockResolvedValue(undefined)}
@@ -14,12 +14,12 @@ describe("CustomLogin", () => {
       />,
     );
 
-    expect(screen.getByTestId("custom-login-review-panel")).toHaveClass("hidden", "lg:block");
-    expect(screen.getByTestId("custom-login-form")).toHaveClass("max-w-md", "w-full");
-    expect(screen.getByText("Accédez à votre espace Revyu")).toBeInTheDocument();
+    expect(screen.getByTestId("custom-login-form")).toBeInTheDocument();
+    expect(screen.getByText("Connexion")).toBeInTheDocument();
+    expect(screen.getByText("Inscription")).toBeInTheDocument();
   });
 
-  it("permet de toggler l'affichage du mot de passe", () => {
+  it("permet de toggler l'affichage du mot de passe en connexion", () => {
     render(
       <CustomLogin
         onSignIn={vi.fn().mockResolvedValue(undefined)}
@@ -29,11 +29,12 @@ describe("CustomLogin", () => {
       />,
     );
 
-    const passwordInput = screen.getByLabelText("Mot de passe");
-    expect(passwordInput).toHaveAttribute("type", "password");
+    const passwordInputSignin = document.getElementById("signin-password") as HTMLInputElement;
+    expect(passwordInputSignin).toHaveAttribute("type", "password");
 
-    fireEvent.click(screen.getByRole("button", { name: "Afficher le mot de passe" }));
-    expect(passwordInput).toHaveAttribute("type", "text");
+    const eyeButtons = screen.getAllByRole("button", { name: "Afficher" });
+    fireEvent.click(eyeButtons[0]);
+    expect(passwordInputSignin).toHaveAttribute("type", "text");
   });
 
   it("affiche un message inline après la réinitialisation du mot de passe", async () => {
@@ -48,8 +49,9 @@ describe("CustomLogin", () => {
       />,
     );
 
-    fireEvent.change(screen.getByLabelText("Adresse e-mail"), { target: { value: "alice@example.com" } });
-    fireEvent.click(screen.getByRole("button", { name: "Recevoir un lien de réinitialisation" }));
+    const emailInput = document.getElementById("signin-email") as HTMLInputElement;
+    fireEvent.change(emailInput, { target: { value: "alice@example.com" } });
+    fireEvent.click(screen.getByRole("button", { name: "Mot de passe oublié ?" }));
 
     expect(resetPassword).toHaveBeenCalledWith("alice@example.com");
     expect(await screen.findByText("Nous venons de vous envoyer un lien de réinitialisation à cette adresse.")).toBeInTheDocument();
@@ -68,9 +70,13 @@ describe("CustomLogin", () => {
       />,
     );
 
-    await user.type(screen.getByLabelText("Adresse e-mail"), "alice@example.com");
-    await user.type(screen.getByLabelText("Mot de passe"), "Secret123!");
-    await user.click(screen.getByRole("button", { name: "Se connecter" }));
+    const emailInput = document.getElementById("signin-email") as HTMLInputElement;
+    const passwordInput = document.getElementById("signin-password") as HTMLInputElement;
+    await user.type(emailInput, "alice@example.com");
+    await user.type(passwordInput, "Secret123!");
+
+    const connectButtons = screen.getAllByRole("button", { name: "Se connecter" });
+    await user.click(connectButtons[0]);
 
     expect(onSignIn).toHaveBeenCalledWith("alice@example.com", "Secret123!", false);
   });
@@ -87,12 +93,13 @@ describe("CustomLogin", () => {
       />,
     );
 
-    await user.click(screen.getByRole("button", { name: "Continuer avec Google" }));
+    const googleButtons = screen.getAllByRole("button", { name: /Google/ });
+    await user.click(googleButtons[0]);
 
     expect(await screen.findByText("OAuth indisponible")).toBeInTheDocument();
   });
 
-  it("bascule vers l'inscription sur place et soumet le formulaire compact", async () => {
+  it("soumet le formulaire d'inscription avec les champs côte à côte", async () => {
     const user = userEvent.setup();
     const onSignUp = vi.fn().mockResolvedValue(undefined);
 
@@ -105,16 +112,24 @@ describe("CustomLogin", () => {
       />,
     );
 
-    await user.click(screen.getByRole("button", { name: "Créer un compte" }));
+    // Switch to signup mode
+    const switchToSignupButtons = screen.getAllByRole("button", { name: "S'inscrire" });
+    await user.click(switchToSignupButtons[0]);
 
-    expect(screen.getByRole("heading", { name: "Créer votre compte" })).toBeInTheDocument();
+    const nameInput = document.getElementById("signup-name") as HTMLInputElement;
+    const phoneInput = document.getElementById("signup-phone") as HTMLInputElement;
+    const emailInput = document.getElementById("signup-email") as HTMLInputElement;
+    const passwordInput = document.getElementById("signup-password") as HTMLInputElement;
+    const confirmInput = document.getElementById("signup-confirm") as HTMLInputElement;
 
-    await user.type(screen.getByLabelText("Nom complet"), "Alice Martin");
-    await user.type(screen.getByLabelText("Téléphone"), "+33 6 12 34 56 78");
-    await user.type(screen.getByLabelText("Adresse e-mail"), "alice@example.com");
-    await user.type(screen.getByLabelText("Mot de passe"), "Secret123!");
-    await user.type(screen.getByLabelText("Confirmer"), "Secret123!");
-    await user.click(screen.getByRole("button", { name: "Créer mon compte" }));
+    await user.type(nameInput, "Alice Martin");
+    await user.type(phoneInput, "+33 6 12 34 56 78");
+    await user.type(emailInput, "alice@example.com");
+    await user.type(passwordInput, "Secret123!");
+    await user.type(confirmInput, "Secret123!");
+
+    const signupButtons = screen.getAllByRole("button", { name: "Créer mon compte" });
+    await user.click(signupButtons[0]);
 
     expect(onSignUp).toHaveBeenCalledWith("alice@example.com", "Secret123!", "+33612345678", "Alice Martin");
   });
