@@ -79,6 +79,7 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
   const [confirmPassword, setConfirmPassword] = useState("");
   const [rememberMe, setRememberMe] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -182,32 +183,57 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
   return (
     <div className="min-h-screen bg-[linear-gradient(180deg,#FFFFFF_0%,#DED7EE_100%)] px-4 py-6 sm:px-6 sm:py-8 lg:flex lg:items-center lg:justify-center">
       <div className="mx-auto flex min-h-[calc(100vh-3rem)] w-full max-w-6xl overflow-hidden rounded-[28px] bg-white shadow-[0_24px_80px_rgba(102,51,153,0.18)] lg:min-h-0 lg:grid lg:grid-cols-[minmax(0,460px)_1fr]">
-        <div className="flex flex-col justify-center px-5 py-8 sm:px-8 sm:py-10 lg:px-12 lg:py-12">
-          <div className="mx-auto mb-6 flex w-full max-w-md flex-col items-center text-center sm:mb-8 lg:items-start lg:text-left">
+        <div className="flex flex-col justify-center px-4 py-6 sm:px-8 sm:py-10 lg:px-12 lg:py-12">
+          <div className="mx-auto mb-4 flex w-full max-w-md flex-col items-center text-center sm:mb-6 lg:items-start lg:text-left">
             <div className="mb-5 inline-flex rounded-full border border-[#D8CCF3] bg-[#F6F1FF] px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-[#7B4BDB] lg:hidden">
               Expérience Revyu
             </div>
             <img
               src="/revyulogo.png"
               alt="Revyu Logo"
-              className="h-10 w-auto object-contain sm:h-12"
+              className="h-8 w-auto object-contain sm:h-10 lg:h-12"
             />
-            <div className="mt-5 space-y-2 lg:hidden">
-              <h1 className="text-[28px] font-semibold leading-tight text-[#191827] sm:text-[32px]">
+            <div className="mt-4 space-y-1 lg:hidden sm:mt-5 sm:space-y-2">
+              <h1 className="text-xl font-semibold leading-tight text-[#191827] sm:text-[28px]">
                 Accédez à votre espace Revyu
               </h1>
-              <p className="text-sm leading-6 text-[#666276] sm:text-base">
+              <p className="text-xs leading-5 text-[#666276] sm:text-sm">
                 Retrouvez vos campagnes, vos gains et vos avis dans une expérience premium conçue pour le mobile.
               </p>
             </div>
           </div>
 
+          <div className="mb-4 flex gap-2 lg:hidden">
+            <button
+              type="button"
+              onClick={() => switchMode("signin")}
+              className={`flex-1 rounded-lg py-2 text-sm font-medium transition-all ${
+                mode === "signin"
+                  ? "bg-[#7B4BDB] text-white"
+                  : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+              }`}
+            >
+              Connexion
+            </button>
+            <button
+              type="button"
+              onClick={() => switchMode("signup")}
+              className={`flex-1 rounded-lg py-2 text-sm font-medium transition-all ${
+                mode === "signup"
+                  ? "bg-[#7B4BDB] text-white"
+                  : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+              }`}
+            >
+              Inscription
+            </button>
+          </div>
+
           <form
             onSubmit={handleSubmit}
-            className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center space-y-4 sm:space-y-5"
+            className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center space-y-3 sm:space-y-4 lg:space-y-4 lg:space-y-5"
             data-testid="custom-login-form"
           >
-            <div className="space-y-1">
+            <div className="hidden space-y-1 lg:block">
               <h2 className="text-[24px] font-semibold leading-tight text-[#191827]">
                 {mode === "signup" ? "Créer votre compte" : "Connexion à votre espace"}
               </h2>
@@ -219,9 +245,9 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
             </div>
 
             {mode === "signup" ? (
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-2 sm:gap-3 sm:grid-cols-2 lg:gap-3">
                 <div>
-                  <label htmlFor="fullName" className="mb-2 block text-sm font-medium text-gray-700">
+                  <label htmlFor="fullName" className="mb-1 block text-xs font-medium text-gray-700 sm:text-sm">
                     Nom complet
                   </label>
                   <input
@@ -229,7 +255,7 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
                     type="text"
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
-                    className="w-full rounded-xl border border-gray-300 bg-gray-50 px-4 py-3 text-sm text-gray-900 placeholder-gray-500 transition-all duration-200 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-purple-500"
+                    className="w-full rounded-lg border border-gray-300 bg-gray-50 px-3 py-2 text-sm text-gray-900 placeholder-gray-500 transition-all duration-200 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-purple-500 sm:px-4 sm:py-3 lg:rounded-xl lg:px-4 lg:py-3"
                     placeholder="Camille Martin"
                     autoComplete="name"
                     required
@@ -237,7 +263,7 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
                 </div>
 
                 <div>
-                  <label htmlFor="phone" className="mb-2 block text-sm font-medium text-gray-700">
+                  <label htmlFor="phone" className="mb-1 block text-xs font-medium text-gray-700 sm:text-sm">
                     Téléphone
                   </label>
                   <input
@@ -245,7 +271,7 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
                     type="tel"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
-                    className="w-full rounded-xl border border-gray-300 bg-gray-50 px-4 py-3 text-sm text-gray-900 placeholder-gray-500 transition-all duration-200 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-purple-500"
+                    className="w-full rounded-lg border border-gray-300 bg-gray-50 px-3 py-2 text-sm text-gray-900 placeholder-gray-500 transition-all duration-200 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-purple-500 sm:px-4 sm:py-3 lg:rounded-xl lg:px-4 lg:py-3"
                     placeholder="+33 6 12 34 56 78"
                     autoComplete="tel"
                     required
@@ -253,7 +279,7 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
                 </div>
 
                 <div className="sm:col-span-2">
-                  <label htmlFor="email" className="mb-2 block text-sm font-medium text-gray-700">
+                  <label htmlFor="email" className="mb-1 block text-xs font-medium text-gray-700 sm:text-sm">
                     Adresse e-mail
                   </label>
                   <input
@@ -261,7 +287,7 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="w-full rounded-xl border border-gray-300 bg-gray-50 px-4 py-3 text-sm text-gray-900 placeholder-gray-500 transition-all duration-200 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-purple-500"
+                    className="w-full rounded-lg border border-gray-300 bg-gray-50 px-3 py-2 text-sm text-gray-900 placeholder-gray-500 transition-all duration-200 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-purple-500 sm:px-4 sm:py-3 lg:rounded-xl lg:px-4 lg:py-3"
                     placeholder="vous@etablissement.fr"
                     autoComplete="email"
                     required
@@ -269,7 +295,7 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
                 </div>
 
                 <div>
-                  <label htmlFor="password" className="mb-2 block text-sm font-medium text-gray-700">
+                  <label htmlFor="password" className="mb-1 block text-xs font-medium text-gray-700 sm:text-sm">
                     Mot de passe
                   </label>
                   <div className="relative">
@@ -278,7 +304,7 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
                       type={showPassword ? "text" : "password"}
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      className="w-full rounded-xl border border-gray-300 bg-gray-50 px-4 py-3 pr-11 text-sm text-gray-900 placeholder-gray-500 transition-all duration-200 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-purple-500"
+                      className="w-full rounded-lg border border-gray-300 bg-gray-50 px-3 py-2 pr-9 text-sm text-gray-900 placeholder-gray-500 transition-all duration-200 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-purple-500 sm:px-4 sm:py-3 sm:pr-11 lg:rounded-xl lg:px-4 lg:py-3"
                       placeholder="Créez un mot de passe"
                       autoComplete="new-password"
                       required
@@ -286,10 +312,10 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 transition-colors hover:text-gray-600"
+                      className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 transition-colors hover:text-gray-600 sm:right-3"
                       aria-label={showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"}
                     >
-                      {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                      {showPassword ? <EyeOff className="h-4 w-4 sm:h-5 sm:w-5" /> : <Eye className="h-4 w-4 sm:h-5 sm:w-5" />}
                     </button>
                   </div>
                 </div>
@@ -298,22 +324,32 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
                   <label htmlFor="confirmPassword" className="mb-2 block text-sm font-medium text-gray-700">
                     Confirmer
                   </label>
-                  <input
-                    id="confirmPassword"
-                    type={showPassword ? "text" : "password"}
-                    value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
-                    className="w-full rounded-xl border border-gray-300 bg-gray-50 px-4 py-3 text-sm text-gray-900 placeholder-gray-500 transition-all duration-200 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-purple-500"
-                    placeholder="Confirmez le mot de passe"
-                    autoComplete="new-password"
-                    required
-                  />
+                  <div className="relative">
+                    <input
+                      id="confirmPassword"
+                      type={showConfirmPassword ? "text" : "password"}
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      className="w-full rounded-xl border border-gray-300 bg-gray-50 px-4 py-3 pr-11 text-sm text-gray-900 placeholder-gray-500 transition-all duration-200 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-purple-500"
+                      placeholder="Confirmez le mot de passe"
+                      autoComplete="new-password"
+                      required
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 transition-colors hover:text-gray-600"
+                      aria-label={showConfirmPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"}
+                    >
+                      {showConfirmPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                    </button>
+                  </div>
                 </div>
               </div>
             ) : (
               <>
                 <div>
-                  <label htmlFor="email" className="mb-2 block text-sm font-medium text-gray-700">
+                  <label htmlFor="email" className="mb-1 block text-xs font-medium text-gray-700 sm:text-sm">
                     Adresse e-mail
                   </label>
                   <input
@@ -321,14 +357,14 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="w-full rounded-xl border border-gray-300 bg-gray-50 px-4 py-3.5 text-base text-gray-900 placeholder-gray-500 transition-all duration-200 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-purple-500"
+                    className="w-full rounded-lg border border-gray-300 bg-gray-50 px-3 py-2 text-sm text-gray-900 placeholder-gray-500 transition-all duration-200 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-purple-500 sm:px-4 sm:py-3 lg:rounded-xl lg:px-4 lg:py-3.5 lg:text-base"
                     placeholder="vous@exemple.com"
                     required
                   />
                 </div>
 
                 <div>
-                  <label htmlFor="password" className="mb-2 block text-sm font-medium text-gray-700">
+                  <label htmlFor="password" className="mb-1 block text-xs font-medium text-gray-700 sm:text-sm">
                     Mot de passe
                   </label>
                   <div className="relative">
@@ -337,28 +373,28 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
                       type={showPassword ? "text" : "password"}
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      className="w-full rounded-xl border border-gray-300 bg-gray-50 px-4 py-3.5 pr-12 text-base text-gray-900 placeholder-gray-500 transition-all duration-200 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-purple-500"
+                      className="w-full rounded-lg border border-gray-300 bg-gray-50 px-3 py-2 pr-9 text-sm text-gray-900 placeholder-gray-500 transition-all duration-200 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-purple-500 sm:px-4 sm:py-3 sm:pr-11 lg:rounded-xl lg:px-4 lg:py-3.5 lg:pr-12 lg:text-base"
                       placeholder="Votre mot de passe"
                       required
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 transition-colors hover:text-gray-600"
+                      className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 transition-colors hover:text-gray-600 sm:right-3"
                       aria-label={showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"}
                     >
-                      {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                      {showPassword ? <EyeOff className="h-4 w-4 sm:h-5 sm:w-5" /> : <Eye className="h-4 w-4 sm:h-5 sm:w-5" />}
                     </button>
                   </div>
                 </div>
 
-                <div className="flex flex-col gap-3 text-sm sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex flex-col gap-2 text-xs sm:gap-3 sm:text-sm sm:flex-row sm:items-center sm:justify-between lg:gap-3">
                   <label className="flex items-center gap-2 text-gray-600">
                     <input
                       type="checkbox"
                       checked={rememberMe}
                       onChange={(e) => setRememberMe(e.target.checked)}
-                      className="h-4 w-4 rounded border-gray-300 text-purple-600 focus:ring-purple-500"
+                      className="h-3 w-3 rounded border-gray-300 text-purple-600 focus:ring-purple-500 sm:h-4 sm:w-4"
                     />
                     <span>Rester connecté</span>
                   </label>
@@ -375,21 +411,21 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
             )}
 
             {error && (
-              <div className="rounded-xl border border-red-200 bg-red-50 p-3">
-                <p className="text-sm text-red-600">{error}</p>
+              <div className="rounded-lg border border-red-200 bg-red-50 p-2 sm:p-3 lg:rounded-xl">
+                <p className="text-xs text-red-600 sm:text-sm">{error}</p>
               </div>
             )}
 
             {success && (
-              <div className="rounded-xl border border-green-200 bg-green-50 p-3">
-                <p className="text-sm text-green-700">{success}</p>
+              <div className="rounded-lg border border-green-200 bg-green-50 p-2 sm:p-3 lg:rounded-xl">
+                <p className="text-xs text-green-700 sm:text-sm">{success}</p>
               </div>
             )}
 
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full rounded-[14px] bg-[#2A2A2A] px-6 py-3.5 text-base font-medium text-[#C4BAD9] shadow-sm transition-all duration-200 hover:bg-[#1A1A1A] disabled:cursor-not-allowed disabled:opacity-50"
+              className="w-full rounded-lg bg-[#2A2A2A] px-4 py-2.5 text-sm font-medium text-white shadow-sm transition-all duration-200 hover:bg-[#1A1A1A] disabled:cursor-not-allowed disabled:opacity-50 sm:px-6 sm:py-3 sm:text-base lg:rounded-[14px] lg:py-3.5 lg:text-base lg:text-[#C4BAD9]"
             >
               {isLoading ? (mode === "signup" ? "Création..." : "Connexion...") : mode === "signup" ? "Créer mon compte" : "Se connecter"}
             </button>
@@ -398,7 +434,7 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
               <div className="absolute inset-0 flex items-center">
                 <div className="w-full border-t border-gray-300" />
               </div>
-              <div className="relative flex justify-center text-sm">
+              <div className="relative flex justify-center text-xs sm:text-sm">
                 <span className="px-2 bg-white text-gray-500">Ou poursuivre avec</span>
               </div>
             </div>
@@ -407,9 +443,9 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
               type="button"
               onClick={handleGoogleSignIn}
               disabled={isLoading}
-              className="flex w-full items-center justify-center gap-2 rounded-[14px] bg-[#2A2A2A] px-6 py-3.5 text-base font-medium text-[#C4BAD9] shadow-sm transition-all duration-200 hover:bg-[#1A1A1A] disabled:cursor-not-allowed disabled:opacity-50"
+              className="flex w-full items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 shadow-sm transition-all duration-200 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 sm:px-6 sm:py-3 sm:text-base lg:rounded-[14px] lg:border-0 lg:bg-[#2A2A2A] lg:py-3.5 lg:text-[#C4BAD9] lg:hover:bg-[#1A1A1A]"
             >
-              <svg className="h-5 w-5" viewBox="0 0 24 24">
+              <svg className="h-4 w-4 sm:h-5 sm:w-5" viewBox="0 0 24 24">
                 <path fill="currentColor" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
                 <path fill="currentColor" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
                 <path fill="currentColor" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" />
@@ -418,7 +454,7 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
               <span>{mode === "signup" ? "Créer avec Google" : "Continuer avec Google"}</span>
             </button>
 
-            <div className="text-center">
+            <div className="hidden text-center lg:block">
               {mode === "signup" ? (
                 <>
                   <span className="text-sm text-gray-600">Vous avez déjà un compte ? </span>
