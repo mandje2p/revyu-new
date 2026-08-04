@@ -244,8 +244,8 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
         borderColor: currentTheme.colors.sidebarHover,
       }}>
         <div
-          className="flex items-center gap-4 px-5 pb-5 pt-6 lg:pt-[23px] lg:pl-[20px]"
-          style={{ paddingTop: "calc(env(safe-area-inset-top) + 1rem)" }}
+          className="flex items-center gap-4"
+          style={{ paddingTop: "11px", paddingBottom: "11px", paddingLeft: 0, paddingRight: 0 }}
         >
           {!isCollapsed && (
             <>
