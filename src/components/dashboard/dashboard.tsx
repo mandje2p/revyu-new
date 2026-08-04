@@ -104,7 +104,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
   ];
 
   return (
-    <div className="flex min-h-screen bg-[#F5EFE7]">
+    <div className="flex min-h-screen bg-[#E8DCC8]">
       {/* Sidebar - Hidden on mobile, fixed position */}
       <div className="hidden md:block w-64 flex-shrink-0">
         <Sidebar
@@ -174,7 +174,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
           </div>
           <button
             onClick={onLogout}
-            className="hidden md:flex items-center gap-2 px-4 py-2 text-sm text-white bg-[#8B4545] rounded-full hover:bg-[#5C2E2E] transition-colors"
+            className="hidden md:flex items-center gap-2 px-4 py-2 text-sm text-white bg-[#8B3A3A] rounded-full hover:bg-[#6B2A2A] transition-colors"
           >
             <span>Actualiser</span>
           </button>
@@ -206,11 +206,11 @@ export const Dashboard: React.FC<DashboardProps> = ({
                     </p>
                   </div>
                   <div className="flex gap-2 flex-col md:flex-row">
-                    <button className="px-3 md:px-4 py-2 bg-[#8B4545] text-white rounded-full text-xs md:text-sm font-medium hover:bg-[#5C2E2E] transition-colors flex items-center justify-center gap-2">
+                    <button className="px-3 md:px-4 py-2 bg-[#8B3A3A] text-white rounded-full text-xs md:text-sm font-medium hover:bg-[#6B2A2A] transition-colors flex items-center justify-center gap-2">
                       <span>Utilisateurs</span>
                       <span className="hidden md:inline">→</span>
                     </button>
-                    <button className="px-3 md:px-4 py-2 bg-[#8B4545] text-white rounded-full text-xs md:text-sm font-medium hover:bg-[#5C2E2E] transition-colors flex items-center justify-center gap-2">
+                    <button className="px-3 md:px-4 py-2 bg-[#8B3A3A] text-white rounded-full text-xs md:text-sm font-medium hover:bg-[#6B2A2A] transition-colors flex items-center justify-center gap-2">
                       <span>Prospection</span>
                       <span className="hidden md:inline">→</span>
                     </button>
@@ -252,7 +252,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
         <div className="md:hidden bg-white border-t border-gray-200 p-4 flex gap-2">
           <button
             onClick={onLogout}
-            className="flex-1 flex items-center justify-center gap-2 px-4 py-2 text-sm text-white bg-[#8B4545] rounded-full hover:bg-[#5C2E2E] transition-colors"
+            className="flex-1 flex items-center justify-center gap-2 px-4 py-2 text-sm text-white bg-[#8B3A3A] rounded-full hover:bg-[#6B2A2A] transition-colors"
           >
             <LogOut className="w-4 h-4" />
             <span>Déconnexion</span>
