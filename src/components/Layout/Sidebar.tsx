@@ -275,7 +275,7 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
           <Button
             variant="ghost"
             size="sm"
-            className={`${isCollapsed ? 'mx-auto' : 'ml-auto mr-2'} hidden h-auto rounded-full border border-white/10 bg-white/5 p-2 text-black lg:inline-flex`}
+            className={`${isCollapsed ? 'mx-auto' : 'ml-auto mr-2'} hidden h-auto rounded-full border border-white/10 bg-[#fdf2e6] p-2 text-black lg:inline-flex`}
             onClick={handleToggleCollapse}
             aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
           >
