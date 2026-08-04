@@ -199,7 +199,7 @@ export const Dashboard = (): JSX.Element => {
         </div>
       </PremiumHero>
 
-      <div className="rounded-[24px] border border-[#791F1D]/20 bg-[#F4E7D7] p-4 sm:p-6">
+      <div className="rounded-[28px] bg-[#fdf1e5] p-4 sm:p-6">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
           <div className="lg:col-span-9 space-y-4">
             <div
