@@ -340,7 +340,7 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
                         to={item.path}
                         onClick={() => onMobileClose?.()}
                         className={`block w-full rounded-[18px] px-4 py-3 text-left text-[12px] ${
-                          isActive(item.path) ? "border border-white/10 bg-white/12 text-white" : "text-white hover:bg-white/8 hover:text-white"
+                          isActive(item.path) ? "bg-[#fdf1e5] text-black" : "text-white hover:bg-white/8 hover:text-white"
                         }`}
                       >
                         {item.label}
