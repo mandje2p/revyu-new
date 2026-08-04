@@ -47,8 +47,9 @@ export const Layout = (): JSX.Element => {
     [location.pathname],
   );
 
-  // Hide layout sidebar for dashboard routes (they have their own sidebars)
-  const isDashboardRoute = location.pathname === DASHBOARD_PATH || location.pathname.startsWith("/super-admin");
+  // Hide layout sidebar for super-admin routes (they have their own sidebars).
+  // /dashboard now uses the shared sidebar like every other page.
+  const isDashboardRoute = location.pathname.startsWith("/super-admin");
 
   useEffect(() => {
     setMobileSidebarOpen(false);
