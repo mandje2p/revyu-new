@@ -260,8 +260,8 @@ export const Dashboard = (): JSX.Element => {
             </div>
 
             <div
-              className="rounded-[20px] border bg-[#F4E7D7] p-5"
-              style={{ borderColor: currentTheme.colors.primary }}
+              className="rounded-[30px] border-2 border-solid border-[#791F1D] p-5"
+              style={{ backgroundColor: "transparent" }}
             >
               <div className="text-[15px] font-semibold mb-4" style={{ color: currentTheme.colors.label }}>Canaux configurés</div>
               <div className="space-y-2">
@@ -283,8 +283,8 @@ export const Dashboard = (): JSX.Element => {
 
           <div className="lg:col-span-3 space-y-4">
             <div
-              className="rounded-[20px] border bg-[#F4E7D7] p-5"
-              style={{ borderColor: currentTheme.colors.primary }}
+              className="rounded-[30px] border-2 border-solid border-[#791F1D] p-5"
+              style={{ backgroundColor: "transparent" }}
             >
               <div className="text-[15px] font-semibold mb-4" style={{ color: currentTheme.colors.label }}>Actions rapides</div>
               <div className="space-y-2">
@@ -326,8 +326,8 @@ export const Dashboard = (): JSX.Element => {
             </div>
 
             <div
-              className="rounded-[20px] border bg-[#F4E7D7] p-5"
-              style={{ borderColor: currentTheme.colors.primary }}
+              className="rounded-[30px] border-2 border-solid border-[#791F1D] p-5"
+              style={{ backgroundColor: "transparent" }}
             >
               <div className="flex items-center gap-2 mb-3">
                 <span
