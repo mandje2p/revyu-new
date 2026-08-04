@@ -258,7 +258,7 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
           )}
           {isCollapsed && (
             <img
-            className="mx-auto h-auto w-[32px] object-contain animate-vibrate"
+            className="mx-auto h-auto w-[64px] object-contain animate-vibrate"
               alt="Logo Icon"
               src="/icons/ninalogo-head.png"
             />
@@ -272,17 +272,17 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
           >
             <XIcon className="w-4 h-4" />
           </Button>
-          <Button 
-            variant="ghost" 
-            size="sm" 
-            className={`${isCollapsed ? 'mx-auto' : 'ml-auto mr-2'} hidden h-auto rounded-full border border-white/10 bg-white/5 p-2 lg:inline-flex`}
+          <Button
+            variant="ghost"
+            size="sm"
+            className={`${isCollapsed ? 'mx-auto' : 'ml-auto mr-2'} hidden h-auto rounded-full border border-white/10 bg-white/5 p-2 text-black lg:inline-flex`}
             onClick={handleToggleCollapse}
             aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
           >
             {isCollapsed ? (
-              <ChevronRightIcon className="h-3 w-3 text-white" />
+              <ChevronRightIcon className="h-3 w-3 text-black" />
             ) : (
-              <ChevronLeftIcon className="h-3 w-3 text-white" />
+              <ChevronLeftIcon className="h-3 w-3 text-black" />
             )}
           </Button>
         </div>
