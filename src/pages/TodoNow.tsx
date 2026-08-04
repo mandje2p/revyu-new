@@ -35,7 +35,7 @@ export const TodoNow = (): JSX.Element => {
           <h2 className="text-[#2d2d2d] text-[22px] font-semibold">À faire maintenant</h2>
         </div>
 
-        <Card className="rounded-[18px] border-0" style={{ backgroundColor: currentTheme.colors.cardBackground }}>
+        <Card style={{ backgroundColor: currentTheme.colors.cardBackground }}>
           <CardContent className="p-6">
             <div className="text-[12px] font-semibold text-[#2d2d2d]">Votre progression</div>
             <div className="flex items-center gap-3 mt-3">
@@ -55,7 +55,7 @@ export const TodoNow = (): JSX.Element => {
 
         <div>
           <div className="text-[12px] font-semibold text-[#2d2d2d] mb-3">Mes actions</div>
-          <Card className="rounded-[18px] border-0" style={{ backgroundColor: currentTheme.colors.cardBackground }}>
+          <Card style={{ backgroundColor: currentTheme.colors.cardBackground }}>
             <CardContent className="p-0 overflow-hidden">
               <div className="h-[92px] bg-gradient-to-r from-orange-400 to-orange-300 relative">
                 <img src="/Backgroundblog.png" alt="" className="absolute inset-0 w-full h-full object-cover opacity-40" />
@@ -113,7 +113,6 @@ export const TodoNow = (): JSX.Element => {
             {doneItems.map((item) => (
               <Card
                 key={item.title}
-                className="rounded-[18px] border-0"
                 style={{ backgroundColor: currentTheme.colors.cardBackground }}
               >
                 <CardContent className="p-5 flex items-start justify-between gap-4">

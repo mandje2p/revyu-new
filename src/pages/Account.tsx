@@ -56,7 +56,7 @@ export const Account = (): JSX.Element => {
           </Button>
         </div>
 
-        <Card className="rounded-[22px] border-0" style={{ backgroundColor: currentTheme.colors.cardBackground }}>
+        <Card style={{ backgroundColor: currentTheme.colors.cardBackground }}>
           <CardContent className="p-6">
             <div className="flex flex-col md:flex-row md:items-center gap-5">
               <div className="w-20 h-20 rounded-full flex items-center justify-center overflow-hidden shrink-0" style={{ backgroundColor: currentTheme.colors.primaryLight }}>
@@ -81,7 +81,7 @@ export const Account = (): JSX.Element => {
           </CardContent>
         </Card>
 
-        <Card className="rounded-[22px] border-0" style={{ backgroundColor: currentTheme.colors.cardBackground }}>
+        <Card style={{ backgroundColor: currentTheme.colors.cardBackground }}>
           <CardContent className="p-6">
             <div className="text-[14px] font-semibold mb-4" style={{ color: currentTheme.colors.label }}>Accès rapides</div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">

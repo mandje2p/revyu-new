@@ -579,7 +579,7 @@ export const LoyaltyActions = (): JSX.Element => {
           </div>
         </div>
 
-        <Card className="rounded-[22px] border-0" style={{ backgroundColor: currentTheme.colors.cardBackground }}>
+        <Card style={{ backgroundColor: currentTheme.colors.cardBackground }}>
           <CardContent className="p-4 sm:p-6">
             <div className="grid gap-4 min-[460px]:grid-cols-[minmax(0,1fr)_max-content] min-[460px]:items-start lg:flex lg:items-start lg:justify-between">
               <div className="flex items-start gap-3">

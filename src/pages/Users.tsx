@@ -402,7 +402,7 @@ export const Users = (): JSX.Element => {
       </div>
 
       <div className="mb-6 grid grid-cols-1 gap-4 min-[420px]:grid-cols-2 md:grid-cols-3">
-        <Card className="rounded-[18px] border-0" style={{ backgroundColor: currentTheme.colors.cardBackground }}>
+        <Card style={{ backgroundColor: currentTheme.colors.cardBackground }}>
           <CardContent className="p-5">
             <div className="flex items-center justify-between">
               <div>
@@ -414,7 +414,7 @@ export const Users = (): JSX.Element => {
           </CardContent>
         </Card>
 
-        <Card className="rounded-[18px] border-0" style={{ backgroundColor: currentTheme.colors.cardBackground }}>
+        <Card style={{ backgroundColor: currentTheme.colors.cardBackground }}>
           <CardContent className="p-5">
             <div className="flex items-center justify-between">
               <div>
@@ -426,7 +426,7 @@ export const Users = (): JSX.Element => {
           </CardContent>
         </Card>
 
-        <Card className="rounded-[18px] border-0 min-[420px]:col-span-2 md:col-span-1" style={{ backgroundColor: currentTheme.colors.cardBackground }}>
+        <Card className="min-[420px]:col-span-2 md:col-span-1" style={{ backgroundColor: currentTheme.colors.cardBackground }}>
           <CardContent className="p-5">
             <div className="flex items-center justify-between">
               <div>
@@ -439,7 +439,7 @@ export const Users = (): JSX.Element => {
         </Card>
       </div>
 
-      <Card className="rounded-[22px] border-0" style={{ backgroundColor: currentTheme.colors.cardBackground }}>
+      <Card style={{ backgroundColor: currentTheme.colors.cardBackground }}>
         <CardContent className="p-4 sm:p-6">
           {!isDesktopViewport ? (
             <div className="mb-5 grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 xl:grid-cols-4">

@@ -212,7 +212,7 @@ export const LoyaltyPreview = (): JSX.Element => {
           </div>
         </div>
 
-        <Card className="rounded-[22px] border-0" style={{ backgroundColor: currentTheme.colors.cardBackground }}>
+        <Card style={{ backgroundColor: currentTheme.colors.cardBackground }}>
           <CardContent className="p-6 space-y-4">
             <div>
               <div className="text-[#2d2d2d] text-[13px] font-semibold">VOTRE JEU EST PRÊT !</div>

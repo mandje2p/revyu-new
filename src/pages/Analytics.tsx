@@ -64,7 +64,7 @@ export const Analytics = (): JSX.Element => {
 
       <div className="grid grid-cols-4 gap-4 mb-8">
         {analyticsCards.map((card, index) => (
-          <Card key={index} className="bg-white rounded-[15px] border-0">
+          <Card key={index} className="bg-white">
             <CardContent className="p-4">
               <div className="flex items-center justify-between mb-2">
                 <card.icon className="w-5 h-5 text-[#ffac00]" />
@@ -93,7 +93,7 @@ export const Analytics = (): JSX.Element => {
       </div>
 
       <div className="grid grid-cols-2 gap-6 mb-8 h-[250px]">
-        <Card className="bg-[#F4F4F4] rounded-[22px] border-0">
+        <Card className="bg-[#F4F4F4]">
           <CardContent className="p-6">
             <h3 className="text-[#595959] text-[16px] [font-family:'Inter',Helvetica] font-semibold mb-4">
               Monthly Performance
@@ -140,7 +140,7 @@ export const Analytics = (): JSX.Element => {
           </CardContent>
         </Card>
 
-        <Card className="bg-[#F4F4F4] rounded-[22px] border-0">
+        <Card className="bg-[#F4F4F4]">
           <CardContent className="p-6">
             <h3 className="text-[#595959] text-[16px] [font-family:'Inter',Helvetica] font-semibold mb-4">
               Game Performance
@@ -190,7 +190,7 @@ export const Analytics = (): JSX.Element => {
         </Card>
       </div>
 
-      <Card className="bg-[#F4F4F4] rounded-[22px] h-[200px] mb-8 border-0">
+      <Card className="bg-[#F4F4F4] h-[200px] mb-8">
         <CardContent className="p-6">
           <h3 className="text-[#595959] text-[16px] [font-family:'Inter',Helvetica] font-semibold mb-4">
             Recent Activity

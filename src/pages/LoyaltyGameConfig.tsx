@@ -76,7 +76,7 @@ export const LoyaltyGameConfig = (): JSX.Element => {
           </Button>
         </div>
 
-        <Card className="rounded-[22px] border-0" style={{ backgroundColor: currentTheme.colors.cardBackground }}>
+        <Card style={{ backgroundColor: currentTheme.colors.cardBackground }}>
           <CardContent className="p-6">
             <div className="text-[#2d2d2d] text-[14px] font-semibold">Paramètres rapides</div>
             <div className="mt-4">

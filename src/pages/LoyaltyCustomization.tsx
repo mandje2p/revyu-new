@@ -462,7 +462,7 @@ export const LoyaltyCustomization = (): JSX.Element => {
           ) : null}
         </div>
 
-        <Card className="rounded-[22px] border-0" style={{ backgroundColor: currentTheme.colors.cardBackground }}>
+        <Card style={{ backgroundColor: currentTheme.colors.cardBackground }}>
           <CardContent className="p-4">
             <div className="flex items-start gap-3">
               <div className="w-1 rounded-full bg-[#3d5afe] mt-1.5" style={{ height: 22 }} />
@@ -515,7 +515,7 @@ export const LoyaltyCustomization = (): JSX.Element => {
           </CardContent>
         </Card>
 
-        <Card className="rounded-[22px] border-0" style={{ backgroundColor: currentTheme.colors.cardBackground }}>
+        <Card style={{ backgroundColor: currentTheme.colors.cardBackground }}>
           <CardContent className="p-4">
             <div className="flex items-start gap-3">
               <div className="w-1 rounded-full bg-[#3d5afe] mt-1.5" style={{ height: 22 }} />

@@ -152,7 +152,7 @@ export const LoyaltyPerformance = (): JSX.Element => {
         badge={`${enabledActions.size} canal${enabledActions.size > 1 ? "x" : ""} actif${enabledActions.size > 1 ? "s" : ""}`}
       />
 
-      <div className="rounded-[28px] border border-white/70 bg-[#F4E7D7] p-4 sm:p-6">
+      <div className="rounded-[28px] bg-[#fdf1e5] p-4 sm:p-6">
       <div className="space-y-6">
         <div className="flex items-center justify-between gap-4">
           <div className="min-w-0">
@@ -182,7 +182,7 @@ export const LoyaltyPerformance = (): JSX.Element => {
               ].map((kpi) => (
                 <Card
                   key={kpi.title}
-                  className={`rounded-[18px] border-0 ${kpi.wide ? "md:col-span-2" : ""}`}
+                  className={`${kpi.wide ? "md:col-span-2" : ""}`}
                   style={{ backgroundColor: currentTheme.colors.cardBackground }}
                 >
                   <CardContent className="p-5">
@@ -215,7 +215,7 @@ export const LoyaltyPerformance = (): JSX.Element => {
               </div>
             ) : null}
 
-            <Card className="rounded-[22px] border-0" style={{ backgroundColor: currentTheme.colors.cardBackground }}>
+            <Card style={{ backgroundColor: currentTheme.colors.cardBackground }}>
               <CardContent className="p-6">
                 <div className="flex items-start justify-between gap-4">
                   <div>
@@ -302,7 +302,7 @@ export const LoyaltyPerformance = (): JSX.Element => {
           </div>
 
           <div className="lg:col-span-3 space-y-6">
-            <Card className="rounded-[22px] border-0" style={{ backgroundColor: currentTheme.colors.cardBackground }}>
+            <Card style={{ backgroundColor: currentTheme.colors.cardBackground }}>
               <CardContent className="p-6">
                 <div className="text-[#2d2d2d] text-[14px] font-semibold mb-4">Actions rapides</div>
                 <div className="space-y-2">

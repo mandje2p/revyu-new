@@ -158,7 +158,7 @@ export const FAQ = (): JSX.Element => {
         {activeTab === 'faq' && (
           <div className="space-y-3">
             {faqItems.map((item, index) => (
-              <Card key={index} className="bg-white rounded-[15px] border-0">
+              <Card key={index} className="bg-white">
                 <CardContent className="p-0">
                   <button
                     onClick={() => toggleExpanded(index)}
@@ -190,7 +190,7 @@ export const FAQ = (): JSX.Element => {
         {activeTab === 'tutorials' && (
           <div className="grid grid-cols-2 gap-6">
             {tutorials.map((tutorial) => (
-              <Card key={tutorial.id} className="bg-white rounded-[15px] border-0 hover:shadow-xl transition-all duration-300 cursor-pointer group overflow-hidden">
+              <Card key={tutorial.id} className="bg-white hover:shadow-xl transition-all duration-300 cursor-pointer group overflow-hidden">
                 <CardContent className="p-0">
                   {/* Large Video Thumbnail */}
                   <div className="relative h-48 bg-gradient-to-br from-[#ECE8F3] to-[#C4BAD9] flex items-center justify-center overflow-hidden">
