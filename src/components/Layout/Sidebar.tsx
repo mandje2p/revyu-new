@@ -252,7 +252,7 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
               <img
             className="h-auto w-[118px] object-contain"
                 alt="Logo"
-                src="/revyulogo.png"
+                src="/icons/ninalogo-png.png"
               />
             </>
           )}
@@ -260,7 +260,7 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
             <img
             className="mx-auto h-auto w-[32px] object-contain"
               alt="Logo Icon"
-              src="/revyulogo2.png"
+              src="/icons/ninalogo-png.png"
             />
           )}
           <Button
