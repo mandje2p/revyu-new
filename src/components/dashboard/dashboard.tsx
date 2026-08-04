@@ -19,7 +19,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
   onLogout,
   userEmail = "paul@revyu.co",
   userName = "paul",
-}) => {
+}): JSX.Element => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [currentPage, setCurrentPage] = useState<"dashboard" | "users" | "prospects">("dashboard");
 
