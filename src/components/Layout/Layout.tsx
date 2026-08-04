@@ -47,6 +47,9 @@ export const Layout = (): JSX.Element => {
     [location.pathname],
   );
 
+  // Hide layout sidebar for dashboard routes (they have their own sidebars)
+  const isDashboardRoute = location.pathname === DASHBOARD_PATH || location.pathname.startsWith("/super-admin");
+
   useEffect(() => {
     setMobileSidebarOpen(false);
   }, [location.pathname, location.search]);
@@ -55,7 +58,7 @@ export const Layout = (): JSX.Element => {
     <div
       data-testid="authenticated-shell"
       className="relative h-screen w-full overflow-hidden bg-[#ECE8F3]"
-      style={{ backgroundColor: currentTheme.colors.contentBackground || "#ECE8F3" }}
+      style={{ backgroundColor: isDashboardRoute ? "#F5EFE7" : (currentTheme.colors.contentBackground || "#ECE8F3") }}
     >
       <div
         data-testid="authenticated-shell-overlay"
@@ -66,53 +69,61 @@ export const Layout = (): JSX.Element => {
         onClick={() => setMobileSidebarOpen(false)}
       />
 
-      <Sidebar
-        onCollapseChange={setSidebarCollapsed}
-        isMobileOpen={mobileSidebarOpen}
-        onMobileClose={() => setMobileSidebarOpen(false)}
-      />
+      {!isDashboardRoute && (
+        <Sidebar
+          onCollapseChange={setSidebarCollapsed}
+          isMobileOpen={mobileSidebarOpen}
+          onMobileClose={() => setMobileSidebarOpen(false)}
+        />
+      )}
 
       <div
-        className={`flex h-screen flex-col overflow-hidden transition-all duration-300 ease-in-out lg:px-6 lg:py-4 ${
-          sidebarCollapsed ? "lg:ml-[112px]" : "lg:ml-[294px]"
+        className={`flex h-screen flex-col overflow-hidden transition-all duration-300 ease-in-out ${
+          isDashboardRoute ? "" : `lg:px-6 lg:py-4 ${sidebarCollapsed ? "lg:ml-[112px]" : "lg:ml-[294px]"}`
         }`}
       >
-        <header
-          className="sticky top-0 z-30 border-b border-white/10 bg-[#130f23]/80 px-4 pb-4 backdrop-blur-xl lg:hidden"
-          style={{ paddingTop: "calc(env(safe-area-inset-top) + 0.9rem)" }}
-        >
-          <div className="flex items-center justify-between gap-4">
-            <button
-              type="button"
-              aria-label="Ouvrir le menu"
-              className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-white/10 bg-white/12 text-white shadow-[0_12px_30px_rgba(0,0,0,0.2)]"
-              onClick={() => {
-                setSidebarCollapsed(false);
-                setMobileSidebarOpen(true);
-              }}
-            >
-              <MenuIcon className="h-5 w-5" />
-            </button>
-
-            <div className="min-w-0 flex-1 text-center">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-white/55">Revyu</p>
-              <p className="truncate text-[18px] font-semibold text-white">{mobileTitle}</p>
-            </div>
-
-            <div className="h-11 w-11 shrink-0" aria-hidden="true" />
-          </div>
-        </header>
-
-        <div className="flex-1 min-h-0 overflow-hidden p-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] sm:p-5 lg:px-0 lg:pb-4 lg:pt-2">
-          <div
-            data-testid="authenticated-shell-scroll-region"
-            className="mx-auto h-full max-w-[1500px] overflow-y-auto overscroll-contain"
+        {!isDashboardRoute && (
+          <header
+            className="sticky top-0 z-30 border-b border-white/10 bg-[#130f23]/80 px-4 pb-4 backdrop-blur-xl lg:hidden"
+            style={{ paddingTop: "calc(env(safe-area-inset-top) + 0.9rem)" }}
           >
-            <div key={location.pathname} className="animate-page-fade-in min-h-full">
-              <Outlet />
+            <div className="flex items-center justify-between gap-4">
+              <button
+                type="button"
+                aria-label="Ouvrir le menu"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-white/10 bg-white/12 text-white shadow-[0_12px_30px_rgba(0,0,0,0.2)]"
+                onClick={() => {
+                  setSidebarCollapsed(false);
+                  setMobileSidebarOpen(true);
+                }}
+              >
+                <MenuIcon className="h-5 w-5" />
+              </button>
+
+              <div className="min-w-0 flex-1 text-center">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-white/55">Revyu</p>
+                <p className="truncate text-[18px] font-semibold text-white">{mobileTitle}</p>
+              </div>
+
+              <div className="h-11 w-11 shrink-0" aria-hidden="true" />
+            </div>
+          </header>
+        )}
+
+        {isDashboardRoute ? (
+          <Outlet />
+        ) : (
+          <div className="flex-1 min-h-0 overflow-hidden p-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] sm:p-5 lg:px-0 lg:pb-4 lg:pt-2">
+            <div
+              data-testid="authenticated-shell-scroll-region"
+              className="mx-auto h-full max-w-[1500px] overflow-y-auto overscroll-contain"
+            >
+              <div key={location.pathname} className="animate-page-fade-in min-h-full">
+                <Outlet />
+              </div>
             </div>
           </div>
-        </div>
+        )}
       </div>
     </div>
   );
