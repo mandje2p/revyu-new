@@ -289,7 +289,7 @@ export default function Business(): JSX.Element {
                 <h2 className="text-[20px] font-semibold text-[#1f1838]">Identité de l'établissement</h2>
                 <p className="mt-1 text-sm text-[#6c6485]">Les champs essentiels restent regroupés pour éviter les doublons entre vos modules premium.</p>
               </div>
-              <span className="inline-flex rounded-full border border-[#ebe2f8] bg-[#f7f2ff] px-3 py-1 text-[11px] font-medium text-[#5f5678]">
+              <span className="inline-flex rounded-full bg-[#791F1D] px-3 py-1 text-[11px] font-medium text-[#fdf2e6]">
                 Fiche centralisée
               </span>
             </div>
@@ -413,7 +413,7 @@ export default function Business(): JSX.Element {
                 <h2 className="text-[20px] font-semibold text-[#1f1838]">Réseaux sociaux & plateformes</h2>
                 <p className="mt-1 text-sm text-[#6c6485]">Ces liens servent à préremplir vos actions et à homogénéiser la présence de votre établissement.</p>
               </div>
-              <span className="inline-flex rounded-full border border-[#ebe2f8] bg-[#f7f2ff] px-3 py-1 text-[11px] font-medium text-[#5f5678]">
+              <span className="inline-flex rounded-full bg-[#791F1D] px-3 py-1 text-[11px] font-medium text-[#fdf2e6]">
                 {connectedPlatforms} connecté{connectedPlatforms > 1 ? "s" : ""}
               </span>
             </div>
