@@ -19,6 +19,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Button } from "../ui/button";
 import { useLanguage } from "../../contexts/LanguageContext";
 import { useAuth } from "../../hooks/useAuth";
+import { useTheme } from "../../contexts/ThemeContext";
 import {
   AUTH_ENTRY_PATH,
   DASHBOARD_PATH,
@@ -70,6 +71,7 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
   const navigate = useNavigate();
   const { language, setLanguage, t } = useLanguage();
   const { logout, user } = useAuth();
+  const { currentTheme } = useTheme();
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [showLanguageDropdown, setShowLanguageDropdown] = useState(false);
   const [showLoyaltyMenu, setShowLoyaltyMenu] = useState(true);
@@ -237,7 +239,10 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
         isMobileOpen ? "translate-x-0" : "-translate-x-full"
       } ${isCollapsed ? "lg:w-[86px]" : "lg:w-[268px]"} lg:translate-x-0`}
     >
-      <nav className="flex h-full w-full flex-col border-r border-white/10 bg-[linear-gradient(180deg,#140f23_0%,#171227_40%,#120d20_100%)] shadow-[0_28px_90px_rgba(24,17,45,0.34)] lg:rounded-[30px] lg:border lg:border-white/8">
+      <nav className="flex h-full w-full flex-col border-r shadow-[0_28px_90px_rgba(139,58,58,0.15)] lg:rounded-[30px] lg:border" style={{
+        backgroundColor: currentTheme.colors.sidebar,
+        borderColor: currentTheme.colors.sidebarHover,
+      }}>
         <div
           className="flex items-center gap-4 px-5 pb-5 pt-6 lg:pt-[23px] lg:pl-[20px]"
           style={{ paddingTop: "calc(env(safe-area-inset-top) + 1rem)" }}
@@ -261,7 +266,7 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
           <Button
             variant="ghost"
             size="sm"
-            className="ml-auto h-auto rounded-full border border-white/10 bg-white/5 p-2 text-[#cec6df] lg:hidden"
+            className="ml-auto h-auto rounded-full border border-white/10 bg-white/5 p-2 text-white lg:hidden"
             onClick={() => onMobileClose?.()}
             aria-label="Fermer le menu"
           >
@@ -275,9 +280,9 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
             aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
           >
             {isCollapsed ? (
-              <ChevronRightIcon className="h-3 w-3 text-[#cec6df]" />
+              <ChevronRightIcon className="h-3 w-3 text-white" />
             ) : (
-              <ChevronLeftIcon className="h-3 w-3 text-[#cec6df]" />
+              <ChevronLeftIcon className="h-3 w-3 text-white" />
             )}
           </Button>
         </div>
@@ -287,7 +292,7 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
               <Button
                 asChild
                 variant="ghost"
-                className={`w-full ${isCollapsed ? 'justify-center px-2.5' : 'justify-start px-4'} relative h-auto py-3 text-[#d5cde3] hover:bg-white/10 hover:text-white ${
+                className={`w-full ${isCollapsed ? 'justify-center px-2.5' : 'justify-start px-4'} relative h-auto py-3 text-white hover:bg-white/10 hover:text-white ${
                   isActive(DASHBOARD_PATH) ? "rounded-[20px] border border-white/15 bg-[linear-gradient(135deg,rgba(255,255,255,0.18),rgba(255,255,255,0.08))] text-white shadow-[0_14px_30px_rgba(0,0,0,0.18)]" : "hover:rounded-[20px]"
                 }`}
                 title={isCollapsed ? "Mon tableau de bord" : undefined}
@@ -304,7 +309,7 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
                 asChild
                 key={item.label}
                 variant="ghost"
-                className={`w-full ${isCollapsed ? 'justify-center px-2.5' : 'justify-start px-4'} relative h-auto py-3 text-[#d5cde3] hover:bg-white/10 hover:text-white ${
+                className={`w-full ${isCollapsed ? 'justify-center px-2.5' : 'justify-start px-4'} relative h-auto py-3 text-white hover:bg-white/10 hover:text-white ${
                   item.isCurrent ? "rounded-[20px] border border-white/15 bg-[linear-gradient(135deg,rgba(255,255,255,0.18),rgba(255,255,255,0.08))] text-white shadow-[0_14px_30px_rgba(0,0,0,0.18)]" : "hover:rounded-[20px]"
                 }`}
                 title={isCollapsed ? item.label : undefined}
@@ -321,7 +326,7 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
                 <button
                   type="button"
                   onClick={() => setShowLoyaltyMenu((value) => !value)}
-                  className="flex w-full items-center justify-between rounded-[20px] px-4 py-3 text-[#d5cde3] transition-colors hover:bg-white/10 hover:text-white"
+                  className="flex w-full items-center justify-between rounded-[20px] px-4 py-3 text-white transition-colors hover:bg-white/10 hover:text-white"
                 >
                   <span className="text-[13px] font-medium">Fidélité & Jeux</span>
                   {showLoyaltyMenu ? <ChevronUpIcon className="h-4 w-4" /> : <ChevronDownIcon className="h-4 w-4" />}
@@ -335,7 +340,7 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
                         to={item.path}
                         onClick={() => onMobileClose?.()}
                         className={`block w-full rounded-[18px] px-4 py-3 text-left text-[12px] ${
-                          isActive(item.path) ? "border border-white/10 bg-white/12 text-white" : "text-[#d5cde3] hover:bg-white/8 hover:text-white"
+                          isActive(item.path) ? "border border-white/10 bg-white/12 text-white" : "text-white hover:bg-white/8 hover:text-white"
                         }`}
                       >
                         {item.label}
@@ -351,7 +356,7 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
                 asChild
                 key={item.label}
                 variant="ghost"
-                className={`w-full ${isCollapsed ? 'justify-center px-2.5' : 'justify-start px-4'} relative h-auto py-3 text-[#d5cde3] hover:bg-white/10 hover:text-white ${
+                className={`w-full ${isCollapsed ? 'justify-center px-2.5' : 'justify-start px-4'} relative h-auto py-3 text-white hover:bg-white/10 hover:text-white ${
                   isActive(item.path) ? "rounded-[20px] border border-white/15 bg-[linear-gradient(135deg,rgba(255,255,255,0.18),rgba(255,255,255,0.08))] text-white shadow-[0_14px_30px_rgba(0,0,0,0.18)]" : "hover:rounded-[20px]"
                 }`}
                 title={isCollapsed ? item.label : undefined}
@@ -368,21 +373,21 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
         {!isCollapsed ? (
           <div className="space-y-3 px-4 pb-4">
             {isSuperAdmin && activeImpersonation ? (
-              <div className="rounded-[24px] border border-[#6f5b9f] bg-[#2a1d48] p-3.5 shadow-[0_18px_40px_rgba(0,0,0,0.16)]">
+              <div className="rounded-[24px] border border-white/20 bg-[#2a1d48] p-3.5 shadow-[0_18px_40px_rgba(0,0,0,0.16)]">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <div className="text-[10px] font-semibold uppercase tracking-[0.24em] text-[#cdbef2]">
+                    <div className="text-[10px] font-semibold uppercase tracking-[0.24em] text-white/90">
                       Impersonation active
                     </div>
                     <div className="mt-1 text-[12px] font-medium text-white">
                       {activeImpersonation.orgName ?? activeImpersonation.accountEmail ?? "Tenant"}
                     </div>
-                    <div className="mt-1 text-[11px] text-[#d5cde3]">{activeImpersonation.gameName ?? "Jeu principal"}</div>
+                    <div className="mt-1 text-[11px] text-white">{activeImpersonation.gameName ?? "Jeu principal"}</div>
                   </div>
                   <Button
                     type="button"
                     variant="ghost"
-                    className="h-auto rounded-full border border-white/10 bg-white/5 p-2 text-[#d5cde3] hover:bg-white/10 hover:text-white"
+                    className="h-auto rounded-full border border-white/10 bg-white/5 p-2 text-white hover:bg-white/10 hover:text-white"
                     onClick={handleStopImpersonation}
                     aria-label="Quitter l'impersonation"
                     title="Quitter l'impersonation"
@@ -395,7 +400,7 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
 
             <div className="relative">
               <div className="flex items-center space-x-3 rounded-[24px] border border-white/10 bg-[linear-gradient(135deg,rgba(255,255,255,0.12),rgba(255,255,255,0.06))] p-3.5 shadow-[0_18px_40px_rgba(0,0,0,0.16)]">
-                <div className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-[#d9d0ec]">
+                <div className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-white/30">
                   {userAvatarUrl ? (
                     <img
                       src={userAvatarUrl}
@@ -409,7 +414,7 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
                 </div>
                 <div className="flex-1 text-left">
                   <div className="text-[12px] font-medium text-white">{userDisplayName}</div>
-                  <div className="text-[10px] uppercase tracking-[0.2em] text-[#d5cde3]">{isAdminShell ? "ADMIN" : "PREMIUM"}</div>
+                  <div className="text-[10px] uppercase tracking-[0.2em] text-white">{isAdminShell ? "ADMIN" : "PREMIUM"}</div>
                 </div>
                 <Button
                   asChild
@@ -419,7 +424,7 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
                   aria-label="Ouvrir les paramètres"
                 >
                   <Link to="/settings" onClick={() => onMobileClose?.()}>
-                    <SettingsIcon className="h-4 w-4 text-[#d5cde3] hover:text-white" />
+                    <SettingsIcon className="h-4 w-4 text-white hover:text-white" />
                   </Link>
                 </Button>
               </div>
@@ -429,7 +434,7 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
               <Button
                 variant="ghost"
                 onClick={() => setShowLanguageDropdown(!showLanguageDropdown)}
-                className="w-full justify-start rounded-[18px] border border-white/10 bg-white/4 px-3 py-2.5 text-[#d5cde3] hover:bg-white/10 hover:text-white"
+                className="w-full justify-start rounded-[18px] border border-white/10 bg-white/4 px-3 py-2.5 text-white hover:bg-white/10 hover:text-white"
               >
                 <GlobeIcon className="mr-3 h-4 w-4" />
                 <span className="text-[12px]">{(() => {
@@ -440,7 +445,7 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
               </Button>
               
               {showLanguageDropdown && (
-                <div className="absolute bottom-full left-0 right-0 z-50 mb-1 rounded-[18px] border border-white/10 bg-[#23173f] shadow-lg">
+                <div className="absolute bottom-full left-0 right-0 z-50 mb-1 rounded-[18px] border border-white/10 bg-black/20 shadow-lg">
                   {languages.map((language) => (
                     <button
                       key={language.code}
@@ -448,7 +453,7 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
                         e.stopPropagation();
                         handleLanguageSelect(language);
                       }}
-                      className="flex w-full items-center space-x-3 px-3 py-2 text-[#d5cde3] hover:bg-white/10 hover:text-white first:rounded-t-[18px] last:rounded-b-[18px]"
+                      className="flex w-full items-center space-x-3 px-3 py-2 text-white hover:bg-white/10 hover:text-white first:rounded-t-[18px] last:rounded-b-[18px]"
                     >
                       <span className="text-sm">{language.flag}</span>
                       <span className="text-[12px]">{language.name}</span>
@@ -461,7 +466,7 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
         ) : (
           <div className="px-2 pb-4">
             <div className="flex justify-center">
-              <div className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full bg-[#d9d0ec]">
+              <div className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full bg-white/30">
                 {userAvatarUrl ? (
                   <img
                     src={userAvatarUrl}
@@ -485,7 +490,7 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
               key={item.label}
               variant="ghost"
               onClick={handleLogout}
-              className={`w-full ${isCollapsed ? 'justify-center px-2' : 'justify-start px-3'} h-auto py-2.5 text-[#bdb4cf] transition-all duration-200 hover:rounded-[19px] hover:bg-white/10 hover:text-white`}
+              className={`w-full ${isCollapsed ? 'justify-center px-2' : 'justify-start px-3'} h-auto py-2.5 text-white/80 transition-all duration-200 hover:rounded-[19px] hover:bg-white/10 hover:text-white`}
               title={isCollapsed ? item.label : undefined}
             >
               <item.icon className={`h-5 w-5 ${isCollapsed ? '' : 'mr-4'}`} />
