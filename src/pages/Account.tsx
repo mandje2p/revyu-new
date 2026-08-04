@@ -88,8 +88,7 @@ export const Account = (): JSX.Element => {
               <button
                 type="button"
                 onClick={() => navigate("/settings")}
-                className="w-full flex items-start gap-3 rounded-[16px] px-4 py-4 border hover:opacity-80 transition-opacity text-left"
-                style={{ backgroundColor: currentTheme.colors.inputBackground, borderColor: currentTheme.colors.inputBorder }}
+                className="w-full flex items-start gap-3 rounded-[16px] px-4 py-4 bg-transparent border-2 border-solid border-[#791F1D] hover:bg-[#fdf1e5] transition-colors text-left"
               >
                 <SettingsIcon className="w-4 h-4 mt-0.5" style={{ color: currentTheme.colors.text }} />
                 <div>
@@ -100,8 +99,7 @@ export const Account = (): JSX.Element => {
               <button
                 type="button"
                 onClick={() => navigate("/faq")}
-                className="w-full flex items-start gap-3 rounded-[16px] px-4 py-4 border hover:opacity-80 transition-opacity text-left"
-                style={{ backgroundColor: currentTheme.colors.inputBackground, borderColor: currentTheme.colors.inputBorder }}
+                className="w-full flex items-start gap-3 rounded-[16px] px-4 py-4 bg-transparent border-2 border-solid border-[#791F1D] hover:bg-[#fdf1e5] transition-colors text-left"
               >
                 <MailIcon className="w-4 h-4 mt-0.5" style={{ color: currentTheme.colors.text }} />
                 <div>

@@ -241,7 +241,7 @@ export const LoyaltyPerformance = (): JSX.Element => {
                     return (
                       <div
                         key={action.id}
-                        className="bg-white rounded-[16px] border border-gray-100 p-4 flex flex-col justify-between min-h-[112px]"
+                        className="bg-transparent rounded-[16px] border-2 border-solid border-[#791F1D] p-4 flex flex-col justify-between min-h-[112px] hover:bg-[#fdf1e5] transition-colors"
                       >
                         <div>
                           <div className="flex items-center justify-between gap-2">
@@ -311,16 +311,12 @@ export const LoyaltyPerformance = (): JSX.Element => {
                     { label: "Générer mon QR code", hint: "À afficher en caisse", onClick: () => navigate("/loyalty/preview") },
                     { label: "Ajouter une action", hint: "Avis, jeu, réseau social...", onClick: () => navigate("/loyalty/actions?addAction=1") },
                     { label: "Contactez-nous", hint: "On répond vite", onClick: () => navigate("/faq") },
-                  ].map((action, actionIndex) => (
+                  ].map((action) => (
                     <button
                       key={action.label}
                       type="button"
                       onClick={action.onClick}
-                      className={
-                        actionIndex === 0
-                          ? "w-full flex items-start gap-3 rounded-[16px] px-3 py-3 bg-transparent border-2 border-solid border-[#791F1D] text-left"
-                          : "w-full flex items-start gap-3 rounded-[16px] px-3 py-3 bg-white border border-gray-100 hover:bg-gray-50 transition-colors text-left"
-                      }
+                      className="w-full flex items-start gap-3 rounded-[16px] px-3 py-3 bg-transparent border-2 border-solid border-[#791F1D] hover:bg-[#fdf1e5] transition-colors text-left"
                     >
                       <div className="min-w-0">
                         <div className="text-[12px] font-medium text-[#2d2d2d]">{action.label}</div>
