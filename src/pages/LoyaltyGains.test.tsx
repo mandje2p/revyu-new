@@ -166,7 +166,7 @@ describe("LoyaltyGains", () => {
     expect(getStoredPrizesForSelectedGame()).toHaveLength(1);
     expect(getStoredWheelPrizes()).toHaveLength(0);
 
-    await user.click(screen.getByRole("button", { name: "ENREGISTRER" }));
+    await user.click(screen.getByRole("button", { name: "Enregistrer" }));
     await waitFor(() => {
       const prizes = getStoredPrizesForSelectedGame();
       expect(prizes).toHaveLength(2);
@@ -204,7 +204,7 @@ describe("LoyaltyGains", () => {
     });
     expect(getStoredPrizesForSelectedGame()).toHaveLength(2);
 
-    await user.click(screen.getByRole("button", { name: "ENREGISTRER" }));
+    await user.click(screen.getByRole("button", { name: "Enregistrer" }));
     await waitFor(() => {
       const prizes = getStoredPrizesForSelectedGame();
       expect(prizes).toHaveLength(1);
@@ -237,7 +237,7 @@ describe("LoyaltyGains", () => {
     expect(input).toHaveValue("Nouveau nom");
     expect(getStoredPrizesForSelectedGame()[0]?.name).toBe("Ancien nom");
 
-    await user.click(screen.getByRole("button", { name: "ENREGISTRER" }));
+    await user.click(screen.getByRole("button", { name: "Enregistrer" }));
     await waitFor(() => {
       const prizes = getStoredPrizesForSelectedGame();
       expect(prizes).toHaveLength(1);
@@ -257,7 +257,7 @@ describe("LoyaltyGains", () => {
     expect(input).toHaveValue(35);
     expect(getStoredLossProbabilityForSelectedGame()).toBe(10);
 
-    await user.click(screen.getByRole("button", { name: "ENREGISTRER" }));
+    await user.click(screen.getByRole("button", { name: "Enregistrer" }));
 
     await waitFor(() => {
       expect(getStoredLossProbabilityForSelectedGame()).toBe(35);
@@ -309,7 +309,7 @@ describe("LoyaltyGains", () => {
     const user = userEvent.setup();
     renderPage();
 
-    await user.click(screen.getByRole("button", { name: "ENREGISTRER" }));
+    await user.click(screen.getByRole("button", { name: "Enregistrer" }));
 
     expect(screen.getByText("Enregistré")).toBeInTheDocument();
 
@@ -322,7 +322,7 @@ describe("LoyaltyGains", () => {
     setStoredGames([{ id: "game-1", config: { prizes: [] } }], "game-1");
     renderPage();
 
-    const playLink = screen.getByRole("link", { name: "LANCER LE TIRAGE AU SORT" });
+    const playLink = screen.getByRole("link", { name: "Lancer le tirage au sort" });
     expect(playLink).toHaveAttribute("href", "http://localhost:3000/play?gameId=game-1");
     expect(playLink).toHaveAttribute("target", "_blank");
     expect(playLink).toHaveAttribute("rel", "noopener noreferrer");
@@ -362,7 +362,7 @@ describe("LoyaltyGains", () => {
     const beforeGames = window.localStorage.getItem(GAMES_STORAGE_KEY);
     renderPage();
 
-    await user.click(screen.getByRole("button", { name: "ENREGISTRER" }));
+    await user.click(screen.getByRole("button", { name: "Enregistrer" }));
 
     expect(window.localStorage.getItem(GAMES_STORAGE_KEY)).toBe(beforeGames);
     expect(getStoredWheelPrizes().length).toBeGreaterThan(0);

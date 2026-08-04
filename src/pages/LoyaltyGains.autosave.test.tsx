@@ -137,7 +137,7 @@ describe("LoyaltyGains (sauvegarde manuelle Supabase)", () => {
 
       expect(adminGameMocks.savePrizesConfigurationMock).not.toHaveBeenCalled();
 
-      await user.click(screen.getByRole("button", { name: "ENREGISTRER" }));
+      await user.click(screen.getByRole("button", { name: "Enregistrer" }));
       expect(screen.getByText("Enregistrement…")).toBeInTheDocument();
 
       await waitFor(() => {
@@ -172,7 +172,7 @@ describe("LoyaltyGains (sauvegarde manuelle Supabase)", () => {
       const input = await screen.findByDisplayValue<HTMLInputElement>("Café");
       await user.type(input, " X");
 
-      await user.click(screen.getByRole("button", { name: "ENREGISTRER" }));
+      await user.click(screen.getByRole("button", { name: "Enregistrer" }));
 
       expect(await screen.findByText("Erreur d'enregistrement")).toBeInTheDocument();
 
@@ -204,7 +204,7 @@ describe("LoyaltyGains (sauvegarde manuelle Supabase)", () => {
       await user.clear(input);
       await user.type(input, "Café Deluxe");
 
-      await user.click(screen.getByRole("button", { name: "ENREGISTRER" }));
+      await user.click(screen.getByRole("button", { name: "Enregistrer" }));
       await waitFor(() => {
         expect(adminGameMocks.savePrizesConfigurationMock).toHaveBeenCalledTimes(1);
       });
@@ -227,7 +227,7 @@ describe("LoyaltyGains (sauvegarde manuelle Supabase)", () => {
 
       expect(screen.queryByText("Enregistré")).not.toBeInTheDocument();
 
-      await user.click(screen.getByRole("button", { name: "ENREGISTRER" }));
+      await user.click(screen.getByRole("button", { name: "Enregistrer" }));
 
       await waitFor(() => {
         expect(adminGameMocks.savePrizesConfigurationMock).toHaveBeenCalledTimes(2);

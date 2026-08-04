@@ -500,7 +500,7 @@ export const LoyaltyGains = (): JSX.Element => {
    * @returns void
    * @throws {never} Les erreurs `localStorage` sont gérées/ignorées par `writePrizesForSelectedGame` et `writeWheelPrizes`.
    * @example
-   * // Dans le composant : <Button onClick={handleSave}>ENREGISTRER</Button>
+   * // Dans le composant : <Button onClick={handleSave}>Enregistrer</Button>
    */
   const handleSave = () => {
     writePrizesForSelectedGame(gains);
@@ -567,11 +567,11 @@ export const LoyaltyGains = (): JSX.Element => {
             ) : null}
             <Button
               variant="outline"
-              className="h-auto min-h-[42px] px-4 py-2 text-[12px] text-[#2d2d2d]"
+              className="h-auto min-h-[42px] px-4 py-2 text-[12px]"
               onClick={handleSave}
               disabled={saveStatus === "saving"}
             >
-              ENREGISTRER
+              Enregistrer
             </Button>
           </div>
         </div>
@@ -626,9 +626,9 @@ export const LoyaltyGains = (): JSX.Element => {
                 ) : null}
 
                 <div className="mt-5 grid grid-cols-1 gap-2 min-[420px]:grid-cols-2 lg:flex lg:items-center lg:justify-end">
-                  <Button asChild variant="outline" className="h-auto min-h-[42px] px-4 py-2 text-[12px] text-[#6b7280]">
+                  <Button asChild variant="outline" className="h-auto min-h-[42px] px-4 py-2 text-[12px]">
                     <a href={playLink} target="_blank" rel="noopener noreferrer">
-                      LANCER LE TIRAGE AU SORT
+                      Lancer le tirage au sort
                     </a>
                   </Button>
                   <Button
@@ -645,7 +645,7 @@ export const LoyaltyGains = (): JSX.Element => {
                     }}
                     className="app-shell-button h-auto min-h-[42px] px-4 py-2 text-[12px]"
                   >
-                    AJOUTER UN GAIN +
+                    Ajouter un gain +
                   </Button>
                 </div>
 
