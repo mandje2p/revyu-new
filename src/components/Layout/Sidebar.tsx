@@ -258,9 +258,9 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
           )}
           {isCollapsed && (
             <img
-            className="mx-auto h-auto w-[32px] object-contain"
+            className="mx-auto h-auto w-[32px] object-contain animate-vibrate"
               alt="Logo Icon"
-              src="/icons/ninalogo-png.png"
+              src="/icons/ninalogo-head.png"
             />
           )}
           <Button
