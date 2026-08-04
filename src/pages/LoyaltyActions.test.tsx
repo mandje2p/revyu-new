@@ -379,7 +379,7 @@ describe("LoyaltyActions", () => {
     );
 
     expect(screen.queryByText(/Choisissez une plateforme à ajouter\./)).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "AJOUTER UNE ACTION +" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Ajouter une action +" })).toBeDisabled();
     expect(screen.getByText(/Limite atteinte/)).toBeInTheDocument();
   });
 

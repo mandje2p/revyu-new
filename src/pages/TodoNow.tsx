@@ -100,7 +100,7 @@ export const TodoNow = (): JSX.Element => {
 
                 <Button className="app-shell-button mt-5 h-auto w-full px-6 py-3">
                   <MessageSquareIcon className="w-4 h-4 mr-2" />
-                  LANCER MA CAMPAGNE SMS
+                  Lancer ma campagne SMS
                 </Button>
               </div>
             </CardContent>

@@ -598,7 +598,7 @@ export const LoyaltyActions = (): JSX.Element => {
                 className="app-shell-button h-auto min-h-[42px] px-4 py-2 text-[12px]"
                 disabled={rows.length >= MAX_ACTIONS}
               >
-                AJOUTER UNE ACTION +
+                Ajouter une action +
               </Button>
             </div>
 
