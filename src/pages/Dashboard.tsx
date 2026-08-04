@@ -203,8 +203,8 @@ export const Dashboard = (): JSX.Element => {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
           <div className="lg:col-span-9 space-y-4">
             <div
-              className="rounded-[20px] border bg-[#F4E7D7] p-5"
-              style={{ borderColor: currentTheme.colors.primary }}
+              className="rounded-[30px] border-2 border-solid border-[#791F1D] p-5"
+              style={{ backgroundColor: "transparent" }}
             >
               <div className="flex items-center justify-between gap-4">
                 <div className="text-[15px] font-semibold" style={{ color: currentTheme.colors.label }}>Interactions clients</div>
