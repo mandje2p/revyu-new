@@ -293,12 +293,12 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
                 asChild
                 variant="ghost"
                 className={`w-full ${isCollapsed ? 'justify-center px-2.5' : 'justify-start px-4'} relative h-auto py-3 text-white hover:bg-white/10 hover:text-white ${
-                  isActive(DASHBOARD_PATH) ? "rounded-[20px] border border-white/15 bg-[linear-gradient(135deg,rgba(255,255,255,0.18),rgba(255,255,255,0.08))] text-white shadow-[0_14px_30px_rgba(0,0,0,0.18)]" : "hover:rounded-[20px]"
+                  isActive(DASHBOARD_PATH) ? "rounded-[20px] bg-[#fdf1e5] text-black" : "hover:rounded-[20px]"
                 }`}
                 title={isCollapsed ? "Mon tableau de bord" : undefined}
               >
                 <Link to={DASHBOARD_PATH} onClick={() => onMobileClose?.()}>
-                  <LayoutDashboardIcon className={`h-5 w-5 ${isCollapsed ? '' : 'mr-3'} ${isActive(DASHBOARD_PATH) ? 'text-white' : ''}`} />
+                  <LayoutDashboardIcon className={`h-5 w-5 ${isCollapsed ? '' : 'mr-3'} ${isActive(DASHBOARD_PATH) ? 'text-black' : ''}`} />
                   {!isCollapsed && <span className="text-[13px] font-medium">Mon tableau de bord</span>}
                 </Link>
               </Button>
@@ -310,12 +310,12 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
                 key={item.label}
                 variant="ghost"
                 className={`w-full ${isCollapsed ? 'justify-center px-2.5' : 'justify-start px-4'} relative h-auto py-3 text-white hover:bg-white/10 hover:text-white ${
-                  item.isCurrent ? "rounded-[20px] border border-white/15 bg-[linear-gradient(135deg,rgba(255,255,255,0.18),rgba(255,255,255,0.08))] text-white shadow-[0_14px_30px_rgba(0,0,0,0.18)]" : "hover:rounded-[20px]"
+                  item.isCurrent ? "rounded-[20px] bg-[#fdf1e5] text-black" : "hover:rounded-[20px]"
                 }`}
                 title={isCollapsed ? item.label : undefined}
               >
                 <Link to={item.path} onClick={() => onMobileClose?.()}>
-                  <item.icon className={`h-5 w-5 ${isCollapsed ? '' : 'mr-3'} ${item.isCurrent ? 'text-white' : ''}`} />
+                  <item.icon className={`h-5 w-5 ${isCollapsed ? '' : 'mr-3'} ${item.isCurrent ? 'text-black' : ''}`} />
                   {!isCollapsed && <span className="text-[13px]">{item.label}</span>}
                 </Link>
               </Button>
@@ -357,12 +357,12 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
                 key={item.label}
                 variant="ghost"
                 className={`w-full ${isCollapsed ? 'justify-center px-2.5' : 'justify-start px-4'} relative h-auto py-3 text-white hover:bg-white/10 hover:text-white ${
-                  isActive(item.path) ? "rounded-[20px] border border-white/15 bg-[linear-gradient(135deg,rgba(255,255,255,0.18),rgba(255,255,255,0.08))] text-white shadow-[0_14px_30px_rgba(0,0,0,0.18)]" : "hover:rounded-[20px]"
+                  isActive(item.path) ? "rounded-[20px] bg-[#fdf1e5] text-black" : "hover:rounded-[20px]"
                 }`}
                 title={isCollapsed ? item.label : undefined}
               >
                 <Link to={item.path} onClick={() => onMobileClose?.()}>
-                  <item.icon className={`h-5 w-5 ${isCollapsed ? '' : 'mr-3'} ${isActive(item.path) ? 'text-white' : ''}`} />
+                  <item.icon className={`h-5 w-5 ${isCollapsed ? '' : 'mr-3'} ${isActive(item.path) ? 'text-black' : ''}`} />
                   {!isCollapsed && <span className="text-[13px]">{item.label}</span>}
                 </Link>
               </Button>
