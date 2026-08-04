@@ -61,3 +61,16 @@ a.bg-white {
 [class*="shadow-"] {
   box-shadow: none !important;
 }
+
+/* Subtle vibrate/wiggle animation for the collapsed sidebar logo */
+@keyframes vibrate {
+  0%, 100% { transform: translateX(0) translateY(0) rotate(0); }
+  20% { transform: translateX(-1px) translateY(0.5px) rotate(-1.5deg); }
+  40% { transform: translateX(1px) translateY(-0.5px) rotate(1.5deg); }
+  60% { transform: translateX(-0.5px) translateY(0.5px) rotate(-1deg); }
+  80% { transform: translateX(0.5px) translateY(-0.5px) rotate(1deg); }
+}
+.animate-vibrate {
+  animation: vibrate 1.6s ease-in-out infinite;
+  transform-origin: center;
+}
