@@ -38,3 +38,11 @@ button.bg-white,
 a.bg-white {
   color: #000000;
 }
+
+/* Make every `.bg-white` panel/cell transparent so the bordeaux
+   contour is the only thing visible — except when the element
+   is an actual <button> or <a> (light CTA), which keep their
+   white background with the black text above. */
+.bg-white:not(button):not(a) {
+  background-color: transparent !important;
+}

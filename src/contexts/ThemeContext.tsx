@@ -53,7 +53,7 @@ const themes: Theme[] = [
       chartColor: '#8B3A3A',
       chartColorSecondary: '#6B2A2A',
       iconColor: '#8B3A3A',
-      cardBackground: '#FFFFFF',
+      cardBackground: 'transparent',
       text: '#000000',
       textSecondary: '#000000',
       border: '#D9CCC0',
@@ -67,7 +67,7 @@ const themes: Theme[] = [
       inputText: '#000000',
       label: '#000000',
       labelSecondary: '#000000',
-      panelBackground: '#FFFFFF',
+      panelBackground: 'transparent',
     }
   },
   {
