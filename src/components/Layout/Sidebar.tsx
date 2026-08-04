@@ -239,7 +239,7 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
         isMobileOpen ? "translate-x-0" : "-translate-x-full"
       } ${isCollapsed ? "lg:w-[86px]" : "lg:w-[268px]"} lg:translate-x-0`}
     >
-      <nav className="flex h-full w-full flex-col border-r shadow-[0_28px_90px_rgba(139,58,58,0.15)] lg:rounded-[30px] lg:border" style={{
+      <nav className="flex h-full w-full flex-col border-r lg:rounded-[20px] lg:border" style={{
         backgroundColor: currentTheme.colors.sidebar,
         borderColor: currentTheme.colors.sidebarHover,
       }}>
@@ -373,7 +373,7 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
         {!isCollapsed ? (
           <div className="space-y-3 px-4 pb-4">
             {isSuperAdmin && activeImpersonation ? (
-              <div className="rounded-[24px] border border-white/20 bg-[#2a1d48] p-3.5 shadow-[0_18px_40px_rgba(0,0,0,0.16)]">
+              <div className="rounded-[20px] border border-white/20 bg-[#3a1f1f] p-3.5">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <div className="text-[10px] font-semibold uppercase tracking-[0.24em] text-white/90">
@@ -399,7 +399,7 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
             ) : null}
 
             <div className="relative">
-              <div className="flex items-center space-x-3 rounded-[24px] border border-white/10 bg-[linear-gradient(135deg,rgba(255,255,255,0.12),rgba(255,255,255,0.06))] p-3.5 shadow-[0_18px_40px_rgba(0,0,0,0.16)]">
+              <div className="flex items-center space-x-3 rounded-[20px] border border-white/10 p-3.5">
                 <div className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-white/30">
                   {userAvatarUrl ? (
                     <img
