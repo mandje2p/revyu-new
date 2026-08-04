@@ -221,7 +221,7 @@ export const LoyaltyPreview = (): JSX.Element => {
               </div>
             </div>
 
-            <div className="border border-[#3d5afe] rounded-[16px] bg-[#f1f4ff] p-4">
+            <div className="border-0 border-solid border-black bg-[#f4e8d7] text-[#791F1D] rounded-[16px] p-4">
               <div className="text-[#2d2d2d] text-[12px] font-medium">
                 Cliquez directement sur le lien ci-dessous pour ouvrir le jeu :
               </div>
@@ -242,7 +242,7 @@ export const LoyaltyPreview = (): JSX.Element => {
               {copied && <div className="text-[11px] text-green-700 mt-2">Lien copié</div>}
             </div>
 
-            <div className="border border-[#3d5afe] rounded-[16px] bg-[#f1f4ff] p-4 flex items-center justify-between gap-4">
+            <div className="border-0 border-solid border-black bg-[#f4e7d7] text-[#791F1D] rounded-[16px] p-4 flex items-center justify-between gap-4">
               <div className="flex items-center gap-4">
                 <div className="w-[110px] h-[110px] bg-white border border-gray-200 flex items-center justify-center">
                   {qrCodeDataUrl ? (
@@ -299,7 +299,7 @@ export const LoyaltyPreview = (): JSX.Element => {
               >
                 Tester mon jeu
               </Button>
-              <Button variant="ghost" className="h-auto px-6 py-2 text-[12px] text-[#6b7280]">
+              <Button variant="ghost" className="h-auto px-6 py-2 text-[12px] text-[#fdf2e6]">
                 Retour
               </Button>
             </div>
