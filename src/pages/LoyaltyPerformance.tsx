@@ -161,7 +161,7 @@ export const LoyaltyPerformance = (): JSX.Element => {
           {reviewUrl ? (
             <Button
               variant="outline"
-              className="rounded-[18px] h-auto px-4 py-2 text-[12px] bg-transparent border-2 border-solid border-[#791F1D] text-[#791F1D]"
+              className="rounded-[18px] h-auto px-4 py-2 text-[12px] bg-[#791F1D] border-0 text-[#F4E7D7] hover:bg-[#5C1614]"
               onClick={() => window.open(reviewUrl, "_blank", "noopener,noreferrer")}
             >
               <ExternalLinkIcon className="w-4 h-4 mr-2" />
@@ -226,7 +226,7 @@ export const LoyaltyPerformance = (): JSX.Element => {
                   </div>
                   <Button
                     onClick={() => navigate("/loyalty/actions?addAction=1")}
-                    className="bg-white hover:bg-gray-50 text-[#2d2d2d] rounded-[18px] px-4 py-2 h-auto border border-gray-200 text-[12px]"
+                    className="rounded-[18px] px-4 py-2 h-auto text-[12px] bg-[#791F1D] border-0 text-[#F4E7D7] hover:bg-[#5C1614]"
                   >
                     <PlusIcon className="w-4 h-4 mr-2" />
                     Ajouter une action

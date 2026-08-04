@@ -48,7 +48,7 @@ export const Account = (): JSX.Element => {
           </div>
           <Button
             variant="outline"
-            className="rounded-[18px] h-auto px-4 py-2 text-[12px]"
+            className="rounded-[18px] h-auto px-4 py-2 text-[12px] bg-[#791F1D] border-0 text-[#F4E7D7] hover:bg-[#5C1614]"
             onClick={() => navigate("/settings")}
           >
             <SettingsIcon className="w-4 h-4 mr-2" />
