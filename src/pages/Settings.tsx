@@ -530,12 +530,12 @@ export const Settings = (): JSX.Element => {
                   </div>
                 </div>
 
-                <div className="mt-3 rounded-[16px] border border-[#ece6f6] bg-[#faf7ff] p-3">
+                <div className="mt-3 rounded-[16px] border p-3" style={{ backgroundColor: currentTheme.colors.inputBackground, borderColor: currentTheme.colors.inputBorder }}>
                   <div className="flex items-center gap-2">
-                    <MailIcon className="h-4 w-4 text-[#6c6485]" />
-                    <h4 className="text-[12px] font-semibold text-[#1f1838]">Changer d'adresse e-mail</h4>
+                    <MailIcon className="h-4 w-4" style={{ color: currentTheme.colors.labelSecondary }} />
+                    <h4 className="text-[12px] font-semibold" style={{ color: currentTheme.colors.label }}>Changer d'adresse e-mail</h4>
                   </div>
-                  <p className="mt-1 text-[11px] leading-5 text-[#6c6485]">
+                  <p className="mt-1 text-[11px] leading-5" style={{ color: currentTheme.colors.labelSecondary }}>
                     Saisissez une nouvelle adresse : Supabase enverra un lien de confirmation à cette adresse pour valider le changement.
                   </p>
                   <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-center">
@@ -549,7 +549,14 @@ export const Settings = (): JSX.Element => {
                       value={newEmail}
                       onChange={(event) => setNewEmail(event.target.value)}
                       disabled={isUpdatingEmail}
-                      className="w-full flex-1 rounded-[14px] border border-[#ddd4ee] bg-white px-3 py-2 text-[12px] text-[#2d2d2d] outline-none transition focus:border-[#b8a8d1] focus:ring-2 focus:ring-[#ece5f8] disabled:opacity-60"
+                      className="w-full flex-1 rounded-[14px] border px-3 py-2 text-[12px] outline-none transition disabled:opacity-60"
+                      style={{
+                        backgroundColor: currentTheme.colors.panelBackground,
+                        borderColor: currentTheme.colors.inputBorder,
+                        color: currentTheme.colors.inputText,
+                      }}
+                      onFocus={(e) => e.currentTarget.style.borderColor = currentTheme.colors.inputBorderFocus}
+                      onBlur={(e) => e.currentTarget.style.borderColor = currentTheme.colors.inputBorder}
                     />
                     <Button
                       type="button"
@@ -563,14 +570,14 @@ export const Settings = (): JSX.Element => {
                 </div>
               </div>
 
-              <div className="rounded-[20px] border border-[#ece6f6] bg-white p-3.5 shadow-[0_10px_24px_rgba(87,54,145,0.06)]">
+              <div className="rounded-[20px] border p-3.5 shadow-[0_10px_24px_rgba(87,54,145,0.06)]" style={{ backgroundColor: currentTheme.colors.panelBackground, borderColor: currentTheme.colors.inputBorder }}>
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <h3 className="flex items-center gap-2 text-[14px] font-semibold text-[#1f1838]">
+                    <h3 className="flex items-center gap-2 text-[14px] font-semibold" style={{ color: currentTheme.colors.label }}>
                       <CreditCardIcon className="h-4 w-4" />
                       Abonnement Stripe
                     </h3>
-                    <p className="mt-1 text-[11px] leading-5 text-[#6c6485]">
+                    <p className="mt-1 text-[11px] leading-5" style={{ color: currentTheme.colors.labelSecondary }}>
                       Statut de l’abonnement et changement de plan en un coup d’œil.
                     </p>
                   </div>
@@ -584,13 +591,13 @@ export const Settings = (): JSX.Element => {
 
                 <div className="mt-3 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                   <div>
-                    <p className="text-[10px] uppercase tracking-[0.2em] text-[#8a7ca8]">Offre actuelle</p>
-                    <p className="mt-1 text-[15px] font-semibold text-[#1f1838]" data-testid="settings-current-offer">
+                    <p className="text-[10px] uppercase tracking-[0.2em]" style={{ color: currentTheme.colors.labelSecondary }}>Offre actuelle</p>
+                    <p className="mt-1 text-[15px] font-semibold" style={{ color: currentTheme.colors.label }} data-testid="settings-current-offer">
                       {billingAccess.isTrialExpired
                         ? "Période d'essai expirée"
                         : `${billingSnapshot.planName} · ${billingIntervalLabel}`}
                     </p>
-                    <p className="mt-1 text-[11px] text-[#7f7399]">
+                    <p className="mt-1 text-[11px]" style={{ color: currentTheme.colors.labelSecondary }}>
                       {billingAccess.isTrialExpired
                         ? "Votre essai gratuit de 7 jours est terminé. Souscrivez à un abonnement pour relancer votre jeu."
                         : billingSnapshot.cancelAtPeriodEnd
@@ -626,9 +633,14 @@ export const Settings = (): JSX.Element => {
                             }}
                             className={`rounded-full border px-3.5 py-2 text-[11px] font-medium transition ${
                               isSelected
-                                ? "border-[#2a2146] bg-[#2a2146] text-white shadow-[0_12px_24px_rgba(42,33,70,0.12)]"
-                                : "border-[#ece6f6] bg-white text-[#1f1838] hover:border-[#cdbce8]"
+                                ? "text-white shadow-[0_12px_24px_rgba(42,33,70,0.12)]"
+                                : "hover:opacity-80"
                             }`}
+                            style={{
+                              borderColor: isSelected ? currentTheme.colors.primary : currentTheme.colors.inputBorder,
+                              backgroundColor: isSelected ? currentTheme.colors.primary : currentTheme.colors.panelBackground,
+                              color: isSelected ? '#FFFFFF' : currentTheme.colors.label,
+                            }}
                             aria-pressed={isSelected}
                           >
                             {plan.label}
@@ -662,17 +674,17 @@ export const Settings = (): JSX.Element => {
 
         {userHasPassword ? (
           <PremiumPanel className="p-3.5 sm:p-4">
-            <h3 className="flex items-center gap-2 text-[15px] font-semibold text-[#1f1838]">
+            <h3 className="flex items-center gap-2 text-[15px] font-semibold" style={{ color: currentTheme.colors.label }}>
               <ShieldIcon className="h-4 w-4" />
               Sécurité du mot de passe
             </h3>
-            <p className="mt-1 text-[11px] leading-5 text-[#6c6485]">
+            <p className="mt-1 text-[11px] leading-5" style={{ color: currentTheme.colors.labelSecondary }}>
               Renforcez la sécurité du compte avec un mot de passe renouvelé et conforme.
             </p>
 
           <div className="mt-3 space-y-2.5">
             <div>
-              <label htmlFor="settings-current-password" className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.18em] text-[#8a7ca8]">
+              <label htmlFor="settings-current-password" className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.18em]" style={{ color: currentTheme.colors.labelSecondary }}>
                 Mot de passe actuel
               </label>
               <div className="relative">
@@ -680,9 +692,14 @@ export const Settings = (): JSX.Element => {
                   id="settings-current-password"
                   type={showPasswords.current ? "text" : "password"}
                   value={passwordData.currentPassword}
-                  className={`w-full rounded-[16px] border bg-[#fcfbff] px-3.5 py-2.5 pr-12 text-[13px] text-[#2d2d2d] outline-none transition focus:ring-2 focus:ring-[#ece5f8] ${
-                    passwordErrors.current ? "border-red-500" : "border-[#ddd4ee] focus:border-[#b8a8d1]"
+                  className={`w-full rounded-[16px] border px-3.5 py-2.5 pr-12 text-[13px] outline-none transition focus:ring-2 ${
+                    passwordErrors.current ? "border-red-500" : ""
                   }`}
+                  style={{
+                    backgroundColor: currentTheme.colors.panelBackground,
+                    borderColor: passwordErrors.current ? '#ef4444' : currentTheme.colors.inputBorder,
+                    color: currentTheme.colors.inputText,
+                  }}
                   onChange={(event) => setPasswordData((prev) => ({ ...prev, currentPassword: event.target.value }))}
                   placeholder="Saisissez le mot de passe actuel"
                 />
@@ -690,7 +707,8 @@ export const Settings = (): JSX.Element => {
                   type="button"
                   onClick={() => togglePasswordVisibility("current")}
                   aria-label={getPasswordToggleLabel("current", showPasswords.current)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 text-[#6b7280] transition hover:bg-[#f3eefb] hover:text-[#1f1838]"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 transition"
+                  style={{ color: currentTheme.colors.labelSecondary }}
                 >
                   {showPasswords.current ? <EyeOffIcon className="h-4 w-4" /> : <EyeIcon className="h-4 w-4" />}
                 </button>
@@ -699,7 +717,7 @@ export const Settings = (): JSX.Element => {
             </div>
 
             <div>
-              <label htmlFor="settings-new-password" className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.18em] text-[#8a7ca8]">
+              <label htmlFor="settings-new-password" className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.18em]" style={{ color: currentTheme.colors.labelSecondary }}>
                 Nouveau mot de passe
               </label>
               <div className="relative">
@@ -707,9 +725,14 @@ export const Settings = (): JSX.Element => {
                   id="settings-new-password"
                   type={showPasswords.new ? "text" : "password"}
                   value={passwordData.newPassword}
-                  className={`w-full rounded-[16px] border bg-[#fcfbff] px-3.5 py-2.5 pr-12 text-[13px] text-[#2d2d2d] outline-none transition focus:ring-2 focus:ring-[#ece5f8] ${
-                    passwordErrors.new ? "border-red-500" : "border-[#ddd4ee] focus:border-[#b8a8d1]"
+                  className={`w-full rounded-[16px] border px-3.5 py-2.5 pr-12 text-[13px] outline-none transition focus:ring-2 ${
+                    passwordErrors.new ? "border-red-500" : ""
                   }`}
+                  style={{
+                    backgroundColor: currentTheme.colors.panelBackground,
+                    borderColor: passwordErrors.new ? '#ef4444' : currentTheme.colors.inputBorder,
+                    color: currentTheme.colors.inputText,
+                  }}
                   onChange={(event) => setPasswordData((prev) => ({ ...prev, newPassword: event.target.value }))}
                   placeholder="Saisissez le nouveau mot de passe"
                 />
@@ -717,7 +740,8 @@ export const Settings = (): JSX.Element => {
                   type="button"
                   onClick={() => togglePasswordVisibility("new")}
                   aria-label={getPasswordToggleLabel("new", showPasswords.new)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 text-[#6b7280] transition hover:bg-[#f3eefb] hover:text-[#1f1838]"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 transition"
+                  style={{ color: currentTheme.colors.labelSecondary }}
                 >
                   {showPasswords.new ? <EyeOffIcon className="h-4 w-4" /> : <EyeIcon className="h-4 w-4" />}
                 </button>
@@ -726,7 +750,7 @@ export const Settings = (): JSX.Element => {
             </div>
 
             <div>
-              <label htmlFor="settings-confirm-password" className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.18em] text-[#8a7ca8]">
+              <label htmlFor="settings-confirm-password" className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.18em]" style={{ color: currentTheme.colors.labelSecondary }}>
                 Confirmer le nouveau mot de passe
               </label>
               <div className="relative">
@@ -734,9 +758,14 @@ export const Settings = (): JSX.Element => {
                   id="settings-confirm-password"
                   type={showPasswords.confirm ? "text" : "password"}
                   value={passwordData.confirmPassword}
-                  className={`w-full rounded-[16px] border bg-[#fcfbff] px-3.5 py-2.5 pr-12 text-[13px] text-[#2d2d2d] outline-none transition focus:ring-2 focus:ring-[#ece5f8] ${
-                    passwordErrors.confirm ? "border-red-500" : "border-[#ddd4ee] focus:border-[#b8a8d1]"
+                  className={`w-full rounded-[16px] border px-3.5 py-2.5 pr-12 text-[13px] outline-none transition focus:ring-2 ${
+                    passwordErrors.confirm ? "border-red-500" : ""
                   }`}
+                  style={{
+                    backgroundColor: currentTheme.colors.panelBackground,
+                    borderColor: passwordErrors.confirm ? '#ef4444' : currentTheme.colors.inputBorder,
+                    color: currentTheme.colors.inputText,
+                  }}
                   onChange={(event) => setPasswordData((prev) => ({ ...prev, confirmPassword: event.target.value }))}
                   placeholder="Confirmez le nouveau mot de passe"
                 />
@@ -744,7 +773,8 @@ export const Settings = (): JSX.Element => {
                   type="button"
                   onClick={() => togglePasswordVisibility("confirm")}
                   aria-label={getPasswordToggleLabel("confirm", showPasswords.confirm)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 text-[#6b7280] transition hover:bg-[#f3eefb] hover:text-[#1f1838]"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 transition"
+                  style={{ color: currentTheme.colors.labelSecondary }}
                 >
                   {showPasswords.confirm ? <EyeOffIcon className="h-4 w-4" /> : <EyeIcon className="h-4 w-4" />}
                 </button>
@@ -752,8 +782,8 @@ export const Settings = (): JSX.Element => {
               {passwordErrors.confirm ? <p className="mt-2 text-[11px] text-red-600">{passwordErrors.confirm}</p> : null}
             </div>
 
-            <div className="rounded-[18px] border border-[#ece6f6] bg-[#f8f5fc] p-3 text-[11px] leading-5 text-[#6c6485]">
-              <p className="font-medium text-[#1f1838]">Exigences du mot de passe :</p>
+            <div className="rounded-[18px] border p-3 text-[11px] leading-5" style={{ backgroundColor: currentTheme.colors.inputBackground, borderColor: currentTheme.colors.inputBorder, color: currentTheme.colors.labelSecondary }}>
+              <p className="font-medium" style={{ color: currentTheme.colors.label }}>Exigences du mot de passe :</p>
               <ul className="mt-1.5 list-disc space-y-0.5 pl-5">
                 <li>8 caractères minimum</li>
                 <li>Au moins une majuscule et une minuscule</li>
@@ -780,11 +810,11 @@ export const Settings = (): JSX.Element => {
         </PremiumPanel>
         ) : (
           <PremiumPanel className="p-3.5 sm:p-4">
-            <h3 className="flex items-center gap-2 text-[15px] font-semibold text-[#1f1838]">
+            <h3 className="flex items-center gap-2 text-[15px] font-semibold" style={{ color: currentTheme.colors.label }}>
               <ShieldIcon className="h-4 w-4" />
               Définir un mot de passe
             </h3>
-            <p className="mt-1 text-[11px] leading-5 text-[#6c6485]">
+            <p className="mt-1 text-[11px] leading-5" style={{ color: currentTheme.colors.labelSecondary }}>
               Votre compte a été créé via un service tiers (Google, Apple, etc.). Définissez un mot de passe pour pouvoir aussi vous connecter avec votre e-mail.
             </p>
 
@@ -805,7 +835,8 @@ export const Settings = (): JSX.Element => {
                 <div>
                   <label
                     htmlFor="settings-social-password"
-                    className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.18em] text-[#8a7ca8]"
+                    className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.18em]"
+                    style={{ color: currentTheme.colors.labelSecondary }}
                   >
                     Nouveau mot de passe
                   </label>
@@ -819,13 +850,21 @@ export const Settings = (): JSX.Element => {
                       setSocialPasswordDraft((prev) => ({ ...prev, password: event.target.value }))
                     }
                     placeholder="Saisissez le nouveau mot de passe"
-                    className="w-full rounded-[16px] border border-[#ddd4ee] bg-[#fcfbff] px-3.5 py-2.5 text-[13px] text-[#2d2d2d] outline-none transition focus:border-[#b8a8d1] focus:ring-2 focus:ring-[#ece5f8]"
+                    className="w-full rounded-[16px] border px-3.5 py-2.5 text-[13px] outline-none transition focus:ring-2"
+                    style={{
+                      backgroundColor: currentTheme.colors.panelBackground,
+                      borderColor: currentTheme.colors.inputBorder,
+                      color: currentTheme.colors.inputText,
+                    }}
+                    onFocus={(e) => e.currentTarget.style.borderColor = currentTheme.colors.inputBorderFocus}
+                    onBlur={(e) => e.currentTarget.style.borderColor = currentTheme.colors.inputBorder}
                   />
                 </div>
                 <div>
                   <label
                     htmlFor="settings-social-password-confirm"
-                    className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.18em] text-[#8a7ca8]"
+                    className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.18em]"
+                    style={{ color: currentTheme.colors.labelSecondary }}
                   >
                     Confirmer le mot de passe
                   </label>
@@ -839,7 +878,14 @@ export const Settings = (): JSX.Element => {
                       setSocialPasswordDraft((prev) => ({ ...prev, confirm: event.target.value }))
                     }
                     placeholder="Confirmez le nouveau mot de passe"
-                    className="w-full rounded-[16px] border border-[#ddd4ee] bg-[#fcfbff] px-3.5 py-2.5 text-[13px] text-[#2d2d2d] outline-none transition focus:border-[#b8a8d1] focus:ring-2 focus:ring-[#ece5f8]"
+                    className="w-full rounded-[16px] border px-3.5 py-2.5 text-[13px] outline-none transition focus:ring-2"
+                    style={{
+                      backgroundColor: currentTheme.colors.panelBackground,
+                      borderColor: currentTheme.colors.inputBorder,
+                      color: currentTheme.colors.inputText,
+                    }}
+                    onFocus={(e) => e.currentTarget.style.borderColor = currentTheme.colors.inputBorderFocus}
+                    onBlur={(e) => e.currentTarget.style.borderColor = currentTheme.colors.inputBorder}
                   />
                 </div>
                 <div className="flex flex-wrap gap-2">
@@ -858,7 +904,8 @@ export const Settings = (): JSX.Element => {
                       setShowSocialPasswordForm(false);
                       setSocialPasswordDraft({ password: "", confirm: "" });
                     }}
-                    className="h-auto px-4 py-2 text-[12px] text-[#6b7280]"
+                    className="h-auto px-4 py-2 text-[12px]"
+                    style={{ color: currentTheme.colors.labelSecondary }}
                   >
                     Annuler
                   </Button>
