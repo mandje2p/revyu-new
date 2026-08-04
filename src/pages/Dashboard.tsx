@@ -167,11 +167,11 @@ export const Dashboard = (): JSX.Element => {
   }, [businessConfigs, googleSummary, reviewUrl, snapshot]);
 
   return (
-    <div className="flex h-screen bg-[#F5EFE7]">
+    <div className="flex h-screen bg-[#E8DCC8]">
       {/* Sidebar */}
       <aside className={`${
         sidebarOpen ? "w-64" : "w-0 md:w-64"
-      } bg-[#8B4545] text-white transition-all duration-300 fixed md:static h-full flex flex-col z-40 overflow-hidden`}>
+      } bg-[#8B3A3A] text-white transition-all duration-300 fixed md:static h-full flex flex-col z-40 overflow-hidden`}>
         {/* Logo */}
         <div className="p-6 flex items-center justify-between border-b border-white/20">
           <h1 className="text-2xl font-bold">REVYU</h1>
@@ -232,7 +232,7 @@ export const Dashboard = (): JSX.Element => {
       {/* Main Content */}
       <main className="flex-1 overflow-auto">
         {/* Header */}
-        <div className="bg-[#8B4545] text-white px-4 sm:px-8 py-6 flex items-center justify-between">
+        <div className="bg-[#8B3A3A] text-white px-4 sm:px-8 py-6 flex items-center justify-between">
           <div>
             <div className="text-xs font-semibold uppercase tracking-wider text-white/70">Pilotage premium</div>
             <h1 className="text-2xl sm:text-3xl font-bold mt-2">Tableau de bord</h1>
@@ -240,7 +240,7 @@ export const Dashboard = (): JSX.Element => {
           <div className="flex items-center gap-4">
             {reviewUrl && (
               <Button
-                className="hidden sm:flex rounded-full bg-white text-[#8B4545] px-6 py-2 text-sm hover:bg-gray-100 font-medium transition-colors"
+                className="hidden sm:flex rounded-full bg-white text-[#8B3A3A] px-6 py-2 text-sm hover:bg-gray-100 font-medium transition-colors"
                 onClick={() => window.open(reviewUrl, "_blank", "noopener,noreferrer")}
               >
                 <ExternalLinkIcon className="w-4 h-4 mr-2" />
@@ -266,8 +266,8 @@ export const Dashboard = (): JSX.Element => {
               { label: "Note Google", value: typeof kpis.rating === "number" ? kpis.rating.toFixed(1) : "—", hint: "Moyenne publique détectée" },
               { label: "Progression", value: `${kpis.progressDone}/${kpis.progressTotal}`, hint: "Étapes business, avis, actions et gains" },
             ].map((item) => (
-              <div key={item.label} className="bg-white rounded-2xl p-6 border-2 border-[#8B4545] hover:shadow-lg transition-shadow">
-                <div className="text-xs font-semibold uppercase tracking-wider text-[#8B4545]">{item.label}</div>
+              <div key={item.label} className="bg-white rounded-2xl p-6 border-2 border-[#8B3A3A] hover:shadow-lg transition-shadow">
+                <div className="text-xs font-semibold uppercase tracking-wider text-[#8B3A3A]">{item.label}</div>
                 <div className="mt-3 text-3xl font-bold text-gray-900">{item.value}</div>
                 <div className="mt-2 text-xs text-gray-600">{item.hint}</div>
               </div>
@@ -286,7 +286,7 @@ export const Dashboard = (): JSX.Element => {
                       type="button"
                       className={`text-xs px-4 py-2 rounded-lg font-medium transition-colors ${
                         interactionTab === "participants"
-                          ? "bg-[#8B4545] text-white"
+                          ? "bg-[#8B3A3A] text-white"
                           : "bg-gray-100 text-gray-700 hover:bg-gray-200"
                       }`}
                       onClick={() => setInteractionTab("participants")}
@@ -297,7 +297,7 @@ export const Dashboard = (): JSX.Element => {
                       type="button"
                       className={`text-xs px-4 py-2 rounded-lg font-medium transition-colors ${
                         interactionTab === "reviews"
-                          ? "bg-[#8B4545] text-white"
+                          ? "bg-[#8B3A3A] text-white"
                           : "bg-gray-100 text-gray-700 hover:bg-gray-200"
                       }`}
                       onClick={() => setInteractionTab("reviews")}
@@ -314,9 +314,9 @@ export const Dashboard = (): JSX.Element => {
                     { label: "Gains distribués", value: snapshot?.performance.gainsDistributed ?? 0 },
                     { label: "Cadeaux récupérés", value: snapshot?.performance.giftsRedeemed ?? 0 },
                   ].map((item) => (
-                    <div key={item.label} className="rounded-lg bg-[#F5EFE7] p-4 border border-gray-200">
+                    <div key={item.label} className="rounded-lg bg-[#E8DCC8] p-4 border border-gray-200">
                       <div className="text-xs text-gray-600 uppercase tracking-wide">{item.label}</div>
-                      <div className="mt-2 text-2xl font-bold text-[#8B4545]">{item.value}</div>
+                      <div className="mt-2 text-2xl font-bold text-[#8B3A3A]">{item.value}</div>
                     </div>
                   ))}
                 </div>
@@ -368,9 +368,9 @@ export const Dashboard = (): JSX.Element => {
                       key={action.label}
                       type="button"
                       onClick={action.onClick}
-                      className="w-full flex items-start gap-3 rounded-lg px-4 py-3 bg-[#F5EFE7] border border-gray-200 hover:border-[#8B4545] hover:bg-white transition-colors text-left"
+                      className="w-full flex items-start gap-3 rounded-lg px-4 py-3 bg-[#E8DCC8] border border-gray-200 hover:border-[#8B3A3A] hover:bg-white transition-colors text-left"
                     >
-                      <div className="mt-0.5 text-[#8B4545] flex-shrink-0">{action.icon}</div>
+                      <div className="mt-0.5 text-[#8B3A3A] flex-shrink-0">{action.icon}</div>
                       <div className="min-w-0 flex-1">
                         <div className="text-sm font-medium text-gray-900">{action.label}</div>
                         <div className="text-xs text-gray-600 mt-0.5">{action.hint}</div>
@@ -383,7 +383,7 @@ export const Dashboard = (): JSX.Element => {
               {/* Blocages */}
               <div className="bg-white rounded-2xl p-6 border border-gray-200">
                 <div className="flex items-center gap-2 mb-4">
-                  <span className="w-8 h-8 rounded-full bg-[#F5EFE7] border border-gray-200 flex items-center justify-center flex-shrink-0">
+                  <span className="w-8 h-8 rounded-full bg-[#E8DCC8] border border-gray-200 flex items-center justify-center flex-shrink-0">
                     <BrandLogo domain="google.com" alt="Google" className="w-4 h-4" />
                   </span>
                   <h2 className="text-lg font-semibold text-gray-900">Blocages de mesure</h2>

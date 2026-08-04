@@ -31,7 +31,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   ];
 
   return (
-    <div className="bg-[#8B4545] text-white flex flex-col h-full">
+    <div className="bg-[#8B3A3A] text-white flex flex-col h-full">
       {/* Logo */}
       <div className="p-4 md:p-6 border-b border-white/10 flex items-center justify-between">
         <div className="flex items-center gap-3">

@@ -37,7 +37,7 @@ export const AdminCard: React.FC<AdminCardProps> = ({
   };
 
   return (
-    <div className="bg-[#F5EFE7] rounded-2xl border-2 border-[#8B4545] p-5 md:p-6">
+    <div className="bg-white rounded-2xl border-2 border-[#8B3A3A] p-5 md:p-6">
       {/* Header */}
       <div className="flex items-start justify-between mb-4">
         <div>
@@ -60,7 +60,7 @@ export const AdminCard: React.FC<AdminCardProps> = ({
       </div>
 
       {/* Button */}
-      <button className="w-full bg-[#8B4545] hover:bg-[#5C2E2E] text-white rounded-full py-2 md:py-3 text-xs md:text-sm font-medium transition-colors">
+      <button className="w-full bg-[#8B3A3A] hover:bg-[#6B2A2A] text-white rounded-full py-2 md:py-3 text-xs md:text-sm font-medium transition-colors">
         {badge}
       </button>
     </div>
