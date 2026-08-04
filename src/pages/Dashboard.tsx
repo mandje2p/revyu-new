@@ -199,12 +199,12 @@ export const Dashboard = (): JSX.Element => {
         </div>
       </PremiumHero>
 
-      <div className="rounded-[24px] border border-[#8B3A3A]/20 bg-[#e8ddc8] p-4 sm:p-6">
+      <div className="rounded-[24px] border border-[#791F1D]/20 bg-[#F4E7D7] p-4 sm:p-6">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
           <div className="lg:col-span-9 space-y-4">
             <div
-              className="rounded-[20px] border-2 border-solid bg-[#e8ddc8] p-5"
-              style={{ borderColor: "#C4B5A0" }}
+              className="rounded-[20px] border bg-[#F4E7D7] p-5"
+              style={{ borderColor: currentTheme.colors.primary }}
             >
               <div className="flex items-center justify-between gap-4">
                 <div className="text-[15px] font-semibold" style={{ color: currentTheme.colors.label }}>Interactions clients</div>
@@ -250,7 +250,7 @@ export const Dashboard = (): JSX.Element => {
                   <div
                     key={item.label}
                     className="rounded-[16px] border-2 border-solid p-4"
-                    style={{ borderColor: "#C4B5A0" }}
+                    style={{ borderColor: "#8a3a3b" }}
                   >
                     <div className="text-[11px] uppercase tracking-wide" style={{ color: currentTheme.colors.labelSecondary }}>{item.label}</div>
                     <div className="mt-2 text-[24px] font-semibold" style={{ color: currentTheme.colors.label }}>{item.value}</div>
@@ -260,8 +260,8 @@ export const Dashboard = (): JSX.Element => {
             </div>
 
             <div
-              className="rounded-[20px] border-2 border-solid bg-[#e8ddc8] p-5"
-              style={{ borderColor: "#C4B5A0" }}
+              className="rounded-[20px] border bg-[#F4E7D7] p-5"
+              style={{ borderColor: currentTheme.colors.primary }}
             >
               <div className="text-[15px] font-semibold mb-4" style={{ color: currentTheme.colors.label }}>Canaux configurés</div>
               <div className="space-y-2">
@@ -269,7 +269,7 @@ export const Dashboard = (): JSX.Element => {
                   <div
                     key={source.id}
                     className="flex items-center justify-between gap-3 rounded-[14px] border-2 border-solid px-3 py-2"
-                    style={{ borderColor: "#C4B5A0" }}
+                    style={{ borderColor: "#8a3a3b" }}
                   >
                     <div className="text-[13px]" style={{ color: currentTheme.colors.label }}>{source.label}</div>
                     <span className="text-[11px] font-medium px-2.5 py-1 rounded-full border bg-green-50 text-green-700 border-green-200">
@@ -283,8 +283,8 @@ export const Dashboard = (): JSX.Element => {
 
           <div className="lg:col-span-3 space-y-4">
             <div
-              className="rounded-[20px] border-2 border-solid bg-[#e8ddc8] p-5"
-              style={{ borderColor: "#C4B5A0" }}
+              className="rounded-[20px] border bg-[#F4E7D7] p-5"
+              style={{ borderColor: currentTheme.colors.primary }}
             >
               <div className="text-[15px] font-semibold mb-4" style={{ color: currentTheme.colors.label }}>Actions rapides</div>
               <div className="space-y-2">
@@ -313,7 +313,7 @@ export const Dashboard = (): JSX.Element => {
                     type="button"
                     onClick={action.onClick}
                     className="w-full flex items-start gap-3 rounded-[14px] border-2 border-solid px-3 py-3 text-left transition-colors"
-                    style={{ borderColor: "#8B3A3A" }}
+                    style={{ borderColor: "#8a3a3b" }}
                   >
                     <div className="mt-0.5" style={{ color: currentTheme.colors.primary }}>{action.icon}</div>
                     <div className="min-w-0">
@@ -326,8 +326,8 @@ export const Dashboard = (): JSX.Element => {
             </div>
 
             <div
-              className="rounded-[20px] border-2 border-solid bg-[#e8ddc8] p-5"
-              style={{ borderColor: "#C4B5A0" }}
+              className="rounded-[20px] border bg-[#F4E7D7] p-5"
+              style={{ borderColor: currentTheme.colors.primary }}
             >
               <div className="flex items-center gap-2 mb-3">
                 <span

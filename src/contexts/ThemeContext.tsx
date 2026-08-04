@@ -32,6 +32,7 @@ export interface Theme {
     label: string;
     labelSecondary: string;
     panelBackground: string;
+    infoCardBackground: string;
   };
 }
 
@@ -40,34 +41,35 @@ const themes: Theme[] = [
     id: 'bordeaux',
     name: 'Bordeaux',
     colors: {
-      primary: '#8B3A3A',
-      primaryHover: '#6B2A2A',
-      primaryLight: '#E8DCC8',
-      secondary: '#8B3A3A',
-      accent: '#8B3A3A',
-      background: '#E8DCC8',
-      backgroundGradient: '#E8DCC8',
-      backgroundGradientDark: '#8B3A3A',
-      pageBackground: '#E8DCC8',
-      contentBackground: '#E8DCC8',
-      chartColor: '#8B3A3A',
-      chartColorSecondary: '#6B2A2A',
-      iconColor: '#8B3A3A',
+      primary: '#791F1D',
+      primaryHover: '#5C1614',
+      primaryLight: '#FDF2E6',
+      secondary: '#791F1D',
+      accent: '#791F1D',
+      background: '#F4E7D7',
+      backgroundGradient: '#F4E7D7',
+      backgroundGradientDark: '#791F1D',
+      pageBackground: '#F4E7D7',
+      contentBackground: '#F4E7D7',
+      chartColor: '#791F1D',
+      chartColorSecondary: '#5C1614',
+      iconColor: '#791F1D',
       cardBackground: 'transparent',
-      text: '#3C2F2F',
-      textSecondary: '#3C2F2F',
-      border: '#C4B5A0',
-      sidebar: '#8B3A3A',
-      sidebarHover: '#6B2A2A',
-      headerBackground: '#8B3A3A',
+      text: '#000000',
+      textSecondary: '#000000',
+      border: '#D9CCC0',
+      sidebar: '#791F1D',
+      sidebarHover: '#5C1614',
+      headerBackground: '#791F1D',
       headerText: '#FFFFFF',
       inputBackground: '#FFFFFF',
-      inputBorder: '#C4B5A0',
-      inputBorderFocus: '#8B3A3A',
-      inputText: '#3C2F2F',
-      label: '#3C2F2F',
-      labelSecondary: '#3C2F2F',
+      inputBorder: '#D9CCC0',
+      inputBorderFocus: '#791F1D',
+      inputText: '#000000',
+      label: '#000000',
+      labelSecondary: '#000000',
       panelBackground: 'transparent',
+      infoCardBackground: '#FDF2E6',
     }
   },
   {
@@ -102,6 +104,7 @@ const themes: Theme[] = [
       label: '#1f1838',
       labelSecondary: '#6c6485',
       panelBackground: '#F4F4F4',
+      infoCardBackground: '#FDF2E6',
     }
   },
   {
@@ -136,6 +139,7 @@ const themes: Theme[] = [
       label: '#1f1838',
       labelSecondary: '#6c6485',
       panelBackground: '#F4F4F4',
+      infoCardBackground: '#FDF2E6',
     }
   },
   {
@@ -170,6 +174,7 @@ const themes: Theme[] = [
       label: '#1f1838',
       labelSecondary: '#6c6485',
       panelBackground: '#F4F4F4',
+      infoCardBackground: '#FDF2E6',
     }
   },
   {
@@ -204,6 +209,7 @@ const themes: Theme[] = [
       label: '#1f1838',
       labelSecondary: '#6c6485',
       panelBackground: '#F4F4F4',
+      infoCardBackground: '#FDF2E6',
     }
   }
 ];

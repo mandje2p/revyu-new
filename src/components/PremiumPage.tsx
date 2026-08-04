@@ -132,7 +132,7 @@ export const PremiumPanel = ({ className, elevated = false, ...props }: PremiumP
     )}
     style={{
       backgroundColor: currentTheme.colors.panelBackground,
-      borderColor: "#C4B5A0",
+      borderColor: currentTheme.colors.primary,
     }}
     {...props}
   />

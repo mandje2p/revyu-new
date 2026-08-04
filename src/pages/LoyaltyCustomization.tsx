@@ -447,7 +447,7 @@ export const LoyaltyCustomization = (): JSX.Element => {
         className="px-5 py-4 sm:px-6 sm:py-5"
       />
 
-      <div className="rounded-[28px] border border-white/70 bg-[#e8ddc8] p-4 sm:p-5">
+      <div className="rounded-[28px] border border-white/70 bg-[#F4E7D7] p-4 sm:p-5">
       <div className="space-y-4">
         <div className="flex items-center justify-between gap-4">
           <div className="min-w-0">

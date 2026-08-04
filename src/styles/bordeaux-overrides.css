@@ -28,7 +28,7 @@
 .text-\[\#4a4a4a\],
 .text-\[\#5d5675\],
 .text-\[\#5e6e7d\] {
-  color: #3C2F2F !important;
+  color: #000000 !important;
 }
 
 /* Light buttons (white background) must show black text instead
@@ -36,7 +36,7 @@
    inline classes as the marker, then neutralize them globally. */
 button.bg-white,
 a.bg-white {
-  color: #3C2F2F;
+  color: #000000;
 }
 
 /* Make every `.bg-white` panel/cell transparent so the bordeaux
@@ -60,26 +60,4 @@ a.bg-white {
 .shadow-none,
 [class*="shadow-"] {
   box-shadow: none !important;
-}
-
-/* Strip every gradient. The bordeaux palette is solid colors
-   only — any linear/radial gradient (inline style or Tailwind
-   utility like `bg-gradient-to-r`) collapses to `none`. */
-[style*="linear-gradient"],
-[style*="radial-gradient"],
-.bg-gradient-to-r,
-.bg-gradient-to-l,
-.bg-gradient-to-t,
-.bg-gradient-to-b,
-.bg-gradient-to-tr,
-.bg-gradient-to-tl,
-.bg-gradient-to-br,
-.bg-gradient-to-bl {
-  background-image: none !important;
-}
-
-/* All <button> elements wear a 2px solid bordeaux border
-   (pill shape already enforced by the Button className). */
-button:not([data-no-bordeaux-border]) {
-  border-color: #8B3A3A !important;
 }
