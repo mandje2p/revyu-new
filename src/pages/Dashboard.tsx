@@ -199,11 +199,11 @@ export const Dashboard = (): JSX.Element => {
         </div>
       </PremiumHero>
 
-      <div className="rounded-[24px] border border-[#8B3A3A]/20 bg-white p-4 sm:p-6">
+      <div className="rounded-[24px] border border-[#8B3A3A]/20 bg-[#e8ddc8] p-4 sm:p-6">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
           <div className="lg:col-span-9 space-y-4">
             <div
-              className="rounded-[20px] border bg-white p-5"
+              className="rounded-[20px] border bg-[#e8ddc8] p-5"
               style={{ borderColor: currentTheme.colors.primary }}
             >
               <div className="flex items-center justify-between gap-4">
@@ -211,10 +211,10 @@ export const Dashboard = (): JSX.Element => {
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
-                    className={`text-[12px] px-3 py-2 rounded-full border transition-colors ${
+                    className={`text-[12px] px-3 py-2 rounded-full border-2 border-solid transition-colors ${
                       interactionTab === "participants"
                         ? "text-white"
-                        : "bg-white text-[#6b7280] hover:bg-white/60"
+                        : "bg-white text-black"
                     }`}
                     style={interactionTab === "participants"
                       ? { backgroundColor: currentTheme.colors.primary, borderColor: currentTheme.colors.primary }
@@ -225,10 +225,10 @@ export const Dashboard = (): JSX.Element => {
                   </button>
                   <button
                     type="button"
-                    className={`text-[12px] px-3 py-2 rounded-full border transition-colors ${
+                    className={`text-[12px] px-3 py-2 rounded-full border-2 border-solid transition-colors ${
                       interactionTab === "reviews"
                         ? "text-white"
-                        : "bg-white text-[#6b7280] hover:bg-white/60"
+                        : "bg-white text-black"
                     }`}
                     style={interactionTab === "reviews"
                       ? { backgroundColor: currentTheme.colors.primary, borderColor: currentTheme.colors.primary }
@@ -249,8 +249,8 @@ export const Dashboard = (): JSX.Element => {
                 ].map((item) => (
                   <div
                     key={item.label}
-                    className="rounded-[16px] border p-4"
-                    style={{ borderColor: currentTheme.colors.primary + "30" }}
+                    className="rounded-[16px] border-2 border-solid p-4"
+                    style={{ borderColor: "#8a3a3b" }}
                   >
                     <div className="text-[11px] uppercase tracking-wide" style={{ color: currentTheme.colors.labelSecondary }}>{item.label}</div>
                     <div className="mt-2 text-[24px] font-semibold" style={{ color: currentTheme.colors.label }}>{item.value}</div>
@@ -260,7 +260,7 @@ export const Dashboard = (): JSX.Element => {
             </div>
 
             <div
-              className="rounded-[20px] border bg-white p-5"
+              className="rounded-[20px] border bg-[#e8ddc8] p-5"
               style={{ borderColor: currentTheme.colors.primary }}
             >
               <div className="text-[15px] font-semibold mb-4" style={{ color: currentTheme.colors.label }}>Canaux configurés</div>
@@ -268,8 +268,8 @@ export const Dashboard = (): JSX.Element => {
                 {interactionSources.map((source) => (
                   <div
                     key={source.id}
-                    className="flex items-center justify-between gap-3 rounded-[14px] border px-3 py-2"
-                    style={{ borderColor: currentTheme.colors.primary + "30" }}
+                    className="flex items-center justify-between gap-3 rounded-[14px] border-2 border-solid px-3 py-2"
+                    style={{ borderColor: "#8a3a3b" }}
                   >
                     <div className="text-[13px]" style={{ color: currentTheme.colors.label }}>{source.label}</div>
                     <span className="text-[11px] font-medium px-2.5 py-1 rounded-full border bg-green-50 text-green-700 border-green-200">
@@ -283,7 +283,7 @@ export const Dashboard = (): JSX.Element => {
 
           <div className="lg:col-span-3 space-y-4">
             <div
-              className="rounded-[20px] border bg-white p-5"
+              className="rounded-[20px] border bg-[#e8ddc8] p-5"
               style={{ borderColor: currentTheme.colors.primary }}
             >
               <div className="text-[15px] font-semibold mb-4" style={{ color: currentTheme.colors.label }}>Actions rapides</div>
@@ -312,8 +312,8 @@ export const Dashboard = (): JSX.Element => {
                     key={action.label}
                     type="button"
                     onClick={action.onClick}
-                    className="w-full flex items-start gap-3 rounded-[14px] border px-3 py-3 text-left transition-colors"
-                    style={{ borderColor: currentTheme.colors.primary + "30" }}
+                    className="w-full flex items-start gap-3 rounded-[14px] border-2 border-solid px-3 py-3 text-left transition-colors"
+                    style={{ borderColor: "#8a3a3b" }}
                   >
                     <div className="mt-0.5" style={{ color: currentTheme.colors.primary }}>{action.icon}</div>
                     <div className="min-w-0">
@@ -326,7 +326,7 @@ export const Dashboard = (): JSX.Element => {
             </div>
 
             <div
-              className="rounded-[20px] border bg-white p-5"
+              className="rounded-[20px] border bg-[#e8ddc8] p-5"
               style={{ borderColor: currentTheme.colors.primary }}
             >
               <div className="flex items-center gap-2 mb-3">

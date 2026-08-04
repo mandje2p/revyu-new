@@ -126,7 +126,7 @@ export const PremiumPanel = ({ className, elevated = false, ...props }: PremiumP
   return (
   <div
     className={cn(
-      "rounded-[20px] border",
+      "rounded-[20px] border-2 border-solid",
       elevated ? "" : "",
       className,
     )}

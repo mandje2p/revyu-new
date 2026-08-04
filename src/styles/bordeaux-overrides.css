@@ -1,0 +1,40 @@
+/* ============================================================
+   Global color overrides — bordeaux theme
+   ------------------------------------------------------------
+   The bordeaux theme uses pure black for all text (no gray
+   variations) and 2px solid bordeaux for the premium card
+   contour. Any Tailwind text-gray-* / text-slate-* /
+   hard-coded gray hex utility used by the app must render
+   as black so the design stays consistent across every page.
+   ============================================================ */
+
+.text-gray-300,
+.text-gray-400,
+.text-gray-500,
+.text-gray-600,
+.text-gray-700,
+.text-slate-300,
+.text-slate-400,
+.text-slate-500,
+.text-slate-600,
+.text-slate-700,
+.text-\[\#6b7280\],
+.text-\[\#9ca3af\],
+.text-\[\#7b631f\],
+.text-\[\#64816f\],
+.text-\[\#8a6512\],
+.text-\[\#4a6a58\],
+.text-\[\#2d2d2d\],
+.text-\[\#4a4a4a\],
+.text-\[\#5d5675\],
+.text-\[\#5e6e7d\] {
+  color: #000000 !important;
+}
+
+/* Light buttons (white background) must show black text instead
+   of any gray. We use the standard `text-[#6b7280]` / `text-[#9ca3af]`
+   inline classes as the marker, then neutralize them globally. */
+button.bg-white,
+a.bg-white {
+  color: #000000;
+}
