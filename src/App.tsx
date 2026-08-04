@@ -32,6 +32,7 @@ import { Onboarding } from "./pages/Onboarding";
 import { SuperAdminDashboard } from "./pages/SuperAdminDashboard";
 import { SuperAdminUsers } from "./pages/SuperAdminUsers";
 import { SuperAdminProspection } from "./pages/SuperAdminProspection";
+import { AdminDashboardDemo } from "./pages/AdminDashboardDemo";
 import { useAuth } from "./hooks/useAuth";
 import {
   AUTH_ALIAS_PATH,
@@ -150,6 +151,7 @@ function App() {
               >
                 <Route path={DASHBOARD_PATH} element={<DashboardEntry />} />
                 <Route path={SUPER_ADMIN_PATH} element={<SuperAdminDashboard />} />
+                <Route path="/admin-dashboard-demo" element={<AdminDashboardDemo />} />
                 <Route path={SUPER_ADMIN_USERS_PATH} element={<SuperAdminUsers />} />
                 <Route path={SUPER_ADMIN_PROSPECTION_PATH} element={<SuperAdminProspection />} />
                 <Route path="/dashboard/performance" element={<Navigate to="/loyalty/performance" replace />} />
