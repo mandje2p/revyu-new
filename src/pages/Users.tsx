@@ -376,7 +376,7 @@ export const Users = (): JSX.Element => {
         <div className="grid w-full grid-cols-1 gap-2 min-[420px]:grid-cols-2 lg:flex lg:w-auto lg:items-center lg:gap-3">
           <Button
             variant="outline"
-            className="h-auto min-h-[42px] rounded-[18px] px-4 py-2 text-[12px] text-[#2d2d2d]"
+            className="h-auto min-h-[42px] rounded-[18px] px-4 py-2 text-[12px]"
             onClick={() => {
               setActionErrorMessage(null);
               refreshUsers().catch(() => null);
@@ -388,7 +388,7 @@ export const Users = (): JSX.Element => {
 
           <Button
             variant="outline"
-            className="h-auto min-h-[42px] rounded-[18px] px-4 py-2 text-[12px] text-[#2d2d2d]"
+            className="h-auto min-h-[42px] rounded-[18px] px-4 py-2 text-[12px]"
             disabled={visibleUsers.length === 0}
             onClick={() => {
               const csv = usersToCsv(visibleUsers);
