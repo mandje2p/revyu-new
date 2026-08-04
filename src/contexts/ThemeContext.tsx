@@ -28,6 +28,31 @@ export interface Theme {
 
 const themes: Theme[] = [
   {
+    id: 'bordeaux',
+    name: 'Bordeaux',
+    colors: {
+      primary: '#8B3A3A',
+      primaryHover: '#6B2A2A',
+      primaryLight: '#E8DCC8',
+      secondary: '#8B3A3A',
+      accent: '#8B3A3A',
+      background: 'linear-gradient(180deg,#FFFFFF_0%,#E8DCC8_100%)',
+      backgroundGradient: 'linear-gradient(180deg, #E8DCC8 0%, #8B3A3A 100%)',
+      backgroundGradientDark: 'linear-gradient(135deg, #8B3A3A 0%, #6B2A2A 100%)',
+      pageBackground: 'linear-gradient(180deg, #E8DCC8 0%, #8B3A3A 100%)',
+      contentBackground: '#E8DCC8',
+      chartColor: '#8B3A3A',
+      chartColorSecondary: '#6B2A2A',
+      iconColor: '#8B3A3A',
+      cardBackground: '#FFFFFF',
+      text: '#3C2F2F',
+      textSecondary: '#6b7280',
+      border: '#D9CCC0',
+      sidebar: '#8B3A3A',
+      sidebarHover: '#6B2A2A',
+    }
+  },
+  {
     id: 'purple',
     name: 'Purple/Violet',
     colors: {
@@ -138,7 +163,7 @@ interface ThemeContextType {
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  const [currentTheme, setCurrentTheme] = useState<Theme>(themes[0]); // Default to purple
+  const [currentTheme, setCurrentTheme] = useState<Theme>(themes[0]); // Default to bordeaux
 
   // Load saved theme from localStorage on mount
   useEffect(() => {
