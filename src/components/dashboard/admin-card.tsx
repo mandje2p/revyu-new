@@ -37,7 +37,7 @@ export const AdminCard: React.FC<AdminCardProps> = ({
   };
 
   return (
-    <div className="bg-white rounded-xl md:rounded-2xl border border-gray-200 p-4 md:p-6">
+    <div className="bg-[#F5EFE7] rounded-2xl border-2 border-[#8B4545] p-5 md:p-6">
       {/* Header */}
       <div className="flex items-start justify-between mb-4">
         <div>
