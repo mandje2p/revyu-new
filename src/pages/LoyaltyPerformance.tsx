@@ -161,7 +161,7 @@ export const LoyaltyPerformance = (): JSX.Element => {
           {reviewUrl ? (
             <Button
               variant="outline"
-              className="rounded-[18px] h-auto px-4 py-2 text-[12px] bg-[#791F1D] border-0 text-[#F4E7D7] hover:bg-[#5C1614]"
+              className="rounded-[18px] h-auto px-4 py-2 text-[12px]"
               onClick={() => window.open(reviewUrl, "_blank", "noopener,noreferrer")}
             >
               <ExternalLinkIcon className="w-4 h-4 mr-2" />
@@ -226,7 +226,7 @@ export const LoyaltyPerformance = (): JSX.Element => {
                   </div>
                   <Button
                     onClick={() => navigate("/loyalty/actions?addAction=1")}
-                    className="rounded-[18px] px-4 py-2 h-auto text-[12px] bg-[#791F1D] border-0 text-[#F4E7D7] hover:bg-[#5C1614]"
+                    className="rounded-[18px] px-4 py-2 h-auto text-[12px]"
                   >
                     <PlusIcon className="w-4 h-4 mr-2" />
                     Ajouter une action
@@ -241,7 +241,7 @@ export const LoyaltyPerformance = (): JSX.Element => {
                     return (
                       <div
                         key={action.id}
-                        className="bg-transparent rounded-[16px] border-2 border-solid border-[#791F1D] p-4 flex flex-col justify-between min-h-[112px] hover:bg-[#fdf1e5] transition-colors"
+                        className="bg-transparent rounded-[16px] border-2 border-solid border-[#791F1D] p-4 flex flex-col justify-between min-h-[112px]"
                       >
                         <div>
                           <div className="flex items-center justify-between gap-2">
@@ -316,7 +316,7 @@ export const LoyaltyPerformance = (): JSX.Element => {
                       key={action.label}
                       type="button"
                       onClick={action.onClick}
-                      className="w-full flex items-start gap-3 rounded-[16px] px-3 py-3 bg-transparent border-2 border-solid border-[#791F1D] hover:bg-[#fdf1e5] transition-colors text-left"
+                      className="w-full flex items-start gap-3 rounded-[16px] px-3 py-3 bg-transparent border-2 border-solid border-[#791F1D] text-left"
                     >
                       <div className="min-w-0">
                         <div className="text-[12px] font-medium text-[#2d2d2d]">{action.label}</div>

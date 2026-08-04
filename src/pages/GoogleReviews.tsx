@@ -506,7 +506,7 @@ export const GoogleReviews = (): JSX.Element => {
                 ) : (
                   <div className="space-y-3">
                     {syncPayload.reviews.map((review) => (
-                      <div key={review.id} className="bg-transparent rounded-[16px] border-2 border-solid border-[#791F1D] p-4 hover:bg-[#fdf1e5] transition-colors">
+                      <div key={review.id} className="bg-transparent rounded-[16px] border-2 border-solid border-[#791F1D] p-4">
                         <div className="flex items-start justify-between gap-4">
                           <div className="min-w-0">
                             <div className="flex items-center gap-2">

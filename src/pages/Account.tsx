@@ -48,7 +48,7 @@ export const Account = (): JSX.Element => {
           </div>
           <Button
             variant="outline"
-            className="rounded-[18px] h-auto px-4 py-2 text-[12px] bg-[#791F1D] border-0 text-[#F4E7D7] hover:bg-[#5C1614]"
+            className="rounded-[18px] h-auto px-4 py-2 text-[12px]"
             onClick={() => navigate("/settings")}
           >
             <SettingsIcon className="w-4 h-4 mr-2" />
@@ -88,7 +88,7 @@ export const Account = (): JSX.Element => {
               <button
                 type="button"
                 onClick={() => navigate("/settings")}
-                className="w-full flex items-start gap-3 rounded-[16px] px-4 py-4 bg-transparent border-2 border-solid border-[#791F1D] hover:bg-[#fdf1e5] transition-colors text-left"
+                className="w-full flex items-start gap-3 rounded-[16px] px-4 py-4 bg-transparent border-2 border-solid border-[#791F1D] text-left"
               >
                 <SettingsIcon className="w-4 h-4 mt-0.5" style={{ color: currentTheme.colors.text }} />
                 <div>
@@ -99,7 +99,7 @@ export const Account = (): JSX.Element => {
               <button
                 type="button"
                 onClick={() => navigate("/faq")}
-                className="w-full flex items-start gap-3 rounded-[16px] px-4 py-4 bg-transparent border-2 border-solid border-[#791F1D] hover:bg-[#fdf1e5] transition-colors text-left"
+                className="w-full flex items-start gap-3 rounded-[16px] px-4 py-4 bg-transparent border-2 border-solid border-[#791F1D] text-left"
               >
                 <MailIcon className="w-4 h-4 mt-0.5" style={{ color: currentTheme.colors.text }} />
                 <div>
