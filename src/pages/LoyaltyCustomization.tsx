@@ -486,8 +486,8 @@ export const LoyaltyCustomization = (): JSX.Element => {
                       et le logo ci-dessous s’appliquent directement à ce jeu.
                     </div>
                     <div className="mt-2 flex flex-wrap gap-2 text-[10px] text-[#5d6475]">
-                      <span className="rounded-full bg-[#f4f6fb] px-2.5 py-1">Aperçu live</span>
-                      <span className="rounded-full bg-[#f4f6fb] px-2.5 py-1">Couleurs synchronisées</span>
+                      <span className="rounded-full bg-[#791F1D] px-2.5 py-1 text-[#fdf2e6]">Aperçu live</span>
+                      <span className="rounded-full bg-[#791F1D] px-2.5 py-1 text-[#fdf2e6]">Couleurs synchronisées</span>
                       <span className="rounded-full bg-[#791F1D] px-2.5 py-1 text-[#fdf2e6]">Logo central</span>
                     </div>
                   </div>
