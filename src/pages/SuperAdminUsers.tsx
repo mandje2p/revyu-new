@@ -1,13 +1,23 @@
-import { SuperAdminWorkspace } from "./SuperAdminDashboard";
+import { Dashboard } from "../components/dashboard";
+import { useAuth } from "../hooks/useAuth";
+import { useNavigate } from "react-router-dom";
 
-/**
- * Affiche la page dédiée au portefeuille utilisateurs SaaS du cockpit super-admin.
- *
- * @returns {JSX.Element} Vue listant les comptes clients, le billing et les accès directs.
- * @throws {Error} Si utilisée hors des providers requis.
- * @example
- * <SuperAdminUsers />
- */
-export const SuperAdminUsers = (): JSX.Element => {
-  return <SuperAdminWorkspace section="saas" />;
-};
+export function SuperAdminUsers() {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+
+  const handleLogout = async () => {
+    await logout();
+    navigate("/auth/login");
+  };
+
+  return (
+    <Dashboard
+      logo="/revyulogo.png"
+      appName="REVYU"
+      userEmail={user?.email || "admin@revyu.co"}
+      userName={user?.email?.split("@")[0] || "admin"}
+      onLogout={handleLogout}
+    />
+  );
+}

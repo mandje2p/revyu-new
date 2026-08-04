@@ -1,13 +1,23 @@
-import { SuperAdminWorkspace } from "./SuperAdminDashboard";
+import { Dashboard } from "../components/dashboard";
+import { useAuth } from "../hooks/useAuth";
+import { useNavigate } from "react-router-dom";
 
-/**
- * Affiche la page dédiée à la prospection et aux imports CSV du cockpit super-admin.
- *
- * @returns {JSX.Element} Vue CRM séparée pour les prospects et les rapprochements.
- * @throws {Error} Si utilisée hors des providers requis.
- * @example
- * <SuperAdminProspection />
- */
-export const SuperAdminProspection = (): JSX.Element => {
-  return <SuperAdminWorkspace section="prospects" />;
-};
+export function SuperAdminProspection() {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+
+  const handleLogout = async () => {
+    await logout();
+    navigate("/auth/login");
+  };
+
+  return (
+    <Dashboard
+      logo="/revyulogo.png"
+      appName="REVYU"
+      userEmail={user?.email || "admin@revyu.co"}
+      userName={user?.email?.split("@")[0] || "admin"}
+      onLogout={handleLogout}
+    />
+  );
+}
