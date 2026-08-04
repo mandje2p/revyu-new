@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 
 import { Button } from "../components/ui/button";
+import { useTheme } from "../contexts/ThemeContext";
 import { PremiumHero, PremiumPage, PremiumPanel } from "../components/PremiumPage";
 import { useToast } from "../components/Toast";
 import { useAuth } from "../hooks/useAuth";
@@ -67,6 +68,7 @@ const getPasswordToggleLabel = (field: PasswordField, isVisible: boolean): strin
 export const Settings = (): JSX.Element => {
   const { user, session } = useAuth();
   const { pushToast } = useToast();
+  const { currentTheme } = useTheme();
   const billingPlans = useMemo(() => getBillingPlanOptions(), []);
   const [profile, setProfile] = useState({
     name: "",
@@ -418,8 +420,8 @@ export const Settings = (): JSX.Element => {
         <PremiumPanel className="p-3.5 sm:p-4 lg:p-5">
           <div className="flex flex-col gap-2.5 lg:flex-row lg:items-start lg:justify-between">
             <div>
-              <h2 className="text-[20px] font-semibold text-[#1f1838]">Profil administrateur</h2>
-              <p className="mt-1 max-w-2xl text-[11px] leading-5 text-[#6c6485]">
+              <h2 className="text-[20px] font-semibold" style={{ color: currentTheme.colors.label }}>Profil administrateur</h2>
+              <p className="mt-1 max-w-2xl text-[11px] leading-5" style={{ color: currentTheme.colors.labelSecondary }}>
                 Identité du compte et coordonnées visibles dans votre espace premium.
               </p>
             </div>
@@ -427,9 +429,9 @@ export const Settings = (): JSX.Element => {
           </div>
 
           <div className="mt-3 grid gap-3 lg:grid-cols-[240px_minmax(0,1fr)]">
-            <div className="flex flex-col items-center justify-start rounded-[20px] border border-[#ece6f6] bg-[#f7f4fb] p-4">
+            <div className="flex flex-col items-center justify-start rounded-[20px] border p-4" style={{ backgroundColor: currentTheme.colors.inputBackground, borderColor: currentTheme.colors.inputBorder }}>
               <div className="relative">
-                <div className="relative flex h-24 w-24 items-center justify-center overflow-hidden rounded-full bg-[#d9d0ec] shadow-[0_14px_28px_rgba(87,54,145,0.18)]">
+                <div className="relative flex h-24 w-24 items-center justify-center overflow-hidden rounded-full shadow-[0_14px_28px_rgba(87,54,145,0.18)]" style={{ backgroundColor: currentTheme.colors.primaryLight }}>
                   {avatarUrl ? (
                     <img
                       src={avatarUrl}
@@ -438,7 +440,7 @@ export const Settings = (): JSX.Element => {
                       referrerPolicy="no-referrer"
                     />
                   ) : (
-                    <UserIcon className="h-12 w-12 text-[#2d2d2d]" />
+                    <UserIcon className="h-12 w-12" style={{ color: currentTheme.colors.text }} />
                   )}
                 </div>
                 <input
@@ -449,8 +451,8 @@ export const Settings = (): JSX.Element => {
                 />
               </div>
               <div className="mt-3 text-center">
-                <div className="text-[14px] font-semibold text-[#1f1838]">{profile.name || "Compte premium"}</div>
-                <div className="mt-1 text-[10px] font-semibold uppercase tracking-[0.24em] text-[#8a7ca8]">Premium</div>
+                <div className="text-[14px] font-semibold" style={{ color: currentTheme.colors.label }}>{profile.name || "Compte premium"}</div>
+                <div className="mt-1 text-[10px] font-semibold uppercase tracking-[0.24em]" style={{ color: currentTheme.colors.labelSecondary }}>Premium</div>
               </div>
               <div className="mt-3 flex w-full gap-2">
                 <label
@@ -476,38 +478,54 @@ export const Settings = (): JSX.Element => {
             </div>
 
             <div className="grid gap-3">
-              <div className="rounded-[20px] border border-[#ece6f6] bg-white p-3.5 shadow-[0_10px_24px_rgba(87,54,145,0.06)]">
-                <h3 className="flex items-center gap-2 text-[14px] font-semibold text-[#1f1838]">
+              <div className="rounded-[20px] border p-3.5 shadow-[0_10px_24px_rgba(87,54,145,0.06)]" style={{ backgroundColor: currentTheme.colors.panelBackground, borderColor: currentTheme.colors.inputBorder }}>
+                <h3 className="flex items-center gap-2 text-[14px] font-semibold" style={{ color: currentTheme.colors.label }}>
                   <UserIcon className="h-4 w-4" />
                   Informations du profil
                 </h3>
-                <p className="mt-1 text-[11px] leading-5 text-[#6c6485]">
+                <p className="mt-1 text-[11px] leading-5" style={{ color: currentTheme.colors.labelSecondary }}>
                   Conservez un compte à jour sans alourdir la navigation sur cette page.
                 </p>
                 <div className="mt-3 grid gap-3 sm:grid-cols-2">
                   <div>
-                    <label htmlFor="settings-full-name" className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.18em] text-[#8a7ca8]">
+                    <label htmlFor="settings-full-name" className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.18em]" style={{ color: currentTheme.colors.labelSecondary }}>
                       Nom complet
                     </label>
                     <input
                       id="settings-full-name"
                       type="text"
                       value={profile.name}
-                      className="w-full rounded-[16px] border border-[#ddd4ee] bg-[#fcfbff] px-3.5 py-2.5 text-[13px] text-[#2d2d2d] outline-none transition focus:border-[#b8a8d1] focus:ring-2 focus:ring-[#ece5f8]"
+                      className="w-full rounded-[16px] border px-3.5 py-2.5 text-[13px] outline-none transition focus:ring-2"
+                      style={{
+                        backgroundColor: currentTheme.colors.inputBackground,
+                        borderColor: currentTheme.colors.inputBorder,
+                        color: currentTheme.colors.inputText,
+                        focusBorderColor: currentTheme.colors.inputBorderFocus,
+                      }}
                       onChange={(event) => setProfile((prev) => ({ ...prev, name: event.target.value }))}
+                      onFocus={(e) => e.currentTarget.style.borderColor = currentTheme.colors.inputBorderFocus}
+                      onBlur={(e) => e.currentTarget.style.borderColor = currentTheme.colors.inputBorder}
                     />
                   </div>
 
                   <div>
-                    <label htmlFor="settings-email" className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.18em] text-[#8a7ca8]">
+                    <label htmlFor="settings-email" className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.18em]" style={{ color: currentTheme.colors.labelSecondary }}>
                       Adresse e-mail
                     </label>
                     <input
                       id="settings-email"
                       type="email"
                       value={profile.email}
-                      className="w-full rounded-[16px] border border-[#ddd4ee] bg-[#fcfbff] px-3.5 py-2.5 text-[13px] text-[#2d2d2d] outline-none transition focus:border-[#b8a8d1] focus:ring-2 focus:ring-[#ece5f8]"
+                      className="w-full rounded-[16px] border px-3.5 py-2.5 text-[13px] outline-none transition focus:ring-2"
+                      style={{
+                        backgroundColor: currentTheme.colors.inputBackground,
+                        borderColor: currentTheme.colors.inputBorder,
+                        color: currentTheme.colors.inputText,
+                        focusBorderColor: currentTheme.colors.inputBorderFocus,
+                      }}
                       onChange={(event) => setProfile((prev) => ({ ...prev, email: event.target.value }))}
+                      onFocus={(e) => e.currentTarget.style.borderColor = currentTheme.colors.inputBorderFocus}
+                      onBlur={(e) => e.currentTarget.style.borderColor = currentTheme.colors.inputBorder}
                     />
                   </div>
                 </div>

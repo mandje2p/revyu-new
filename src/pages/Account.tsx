@@ -39,12 +39,12 @@ export const Account = (): JSX.Element => {
         badge={user?.email ? "Profil connecté" : "Session limitée"}
       />
 
-      <div className="rounded-[28px] border border-white/70 bg-[#F4F4F4] p-4 sm:p-6">
+      <div className="rounded-[28px] border p-4 sm:p-6" style={{ backgroundColor: currentTheme.colors.panelBackground, borderColor: currentTheme.colors.border }}>
       <div className="space-y-6">
         <div className="flex items-center justify-between gap-4">
           <div>
-            <h2 className="text-[#2d2d2d] text-[20px] font-semibold">Compte</h2>
-            <p className="text-[#6b7280] text-[12px] mt-1">Retrouvez ici vos informations de profil et vos accès rapides.</p>
+            <h2 className="text-[20px] font-semibold" style={{ color: currentTheme.colors.label }}>Compte</h2>
+            <p className="text-[12px] mt-1" style={{ color: currentTheme.colors.labelSecondary }}>Retrouvez ici vos informations de profil et vos accès rapides.</p>
           </div>
           <Button
             variant="outline"
@@ -59,22 +59,22 @@ export const Account = (): JSX.Element => {
         <Card className="rounded-[22px] border-0" style={{ backgroundColor: currentTheme.colors.cardBackground }}>
           <CardContent className="p-6">
             <div className="flex flex-col md:flex-row md:items-center gap-5">
-              <div className="w-20 h-20 rounded-full bg-[#C4BAD9] flex items-center justify-center overflow-hidden shrink-0">
+              <div className="w-20 h-20 rounded-full flex items-center justify-center overflow-hidden shrink-0" style={{ backgroundColor: currentTheme.colors.primaryLight }}>
                 {avatarUrl ? (
                   <img src={avatarUrl} alt="Avatar" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
                 ) : (
-                  <UserIcon className="w-8 h-8 text-[#2d2d2d]" />
+                  <UserIcon className="w-8 h-8" style={{ color: currentTheme.colors.text }} />
                 )}
               </div>
 
               <div className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="rounded-[16px] border border-gray-100 bg-white p-4">
-                  <div className="text-[11px] text-[#6b7280]">Nom affiché</div>
-                  <div className="mt-2 text-[16px] font-semibold text-[#2d2d2d]">{displayName}</div>
+                <div className="rounded-[16px] border p-4" style={{ backgroundColor: currentTheme.colors.inputBackground, borderColor: currentTheme.colors.inputBorder }}>
+                  <div className="text-[11px]" style={{ color: currentTheme.colors.labelSecondary }}>Nom affiché</div>
+                  <div className="mt-2 text-[16px] font-semibold" style={{ color: currentTheme.colors.label }}>{displayName}</div>
                 </div>
-                <div className="rounded-[16px] border border-gray-100 bg-white p-4">
-                  <div className="text-[11px] text-[#6b7280]">Email</div>
-                  <div className="mt-2 text-[16px] font-semibold text-[#2d2d2d] break-all">{user?.email ?? "—"}</div>
+                <div className="rounded-[16px] border p-4" style={{ backgroundColor: currentTheme.colors.inputBackground, borderColor: currentTheme.colors.inputBorder }}>
+                  <div className="text-[11px]" style={{ color: currentTheme.colors.labelSecondary }}>Email</div>
+                  <div className="mt-2 text-[16px] font-semibold break-all" style={{ color: currentTheme.colors.label }}>{user?.email ?? "—"}</div>
                 </div>
               </div>
             </div>
@@ -83,28 +83,30 @@ export const Account = (): JSX.Element => {
 
         <Card className="rounded-[22px] border-0" style={{ backgroundColor: currentTheme.colors.cardBackground }}>
           <CardContent className="p-6">
-            <div className="text-[#2d2d2d] text-[14px] font-semibold mb-4">Accès rapides</div>
+            <div className="text-[14px] font-semibold mb-4" style={{ color: currentTheme.colors.label }}>Accès rapides</div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <button
                 type="button"
                 onClick={() => navigate("/settings")}
-                className="w-full flex items-start gap-3 rounded-[16px] px-4 py-4 bg-white border border-gray-100 hover:bg-gray-50 transition-colors text-left"
+                className="w-full flex items-start gap-3 rounded-[16px] px-4 py-4 border hover:opacity-80 transition-opacity text-left"
+                style={{ backgroundColor: currentTheme.colors.inputBackground, borderColor: currentTheme.colors.inputBorder }}
               >
-                <SettingsIcon className="w-4 h-4 mt-0.5 text-[#2d2d2d]" />
+                <SettingsIcon className="w-4 h-4 mt-0.5" style={{ color: currentTheme.colors.text }} />
                 <div>
-                  <div className="text-[12px] font-medium text-[#2d2d2d]">Sécurité & paramètres</div>
-                  <div className="text-[10px] text-[#6b7280] mt-0.5">Mot de passe, facturation et réglages avancés</div>
+                  <div className="text-[12px] font-medium" style={{ color: currentTheme.colors.label }}>Sécurité & paramètres</div>
+                  <div className="text-[10px] mt-0.5" style={{ color: currentTheme.colors.labelSecondary }}>Mot de passe, facturation et réglages avancés</div>
                 </div>
               </button>
               <button
                 type="button"
                 onClick={() => navigate("/faq")}
-                className="w-full flex items-start gap-3 rounded-[16px] px-4 py-4 bg-white border border-gray-100 hover:bg-gray-50 transition-colors text-left"
+                className="w-full flex items-start gap-3 rounded-[16px] px-4 py-4 border hover:opacity-80 transition-opacity text-left"
+                style={{ backgroundColor: currentTheme.colors.inputBackground, borderColor: currentTheme.colors.inputBorder }}
               >
-                <MailIcon className="w-4 h-4 mt-0.5 text-[#2d2d2d]" />
+                <MailIcon className="w-4 h-4 mt-0.5" style={{ color: currentTheme.colors.text }} />
                 <div>
-                  <div className="text-[12px] font-medium text-[#2d2d2d]">Support</div>
-                  <div className="text-[10px] text-[#6b7280] mt-0.5">Besoin d’aide sur le compte ou la configuration</div>
+                  <div className="text-[12px] font-medium" style={{ color: currentTheme.colors.label }}>Support</div>
+                  <div className="text-[10px] mt-0.5" style={{ color: currentTheme.colors.labelSecondary }}>Besoin d’aide sur le compte ou la configuration</div>
                 </div>
               </button>
             </div>

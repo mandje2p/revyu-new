@@ -23,6 +23,15 @@ export interface Theme {
     border: string;
     sidebar: string;
     sidebarHover: string;
+    headerBackground: string;
+    headerText: string;
+    inputBackground: string;
+    inputBorder: string;
+    inputBorderFocus: string;
+    inputText: string;
+    label: string;
+    labelSecondary: string;
+    panelBackground: string;
   };
 }
 
@@ -50,6 +59,15 @@ const themes: Theme[] = [
       border: '#D9CCC0',
       sidebar: '#8B3A3A',
       sidebarHover: '#6B2A2A',
+      headerBackground: '#8B3A3A',
+      headerText: '#FFFFFF',
+      inputBackground: '#FFFFFF',
+      inputBorder: '#D9CCC0',
+      inputBorderFocus: '#8B3A3A',
+      inputText: '#3C2F2F',
+      label: '#3C2F2F',
+      labelSecondary: '#6b7280',
+      panelBackground: '#FFFFFF',
     }
   },
   {
@@ -61,10 +79,10 @@ const themes: Theme[] = [
       primaryLight: '#ECE8F3',
       secondary: '#9C27B0',
       accent: '#7C3AED',
-      background: 'linear-gradient(180deg,#FFFFFF_0%,#DED7EE_100%)',
-      backgroundGradient: 'linear-gradient(180deg, #ECE8F3 0%, #C4BAD9 100%)',
-      backgroundGradientDark: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-      pageBackground: 'linear-gradient(180deg, #ECE8F3 0%, #C4BAD9 100%)',
+      background: '#ECE8F3',
+      backgroundGradient: '#ECE8F3',
+      backgroundGradientDark: '#C4BAD9',
+      pageBackground: '#ECE8F3',
       contentBackground: '#ECE8F3',
       chartColor: '#C4BAD9',
       chartColorSecondary: '#B8A8D1',
@@ -75,6 +93,15 @@ const themes: Theme[] = [
       border: '#e0e0e0',
       sidebar: '#212121',
       sidebarHover: '#323231',
+      headerBackground: '#261a42',
+      headerText: '#FFFFFF',
+      inputBackground: '#FFFFFF',
+      inputBorder: '#ddd4ee',
+      inputBorderFocus: '#b8a8d1',
+      inputText: '#2d2d2d',
+      label: '#1f1838',
+      labelSecondary: '#6c6485',
+      panelBackground: '#F4F4F4',
     }
   },
   {
@@ -86,10 +113,10 @@ const themes: Theme[] = [
       primaryLight: '#FEF2F2',
       secondary: '#EF4444',
       accent: '#DC2626',
-      background: 'linear-gradient(180deg,#FFFFFF_0%,#FECACA_100%)',
-      backgroundGradient: 'linear-gradient(180deg, #FEF2F2 0%, #FCA5A5 100%)',
-      backgroundGradientDark: 'linear-gradient(135deg, #ff6b6b 0%, #ee5a24 100%)',
-      pageBackground: 'linear-gradient(180deg, #FEF2F2 0%, #FCA5A5 100%)',
+      background: '#FEF2F2',
+      backgroundGradient: '#FEF2F2',
+      backgroundGradientDark: '#FCA5A5',
+      pageBackground: '#FEF2F2',
       contentBackground: '#FEF2F2',
       chartColor: '#FCA5A5',
       chartColorSecondary: '#F87171',
@@ -100,6 +127,15 @@ const themes: Theme[] = [
       border: '#FECACA',
       sidebar: '#212121',
       sidebarHover: '#323231',
+      headerBackground: '#261a42',
+      headerText: '#FFFFFF',
+      inputBackground: '#FFFFFF',
+      inputBorder: '#ddd4ee',
+      inputBorderFocus: '#b8a8d1',
+      inputText: '#2d2d2d',
+      label: '#1f1838',
+      labelSecondary: '#6c6485',
+      panelBackground: '#F4F4F4',
     }
   },
   {
@@ -111,10 +147,10 @@ const themes: Theme[] = [
       primaryLight: '#EFF6FF',
       secondary: '#3B82F6',
       accent: '#2563EB',
-      background: 'linear-gradient(180deg,#FFFFFF_0%,#BFDBFE_100%)',
-      backgroundGradient: 'linear-gradient(180deg, #EFF6FF 0%, #93C5FD 100%)',
-      backgroundGradientDark: 'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)',
-      pageBackground: 'linear-gradient(180deg, #EFF6FF 0%, #93C5FD 100%)',
+      background: '#EFF6FF',
+      backgroundGradient: '#EFF6FF',
+      backgroundGradientDark: '#93C5FD',
+      pageBackground: '#EFF6FF',
       contentBackground: '#EFF6FF',
       chartColor: '#93C5FD',
       chartColorSecondary: '#60A5FA',
@@ -125,6 +161,15 @@ const themes: Theme[] = [
       border: '#BFDBFE',
       sidebar: '#212121',
       sidebarHover: '#323231',
+      headerBackground: '#261a42',
+      headerText: '#FFFFFF',
+      inputBackground: '#FFFFFF',
+      inputBorder: '#ddd4ee',
+      inputBorderFocus: '#b8a8d1',
+      inputText: '#2d2d2d',
+      label: '#1f1838',
+      labelSecondary: '#6c6485',
+      panelBackground: '#F4F4F4',
     }
   },
   {
@@ -136,10 +181,10 @@ const themes: Theme[] = [
       primaryLight: '#F0FDF4',
       secondary: '#22C55E',
       accent: '#16A34A',
-      background: 'linear-gradient(180deg,#FFFFFF_0%,#BBF7D0_100%)',
-      backgroundGradient: 'linear-gradient(180deg, #F0FDF4 0%, #86EFAC 100%)',
-      backgroundGradientDark: 'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)',
-      pageBackground: 'linear-gradient(180deg, #F0FDF4 0%, #86EFAC 100%)',
+      background: '#F0FDF4',
+      backgroundGradient: '#F0FDF4',
+      backgroundGradientDark: '#86EFAC',
+      pageBackground: '#F0FDF4',
       contentBackground: '#F0FDF4',
       chartColor: '#86EFAC',
       chartColorSecondary: '#4ADE80',
@@ -150,6 +195,15 @@ const themes: Theme[] = [
       border: '#BBF7D0',
       sidebar: '#212121',
       sidebarHover: '#323231',
+      headerBackground: '#261a42',
+      headerText: '#FFFFFF',
+      inputBackground: '#FFFFFF',
+      inputBorder: '#ddd4ee',
+      inputBorderFocus: '#b8a8d1',
+      inputText: '#2d2d2d',
+      label: '#1f1838',
+      labelSecondary: '#6c6485',
+      panelBackground: '#F4F4F4',
     }
   }
 ];
@@ -180,7 +234,7 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   useEffect(() => {
     const root = document.documentElement;
     const colors = currentTheme.colors;
-    
+
     root.style.setProperty('--theme-primary', colors.primary);
     root.style.setProperty('--theme-primary-hover', colors.primaryHover);
     root.style.setProperty('--theme-primary-light', colors.primaryLight);
@@ -200,6 +254,15 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     root.style.setProperty('--theme-border', colors.border);
     root.style.setProperty('--theme-sidebar', colors.sidebar);
     root.style.setProperty('--theme-sidebar-hover', colors.sidebarHover);
+    root.style.setProperty('--theme-header-background', colors.headerBackground);
+    root.style.setProperty('--theme-header-text', colors.headerText);
+    root.style.setProperty('--theme-input-background', colors.inputBackground);
+    root.style.setProperty('--theme-input-border', colors.inputBorder);
+    root.style.setProperty('--theme-input-border-focus', colors.inputBorderFocus);
+    root.style.setProperty('--theme-input-text', colors.inputText);
+    root.style.setProperty('--theme-label', colors.label);
+    root.style.setProperty('--theme-label-secondary', colors.labelSecondary);
+    root.style.setProperty('--theme-panel-background', colors.panelBackground);
   }, [currentTheme]);
 
   const setTheme = (themeId: string) => {

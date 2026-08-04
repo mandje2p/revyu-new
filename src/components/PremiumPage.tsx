@@ -1,6 +1,7 @@
 import React from "react";
 
 import { cn } from "../lib/utils";
+import { useTheme } from "../contexts/ThemeContext";
 
 type PremiumPageProps = {
   children: React.ReactNode;
@@ -76,12 +77,19 @@ export const PremiumHero = ({
   meta,
   children,
   className,
-}: PremiumHeroProps): JSX.Element => (
+}: PremiumHeroProps): JSX.Element => {
+  const { currentTheme } = useTheme();
+
+  return (
   <section
     className={cn(
-      "overflow-hidden rounded-[30px] border border-white/12 bg-[#261a42] px-5 py-6 text-white sm:px-6 sm:py-7",
+      "overflow-hidden rounded-[30px] border px-5 py-6 text-white sm:px-6 sm:py-7",
       className,
     )}
+    style={{
+      backgroundColor: currentTheme.colors.headerBackground,
+      borderColor: currentTheme.colors.headerBackground + '1F',
+    }}
   >
     <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
       <div className="max-w-3xl">
@@ -101,7 +109,8 @@ export const PremiumHero = ({
     </div>
     {children ? <div className="mt-6">{children}</div> : null}
   </section>
-);
+  );
+};
 
 /**
  * Rend une carte premium claire pour structurer les sections métier.
@@ -111,16 +120,24 @@ export const PremiumHero = ({
  * @example
  * <PremiumPanel className="p-6">Contenu</PremiumPanel>
  */
-export const PremiumPanel = ({ className, elevated = false, ...props }: PremiumPanelProps): JSX.Element => (
+export const PremiumPanel = ({ className, elevated = false, ...props }: PremiumPanelProps): JSX.Element => {
+  const { currentTheme } = useTheme();
+
+  return (
   <div
     className={cn(
-      "rounded-[26px] border border-white/70 bg-[#F4F4F4]",
+      "rounded-[26px] border",
       elevated ? "" : "",
       className,
     )}
+    style={{
+      backgroundColor: currentTheme.colors.panelBackground,
+      borderColor: currentTheme.colors.border,
+    }}
     {...props}
   />
-);
+  );
+};
 
 /**
  * Affiche une statistique synthétique homogène avec le reste du design premium.
@@ -130,7 +147,10 @@ export const PremiumPanel = ({ className, elevated = false, ...props }: PremiumP
  * @example
  * <PremiumStat label="Avis" value={12} />
  */
-export const PremiumStat = ({ label, value, hint, icon, className }: PremiumStatProps): JSX.Element => (
+export const PremiumStat = ({ label, value, hint, icon, className }: PremiumStatProps): JSX.Element => {
+  const { currentTheme } = useTheme();
+
+  return (
   <PremiumPanel
     className={cn(
       "flex min-h-[132px] flex-col justify-between p-5",
@@ -138,12 +158,13 @@ export const PremiumStat = ({ label, value, hint, icon, className }: PremiumStat
     )}
   >
     <div className="flex items-center justify-between gap-3">
-      <p className="text-[12px] font-medium uppercase tracking-[0.22em] text-[#7f7399]">{label}</p>
-      {icon ? <div className="text-[#2a2146]">{icon}</div> : null}
+      <p className="text-[12px] font-medium uppercase tracking-[0.22em]" style={{ color: currentTheme.colors.labelSecondary }}>{label}</p>
+      {icon ? <div style={{ color: currentTheme.colors.label }}>{icon}</div> : null}
     </div>
     <div className="space-y-2">
-      <div className="text-[28px] font-semibold leading-none text-[#1f1838]">{value}</div>
-      {hint ? <p className="text-[12px] leading-5 text-[#6c6485]">{hint}</p> : null}
+      <div className="text-[28px] font-semibold leading-none" style={{ color: currentTheme.colors.label }}>{value}</div>
+      {hint ? <p className="text-[12px] leading-5" style={{ color: currentTheme.colors.labelSecondary }}>{hint}</p> : null}
     </div>
   </PremiumPanel>
-);
+  );
+};
