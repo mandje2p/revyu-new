@@ -594,7 +594,7 @@ export const LoyaltyActions = (): JSX.Element => {
                 onClick={() => {
                   openModal();
                 }}
-                className="app-shell-button h-auto min-h-[42px] px-4 py-2 text-[12px]"
+                className="h-auto px-4 py-2 text-[12px]"
                 disabled={rows.length >= MAX_ACTIONS}
               >
                 Ajouter une action +
@@ -837,7 +837,7 @@ export const LoyaltyActions = (): JSX.Element => {
                   </Button>
                   <Button
                     type="submit"
-                    className="app-shell-button h-auto px-4 py-2 text-[12px]"
+                    className="h-auto px-4 py-2 text-[12px]"
                     disabled={
                       rows.length >= MAX_ACTIONS ||
                       !newActionSource ||
@@ -887,7 +887,7 @@ export const LoyaltyActions = (): JSX.Element => {
                 </Button>
                 <Button
                   type="button"
-                  className="app-shell-button h-auto px-4 py-2 text-[12px]"
+                  className="h-auto px-4 py-2 text-[12px]"
                   disabled={!editingRowId}
                   onClick={() => {
                     if (!editingRowId) return;
