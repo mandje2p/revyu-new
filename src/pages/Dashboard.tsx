@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Card, CardContent } from "../components/ui/card";
+import { Menu, LogOut, ChevronDown, X } from "lucide-react";
 import { Button } from "../components/ui/button";
 import {
   BotIcon,
@@ -9,9 +9,11 @@ import {
   PlusIcon,
   QrCodeIcon,
   StarIcon,
+  HomeIcon,
+  SettingsIcon,
+  HelpCircleIcon,
 } from "lucide-react";
 import { BrandLogo } from "../components/BrandLogo";
-import { PremiumHero, PremiumPage } from "../components/PremiumPage";
 import { useTheme } from "../contexts/ThemeContext";
 import { getSelectedGameId, loadSelectedGameSnapshot, syncSnapshotToLocalStorage, type AdminGameSnapshot } from "../lib/adminGame";
 import {
@@ -45,14 +47,6 @@ function safeTrim(value: unknown): string | null {
   return trimmed ? trimmed : null;
 }
 
-/**
- * Lit le dernier cache Google Places du jeu sélectionné pour alimenter le dashboard.
- *
- * @param {string | null | undefined} gameId Jeu sélectionné courant.
- * @returns {GooglePlacesSummary | null} Résumé Google local, ou `null` si absent/invalide.
- * @example
- * const summary = readGooglePlacesSummary("game-1");
- */
 function readGooglePlacesSummary(gameId?: string | null): GooglePlacesSummary | null {
   try {
     const raw = window.localStorage.getItem(GOOGLE_PLACES_SYNC_STORAGE_KEY);
@@ -75,19 +69,11 @@ function readGooglePlacesSummary(gameId?: string | null): GooglePlacesSummary | 
   }
 }
 
-/**
- * Affiche le cockpit premium du shell connecté avec KPIs, progression et raccourcis métier.
- *
- * @returns {JSX.Element} Vue dashboard enrichie avec données Business, Loyalty et Google Places.
- * @throws {Error} Si le composant est rendu hors `Router` ou `ThemeProvider`.
- * @example
- * <Route path="/dashboard" element={<Dashboard />} />
- */
 export const Dashboard = (): JSX.Element => {
   const navigate = useNavigate();
-  const { currentTheme } = useTheme();
-  const { user, session } = useAuth();
+  const { user, logout } = useAuth();
   const { pushToast } = useToast();
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [interactionTab, setInteractionTab] = useState<"participants" | "reviews">("participants");
   const [snapshot, setSnapshot] = useState<AdminGameSnapshot | null>(null);
   const [billingSnapshot, setBillingSnapshot] = useState<BillingSnapshot | null>(null);
@@ -137,6 +123,11 @@ export const Dashboard = (): JSX.Element => {
     };
   }, []);
 
+  const handleLogout = async () => {
+    await logout();
+    navigate("/auth/login");
+  };
+
   const reviewUrl = businessConfigs?.reviewUrl ?? googleSummary?.url ?? buildGoogleReviewUrl(businessConfigs?.placeId) ?? null;
   const socialActionsEnabled = useMemo(
     () => (snapshot?.actions ?? []).some((action) => action.source === "instagram" || action.source === "facebook" || action.source === "tiktok"),
@@ -176,71 +167,127 @@ export const Dashboard = (): JSX.Element => {
   }, [businessConfigs, googleSummary, reviewUrl, snapshot]);
 
   return (
-    <PremiumPage>
-      <PremiumHero
-        eyebrow="Pilotage premium"
-        title="Tableau de bord"
-        description="Suivi des interactions, de la réputation Google et de la progression de votre dispositif d'onboarding premium."
-        badge={reviewUrl ? "Avis connectés" : "Configuration requise"}
-        actions={
-          reviewUrl ? (
-            <Button
-              variant="outline"
-              className="rounded-full border-white/15 bg-white/10 px-4 py-2 text-[12px] text-white hover:bg-white/16 hover:text-white"
-              onClick={() => window.open(reviewUrl, "_blank", "noopener,noreferrer")}
-            >
-              <ExternalLinkIcon className="w-4 h-4 mr-2" />
-              Ouvrir l’URL d’avis
-            </Button>
-          ) : (
-            <Button
-              variant="outline"
-              className="rounded-full border-white/15 bg-white/10 px-4 py-2 text-[12px] text-white hover:bg-white/16 hover:text-white"
-              onClick={() => navigate("/business")}
-            >
-              <StarIcon className="w-4 h-4 mr-2" />
-              Paramétrer les avis
-            </Button>
-          )
-        }
-      >
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          {[
-            { label: "Participants", value: kpis.participants, hint: "Contacts captés dans l'écosystème loyalty" },
-            { label: "Avis collectés", value: kpis.reviewsCollected, hint: googleSummary?.placeName ?? "Google Places" },
-            { label: "Note Google", value: typeof kpis.rating === "number" ? kpis.rating.toFixed(1) : "—", hint: "Moyenne publique détectée" },
-            { label: "Progression", value: `${kpis.progressDone}/${kpis.progressTotal}`, hint: "Étapes business, avis, actions et gains" },
-          ].map((item) => (
-            <div
-              key={item.label}
-              className="rounded-[24px] border border-white/12 bg-white/8 px-5 py-5 shadow-[0_18px_45px_rgba(0,0,0,0.12)] backdrop-blur-sm"
-            >
-              <div className="text-[11px] font-semibold uppercase tracking-[0.28em] text-white/60">{item.label}</div>
-              <div className="mt-3 text-[30px] font-semibold leading-none text-white">{item.value}</div>
-              <div className="mt-2 text-[12px] leading-5 text-white/72">{item.hint}</div>
-            </div>
-          ))}
+    <div className="flex h-screen bg-[#F5EFE7]">
+      {/* Sidebar */}
+      <aside className={`${
+        sidebarOpen ? "w-64" : "w-0 md:w-64"
+      } bg-[#8B4545] text-white transition-all duration-300 fixed md:static h-full flex flex-col z-40 overflow-hidden`}>
+        {/* Logo */}
+        <div className="p-6 flex items-center justify-between border-b border-white/20">
+          <h1 className="text-2xl font-bold">REVYU</h1>
+          <button
+            onClick={() => setSidebarOpen(false)}
+            className="md:hidden text-white/70 hover:text-white"
+          >
+            <X className="w-5 h-5" />
+          </button>
         </div>
-      </PremiumHero>
 
-    <div className="rounded-[28px] border border-white/70 bg-[#F4F4F4] p-4 sm:p-6">
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-9 space-y-6">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-            <Card
-              className="rounded-[22px] border-0 lg:col-span-9"
-              style={{ backgroundColor: currentTheme.colors.cardBackground }}
+        {/* Navigation */}
+        <nav className="flex-1 p-6 space-y-4">
+          <a
+            href="/dashboard"
+            className="flex items-center gap-3 px-4 py-3 rounded-lg bg-white/20 text-white font-medium"
+          >
+            <HomeIcon className="w-5 h-5" />
+            Tableau de bord
+          </a>
+          <a
+            href="/settings"
+            className="flex items-center gap-3 px-4 py-3 rounded-lg text-white/80 hover:bg-white/10 transition-colors"
+          >
+            <SettingsIcon className="w-5 h-5" />
+            Paramètres
+          </a>
+          <a
+            href="/faq"
+            className="flex items-center gap-3 px-4 py-3 rounded-lg text-white/80 hover:bg-white/10 transition-colors"
+          >
+            <HelpCircleIcon className="w-5 h-5" />
+            Aide
+          </a>
+        </nav>
+
+        {/* User Section */}
+        <div className="p-6 border-t border-white/20 space-y-4">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center text-sm font-bold">
+              {user?.email?.charAt(0).toUpperCase() ?? "U"}
+            </div>
+            <div className="flex-1 min-w-0">
+              <div className="text-sm font-medium truncate">{user?.email ?? "utilisateur"}</div>
+              <div className="text-xs text-white/70">Premium</div>
+            </div>
+          </div>
+          <button
+            onClick={handleLogout}
+            className="w-full flex items-center gap-2 px-4 py-2 rounded-lg text-white/80 hover:bg-white/10 transition-colors text-sm"
+          >
+            <LogOut className="w-4 h-4" />
+            Se déconnecter
+          </button>
+        </div>
+      </aside>
+
+      {/* Main Content */}
+      <main className="flex-1 overflow-auto">
+        {/* Header */}
+        <div className="bg-[#8B4545] text-white px-4 sm:px-8 py-6 flex items-center justify-between">
+          <div>
+            <div className="text-xs font-semibold uppercase tracking-wider text-white/70">Pilotage premium</div>
+            <h1 className="text-2xl sm:text-3xl font-bold mt-2">Tableau de bord</h1>
+          </div>
+          <div className="flex items-center gap-4">
+            {reviewUrl && (
+              <Button
+                className="hidden sm:flex rounded-full bg-white text-[#8B4545] px-6 py-2 text-sm hover:bg-gray-100 font-medium transition-colors"
+                onClick={() => window.open(reviewUrl, "_blank", "noopener,noreferrer")}
+              >
+                <ExternalLinkIcon className="w-4 h-4 mr-2" />
+                Ouvrir l'URL d'avis
+              </Button>
+            )}
+            <button
+              onClick={() => setSidebarOpen(!sidebarOpen)}
+              className="md:hidden text-white/70 hover:text-white"
             >
-              <CardContent className="p-6">
-                <div className="flex items-center justify-between gap-4">
-                  <div className="text-[#2d2d2d] text-[14px] font-semibold">Interactions clients</div>
+              <Menu className="w-6 h-6" />
+            </button>
+          </div>
+        </div>
+
+        {/* Content */}
+        <div className="p-4 sm:p-8 space-y-6 max-w-7xl mx-auto">
+          {/* KPIs */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {[
+              { label: "Participants", value: kpis.participants, hint: "Contacts captés dans l'écosystème loyalty" },
+              { label: "Avis collectés", value: kpis.reviewsCollected, hint: googleSummary?.placeName ?? "Google Places" },
+              { label: "Note Google", value: typeof kpis.rating === "number" ? kpis.rating.toFixed(1) : "—", hint: "Moyenne publique détectée" },
+              { label: "Progression", value: `${kpis.progressDone}/${kpis.progressTotal}`, hint: "Étapes business, avis, actions et gains" },
+            ].map((item) => (
+              <div key={item.label} className="bg-white rounded-2xl p-6 border-2 border-[#8B4545] hover:shadow-lg transition-shadow">
+                <div className="text-xs font-semibold uppercase tracking-wider text-[#8B4545]">{item.label}</div>
+                <div className="mt-3 text-3xl font-bold text-gray-900">{item.value}</div>
+                <div className="mt-2 text-xs text-gray-600">{item.hint}</div>
+              </div>
+            ))}
+          </div>
+
+          {/* Main Grid */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div className="lg:col-span-2 space-y-6">
+              {/* Interactions */}
+              <div className="bg-white rounded-2xl p-6 border border-gray-200">
+                <div className="flex items-center justify-between gap-4 mb-6">
+                  <h2 className="text-lg font-semibold text-gray-900">Interactions clients</h2>
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
-                      className={`text-[12px] px-3 py-2 rounded-[14px] border ${
+                      className={`text-xs px-4 py-2 rounded-lg font-medium transition-colors ${
                         interactionTab === "participants"
-                          ? "bg-white border-gray-200 text-[#2d2d2d]"
-                          : "bg-transparent border-transparent text-[#6b7280] hover:bg-white/60"
+                          ? "bg-[#8B4545] text-white"
+                          : "bg-gray-100 text-gray-700 hover:bg-gray-200"
                       }`}
                       onClick={() => setInteractionTab("participants")}
                     >
@@ -248,10 +295,10 @@ export const Dashboard = (): JSX.Element => {
                     </button>
                     <button
                       type="button"
-                      className={`text-[12px] px-3 py-2 rounded-[14px] border ${
+                      className={`text-xs px-4 py-2 rounded-lg font-medium transition-colors ${
                         interactionTab === "reviews"
-                          ? "bg-white border-gray-200 text-[#2d2d2d]"
-                          : "bg-transparent border-transparent text-[#6b7280] hover:bg-white/60"
+                          ? "bg-[#8B4545] text-white"
+                          : "bg-gray-100 text-gray-700 hover:bg-gray-200"
                       }`}
                       onClick={() => setInteractionTab("reviews")}
                     >
@@ -260,109 +307,109 @@ export const Dashboard = (): JSX.Element => {
                   </div>
                 </div>
 
-                <div className="mt-4 bg-white rounded-[18px] border border-gray-100 min-h-[260px] flex items-center justify-center">
-                  <div className="w-full grid grid-cols-1 md:grid-cols-2 gap-3 p-5">
-                    {[
-                      { label: interactionTab === "participants" ? "Contacts captés" : "Avis publics", value: interactionTab === "participants" ? snapshot?.performance.contacts ?? 0 : googleSummary?.totalReviewCount ?? 0 },
-                      { label: "Parties jouées", value: snapshot?.performance.plays ?? 0 },
-                      { label: "Gains distribués", value: snapshot?.performance.gainsDistributed ?? 0 },
-                      { label: "Cadeaux récupérés", value: snapshot?.performance.giftsRedeemed ?? 0 },
-                    ].map((item) => (
-                      <div key={item.label} className="rounded-[16px] border border-gray-100 p-4 text-left">
-                        <div className="text-[11px] text-[#6b7280]">{item.label}</div>
-                        <div className="mt-2 text-[18px] font-semibold text-[#2d2d2d]">{item.value}</div>
-                      </div>
-                    ))}
-                  </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {[
+                    { label: interactionTab === "participants" ? "Contacts captés" : "Avis publics", value: interactionTab === "participants" ? snapshot?.performance.contacts ?? 0 : googleSummary?.totalReviewCount ?? 0 },
+                    { label: "Parties jouées", value: snapshot?.performance.plays ?? 0 },
+                    { label: "Gains distribués", value: snapshot?.performance.gainsDistributed ?? 0 },
+                    { label: "Cadeaux récupérés", value: snapshot?.performance.giftsRedeemed ?? 0 },
+                  ].map((item) => (
+                    <div key={item.label} className="rounded-lg bg-[#F5EFE7] p-4 border border-gray-200">
+                      <div className="text-xs text-gray-600 uppercase tracking-wide">{item.label}</div>
+                      <div className="mt-2 text-2xl font-bold text-[#8B4545]">{item.value}</div>
+                    </div>
+                  ))}
                 </div>
-              </CardContent>
-            </Card>
+              </div>
 
-            <Card
-              className="rounded-[22px] border-0 lg:col-span-3"
-              style={{ backgroundColor: currentTheme.colors.cardBackground }}
-            >
-              <CardContent className="p-6">
-                <div className="text-[#2d2d2d] text-[14px] font-semibold mb-4">Canaux configurés</div>
+              {/* Canaux */}
+              <div className="bg-white rounded-2xl p-6 border border-gray-200">
+                <h2 className="text-lg font-semibold text-gray-900 mb-4">Canaux configurés</h2>
                 <div className="space-y-3">
                   {interactionSources.map((source) => (
-                    <div key={source.id} className="flex items-center justify-between gap-3">
-                      <div className="text-[12px] text-[#2d2d2d]">{source.label}</div>
-                      <span className="text-[10px] font-medium px-2 py-1 rounded-full border bg-green-100 text-green-700 border-green-100">
+                    <div key={source.id} className="flex items-center justify-between gap-3 p-3 bg-gray-50 rounded-lg">
+                      <div className="text-sm text-gray-900 font-medium">{source.label}</div>
+                      <span className="text-xs font-semibold px-3 py-1 rounded-full border border-green-200 bg-green-50 text-green-700">
                         Actif
                       </span>
                     </div>
                   ))}
                 </div>
-              </CardContent>
-            </Card>
-          </div>
-        </div>
-
-        <div className="lg:col-span-3 space-y-6">
-          <Card className="rounded-[22px] border-0" style={{ backgroundColor: currentTheme.colors.cardBackground }}>
-            <CardContent className="p-6">
-              <div className="text-[#2d2d2d] text-[14px] font-semibold mb-4">Actions rapides</div>
-              <div className="space-y-2">
-                {[
-                  {
-                    label: "Activer les réponses auto aux avis",
-                    hint: "Gagnez du temps",
-                    icon: <BotIcon className="w-4 h-4" />,
-                    onClick: () => navigate("/google-reviews"),
-                  },
-                  {
-                    label: "Générer mon QR code",
-                    hint: "À afficher en caisse",
-                    icon: <QrCodeIcon className="w-4 h-4" />,
-                    onClick: () => navigate("/loyalty/preview"),
-                  },
-                  {
-                    label: "Ajouter une action",
-                    hint: "Avis, jeu, réseau social...",
-                    icon: <PlusIcon className="w-4 h-4" />,
-                    onClick: () => navigate("/loyalty/actions?addAction=1"),
-                  },
-                ].map((action) => (
-                  <button
-                    key={action.label}
-                    type="button"
-                    onClick={action.onClick}
-                    className="w-full flex items-start gap-3 rounded-[16px] px-3 py-3 bg-white border border-gray-100 hover:bg-gray-50 transition-colors text-left"
-                  >
-                    <div className="mt-0.5 text-[#2d2d2d]">{action.icon}</div>
-                    <div className="min-w-0">
-                      <div className="text-[12px] font-medium text-[#2d2d2d]">{action.label}</div>
-                      <div className="text-[10px] text-[#6b7280] mt-0.5">{action.hint}</div>
-                    </div>
-                  </button>
-                ))}
               </div>
-            </CardContent>
-          </Card>
+            </div>
 
-          <Card className="rounded-[22px] border-0" style={{ backgroundColor: currentTheme.colors.cardBackground }}>
-            <CardContent className="p-6">
-                <div className="flex items-center gap-2 mb-3">
-                  <span className="w-8 h-8 rounded-full bg-white border border-gray-100 flex items-center justify-center">
+            {/* Sidebar */}
+            <div className="space-y-6">
+              {/* Actions rapides */}
+              <div className="bg-white rounded-2xl p-6 border border-gray-200">
+                <h2 className="text-lg font-semibold text-gray-900 mb-4">Actions rapides</h2>
+                <div className="space-y-3">
+                  {[
+                    {
+                      label: "Activer les réponses auto aux avis",
+                      hint: "Gagnez du temps",
+                      icon: <BotIcon className="w-5 h-5" />,
+                      onClick: () => navigate("/google-reviews"),
+                    },
+                    {
+                      label: "Générer mon QR code",
+                      hint: "À afficher en caisse",
+                      icon: <QrCodeIcon className="w-5 h-5" />,
+                      onClick: () => navigate("/loyalty/preview"),
+                    },
+                    {
+                      label: "Ajouter une action",
+                      hint: "Avis, jeu, réseau social...",
+                      icon: <PlusIcon className="w-5 h-5" />,
+                      onClick: () => navigate("/loyalty/actions?addAction=1"),
+                    },
+                  ].map((action) => (
+                    <button
+                      key={action.label}
+                      type="button"
+                      onClick={action.onClick}
+                      className="w-full flex items-start gap-3 rounded-lg px-4 py-3 bg-[#F5EFE7] border border-gray-200 hover:border-[#8B4545] hover:bg-white transition-colors text-left"
+                    >
+                      <div className="mt-0.5 text-[#8B4545] flex-shrink-0">{action.icon}</div>
+                      <div className="min-w-0 flex-1">
+                        <div className="text-sm font-medium text-gray-900">{action.label}</div>
+                        <div className="text-xs text-gray-600 mt-0.5">{action.hint}</div>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Blocages */}
+              <div className="bg-white rounded-2xl p-6 border border-gray-200">
+                <div className="flex items-center gap-2 mb-4">
+                  <span className="w-8 h-8 rounded-full bg-[#F5EFE7] border border-gray-200 flex items-center justify-center flex-shrink-0">
                     <BrandLogo domain="google.com" alt="Google" className="w-4 h-4" />
                   </span>
-                  <div className="text-[#2d2d2d] text-[14px] font-semibold">Blocages de mesure</div>
+                  <h2 className="text-lg font-semibold text-gray-900">Blocages de mesure</h2>
                 </div>
-                <p className="text-[12px] text-[#6b7280]">
+                <p className="text-xs text-gray-600 leading-relaxed mb-4">
                   {socialActionsEnabled
-                    ? "Le suivi des followers/abonnés reste bloqué tant qu’aucune API Meta ou TikTok n’est connectée. Les compteurs restent donc informatifs uniquement."
-                    : "Aucun blocage actif sur les followers : ajoutez d’abord une action sociale si vous souhaitez suivre ce besoin."}
+                    ? "Le suivi des followers/abonnés reste bloqué tant qu'aucune API Meta ou TikTok n'est connectée."
+                    : "Aucun blocage actif sur les followers."}
                 </p>
-                <div className="mt-4 flex items-center gap-2 text-[11px] text-[#9ca3af]">
+                <div className="flex items-center gap-2 text-xs text-gray-500">
                   <CalendarIcon className="w-4 h-4" />
                   <span>Période : session courante</span>
                 </div>
-            </CardContent>
-          </Card>
+              </div>
+            </div>
+          </div>
         </div>
-      </div>
+      </main>
+
+      {/* Sidebar Overlay (Mobile) */}
+      {sidebarOpen && (
+        <div
+          className="fixed inset-0 bg-black/50 md:hidden z-30"
+          onClick={() => setSidebarOpen(false)}
+        />
+      )}
     </div>
-    </PremiumPage>
   );
 };
