@@ -94,7 +94,7 @@ export const PremiumHero = ({
     <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
       <div className="max-w-3xl">
         <div className="flex flex-wrap items-center gap-3">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.32em] text-white/60">{eyebrow}</p>
+          <p className="text-[11px] font-semibold tracking-[0.32em] text-white/60">{eyebrow}</p>
           {badge ? (
             <span className="inline-flex rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[11px] font-medium text-white/80">
               {badge}
@@ -158,7 +158,7 @@ export const PremiumStat = ({ label, value, hint, icon, className }: PremiumStat
     )}
   >
     <div className="flex items-center justify-between gap-3">
-      <p className="text-[12px] font-medium uppercase tracking-[0.22em]" style={{ color: currentTheme.colors.labelSecondary }}>{label}</p>
+      <p className="text-[12px] font-medium tracking-[0.22em]" style={{ color: currentTheme.colors.labelSecondary }}>{label}</p>
       {icon ? <div style={{ color: currentTheme.colors.label }}>{icon}</div> : null}
     </div>
     <div className="space-y-2">

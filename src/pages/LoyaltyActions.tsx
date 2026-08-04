@@ -585,7 +585,7 @@ export const LoyaltyActions = (): JSX.Element => {
               <div className="flex items-start gap-3">
                 <div className="w-1 rounded-full bg-[#3d5afe] mt-1.5" style={{ height: 22 }} />
                 <div>
-                  <div className="text-[#2d2d2d] text-[14px] font-semibold">CHOIX DE L’ACTION</div>
+                  <div className="text-[#2d2d2d] text-[14px] font-semibold">Choix de l’action</div>
                   <div className="mt-1 text-[12px] leading-5 text-[#6b7280]">
                     Définissez l’ordre et les actions à réaliser par vos clients pour maximiser l’engagement.
                   </div>

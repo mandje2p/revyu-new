@@ -467,7 +467,7 @@ export const LoyaltyCustomization = (): JSX.Element => {
             <div className="flex items-start gap-3">
               <div className="w-1 rounded-full bg-[#3d5afe] mt-1.5" style={{ height: 22 }} />
               <div>
-                <div className="text-[#2d2d2d] text-[14px] font-semibold">CHOIX DU JEU</div>
+                <div className="text-[#2d2d2d] text-[14px] font-semibold">Choix du jeu</div>
                 <div className="text-[#6b7280] text-[12px] mt-1">
                   Sélectionnez le jeu à diffuser à vos clients.
                 </div>
@@ -478,7 +478,7 @@ export const LoyaltyCustomization = (): JSX.Element => {
               {games.map((game) => (
                 <div key={game.id} className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
                   <div className="max-w-xl">
-                    <div className="inline-flex rounded-full border border-[#d9def7] bg-[#eef1ff] px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#3d5afe]">
+                    <div className="inline-flex rounded-full border border-[#d9def7] bg-[#eef1ff] px-3 py-1 text-[10px] font-semibold tracking-[0.18em] text-[#3d5afe]">
                       Jeu actif
                     </div>
                     <div className="mt-2 text-[13px] font-semibold text-[#2d2d2d]">{game.title}</div>
@@ -522,7 +522,7 @@ export const LoyaltyCustomization = (): JSX.Element => {
               <div className="flex-1">
                 <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
                   <div>
-                    <div className="text-[#2d2d2d] text-[14px] font-semibold">PERSONNALISEZ VOTRE JEU</div>
+                    <div className="text-[#2d2d2d] text-[14px] font-semibold">Personnalisez votre jeu</div>
                     <div className="text-[#6b7280] text-[12px] mt-1">
                       Importez votre logo et sélectionnez vos couleurs pour créer un jeu à l’image de votre marque.
                     </div>

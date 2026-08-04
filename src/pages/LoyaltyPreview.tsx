@@ -215,7 +215,7 @@ export const LoyaltyPreview = (): JSX.Element => {
         <Card style={{ backgroundColor: currentTheme.colors.cardBackground }}>
           <CardContent className="p-6 space-y-4">
             <div>
-              <div className="text-[#2d2d2d] text-[13px] font-semibold">VOTRE JEU EST PRÊT !</div>
+              <div className="text-[#2d2d2d] text-[13px] font-semibold">Votre jeu est prêt !</div>
               <div className="text-[#6b7280] text-[12px] mt-1">
                 Voici un aperçu en temps réel de votre jeu personnalisé. C’est ce que vos clients verront quand ils scanneront votre flyer ou votre PLV.
               </div>

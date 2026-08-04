@@ -581,7 +581,7 @@ export const LoyaltyGains = (): JSX.Element => {
             <div className="flex items-start gap-3">
               <div className="w-1 rounded-full bg-[#3d5afe] mt-1.5" style={{ height: 22 }} />
               <div className="flex-1">
-                <div className="text-[#2d2d2d] text-[14px] font-semibold">CHOIX DES GAINS</div>
+                <div className="text-[#2d2d2d] text-[14px] font-semibold">Choix des gains</div>
                 <div className="text-[#6b7280] text-[12px] mt-1">
                   Choisissez les récompenses que vos clients pourront remporter en jouant.
                 </div>
