@@ -477,7 +477,7 @@ export const LoyaltyCustomization = (): JSX.Element => {
               {games.map((game) => (
                 <div key={game.id} className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
                   <div className="max-w-xl">
-                    <div className="inline-flex rounded-full border border-[#d9def7] bg-[#eef1ff] px-3 py-1 text-[10px] font-semibold tracking-[0.18em] text-[#3d5afe]">
+                    <div className="inline-flex rounded-full border-0 border-solid border-black bg-[#791F1D] px-3 py-1 text-[10px] font-semibold tracking-[0.18em] text-[#fdf2e6]">
                       Jeu actif
                     </div>
                     <div className="mt-2 text-[13px] font-semibold text-[#2d2d2d]">{game.title}</div>
@@ -488,7 +488,7 @@ export const LoyaltyCustomization = (): JSX.Element => {
                     <div className="mt-2 flex flex-wrap gap-2 text-[10px] text-[#5d6475]">
                       <span className="rounded-full bg-[#f4f6fb] px-2.5 py-1">Aperçu live</span>
                       <span className="rounded-full bg-[#f4f6fb] px-2.5 py-1">Couleurs synchronisées</span>
-                      <span className="rounded-full bg-[#f4f6fb] px-2.5 py-1">Logo central</span>
+                      <span className="rounded-full bg-[#791F1D] px-2.5 py-1 text-[#fdf2e6]">Logo central</span>
                     </div>
                   </div>
                   <div className="flex shrink-0 justify-center md:justify-end">
@@ -538,7 +538,7 @@ export const LoyaltyCustomization = (): JSX.Element => {
                 <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-[minmax(230px,0.82fr)_minmax(0,1.18fr)]">
                   <div className="rounded-[18px] border border-gray-100 bg-white p-4">
                     <div className="text-[12px] font-semibold text-[#2d2d2d]">Votre logo</div>
-                    <div className="mt-2 border border-dashed border-[#3d5afe] rounded-[16px] min-h-[134px] flex flex-col items-center justify-center px-4 py-4 text-center">
+                    <div className="mt-2 border border-dashed border-[#791F1D] rounded-[16px] min-h-[134px] flex flex-col items-center justify-center px-4 py-4 text-center">
                       <input
                         ref={logoInputRef}
                         data-testid="logo-file-input"
