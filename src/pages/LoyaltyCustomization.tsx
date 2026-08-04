@@ -473,7 +473,7 @@ export const LoyaltyCustomization = (): JSX.Element => {
               </div>
             </div>
 
-            <div className="mt-3 rounded-[18px] border border-[#d9def7] bg-white p-3">
+            <div className="mt-3 rounded-[18px] border-0 border-solid border-black bg-white p-3">
               {games.map((game) => (
                 <div key={game.id} className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
                   <div className="max-w-xl">
