@@ -46,3 +46,18 @@ a.bg-white {
 .bg-white:not(button):not(a) {
   background-color: transparent !important;
 }
+
+/* The bordeaux theme is fully flat. Strip every Tailwind
+   `shadow-*` utility (and any inline box-shadow declaration)
+   so no encart, panel or card ever gets a drop shadow. */
+.shadow,
+.shadow-sm,
+.shadow-md,
+.shadow-lg,
+.shadow-xl,
+.shadow-2xl,
+.shadow-inner,
+.shadow-none,
+[class*="shadow-"] {
+  box-shadow: none !important;
+}

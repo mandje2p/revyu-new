@@ -204,7 +204,7 @@ export const LoyaltyPreview = (): JSX.Element => {
         badge={copied ? "Lien copié" : "Prêt à diffuser"}
       />
 
-      <div className="rounded-[28px] border border-white/70 bg-[#F4F4F4] p-4 sm:p-6">
+      <div className="rounded-[28px] border border-white/70 bg-[#e8ddc8] p-4 sm:p-6">
       <div className="space-y-6">
         <div className="flex items-center justify-between gap-4">
           <div className="min-w-0">
