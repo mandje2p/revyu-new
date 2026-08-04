@@ -460,7 +460,7 @@ export const GoogleReviews = (): JSX.Element => {
         }
       />
 
-      <div className="rounded-[28px] border border-white/70 bg-[#F4E7D7] p-4 sm:p-5">
+      <div className="rounded-[28px] bg-[#fdf1e5] p-4 sm:p-5">
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.7fr)_minmax(300px,0.9fr)]">
           <Card style={{ backgroundColor: currentTheme.colors.cardBackground }}>
             <CardContent className="p-5">
