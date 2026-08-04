@@ -465,7 +465,6 @@ export const LoyaltyCustomization = (): JSX.Element => {
         <Card style={{ backgroundColor: currentTheme.colors.cardBackground }}>
           <CardContent className="p-4">
             <div className="flex items-start gap-3">
-              <div className="w-1 rounded-full bg-[#3d5afe] mt-1.5" style={{ height: 22 }} />
               <div>
                 <div className="text-[#2d2d2d] text-[14px] font-semibold">Choix du jeu</div>
                 <div className="text-[#6b7280] text-[12px] mt-1">
@@ -518,7 +517,6 @@ export const LoyaltyCustomization = (): JSX.Element => {
         <Card style={{ backgroundColor: currentTheme.colors.cardBackground }}>
           <CardContent className="p-4">
             <div className="flex items-start gap-3">
-              <div className="w-1 rounded-full bg-[#3d5afe] mt-1.5" style={{ height: 22 }} />
               <div className="flex-1">
                 <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
                   <div>

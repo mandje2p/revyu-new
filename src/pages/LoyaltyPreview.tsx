@@ -264,7 +264,7 @@ export const LoyaltyPreview = (): JSX.Element => {
                 aria-label="Télécharger le QR code"
                 title={isTrialExpired ? "Indisponible pendant l'essai expiré" : "Télécharger le QR code"}
               >
-                <DownloadIcon className="w-5 h-5 text-[#3d5afe]" />
+                <DownloadIcon className="w-5 h-5 text-black" />
               </button>
             </div>
 

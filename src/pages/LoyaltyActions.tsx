@@ -583,9 +583,8 @@ export const LoyaltyActions = (): JSX.Element => {
           <CardContent className="p-4 sm:p-6">
             <div className="grid gap-4 min-[460px]:grid-cols-[minmax(0,1fr)_max-content] min-[460px]:items-start lg:flex lg:items-start lg:justify-between">
               <div className="flex items-start gap-3">
-                <div className="w-1 rounded-full bg-[#3d5afe] mt-1.5" style={{ height: 22 }} />
                 <div>
-                  <div className="text-[#2d2d2d] text-[14px] font-semibold">Choix de l’action</div>
+                <div className="text-[#2d2d2d] text-[14px] font-semibold">Choix de l’action</div>
                   <div className="mt-1 text-[12px] leading-5 text-[#6b7280]">
                     Définissez l’ordre et les actions à réaliser par vos clients pour maximiser l’engagement.
                   </div>
@@ -629,7 +628,7 @@ export const LoyaltyActions = (): JSX.Element => {
                         </td>
                         <td className="px-3 py-3 align-top sm:px-4">
                           <div className="space-y-2">
-                            <div className="break-all text-[#3d5afe]">{row.target}</div>
+                            <div className="break-all text-black underline">{row.target}</div>
                             <div className="flex flex-wrap items-center justify-between gap-2">
                               <button
                                 type="button"
@@ -664,7 +663,7 @@ export const LoyaltyActions = (): JSX.Element => {
                           onClick={() => {
                             openModal();
                           }}
-                          className="text-[12px] text-[#3d5afe] inline-flex items-center gap-2"
+                          className="text-[12px] text-black underline inline-flex items-center gap-2"
                         >
                           <PlusIcon className="w-4 h-4" />
                           Ajouter une action
@@ -704,7 +703,7 @@ export const LoyaltyActions = (): JSX.Element => {
                         </td>
                         <td className="px-4 py-3">
                           <div className="flex items-center gap-2">
-                            <div className="text-[#3d5afe] truncate max-w-[360px]">{row.target}</div>
+                            <div className="text-black underline truncate max-w-[360px]">{row.target}</div>
                             <button
                               type="button"
                               className="inline-flex items-center gap-1 text-[11px] text-[#6b7280] hover:text-[#2d2d2d] shrink-0"
@@ -739,7 +738,7 @@ export const LoyaltyActions = (): JSX.Element => {
                           onClick={() => {
                             openModal();
                           }}
-                          className="text-[12px] text-[#3d5afe] inline-flex items-center gap-2"
+                          className="text-[12px] text-black underline inline-flex items-center gap-2"
                         >
                           <PlusIcon className="w-4 h-4" />
                           Ajouter une action
@@ -813,7 +812,7 @@ export const LoyaltyActions = (): JSX.Element => {
                               <span className="block text-[11px] text-[#6b7280]">Utiliser le lien recommandé pour {def.title.toLowerCase()}.</span>
                             </span>
                           </span>
-                          <span className={`shrink-0 text-[11px] font-medium ${isSelected ? "text-[#3d5afe]" : "text-[#9ca3af]"}`}>
+                          <span className={`shrink-0 text-[11px] font-medium ${isSelected ? "text-black underline" : "text-[#9ca3af]"}`}>
                             {isSelected ? "Sélectionnée" : "Disponible"}
                           </span>
                         </button>

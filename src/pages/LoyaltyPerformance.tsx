@@ -289,7 +289,7 @@ export const LoyaltyPerformance = (): JSX.Element => {
                             }
                             navigate(`/loyalty/actions?addAction=1&source=${actionId}`);
                           }}
-                          className={`mt-3 text-[11px] font-medium text-left ${isActive ? "text-green-700" : "text-[#3d5afe]"}`}
+                          className={`mt-3 text-[11px] font-medium text-left ${isActive ? "text-green-700" : "text-black underline"}`}
                         >
                           {isActive ? "Actif" : "Activer"}
                         </button>
