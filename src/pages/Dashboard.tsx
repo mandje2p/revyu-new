@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Card, CardContent } from "../components/ui/card";
 import { Button } from "../components/ui/button";
 import {
   BotIcon,
@@ -163,7 +162,7 @@ export const Dashboard = (): JSX.Element => {
           reviewUrl ? (
             <Button
               variant="outline"
-              className="rounded-full border-white/15 bg-white/10 px-4 py-2 text-[12px] text-white hover:bg-white/16 hover:text-white"
+              className="rounded-full border-white/30 bg-white/10 px-4 py-2 text-[12px] text-white hover:bg-white/16 hover:text-white"
               onClick={() => window.open(reviewUrl, "_blank", "noopener,noreferrer")}
             >
               <ExternalLinkIcon className="w-4 h-4 mr-2" />
@@ -172,7 +171,7 @@ export const Dashboard = (): JSX.Element => {
           ) : (
             <Button
               variant="outline"
-              className="rounded-full border-white/15 bg-white/10 px-4 py-2 text-[12px] text-white hover:bg-white/16 hover:text-white"
+              className="rounded-full border-white/30 bg-white/10 px-4 py-2 text-[12px] text-white hover:bg-white/16 hover:text-white"
               onClick={() => navigate("/business")}
             >
               <StarIcon className="w-4 h-4 mr-2" />
@@ -190,96 +189,104 @@ export const Dashboard = (): JSX.Element => {
           ].map((item) => (
             <div
               key={item.label}
-              className="rounded-[24px] border border-white/12 bg-white/8 px-5 py-5 shadow-[0_18px_45px_rgba(0,0,0,0.12)] backdrop-blur-sm"
+              className="rounded-[20px] border border-white/25 bg-white/10 px-5 py-5"
             >
-              <div className="text-[11px] font-semibold uppercase tracking-[0.28em] text-white/60">{item.label}</div>
+              <div className="text-[11px] font-semibold uppercase tracking-[0.28em] text-white/70">{item.label}</div>
               <div className="mt-3 text-[30px] font-semibold leading-none text-white">{item.value}</div>
-              <div className="mt-2 text-[12px] leading-5 text-white/72">{item.hint}</div>
+              <div className="mt-2 text-[12px] leading-5 text-white/80">{item.hint}</div>
             </div>
           ))}
         </div>
       </PremiumHero>
 
-    <div className="rounded-[28px] border border-white/60 bg-white/50 p-4 shadow-[0_24px_80px_rgba(77,46,129,0.08)] backdrop-blur-sm sm:p-6">
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-9 space-y-6">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-            <Card
-              className="rounded-[22px] border-0 lg:col-span-9"
-              style={{ backgroundColor: currentTheme.colors.cardBackground }}
+      <div className="rounded-[24px] border border-[#8B3A3A]/20 bg-white p-4 sm:p-6">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div className="lg:col-span-9 space-y-4">
+            <div
+              className="rounded-[20px] border bg-white p-5"
+              style={{ borderColor: currentTheme.colors.primary }}
             >
-              <CardContent className="p-6">
-                <div className="flex items-center justify-between gap-4">
-                  <div className="text-[#2d2d2d] text-[14px] font-semibold">Interactions clients</div>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      className={`text-[12px] px-3 py-2 rounded-[14px] border ${
-                        interactionTab === "participants"
-                          ? "bg-white border-gray-200 text-[#2d2d2d]"
-                          : "bg-transparent border-transparent text-[#6b7280] hover:bg-white/60"
-                      }`}
-                      onClick={() => setInteractionTab("participants")}
-                    >
-                      Participants
-                    </button>
-                    <button
-                      type="button"
-                      className={`text-[12px] px-3 py-2 rounded-[14px] border ${
-                        interactionTab === "reviews"
-                          ? "bg-white border-gray-200 text-[#2d2d2d]"
-                          : "bg-transparent border-transparent text-[#6b7280] hover:bg-white/60"
-                      }`}
-                      onClick={() => setInteractionTab("reviews")}
-                    >
-                      Avis collectés
-                    </button>
-                  </div>
+              <div className="flex items-center justify-between gap-4">
+                <div className="text-[15px] font-semibold" style={{ color: currentTheme.colors.label }}>Interactions clients</div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    className={`text-[12px] px-3 py-2 rounded-full border transition-colors ${
+                      interactionTab === "participants"
+                        ? "text-white"
+                        : "bg-white text-[#6b7280] hover:bg-white/60"
+                    }`}
+                    style={interactionTab === "participants"
+                      ? { backgroundColor: currentTheme.colors.primary, borderColor: currentTheme.colors.primary }
+                      : { borderColor: currentTheme.colors.primary + "30" }}
+                    onClick={() => setInteractionTab("participants")}
+                  >
+                    Participants
+                  </button>
+                  <button
+                    type="button"
+                    className={`text-[12px] px-3 py-2 rounded-full border transition-colors ${
+                      interactionTab === "reviews"
+                        ? "text-white"
+                        : "bg-white text-[#6b7280] hover:bg-white/60"
+                    }`}
+                    style={interactionTab === "reviews"
+                      ? { backgroundColor: currentTheme.colors.primary, borderColor: currentTheme.colors.primary }
+                      : { borderColor: currentTheme.colors.primary + "30" }}
+                    onClick={() => setInteractionTab("reviews")}
+                  >
+                    Avis collectés
+                  </button>
                 </div>
+              </div>
 
-                <div className="mt-4 bg-white rounded-[18px] border border-gray-100 min-h-[260px] flex items-center justify-center">
-                  <div className="w-full grid grid-cols-1 md:grid-cols-2 gap-3 p-5">
-                    {[
-                      { label: interactionTab === "participants" ? "Contacts captés" : "Avis publics", value: interactionTab === "participants" ? snapshot?.performance.contacts ?? 0 : googleSummary?.totalReviewCount ?? 0 },
-                      { label: "Parties jouées", value: snapshot?.performance.plays ?? 0 },
-                      { label: "Gains distribués", value: snapshot?.performance.gainsDistributed ?? 0 },
-                      { label: "Cadeaux récupérés", value: snapshot?.performance.giftsRedeemed ?? 0 },
-                    ].map((item) => (
-                      <div key={item.label} className="rounded-[16px] border border-gray-100 p-4 text-left">
-                        <div className="text-[11px] text-[#6b7280]">{item.label}</div>
-                        <div className="mt-2 text-[18px] font-semibold text-[#2d2d2d]">{item.value}</div>
-                      </div>
-                    ))}
+              <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-3">
+                {[
+                  { label: interactionTab === "participants" ? "Contacts captés" : "Avis publics", value: interactionTab === "participants" ? snapshot?.performance.contacts ?? 0 : googleSummary?.totalReviewCount ?? 0 },
+                  { label: "Parties jouées", value: snapshot?.performance.plays ?? 0 },
+                  { label: "Gains distribués", value: snapshot?.performance.gainsDistributed ?? 0 },
+                  { label: "Cadeaux récupérés", value: snapshot?.performance.giftsRedeemed ?? 0 },
+                ].map((item) => (
+                  <div
+                    key={item.label}
+                    className="rounded-[16px] border p-4"
+                    style={{ borderColor: currentTheme.colors.primary + "30" }}
+                  >
+                    <div className="text-[11px] uppercase tracking-wide" style={{ color: currentTheme.colors.labelSecondary }}>{item.label}</div>
+                    <div className="mt-2 text-[24px] font-semibold" style={{ color: currentTheme.colors.label }}>{item.value}</div>
                   </div>
-                </div>
-              </CardContent>
-            </Card>
+                ))}
+              </div>
+            </div>
 
-            <Card
-              className="rounded-[22px] border-0 lg:col-span-3"
-              style={{ backgroundColor: currentTheme.colors.cardBackground }}
+            <div
+              className="rounded-[20px] border bg-white p-5"
+              style={{ borderColor: currentTheme.colors.primary }}
             >
-              <CardContent className="p-6">
-                <div className="text-[#2d2d2d] text-[14px] font-semibold mb-4">Canaux configurés</div>
-                <div className="space-y-3">
-                  {interactionSources.map((source) => (
-                    <div key={source.id} className="flex items-center justify-between gap-3">
-                      <div className="text-[12px] text-[#2d2d2d]">{source.label}</div>
-                      <span className="text-[10px] font-medium px-2 py-1 rounded-full border bg-green-100 text-green-700 border-green-100">
-                        Actif
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
+              <div className="text-[15px] font-semibold mb-4" style={{ color: currentTheme.colors.label }}>Canaux configurés</div>
+              <div className="space-y-2">
+                {interactionSources.map((source) => (
+                  <div
+                    key={source.id}
+                    className="flex items-center justify-between gap-3 rounded-[14px] border px-3 py-2"
+                    style={{ borderColor: currentTheme.colors.primary + "30" }}
+                  >
+                    <div className="text-[13px]" style={{ color: currentTheme.colors.label }}>{source.label}</div>
+                    <span className="text-[11px] font-medium px-2.5 py-1 rounded-full border bg-green-50 text-green-700 border-green-200">
+                      Actif
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
-        </div>
 
-        <div className="lg:col-span-3 space-y-6">
-          <Card className="rounded-[22px] border-0" style={{ backgroundColor: currentTheme.colors.cardBackground }}>
-            <CardContent className="p-6">
-              <div className="text-[#2d2d2d] text-[14px] font-semibold mb-4">Actions rapides</div>
+          <div className="lg:col-span-3 space-y-4">
+            <div
+              className="rounded-[20px] border bg-white p-5"
+              style={{ borderColor: currentTheme.colors.primary }}
+            >
+              <div className="text-[15px] font-semibold mb-4" style={{ color: currentTheme.colors.label }}>Actions rapides</div>
               <div className="space-y-2">
                 {[
                   {
@@ -305,41 +312,45 @@ export const Dashboard = (): JSX.Element => {
                     key={action.label}
                     type="button"
                     onClick={action.onClick}
-                    className="w-full flex items-start gap-3 rounded-[16px] px-3 py-3 bg-white border border-gray-100 hover:bg-gray-50 transition-colors text-left"
+                    className="w-full flex items-start gap-3 rounded-[14px] border px-3 py-3 text-left transition-colors"
+                    style={{ borderColor: currentTheme.colors.primary + "30" }}
                   >
-                    <div className="mt-0.5 text-[#2d2d2d]">{action.icon}</div>
+                    <div className="mt-0.5" style={{ color: currentTheme.colors.primary }}>{action.icon}</div>
                     <div className="min-w-0">
-                      <div className="text-[12px] font-medium text-[#2d2d2d]">{action.label}</div>
-                      <div className="text-[10px] text-[#6b7280] mt-0.5">{action.hint}</div>
+                      <div className="text-[13px] font-medium" style={{ color: currentTheme.colors.label }}>{action.label}</div>
+                      <div className="text-[11px] mt-0.5" style={{ color: currentTheme.colors.labelSecondary }}>{action.hint}</div>
                     </div>
                   </button>
                 ))}
               </div>
-            </CardContent>
-          </Card>
+            </div>
 
-          <Card className="rounded-[22px] border-0" style={{ backgroundColor: currentTheme.colors.cardBackground }}>
-            <CardContent className="p-6">
-                <div className="flex items-center gap-2 mb-3">
-                  <span className="w-8 h-8 rounded-full bg-white border border-gray-100 flex items-center justify-center">
-                    <BrandLogo domain="google.com" alt="Google" className="w-4 h-4" />
-                  </span>
-                  <div className="text-[#2d2d2d] text-[14px] font-semibold">Blocages de mesure</div>
-                </div>
-                <p className="text-[12px] text-[#6b7280]">
-                  {socialActionsEnabled
-                    ? "Le suivi des followers/abonnés reste bloqué tant qu'aucune API Meta ou TikTok n'est connectée. Les compteurs restent donc informatifs uniquement."
-                    : "Aucun blocage actif sur les followers : ajoutez d'abord une action sociale si vous souhaitez suivre ce besoin."}
-                </p>
-                <div className="mt-4 flex items-center gap-2 text-[11px] text-[#9ca3af]">
-                  <CalendarIcon className="w-4 h-4" />
-                  <span>Période : session courante</span>
-                </div>
-            </CardContent>
-          </Card>
+            <div
+              className="rounded-[20px] border bg-white p-5"
+              style={{ borderColor: currentTheme.colors.primary }}
+            >
+              <div className="flex items-center gap-2 mb-3">
+                <span
+                  className="w-8 h-8 rounded-full border flex items-center justify-center"
+                  style={{ borderColor: currentTheme.colors.primary + "30" }}
+                >
+                  <BrandLogo domain="google.com" alt="Google" className="w-4 h-4" />
+                </span>
+                <div className="text-[15px] font-semibold" style={{ color: currentTheme.colors.label }}>Blocages de mesure</div>
+              </div>
+              <p className="text-[12px] leading-5" style={{ color: currentTheme.colors.labelSecondary }}>
+                {socialActionsEnabled
+                  ? "Le suivi des followers/abonnés reste bloqué tant qu'aucune API Meta ou TikTok n'est connectée. Les compteurs restent donc informatifs uniquement."
+                  : "Aucun blocage actif sur les followers : ajoutez d'abord une action sociale si vous souhaitez suivre ce besoin."}
+              </p>
+              <div className="mt-3 flex items-center gap-2 text-[11px]" style={{ color: currentTheme.colors.labelSecondary }}>
+                <CalendarIcon className="w-4 h-4" />
+                <span>Période : session courante</span>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
-    </div>
     </PremiumPage>
   );
 };

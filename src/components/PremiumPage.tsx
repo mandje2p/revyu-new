@@ -126,13 +126,13 @@ export const PremiumPanel = ({ className, elevated = false, ...props }: PremiumP
   return (
   <div
     className={cn(
-      "rounded-[26px] border",
+      "rounded-[20px] border",
       elevated ? "" : "",
       className,
     )}
     style={{
       backgroundColor: currentTheme.colors.panelBackground,
-      borderColor: currentTheme.colors.border,
+      borderColor: currentTheme.colors.primary,
     }}
     {...props}
   />
