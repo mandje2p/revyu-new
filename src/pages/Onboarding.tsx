@@ -727,7 +727,7 @@ export const Onboarding = (): JSX.Element => {
                     id="business-name"
                     value={draft.business.name}
                     onChange={(event) => setDraft((current) => current ? { ...current, business: { ...current.business, name: event.target.value } } : current)}
-                    className="w-full rounded-[18px] border border-[#e6dff2] bg-[#faf8ff] px-4 py-3 text-sm text-[#1f1838] outline-none transition focus:border-[#c4bad9] focus:bg-white"
+                    className="w-full rounded-[18px] border border-[#ece4f8] bg-[#791f1d] px-4 py-3 text-sm text-[#f4e8d7] outline-none transition placeholder:text-[#f4e8d7]/60 focus:border-[#c4bad9] focus:bg-[#791f1d]"
                     placeholder="Ex: Café Revyu République"
                   />
                 </div>
@@ -740,7 +740,7 @@ export const Onboarding = (): JSX.Element => {
                     rows={3}
                     value={draft.business.address}
                     onChange={(event) => setDraft((current) => current ? { ...current, business: { ...current.business, address: event.target.value } } : current)}
-                    className="w-full rounded-[18px] border border-[#e6dff2] bg-[#faf8ff] px-4 py-3 text-sm text-[#1f1838] outline-none transition focus:border-[#c4bad9] focus:bg-white"
+                    className="w-full rounded-[18px] border border-[#ece4f8] bg-[#791f1d] px-4 py-3 text-sm text-[#f4e8d7] outline-none transition placeholder:text-[#f4e8d7]/60 focus:border-[#c4bad9] focus:bg-[#791f1d]"
                     placeholder="Ex: 12 rue de la Paix, 75002 Paris"
                   />
                 </div>
@@ -752,7 +752,7 @@ export const Onboarding = (): JSX.Element => {
                     id="business-phone"
                     value={draft.business.phone}
                     onChange={(event) => setDraft((current) => current ? { ...current, business: { ...current.business, phone: event.target.value } } : current)}
-                    className="w-full rounded-[18px] border border-[#e6dff2] bg-[#faf8ff] px-4 py-3 text-sm text-[#1f1838] outline-none transition focus:border-[#c4bad9] focus:bg-white"
+                    className="w-full rounded-[18px] border border-[#ece4f8] bg-[#791f1d] px-4 py-3 text-sm text-[#f4e8d7] outline-none transition placeholder:text-[#f4e8d7]/60 focus:border-[#c4bad9] focus:bg-[#791f1d]"
                     placeholder="+33 6 12 34 56 78"
                   />
                 </div>
@@ -773,7 +773,7 @@ export const Onboarding = (): JSX.Element => {
                           : current,
                       )
                     }
-                    className="w-full rounded-[18px] border border-[#e6dff2] bg-[#faf8ff] px-4 py-3 text-sm text-[#1f1838] outline-none transition focus:border-[#c4bad9] focus:bg-white"
+                    className="w-full rounded-[18px] border border-[#ece4f8] bg-[#791f1d] px-4 py-3 text-sm text-[#f4e8d7] outline-none transition placeholder:text-[#f4e8d7]/60 focus:border-[#c4bad9] focus:bg-[#791f1d]"
                   >
                     <option value="fr">Français</option>
                     <option value="en">English</option>
@@ -818,7 +818,7 @@ export const Onboarding = (): JSX.Element => {
                     id="google-review-url"
                     value={draft.google.reviewUrl}
                     onChange={(event) => setDraft((current) => current ? { ...current, google: { ...current.google, reviewUrl: event.target.value } } : current)}
-                    className="w-full rounded-[18px] border border-[#e6dff2] bg-[#faf8ff] px-4 py-3 text-sm text-[#1f1838] outline-none transition focus:border-[#c4bad9] focus:bg-white"
+                    className="w-full rounded-[18px] border border-[#ece4f8] bg-[#791f1d] px-4 py-3 text-sm text-[#f4e8d7] outline-none transition placeholder:text-[#f4e8d7]/60 focus:border-[#c4bad9] focus:bg-[#791f1d]"
                     placeholder="https://search.google.com/local/writereview?placeid=..."
                   />
                 </div>
@@ -853,7 +853,7 @@ export const Onboarding = (): JSX.Element => {
                             : current,
                         )
                       }
-                      className="w-full rounded-[18px] border border-[#e6dff2] bg-[#faf8ff] px-4 py-3 text-sm text-[#1f1838] outline-none transition focus:border-[#c4bad9] focus:bg-white"
+                      className="w-full rounded-[18px] border border-[#ece4f8] bg-[#791f1d] px-4 py-3 text-sm text-[#f4e8d7] outline-none transition placeholder:text-[#f4e8d7]/60 focus:border-[#c4bad9] focus:bg-[#791f1d]"
                       placeholder={placeholder}
                     />
                   </div>
@@ -872,7 +872,7 @@ export const Onboarding = (): JSX.Element => {
                       id="wheel-game-name"
                       value={draft.wheel.gameName}
                       onChange={(event) => setDraft((current) => current ? { ...current, wheel: { ...current.wheel, gameName: event.target.value } } : current)}
-                      className="w-full rounded-[18px] border border-[#e6dff2] bg-[#faf8ff] px-4 py-3 text-sm text-[#1f1838] outline-none transition focus:border-[#c4bad9] focus:bg-white"
+                      className="w-full rounded-[18px] border border-[#ece4f8] bg-[#791f1d] px-4 py-3 text-sm text-[#f4e8d7] outline-none transition placeholder:text-[#f4e8d7]/60 focus:border-[#c4bad9] focus:bg-[#791f1d]"
                       placeholder="Ex: Roue été 2026"
                     />
                   </div>
@@ -899,7 +899,7 @@ export const Onboarding = (): JSX.Element => {
                             : current,
                         )
                       }
-                      className="w-full rounded-[18px] border border-[#e6dff2] bg-[#faf8ff] px-4 py-3 text-sm text-[#1f1838] outline-none transition focus:border-[#c4bad9] focus:bg-white"
+                      className="w-full rounded-[18px] border border-[#ece4f8] bg-[#791f1d] px-4 py-3 text-sm text-[#f4e8d7] outline-none transition placeholder:text-[#f4e8d7]/60 focus:border-[#c4bad9] focus:bg-[#791f1d]"
                     />
                   </div>
                 </div>

@@ -245,12 +245,12 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
       }}>
         <div
           className="flex items-center gap-4"
-          style={{ paddingTop: "11px", paddingBottom: "11px", paddingLeft: 0, paddingRight: 0 }}
+          style={{ paddingTop: "11px", paddingBottom: "11px", paddingLeft: 0, paddingRight: 0, height: "71px", marginTop: "5px", marginBottom: "5px", marginLeft: "11px", marginRight: "11px" }}
         >
           {!isCollapsed && (
             <>
               <img
-            className="h-auto w-[118px] object-contain"
+            className="h-[63px] w-[140px] object-contain"
                 alt="Logo"
                 src="/icons/ninalogo-png.png"
               />

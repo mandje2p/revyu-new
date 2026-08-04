@@ -24,7 +24,7 @@ type BusinessFormState = {
 };
 
 const inputClassName =
-  "w-full rounded-[18px] border border-[#e6dff2] bg-[#faf8ff] px-4 py-3 text-sm text-[#1f1838] outline-none transition focus:border-[#c4bad9] focus:bg-white";
+  "w-full rounded-[18px] border border-[#ece4f8] bg-[#791f1d] px-4 py-3 text-sm text-[#f4e8d7] outline-none transition placeholder:text-[#f4e8d7]/60 focus:border-[#c4bad9] focus:bg-[#791f1d]";
 
 /**
  * Normalise l'affichage d'un lien externe dans la fiche Business.
@@ -287,7 +287,7 @@ export default function Business(): JSX.Element {
             <div className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <h2 className="text-[20px] font-semibold text-[#1f1838]">Identité de l'établissement</h2>
-                <p className="mt-1 text-sm text-[#6c6485]">Les champs essentiels restent regroupés pour éviter les doublons entre vos modules premium.</p>
+                <p className="mt-1 text-sm" style={{ color: "#000000" }}>Les champs essentiels restent regroupés pour éviter les doublons entre vos modules premium.</p>
               </div>
               <span className="inline-flex rounded-full bg-[#791F1D] px-3 py-1 text-[11px] font-medium text-[#fdf2e6]">
                 Fiche centralisée
@@ -306,7 +306,7 @@ export default function Business(): JSX.Element {
                     placeholder="Nom de votre entreprise"
                   />
                 ) : (
-                  <div className="rounded-[18px] border border-[#ece4f8] bg-[#faf8ff] px-4 py-3 text-sm text-[#1f1838]">{businessInfo.name}</div>
+                  <div className="rounded-[18px] border border-[#ece4f8] px-4 py-3 text-sm" style={{ backgroundColor: "#791f1d", color: "#f4e8d7" }}>{businessInfo.name}</div>
                 )}
               </div>
 

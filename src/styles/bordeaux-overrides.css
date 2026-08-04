@@ -27,7 +27,9 @@
 .text-\[\#2d2d2d\],
 .text-\[\#4a4a4a\],
 .text-\[\#5d5675\],
-.text-\[\#5e6e7d\] {
+.text-\[\#5e6e7d\],
+.text-\[\#3f3757\],
+.text-\[\#847b9d\] {
   color: #000000 !important;
 }
 
@@ -73,4 +75,22 @@ a.bg-white {
 .animate-vibrate {
   animation: vibrate 1.6s ease-in-out infinite;
   transform-origin: center;
+}
+
+/* Read-only display divs (Business info cards) — bordeaux with cream text.
+   The `:not(.w-full)` excludes the editable input fields which share the
+   same border/radius utilities via `inputClassName`. */
+.rounded-\[18px\].border.border-\[\#ece4f8\]:not(.w-full) {
+  background-color: #791f1d !important;
+  color: #f4e8d7 !important;
+}
+
+/* Input/select/textarea fields with the gray-200/bg-white pattern
+   (Users page filters, date pickers, etc.) — bordeaux border with
+   pure black text. */
+input.rounded-\[18px\].border.border-gray-200,
+select.rounded-\[18px\].border.border-gray-200,
+textarea.rounded-\[18px\].border.border-gray-200 {
+  border-color: #791f1d !important;
+  color: #000000 !important;
 }

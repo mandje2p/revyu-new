@@ -444,13 +444,14 @@ export const Users = (): JSX.Element => {
           {!isDesktopViewport ? (
             <div className="mb-5 grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 xl:grid-cols-4">
               <div className="relative min-[420px]:col-span-2">
-                <SearchIcon className="w-4 h-4 text-[#9ca3af] absolute left-3 top-1/2 -translate-y-1/2" />
+                <SearchIcon className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2" style={{ color: "#791f1d" }} />
                 <input
                   type="search"
                   value={searchTerm}
                   onChange={(event) => setSearchTerm(event.target.value)}
                   placeholder="Rechercher par nom, email, téléphone ou gain"
-                  className="w-full rounded-[18px] border border-gray-200 bg-white pl-10 pr-4 py-3 text-[12px] text-[#2d2d2d] focus:outline-none focus:ring-2 focus:ring-[var(--theme-primary)]"
+                  className="w-full rounded-[18px] border border-gray-200 bg-white pl-10 pr-4 py-3 text-[12px] focus:outline-none focus:ring-2 focus:ring-[var(--theme-primary)] placeholder:text-[#000000]"
+                  style={{ borderWidth: "1px", borderStyle: "solid", borderColor: "#791f1d", color: "#000000" }}
                 />
               </div>
 
@@ -472,6 +473,7 @@ export const Users = (): JSX.Element => {
                 onChange={(event) => setGainFilter(event.target.value as UserGainFilter)}
                 className="rounded-[18px] border border-gray-200 bg-white px-4 py-3 text-[12px] text-[#2d2d2d] focus:outline-none focus:ring-2 focus:ring-[var(--theme-primary)]"
                 aria-label="Filtrer les utilisateurs"
+                style={{ borderWidth: "1px", borderStyle: "solid", borderColor: "#791f1d" }}
               >
                 {gainFilterOptions.map((option) => (
                   <option key={option.value} value={option.value}>
