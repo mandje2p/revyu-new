@@ -249,8 +249,8 @@ export const Dashboard = (): JSX.Element => {
                 ].map((item) => (
                   <div
                     key={item.label}
-                    className="rounded-[16px] border-2 border-solid p-4"
-                    style={{ borderColor: "#8a3a3b" }}
+                    className="rounded-[30px] border-2 border-solid p-4"
+                    style={{ borderColor: "#791F1D" }}
                   >
                     <div className="text-[11px] uppercase tracking-wide" style={{ color: currentTheme.colors.labelSecondary }}>{item.label}</div>
                     <div className="mt-2 text-[24px] font-semibold" style={{ color: currentTheme.colors.label }}>{item.value}</div>
