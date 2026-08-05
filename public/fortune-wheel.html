@@ -820,93 +820,160 @@
         const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
         g.setAttribute("class", "girl-body");
 
-        // Head
+        // Head - circle with black outline (vintage style)
         const head = document.createElementNS("http://www.w3.org/2000/svg", "circle");
         head.setAttribute("cx", "60");
-        head.setAttribute("cy", "20");
-        head.setAttribute("r", "12");
-        head.setAttribute("fill", "#F4A460");
+        head.setAttribute("cy", "25");
+        head.setAttribute("r", "14");
+        head.setAttribute("fill", "#F5E6D3");
+        head.setAttribute("stroke", "#000");
+        head.setAttribute("stroke-width", "2");
         g.appendChild(head);
 
-        // Hair
-        const hair = document.createElementNS("http://www.w3.org/2000/svg", "path");
-        hair.setAttribute("d", "M 48 20 Q 48 8 60 8 Q 72 8 72 20");
-        hair.setAttribute("fill", "#8B4513");
-        hair.setAttribute("stroke", "none");
-        g.appendChild(hair);
+        // Left pigtail (couette gauche)
+        const pigtailL = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        pigtailL.setAttribute("cx", "38");
+        pigtailL.setAttribute("cy", "22");
+        pigtailL.setAttribute("r", "8");
+        pigtailL.setAttribute("fill", "#000");
+        g.appendChild(pigtailL);
 
-        // Body
-        const body = document.createElementNS("http://www.w3.org/2000/svg", "ellipse");
-        body.setAttribute("cx", "60");
-        body.setAttribute("cy", "50");
-        body.setAttribute("rx", "14");
-        body.setAttribute("ry", "20");
-        body.setAttribute("fill", "#E8DCC8");
-        body.setAttribute("stroke", "#8B3A3A");
-        body.setAttribute("stroke-width", "1.5");
-        g.appendChild(body);
+        // Right pigtail (couette droite)
+        const pigtailR = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        pigtailR.setAttribute("cx", "82");
+        pigtailR.setAttribute("cy", "22");
+        pigtailR.setAttribute("r", "8");
+        pigtailR.setAttribute("fill", "#000");
+        g.appendChild(pigtailR);
 
-        // Left arm
-        const armL = document.createElementNS("http://www.w3.org/2000/svg", "path");
-        armL.setAttribute("d", "M 46 45 Q 35 40 30 50");
-        armL.setAttribute("stroke", "#F4A460");
-        armL.setAttribute("stroke-width", "3");
-        armL.setAttribute("fill", "none");
-        armL.setAttribute("stroke-linecap", "round");
+        // Hair top
+        const hairTop = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        hairTop.setAttribute("d", "M 48 13 Q 60 8 72 13");
+        hairTop.setAttribute("stroke", "#000");
+        hairTop.setAttribute("stroke-width", "2.5");
+        hairTop.setAttribute("fill", "none");
+        hairTop.setAttribute("stroke-linecap", "round");
+        g.appendChild(hairTop);
+
+        // Eyes - dots with hatching pattern
+        const eyeL = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        eyeL.setAttribute("cx", "53");
+        eyeL.setAttribute("cy", "23");
+        eyeL.setAttribute("r", "2.5");
+        eyeL.setAttribute("fill", "#000");
+        g.appendChild(eyeL);
+
+        const eyeR = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        eyeR.setAttribute("cx", "67");
+        eyeR.setAttribute("cy", "23");
+        eyeR.setAttribute("r", "2.5");
+        eyeR.setAttribute("fill", "#000");
+        g.appendChild(eyeR);
+
+        // Smile - arc
+        const smile = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        smile.setAttribute("d", "M 54 30 Q 60 33 66 30");
+        smile.setAttribute("stroke", "#000");
+        smile.setAttribute("stroke-width", "2");
+        smile.setAttribute("fill", "none");
+        smile.setAttribute("stroke-linecap", "round");
+        g.appendChild(smile);
+
+        // Body with horizontal stripes
+        const bodyBg = document.createElementNS("http://www.w3.org/2000/svg", "ellipse");
+        bodyBg.setAttribute("cx", "60");
+        bodyBg.setAttribute("cy", "60");
+        bodyBg.setAttribute("rx", "16");
+        bodyBg.setAttribute("ry", "24");
+        bodyBg.setAttribute("fill", "#F5E6D3");
+        bodyBg.setAttribute("stroke", "#000");
+        bodyBg.setAttribute("stroke-width", "2");
+        g.appendChild(bodyBg);
+
+        // Horizontal stripes on body
+        for (let i = 0; i < 8; i++) {
+          const stripe = document.createElementNS("http://www.w3.org/2000/svg", "line");
+          stripe.setAttribute("x1", "45");
+          stripe.setAttribute("y1", String(42 + i * 4.5));
+          stripe.setAttribute("x2", "75");
+          stripe.setAttribute("y2", String(42 + i * 4.5));
+          stripe.setAttribute("stroke", "#000");
+          stripe.setAttribute("stroke-width", "1.5");
+          g.appendChild(stripe);
+        }
+
+        // Left arm (down)
+        const armL = document.createElementNS("http://www.w3.org/2000/svg", "g");
+        const armLCircle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        armLCircle.setAttribute("cx", "40");
+        armLCircle.setAttribute("cy", "55");
+        armLCircle.setAttribute("r", "5");
+        armLCircle.setAttribute("fill", "#F5E6D3");
+        armLCircle.setAttribute("stroke", "#000");
+        armLCircle.setAttribute("stroke-width", "1.5");
+        armL.appendChild(armLCircle);
         g.appendChild(armL);
 
-        // Right arm (animated)
+        // Right arm (animated - reaching up to wheel)
         const armR = document.createElementNS("http://www.w3.org/2000/svg", "g");
         armR.setAttribute("class", "girl-arm-right");
-        const armRPath = document.createElementNS("http://www.w3.org/2000/svg", "path");
-        armRPath.setAttribute("d", "M 74 45 Q 85 40 90 50");
-        armRPath.setAttribute("stroke", "#F4A460");
-        armRPath.setAttribute("stroke-width", "3");
-        armRPath.setAttribute("fill", "none");
-        armRPath.setAttribute("stroke-linecap", "round");
-        armR.appendChild(armRPath);
+        const armRCircle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        armRCircle.setAttribute("cx", "80");
+        armRCircle.setAttribute("cy", "50");
+        armRCircle.setAttribute("r", "5");
+        armRCircle.setAttribute("fill", "#F5E6D3");
+        armRCircle.setAttribute("stroke", "#000");
+        armRCircle.setAttribute("stroke-width", "1.5");
+        armR.appendChild(armRCircle);
+        const handLine = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        handLine.setAttribute("x1", "80");
+        handLine.setAttribute("y1", "45");
+        handLine.setAttribute("x2", "85");
+        handLine.setAttribute("y2", "35");
+        handLine.setAttribute("stroke", "#000");
+        handLine.setAttribute("stroke-width", "2.5");
+        handLine.setAttribute("stroke-linecap", "round");
+        armR.appendChild(handLine);
         g.appendChild(armR);
 
         // Left leg
-        const legL = document.createElementNS("http://www.w3.org/2000/svg", "path");
-        legL.setAttribute("d", "M 50 70 Q 48 85 50 95");
-        legL.setAttribute("stroke", "#F4A460");
-        legL.setAttribute("stroke-width", "3");
-        legL.setAttribute("fill", "none");
+        const legL = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        legL.setAttribute("x1", "50");
+        legL.setAttribute("y1", "82");
+        legL.setAttribute("x2", "48");
+        legL.setAttribute("y2", "100");
+        legL.setAttribute("stroke", "#000");
+        legL.setAttribute("stroke-width", "2.5");
         legL.setAttribute("stroke-linecap", "round");
         g.appendChild(legL);
 
         // Right leg
-        const legR = document.createElementNS("http://www.w3.org/2000/svg", "path");
-        legR.setAttribute("d", "M 70 70 Q 72 85 70 95");
-        legR.setAttribute("stroke", "#F4A460");
-        legR.setAttribute("stroke-width", "3");
-        legR.setAttribute("fill", "none");
+        const legR = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        legR.setAttribute("x1", "70");
+        legR.setAttribute("y1", "82");
+        legR.setAttribute("x2", "72");
+        legR.setAttribute("y2", "100");
+        legR.setAttribute("stroke", "#000");
+        legR.setAttribute("stroke-width", "2.5");
         legR.setAttribute("stroke-linecap", "round");
         g.appendChild(legR);
 
-        // Happy face
-        const eyeL = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-        eyeL.setAttribute("cx", "54");
-        eyeL.setAttribute("cy", "18");
-        eyeL.setAttribute("r", "2");
-        eyeL.setAttribute("fill", "#333");
-        g.appendChild(eyeL);
+        // Shoes
+        const shoeL = document.createElementNS("http://www.w3.org/2000/svg", "ellipse");
+        shoeL.setAttribute("cx", "48");
+        shoeL.setAttribute("cy", "102");
+        shoeL.setAttribute("rx", "4");
+        shoeL.setAttribute("ry", "3");
+        shoeL.setAttribute("fill", "#000");
+        g.appendChild(shoeL);
 
-        const eyeR = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-        eyeR.setAttribute("cx", "66");
-        eyeR.setAttribute("cy", "18");
-        eyeR.setAttribute("r", "2");
-        eyeR.setAttribute("fill", "#333");
-        g.appendChild(eyeR);
-
-        const mouth = document.createElementNS("http://www.w3.org/2000/svg", "path");
-        mouth.setAttribute("d", "M 54 24 Q 60 26 66 24");
-        mouth.setAttribute("stroke", "#333");
-        mouth.setAttribute("stroke-width", "1.5");
-        mouth.setAttribute("fill", "none");
-        mouth.setAttribute("stroke-linecap", "round");
-        g.appendChild(mouth);
+        const shoeR = document.createElementNS("http://www.w3.org/2000/svg", "ellipse");
+        shoeR.setAttribute("cx", "72");
+        shoeR.setAttribute("cy", "102");
+        shoeR.setAttribute("rx", "4");
+        shoeR.setAttribute("ry", "3");
+        shoeR.setAttribute("fill", "#000");
+        g.appendChild(shoeR);
 
         svg.appendChild(g);
       }
