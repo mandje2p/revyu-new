@@ -406,9 +406,10 @@
     <!-- Overlays for win/loss/confirmation -->
     <div id="overlay-action-confirm" class="overlay">
       <div class="popup">
-        <h2 id="action-title">Confirmer l'action</h2>
-        <p id="action-desc">Continuez pour débloquer la roue</p>
-        <button id="btn-action-confirm" class="popup-btn">Confirmer</button>
+        <h2 id="action-title">Suivez-nous pour débloquer</h2>
+        <p id="action-desc" style="margin-bottom: 24px;">Suivez notre compte pour arrêter la roue</p>
+        <button id="btn-action-link" class="popup-btn" style="margin-bottom: 12px;">Ouvrir</button>
+        <button id="btn-action-confirm" class="popup-btn">J'ai suivi</button>
         <button id="btn-action-cancel" class="popup-btn" style="background-color: var(--beige-dark); color: var(--text-dark);">Annuler</button>
       </div>
     </div>
@@ -864,6 +865,9 @@
       let lastFrameTime = null;
       let spinResult = null;
       let prizeIndex = null;
+      let actionConfirmResolver = null;
+      let actionConfirmPreviousFocus = null;
+      let currentActionUrl = null;
 
       const SLOW_SPIN_RAD_PER_MS = (2 * Math.PI) / 12000;
       const FAST_SPIN_RAD_PER_MS = (2 * Math.PI) / 420;
@@ -996,6 +1000,30 @@
           newState === "slow" && CONFIG.actions.length > 0 ? "flex" : "none";
       }
 
+      function showActionConfirmation(action) {
+        return new Promise((resolve) => {
+          actionConfirmResolver = resolve;
+          currentActionUrl = action.target;
+
+          const actionSource = action.source || "unknown";
+          const actionLabels = {
+            instagram: "Instagram",
+            facebook: "Facebook",
+            tiktok: "TikTok",
+            twitter: "Twitter",
+            google: "Google",
+          };
+          const actionLabel = actionLabels[actionSource] || actionSource;
+
+          document.getElementById("action-title").textContent = `Suivez-nous sur ${actionLabel}`;
+          document.getElementById("action-desc").textContent = `Suivez notre compte ${actionLabel} pour arrêter la roue`;
+          document.getElementById("btn-action-link").textContent = `Ouvrir ${actionLabel}`;
+
+          actionConfirmPreviousFocus = document.activeElement;
+          document.getElementById("overlay-action-confirm").classList.add("active");
+        });
+      }
+
       function showWinOverlay(prize) {
         document.getElementById("win-prize").textContent = `Vous avez gagné: ${prize.label}!`;
         document.getElementById("overlay-win").classList.add("active");
@@ -1046,8 +1074,40 @@
         document.getElementById("btn-sub").textContent = getI18n(CONFIG.gameLanguage).playButtonSub;
 
         // Main button
-        document.getElementById("btn-jouer").addEventListener("click", () => {
+        document.getElementById("btn-jouer").addEventListener("click", async () => {
+          if (CONFIG.actions.length > 0) {
+            const action = CONFIG.actions[0];
+            await showActionConfirmation(action);
+          } else {
+            startSpin();
+          }
+        });
+
+        // Action confirmation handlers
+        document.getElementById("btn-action-link").addEventListener("click", () => {
+          if (currentActionUrl) {
+            window.open(currentActionUrl, "_blank", "noopener,noreferrer");
+          }
+        });
+
+        document.getElementById("btn-action-confirm").addEventListener("click", () => {
+          hideAllOverlays();
+          if (actionConfirmResolver) {
+            actionConfirmResolver(true);
+            actionConfirmResolver = null;
+          }
           startSpin();
+        });
+
+        document.getElementById("btn-action-cancel").addEventListener("click", () => {
+          hideAllOverlays();
+          if (actionConfirmResolver) {
+            actionConfirmResolver(false);
+            actionConfirmResolver = null;
+          }
+          if (actionConfirmPreviousFocus && actionConfirmPreviousFocus.focus) {
+            actionConfirmPreviousFocus.focus();
+          }
         });
 
         // Win overlay
