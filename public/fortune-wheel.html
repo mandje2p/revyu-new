@@ -368,6 +368,21 @@
         box-shadow: 0 0 0 3px rgba(139, 58, 58, 0.1);
       }
 
+      .popup-form input:invalid {
+        border-color: #dc2626;
+      }
+
+      .error-message {
+        color: #dc2626;
+        font-size: 12px;
+        margin-top: 4px;
+        display: none;
+      }
+
+      .error-message.show {
+        display: block;
+      }
+
       .popup-form label {
         font-size: 12px;
         color: var(--text-dark);
@@ -463,11 +478,17 @@
       <div class="popup">
         <h2>Dommage !</h2>
         <p>Retente ta chance !</p>
-        <form id="form-loss" class="popup-form">
-          <label for="loss-name">Nom</label>
-          <input type="text" id="loss-name" placeholder="Votre nom" required />
-          <label for="loss-email">Email</label>
-          <input type="email" id="loss-email" placeholder="votre@email.com" required />
+        <form id="form-loss" class="popup-form" novalidate>
+          <div>
+            <label for="loss-name">Nom</label>
+            <input type="text" id="loss-name" placeholder="Votre nom" required minlength="2" />
+            <div class="error-message" id="error-name">Veuillez entrer un nom valide</div>
+          </div>
+          <div>
+            <label for="loss-email">Email</label>
+            <input type="email" id="loss-email" placeholder="votre@email.com" required />
+            <div class="error-message" id="error-email">Veuillez entrer un email valide</div>
+          </div>
           <button type="submit" class="popup-btn">Retenter ma chance</button>
         </form>
       </div>
@@ -1155,12 +1176,40 @@
         });
 
         // Loss form
-        document.getElementById("form-loss").addEventListener("submit", async (e) => {
-          e.preventDefault();
-          const name = document.getElementById("loss-name").value.trim();
-          const email = document.getElementById("loss-email").value.trim();
+        const formLoss = document.getElementById("form-loss");
+        const inputName = document.getElementById("loss-name");
+        const inputEmail = document.getElementById("loss-email");
 
-          if (!name || !email) return;
+        function validateForm() {
+          let isValid = true;
+
+          // Validate name
+          if (!inputName.value.trim() || inputName.value.trim().length < 2) {
+            document.getElementById("error-name").classList.add("show");
+            isValid = false;
+          } else {
+            document.getElementById("error-name").classList.remove("show");
+          }
+
+          // Validate email
+          const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+          if (!inputEmail.value.trim() || !emailRegex.test(inputEmail.value.trim())) {
+            document.getElementById("error-email").classList.add("show");
+            isValid = false;
+          } else {
+            document.getElementById("error-email").classList.remove("show");
+          }
+
+          return isValid;
+        }
+
+        formLoss.addEventListener("submit", async (e) => {
+          e.preventDefault();
+
+          if (!validateForm()) return;
+
+          const name = inputName.value.trim();
+          const email = inputEmail.value.trim();
 
           try {
             // Track the loss/retry spin
@@ -1170,7 +1219,8 @@
           }
 
           // Clear form and close overlay
-          document.getElementById("form-loss").reset();
+          formLoss.reset();
+          document.querySelectorAll(".error-message").forEach((el) => el.classList.remove("show"));
           hideAllOverlays();
           state = "idle";
           setUI("idle");
