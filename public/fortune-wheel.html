@@ -191,25 +191,21 @@
 
       .girl-container {
         position: absolute;
-        width: 120px;
-        height: 140px;
-        right: -40px;
+        width: 140px;
+        height: 160px;
+        right: -50px;
         top: 50%;
         transform: translateY(-50%);
         z-index: 10;
       }
 
-      .girl-svg {
+      .girl-image {
         width: 100%;
         height: 100%;
+        object-fit: contain;
       }
 
-      .girl-arm-right {
-        animation: girl-arm-wave 0.6s ease-in-out infinite;
-        transform-origin: 85% 40%;
-      }
-
-      .girl-body.animating {
+      .girl-container.animating {
         animation: girl-bounce 0.6s ease-in-out infinite;
       }
 
@@ -437,7 +433,7 @@
           <svg class="wheel-svg" viewBox="0 0 300 300" id="wheel-svg"></svg>
         </div>
         <div class="girl-container">
-          <svg class="girl-svg" viewBox="0 0 120 140" id="girl-svg"></svg>
+          <img class="girl-image" src="/assets/wheel-girl.png" alt="Girl spinning wheel" />
         </div>
       </div>
 
@@ -813,169 +809,8 @@
       /* ════════════════════════════════════════════════
          GIRL CHARACTER SVG
       ════════════════════════════════════════════════ */
-      function createGirlSVG() {
-        const svg = document.getElementById("girl-svg");
-        svg.innerHTML = "";
-
-        const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
-        g.setAttribute("class", "girl-body");
-
-        // Head - circle with black outline (vintage style)
-        const head = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-        head.setAttribute("cx", "60");
-        head.setAttribute("cy", "25");
-        head.setAttribute("r", "14");
-        head.setAttribute("fill", "#F5E6D3");
-        head.setAttribute("stroke", "#000");
-        head.setAttribute("stroke-width", "2");
-        g.appendChild(head);
-
-        // Left pigtail (couette gauche)
-        const pigtailL = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-        pigtailL.setAttribute("cx", "38");
-        pigtailL.setAttribute("cy", "22");
-        pigtailL.setAttribute("r", "8");
-        pigtailL.setAttribute("fill", "#000");
-        g.appendChild(pigtailL);
-
-        // Right pigtail (couette droite)
-        const pigtailR = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-        pigtailR.setAttribute("cx", "82");
-        pigtailR.setAttribute("cy", "22");
-        pigtailR.setAttribute("r", "8");
-        pigtailR.setAttribute("fill", "#000");
-        g.appendChild(pigtailR);
-
-        // Hair top
-        const hairTop = document.createElementNS("http://www.w3.org/2000/svg", "path");
-        hairTop.setAttribute("d", "M 48 13 Q 60 8 72 13");
-        hairTop.setAttribute("stroke", "#000");
-        hairTop.setAttribute("stroke-width", "2.5");
-        hairTop.setAttribute("fill", "none");
-        hairTop.setAttribute("stroke-linecap", "round");
-        g.appendChild(hairTop);
-
-        // Eyes - dots with hatching pattern
-        const eyeL = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-        eyeL.setAttribute("cx", "53");
-        eyeL.setAttribute("cy", "23");
-        eyeL.setAttribute("r", "2.5");
-        eyeL.setAttribute("fill", "#000");
-        g.appendChild(eyeL);
-
-        const eyeR = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-        eyeR.setAttribute("cx", "67");
-        eyeR.setAttribute("cy", "23");
-        eyeR.setAttribute("r", "2.5");
-        eyeR.setAttribute("fill", "#000");
-        g.appendChild(eyeR);
-
-        // Smile - arc
-        const smile = document.createElementNS("http://www.w3.org/2000/svg", "path");
-        smile.setAttribute("d", "M 54 30 Q 60 33 66 30");
-        smile.setAttribute("stroke", "#000");
-        smile.setAttribute("stroke-width", "2");
-        smile.setAttribute("fill", "none");
-        smile.setAttribute("stroke-linecap", "round");
-        g.appendChild(smile);
-
-        // Body with horizontal stripes
-        const bodyBg = document.createElementNS("http://www.w3.org/2000/svg", "ellipse");
-        bodyBg.setAttribute("cx", "60");
-        bodyBg.setAttribute("cy", "60");
-        bodyBg.setAttribute("rx", "16");
-        bodyBg.setAttribute("ry", "24");
-        bodyBg.setAttribute("fill", "#F5E6D3");
-        bodyBg.setAttribute("stroke", "#000");
-        bodyBg.setAttribute("stroke-width", "2");
-        g.appendChild(bodyBg);
-
-        // Horizontal stripes on body
-        for (let i = 0; i < 8; i++) {
-          const stripe = document.createElementNS("http://www.w3.org/2000/svg", "line");
-          stripe.setAttribute("x1", "45");
-          stripe.setAttribute("y1", String(42 + i * 4.5));
-          stripe.setAttribute("x2", "75");
-          stripe.setAttribute("y2", String(42 + i * 4.5));
-          stripe.setAttribute("stroke", "#000");
-          stripe.setAttribute("stroke-width", "1.5");
-          g.appendChild(stripe);
-        }
-
-        // Left arm (down)
-        const armL = document.createElementNS("http://www.w3.org/2000/svg", "g");
-        const armLCircle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-        armLCircle.setAttribute("cx", "40");
-        armLCircle.setAttribute("cy", "55");
-        armLCircle.setAttribute("r", "5");
-        armLCircle.setAttribute("fill", "#F5E6D3");
-        armLCircle.setAttribute("stroke", "#000");
-        armLCircle.setAttribute("stroke-width", "1.5");
-        armL.appendChild(armLCircle);
-        g.appendChild(armL);
-
-        // Right arm (animated - reaching up to wheel)
-        const armR = document.createElementNS("http://www.w3.org/2000/svg", "g");
-        armR.setAttribute("class", "girl-arm-right");
-        const armRCircle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-        armRCircle.setAttribute("cx", "80");
-        armRCircle.setAttribute("cy", "50");
-        armRCircle.setAttribute("r", "5");
-        armRCircle.setAttribute("fill", "#F5E6D3");
-        armRCircle.setAttribute("stroke", "#000");
-        armRCircle.setAttribute("stroke-width", "1.5");
-        armR.appendChild(armRCircle);
-        const handLine = document.createElementNS("http://www.w3.org/2000/svg", "line");
-        handLine.setAttribute("x1", "80");
-        handLine.setAttribute("y1", "45");
-        handLine.setAttribute("x2", "85");
-        handLine.setAttribute("y2", "35");
-        handLine.setAttribute("stroke", "#000");
-        handLine.setAttribute("stroke-width", "2.5");
-        handLine.setAttribute("stroke-linecap", "round");
-        armR.appendChild(handLine);
-        g.appendChild(armR);
-
-        // Left leg
-        const legL = document.createElementNS("http://www.w3.org/2000/svg", "line");
-        legL.setAttribute("x1", "50");
-        legL.setAttribute("y1", "82");
-        legL.setAttribute("x2", "48");
-        legL.setAttribute("y2", "100");
-        legL.setAttribute("stroke", "#000");
-        legL.setAttribute("stroke-width", "2.5");
-        legL.setAttribute("stroke-linecap", "round");
-        g.appendChild(legL);
-
-        // Right leg
-        const legR = document.createElementNS("http://www.w3.org/2000/svg", "line");
-        legR.setAttribute("x1", "70");
-        legR.setAttribute("y1", "82");
-        legR.setAttribute("x2", "72");
-        legR.setAttribute("y2", "100");
-        legR.setAttribute("stroke", "#000");
-        legR.setAttribute("stroke-width", "2.5");
-        legR.setAttribute("stroke-linecap", "round");
-        g.appendChild(legR);
-
-        // Shoes
-        const shoeL = document.createElementNS("http://www.w3.org/2000/svg", "ellipse");
-        shoeL.setAttribute("cx", "48");
-        shoeL.setAttribute("cy", "102");
-        shoeL.setAttribute("rx", "4");
-        shoeL.setAttribute("ry", "3");
-        shoeL.setAttribute("fill", "#000");
-        g.appendChild(shoeL);
-
-        const shoeR = document.createElementNS("http://www.w3.org/2000/svg", "ellipse");
-        shoeR.setAttribute("cx", "72");
-        shoeR.setAttribute("cy", "102");
-        shoeR.setAttribute("rx", "4");
-        shoeR.setAttribute("ry", "3");
-        shoeR.setAttribute("fill", "#000");
-        g.appendChild(shoeR);
-
-        svg.appendChild(g);
+      function initGirl() {
+        // Girl image is loaded from /assets/wheel-girl.png
       }
 
       /* ════════════════════════════════════════════════
@@ -1021,7 +856,7 @@
         state = "slow";
         lastFrameTime = null;
         wheelElement = document.querySelector(".wheel-svg");
-        girlElement = document.querySelector(".girl-body");
+        girlElement = document.querySelector(".girl-container");
         if (girlElement) {
           girlElement.classList.add("animating");
         }
@@ -1095,8 +930,9 @@
       }
 
       async function showResult() {
-        if (girlElement) {
-          girlElement.classList.remove("animating");
+        const girlContainer = document.querySelector(".girl-container");
+        if (girlContainer) {
+          girlContainer.classList.remove("animating");
         }
 
         if (prizeIndex !== null && CONFIG.segments[prizeIndex]) {
@@ -1188,7 +1024,7 @@
         await loadGamePayload();
 
         createWheelSVG();
-        createGirlSVG();
+        initGirl();
         setUI("idle");
 
         // Update UI text
