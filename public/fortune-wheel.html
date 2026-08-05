@@ -149,11 +149,28 @@
         }
       }
 
+      @keyframes wheel-bounce {
+        0%, 100% {
+          transform: scale(1);
+        }
+        50% {
+          transform: scale(1.05);
+        }
+      }
+
       .wheel-rotating {
         animation: spin-slow 12s linear infinite;
       }
 
       .wheel-spinning-fast {
+        animation: spin-fast 0.42s cubic-bezier(0.25, 0.46, 0.45, 0.94) 1;
+      }
+
+      .wheel-image.spinning-slow {
+        animation: spin-slow 20s linear infinite, wheel-bounce 0.8s ease-in-out infinite;
+      }
+
+      .wheel-image.spinning-fast {
         animation: spin-fast 0.42s cubic-bezier(0.25, 0.46, 0.45, 0.94) 1;
       }
 
@@ -823,7 +840,7 @@
       let actionConfirmPreviousFocus = null;
       let currentActionUrl = null;
 
-      const SLOW_SPIN_RAD_PER_MS = (2 * Math.PI) / 12000;
+      const SLOW_SPIN_RAD_PER_MS = (2 * Math.PI) / 20000;
       const FAST_SPIN_RAD_PER_MS = (2 * Math.PI) / 420;
 
       function advanceAngle(now, radPerMs) {
@@ -851,6 +868,9 @@
         state = "slow";
         lastFrameTime = null;
         wheelElement = document.querySelector(".wheel-image");
+        if (wheelElement) {
+          wheelElement.classList.add("spinning-slow");
+        }
         setUI("slow");
         animationFrameId = requestAnimationFrame(slowSpinLoop);
       }
@@ -874,6 +894,7 @@
         const finalAngle = fullRotation + baseRotation;
 
         wheelElement = document.querySelector(".wheel-image");
+        wheelElement.classList.remove("spinning-slow");
         wheelElement.style.animation = "none";
         wheelElement.offsetHeight; // Trigger reflow
         wheelElement.style.animation = `spin-fast 0.42s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards`;
@@ -881,6 +902,7 @@
         setTimeout(() => {
           wheelAngle = finalAngle % (2 * Math.PI);
           updateWheelRotation();
+          wheelElement.classList.remove("spinning-fast");
           state = "result";
           showResult();
         }, 420);
@@ -921,6 +943,11 @@
       }
 
       async function showResult() {
+        const wheelElement = document.querySelector(".wheel-image");
+        if (wheelElement) {
+          wheelElement.classList.remove("spinning-slow", "spinning-fast");
+        }
+
         if (prizeIndex !== null && CONFIG.segments[prizeIndex]) {
           const prize = CONFIG.segments[prizeIndex];
           if (prize.win) {
