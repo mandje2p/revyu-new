@@ -935,8 +935,30 @@
       /* ════════════════════════════════════════════════
          SPIN LOGIC
       ════════════════════════════════════════════════ */
+      function selectRandomPrize() {
+        const segmentCount = CONFIG.segments.length;
+        let selectedIndex = Math.floor(Math.random() * segmentCount);
+
+        // Apply loss probability if configured
+        const lossProbability = (CONFIG.lossProbabilityPct || 0) / 100;
+        if (Math.random() < lossProbability) {
+          // Force a loss segment
+          selectedIndex = CONFIG.segments.findIndex((s) => !s.win);
+          if (selectedIndex === -1) {
+            selectedIndex = CONFIG.segments.length - 1;
+          }
+        }
+
+        return selectedIndex;
+      }
+
       function startSpin(wheelPrizeIndex = null) {
-        prizeIndex = wheelPrizeIndex;
+        if (wheelPrizeIndex === null || wheelPrizeIndex === undefined) {
+          prizeIndex = selectRandomPrize();
+        } else {
+          prizeIndex = wheelPrizeIndex;
+        }
+
         startSlowSpin();
 
         setTimeout(() => {
@@ -944,7 +966,7 @@
         }, 2000);
       }
 
-      function showResult() {
+      async function showResult() {
         if (girlElement) {
           girlElement.classList.remove("animating");
         }
@@ -952,6 +974,12 @@
         if (prizeIndex !== null && CONFIG.segments[prizeIndex]) {
           const prize = CONFIG.segments[prizeIndex];
           if (prize.win) {
+            // Track win
+            try {
+              await trackWin({ prize: prize.label, won: true }, { throwOnError: false });
+            } catch (error) {
+              console.error("Error tracking win:", error);
+            }
             showWinOverlay(prize);
           } else {
             showLossOverlay();
@@ -984,7 +1012,29 @@
       /* ════════════════════════════════════════════════
          EVENT LISTENERS
       ════════════════════════════════════════════════ */
-      document.addEventListener("DOMContentLoaded", () => {
+      async function loadGamePayload() {
+        try {
+          const payload = await callPublicGamePayloadRpc();
+          if (payload && typeof payload === "object") {
+            if (Array.isArray(payload.segments)) {
+              CONFIG.segments = payload.segments;
+            }
+            if (Array.isArray(payload.actions)) {
+              CONFIG.actions = payload.actions;
+            }
+            if (typeof payload.lossProbabilityPct === "number") {
+              CONFIG.lossProbabilityPct = payload.lossProbabilityPct;
+            }
+          }
+        } catch (error) {
+          console.error("Error loading game payload:", error);
+        }
+      }
+
+      document.addEventListener("DOMContentLoaded", async () => {
+        // Load game payload from Supabase if available
+        await loadGamePayload();
+
         createWheelSVG();
         createGirlSVG();
         setUI("idle");
@@ -1009,19 +1059,107 @@
         });
 
         // Loss form
-        document.getElementById("form-loss").addEventListener("submit", (e) => {
+        document.getElementById("form-loss").addEventListener("submit", async (e) => {
           e.preventDefault();
           const name = document.getElementById("loss-name").value.trim();
           const email = document.getElementById("loss-email").value.trim();
 
-          if (name && email) {
-            hideAllOverlays();
-            state = "idle";
-            setUI("idle");
+          if (!name || !email) return;
+
+          try {
+            // Track the loss/retry spin
+            await trackWin({ email, name, won: false }, { throwOnError: false });
+          } catch (error) {
+            console.error("Error tracking loss:", error);
           }
+
+          // Clear form and close overlay
+          document.getElementById("form-loss").reset();
+          hideAllOverlays();
+          state = "idle";
+          setUI("idle");
         });
       });
 
+      /* ════════════════════════════════════════════════
+         SUPABASE INTEGRATION
+      ════════════════════════════════════════════════ */
+      let LAST_WIN_ID = null;
+
+      function readJsonResponse(response) {
+        if (!response) return Promise.resolve(null);
+        return response.json().catch(() => null);
+      }
+
+      function callLogSpinEdgeFunction(payload) {
+        const sbUrl = getRuntimeSbUrl();
+        const sbAnonKey = getRuntimeSbAnonKey();
+        const gameId = getRuntimeGameId();
+
+        if (!sbUrl || !sbAnonKey || !gameId) return Promise.resolve(null);
+
+        return fetch(`${sbUrl.replace(/\/+$/, "")}/functions/v1/log_spin`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${sbAnonKey}`,
+          },
+          body: JSON.stringify({ gameId, ...payload }),
+        }).catch(() => null);
+      }
+
+      function trackWin(payload, options) {
+        const shouldThrowOnError = Boolean(options && options.throwOnError);
+        return callLogSpinEdgeFunction(payload)
+          .then((resp) => {
+            if (!resp) {
+              if (shouldThrowOnError) throw new Error(getI18n(CONFIG.gameLanguage).contactServerError);
+              return null;
+            }
+            return readJsonResponse(resp).then((json) => {
+              if (!resp.ok) {
+                const errorMessage = json && json.error ? String(json.error) : getI18n(CONFIG.gameLanguage).contactServerError;
+                if (shouldThrowOnError) throw new Error(errorMessage);
+                return null;
+              }
+              if (json && typeof json === "object" && typeof json.winId === "string") {
+                LAST_WIN_ID = json.winId;
+              }
+              return json;
+            });
+          })
+          .catch((error) => {
+            if (shouldThrowOnError) {
+              if (error instanceof Error) throw error;
+              throw new Error(getI18n(CONFIG.gameLanguage).logSpinFallback);
+            }
+            return null;
+          });
+      }
+
+      function callPublicGamePayloadRpc() {
+        const gameId = getRuntimeGameId();
+        if (!gameId) return Promise.resolve(null);
+
+        const sbUrl = getRuntimeSbUrl();
+        const sbAnonKey = getRuntimeSbAnonKey();
+
+        if (!sbUrl || !sbAnonKey) return Promise.resolve(null);
+
+        return fetch(`${sbUrl.replace(/\/+$/, "")}/rest/v1/rpc/get_public_game_payload`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            apikey: sbAnonKey,
+            Authorization: `Bearer ${sbAnonKey}`,
+          },
+          body: JSON.stringify({ p_game_id: gameId }),
+        })
+          .then((response) => (response.ok ? response.json().catch(() => null) : null))
+          .catch(() => null);
+      }
+
+      window.trackWin = trackWin;
       window.CONFIG = CONFIG;
     </script>
   </body>
