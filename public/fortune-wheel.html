@@ -117,15 +117,33 @@
         justify-content: center;
       }
 
-      .wheel-svg {
-        display: none;
-      }
-
-      .wheel-image {
+      .girl-fixed {
+        position: absolute;
         width: 100%;
         height: 100%;
         object-fit: contain;
+        z-index: 5;
+        pointer-events: none;
+      }
+
+      .wheel-svg-container {
+        position: absolute;
+        width: 55%;
+        height: 55%;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        z-index: 4;
+      }
+
+      .wheel-svg {
+        width: 100%;
+        height: 100%;
         filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.1));
+      }
+
+      .wheel-image {
+        display: none;
       }
 
       /* ════════════════════════════════════════════════
@@ -166,12 +184,12 @@
         animation: spin-fast 0.42s cubic-bezier(0.25, 0.46, 0.45, 0.94) 1;
       }
 
-      .wheel-image.spinning-slow {
+      .wheel-svg-container.spinning-slow {
         animation: spin-slow 20s linear infinite, wheel-bounce 0.8s ease-in-out infinite;
       }
 
-      .wheel-image.spinning-fast {
-        animation: spin-fast 0.42s cubic-bezier(0.25, 0.46, 0.45, 0.94) 1;
+      .wheel-svg-container.spinning-fast {
+        animation: spin-fast 0.42s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
       }
 
       /* ════════════════════════════════════════════════
@@ -444,8 +462,10 @@
 
       <div class="wheel-container">
         <div class="wheel-wrapper">
-          <svg class="wheel-svg" viewBox="0 0 300 300" id="wheel-svg"></svg>
-          <img class="wheel-image" src="/assets/wheel-girl.png" alt="Girl spinning wheel" />
+          <img class="girl-fixed" src="/assets/wheel-girl.png" alt="Girl spinning wheel" />
+          <div class="wheel-svg-container">
+            <svg class="wheel-svg" viewBox="0 0 300 300" id="wheel-svg"></svg>
+          </div>
         </div>
       </div>
 
@@ -867,7 +887,7 @@
       function startSlowSpin() {
         state = "slow";
         lastFrameTime = null;
-        wheelElement = document.querySelector(".wheel-image");
+        wheelElement = document.querySelector(".wheel-svg-container");
         if (wheelElement) {
           wheelElement.classList.add("spinning-slow");
         }
@@ -893,7 +913,7 @@
         const fullRotation = 10 * (2 * Math.PI); // Multiple full rotations
         const finalAngle = fullRotation + baseRotation;
 
-        wheelElement = document.querySelector(".wheel-image");
+        wheelElement = document.querySelector(".wheel-svg-container");
         wheelElement.classList.remove("spinning-slow");
         wheelElement.style.animation = "none";
         wheelElement.offsetHeight; // Trigger reflow
@@ -943,9 +963,10 @@
       }
 
       async function showResult() {
-        const wheelElement = document.querySelector(".wheel-image");
-        if (wheelElement) {
-          wheelElement.classList.remove("spinning-slow", "spinning-fast");
+        const wheelContainer = document.querySelector(".wheel-svg-container");
+        if (wheelContainer) {
+          wheelContainer.classList.remove("spinning-slow", "spinning-fast");
+          wheelContainer.style.animation = "none";
         }
 
         if (prizeIndex !== null && CONFIG.segments[prizeIndex]) {
