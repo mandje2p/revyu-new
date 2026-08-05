@@ -23,33 +23,20 @@
         min-height: 100vh;
         font-family: "Inter", sans-serif;
         overflow-x: hidden;
-        background: var(--page-bg-0, #0a0a1a);
+        background: var(--page-bg-color, #E8DCC8);
       }
 
       :root {
-        --page-tint: #1a4bcc;
-        --page-tint-dark: #0e2a80;
-        --page-tint-light: #3a7fff;
-        --page-tint-glow: rgba(26, 75, 204, 0.5);
-        --page-tint-30: rgba(26, 75, 204, 0.3);
-        --page-tint-dark-25: rgba(14, 42, 128, 0.25);
-        --page-tint-grid: rgba(58, 127, 255, 0.07);
-        --page-tint-sub: rgba(58, 127, 255, 0.55);
-        --page-tint-sub-2: rgba(58, 127, 255, 0.6);
-        --page-tint-sub-3: rgba(58, 127, 255, 0.4);
-        --page-bg-0: #0a0a1a;
-        --page-bg-1: #0d1433;
-        --page-bg-2: #080818;
-        --segment-even: #0a0a14;
-        --loss-segment-color: #ffffff;
-        --bulb-color: #ffca4f;
-        --wheel-outline-color: #1a4bcc;
-        --popup-accent-light: #3a7fff;
-        --popup-accent-dark: #0e2a80;
-        --popup-outline-soft: rgba(26, 75, 204, 0.32);
-        --popup-outline-strong: rgba(26, 75, 204, 0.6);
-        --popup-button-bg: linear-gradient(135deg, #1a4bcc 0%, #3a7fff 52%, #0e2a80 100%);
-        --popup-button-shadow: 0 4px 0 rgba(0, 0, 0, 0.55), 0 10px 24px rgba(26, 75, 204, 0.28);
+        --primary: #8B3A3A;
+        --primary-dark: #6B2A2A;
+        --primary-light: #A85050;
+        --beige: #E8DCC8;
+        --beige-dark: #D4C8B8;
+        --bulb-color: #FFB84D;
+        --wheel-outline: #8B3A3A;
+        --page-bg-color: #E8DCC8;
+        --text-dark: #3C2D2D;
+        --text-light: #E8DCC8;
       }
 
       /* ════════════════════════════════════════════════
@@ -59,45 +46,13 @@
         position: fixed;
         inset: 0;
         z-index: 0;
-        background: radial-gradient(ellipse 90% 60% at 50% -10%, var(--page-tint-30) 0%, transparent 65%),
-          radial-gradient(ellipse 60% 70% at 10% 110%, var(--page-tint-dark-25) 0%, transparent 60%),
-          linear-gradient(160deg, var(--page-bg-0) 0%, var(--page-bg-1) 50%, var(--page-bg-2) 100%);
+        background: linear-gradient(135deg, #E8DCC8 0%, #D4C8B8 100%);
         overflow: hidden;
-      }
-      .bg-img {
-        position: absolute;
-        inset: 0;
-        background-image: var(--bg-image, none);
-        background-size: cover;
-        background-position: center;
       }
       .bg-overlay {
         position: absolute;
         inset: 0;
-        background: var(--bg-overlay, rgba(10, 10, 26, 0.88));
-      }
-      .bg::after {
-        content: "";
-        position: absolute;
-        inset: 0;
-        background-image: radial-gradient(var(--dot-grid-color, rgba(58, 127, 255, 0.07)) 1px, transparent 1px);
-        background-size: 28px 28px;
-      }
-      .web {
-        position: fixed;
-        inset: 0;
-        z-index: 0;
-        overflow: hidden;
-        pointer-events: none;
-      }
-      .wl {
-        position: absolute;
-        top: 50%;
-        left: 50%;
-        height: 1px;
-        width: 200%;
-        background: linear-gradient(to right, transparent, var(--page-tint-grid), transparent);
-        transform-origin: left center;
+        background: transparent;
       }
 
       /* ════════════════════════════════════════════════
@@ -109,1510 +64,455 @@
         display: flex;
         flex-direction: column;
         align-items: center;
-        min-height: 100vh;
-        padding: 28px 20px 40px;
-        max-width: 430px;
-        margin: 0 auto;
-        width: 100%;
-      }
-
-      /* ════════════════════════════════════════════════
-         HEADER
-      ════════════════════════════════════════════════ */
-      .header {
-        width: 100%;
-        text-align: center;
-        margin-bottom: 18px;
-      }
-
-      .logo-wrap {
-        display: flex;
         justify-content: center;
-        margin-bottom: 22px;
+        min-height: 100vh;
+        padding: 20px;
       }
-      .logo-circle {
-        min-width: 90px;
-        min-height: 90px;
-        display: inline-flex;
+
+      .header {
+        display: flex;
         align-items: center;
         justify-content: center;
-        overflow: hidden;
+        padding: 16px 0;
+        width: 100%;
+        max-width: 600px;
       }
-      .logo-circle.has-text {
-        width: 90px;
-        height: 90px;
-        border-radius: 50%;
-        background: linear-gradient(135deg, #0e2a80, #1a4bcc);
-        border: 4px solid #fff;
-        box-shadow: 0 0 0 3px #1a4bcc, 0 8px 32px rgba(0, 0, 0, 0.5), 0 0 28px rgba(26, 75, 204, 0.4);
-      }
-      .logo-circle img {
-        width: auto;
-        max-width: 132px;
-        height: 78px;
-        object-fit: contain;
-      }
-      .logo-circle.has-image {
-        min-width: 132px;
-        min-height: 78px;
-        background: transparent;
-        border: none;
-        border-radius: 0;
-        box-shadow: none;
-      }
-      .logo-txt {
-        font-family: "Anton", sans-serif;
-        font-size: 13px;
-        color: #fff;
+
+      .header-content {
         text-align: center;
-        line-height: 1.2;
-        padding: 4px;
-        letter-spacing: 1px;
       }
 
-      .main-title {
+      .header-content h1 {
         font-family: "Anton", sans-serif;
-        font-size: clamp(28px, 8.4vw, 50px);
-        color: #fff;
-        text-transform: uppercase;
-        letter-spacing: 3px;
-        line-height: 1;
-        margin-bottom: 5px;
-        white-space: nowrap;
-        text-shadow: 0 3px 0 rgba(0, 0, 0, 0.5), 0 0 30px var(--page-tint-glow);
-      }
-      .subtitle {
-        font-size: 11px;
-        font-weight: 600;
-        letter-spacing: 2px;
-        color: var(--wheel-outline-color, #1a4bcc);
-        text-transform: uppercase;
-        text-shadow: 0 0 14px rgba(0, 0, 0, 0.28);
+        font-size: clamp(24px, 8vw, 48px);
+        font-weight: 700;
+        color: var(--primary);
+        margin: 0;
+        line-height: 1.1;
       }
 
-      /* ════════════════════════════════════════════════
-         POINTER
-      ════════════════════════════════════════════════ */
-      .ptr-wrap {
+      .header-content p {
+        font-size: 12px;
+        color: var(--text-dark);
+        margin: 4px 0 0 0;
+        opacity: 0.8;
+      }
+
+      .wheel-container {
+        position: relative;
+        width: min(100%, 500px);
+        aspect-ratio: 1;
+        margin: 20px 0;
         display: flex;
+        align-items: center;
         justify-content: center;
-        margin-bottom: -2px;
+      }
+
+      .wheel-wrapper {
         position: relative;
-        z-index: 5;
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
       }
-      .ptr {
-        width: 0;
-        height: 0;
-        border-left: 18px solid transparent;
-        border-right: 18px solid transparent;
-        border-top: 40px solid #fff;
-        filter: drop-shadow(0 4px 10px rgba(26, 75, 204, 0.6));
-        animation: ptr-bob 1.2s ease-in-out infinite alternate;
-      }
-      @keyframes ptr-bob {
-        from {
-          transform: translateY(0);
-        }
-        to {
-          transform: translateY(-5px);
-        }
+
+      .wheel-svg {
+        width: 100%;
+        height: 100%;
+        filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.1));
       }
 
       /* ════════════════════════════════════════════════
-         WHEEL WRAPPER
+         WHEEL ROTATION ANIMATION
       ════════════════════════════════════════════════ */
-      .wheel-wrap {
-        position: relative;
-        width: min(88vw, 360px);
-        height: min(88vw, 360px);
-        flex-shrink: 0;
-        margin: 0 auto;
-      }
-
-      .ring-outer {
-        position: absolute;
-        inset: -10px;
-        border-radius: 50%;
-        background: var(
-          --ring-outer-gradient,
-          conic-gradient(#1a4bcc, #3a7fff, #aad4ff, #1a4bcc, #0e2a80, #3a7fff, #1a4bcc)
-        );
-        animation: ring-rot 6s linear infinite;
-        filter: blur(3px);
-        opacity: 0.5;
-      }
-      @keyframes ring-rot {
+      @keyframes spin-slow {
+        from {
+          transform: rotate(0deg);
+        }
         to {
           transform: rotate(360deg);
         }
       }
 
-      .ring-mid {
-        position: absolute;
-        inset: -5px;
-        border-radius: 50%;
-        background: #0a0a1a;
-        border: 2px solid var(--wheel-outline-color, #1a4bcc);
-      }
-      .ring-inner {
-        position: absolute;
-        inset: 0;
-        border-radius: 50%;
-        border: 2px solid var(--wheel-outline-color, #1a4bcc);
-        box-shadow: 0 0 20px rgba(26, 75, 204, 0.35), inset 0 0 20px rgba(26, 75, 204, 0.08);
-        pointer-events: none;
-        z-index: 2;
-      }
-
-      #wc {
-        position: absolute;
-        inset: 0;
-        width: 100%;
-        height: 100%;
-        border-radius: 50%;
-      }
-
-      .bolt {
-        position: absolute;
-        width: 13px;
-        height: 13px;
-        border-radius: 50%;
-        background: radial-gradient(circle, #fff 20%, #3a7fff 60%, #1a4bcc 100%);
-        box-shadow: 0 0 8px #3a7fff, 0 0 18px rgba(26, 75, 204, 0.6);
-        animation: bolt-p 1s ease-in-out infinite alternate;
-        z-index: 6;
-        pointer-events: none;
-      }
-      @keyframes bolt-p {
+      @keyframes spin-fast {
         from {
-          box-shadow: 0 0 5px #3a7fff;
-          opacity: 0.6;
-          transform: scale(0.85);
+          transform: rotate(0deg);
         }
         to {
-          box-shadow: 0 0 14px #3a7fff, 0 0 28px rgba(26, 75, 204, 0.7);
-          opacity: 1;
-          transform: scale(1.15);
+          transform: rotate(3600deg);
         }
       }
 
-      .hub {
-        position: absolute;
-        top: 50%;
-        left: 50%;
-        transform: translate(-50%, -50%);
-        width: 28%;
-        height: 28%;
-        border-radius: 50%;
-        background: radial-gradient(circle at 40% 35%, #1a4bcc, #0e2a80);
-        border: 4px solid #fff;
-        box-shadow: 0 0 0 3px #1a4bcc, 0 0 24px rgba(26, 75, 204, 0.5), inset 0 2px 4px rgba(255, 255, 255, 0.15);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        z-index: 10;
-        overflow: hidden;
-        cursor: pointer;
+      .wheel-rotating {
+        animation: spin-slow 12s linear infinite;
       }
-      .hub img {
-        width: 85%;
-        height: 85%;
-        object-fit: contain;
-        pointer-events: none;
-      }
-      .hub.has-image {
-        background: radial-gradient(
-          circle at 38% 34%,
-          color-mix(in srgb, var(--wheel-outline-color, #1a4bcc) 28%, #101010) 0%,
-          #050505 72%,
-          #000000 100%
-        );
-        border: 4px solid var(--wheel-outline-color, #1a4bcc);
-        box-shadow:
-          0 0 0 3px color-mix(in srgb, var(--wheel-outline-color, #1a4bcc) 35%, rgba(255, 255, 255, 0.08)),
-          0 0 24px rgba(0, 0, 0, 0.5),
-          inset 0 1px 10px color-mix(in srgb, var(--wheel-outline-color, #1a4bcc) 20%, transparent);
-      }
-      .hub.has-image img {
-        width: 78%;
-        height: 78%;
-      }
-      .hub-lbl {
-        font-family: "Anton", sans-serif;
-        font-size: clamp(8px, 2.3vw, 12px);
-        color: #fff;
-        text-align: center;
-        line-height: 1.2;
-        pointer-events: none;
-        user-select: none;
-        padding: 4px;
-        letter-spacing: 0.5px;
-        text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+
+      .wheel-spinning-fast {
+        animation: spin-fast 0.42s cubic-bezier(0.25, 0.46, 0.45, 0.94) 1;
       }
 
       /* ════════════════════════════════════════════════
-         BOUTONS
+         GIRL CHARACTER ANIMATION
       ════════════════════════════════════════════════ */
-      .btn-wrap {
-        width: 100%;
-        max-width: 360px;
-        margin-top: 24px;
-      }
-
-      .btn-jouer {
-        width: 100%;
-        padding: 20px;
-        background: linear-gradient(
-          135deg,
-          var(--wheel-outline-color, #1a4bcc) 0%,
-          color-mix(in srgb, var(--wheel-outline-color, #1a4bcc) 74%, white) 52%,
-          color-mix(in srgb, var(--wheel-outline-color, #1a4bcc) 58%, black) 100%
-        );
-        color: #fff;
-        font-family: "Anton", sans-serif;
-        font-size: 26px;
-        letter-spacing: 6px;
-        text-transform: uppercase;
-        border: 1px solid rgba(255, 255, 255, 0.22);
-        border-radius: 50px;
-        cursor: pointer;
-        outline: none;
-        box-shadow: 0 6px 0 rgba(8, 8, 24, 0.95), 0 12px 32px rgba(0, 0, 0, 0.48);
-        transition: transform 0.1s, box-shadow 0.1s;
-        position: relative;
-        overflow: hidden;
-        text-shadow: 0 2px 6px rgba(0, 0, 0, 0.38);
-      }
-      .btn-jouer::after {
-        content: "";
-        position: absolute;
-        top: 0;
-        left: 0;
-        right: 0;
-        height: 45%;
-        background: linear-gradient(to bottom, rgba(255, 255, 255, 0.07), transparent);
-        border-radius: 50px 50px 0 0;
-        pointer-events: none;
-      }
-      .btn-jouer:active {
-        transform: translateY(4px);
-        box-shadow: 0 1px 0 #000;
-      }
-      .btn-sub {
-        text-align: center;
-        font-size: 11px;
-        color: #fff;
-        letter-spacing: 1.5px;
-        margin-top: 8px;
-        text-transform: uppercase;
-      }
-
-      .btn-ig {
-        width: 100%;
-        padding: 16px 20px;
-        background: #fff;
-        border: none;
-        border-radius: 50px;
-        cursor: pointer;
-        outline: none;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 12px;
-        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
-        animation: fade-in 0.2s ease;
-      }
-      .ig-icon {
-        width: 22px;
-        height: 22px;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        border-radius: 999px;
-        overflow: hidden;
-        background: #f3f4f6;
-        flex-shrink: 0;
-      }
-      .ig-icon img {
-        width: 100%;
-        height: 100%;
-        display: block;
-        object-fit: cover;
-      }
-      .ig-main {
-        font-family: "Anton", sans-serif;
-        font-size: 14px;
-        letter-spacing: 1.5px;
-        color: var(--page-tint);
-        text-transform: uppercase;
-        display: block;
-        line-height: 1.2;
-      }
-      .ig-sub {
-        font-family: "Inter", sans-serif;
-        font-size: 11px;
-        color: #666;
-        display: block;
-        margin-top: 2px;
-      }
-
-      .btn-stop {
-        width: 100%;
-        padding: 20px;
-        background: linear-gradient(
-          135deg,
-          var(--wheel-outline-color, #1a4bcc) 0%,
-          color-mix(in srgb, var(--wheel-outline-color, #1a4bcc) 74%, white) 52%,
-          color-mix(in srgb, var(--wheel-outline-color, #1a4bcc) 58%, black) 100%
-        );
-        color: #fff;
-        font-family: "Anton", sans-serif;
-        font-size: 22px;
-        letter-spacing: 4px;
-        text-transform: uppercase;
-        border: none;
-        border-radius: 50px;
-        cursor: pointer;
-        outline: none;
-        box-shadow: 0 6px 0 rgba(8, 8, 24, 0.95), 0 12px 32px rgba(0, 0, 0, 0.48);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 12px;
-        transition: transform 0.1s;
-        animation: fade-in 0.2s ease;
-      }
-      .btn-stop:active {
-        transform: translateY(4px);
-      }
-      .stop-dot {
-        width: 16px;
-        height: 16px;
-        border-radius: 50%;
-        background: #fff;
-        flex-shrink: 0;
-        box-shadow: 0 0 8px #fff;
-        animation: dot-p 0.8s ease-in-out infinite alternate;
-      }
-      @keyframes dot-p {
-        from {
-          opacity: 0.5;
-          transform: scale(0.8);
-        }
-        to {
-          opacity: 1;
-          transform: scale(1.2);
-        }
-      }
-      @keyframes fade-in {
-        from {
-          opacity: 0;
-          transform: translateY(6px);
-        }
-        to {
-          opacity: 1;
-          transform: translateY(0);
-        }
-      }
-
-      /* ════════════════════════════════════════════════
-         OVERLAYS
-      ════════════════════════════════════════════════ */
-      .overlay {
-        display: none;
-        position: fixed;
-        inset: 0;
-        z-index: 100;
-        background: radial-gradient(circle at 50% 10%, var(--page-tint-30) 0%, rgba(0, 0, 0, 0.88) 65%);
-        align-items: flex-start;
-        justify-content: center;
-        overflow-y: auto;
-        padding: 20px;
-      }
-      .overlay.show {
-        display: flex;
-      }
-
-      .win-card {
-        background: linear-gradient(160deg, var(--page-tint-dark) 0%, var(--page-bg-0) 100%);
-        border: 2px solid var(--wheel-outline-color, #1a4bcc);
-        border-radius: 24px;
-        padding: 36px 28px;
-        text-align: center;
-        width: 100%;
-        max-width: 320px;
-        box-shadow: 0 0 0 3px var(--popup-outline-soft), 0 0 0 7px rgba(255, 255, 255, 0.08), 0 24px 80px rgba(0, 0, 0, 0.7);
-        animation: card-pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
-        margin-top: 30px;
-      }
-      .w-emoji {
-        font-size: 52px;
-        margin-bottom: 10px;
-        line-height: 1;
-      }
-      .w-label {
-        font-family: "Anton", sans-serif;
-        font-size: 11px;
-        letter-spacing: 4px;
-        color: rgba(255, 255, 255, 0.65);
-        text-transform: uppercase;
-        margin-bottom: 6px;
-      }
-      .w-prize {
-        font-family: "Anton", sans-serif;
-        font-size: 30px;
-        color: #fff;
-        letter-spacing: 2px;
-        text-transform: uppercase;
-        margin-bottom: 8px;
-        line-height: 1.1;
-      }
-      .w-prize span {
-        color: #fff;
-      }
-      .w-sub {
-        font-size: 12px;
-        color: rgba(255, 255, 255, 0.75);
-        margin-bottom: 22px;
-      }
-      .w-btn {
-        padding: 14px 40px;
-        background: var(--popup-button-bg);
-        color: #fff;
-        font-family: "Anton", sans-serif;
-        font-size: 17px;
-        letter-spacing: 3px;
-        text-transform: uppercase;
-        border: 1px solid var(--popup-outline-strong);
-        border-radius: 12px;
-        cursor: pointer;
-        box-shadow: var(--popup-button-shadow);
-      }
-
-      .loss-card {
-        background: linear-gradient(160deg, var(--page-tint-dark) 0%, var(--page-bg-0) 100%);
-        border: 2px solid var(--wheel-outline-color, #1a4bcc);
-        border-radius: 24px;
-        padding: 32px 24px;
-        text-align: center;
-        width: 100%;
-        max-width: 340px;
-        margin-top: 16px;
-        box-shadow: 0 0 0 3px var(--popup-outline-soft), 0 0 0 7px rgba(255, 255, 255, 0.08), 0 24px 80px rgba(0, 0, 0, 0.7);
-        animation: card-pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
-      }
-      @keyframes card-pop {
-        from {
-          transform: scale(0.4) rotate(-8deg);
-          opacity: 0;
-        }
-        to {
-          transform: scale(1) rotate(0deg);
-          opacity: 1;
-        }
-      }
-      .l-emoji {
-        font-size: 48px;
-        margin-bottom: 8px;
-      }
-      .l-title {
-        font-family: "Anton", sans-serif;
-        font-size: 34px;
-        color: #fff;
-        letter-spacing: 3px;
-        margin-bottom: 16px;
-      }
-      .l-result {
-        margin: -6px 0 14px;
-        text-align: center;
-      }
-      .l-result-label {
-        font-family: "Anton", sans-serif;
-        font-size: 22px;
-        letter-spacing: 4px;
-        color: #fff;
-        text-transform: uppercase;
-        line-height: 1.1;
-      }
-      .l-result-emoji {
-        font-size: 28px;
-        margin-top: 6px;
-        line-height: 1;
-      }
-      .l-box {
-        background: rgba(255, 255, 255, 0.06);
-        border: 1px solid rgba(255, 255, 255, 0.18);
-        border-radius: 14px;
-        padding: 16px;
-        margin-bottom: 18px;
-      }
-      .l-box-t {
-        font-family: "Anton", sans-serif;
-        font-size: 14px;
-        color: #fff;
-        letter-spacing: 2px;
-        margin-bottom: 4px;
-      }
-      .l-box-s {
-        font-size: 12px;
-        color: rgba(255, 255, 255, 0.78);
-        letter-spacing: 0.5px;
-      }
-
-      .f-field {
-        width: 100%;
-        padding: 14px 16px;
-        margin-bottom: 10px;
-        background: rgba(255, 255, 255, 0.08);
-        border: 1px solid rgba(255, 255, 255, 0.18);
-        border-radius: 12px;
-        color: #fff;
-        font-size: 14px;
-        outline: none;
-        font-family: "Inter", sans-serif;
-        transition: border-color 0.2s, background 0.2s;
-      }
-      .f-field::placeholder {
-        color: rgba(200, 190, 255, 0.35);
-      }
-      .f-field:focus {
-        border-color: var(--wheel-outline-color, #1a4bcc);
-        background: rgba(255, 255, 255, 0.1);
-      }
-
-      .f-legal {
-        font-size: 10px;
-        color: rgba(255, 255, 255, 0.62);
-        line-height: 1.5;
-        margin: 0;
-        text-align: left;
-        flex: 1;
-      }
-      .f-consent {
-        display: flex;
-        align-items: flex-start;
-        gap: 10px;
-        margin: 10px 0 16px;
-        text-align: left;
-      }
-      .f-consent input {
-        width: 16px;
-        height: 16px;
-        margin-top: 1px;
-        accent-color: var(--wheel-outline-color, #1a4bcc);
-        flex-shrink: 0;
-      }
-
-      .f-error {
-        display: none;
-        width: 100%;
-        margin: 0 0 12px;
-        padding: 10px 12px;
-        border-radius: 12px;
-        border: 1px solid rgba(255, 84, 84, 0.55);
-        background: rgba(255, 84, 84, 0.14);
-        color: #fff;
-        font-size: 12px;
-        line-height: 1.4;
-        text-align: center;
-      }
-      .f-submit {
-        width: 100%;
-        padding: 16px;
-        background: var(--popup-button-bg);
-        color: #fff;
-        font-family: "Anton", sans-serif;
-        font-size: 17px;
-        letter-spacing: 3px;
-        text-transform: uppercase;
-        border: 1px solid var(--popup-outline-strong);
-        border-radius: 12px;
-        cursor: pointer;
-        outline: none;
-        margin-bottom: 12px;
-        transition: background 0.2s, color 0.2s, transform 0.2s ease, filter 0.2s ease;
-        box-shadow: var(--popup-button-shadow);
-      }
-      .f-submit:hover {
-        filter: brightness(1.08);
-        transform: translateY(-1px);
-      }
-      .f-dismiss {
-        font-size: 13px;
-        color: rgba(160, 140, 220, 0.45);
-        cursor: pointer;
-        padding: 8px;
-        display: block;
-        background: none;
-        border: none;
-        width: 100%;
-        font-family: "Inter", sans-serif;
-      }
-
-      .stop-card {
-        background: linear-gradient(160deg, var(--page-tint-dark) 0%, var(--page-bg-0) 100%);
-        border: 2px solid var(--wheel-outline-color, #1a4bcc);
-        border-radius: 24px;
-        padding: 30px 24px 24px;
-        text-align: center;
-        width: 100%;
-        max-width: 340px;
-        margin-top: 16px;
-        box-shadow: 0 0 0 3px var(--popup-outline-soft), 0 0 0 7px rgba(255, 255, 255, 0.08), 0 24px 80px rgba(0, 0, 0, 0.7);
-        animation: card-pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
-      }
-      .stop-icon {
-        font-size: 46px;
-        margin-bottom: 8px;
-      }
-      .stop-title {
-        font-family: "Anton", sans-serif;
-        font-size: 30px;
-        color: #fff;
-        letter-spacing: 3px;
-        margin-bottom: 12px;
-      }
-      .stop-sub {
-        font-size: 13px;
-        line-height: 1.6;
-        color: rgba(255, 255, 255, 0.8);
-        margin-bottom: 18px;
-      }
-      .stop-actions {
-        display: grid;
-        grid-template-columns: 1fr;
-        gap: 10px;
-      }
-      .stop-secondary-btn,
-      .stop-primary-btn {
-        width: 100%;
-        padding: 14px 16px;
-        border-radius: 12px;
-        font-family: "Anton", sans-serif;
-        font-size: 16px;
-        letter-spacing: 2px;
-        text-transform: uppercase;
-        cursor: pointer;
-        transition: transform 0.2s ease, filter 0.2s ease, background 0.2s ease;
-      }
-      .stop-secondary-btn:hover,
-      .stop-primary-btn:hover {
-        filter: brightness(1.08);
-        transform: translateY(-1px);
-      }
-      .stop-secondary-btn {
-        border: 1px solid var(--popup-outline-strong);
-        background: color-mix(in srgb, var(--wheel-outline-color, #1a4bcc) 26%, rgba(255, 255, 255, 0.06));
-        color: #fff;
-        box-shadow: 0 4px 0 rgba(0, 0, 0, 0.42), 0 8px 18px rgba(26, 75, 204, 0.16);
-      }
-      .stop-primary-btn {
-        border: 1px solid var(--popup-outline-strong);
-        background: var(--popup-button-bg);
-        color: #fff;
-        box-shadow: var(--popup-button-shadow);
-      }
-
-      .conf {
-        position: fixed;
-        pointer-events: none;
-        z-index: 99;
-        animation: conf-fall var(--d) ease-out var(--dl) forwards;
-      }
-      @keyframes conf-fall {
+      @keyframes girl-arm-wave {
         0% {
-          transform: translate(0, 0) rotate(0deg);
-          opacity: 1;
+          transform: rotate(0deg);
+          transform-origin: 85% 40%;
+        }
+        50% {
+          transform: rotate(45deg);
         }
         100% {
-          transform: translate(var(--tx), var(--ty)) rotate(var(--r));
-          opacity: 0;
+          transform: rotate(0deg);
+        }
+      }
+
+      @keyframes girl-bounce {
+        0%, 100% {
+          transform: translateY(0px);
+        }
+        50% {
+          transform: translateY(-5px);
+        }
+      }
+
+      .girl-container {
+        position: absolute;
+        width: 120px;
+        height: 140px;
+        right: -40px;
+        top: 50%;
+        transform: translateY(-50%);
+        z-index: 10;
+      }
+
+      .girl-svg {
+        width: 100%;
+        height: 100%;
+      }
+
+      .girl-arm-right {
+        animation: girl-arm-wave 0.8s ease-in-out infinite;
+        transform-origin: 85% 40%;
+      }
+
+      .girl-body.animating {
+        animation: girl-bounce 0.4s ease-in-out infinite;
+      }
+
+      /* ════════════════════════════════════════════════
+         BUTTONS
+      ════════════════════════════════════════════════ */
+      .button-group {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+        margin-top: 20px;
+      }
+
+      #s-idle,
+      #btn-ig {
+        display: none;
+      }
+
+      button {
+        padding: 12px 24px;
+        border: none;
+        border-radius: 24px;
+        font-family: "Anton", sans-serif;
+        font-size: 14px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        text-transform: uppercase;
+      }
+
+      #btn-jouer {
+        background-color: var(--primary);
+        color: white;
+        padding: 14px 32px;
+        font-size: 16px;
+      }
+
+      #btn-jouer:hover {
+        background-color: var(--primary-dark);
+        transform: translateY(-2px);
+      }
+
+      #btn-jouer:active {
+        transform: translateY(0);
+      }
+
+      #btn-ig {
+        background-color: #E4405F;
+        color: white;
+      }
+
+      #btn-ig:hover {
+        background-color: #C1345C;
+      }
+
+      #btn-stop {
+        background-color: var(--primary);
+        color: white;
+      }
+
+      #btn-stop:hover {
+        background-color: var(--primary-dark);
+      }
+
+      .button-sub {
+        font-size: 11px;
+        color: var(--text-dark);
+        opacity: 0.7;
+        font-family: "Inter", sans-serif;
+      }
+
+      /* ════════════════════════════════════════════════
+         POPUPS & MODALS
+      ════════════════════════════════════════════════ */
+      .overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.6);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        z-index: 100;
+      }
+
+      .overlay.active {
+        display: flex;
+      }
+
+      .popup {
+        background: white;
+        border-radius: 24px;
+        padding: 32px;
+        max-width: 400px;
+        width: 90%;
+        text-align: center;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+      }
+
+      .popup h2 {
+        font-size: 28px;
+        color: var(--primary);
+        margin-bottom: 12px;
+        font-family: "Anton", sans-serif;
+      }
+
+      .popup p {
+        color: var(--text-dark);
+        font-size: 14px;
+        line-height: 1.6;
+        margin-bottom: 20px;
+      }
+
+      .popup-form {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        margin-bottom: 20px;
+      }
+
+      .popup-form input {
+        padding: 10px 12px;
+        border: 2px solid var(--beige-dark);
+        border-radius: 12px;
+        font-size: 14px;
+        font-family: "Inter", sans-serif;
+      }
+
+      .popup-form input:focus {
+        outline: none;
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px rgba(139, 58, 58, 0.1);
+      }
+
+      .popup-form label {
+        font-size: 12px;
+        color: var(--text-dark);
+        text-align: left;
+        opacity: 0.7;
+      }
+
+      .popup-btn {
+        background-color: var(--primary);
+        color: white;
+        padding: 12px;
+        margin-top: 12px;
+      }
+
+      .popup-btn:hover {
+        background-color: var(--primary-dark);
+      }
+
+      /* ════════════════════════════════════════════════
+         RESPONSIVE
+      ════════════════════════════════════════════════ */
+      @media (max-width: 600px) {
+        .wheel-container {
+          margin: 16px 0;
+        }
+
+        .popup {
+          padding: 24px;
+        }
+
+        .header-content h1 {
+          font-size: 28px;
         }
       }
     </style>
   </head>
   <body>
     <div class="bg">
-      <div class="bg-img"></div>
       <div class="bg-overlay"></div>
     </div>
-    <div class="web" id="web"></div>
 
     <div class="page">
       <div class="header">
-        <div class="logo-wrap">
-          <div class="logo-circle has-text" id="logo-circle">
-            <span class="logo-txt" id="logo-txt">MON<br />LOGO</span>
-          </div>
-        </div>
-        <div class="main-title" id="main-title">TOURNE &amp; GAGNE !</div>
-        <div class="subtitle" id="subtitle">100% Gratuit — Tente ta chance !</div>
-      </div>
-
-      <div class="ptr-wrap"><div class="ptr"></div></div>
-
-      <div class="wheel-wrap" id="ww">
-        <div class="ring-outer"></div>
-        <div class="ring-mid" id="ring-mid"></div>
-        <div class="ring-inner"></div>
-        <canvas id="wc"></canvas>
-        <div class="hub" id="hub">
-          <div class="hub-lbl" id="hub-lbl">MON<br />LOGO</div>
+        <div class="header-content">
+          <h1 id="main-title">TOURNE & GAGNE !</h1>
+          <p id="subtitle">100% Gratuit — Tente ta chance !</p>
         </div>
       </div>
 
-      <div class="btn-wrap">
+      <div class="wheel-container">
+        <div class="wheel-wrapper">
+          <svg class="wheel-svg" viewBox="0 0 300 300" id="wheel-svg"></svg>
+        </div>
+        <div class="girl-container">
+          <svg class="girl-svg" viewBox="0 0 120 140" id="girl-svg"></svg>
+        </div>
+      </div>
+
+      <div class="button-group">
         <div id="s-idle">
-          <button class="btn-jouer" id="btn-jouer">JOUER</button>
-          <div class="btn-sub" id="btn-sub">Appuie pour lancer la roue</div>
+          <button id="btn-jouer">Lancer la roue</button>
+          <div class="button-sub" id="btn-sub">Clique pour tourner</div>
         </div>
-        <button class="btn-ig" id="btn-ig" style="display: none">
-          <span class="ig-icon" aria-hidden="true">
-            <img id="ig-icon-img" src="https://www.google.com/s2/favicons?domain=instagram.com&sz=64" alt="" data-platform="instagram" />
-          </span>
-          <div>
-            <span class="ig-main" id="ig-main">SUIVEZ-NOUS SUR INSTAGRAM</span>
-            <span class="ig-sub" id="ig-sub">pour débloquer l'arrêt de la roue</span>
-          </div>
+        <button id="btn-ig" style="display: none;">
+          <span id="btn-text">Suivre</span>
+          <div class="button-sub" id="btn-sub-ig">pour débloquer l'arrêt</div>
         </button>
-        <button class="btn-stop" id="btn-stop" style="display: none">
-          <div class="stop-dot"></div>
-          <span id="stop-txt">J'ARRÊTE LA ROUE</span>
-        </button>
-      </div>
-
-    </div>
-
-    <div class="overlay" id="ov-win">
-      <div class="win-card">
-        <div class="w-emoji">🎉</div>
-        <div class="w-label" id="win-label">Félicitations !</div>
-        <div class="w-prize"><span id="win-prize">—</span></div>
-        <div class="w-sub" id="win-sub">Montre cet écran à la caisse</div>
-        <div class="l-box" style="margin-top: 14px">
-          <div class="l-box-s" id="win-form-sub">Laisse tes coordonnées pour recevoir ton gain 🎁</div>
-        </div>
-        <input class="f-field" type="text" placeholder="Ton prénom" id="f-name" />
-        <input class="f-field" type="tel" placeholder="06 ou 07..." id="f-phone" />
-        <input class="f-field" type="email" placeholder="ton@email.com" id="f-email" />
-        <div class="f-error" id="f-error" role="status" aria-live="polite"></div>
-        <label class="f-consent" for="f-consent">
-          <input type="checkbox" id="f-consent" checked />
-          <p class="f-legal" id="f-legal">
-            En cliquant sur « Retenter ma chance », j'accepte que mes informations soient collectées et utilisées pour
-            m'envoyer mon lot par email. Je pourrai me désinscrire à tout moment.
-          </p>
-        </label>
-        <button class="f-submit" id="f-submit-btn" onclick="submitForm()">RÉCUPÉRER MON LOT</button>
+        <button id="btn-stop" style="display: none;">J'arrête la roue</button>
       </div>
     </div>
 
-    <div class="overlay" id="ov-loss">
-      <div class="loss-card">
-        <div class="l-emoji">😔</div>
-        <div class="l-title" id="loss-title">DOMMAGE !</div>
-        <div class="l-result" aria-hidden="true">
-          <div class="l-result-label" id="loss-result-label"></div>
-          <div class="l-result-emoji" id="loss-result-emoji"></div>
-        </div>
-        <div class="l-box">
-          <div class="l-box-t" id="loss-box-title">RETENTE TA CHANCE !</div>
-          <div class="l-box-s" id="loss-box-sub">Laisse tes coordonnées pour un 2e spin 🎰</div>
-        </div>
-        <button class="w-btn" id="loss-btn" onclick="resetGame(true)">REJOUER</button>
+    <!-- Overlays for win/loss/confirmation -->
+    <div id="overlay-action-confirm" class="overlay">
+      <div class="popup">
+        <h2 id="action-title">Confirmer l'action</h2>
+        <p id="action-desc">Continuez pour débloquer la roue</p>
+        <button id="btn-action-confirm" class="popup-btn">Confirmer</button>
+        <button id="btn-action-cancel" class="popup-btn" style="background-color: var(--beige-dark); color: var(--text-dark);">Annuler</button>
       </div>
     </div>
 
-    <div class="overlay" id="ov-stop" aria-hidden="true">
-      <div class="stop-card" role="dialog" aria-modal="true" aria-labelledby="stop-title" aria-describedby="stop-sub">
-        <div class="stop-icon">✨</div>
-        <div class="w-label" id="stop-label">Validation requise</div>
-        <div class="stop-title" id="stop-title">Tu as bien terminé l'action ?</div>
-        <div class="stop-sub" id="stop-sub">
-          Confirme que tu as bien effectué l'action demandée, comme laisser un avis ou suivre le compte, avant de
-          lancer la roue en mode rapide.
-        </div>
-        <div class="l-box">
-          <div class="l-box-t" id="stop-box-title">Dernière étape</div>
-          <div class="l-box-s" id="stop-box-sub">Une fois validée, la roue repart vite puis s'arrête automatiquement sur le résultat.</div>
-        </div>
-        <div class="stop-actions">
-          <button class="stop-secondary-btn" id="stop-cancel-btn" type="button">Je termine d'abord</button>
-          <button class="stop-primary-btn" id="stop-confirm-btn" type="button">Oui, lancer la roue</button>
-        </div>
+    <div id="overlay-win" class="overlay">
+      <div class="popup">
+        <h2 id="win-title">Félicitations !</h2>
+        <p id="win-prize">Vous avez gagné !</p>
+        <p id="win-sub" style="font-size: 12px; opacity: 0.8;">Montre cet écran à la caisse</p>
+        <button id="btn-win" class="popup-btn">Rejouer</button>
+      </div>
+    </div>
+
+    <div id="overlay-loss" class="overlay">
+      <div class="popup">
+        <h2>Dommage !</h2>
+        <p>Retente ta chance !</p>
+        <form id="form-loss" class="popup-form">
+          <label for="loss-name">Nom</label>
+          <input type="text" id="loss-name" placeholder="Votre nom" required />
+          <label for="loss-email">Email</label>
+          <input type="email" id="loss-email" placeholder="votre@email.com" required />
+          <button type="submit" class="popup-btn">Retenter ma chance</button>
+        </form>
       </div>
     </div>
 
     <script>
-      const QUERY = (function () {
-        try {
-          const params = new URLSearchParams(window.location.search || "");
-          const out = {};
-          params.forEach(function (v, k) {
-            out[k] = v;
-          });
-          return out;
-        } catch (e) {
-          return {};
-        }
-      })();
-
-      function getParentSearch() {
-        try {
-          if (window.parent && window.parent !== window && window.parent.location && typeof window.parent.location.search === "string") {
-            return window.parent.location.search || "";
-          }
-        } catch (e) {}
-        return "";
+      /* ════════════════════════════════════════════════
+         UTILITIES
+      ════════════════════════════════════════════════ */
+      function hexToRgba(hex, alpha) {
+        const r = parseInt(hex.slice(1, 3), 16);
+        const g = parseInt(hex.slice(3, 5), 16);
+        const b = parseInt(hex.slice(5, 7), 16);
+        return `rgba(${r}, ${g}, ${b}, ${alpha})`;
       }
 
-      function getQueryValue(search, key) {
-        try {
-          const params = new URLSearchParams(search || "");
-          const value = params.get(key);
-          return value && String(value).trim() ? String(value).trim() : null;
-        } catch (e) {
-          return null;
-        }
+      function getUrlParam(name) {
+        const params = new URLSearchParams(window.location.search);
+        return params.get(name);
       }
 
-      const SUPPORTED_GAME_LANGUAGES = ["fr", "en", "es"];
-      const GAME_I18N = {
+      function isRecord(value) {
+        return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+      }
+
+      function safeTrim(value) {
+        if (typeof value !== "string") return null;
+        const trimmed = value.trim();
+        return trimmed ? trimmed : null;
+      }
+
+      /* ════════════════════════════════════════════════
+         INTERNATIONALIZATION
+      ════════════════════════════════════════════════ */
+      const i18n = {
         fr: {
-          gameTitle: "TOURNE & GAGNE !",
-          gameSubtitle: "100% Gratuit — Tente ta chance !",
-          playButton: "JOUER",
-          playButtonSub: "Appuie pour lancer la roue",
-          actionInstagram: "SUIVEZ-NOUS SUR INSTAGRAM",
-          actionGoogle: "LAISSEZ UN AVIS GOOGLE",
-          actionFacebook: "SUIVEZ-NOUS SUR FACEBOOK",
-          actionTiktok: "SUIVEZ-NOUS SUR TIKTOK",
-          actionTripadvisor: "LAISSEZ UN AVIS TRIPADVISOR",
-          actionSub: "pour débloquer l'arrêt de la roue",
-          stopButton: "J'ARRÊTE LA ROUE",
-          winTitle: "Félicitations !",
-          winSub: "Montre cet écran à la caisse",
-          winFormSub: "Laisse tes coordonnées pour recevoir ton gain 🎁",
-          lossTitle: "DOMMAGE !",
-          lossBoxTitle: "RETENTE TA CHANCE !",
-          lossBoxSub: "Laisse tes coordonnées pour un 2e spin 🎰",
-          lossSubmit: "RETENTER MA CHANCE 🎰",
-          winSubmit: "RÉCUPÉRER MON LOT",
-          formLegal:
-            "En cliquant sur « Retenter ma chance », j'accepte que mes informations soient collectées et utilisées pour m'envoyer mon lot par email. Je pourrai me désinscrire à tout moment.",
-          firstNamePlaceholder: "Ton prénom",
-          phonePlaceholder: "06 ou 07...",
-          emailPlaceholder: "ton@email.com",
-          stopLabel: "Validation requise",
-          stopTitle: "Tu as bien terminé l'action ?",
-          stopSub:
-            "Confirme que tu as bien effectué l'action demandée, comme laisser un avis ou suivre le compte, avant de lancer la roue en mode rapide.",
-          stopBoxTitle: "Dernière étape",
-          stopBoxSub: "Une fois validée, la roue repart vite puis s'arrête automatiquement sur le résultat.",
-          stopCancel: "Je termine d'abord",
-          stopConfirm: "Oui, lancer la roue",
-          formAlert: "Merci de remplir tous les champs.",
-          consentError: "Merci d'accepter la collecte de tes informations avant de continuer.",
-          logSpinFallback: "Impossible d'enregistrer ta participation pour le moment.",
-          apiFallback: "Une erreur temporaire est survenue. Merci de réessayer.",
-          contactServerError: "Impossible de contacter le serveur.",
-          sendGainFallback: "Impossible d'envoyer ton gain pour le moment. Merci de réessayer dans quelques instants.",
-          lossSegmentLabel: "PERDU",
+          playButton: "LANCER LA ROUE",
+          playButtonSub: "Clique pour tourner",
+          contactServerError: "Erreur de serveur",
+          logSpinFallback: "Erreur lors de l'enregistrement du spin",
         },
         en: {
-          gameTitle: "SPIN & WIN!",
-          gameSubtitle: "100% Free — Try your luck!",
-          playButton: "PLAY",
-          playButtonSub: "Tap to spin the wheel",
-          actionInstagram: "FOLLOW US ON INSTAGRAM",
-          actionGoogle: "LEAVE A GOOGLE REVIEW",
-          actionFacebook: "FOLLOW US ON FACEBOOK",
-          actionTiktok: "FOLLOW US ON TIKTOK",
-          actionTripadvisor: "LEAVE A TRIPADVISOR REVIEW",
-          actionSub: "to unlock the wheel stop",
-          stopButton: "STOP THE WHEEL",
-          winTitle: "Congratulations!",
-          winSub: "Show this screen at checkout",
-          winFormSub: "Leave your details to receive your prize 🎁",
-          lossTitle: "TOO BAD!",
-          lossBoxTitle: "TRY AGAIN!",
-          lossBoxSub: "Leave your details for a 2nd spin 🎰",
-          lossSubmit: "TRY AGAIN 🎰",
-          winSubmit: "CLAIM MY PRIZE",
-          formLegal:
-            "By clicking on \"Try again\", I agree that my information may be collected and used to send me my prize by email. I can unsubscribe at any time.",
-          firstNamePlaceholder: "Your first name",
-          phonePlaceholder: "Phone number",
-          emailPlaceholder: "your@email.com",
-          stopLabel: "Confirmation required",
-          stopTitle: "Did you complete the action?",
-          stopSub: "Confirm that you completed the requested action, such as leaving a review or following the account, before starting the fast spin.",
-          stopBoxTitle: "Last step",
-          stopBoxSub: "Once confirmed, the wheel spins fast and stops automatically on the result.",
-          stopCancel: "I'll finish first",
-          stopConfirm: "Yes, start the wheel",
-          formAlert: "Please fill in all fields.",
-          consentError: "Please accept the use of your information before continuing.",
-          logSpinFallback: "We couldn't save your participation right now.",
-          apiFallback: "A temporary error occurred. Please try again.",
-          contactServerError: "Unable to contact the server.",
-          sendGainFallback: "Unable to send your prize right now. Please try again in a few moments.",
-          lossSegmentLabel: "LOSE",
+          playButton: "SPIN THE WHEEL",
+          playButtonSub: "Click to spin",
+          contactServerError: "Server error",
+          logSpinFallback: "Error recording spin",
         },
         es: {
-          gameTitle: "¡GIRA Y GANA!",
-          gameSubtitle: "100% Gratis — ¡Prueba tu suerte!",
-          playButton: "JUGAR",
-          playButtonSub: "Pulsa para girar la ruleta",
-          actionInstagram: "SÍGUENOS EN INSTAGRAM",
-          actionGoogle: "DEJA UNA RESEÑA EN GOOGLE",
-          actionFacebook: "SÍGUENOS EN FACEBOOK",
-          actionTiktok: "SÍGUENOS EN TIKTOK",
-          actionTripadvisor: "DEJA UNA RESEÑA EN TRIPADVISOR",
-          actionSub: "para desbloquear la parada de la ruleta",
-          stopButton: "DETENER LA RULETA",
-          winTitle: "¡Felicidades!",
-          winSub: "Muestra esta pantalla en caja",
-          winFormSub: "Deja tus datos para recibir tu premio 🎁",
-          lossTitle: "¡QUÉ PENA!",
-          lossBoxTitle: "¡INTÉNTALO DE NUEVO!",
-          lossBoxSub: "Deja tus datos para un segundo giro 🎰",
-          lossSubmit: "VOLVER A INTENTAR 🎰",
-          winSubmit: "RECUPERAR MI PREMIO",
-          formLegal:
-            "Al hacer clic en « Volver a intentarlo », acepto que mis datos se recopilen y se utilicen para enviarme mi premio por email. Podré darme de baja en cualquier momento.",
-          firstNamePlaceholder: "Tu nombre",
-          phonePlaceholder: "Número de teléfono",
-          emailPlaceholder: "tu@email.com",
-          stopLabel: "Validación requerida",
-          stopTitle: "¿Has terminado la acción?",
-          stopSub: "Confirma que has realizado la acción solicitada, como dejar una reseña o seguir la cuenta, antes de iniciar el giro rápido.",
-          stopBoxTitle: "Último paso",
-          stopBoxSub: "Una vez validado, la ruleta gira rápido y se detiene automáticamente en el resultado.",
-          stopCancel: "Primero termino",
-          stopConfirm: "Sí, iniciar la ruleta",
-          formAlert: "Por favor, completa todos los campos.",
-          consentError: "Acepta el uso de tus datos antes de continuar.",
-          logSpinFallback: "No hemos podido registrar tu participación por el momento.",
-          apiFallback: "Se ha producido un error temporal. Inténtalo de nuevo.",
-          contactServerError: "No se puede contactar con el servidor.",
-          sendGainFallback: "No podemos enviarte tu premio ahora mismo. Inténtalo de nuevo en unos instantes.",
-          lossSegmentLabel: "PIERDE",
+          playButton: "GIRAR LA RUEDA",
+          playButtonSub: "Haz clic para girar",
+          contactServerError: "Error del servidor",
+          logSpinFallback: "Error al registrar la tirada",
         },
       };
 
-      function normalizeGameLanguage(value) {
-        if (typeof value !== "string") return "fr";
-        var normalized = value.trim().toLowerCase();
-        return SUPPORTED_GAME_LANGUAGES.indexOf(normalized) >= 0 ? normalized : "fr";
+      function getI18n(lang = "fr") {
+        return i18n[lang] || i18n.fr;
       }
 
-      function getGameI18n(lang) {
-        return GAME_I18N[normalizeGameLanguage(lang)] || GAME_I18N.fr;
+      /* ════════════════════════════════════════════════
+         RUNTIME PARAMETERS
+      ════════════════════════════════════════════════ */
+      function getRuntimeGameId() {
+        return getUrlParam("gameId") || window.__GAME_ID || null;
       }
-
-      function applyGameLanguage(lang) {
-        var strings = getGameI18n(lang);
-        CONFIG.gameLanguage = normalizeGameLanguage(lang);
-        CONFIG.gameTitle = strings.gameTitle;
-        CONFIG.gameSubtitle = strings.gameSubtitle;
-        CONFIG.btnInstagramText = strings.actionInstagram;
-        CONFIG.btnInstagramSub = strings.actionSub;
-        CONFIG.btnStopText = strings.stopButton;
-        CONFIG.winTitle = strings.winTitle;
-        CONFIG.winSub = strings.winSub;
-        CONFIG.lossTitleText = strings.lossTitle;
-        CONFIG.lossBoxTitle = strings.lossBoxTitle;
-        CONFIG.lossBoxSub = strings.lossBoxSub;
-        CONFIG.lossSubmitText = strings.lossSubmit;
-        CONFIG.winSubmitText = strings.winSubmit;
-        CONFIG.formLegal = strings.formLegal;
-        if (Array.isArray(CONFIG.segments)) {
-          CONFIG.segments = CONFIG.segments.map(function (segment) {
-            if (!segment || typeof segment !== "object" || segment.win !== false) return segment;
-            return Object.assign({}, segment, { label: strings.lossSegmentLabel });
-          });
-        }
-      }
-
-      /**
-       * Tente de retrouver le `gameId` pertinent pour le jeu :
-       * - priorise `localStorage["revyu.games.selectedId"]`
-       * - fallback : 1er jeu trouvé dans `localStorage["revyu.games.v1"]`
-       *
-       * @returns {string|null} L'UUID du jeu, ou `null` si introuvable.
-       * @example
-       * // Si ?gameId= absent de l'URL, on bascule sur le storage :
-       * const id = getGameIdFromStorage();
-       */
-      function getGameIdFromStorage() {
-        try {
-          const selectedId = window.localStorage.getItem("revyu.games.selectedId");
-          if (selectedId && normalizePublicGameId(selectedId)) return normalizePublicGameId(selectedId);
-
-          const gamesRaw = window.localStorage.getItem("revyu.games.v1");
-          if (!gamesRaw) return null;
-          const parsed = JSON.parse(gamesRaw);
-          if (!Array.isArray(parsed) || parsed.length === 0) return null;
-
-          const first = parsed.find(function (g) {
-            return g && typeof g === "object" && typeof g.id === "string" && String(g.id).trim();
-          });
-          return first ? normalizePublicGameId(String(first.id).trim()) : null;
-        } catch (e) {
-          return null;
-        }
-      }
-
-      function normalizePublicGameId(value) {
-        if (typeof value !== "string") return null;
-        var trimmed = String(value).trim();
-        return /^[A-Za-z0-9_-]{1,120}$/.test(trimmed) ? trimmed : null;
-      }
-
-      /**
-       * Normalise une URL publique absolue et rejette les schémas non sûrs.
-       * @param {unknown} value URL candidate lue depuis l'URL, le storage ou le payload public.
-       * @param {{ allowHttpLocalhost?: boolean } | null | undefined} options Options de validation pour les usages dev/public.
-       * @returns {string | null} URL normalisée prête à l'usage, sinon `null`.
-       * @throws {never} Ne lève pas d'erreur ; retourne `null` pour toute URL invalide.
-       * @example
-       * sanitizePublicAbsoluteUrl("https://app.revyu.fr/review");
-       */
-      function sanitizePublicAbsoluteUrl(value, options) {
-        if (typeof value !== "string") return null;
-        var trimmed = value.trim();
-        if (!trimmed) return null;
-        try {
-          var url = new URL(trimmed);
-          var protocol = String(url.protocol || "").toLowerCase();
-          var hostname = String(url.hostname || "").toLowerCase();
-          var isLocalhost = hostname === "localhost" || hostname === "127.0.0.1";
-          if (protocol === "https:") return url.toString();
-          if (protocol === "http:" && Boolean(options && options.allowHttpLocalhost) && isLocalhost) {
-            return url.toString();
-          }
-          return null;
-        } catch (e) {
-          return null;
-        }
-      }
-
-      /**
-       * Normalise l'URL de base Supabase utilisée par la roue publique.
-       * @param {unknown} value Valeur brute (`sbUrl`) provenant de l'URL ou du storage.
-       * @returns {string | null} Origine HTTP(S) de Supabase sans chemin, querystring ni hash.
-       * @throws {never} Ne lève pas d'erreur ; retourne `null` si la valeur n'est pas exploitable.
-       * @example
-       * sanitizeSupabaseBaseUrl("https://demo.supabase.co/rest/v1");
-       */
-      function sanitizeSupabaseBaseUrl(value) {
-        var normalized = sanitizePublicAbsoluteUrl(value, { allowHttpLocalhost: true });
-        if (!normalized) return null;
-        try {
-          var url = new URL(normalized);
-          return url.origin.replace(/\/+$/, "");
-        } catch (e) {
-          return null;
-        }
-      }
-
-      const PARENT_SEARCH = getParentSearch();
-      const PUBLIC_SB_URL_STORAGE_KEY = "revyu.public.supabase.url";
-      const PUBLIC_SB_ANON_KEY_STORAGE_KEY = "revyu.public.supabase.anonKey";
-      const PUBLIC_RUNTIME_API_URL = "/api/public-runtime";
-
-      function getPublicRuntimeValueFromStorage(key) {
-        try {
-          const value = window.localStorage.getItem(key);
-          return value && String(value).trim() ? String(value).trim() : null;
-        } catch (e) {
-          return null;
-        }
-      }
-
-      const SB_URL =
-        sanitizeSupabaseBaseUrl(getQueryValue(window.location.search, "sbUrl")) ||
-        sanitizeSupabaseBaseUrl(getQueryValue(PARENT_SEARCH, "sbUrl")) ||
-        sanitizeSupabaseBaseUrl(getPublicRuntimeValueFromStorage(PUBLIC_SB_URL_STORAGE_KEY));
-      const SB_ANON_KEY =
-        getQueryValue(window.location.search, "sbAnonKey") ||
-        getQueryValue(PARENT_SEARCH, "sbAnonKey") ||
-        getPublicRuntimeValueFromStorage(PUBLIC_SB_ANON_KEY_STORAGE_KEY);
-      const GAME_ID =
-        normalizePublicGameId(getQueryValue(window.location.search, "gameId")) ||
-        normalizePublicGameId(getQueryValue(PARENT_SEARCH, "gameId")) ||
-        getGameIdFromStorage();
 
       function getRuntimeSbUrl() {
-        return (
-          sanitizeSupabaseBaseUrl(getQueryValue(window.location.search, "sbUrl")) ||
-          sanitizeSupabaseBaseUrl(getQueryValue(PARENT_SEARCH, "sbUrl")) ||
-          sanitizeSupabaseBaseUrl(getPublicRuntimeValueFromStorage(PUBLIC_SB_URL_STORAGE_KEY)) ||
-          SB_URL ||
-          null
-        );
+        return getUrlParam("sbUrl") || window.__SB_URL || null;
       }
 
       function getRuntimeSbAnonKey() {
-        return (
-          getQueryValue(window.location.search, "sbAnonKey") ||
-          getQueryValue(PARENT_SEARCH, "sbAnonKey") ||
-          getPublicRuntimeValueFromStorage(PUBLIC_SB_ANON_KEY_STORAGE_KEY) ||
-          SB_ANON_KEY ||
-          null
-        );
+        return getUrlParam("sbAnonKey") || window.__SB_ANON_KEY || null;
       }
 
-      function getRuntimeGameId() {
-        return (
-          normalizePublicGameId(getQueryValue(window.location.search, "gameId")) ||
-          normalizePublicGameId(getQueryValue(PARENT_SEARCH, "gameId")) ||
-          getGameIdFromStorage() ||
-          GAME_ID ||
-          null
-        );
-      }
-
-      let PUBLIC_RUNTIME_PROMISE = null;
-
-      function persistPublicSupabaseRuntime(url, anonKey) {
-        try {
-          if (url) window.localStorage.setItem(PUBLIC_SB_URL_STORAGE_KEY, url);
-          if (anonKey) window.localStorage.setItem(PUBLIC_SB_ANON_KEY_STORAGE_KEY, anonKey);
-        } catch (error) {}
-      }
-
-      function readPublicSupabaseRuntime() {
-        var url = getRuntimeSbUrl();
-        var anonKey = getRuntimeSbAnonKey();
-        if (url && anonKey) return Promise.resolve({ url: url, anonKey: anonKey });
-        if (PUBLIC_RUNTIME_PROMISE) return PUBLIC_RUNTIME_PROMISE;
-
-        PUBLIC_RUNTIME_PROMISE = fetch(PUBLIC_RUNTIME_API_URL, {
-          method: "GET",
-          headers: { Accept: "application/json" },
-        })
-          .then(function (response) {
-            if (!response.ok) return null;
-            return response.json().catch(function () {
-              return null;
-            });
-          })
-          .then(function (runtime) {
-            if (!runtime || typeof runtime !== "object") return null;
-            var nextUrl = sanitizeSupabaseBaseUrl(runtime.url);
-            var nextAnonKey = typeof runtime.anonKey === "string" && runtime.anonKey.trim() ? runtime.anonKey.trim() : null;
-            if (!nextUrl || !nextAnonKey) return null;
-            persistPublicSupabaseRuntime(nextUrl, nextAnonKey);
-            return { url: nextUrl, anonKey: nextAnonKey };
-          })
-          .catch(function () {
-            return null;
-          })
-          .finally(function () {
-            PUBLIC_RUNTIME_PROMISE = null;
-          });
-
-        return PUBLIC_RUNTIME_PROMISE;
-      }
-
-      const LOG_SPIN_API_URL = "/api/log-spin";
-      const GAIN_EMAIL_API_URL = "/api/send-gain-email";
-
-      let LAST_WIN_ID = null;
-      let LAST_PRIZE_LABEL = null;
-      let LAST_WIN_REQUEST = Promise.resolve(null);
-
-      function emitWheelDebug(type, detail) {
-        try {
-          window.dispatchEvent(
-            new CustomEvent("revyu:wheel-debug", {
-              detail: {
-                type: type,
-                detail: detail || null,
-              },
-            }),
-          );
-        } catch (e) {}
-      }
-
-      function createExternalId() {
-        return (
-          (window.crypto && typeof window.crypto.randomUUID === "function" && window.crypto.randomUUID()) ||
-          "ex_" + Math.random().toString(16).slice(2) + Date.now().toString(16)
-        );
-      }
-
-      let PLAYER_EXTERNAL_ID = createExternalId();
-
-      function callLogSpinEdgeFunction(payload) {
-        const gameId = getRuntimeGameId();
-        if (!gameId) return Promise.resolve(null);
-
-        return fetch(LOG_SPIN_API_URL, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(
-            Object.assign(
-              {
-                gameId: gameId,
-                externalId: PLAYER_EXTERNAL_ID,
-              },
-              payload || {},
-            ),
-          ),
-        })
-          .then(function (response) {
-            if (response && response.status !== 404) return response;
-            return readPublicSupabaseRuntime().then(function (runtime) {
-              const sbUrl = runtime && runtime.url ? runtime.url : getRuntimeSbUrl();
-              const sbAnonKey = runtime && runtime.anonKey ? runtime.anonKey : getRuntimeSbAnonKey();
-              if (!sbUrl) return null;
-
-              const edgeLogSpinUrl = sbUrl.replace(/\/+$/, "") + "/functions/v1/log-spin";
-
-              const headers = { "Content-Type": "application/json" };
-              if (sbAnonKey) {
-                headers["apikey"] = sbAnonKey;
-                headers["Authorization"] = "Bearer " + sbAnonKey;
-              }
-
-              return fetch(edgeLogSpinUrl, {
-                method: "POST",
-                headers: headers,
-                body: JSON.stringify(
-                  Object.assign(
-                    {
-                      gameId: gameId,
-                      externalId: PLAYER_EXTERNAL_ID,
-                    },
-                    payload || {},
-                  ),
-                ),
-              }).catch(function () {
-                return null;
-              });
-            });
-          })
-          .catch(function () {
-            return null;
-          });
-      }
-
-      function callGainEmailApi(payload) {
-        return fetch(GAIN_EMAIL_API_URL, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload || {}),
-        }).catch(function () {
-          return null;
-        });
-      }
-
-      /**
-       * Lit de façon sûre le JSON d'une réponse fetch.
-       * @param {Response | null} response Réponse HTTP à décoder.
-       * @returns {Promise<Record<string, unknown> | null>} Payload JSON ou `null` si absent/invalide.
-       * @throws {never} Retourne `null` quand le corps n'est pas lisible.
-       * @example
-       * const payload = await readJsonResponse(response);
-       */
-      function readJsonResponse(response) {
-        if (!response || typeof response.json !== "function") return Promise.resolve(null);
-        return response.json().catch(function () {
-          return null;
-        });
-      }
-
-      /**
-       * Convertit les variantes backend de conflit email en message utilisateur clair.
-       * @param {string | null | undefined} message Message brut renvoyé par `log-spin`.
-       * @returns {string} Message prêt à afficher dans le formulaire public.
-       * @throws {never} Retourne un message générique si aucun texte exploitable n'est disponible.
-       * @example
-       * normalizeLogSpinErrorMessage("Email already exists");
-       */
-      function normalizeLogSpinErrorMessage(message) {
-        var rawMessage = typeof message === "string" ? message.trim() : "";
-        if (!rawMessage) return getGameI18n(CONFIG.gameLanguage).logSpinFallback;
-        var lower = rawMessage.toLowerCase();
-        if (
-          lower === "email already exists" ||
-          lower.includes("already used") ||
-          lower.includes("déjà utilisé") ||
-          lower.includes("already exists")
-        ) {
-          return "Cet email a déjà été utilisé.";
-        }
-        if (lower.includes("already won") || lower.includes("déjà joué") || lower.includes("déjà gagné")) {
-          return "Cet email a déjà gagné.";
-        }
-        return rawMessage;
-      }
-
-      /**
-       * Masque les erreurs techniques des APIs publiques pour n'afficher qu'un message lisible.
-       * @param {string | null | undefined} message Message brut renvoyé par l'API.
-       * @param {string | null | undefined} fallbackMessage Message par défaut pour le contexte courant.
-       * @returns {string} Message utilisateur sûr à afficher dans le formulaire.
-       * @throws {never} Retourne toujours une chaîne exploitable.
-       * @example
-       * normalizePublicApiErrorMessage("Missing or invalid internal secret", "Impossible d'envoyer le gain.");
-       */
-      function normalizePublicApiErrorMessage(message, fallbackMessage) {
-        var rawMessage = typeof message === "string" ? message.trim() : "";
-        var safeFallback =
-          typeof fallbackMessage === "string" && fallbackMessage.trim()
-            ? fallbackMessage.trim()
-            : getGameI18n(CONFIG.gameLanguage).apiFallback;
-        if (!rawMessage) return safeFallback;
-        var lower = rawMessage.toLowerCase();
-        if (lower === "win not found" || lower.includes("win not found")) {
-          return "Gain introuvable.";
-        }
-        if (
-          lower.includes("missing or invalid internal secret") ||
-          lower.includes("internal secret") ||
-          lower.includes("service_role") ||
-          lower.includes("service role")
-        ) {
-          return safeFallback;
-        }
-        if (
-          lower.includes("failed to upsert player") ||
-          lower.includes("failed to lookup player") ||
-          lower.includes("failed to lookup existing wins") ||
-          lower.includes("unable to resolve player")
-        ) {
-          return getGameI18n(CONFIG.gameLanguage).logSpinFallback;
-        }
-        return rawMessage;
-      }
-
-      /**
-       * Enregistre le spin côté backend et peut remonter un conflit email bloquant au formulaire.
-       * @param {Record<string, unknown> | null | undefined} payload Données envoyées à `log-spin`.
-       * @param {{ throwOnError?: boolean } | null | undefined} options Options de gestion d'erreur pour le flux public.
-       * @returns {Promise<Record<string, unknown> | null>} Réponse JSON Supabase ou `null` si l'appel est ignoré.
-       * @throws {Error} Lance une erreur métier normalisée si `throwOnError` vaut `true` (affiche `json.details` si présent).
-       * @example
-       * await trackWin({ email: "client@revyu.fr" }, { throwOnError: true });
-       */
-      function trackWin(payload, options) {
-        var shouldThrowOnError = Boolean(options && options.throwOnError);
-        return callLogSpinEdgeFunction(payload)
-          .then(function (resp) {
-            if (!resp) {
-              if (shouldThrowOnError) throw new Error(getGameI18n(CONFIG.gameLanguage).contactServerError);
-              return null;
-            }
-            return readJsonResponse(resp).then(function (json) {
-              if (!resp.ok) {
-                var serverMessage = "";
-                if (json && typeof json === "object") {
-                  serverMessage =
-                    typeof json.details === "string" && json.details.trim()
-                      ? String(json.details)
-                      : json.error || json.message
-                        ? String(json.error || json.message)
-                        : "";
-                }
-                var errorMessage = normalizeLogSpinErrorMessage(serverMessage);
-                if (shouldThrowOnError) throw new Error(errorMessage);
-                return null;
-              }
-              if (json && typeof json === "object") {
-                if (typeof json.winId === "string") LAST_WIN_ID = json.winId;
-                else if (typeof json.win_id === "string") LAST_WIN_ID = json.win_id;
-              }
-              return json;
-            });
-          })
-          .catch(function (error) {
-            if (shouldThrowOnError) {
-              if (error instanceof Error) throw error;
-              throw new Error(getGameI18n(CONFIG.gameLanguage).logSpinFallback);
-            }
-            return null;
-          });
-      }
-      window.trackWin = trackWin;
-
-      function callPublicGamePayloadRpc() {
-        const gameId = getRuntimeGameId();
-        if (!gameId) return Promise.resolve(null);
-        return readPublicSupabaseRuntime().then(function (runtime) {
-          const sbUrl = runtime && runtime.url ? runtime.url : getRuntimeSbUrl();
-          const sbAnonKey = runtime && runtime.anonKey ? runtime.anonKey : getRuntimeSbAnonKey();
-          if (!sbUrl || !sbAnonKey) return null;
-          return fetch(sbUrl.replace(/\/+$/, "") + "/rest/v1/rpc/get_public_game_payload", {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              apikey: sbAnonKey,
-              Authorization: "Bearer " + sbAnonKey,
-            },
-            body: JSON.stringify({ p_game_id: gameId }),
-          })
-            .then(function (response) {
-              if (!response.ok) return null;
-              return response.json().catch(function () {
-                return null;
-              });
-            })
-            .catch(function () {
-              return null;
-            });
-        });
-      }
-
-      // #region debug-point A:wheel-runtime
-      function reportWheelDebug(hypothesisId, msg, data) {
-        try {
-          fetch("http://127.0.0.1:7777/event", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              sessionId: "wheel-always-loss",
-              runId: "pre-fix",
-              hypothesisId: hypothesisId,
-              location: "public/fortune-wheel.html",
-              msg: "[DEBUG] " + msg,
-              data: data && typeof data === "object" ? data : {},
-              ts: Date.now(),
-            }),
-          }).catch(function () {});
-        } catch (error) {}
-      }
-      // #endregion
-
+      /* ════════════════════════════════════════════════
+         CONFIGURATION
+      ════════════════════════════════════════════════ */
       const CONFIG = {
         gameLanguage: "fr",
-        logoText: "MON\nLOGO",
-        logoImageSrc: null,
-        subLabel: "Premier Berliner — Hauts de France",
         gameTitle: "TOURNE & GAGNE !",
         gameSubtitle: "100% Gratuit — Tente ta chance !",
-
-        pageTint: "#1a4bcc",
-        primary: "#1a4bcc",
-        primaryDark: "#0e2a80",
-        primaryLight: "#3a7fff",
-        segmentEven: "#0a0a14",
-        lossSegment: "#ffffff",
-        segmentOdd: "#e8eeff",
-        textEven: "#e8eeff",
-        textOdd: "#0a0a14",
-        bgColor: "#0a0a1a",
-        bulbColor: "#ffca4f",
-        wheelOutlineColor: "#1a4bcc",
-        businessName: "",
-        businessAddress: "",
-
-        backgroundImageUrl: null,
-        backgroundTramage: 0.88,
-
+        logoImageSrc: null,
         segments: [
           { label: "PERDU", emoji: "😒", win: false },
           { label: "BOISSON", emoji: "🥤", win: true },
@@ -1623,111 +523,60 @@
           { label: "PERDU", emoji: "😒", win: false },
           { label: "TIRAMISU", emoji: "🍰", win: true },
         ],
-
         lossProbabilityPct: 10,
         actions: [],
         currentActionSource: "instagram",
-
         btnInstagramUrl: "https://instagram.com/moncompte",
-        btnInstagramText: "SUIVEZ-NOUS SUR INSTAGRAM",
-        btnInstagramSub: "pour débloquer l'arrêt de la roue",
-        btnStopText: "J'ARRÊTE LA ROUE",
-        winTitle: "Félicitations !",
-        winSub: "Montre cet écran à la caisse",
-        winBtnText: "REJOUER",
-        lossTitleText: "DOMMAGE !",
-        lossBoxTitle: "RETENTE TA CHANCE !",
-        lossBoxSub: "Laisse tes coordonnées pour un 2e spin 🎰",
-        lossSubmitText: "RETENTER MA CHANCE 🎰",
-        winSubmitText: "RÉCUPÉRER MON LOT",
-        formLegal: "En cliquant, j'accepte que mes informations soient collectées pour m'envoyer mon lot par email.",
-
-        webhookUrl: null,
-
       };
 
-      applyGameLanguage(CONFIG.gameLanguage);
-
-      (function applyBusinessFromQuery() {
-        try {
-          var name = typeof QUERY.businessName === "string" ? QUERY.businessName.trim() : "";
-          var address = typeof QUERY.businessAddress === "string" ? QUERY.businessAddress.trim() : "";
-          if (name) CONFIG.businessName = name;
-          if (address) CONFIG.businessAddress = address;
-        } catch (e) {}
-      })();
-
+      /* ════════════════════════════════════════════════
+         LOAD CONFIGURATION FROM STORAGE
+      ════════════════════════════════════════════════ */
       (function applyStoredPrizes() {
         try {
-          var prizes = null;
-          var storedLossProbabilityPct = null;
-
-          var wheelPrizesRaw = window.localStorage.getItem("revyu.wheelPrizes.v1");
+          let prizes = null;
+          const wheelPrizesRaw = window.localStorage.getItem("revyu.wheelPrizes.v1");
           if (wheelPrizesRaw) {
-            var wheelParsed = JSON.parse(wheelPrizesRaw);
+            const wheelParsed = JSON.parse(wheelPrizesRaw);
             if (Array.isArray(wheelParsed)) prizes = wheelParsed;
-            else if (wheelParsed && typeof wheelParsed === "object") {
-              if (Array.isArray(wheelParsed.prizes)) prizes = wheelParsed.prizes;
-              if (typeof wheelParsed.lossProbabilityPct === "number") storedLossProbabilityPct = wheelParsed.lossProbabilityPct;
-            }
+            else if (isRecord(wheelParsed) && Array.isArray(wheelParsed.prizes)) prizes = wheelParsed.prizes;
           }
 
           if (!Array.isArray(prizes) || prizes.length === 0) {
-            var gamesRaw = window.localStorage.getItem("revyu.games.v1");
+            const gamesRaw = window.localStorage.getItem("revyu.games.v1");
             if (!gamesRaw) return;
-
-            var parsedGames = JSON.parse(gamesRaw);
+            const parsedGames = JSON.parse(gamesRaw);
             if (!Array.isArray(parsedGames) || parsedGames.length === 0) return;
-
-            var selectedIdRaw = window.localStorage.getItem("revyu.games.selectedId");
-            var selectedId = selectedIdRaw && String(selectedIdRaw).trim() ? String(selectedIdRaw).trim() : null;
-
-            var selectedGame = null;
+            const selectedId = window.localStorage.getItem("revyu.games.selectedId");
+            let selectedGame = null;
             if (selectedId) {
-              selectedGame = parsedGames.find(function (g) {
-                return g && typeof g === "object" && String(g.id) === selectedId;
-              });
+              selectedGame = parsedGames.find((g) => g && typeof g === "object" && String(g.id) === selectedId);
             }
             if (!selectedGame) {
-              selectedGame = parsedGames.find(function (g) {
-                return g && typeof g === "object";
-              });
+              selectedGame = parsedGames.find((g) => g && typeof g === "object");
             }
             if (!selectedGame || typeof selectedGame !== "object") return;
-
             if (Array.isArray(selectedGame.prizes)) prizes = selectedGame.prizes;
-            else if (selectedGame.config && typeof selectedGame.config === "object" && Array.isArray(selectedGame.config.prizes)) {
+            else if (selectedGame.config && isRecord(selectedGame.config) && Array.isArray(selectedGame.config.prizes)) {
               prizes = selectedGame.config.prizes;
             }
           }
 
           if (!Array.isArray(prizes) || prizes.length === 0) return;
 
-          if (typeof storedLossProbabilityPct === "number" && Number.isFinite(storedLossProbabilityPct)) {
-            CONFIG.lossProbabilityPct = Math.max(0, Math.min(100, Math.round(storedLossProbabilityPct)));
-          }
-
-          var winSegments = prizes
-            .map(function (p) {
-              if (!p || typeof p !== "object") return null;
-              var name = typeof p.name === "string" ? p.name.trim() : "";
-              if (!name) return null;
-              if (name.toLowerCase() === "perdu") return null;
-              var probRaw = typeof p.probability === "number" ? p.probability : null;
-              var prob = typeof probRaw === "number" && Number.isFinite(probRaw) ? Math.max(0, Math.min(100, probRaw)) : 0;
-              return { label: name.toUpperCase(), win: true, probabilityPct: prob };
+          const winSegments = prizes
+            .map((p) => {
+              if (!isRecord(p)) return null;
+              const name = typeof p.name === "string" ? p.name.trim() : "";
+              if (!name || name.toLowerCase() === "perdu") return null;
+              return { label: name.toUpperCase(), win: true };
             })
             .filter(Boolean);
 
           if (winSegments.length > 0) {
-            var segments = winSegments.slice();
+            const segments = winSegments.slice();
             if (CONFIG.lossProbabilityPct > 0) {
-              segments.push({
-                label: "PERDU",
-                emoji: "😞",
-                win: false,
-                probabilityPct: CONFIG.lossProbabilityPct,
-              });
+              segments.push({ label: "PERDU", emoji: "😞", win: false });
             }
             CONFIG.segments = segments;
           }
@@ -1736,1554 +585,444 @@
 
       (function applyStoredActions() {
         try {
-          var actions = null;
-          var hasRemoteRuntime = Boolean(getRuntimeSbUrl() && getRuntimeGameId());
-
-          if (!hasRemoteRuntime) {
-            var wheelActionsRaw = window.localStorage.getItem("revyu.wheelActions.v1");
-            if (wheelActionsRaw) {
-              var wheelParsed = JSON.parse(wheelActionsRaw);
-              if (Array.isArray(wheelParsed)) actions = wheelParsed;
-            }
+          let actions = null;
+          const wheelActionsRaw = window.localStorage.getItem("revyu.wheelActions.v1");
+          if (wheelActionsRaw) {
+            const wheelParsed = JSON.parse(wheelActionsRaw);
+            if (Array.isArray(wheelParsed)) actions = wheelParsed;
           }
 
           if (!Array.isArray(actions) || actions.length === 0) {
-            var gamesRaw = window.localStorage.getItem("revyu.games.v1");
+            const gamesRaw = window.localStorage.getItem("revyu.games.v1");
             if (!gamesRaw) return;
-
-            var parsedGames = JSON.parse(gamesRaw);
+            const parsedGames = JSON.parse(gamesRaw);
             if (!Array.isArray(parsedGames) || parsedGames.length === 0) return;
-
-            var selectedIdRaw = window.localStorage.getItem("revyu.games.selectedId");
-            var selectedId = selectedIdRaw && String(selectedIdRaw).trim() ? String(selectedIdRaw).trim() : null;
-
-            var selectedGame = null;
+            const selectedId = window.localStorage.getItem("revyu.games.selectedId");
+            let selectedGame = null;
             if (selectedId) {
-              selectedGame = parsedGames.find(function (g) {
-                return g && typeof g === "object" && String(g.id) === selectedId;
-              });
+              selectedGame = parsedGames.find((g) => g && typeof g === "object" && String(g.id) === selectedId);
             }
             if (!selectedGame) {
-              selectedGame = parsedGames.find(function (g) {
-                return g && typeof g === "object";
-              });
+              selectedGame = parsedGames.find((g) => g && typeof g === "object");
             }
             if (!selectedGame || typeof selectedGame !== "object") return;
-
             if (Array.isArray(selectedGame.actions)) actions = selectedGame.actions;
-            else if (selectedGame.config && typeof selectedGame.config === "object" && Array.isArray(selectedGame.config.actions)) {
+            else if (selectedGame.config && isRecord(selectedGame.config) && Array.isArray(selectedGame.config.actions)) {
               actions = selectedGame.config.actions;
             }
           }
 
           if (!Array.isArray(actions) || actions.length === 0) return;
 
-          var nextActions = actions
-            .map(function (action, index) {
-              if (!action || typeof action !== "object") return null;
-              var source = typeof action.source === "string" ? action.source.trim() : "";
-              var target = typeof action.target === "string" ? action.target.trim() : "";
+          const nextActions = actions
+            .map((action, index) => {
+              if (!isRecord(action)) return null;
+              const source = typeof action.source === "string" ? action.source.trim() : "";
+              const target = typeof action.target === "string" ? action.target.trim() : "";
               if (!source) return null;
-              return {
-                id: "action-" + index,
-                source: source,
-                target: sanitizePublicAbsoluteUrl(target, { allowHttpLocalhost: true }) || "",
-              };
+              return { id: `action-${index}`, source, target };
             })
             .filter(Boolean);
 
           if (nextActions.length > 0) {
             CONFIG.actions = nextActions;
-            applyCurrentActionFromStorage();
           }
         } catch (e) {}
       })();
 
-      function isHexColor(value) {
-        return typeof value === "string" && /^#[0-9a-fA-F]{6}$/.test(value.trim());
-      }
-
-      function isAllowedLogoDataUrl(value) {
-        return typeof value === "string" && /^data:image\/(png|jpeg|jpg|webp|gif)(;base64)?,/i.test(value.trim());
-      }
-
-      function rgbToHex(r, g, b) {
-        var toHex = function (n) {
-          var s = Math.max(0, Math.min(255, Math.round(n))).toString(16);
-          return s.length === 1 ? "0" + s : s;
-        };
-        return "#" + toHex(r) + toHex(g) + toHex(b);
-      }
-
-      function hexToRgb(hex) {
-        return {
-          r: parseInt(hex.slice(1, 3), 16),
-          g: parseInt(hex.slice(3, 5), 16),
-          b: parseInt(hex.slice(5, 7), 16),
-        };
-      }
-
-      function shadeHex(hex, amount) {
-        var r = parseInt(hex.slice(1, 3), 16);
-        var g = parseInt(hex.slice(3, 5), 16);
-        var b = parseInt(hex.slice(5, 7), 16);
-        if (amount < 0) {
-          var f = 1 + amount;
-          return rgbToHex(r * f, g * f, b * f);
-        }
-        return rgbToHex(r + (255 - r) * amount, g + (255 - g) * amount, b + (255 - b) * amount);
-      }
-
-      function mixHex(baseHex, tintHex, amount) {
-        var base = hexToRgb(baseHex);
-        var tint = hexToRgb(tintHex);
-        var t = Math.max(0, Math.min(1, amount));
-        return rgbToHex(base.r + (tint.r - base.r) * t, base.g + (tint.g - base.g) * t, base.b + (tint.b - base.b) * t);
-      }
-
-      var HAS_STORED_WHEEL_THEME = false;
-
-      (function applyStoredWheelTheme() {
+      (function applyStoredLogo() {
         try {
-          var raw = window.localStorage.getItem("revyu.wheelTheme.v1");
+          const raw = window.localStorage.getItem("revyu.wheelBranding.v1");
           if (!raw) return;
-          var parsed = JSON.parse(raw);
-          if (!parsed || typeof parsed !== "object") return;
-          var wheel = isHexColor(parsed.wheel) ? parsed.wheel : isHexColor(parsed.primary) ? parsed.primary : null;
-          var segment = isHexColor(parsed.segment) ? parsed.segment : isHexColor(parsed.secondary) ? parsed.secondary : null;
-          var lossSegment = isHexColor(parsed.lossSegment) ? parsed.lossSegment : null;
-          var page = isHexColor(parsed.page) ? parsed.page : wheel;
-          var bulbs = isHexColor(parsed.bulbs) ? parsed.bulbs : null;
-          var outline = isHexColor(parsed.outline) ? parsed.outline : null;
-
-          if (wheel) {
-            CONFIG.primary = wheel;
-            HAS_STORED_WHEEL_THEME = true;
-          }
-          if (segment) {
-            CONFIG.segmentEven = segment;
-            HAS_STORED_WHEEL_THEME = true;
-          }
-          if (lossSegment) {
-            CONFIG.lossSegment = lossSegment;
-            HAS_STORED_WHEEL_THEME = true;
-          }
-          if (page) {
-            CONFIG.pageTint = page;
-            HAS_STORED_WHEEL_THEME = true;
-          }
-          if (bulbs) {
-            CONFIG.bulbColor = bulbs;
-            CONFIG.primary = bulbs;
-            HAS_STORED_WHEEL_THEME = true;
-          }
-          if (outline) {
-            CONFIG.wheelOutlineColor = outline;
-            HAS_STORED_WHEEL_THEME = true;
-          }
-          if (HAS_STORED_WHEEL_THEME && isHexColor(CONFIG.primary)) CONFIG.primaryDark = shadeHex(CONFIG.primary, -0.45);
-        } catch (e) {}
-      })();
-
-      (function applyStoredWheelBranding() {
-        try {
-          var raw = window.localStorage.getItem("revyu.wheelBranding.v1");
-          if (!raw) return;
-          var parsed = JSON.parse(raw);
-          if (!parsed || typeof parsed !== "object") return;
-          if (isAllowedLogoDataUrl(parsed.logoDataUrl)) {
+          const parsed = JSON.parse(raw);
+          if (!isRecord(parsed)) return;
+          if (typeof parsed.logoDataUrl === "string" && /^data:image/.test(parsed.logoDataUrl)) {
             CONFIG.logoImageSrc = parsed.logoDataUrl.trim();
           }
         } catch (e) {}
       })();
 
-      function applyConfig() {
-        document.documentElement.style.setProperty("--segment-even", CONFIG.segmentEven);
-        document.documentElement.style.setProperty("--loss-segment-color", CONFIG.lossSegment);
-        document.documentElement.style.setProperty("--primary", CONFIG.primary);
-        document.documentElement.style.setProperty("--primary-dark", CONFIG.primaryDark);
-        document.documentElement.style.setProperty("--primary-light", CONFIG.primaryLight);
-        document.documentElement.style.setProperty("--bulb-color", CONFIG.bulbColor);
-        document.documentElement.style.setProperty("--wheel-outline-color", CONFIG.wheelOutlineColor);
-        document.documentElement.style.setProperty("--popup-accent-light", shadeHex(CONFIG.wheelOutlineColor, 0.24));
-        document.documentElement.style.setProperty("--popup-accent-dark", shadeHex(CONFIG.wheelOutlineColor, -0.3));
-        document.documentElement.style.setProperty("--popup-outline-soft", hexToRgba(CONFIG.wheelOutlineColor, 0.32));
-        document.documentElement.style.setProperty("--popup-outline-strong", hexToRgba(CONFIG.wheelOutlineColor, 0.6));
-        document.documentElement.style.setProperty(
-          "--popup-button-bg",
-          "linear-gradient(135deg, " +
-            CONFIG.wheelOutlineColor +
-            " 0%, " +
-            shadeHex(CONFIG.wheelOutlineColor, 0.24) +
-            " 52%, " +
-            shadeHex(CONFIG.wheelOutlineColor, -0.3) +
-            " 100%)"
-        );
-        document.documentElement.style.setProperty(
-          "--popup-button-shadow",
-          "0 4px 0 rgba(0, 0, 0, 0.55), 0 10px 24px " + hexToRgba(CONFIG.wheelOutlineColor, 0.28)
-        );
+      /* ════════════════════════════════════════════════
+         WHEEL SVG RENDERING
+      ════════════════════════════════════════════════ */
+      function createWheelSVG() {
+        const svg = document.getElementById("wheel-svg");
+        svg.innerHTML = "";
+        const segments = CONFIG.segments;
+        const segmentCount = segments.length;
+        const segmentAngle = (2 * Math.PI) / segmentCount;
+        const centerX = 150;
+        const centerY = 150;
+        const radius = 120;
 
-        var pageDark = shadeHex(CONFIG.pageTint, -0.18);
-        var pageLight = shadeHex(CONFIG.pageTint, 0.18);
-        var pageBg0 = CONFIG.pageTint;
-        var pageBg1 = CONFIG.pageTint;
-        var pageBg2 = CONFIG.pageTint;
-        document.documentElement.style.setProperty("--page-tint", CONFIG.pageTint);
-        document.documentElement.style.setProperty("--page-tint-dark", pageDark);
-        document.documentElement.style.setProperty("--page-tint-light", pageLight);
-        document.documentElement.style.setProperty("--page-tint-glow", hexToRgba(CONFIG.pageTint, 0.5));
-        document.documentElement.style.setProperty("--page-tint-30", hexToRgba(CONFIG.pageTint, 0.3));
-        document.documentElement.style.setProperty("--page-tint-dark-25", hexToRgba(pageDark, 0.25));
-        document.documentElement.style.setProperty("--page-tint-grid", hexToRgba(pageLight, 0.07));
-        document.documentElement.style.setProperty("--page-tint-sub", hexToRgba(pageLight, 0.55));
-        document.documentElement.style.setProperty("--page-tint-sub-2", hexToRgba(pageLight, 0.6));
-        document.documentElement.style.setProperty("--page-tint-sub-3", hexToRgba(pageLight, 0.4));
+        // Draw segments
+        segments.forEach((segment, i) => {
+          const startAngle = i * segmentAngle;
+          const endAngle = (i + 1) * segmentAngle;
 
-        document.documentElement.style.setProperty("--page-bg-0", pageBg0);
-        document.documentElement.style.setProperty("--page-bg-1", pageBg1);
-        document.documentElement.style.setProperty("--page-bg-2", pageBg2);
-        document.documentElement.style.setProperty("--dot-grid-color", hexToRgba(pageLight, 0.07));
-        document.documentElement.style.setProperty(
-          "--ring-outer-gradient",
-          "conic-gradient(" +
-            CONFIG.primary +
-            CONFIG.primary +
-            ", " +
-            CONFIG.primaryLight +
-            ", " +
-            shadeHex(CONFIG.primaryLight, 0.65) +
-            ", " +
-            CONFIG.primary +
-            ", " +
-            CONFIG.primaryDark +
-            ", " +
-            CONFIG.primaryLight +
-            ", " +
-            CONFIG.primary +
-            ")"
-        );
-        CONFIG.bgColor = pageBg0;
-        document.documentElement.style.setProperty("--bg-overlay", hexToRgba(pageBg0, CONFIG.backgroundTramage));
-        document.body.style.background = pageBg0;
+          const x1 = centerX + radius * Math.cos(startAngle - Math.PI / 2);
+          const y1 = centerY + radius * Math.sin(startAngle - Math.PI / 2);
+          const x2 = centerX + radius * Math.cos(endAngle - Math.PI / 2);
+          const y2 = centerY + radius * Math.sin(endAngle - Math.PI / 2);
 
-        if (CONFIG.backgroundImageUrl) {
-          document.querySelector(".bg-img").style.backgroundImage = `url('${CONFIG.backgroundImageUrl}')`;
+          const largeArc = segmentAngle > Math.PI ? 1 : 0;
+
+          const pathData = [
+            `M ${centerX} ${centerY}`,
+            `L ${x1} ${y1}`,
+            `A ${radius} ${radius} 0 ${largeArc} 1 ${x2} ${y2}`,
+            "Z",
+          ].join(" ");
+
+          const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+          path.setAttribute("d", pathData);
+          path.setAttribute("fill", segment.win ? "#A85050" : "#FFFFFF");
+          path.setAttribute("stroke", "#8B3A3A");
+          path.setAttribute("stroke-width", "2");
+          svg.appendChild(path);
+
+          // Add label
+          const midAngle = startAngle + segmentAngle / 2;
+          const labelRadius = radius * 0.65;
+          const labelX = centerX + labelRadius * Math.cos(midAngle - Math.PI / 2);
+          const labelY = centerY + labelRadius * Math.sin(midAngle - Math.PI / 2);
+
+          const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
+          text.setAttribute("x", labelX);
+          text.setAttribute("y", labelY);
+          text.setAttribute("text-anchor", "middle");
+          text.setAttribute("dominant-baseline", "middle");
+          text.setAttribute("font-family", "Anton, Arial, sans-serif");
+          text.setAttribute("font-size", "12");
+          text.setAttribute("font-weight", "700");
+          text.setAttribute("fill", segment.win ? "white" : "#3C2D2D");
+          text.setAttribute("pointer-events", "none");
+          text.textContent = segment.label;
+          svg.appendChild(text);
+
+          // Add emoji
+          if (segment.emoji) {
+            const emojiX = centerX + labelRadius * 0.85 * Math.cos(midAngle - Math.PI / 2);
+            const emojiY = centerY + labelRadius * 0.85 * Math.sin(midAngle - Math.PI / 2);
+            const emoji = document.createElementNS("http://www.w3.org/2000/svg", "text");
+            emoji.setAttribute("x", emojiX);
+            emoji.setAttribute("y", emojiY);
+            emoji.setAttribute("text-anchor", "middle");
+            emoji.setAttribute("dominant-baseline", "middle");
+            emoji.setAttribute("font-size", "18");
+            emoji.setAttribute("pointer-events", "none");
+            emoji.textContent = segment.emoji;
+            svg.appendChild(emoji);
+          }
+        });
+
+        // Draw center circle (hub)
+        const hub = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        hub.setAttribute("cx", centerX);
+        hub.setAttribute("cy", centerY);
+        hub.setAttribute("r", "35");
+        hub.setAttribute("fill", "#E8DCC8");
+        hub.setAttribute("stroke", "#8B3A3A");
+        hub.setAttribute("stroke-width", "2");
+        hub.setAttribute("id", "hub");
+        svg.appendChild(hub);
+
+        // Add logo if available
+        if (CONFIG.logoImageSrc) {
+          const image = document.createElementNS("http://www.w3.org/2000/svg", "image");
+          image.setAttribute("x", centerX - 25);
+          image.setAttribute("y", centerY - 25);
+          image.setAttribute("width", "50");
+          image.setAttribute("height", "50");
+          image.setAttributeNS("http://www.w3.org/1999/xlink", "href", CONFIG.logoImageSrc);
+          image.setAttribute("preserveAspectRatio", "xMidYMid slice");
+          svg.appendChild(image);
         } else {
-          document.querySelector(".bg-img").style.display = "none";
+          const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
+          text.setAttribute("x", centerX);
+          text.setAttribute("y", centerY);
+          text.setAttribute("text-anchor", "middle");
+          text.setAttribute("dominant-baseline", "middle");
+          text.setAttribute("font-family", "Anton, Arial, sans-serif");
+          text.setAttribute("font-size", "28");
+          text.setAttribute("fill", "#8B3A3A");
+          text.setAttribute("pointer-events", "none");
+          text.textContent = "🎁";
+          svg.appendChild(text);
         }
-
-        document.getElementById("main-title").textContent = CONFIG.gameTitle;
-        document.getElementById("subtitle").textContent = CONFIG.gameSubtitle;
-        document.getElementById("btn-jouer").textContent = getGameI18n(CONFIG.gameLanguage).playButton;
-        document.getElementById("btn-sub").textContent = getGameI18n(CONFIG.gameLanguage).playButtonSub;
-
-        const logoCircle = document.getElementById("logo-circle");
-        const hub = document.getElementById("hub");
-        var safeLogoSrc = isAllowedLogoDataUrl(CONFIG.logoImageSrc) ? CONFIG.logoImageSrc : null;
-        if (safeLogoSrc) {
-          logoCircle.classList.remove("has-text");
-          logoCircle.classList.add("has-image");
-          logoCircle.style.background = "transparent";
-          logoCircle.style.boxShadow = "none";
-          logoCircle.innerHTML = "";
-          const logoImg = document.createElement("img");
-          logoImg.setAttribute("src", safeLogoSrc);
-          logoImg.setAttribute("alt", "logo");
-          logoCircle.appendChild(logoImg);
-
-          hub.classList.add("has-image");
-          hub.style.background =
-            "radial-gradient(circle at 38% 34%, " +
-            hexToRgba(CONFIG.wheelOutlineColor, 0.32) +
-            " 0%, #050505 72%, #000000 100%)";
-          hub.style.borderColor = CONFIG.wheelOutlineColor;
-          hub.style.boxShadow =
-            "0 0 0 3px " +
-            hexToRgba(CONFIG.wheelOutlineColor, 0.35) +
-            ", 0 0 24px rgba(0,0,0,.5), inset 0 1px 10px " +
-            hexToRgba(CONFIG.wheelOutlineColor, 0.18);
-          hub.innerHTML = "";
-          const hubImg = document.createElement("img");
-          hubImg.setAttribute("src", safeLogoSrc);
-          hubImg.setAttribute("alt", "logo");
-          hub.appendChild(hubImg);
-        } else {
-          logoCircle.classList.remove("has-image");
-          logoCircle.classList.add("has-text");
-          logoCircle.innerHTML = '<span class="logo-txt" id="logo-txt"></span>';
-          document.getElementById("logo-txt").innerHTML = CONFIG.logoText.replace("\n", "<br>");
-          hub.classList.remove("has-image");
-          hub.innerHTML = '<div class="hub-lbl" id="hub-lbl"></div>';
-          document.getElementById("hub-lbl").innerHTML = CONFIG.logoText.replace("\n", "<br>");
-          logoCircle.style.background = `linear-gradient(135deg, ${CONFIG.primaryDark}, ${CONFIG.primary})`;
-          logoCircle.style.boxShadow = `0 0 0 3px ${CONFIG.primary}, 0 8px 32px rgba(0,0,0,.5), 0 0 28px ${hexToRgba(
-            CONFIG.primary,
-            0.4,
-          )}`;
-          hub.style.background = `radial-gradient(circle at 40% 35%, ${CONFIG.primary}, ${CONFIG.primaryDark})`;
-          hub.style.boxShadow = `0 0 0 3px ${CONFIG.primary}, 0 0 24px ${hexToRgba(CONFIG.primary, 0.5)}, inset 0 2px 4px rgba(255,255,255,.15)`;
-        }
-
-        document.getElementById("ring-mid").style.background = CONFIG.bgColor;
-
-        var bolts = document.querySelectorAll(".bolt");
-        bolts.forEach(function (b) {
-          b.style.background =
-            "radial-gradient(circle, #fff 20%, " + CONFIG.bulbColor + " 60%, " + shadeHex(CONFIG.bulbColor, -0.2) + " 100%)";
-          b.style.boxShadow = "0 0 8px " + CONFIG.bulbColor + ", 0 0 18px " + hexToRgba(CONFIG.bulbColor, 0.65);
-        });
-
-        document.getElementById("ig-main").textContent = CONFIG.btnInstagramText;
-        applyActionButtonIcon(CONFIG.currentActionSource);
-        document.getElementById("ig-sub").textContent = CONFIG.btnInstagramSub;
-        document.getElementById("stop-txt").textContent = CONFIG.btnStopText;
-
-        document.getElementById("win-label").textContent = CONFIG.winTitle;
-        document.getElementById("win-sub").textContent = CONFIG.winSub;
-        document.getElementById("win-form-sub").textContent = getGameI18n(CONFIG.gameLanguage).winFormSub;
-        var winBtn = document.getElementById("win-btn");
-        if (winBtn) winBtn.textContent = CONFIG.winBtnText;
-
-        document.getElementById("loss-title").textContent = CONFIG.lossTitleText;
-        document.getElementById("loss-box-title").textContent = CONFIG.lossBoxTitle;
-        document.getElementById("loss-box-sub").textContent = CONFIG.lossBoxSub;
-        document.getElementById("f-submit-btn").textContent = CONFIG.winSubmitText;
-        document.getElementById("f-name").setAttribute("placeholder", getGameI18n(CONFIG.gameLanguage).firstNamePlaceholder);
-        document.getElementById("f-phone").setAttribute("placeholder", getGameI18n(CONFIG.gameLanguage).phonePlaceholder);
-        document.getElementById("f-email").setAttribute("placeholder", getGameI18n(CONFIG.gameLanguage).emailPlaceholder);
-        var btnJouer = document.getElementById("btn-jouer");
-        var btnStop = document.getElementById("btn-stop");
-        var outlineLight = shadeHex(CONFIG.wheelOutlineColor, 0.24);
-        var outlineDark = shadeHex(CONFIG.wheelOutlineColor, -0.3);
-        var actionButtonBackground =
-          "linear-gradient(135deg, " + CONFIG.wheelOutlineColor + " 0%, " + outlineLight + " 52%, " + outlineDark + " 100%)";
-        if (btnJouer) btnJouer.style.background = actionButtonBackground;
-        if (btnStop) btnStop.style.background = actionButtonBackground;
-        var lossBtn = document.getElementById("loss-btn");
-        if (lossBtn) lossBtn.textContent = CONFIG.lossSubmitText;
-        document.getElementById("stop-label").textContent = getGameI18n(CONFIG.gameLanguage).stopLabel;
-        document.getElementById("stop-title").textContent = getGameI18n(CONFIG.gameLanguage).stopTitle;
-        document.getElementById("stop-sub").textContent = getGameI18n(CONFIG.gameLanguage).stopSub;
-        document.getElementById("stop-box-title").textContent = getGameI18n(CONFIG.gameLanguage).stopBoxTitle;
-        document.getElementById("stop-box-sub").textContent = getGameI18n(CONFIG.gameLanguage).stopBoxSub;
-        document.getElementById("stop-cancel-btn").textContent = getGameI18n(CONFIG.gameLanguage).stopCancel;
-        document.getElementById("stop-confirm-btn").textContent = getGameI18n(CONFIG.gameLanguage).stopConfirm;
-        var lossCard = document.querySelector(".loss-card");
-        if (lossCard) {
-          // #region debug-point loss-theme
-          emitWheelDebug("loss-theme-applied", {
-            pageTint: CONFIG.pageTint,
-            segmentEven: CONFIG.segmentEven,
-            lossSegment: CONFIG.lossSegment,
-            lossBackground: lossCard.style.background || null,
-            lossBorder: lossCard.style.borderColor || null,
-          });
-          // #endregion
-        }
-        const ri = document.querySelector(".ring-inner");
-        ri.style.borderColor = CONFIG.wheelOutlineColor;
-        ri.style.boxShadow = `0 0 20px ${hexToRgba(CONFIG.primary, 0.5)}, inset 0 0 20px ${hexToRgba(
-          CONFIG.primary,
-          0.1,
-        )}`;
-
-        document.querySelector(".ptr").style.filter = `drop-shadow(0 4px 10px ${hexToRgba(CONFIG.primary, 0.6)})`;
       }
 
-      /**
-       * Normalise la plateforme courante pour la CTA publique.
-       * @param {string} source Plateforme brute (`google`, `facebook`, etc.).
-       * @returns {string} Plateforme supportée ou `instagram` par défaut.
-       * @example
-       * getActionButtonSource("google"); // "google"
-       */
-      function getActionButtonSource(source) {
-        if (source === "google" || source === "instagram" || source === "facebook" || source === "tiktok" || source === "tripadvisor") {
-          return source;
-        }
-        return "instagram";
+      /* ════════════════════════════════════════════════
+         GIRL CHARACTER SVG
+      ════════════════════════════════════════════════ */
+      function createGirlSVG() {
+        const svg = document.getElementById("girl-svg");
+        svg.innerHTML = "";
+
+        const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+        g.setAttribute("class", "girl-body");
+
+        // Head
+        const head = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        head.setAttribute("cx", "60");
+        head.setAttribute("cy", "20");
+        head.setAttribute("r", "12");
+        head.setAttribute("fill", "#F4A460");
+        g.appendChild(head);
+
+        // Hair
+        const hair = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        hair.setAttribute("d", "M 48 20 Q 48 8 60 8 Q 72 8 72 20");
+        hair.setAttribute("fill", "#8B4513");
+        hair.setAttribute("stroke", "none");
+        g.appendChild(hair);
+
+        // Body
+        const body = document.createElementNS("http://www.w3.org/2000/svg", "ellipse");
+        body.setAttribute("cx", "60");
+        body.setAttribute("cy", "50");
+        body.setAttribute("rx", "14");
+        body.setAttribute("ry", "20");
+        body.setAttribute("fill", "#E8DCC8");
+        body.setAttribute("stroke", "#8B3A3A");
+        body.setAttribute("stroke-width", "1.5");
+        g.appendChild(body);
+
+        // Left arm
+        const armL = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        armL.setAttribute("d", "M 46 45 Q 35 40 30 50");
+        armL.setAttribute("stroke", "#F4A460");
+        armL.setAttribute("stroke-width", "3");
+        armL.setAttribute("fill", "none");
+        armL.setAttribute("stroke-linecap", "round");
+        g.appendChild(armL);
+
+        // Right arm (animated)
+        const armR = document.createElementNS("http://www.w3.org/2000/svg", "g");
+        armR.setAttribute("class", "girl-arm-right");
+        const armRPath = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        armRPath.setAttribute("d", "M 74 45 Q 85 40 90 50");
+        armRPath.setAttribute("stroke", "#F4A460");
+        armRPath.setAttribute("stroke-width", "3");
+        armRPath.setAttribute("fill", "none");
+        armRPath.setAttribute("stroke-linecap", "round");
+        armR.appendChild(armRPath);
+        g.appendChild(armR);
+
+        // Left leg
+        const legL = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        legL.setAttribute("d", "M 50 70 Q 48 85 50 95");
+        legL.setAttribute("stroke", "#F4A460");
+        legL.setAttribute("stroke-width", "3");
+        legL.setAttribute("fill", "none");
+        legL.setAttribute("stroke-linecap", "round");
+        g.appendChild(legL);
+
+        // Right leg
+        const legR = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        legR.setAttribute("d", "M 70 70 Q 72 85 70 95");
+        legR.setAttribute("stroke", "#F4A460");
+        legR.setAttribute("stroke-width", "3");
+        legR.setAttribute("fill", "none");
+        legR.setAttribute("stroke-linecap", "round");
+        g.appendChild(legR);
+
+        // Happy face
+        const eyeL = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        eyeL.setAttribute("cx", "54");
+        eyeL.setAttribute("cy", "18");
+        eyeL.setAttribute("r", "2");
+        eyeL.setAttribute("fill", "#333");
+        g.appendChild(eyeL);
+
+        const eyeR = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        eyeR.setAttribute("cx", "66");
+        eyeR.setAttribute("cy", "18");
+        eyeR.setAttribute("r", "2");
+        eyeR.setAttribute("fill", "#333");
+        g.appendChild(eyeR);
+
+        const mouth = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        mouth.setAttribute("d", "M 54 24 Q 60 26 66 24");
+        mouth.setAttribute("stroke", "#333");
+        mouth.setAttribute("stroke-width", "1.5");
+        mouth.setAttribute("fill", "none");
+        mouth.setAttribute("stroke-linecap", "round");
+        g.appendChild(mouth);
+
+        svg.appendChild(g);
       }
 
-      /**
-       * Retourne le domaine favicon à afficher pour la plateforme active.
-       * @param {string} source Plateforme normalisée.
-       * @returns {string} Domaine à utiliser avec le service favicon.
-       * @example
-       * getActionButtonIconDomain("facebook"); // "facebook.com"
-       */
-      function getActionButtonIconDomain(source) {
-        if (source === "google") return "google.com";
-        if (source === "facebook") return "facebook.com";
-        if (source === "tiktok") return "tiktok.com";
-        if (source === "tripadvisor") return "tripadvisor.com";
-        return "instagram.com";
-      }
+      /* ════════════════════════════════════════════════
+         STATE MANAGEMENT
+      ════════════════════════════════════════════════ */
+      let state = "idle";
+      let wheelAngle = 0;
+      let wheelElement = null;
+      let girlElement = null;
+      let animationFrameId = null;
+      let lastFrameTime = null;
+      let spinResult = null;
+      let prizeIndex = null;
 
-      /**
-       * Met à jour l'icône plateforme visible sur le bouton public.
-       * @param {string} source Plateforme à afficher.
-       * @returns {void}
-       * @example
-       * applyActionButtonIcon("google");
-       */
-      function applyActionButtonIcon(source) {
-        var iconImg = document.getElementById("ig-icon-img");
-        if (!iconImg) return;
-        var normalizedSource = getActionButtonSource(source);
-        iconImg.setAttribute("src", "https://www.google.com/s2/favicons?domain=" + encodeURIComponent(getActionButtonIconDomain(normalizedSource)) + "&sz=64");
-        iconImg.setAttribute("data-platform", normalizedSource);
-        iconImg.setAttribute("referrerpolicy", "no-referrer");
-        iconImg.setAttribute("loading", "lazy");
-      }
-
-      /**
-       * Retourne le libellé de CTA public pour une plateforme donnée.
-       * @param {string} source Plateforme normalisée.
-       * @returns {string} Texte du bouton d'action.
-       * @example
-       * getActionButtonText("google"); // "LAISSEZ UN AVIS GOOGLE"
-       */
-      function getActionButtonText(source) {
-        var strings = getGameI18n(CONFIG.gameLanguage);
-        if (source === "google") return strings.actionGoogle;
-        if (source === "facebook") return strings.actionFacebook;
-        if (source === "tiktok") return strings.actionTiktok;
-        if (source === "tripadvisor") return strings.actionTripadvisor;
-        return strings.actionInstagram;
-      }
-
-      function applySupabasePayload(payload) {
-        // #region debug-point B:public-payload
-        reportWheelDebug("B", "payload_received", {
-          hasPayload: Boolean(payload && typeof payload === "object"),
-          wheelLossProbabilityPct:
-            payload && payload.wheel && typeof payload.wheel === "object" && typeof payload.wheel.lossProbabilityPct === "number"
-              ? payload.wheel.lossProbabilityPct
-              : null,
-          prizes:
-            payload && Array.isArray(payload.prizes)
-              ? payload.prizes.map(function (prize) {
-                  return prize && typeof prize === "object"
-                    ? {
-                        name: typeof prize.name === "string" ? prize.name : null,
-                        probability: typeof prize.probability === "number" ? prize.probability : null,
-                        quantity: typeof prize.quantity === "number" ? prize.quantity : null,
-                        isActive: prize.isActive === true,
-                      }
-                    : null;
-                })
-              : [],
-          actions:
-            payload && Array.isArray(payload.actions)
-              ? payload.actions.map(function (action) {
-                  return action && typeof action === "object"
-                    ? {
-                        source: typeof action.source === "string" ? action.source : null,
-                        target: typeof action.target === "string" ? action.target : null,
-                      }
-                    : null;
-                })
-              : [],
-        });
-        // #endregion
-        if (!payload || typeof payload !== "object") return false;
-
-        var theme = payload.theme && typeof payload.theme === "object" ? payload.theme : null;
-        if (theme) {
-          if (isHexColor(theme.wheel)) CONFIG.primary = theme.wheel;
-          if (isHexColor(theme.segment)) CONFIG.segmentEven = theme.segment;
-          if (isHexColor(theme.lossSegment)) CONFIG.lossSegment = theme.lossSegment;
-          if (isHexColor(theme.page)) CONFIG.pageTint = theme.page;
-          if (isHexColor(theme.bulbs)) {
-            CONFIG.bulbColor = theme.bulbs;
-            CONFIG.primary = theme.bulbs;
-          }
-          if (isHexColor(theme.outline)) CONFIG.wheelOutlineColor = theme.outline;
-          if (isHexColor(CONFIG.primary)) CONFIG.primaryDark = shadeHex(CONFIG.primary, -0.45);
-          CONFIG.primaryLight = shadeHex(CONFIG.primary, 0.35);
-        }
-
-        var branding = payload.branding && typeof payload.branding === "object" ? payload.branding : null;
-        if (branding && isAllowedLogoDataUrl(branding.logoDataUrl)) {
-          CONFIG.logoImageSrc = branding.logoDataUrl.trim();
-        }
-
-        var orgConfigs = payload.orgConfigs && typeof payload.orgConfigs === "object" ? payload.orgConfigs : null;
-        if (orgConfigs) {
-          var orgBusinessName = typeof orgConfigs.name === "string" ? orgConfigs.name.trim() : "";
-          var orgBusinessAddress = typeof orgConfigs.address === "string" ? orgConfigs.address.trim() : "";
-          var orgLanguage = typeof orgConfigs.defaultLanguage === "string" ? normalizeGameLanguage(orgConfigs.defaultLanguage) : null;
-          if (!CONFIG.businessName && orgBusinessName) CONFIG.businessName = orgBusinessName;
-          if (!CONFIG.businessAddress && orgBusinessAddress) CONFIG.businessAddress = orgBusinessAddress;
-          if (orgLanguage) applyGameLanguage(orgLanguage);
-        }
-
-        var display = payload.display && typeof payload.display === "object" ? payload.display : null;
-        if (display) {
-          if (typeof display.gameSubtitle === "string" && display.gameSubtitle.trim()) CONFIG.gameSubtitle = display.gameSubtitle.trim();
-          if (typeof display.btnInstagramText === "string" && display.btnInstagramText.trim()) CONFIG.btnInstagramText = display.btnInstagramText.trim();
-          if (typeof display.btnInstagramSub === "string" && display.btnInstagramSub.trim()) CONFIG.btnInstagramSub = display.btnInstagramSub.trim();
-          if (typeof display.btnStopText === "string" && display.btnStopText.trim()) CONFIG.btnStopText = display.btnStopText.trim();
-          if (typeof display.winTitle === "string" && display.winTitle.trim()) CONFIG.winTitle = display.winTitle.trim();
-          if (typeof display.winSub === "string" && display.winSub.trim()) CONFIG.winSub = display.winSub.trim();
-          if (typeof display.winBtnText === "string" && display.winBtnText.trim()) CONFIG.winBtnText = display.winBtnText.trim();
-          if (typeof display.lossTitleText === "string" && display.lossTitleText.trim()) CONFIG.lossTitleText = display.lossTitleText.trim();
-          if (typeof display.lossBoxTitle === "string" && display.lossBoxTitle.trim()) CONFIG.lossBoxTitle = display.lossBoxTitle.trim();
-          if (typeof display.lossBoxSub === "string" && display.lossBoxSub.trim()) CONFIG.lossBoxSub = display.lossBoxSub.trim();
-          if (typeof display.lossSubmitText === "string" && display.lossSubmitText.trim()) CONFIG.lossSubmitText = display.lossSubmitText.trim();
-          if (typeof display.formLegal === "string" && display.formLegal.trim()) CONFIG.formLegal = display.formLegal.trim();
-          var businessName = typeof display.businessName === "string" ? display.businessName.trim() : typeof display.companyName === "string" ? display.companyName.trim() : "";
-          var businessAddress =
-            typeof display.businessAddress === "string"
-              ? display.businessAddress.trim()
-              : typeof display.address === "string"
-                ? display.address.trim()
-                : "";
-          if (!CONFIG.businessName && businessName) CONFIG.businessName = businessName;
-          if (!CONFIG.businessAddress && businessAddress) CONFIG.businessAddress = businessAddress;
-        }
-
-        var payloadTargets = payload.targets && typeof payload.targets === "object" ? payload.targets : null;
-
-        var wheel = payload.wheel && typeof payload.wheel === "object" ? payload.wheel : null;
-        if (wheel && typeof wheel.lossProbabilityPct === "number" && Number.isFinite(wheel.lossProbabilityPct)) {
-          CONFIG.lossProbabilityPct = Math.max(0, Math.min(100, Math.round(wheel.lossProbabilityPct)));
-        }
-
-        if (Array.isArray(payload.prizes) && payload.prizes.length > 0) {
-          var winSegments = payload.prizes
-            .map(function (prize) {
-              if (!prize || typeof prize !== "object") return null;
-              var name = typeof prize.name === "string" ? prize.name.trim() : "";
-              if (!name) return null;
-              var probRaw = typeof prize.probability === "number" ? prize.probability : null;
-              var prob = typeof probRaw === "number" && Number.isFinite(probRaw) ? Math.max(0, Math.min(100, probRaw)) : 0;
-              return { label: name.toUpperCase(), win: true, probabilityPct: prob };
-            })
-            .filter(Boolean);
-
-          if (winSegments.length > 0) {
-            var segments = winSegments.slice();
-            if (CONFIG.lossProbabilityPct > 0) {
-              segments.push({
-                label: "PERDU",
-                emoji: "😞",
-                win: false,
-                probabilityPct: CONFIG.lossProbabilityPct,
-              });
-            }
-            CONFIG.segments = segments;
-          }
-        }
-
-        if (Array.isArray(payload.actions) && payload.actions.length > 0) {
-          var nextActions = payload.actions
-            .map(function (action, index) {
-              if (!action || typeof action !== "object") return null;
-              var source = typeof action.source === "string" ? action.source.trim() : "";
-              var target = typeof action.target === "string" ? action.target.trim() : "";
-              if (!target && payloadTargets && typeof payloadTargets[source] === "string" && payloadTargets[source].trim()) {
-                target = payloadTargets[source].trim();
-              }
-              if (!source) return null;
-              return {
-                id: "action-" + index,
-                source: source,
-                target: sanitizePublicAbsoluteUrl(target, { allowHttpLocalhost: true }) || "",
-              };
-            })
-            .filter(Boolean);
-
-          if (nextActions.length > 0) {
-            CONFIG.actions = nextActions;
-            CURRENT_ACTION_INDEX = 0;
-            applyCurrentActionFromStorage();
-            // #region debug-point E:action-selection
-            reportWheelDebug("E", "actions_applied", {
-              currentActionSource: CONFIG.currentActionSource,
-              buttonLabel: CONFIG.btnInstagramText,
-              actions: nextActions.map(function (action) {
-                return { source: action.source, target: action.target };
-              }),
-            });
-            // #endregion
-          }
-        } else if (payloadTargets) {
-          var fallbackActions = ["google", "instagram", "tiktok", "facebook", "tripadvisor"]
-            .map(function (source, index) {
-              var target = typeof payloadTargets[source] === "string" ? payloadTargets[source].trim() : "";
-              if (!target) return null;
-              return {
-                id: "target-" + index,
-                source: source,
-                target: sanitizePublicAbsoluteUrl(target, { allowHttpLocalhost: true }) || "",
-              };
-            })
-            .filter(Boolean);
-          if (fallbackActions.length > 0) {
-            CONFIG.actions = fallbackActions;
-            CURRENT_ACTION_INDEX = 0;
-            applyCurrentActionFromStorage();
-          } else {
-            CONFIG.actions = [];
-          }
-        } else {
-          CONFIG.actions = [];
-        }
-
-        return true;
-      }
-
-      // Note: la roue publique ne persiste plus l'index d'action en localStorage afin de
-      // toujours repartir de la première action (évite des incohérences quand plusieurs
-      // joueurs utilisent le même appareil).
-      var CURRENT_ACTION_INDEX = 0;
-
-      function applyCurrentActionFromStorage() {
-        if (!Array.isArray(CONFIG.actions) || CONFIG.actions.length === 0) return;
-        var idx = Number(CURRENT_ACTION_INDEX) || 0;
-        var current = CONFIG.actions[idx % CONFIG.actions.length];
-        if (!current || typeof current !== "object") return;
-        var normalizedSource = getActionButtonSource(typeof current.source === "string" ? current.source.trim() : "");
-        var sanitizedTarget = sanitizePublicAbsoluteUrl(current.target, { allowHttpLocalhost: true });
-        CONFIG.currentActionSource = normalizedSource;
-        CONFIG.btnInstagramUrl = sanitizedTarget || "";
-        CONFIG.btnInstagramText = getActionButtonText(normalizedSource);
-      }
-
-      function advanceActionAndApply() {
-        if (!Array.isArray(CONFIG.actions) || CONFIG.actions.length === 0) return;
-        CURRENT_ACTION_INDEX = (Number(CURRENT_ACTION_INDEX) || 0) + 1;
-        applyCurrentActionFromStorage();
-      }
-
-      applyConfig();
-
-      const webEl = document.getElementById("web");
-      for (let i = 0; i < 12; i++) {
-        const l = document.createElement("div");
-        l.className = "wl";
-        l.style.transform = `translateX(-50%) rotate(${i * 15}deg)`;
-        l.style.background = `linear-gradient(to right, transparent, ${hexToRgba(shadeHex(CONFIG.pageTint, 0.35), 0.07)}, transparent)`;
-        webEl.appendChild(l);
-      }
-
-      const ww = document.getElementById("ww");
-      const cv = document.getElementById("wc");
-      const SZ = ww.offsetWidth;
-      const DPR = Math.max(1, window.devicePixelRatio || 1);
-      cv.style.width = SZ + "px";
-      cv.style.height = SZ + "px";
-      cv.width = Math.round(SZ * DPR);
-      cv.height = Math.round(SZ * DPR);
-      const ctx = cv.getContext("2d");
-      const canvasAvailable = Boolean(ctx);
-      if (ctx) {
-        ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-        ctx.imageSmoothingEnabled = true;
-      }
-
-      function disableGameInteractions() {
-        const ids = ["btn-jouer", "btn-ig", "btn-stop", "hub"];
-        ids.forEach(function (id) {
-          const el = document.getElementById(id);
-          if (!el) return;
-          el.style.pointerEvents = "none";
-          el.setAttribute("aria-disabled", "true");
-          el.tabIndex = -1;
-        });
-      }
-
-      if (!canvasAvailable) {
-        disableGameInteractions();
-      }
-
-      let N = Math.max(1, CONFIG.segments.length);
-      let ARC = (2 * Math.PI) / N;
-      const CX = SZ / 2;
-      const CY = SZ / 2;
-      const R = SZ / 2 - 2;
-
-      function refreshWheelGeometry() {
-        N = Math.max(1, CONFIG.segments.length);
-        ARC = (2 * Math.PI) / N;
-      }
-
-      const N_BOLTS = 14;
-      for (let i = 0; i < N_BOLTS; i++) {
-        const b = document.createElement("div");
-        b.className = "bolt";
-        const rad = (i / N_BOLTS) * 2 * Math.PI;
-        const bR = SZ / 2 + 3;
-        b.style.left = `${CX + bR * Math.cos(rad) - 6.5}px`;
-        b.style.top = `${CY + bR * Math.sin(rad) - 6.5}px`;
-        b.style.animationDelay = `${(Math.random() * 0.6).toFixed(2)}s`;
-        b.style.background = `radial-gradient(circle, #fff 20%, ${CONFIG.bulbColor} 60%, ${shadeHex(CONFIG.bulbColor, -0.2)} 100%)`;
-        b.style.boxShadow = `0 0 8px ${CONFIG.bulbColor}, 0 0 18px ${hexToRgba(CONFIG.bulbColor, 0.65)}`;
-        ww.appendChild(b);
-      }
-
-      /**
-       * Dessine la roue à l'angle donné.
-       * Les couleurs proviennent du thème global afin que changer "Segments" ou "Perdu"
-       * impacte immédiatement tous les segments gagnants/perdants (même si des couleurs
-       * historiques existent dans les données de segments). Un masque central est
-       * aussi redessiné pour empêcher les séparateurs d'apparaître sous le hub logo.
-       * @param {number} ang Angle en radians.
-       */
-      function drawWheel(ang) {
-        if (!canvasAvailable) return;
-        ctx.setTransform(1, 0, 0, 1, 0, 0);
-        ctx.clearRect(0, 0, cv.width, cv.height);
-        ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-
-        CONFIG.segments.forEach(function (seg, i) {
-          const start = ang + i * ARC;
-          const end = start + ARC;
-          const isWin = Boolean(seg && seg.win);
-          const fill = isWin ? CONFIG.segmentEven : CONFIG.lossSegment;
-          const tc = isWin ? "#ffffff" : "#0a0a14";
-
-          ctx.beginPath();
-          ctx.moveTo(CX, CY);
-          ctx.arc(CX, CY, R, start, end);
-          ctx.closePath();
-          ctx.fillStyle = fill;
-          ctx.fill();
-
-          if (isWin) {
-            const g = ctx.createRadialGradient(CX, CY, R * 0.1, CX, CY, R);
-            g.addColorStop(0, hexToRgba(CONFIG.primary, 0.12));
-            g.addColorStop(1, "transparent");
-            ctx.beginPath();
-            ctx.moveTo(CX, CY);
-            ctx.arc(CX, CY, R, start, end);
-            ctx.closePath();
-            ctx.fillStyle = g;
-            ctx.fill();
-          }
-
-          ctx.strokeStyle = CONFIG.wheelOutlineColor;
-          ctx.lineWidth = 1.2;
-          ctx.beginPath();
-          ctx.moveTo(CX, CY);
-          ctx.arc(CX, CY, R, start, end);
-          ctx.closePath();
-          ctx.stroke();
-
-          const mid = start + ARC / 2;
-
-          ctx.save();
-          ctx.translate(CX, CY);
-          ctx.rotate(mid + Math.PI / 2);
-          ctx.textAlign = "center";
-          ctx.fillStyle = tc;
-          ctx.font = `700 ${Math.min(SZ * 0.043, 14)}px 'Anton', 'Arial Black', sans-serif`;
-          ctx.shadowColor = isWin ? "rgba(0,0,0,.35)" : "rgba(0,0,0,.1)";
-          ctx.shadowBlur = 3;
-          ctx.textBaseline = "middle";
-          ctx.fillText(seg.label, 0, -(R * 0.64));
-
-          if (seg && typeof seg.emoji === "string" && seg.emoji.trim()) {
-            ctx.shadowBlur = 0;
-            ctx.font = `700 ${Math.min(SZ * 0.05, 16)}px 'Inter', 'Arial', sans-serif`;
-            ctx.fillText(seg.emoji.trim(), 0, -(R * 0.53));
-          }
-          ctx.restore();
-        });
-
-        ctx.beginPath();
-        ctx.arc(CX, CY, R, 0, 2 * Math.PI);
-        ctx.strokeStyle = CONFIG.wheelOutlineColor;
-        ctx.lineWidth = 3;
-        ctx.stroke();
-
-        ctx.beginPath();
-        ctx.arc(CX, CY, R * 0.31, 0, 2 * Math.PI);
-        ctx.fillStyle = CONFIG.bgColor;
-        ctx.fill();
-
-        ctx.beginPath();
-        ctx.arc(CX, CY, R * 0.28, 0, 2 * Math.PI);
-        ctx.strokeStyle = hexToRgba(CONFIG.primary, 0.5);
-        ctx.lineWidth = 2;
-        ctx.stroke();
-      }
-
-      var state = "idle";
-      var angle = 0;
-      var raf = null;
-
-      function setUI(s) {
-        var hasCurrentActionTarget = typeof CONFIG.btnInstagramUrl === "string" && CONFIG.btnInstagramUrl.trim() !== "";
-        document.getElementById("s-idle").style.display = s === "idle" ? "block" : "none";
-        document.getElementById("btn-ig").style.display = s === "slow" && hasCurrentActionTarget ? "flex" : "none";
-        document.getElementById("btn-stop").style.display = "none";
-      }
-
-      function easeOut(t) {
-        return 1 - Math.pow(1 - t, 4);
-      }
-
-      function slowLoop(now) {
-        if (state !== "slow") return;
-        advanceAngle(now, SLOW_SPIN_RAD_PER_MS);
-        drawWheel(angle);
-        raf = requestAnimationFrame(slowLoop);
-      }
-
-      function fastLoop(now) {
-        if (state !== "fast") return;
-        advanceAngle(now, FAST_SPIN_RAD_PER_MS);
-        drawWheel(angle);
-        raf = requestAnimationFrame(fastLoop);
-      }
-
-      var TAU = 2 * Math.PI;
-      var lastFrameTs = null;
-      var SLOW_SPIN_RAD_PER_MS = TAU / 12000;
-      var FAST_SPIN_RAD_PER_MS = TAU / 420;
-      var slowSpinPaused = false;
-      var spinRequestSequence = 0;
-
-      function resetFrameClock() {
-        lastFrameTs = null;
-      }
+      const SLOW_SPIN_RAD_PER_MS = (2 * Math.PI) / 12000;
+      const FAST_SPIN_RAD_PER_MS = (2 * Math.PI) / 420;
 
       function advanceAngle(now, radPerMs) {
-        var ts = typeof now === "number" ? now : performance.now();
-        var prev = lastFrameTs === null ? ts : lastFrameTs;
-        var dt = Math.max(0, ts - prev);
-        lastFrameTs = ts;
-        angle = (angle + radPerMs * dt) % TAU;
+        const ts = typeof now === "number" ? now : performance.now();
+        const prev = lastFrameTime === null ? ts : lastFrameTime;
+        const dt = Math.max(0, ts - prev);
+        lastFrameTime = ts;
+        wheelAngle = (wheelAngle + radPerMs * dt) % (2 * Math.PI);
       }
 
-      function pauseSlowSpin() {
-        if (state !== "slow" || slowSpinPaused) return;
-        cancelAnimationFrame(raf);
-        raf = null;
-        slowSpinPaused = true;
-        resetFrameClock();
-      }
-
-      function resumeSlowSpin() {
-        if (state !== "slow" || !slowSpinPaused) return;
-        slowSpinPaused = false;
-        resetFrameClock();
-        raf = requestAnimationFrame(slowLoop);
-      }
-
-      var actionConfirmResolver = null;
-      var actionConfirmPreviousFocus = null;
-      var socialActionWindowRequested = false;
-      var socialActionWindowBlurred = false;
-      var socialActionWindowRefocused = false;
-      var socialActionWindowRefocusHandled = false;
-      var socialActionWindowRef = null;
-      var socialActionWindowPollTimer = null;
-      var actionConfirmPendingAfterFocus = false;
-
-      /**
-       * Réinitialise l'état de confirmation après une action sociale.
-       * @returns {void}
-       * @throws {never} Ne lève jamais d'erreur et remet uniquement des drapeaux UI à zéro.
-       * @example
-       * resetSocialActionConfirmFlowState();
-       */
-      function resetSocialActionConfirmFlowState() {
-        socialActionWindowRequested = false;
-        socialActionWindowBlurred = false;
-        socialActionWindowRefocused = false;
-        socialActionWindowRefocusHandled = false;
-        actionConfirmPendingAfterFocus = false;
-        socialActionWindowRef = null;
-        if (socialActionWindowPollTimer) {
-          window.clearInterval(socialActionWindowPollTimer);
-          socialActionWindowPollTimer = null;
+      function updateWheelRotation() {
+        if (wheelElement) {
+          wheelElement.style.transform = `rotate(${(wheelAngle * 180) / Math.PI}deg)`;
         }
       }
 
-      /**
-       * Marque la roue comme quittée après l'ouverture de la fenêtre sociale.
-       * @returns {void}
-       * @throws {never} Ignore les cas où aucune action sociale n'est en cours.
-       * @example
-       * markSocialActionWindowBlurred();
-       */
-      function markSocialActionWindowBlurred() {
-        if (!socialActionWindowRequested || state !== "slow") return;
-        socialActionWindowBlurred = true;
-      }
-
-      /**
-       * Démarre une surveillance légère de la fenêtre sociale pour détecter sa fermeture.
-       * @returns {void}
-       * @throws {never} Nettoie silencieusement tout timer existant avant d'en recréer un.
-       * @example
-       * startSocialActionWindowCloseWatcher();
-       */
-      function startSocialActionWindowCloseWatcher() {
-        if (socialActionWindowPollTimer) {
-          window.clearInterval(socialActionWindowPollTimer);
-          socialActionWindowPollTimer = null;
-        }
-        if (!socialActionWindowRef) return;
-        socialActionWindowPollTimer = window.setInterval(function () {
-          try {
-            if (!socialActionWindowRef || socialActionWindowRef.closed !== true) return;
-          } catch (e) {
-            return;
-          }
-
-          window.clearInterval(socialActionWindowPollTimer);
-          socialActionWindowPollTimer = null;
-          socialActionWindowRef = null;
-          socialActionWindowBlurred = true;
-          handleWheelFocusReturn();
-        }, 250);
-      }
-
-      /**
-       * Ouvre la modale de confirmation différée si le joueur est revenu sur la roue.
-       * @returns {void}
-       * @throws {never} N'interrompt pas la roue si la confirmation est annulée.
-       * @example
-       * maybeResolvePendingActionConfirm();
-       */
-      function maybeResolvePendingActionConfirm() {
-        if (!actionConfirmPendingAfterFocus || !socialActionWindowRefocused || state !== "slow") return;
-        socialActionWindowRefocusHandled = true;
-        confirmSocialAction().then(function (confirmed) {
-          if (!confirmed) {
-            socialActionWindowRefocusHandled = false;
-            resumeSlowSpin();
-            return;
-          }
-          actionConfirmPendingAfterFocus = false;
-          startFastSpin();
-        });
-      }
-
-      /**
-       * Débloque la confirmation quand la page reprend le focus après l'action sociale.
-       * @returns {void}
-       * @throws {never} Ignore les retours de focus qui ne correspondent pas au flow social courant.
-       * @example
-       * handleWheelFocusReturn();
-       */
-      function handleWheelFocusReturn() {
-        if (!socialActionWindowRequested || !socialActionWindowBlurred) return;
-        if (socialActionWindowRefocusHandled) return;
-        socialActionWindowRefocused = true;
-        maybeResolvePendingActionConfirm();
-      }
-
-      /**
-       * Restaure le focus avant la modale si l'élément existe encore dans le DOM.
-       * @returns {void}
-       * @throws {never} Ignore silencieusement tout élément supprimé ou non focalisable.
-       * @example
-       * restoreActionConfirmFocus();
-       */
-      function restoreActionConfirmFocus() {
-        if (
-          actionConfirmPreviousFocus &&
-          actionConfirmPreviousFocus.isConnected === true &&
-          typeof actionConfirmPreviousFocus.focus === "function"
-        ) {
-          actionConfirmPreviousFocus.focus();
-        }
-        actionConfirmPreviousFocus = null;
-      }
-
-      /**
-       * Ferme la modale de confirmation et résout la promesse en attente.
-       * @param {boolean} confirmed `true` si le joueur confirme, sinon `false`.
-       * @returns {void}
-       * @throws {never} Ne lève pas d'erreur ; ignore les appels si aucune confirmation n'est en attente.
-       * @example
-       * closeActionConfirmModal(true);
-       */
-      function closeActionConfirmModal(confirmed) {
-        var overlay = document.getElementById("ov-stop");
-        if (overlay) {
-          overlay.classList.remove("show");
-          overlay.setAttribute("aria-hidden", "true");
-        }
-
-        restoreActionConfirmFocus();
-
-        if (!actionConfirmResolver) return;
-        var resolve = actionConfirmResolver;
-        actionConfirmResolver = null;
-        resolve(Boolean(confirmed));
-      }
-
-      /**
-       * Affiche la modale intégrée de validation après une action sociale.
-       * @returns {Promise<boolean>} `true` si le joueur confirme, sinon `false`.
-       * @throws {never} Retourne `true` si la modale n'est pas disponible.
-       * @example
-       * if (await confirmSocialAction()) startFastSpin();
-       */
-      function confirmSocialAction() {
-        var overlay = document.getElementById("ov-stop");
-        var confirmBtn = document.getElementById("stop-confirm-btn");
-        if (!overlay || !confirmBtn) return Promise.resolve(true);
-
-        if (actionConfirmResolver) return Promise.resolve(false);
-
-        pauseSlowSpin();
-        actionConfirmPreviousFocus = document.activeElement;
-        overlay.classList.add("show");
-        overlay.setAttribute("aria-hidden", "false");
-        setTimeout(function () {
-          if (typeof confirmBtn.focus === "function") confirmBtn.focus();
-        }, 0);
-
-        return new Promise(function (resolve) {
-          actionConfirmResolver = resolve;
-        });
-      }
-
-      /**
-       * Lance la confirmation après l'action sociale immédiatement ou la diffère jusqu'au retour de focus.
-       * @returns {void}
-       * @throws {never} Ignore les clics tant qu'aucune action sociale n'est en cours.
-       * @example
-       * requestSocialActionConfirmation();
-       */
-      function requestSocialActionConfirmation() {
-        if (state !== "slow" || !socialActionWindowRequested) return;
-        if (actionConfirmResolver) return;
-        if (!socialActionWindowBlurred || !socialActionWindowRefocused) {
-          actionConfirmPendingAfterFocus = true;
-          return;
-        }
-        maybeResolvePendingActionConfirm();
-      }
-
-      /**
-       * Passe la roue du mode lent au mode rapide après confirmation, puis programme un stop automatique.
-       * @returns {void}
-       * @throws {never} Ignore l'appel si la roue n'est pas en mode lent.
-       * @example
-       * startFastSpin();
-       */
-      function startFastSpin() {
+      function slowSpinLoop(now) {
         if (state !== "slow") return;
-        cancelAnimationFrame(raf);
-        resetFrameClock();
-        slowSpinPaused = false;
-        state = "fast";
-        setUI("fast");
-        raf = requestAnimationFrame(fastLoop);
-        stopWheel();
+        advanceAngle(now, SLOW_SPIN_RAD_PER_MS);
+        updateWheelRotation();
+        animationFrameId = requestAnimationFrame(slowSpinLoop);
       }
 
-      document.getElementById("stop-cancel-btn").addEventListener("click", function () {
-        closeActionConfirmModal(false);
-      });
-
-      document.getElementById("stop-confirm-btn").addEventListener("click", function () {
-        closeActionConfirmModal(true);
-      });
-
-      document.getElementById("ov-stop").addEventListener("click", function (event) {
-        if (event.target === event.currentTarget) {
-          closeActionConfirmModal(false);
-        }
-      });
-
-      document.addEventListener("keydown", function (event) {
-        if (event.key === "Escape" && actionConfirmResolver) {
-          closeActionConfirmModal(false);
-        }
-      });
-
-      window.addEventListener("blur", function () {
-        markSocialActionWindowBlurred();
-      });
-
-      window.addEventListener("focus", function () {
-        handleWheelFocusReturn();
-      });
-
-      document.addEventListener("visibilitychange", function () {
-        if (document.hidden) {
-          markSocialActionWindowBlurred();
-          return;
-        }
-        handleWheelFocusReturn();
-      });
-
-      document.getElementById("btn-jouer").addEventListener("click", function () {
-        if (state !== "idle") return;
-        resetSocialActionConfirmFlowState();
-        slowSpinPaused = false;
+      function startSlowSpin() {
         state = "slow";
+        lastFrameTime = null;
+        wheelElement = document.querySelector(".wheel-svg");
+        girlElement = document.querySelector(".girl-body");
+        if (girlElement) {
+          girlElement.classList.add("animating");
+        }
         setUI("slow");
-        resetFrameClock();
-        raf = requestAnimationFrame(slowLoop);
-      });
+        animationFrameId = requestAnimationFrame(slowSpinLoop);
+      }
 
-      document.getElementById("btn-ig").addEventListener("click", function () {
-        if (state !== "slow") return;
-        const target = getCurrentActionTarget();
-        if (!target) return;
-        const w = window.open(target, "_blank", "noopener,noreferrer");
-        if (w) w.opener = null;
-        socialActionWindowRef = w || null;
-        socialActionWindowRequested = true;
-        socialActionWindowBlurred = false;
-        socialActionWindowRefocused = false;
-        socialActionWindowRefocusHandled = false;
-        actionConfirmPendingAfterFocus = true;
-        if (!w) {
-          socialActionWindowBlurred = true;
-          socialActionWindowRefocused = true;
-        } else {
-          startSocialActionWindowCloseWatcher();
-        }
-        requestSocialActionConfirmation();
-      });
+      function startFastSpin() {
+        state = "fast";
+        lastFrameTime = null;
 
-      document.getElementById("btn-stop").addEventListener("click", function () {
-        stopWheel();
-      });
-
-      document.getElementById("hub").addEventListener("click", function () {
-        if (state === "idle") document.getElementById("btn-jouer").click();
-      });
-
-      /**
-       * Résout l'index du segment à afficher à partir de la réponse serveur durcie.
-       * @param {Record<string, unknown> | null | undefined} response Payload retourné par `log-spin`.
-       * @returns {number} Index exploitable dans `CONFIG.segments`.
-       * @throws {never} Retourne le segment perdant ou `0` si le payload est incomplet.
-       * @example
-       * const targetIdx = resolveServerResultSegmentIndex({ spinResult: { win: true, prizeLabel: "BOISSON" } });
-       */
-      function resolveServerResultSegmentIndex(response) {
-        if (!Array.isArray(CONFIG.segments) || CONFIG.segments.length === 0) return 0;
-        var spinResult = response && typeof response === "object" && response.spinResult && typeof response.spinResult === "object" ? response.spinResult : null;
-        var isWin = Boolean(spinResult && spinResult.win === true);
-        var lossIndex = CONFIG.segments.findIndex(function (seg) {
-          return seg && seg.win === false;
-        });
-        if (!isWin) return lossIndex >= 0 ? lossIndex : 0;
-
-        var prizeLabel = spinResult && typeof spinResult.prizeLabel === "string" ? spinResult.prizeLabel.trim().toUpperCase() : "";
-        if (prizeLabel) {
-          var matchingIndex = CONFIG.segments.findIndex(function (seg) {
-            return seg && seg.win === true && typeof seg.label === "string" && seg.label.trim().toUpperCase() === prizeLabel;
-          });
-          if (matchingIndex >= 0) return matchingIndex;
+        // Calculate final angle based on prize
+        const segmentCount = CONFIG.segments.length;
+        const segmentAngle = (2 * Math.PI) / segmentCount;
+        let targetSegment = prizeIndex;
+        if (targetSegment === null || targetSegment === undefined) {
+          // Randomly select a segment
+          targetSegment = Math.floor(Math.random() * segmentCount);
         }
 
-        var firstWinningIndex = CONFIG.segments.findIndex(function (seg) {
-          return seg && seg.win === true;
-        });
-        return firstWinningIndex >= 0 ? firstWinningIndex : lossIndex >= 0 ? lossIndex : 0;
+        // Calculate rotations to reach the target segment (pointing up)
+        const baseRotation = targetSegment * segmentAngle;
+        const fullRotation = 10 * (2 * Math.PI); // Multiple full rotations
+        const finalAngle = fullRotation + baseRotation;
+
+        wheelElement = document.querySelector(".wheel-svg");
+        wheelElement.style.animation = "none";
+        wheelElement.offsetHeight; // Trigger reflow
+        wheelElement.style.animation = `spin-fast 0.42s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards`;
+
+        setTimeout(() => {
+          wheelAngle = finalAngle % (2 * Math.PI);
+          updateWheelRotation();
+          state = "result";
+          showResult();
+        }, 420);
       }
 
-      /**
-       * Anime la roue jusqu'au segment retourné par le serveur.
-       * @param {number} targetIdx Index cible déjà validé côté backend.
-       * @returns {void}
-       * @throws {never} L'animation reste purement visuelle ; le résultat métier est déjà figé côté serveur.
-       * @example
-       * animateWheelToSegment(2);
-       */
-      function animateWheelToSegment(targetIdx) {
-        var from = angle;
-        refreshWheelGeometry();
-        var safeTargetIdx = Math.max(0, Math.min(CONFIG.segments.length - 1, Number(targetIdx) || 0));
-        var ptr = (3 * Math.PI) / 2;
-        var targetNorm = (safeTargetIdx + 0.5) * ARC;
-        var angleFinal = ((ptr - targetNorm) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI);
-        var spins = 3 + Math.floor(Math.random() * 3);
-        var delta = ((angleFinal - from) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI);
-        var total = from + spins * 2 * Math.PI + delta;
-        var duration = 3000 + Math.random() * 1200;
-        var t0 = performance.now();
+      /* ════════════════════════════════════════════════
+         SPIN LOGIC
+      ════════════════════════════════════════════════ */
+      function startSpin(wheelPrizeIndex = null) {
+        prizeIndex = wheelPrizeIndex;
+        startSlowSpin();
 
-        function decel(now) {
-          var t = Math.min((now - t0) / duration, 1);
-          var ease = easeOut(t);
-          angle = from + (total - from) * ease;
-          drawWheel(angle);
-          if (t < 1) {
-            raf = requestAnimationFrame(decel);
-            return;
-          }
+        setTimeout(() => {
+          startFastSpin();
+        }, 2000);
+      }
 
-          angle = total % (2 * Math.PI);
-          setTimeout(function () {
-            showResult(safeTargetIdx);
-          }, 400);
+      function showResult() {
+        if (girlElement) {
+          girlElement.classList.remove("animating");
         }
-        requestAnimationFrame(decel);
-      }
 
-      /**
-       * Demande au backend le résultat durci du spin puis n'utilise le client que pour l'animation.
-       * @returns {void}
-       * @throws {never} En cas d'échec réseau, affiche un résultat "perdu" pour éviter un gain non confirmé.
-       * @example
-       * stopWheel();
-       */
-      function stopWheel() {
-        if (state !== "fast") return;
-        var requestId = ++spinRequestSequence;
-        setFormError(null);
-        LAST_WIN_ID = null;
-        LAST_PRIZE_LABEL = null;
-
-        LAST_WIN_REQUEST = trackWin(
-          {
-            spin: {
-              serverSelect: true,
-            },
-          },
-          { throwOnError: true },
-        )
-          .then(function (response) {
-            if (requestId !== spinRequestSequence || state !== "fast") return response;
-            var targetIdx = resolveServerResultSegmentIndex(response);
-            // #region debug-point A:server-spin-result
-            reportWheelDebug("A", "log_spin_response", {
-              response: response,
-              resolvedTargetIndex: targetIdx,
-              resolvedSegment:
-                Array.isArray(CONFIG.segments) && CONFIG.segments[targetIdx]
-                  ? {
-                      label: CONFIG.segments[targetIdx].label || null,
-                      win: CONFIG.segments[targetIdx].win === true,
-                    }
-                  : null,
-            });
-            // #endregion
-            cancelAnimationFrame(raf);
-            resetFrameClock();
-            state = "result";
-            setUI("result");
-            animateWheelToSegment(targetIdx);
-            return response;
-          })
-          .catch(function () {
-            if (requestId !== spinRequestSequence || state !== "fast") return null;
-            var fallbackIndex = resolveServerResultSegmentIndex(null);
-            // #region debug-point C:server-spin-error
-            reportWheelDebug("C", "log_spin_fallback_loss", {
-              fallbackIndex: fallbackIndex,
-              fallbackSegment:
-                Array.isArray(CONFIG.segments) && CONFIG.segments[fallbackIndex]
-                  ? {
-                      label: CONFIG.segments[fallbackIndex].label || null,
-                      win: CONFIG.segments[fallbackIndex].win === true,
-                    }
-                  : null,
-            });
-            // #endregion
-            cancelAnimationFrame(raf);
-            resetFrameClock();
-            state = "result";
-            setUI("result");
-            animateWheelToSegment(fallbackIndex);
-            setFormError(getGameI18n(CONFIG.gameLanguage).logSpinFallback);
-            return null;
-          });
-      }
-
-      /**
-       * Retourne l'URL cible de l'action publique actuellement affichée.
-       * @returns {string|null} URL de l'action courante ou `null` si absente.
-       * @throws {never} Retourne `null` en cas de valeur invalide.
-       * @example
-       * const target = getCurrentActionTarget();
-       */
-      function getCurrentActionTarget() {
-        return sanitizePublicAbsoluteUrl(CONFIG.btnInstagramUrl, { allowHttpLocalhost: true });
-      }
-
-      /**
-       * Redirige vers l'action publique courante après un succès email.
-       * @returns {boolean} `true` si une tentative de redirection a été lancée.
-       * @throws {never} Retourne `false` si aucune URL exploitable n'est disponible.
-       * @example
-       * redirectToCurrentActionTarget();
-       */
-      function redirectToCurrentActionTarget() {
-        var target = getCurrentActionTarget();
-        if (!target) return false;
-        try {
-          window.open(target, "_top");
-          return true;
-        } catch (e) {
-          try {
-            if (window.top && window.top.location) {
-              window.top.location.href = target;
-              return true;
-            }
-          } catch (topError) {}
-          try {
-            window.location.href = target;
-            return true;
-          } catch (err) {
-            return false;
+        if (prizeIndex !== null && CONFIG.segments[prizeIndex]) {
+          const prize = CONFIG.segments[prizeIndex];
+          if (prize.win) {
+            showWinOverlay(prize);
+          } else {
+            showLossOverlay();
           }
         }
       }
 
-      function showResult(idx) {
-        var seg = CONFIG.segments[idx];
-        // #region debug-point track-result
-        emitWheelDebug("result-selected", {
-          index: idx,
-          label: seg && typeof seg.label === "string" ? seg.label : null,
-          win: Boolean(seg && seg.win),
-        });
-        // #endregion
-        if (seg.win) {
-          setFormError(null);
-          document.getElementById("win-prize").textContent = seg.label;
-          document.getElementById("ov-win").classList.add("show");
-          spawnConfetti();
-          LAST_PRIZE_LABEL = seg.label;
-        } else {
-          var lossLabelEl = document.getElementById("loss-result-label");
-          if (lossLabelEl) lossLabelEl.textContent = seg && typeof seg.label === "string" ? seg.label : "";
-          var lossEmojiEl = document.getElementById("loss-result-emoji");
-          if (lossEmojiEl) lossEmojiEl.textContent = seg && typeof seg.emoji === "string" ? seg.emoji : "";
-          document.getElementById("ov-loss").classList.add("show");
-        }
+      /* ════════════════════════════════════════════════
+         UI MANAGEMENT
+      ════════════════════════════════════════════════ */
+      function setUI(newState) {
+        document.getElementById("s-idle").style.display = newState === "idle" ? "block" : "none";
+        document.getElementById("btn-ig").style.display =
+          newState === "slow" && CONFIG.actions.length > 0 ? "flex" : "none";
       }
 
-      function resetGame(advanceAction) {
-        closeActionConfirmModal(false);
-        resetSocialActionConfirmFlowState();
-        spinRequestSequence += 1;
-        cancelAnimationFrame(raf);
-        slowSpinPaused = false;
-        document.getElementById("ov-win").classList.remove("show");
-        document.getElementById("ov-loss").classList.remove("show");
+      function showWinOverlay(prize) {
+        document.getElementById("win-prize").textContent = `Vous avez gagné: ${prize.label}!`;
+        document.getElementById("overlay-win").classList.add("active");
+      }
 
-        if (advanceAction === true) {
-          advanceActionAndApply();
-          applyConfig();
-        }
+      function showLossOverlay() {
+        document.getElementById("overlay-loss").classList.add("active");
+      }
 
-        state = "idle";
-        angle = 0;
-        drawWheel(0);
+      function hideAllOverlays() {
+        document.querySelectorAll(".overlay").forEach((o) => o.classList.remove("active"));
+      }
+
+      /* ════════════════════════════════════════════════
+         EVENT LISTENERS
+      ════════════════════════════════════════════════ */
+      document.addEventListener("DOMContentLoaded", () => {
+        createWheelSVG();
+        createGirlSVG();
         setUI("idle");
-        document.getElementById("f-name").value = "";
-        document.getElementById("f-phone").value = "";
-        document.getElementById("f-email").value = "";
-        var consent = document.getElementById("f-consent");
-        if (consent) consent.checked = true;
-        LAST_WIN_ID = null;
-        LAST_PRIZE_LABEL = null;
-        LAST_WIN_REQUEST = Promise.resolve(null);
-        PLAYER_EXTERNAL_ID = createExternalId();
-      }
-      window.resetGame = resetGame;
 
-      /**
-       * Valide le formulaire gagnant, envoie l'email de gain puis redirige vers l'action publique courante.
-       * @returns {void}
-       * @throws {never} Affiche une erreur UI si un champ est manquant, si le backend n'a pas confirmé de win (`winId`), ou si l'API répond en erreur.
-       * @example
-       * submitForm();
-       */
-      function submitForm() {
-        var name = document.getElementById("f-name").value.trim();
-        var phone = document.getElementById("f-phone").value.trim();
-        var email = document.getElementById("f-email").value.trim();
-        var consent = document.getElementById("f-consent");
-        if (!name || !phone || !email) {
-          alert(getGameI18n(CONFIG.gameLanguage).formAlert);
-          return;
-        }
-        if (!consent || consent.checked !== true) {
-          setFormError(getGameI18n(CONFIG.gameLanguage).consentError);
-          return;
-        }
+        // Update UI text
+        document.getElementById("main-title").textContent = CONFIG.gameTitle;
+        document.getElementById("subtitle").textContent = CONFIG.gameSubtitle;
+        document.getElementById("btn-jouer").textContent = getI18n(CONFIG.gameLanguage).playButton;
+        document.getElementById("btn-sub").textContent = getI18n(CONFIG.gameLanguage).playButtonSub;
 
-        setFormError(null);
+        // Main button
+        document.getElementById("btn-jouer").addEventListener("click", () => {
+          startSpin();
+        });
 
-        var submitBtn = document.getElementById("f-submit-btn");
-        if (submitBtn) {
-          submitBtn.disabled = true;
-          submitBtn.style.opacity = "0.7";
-          submitBtn.textContent = "ENVOI EN COURS...";
-        }
+        // Win overlay
+        document.getElementById("btn-win").addEventListener("click", () => {
+          hideAllOverlays();
+          state = "idle";
+          setUI("idle");
+          startSpin();
+        });
 
-        Promise.resolve()
-          .then(function () {
-            return LAST_WIN_REQUEST;
-          })
-          .then(function () {
-            var runtimeGameId = getRuntimeGameId();
-            var shouldEnrichPlayer = Boolean(runtimeGameId);
-            // #region debug-point submit-form
-            emitWheelDebug("submit-form-branch", {
-              hasLastWinId: Boolean(LAST_WIN_ID),
-              runtimeGameId: runtimeGameId,
-              shouldEnrichPlayer: shouldEnrichPlayer,
-              name: name,
-              phone: phone,
-              email: email,
-            });
-            // #endregion
-            if (!shouldEnrichPlayer) return null;
-            if (!LAST_WIN_ID) {
-              throw new Error(getGameI18n(CONFIG.gameLanguage).logSpinFallback);
-            }
-            var enrichmentPayload = {
-              email: email,
-              fullName: name,
-              phone: phone,
-            };
-            return trackWin(enrichmentPayload, { throwOnError: true });
-          })
-          .then(function () {
-            if (CONFIG.webhookUrl) {
-              fetch(CONFIG.webhookUrl, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ name: name, phone: phone, email: email }),
-              }).catch(function () {
-                return null;
-              });
-            }
-            const runtimeGameId = getRuntimeGameId();
-            if (!LAST_WIN_ID && !runtimeGameId) {
-              throw new Error(getGameI18n(CONFIG.gameLanguage).logSpinFallback);
-            }
-            return callGainEmailApi({
-              winId: LAST_WIN_ID,
-              gameId: runtimeGameId,
-              externalId: PLAYER_EXTERNAL_ID,
-              email: email,
-              fullName: name,
-              phone: phone,
-            }).then(function (resp) {
-              if (!resp) throw new Error("Impossible de contacter le serveur.");
-              return resp
-                .json()
-                .catch(function () {
-                  return null;
-                })
-                .then(function (payload) {
-                  if (!resp.ok) {
-                    var serverMessage =
-                      payload && typeof payload === "object" && (payload.error || payload.message) ? String(payload.error || payload.message) : "";
-                    throw new Error(
-                      normalizePublicApiErrorMessage(
-                        serverMessage,
-                        getGameI18n(CONFIG.gameLanguage).sendGainFallback,
-                      ),
-                    );
-                  }
-                  return payload;
-                });
-            });
-          })
-          .then(function (issued) {
-            if (issued && issued.ok === true && issued.redeemUrl) {
-              alert("Ton QR code vient de t'être envoyé par email.");
-              if (!redirectToCurrentActionTarget()) {
-                resetGame(false);
-              }
-            } else {
-              var serverMessage =
-                issued && typeof issued === "object" && (issued.error || issued.message) ? String(issued.error || issued.message) : "";
-              throw new Error(serverMessage || "Réponse serveur invalide.");
-            }
-          })
-          .catch(function (error) {
-            var message = error instanceof Error ? error.message : "";
-            setFormError(
-              normalizePublicApiErrorMessage(
-                message,
-                getGameI18n(CONFIG.gameLanguage).sendGainFallback,
-              ),
-            );
-          })
-          .finally(function () {
-            if (submitBtn) {
-              submitBtn.disabled = false;
-              submitBtn.style.opacity = "";
-              submitBtn.textContent = CONFIG.winSubmitText;
-            }
-          });
-      }
-      window.submitForm = submitForm;
+        // Loss form
+        document.getElementById("form-loss").addEventListener("submit", (e) => {
+          e.preventDefault();
+          const name = document.getElementById("loss-name").value.trim();
+          const email = document.getElementById("loss-email").value.trim();
 
-      function setFormError(message) {
-        var errorEl = document.getElementById("f-error");
-        if (!errorEl) return;
-        if (typeof message === "string" && message.trim()) {
-          errorEl.textContent = message.trim();
-          errorEl.style.display = "block";
-          return;
-        }
-        errorEl.textContent = "";
-        errorEl.style.display = "none";
-      }
-
-      function spawnConfetti() {
-        var colors = [CONFIG.primary, "#ffffff", CONFIG.primaryLight, CONFIG.bgColor, CONFIG.primaryDark];
-        for (var i = 0; i < 60; i++) {
-          var c = document.createElement("div");
-          c.className = "conf";
-          var w = 5 + Math.random() * 8;
-          var h = 5 + Math.random() * 8;
-          var tx = (Math.random() - 0.5) * 320;
-          var ty = 200 + Math.random() * 420;
-          c.style.cssText = [
-            "width:" + w + "px",
-            "height:" + h + "px",
-            "background:" + colors[Math.floor(Math.random() * colors.length)],
-            "left:" + (20 + Math.random() * 60) + "vw",
-            "top:20vh",
-            "border-radius:" + (Math.random() > 0.5 ? "50%" : "2px"),
-            "--tx:" + tx + "px",
-            "--ty:" + ty + "px",
-            "--r:" + Math.random() * 720 + "deg",
-            "--d:" + (0.6 + Math.random() * 0.8).toFixed(2) + "s",
-            "--dl:" + (Math.random() * 0.3).toFixed(2) + "s",
-          ].join(";");
-          document.body.appendChild(c);
-          setTimeout(
-            function (el) {
-              el.remove();
-            },
-            2500,
-            c,
-          );
-        }
-      }
-
-      function hexToRgba(hex, alpha) {
-        var r = parseInt(hex.slice(1, 3), 16);
-        var g = parseInt(hex.slice(3, 5), 16);
-        var b = parseInt(hex.slice(5, 7), 16);
-        return "rgba(" + r + "," + g + "," + b + "," + alpha + ")";
-      }
-
-      drawWheel(0);
-      setUI("idle");
-
-      callPublicGamePayloadRpc().then(function (payload) {
-        if (!applySupabasePayload(payload)) return;
-        applyConfig();
-        refreshWheelGeometry();
-        resetGame(false);
+          if (name && email) {
+            hideAllOverlays();
+            state = "idle";
+            setUI("idle");
+          }
+        });
       });
+
+      window.CONFIG = CONFIG;
     </script>
   </body>
 </html>
