@@ -109,10 +109,27 @@ export const AuthLanding = ({ initialMode = "signin" }: AuthLandingProps): JSX.E
     });
   };
 
+  const handleCreateAccount = async (email: string, password: string) => {
+    const signupResult = await signup(email, password, "", "");
+    if (!signupResult.hasActiveSession) {
+      setPendingToast({
+        tone: "info",
+        message: `E-mail de confirmation envoyé à ${email.trim().toLowerCase()}. Vérifiez votre boîte de réception puis cliquez sur le lien pour valider votre inscription.`,
+      });
+      navigate(AUTH_LOGIN_PATH, { replace: true });
+      return;
+    }
+    navigate(VERIFY_PHONE_PATH, {
+      replace: true,
+      state: { autoSendOtp: true, prefilledPhone: "" },
+    });
+  };
+
   return (
     <SignInPage
       onSignIn={handleSignIn}
       onGoogleSignIn={handleGoogleSignIn}
+      onCreateAccount={handleCreateAccount}
       onResetPassword={handleResetPassword}
     />
   );
