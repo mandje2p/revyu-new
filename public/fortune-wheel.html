@@ -812,13 +812,23 @@
             <feDisplacementMap in="SourceGraphic" in2="noise" scale="2.2" />
           </filter>
           <pattern id="wheelHatch" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)">
-            <line x1="0" y1="0" x2="0" y2="6" stroke="#111827" stroke-width="1" />
+            <line x1="0" y1="0" x2="0" y2="6" stroke="#111827" stroke-width="1.2" />
           </pattern>
-          <pattern id="wheelHatchLight" patternUnits="userSpaceOnUse" width="10" height="10" patternTransform="rotate(45)">
-            <line x1="0" y1="0" x2="0" y2="10" stroke="#111827" stroke-width="0.5" opacity="0.35" />
+          <pattern id="wheelHatchLight" patternUnits="userSpaceOnUse" width="9" height="9" patternTransform="rotate(45)">
+            <line x1="0" y1="0" x2="0" y2="9" stroke="#111827" stroke-width="0.9" opacity="0.55" />
           </pattern>
         `;
         svg.appendChild(defs);
+
+        // Cercle extérieur noir pour donner un contour fort à la roue
+        const outerCircle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        outerCircle.setAttribute("cx", centerX);
+        outerCircle.setAttribute("cy", centerY);
+        outerCircle.setAttribute("r", radius);
+        outerCircle.setAttribute("fill", "none");
+        outerCircle.setAttribute("stroke", "#111827");
+        outerCircle.setAttribute("stroke-width", "2.5");
+        svg.appendChild(outerCircle);
 
         // Groupe avec filtre sketch appliqué à toute la roue
         const wheelGroup = document.createElementNS("http://www.w3.org/2000/svg", "g");
@@ -865,10 +875,10 @@
 
           const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
           path.setAttribute("d", pathData);
-          // Noir & blanc : hachures noires pour les gagnants, hachures claires pour les perdants
-          path.setAttribute("fill", segment.win ? "url(#wheelHatch)" : "url(#wheelHatchLight)");
+          // Noir & blanc : fond noir pour les gagnants, fond blanc cassé pour les perdants
+          path.setAttribute("fill", segment.win ? "#111827" : "#F5F5F5");
           path.setAttribute("stroke", "#111827");
-          path.setAttribute("stroke-width", "2.2");
+          path.setAttribute("stroke-width", "2.5");
           path.setAttribute("stroke-linejoin", "round");
           wheelGroup.appendChild(path);
 
@@ -879,7 +889,7 @@
           divider.setAttribute("x2", x1);
           divider.setAttribute("y2", y1);
           divider.setAttribute("stroke", "#111827");
-          divider.setAttribute("stroke-width", "1.4");
+          divider.setAttribute("stroke-width", "1.8");
           divider.setAttribute("stroke-linecap", "round");
           divider.setAttribute("pointer-events", "none");
           wheelGroup.appendChild(divider);
@@ -890,7 +900,7 @@
           lightHatch.setAttribute("fill", "url(#wheelHatchLight)");
           lightHatch.setAttribute("stroke", "none");
           lightHatch.setAttribute("pointer-events", "none");
-          lightHatch.setAttribute("opacity", "0.5");
+          lightHatch.setAttribute("opacity", "0.4");
           wheelGroup.appendChild(lightHatch);
 
           // Add label (gain name) — sans-serif, plus petit, en haut
@@ -929,7 +939,7 @@
             emoji.textContent = segment.emoji;
             wheelGroup.appendChild(emoji);
           }
-        }
+        });
 
         // Cercle extérieur tremblé
         const outerPath = document.createElementNS("http://www.w3.org/2000/svg", "path");
