@@ -39,30 +39,38 @@ describe("LoyaltyCustomization", () => {
     expect(matches.length).toBeGreaterThanOrEqual(1);
   });
 
-  it("n'affiche plus les sections supprimées (couleurs, logo, aperçu)", () => {
+  it("affiche la section 'Personnalisez votre jeu' avec l'upload du logo uniquement", () => {
     renderPage();
 
-    // Plus de pastilles marketing
+    // Section présente, avec son sous-titre
+    expect(screen.getByText("Personnalisez votre jeu")).toBeInTheDocument();
+
+    // Toujours pas de color pickers
+    expect(document.querySelectorAll('input[type="color"]')).toHaveLength(0);
+    expect(screen.queryByText("Choisissez vos couleurs")).not.toBeInTheDocument();
+
+    // Pas de bouton "Voir l'aperçu"
+    expect(screen.queryByText("Voir l'aperçu")).not.toBeInTheDocument();
+
+    // Upload du logo : input file présent
+    const fileInput = screen.queryByTestId("logo-file-input");
+    expect(fileInput).toBeInTheDocument();
+    expect((fileInput as HTMLInputElement | null)?.getAttribute("type")).toBe("file");
+  });
+
+  it("n'affiche plus les pastilles marketing supprimées", () => {
+    renderPage();
+
     expect(screen.queryByText("Jeu actif")).not.toBeInTheDocument();
     expect(screen.queryByText("Aperçu live")).not.toBeInTheDocument();
     expect(screen.queryByText("Couleurs synchronisées")).not.toBeInTheDocument();
     expect(screen.queryByText("Logo central")).not.toBeInTheDocument();
-
-    // Plus de section personnalisation couleurs/logo
-    expect(screen.queryByText("Personnalisez votre jeu")).not.toBeInTheDocument();
-    expect(screen.queryByText("Choisissez vos couleurs")).not.toBeInTheDocument();
-    expect(screen.queryByText(/SÉLECTIONNEZ VOTRE LOGO/i)).not.toBeInTheDocument();
-    expect(screen.queryByText("Voir l'aperçu")).not.toBeInTheDocument();
-
-    // Plus d'inputs de couleur ni de file input
-    expect(document.querySelectorAll('input[type="color"]')).toHaveLength(0);
-    expect(screen.queryByTestId("logo-file-input")).not.toBeInTheDocument();
   });
 
-  it("affiche la mini prévisualisation de la roue en noir et blanc", () => {
+  it("affiche la mini prévisualisation de la roue avec les couleurs configurées", () => {
     renderPage();
 
-    // Le SVG de la mini prévisualisation est présent (filter miniWheelSketch)
+    // Le SVG de la mini prévisualisation est présent
     const svg = document.querySelector("svg");
     expect(svg).toBeInTheDocument();
   });

@@ -68,39 +68,52 @@ const ColorField = ({ label, color, text, onColorChange, onTextChange }: ColorFi
 );
 
 /**
- * Affiche une mini prévisualisation statique de la roue de la fortune en noir et blanc,
- * avec un effet "fait main" cohérent avec la roue de jeu.
+ * Affiche une mini prévisualisation statique de la roue de la fortune, en reprenant les couleurs
+ * sélectionnées et en centrant le logo (si fourni).
  *
- * Les anciennes props de couleur sont conservées pour la compatibilité d'appel, mais ignorées :
- * la prévisualisation utilise désormais un style B&W fixe.
- *
- * @param {WheelMiniPreviewProps} props Propriétés de rendu de la roue.
- * @param {string} [props.segmentColor] (ignoré, conservé pour compatibilité).
- * @param {string} [props.lossSegmentColor] (ignoré, conservé pour compatibilité).
- * @param {string} [props.pageTint] (ignoré, conservé pour compatibilité).
- * @param {string} [props.bulbColor] (ignoré, conservé pour compatibilité).
- * @param {string} [props.outlineColor] (ignoré, conservé pour compatibilité).
- * @param {string | null} [props.logoDataUrl] Logo au format Data URL ou `null`.
+ * @param {WheelMiniPreviewProps} props Propriétés de rendu de la roue (couleurs + logo optionnel).
+ * @param {string} props.segmentColor Couleur principale des segments gagnants (CSS color, ex: `#ff0000`).
+ * @param {string} props.lossSegmentColor Couleur dédiée au segment "Perdu" (CSS color, ex: `#ffffff`).
+ * @param {string} props.pageTint Teinte de fond utilisée pour l'anneau extérieur et le badge logo.
+ * @param {string} props.bulbColor Couleur des ampoules périphériques.
+ * @param {string} props.outlineColor Couleur du contour fin de la roue.
+ * @param {string | null} props.logoDataUrl Logo au format Data URL (ex: `data:image/png;base64,...`) ou `null`.
  * @returns {JSX.Element} Le composant de prévisualisation.
  * @example
- * <WheelMiniPreview segmentColor="#000" lossSegmentColor="#fff" pageTint="#000" bulbColor="#000" outlineColor="#000" logoDataUrl={null} />
+ * <WheelMiniPreview
+ *   segmentColor="#ff0000"
+ *   lossSegmentColor="#ffffff"
+ *   pageTint="#3d5afe"
+ *   bulbColor="#ffca4f"
+ *   outlineColor="#3d5afe"
+ *   logoDataUrl={null}
+ * />
  */
 const WheelMiniPreview = (props: WheelMiniPreviewProps): JSX.Element => {
-  const { logoDataUrl } = props;
-  const segments = 12;
-  const lossIndexes = new Set([0, 4, 8]);
-  const cx = 50;
-  const cy = 50;
-  const rOuter = 46;
-  const rInner = 22;
-  const step = (Math.PI * 2) / segments;
+  const { segmentColor, lossSegmentColor, pageTint, bulbColor, outlineColor, logoDataUrl } = props;
+  const gradient = useMemo(() => {
+    const segments = 12;
+    const step = 360 / segments;
+    const stops: string[] = [];
+    const lossSegmentIndexes = new Set([0, 4, 8]);
+
+    for (let i = 0; i < segments; i += 1) {
+      const from = i * step;
+      const to = (i + 1) * step;
+      const color = lossSegmentIndexes.has(i) ? lossSegmentColor : segmentColor;
+      stops.push(`${color} ${from}deg ${to}deg`);
+    }
+
+    return `conic-gradient(from -90deg, ${stops.join(", ")})`;
+  }, [lossSegmentColor, segmentColor]);
 
   const dots = useMemo(() => {
     const count = 14;
     const center = 50;
-    const radius = 48;
-    const dotRadius = 1.4;
+    const radius = 46;
+    const dotRadius = 1.5;
     const items: Array<{ cx: number; cy: number }> = [];
+
     for (let i = 0; i < count; i += 1) {
       const angle = (i / count) * Math.PI * 2 - Math.PI / 2;
       items.push({
@@ -108,86 +121,33 @@ const WheelMiniPreview = (props: WheelMiniPreviewProps): JSX.Element => {
         cy: center + Math.sin(angle) * radius,
       });
     }
-    return { dotRadius, items };
-  }, []);
 
-  const segmentPaths = useMemo(() => {
-    const out: Array<{ d: string; loss: boolean }> = [];
-    for (let i = 0; i < segments; i += 1) {
-      const a0 = -Math.PI / 2 + i * step;
-      const a1 = a0 + step;
-      const x0o = cx + rOuter * Math.cos(a0);
-      const y0o = cy + rOuter * Math.sin(a0);
-      const x1o = cx + rOuter * Math.cos(a1);
-      const y1o = cy + rOuter * Math.sin(a1);
-      const x0i = cx + rInner * Math.cos(a1);
-      const y0i = cy + rInner * Math.sin(a1);
-      const x1i = cx + rInner * Math.cos(a0);
-      const y1i = cy + rInner * Math.sin(a0);
-      out.push({
-        d: `M ${x0o} ${y0o} A ${rOuter} ${rOuter} 0 0 1 ${x1o} ${y1o} L ${x0i} ${y0i} A ${rInner} ${rInner} 0 0 0 ${x1i} ${y1i} Z`,
-        loss: lossIndexes.has(i),
-      });
-    }
-    return out;
+    return { dotRadius, items };
   }, []);
 
   return (
     <div className="relative h-[104px] w-[104px]">
-      <svg
-        viewBox="0 0 100 100"
-        className="absolute inset-0 h-full w-full"
-        aria-hidden="true"
-      >
-        <defs>
-          <filter id="miniWheelSketch" x="-10%" y="-10%" width="120%" height="120%">
-            <feTurbulence type="fractalNoise" baseFrequency="0.6" numOctaves="2" seed="3" result="noise" />
-            <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.1" />
-          </filter>
-          <pattern id="miniHatch" patternUnits="userSpaceOnUse" width="5" height="5" patternTransform="rotate(45)">
-            <line x1="0" y1="0" x2="0" y2="5" stroke="#111827" strokeWidth="0.7" />
-          </pattern>
-        </defs>
-        <g filter="url(#miniWheelSketch)">
-          {segmentPaths.map((seg, idx) => (
-            <path
-              key={idx}
-              d={seg.d}
-              fill={seg.loss ? "url(#miniHatch)" : "#FFFFFF"}
-              stroke="#111827"
-              strokeWidth="0.7"
-              strokeLinejoin="round"
-            />
-          ))}
-          <circle cx={cx} cy={cy} r={rOuter} fill="none" stroke="#111827" strokeWidth="1.2" />
-          <circle cx={cx} cy={cy} r={rInner} fill="#FFFFFF" stroke="#111827" strokeWidth="1" />
-          {dots.items.map((dot, index) => (
-            <circle
-              key={index}
-              cx={dot.cx}
-              cy={dot.cy}
-              r={dots.dotRadius}
-              fill="#FFFFFF"
-              stroke="#111827"
-              strokeWidth="0.5"
-            />
-          ))}
-          <polygon
-            points={`${cx},${cy - rOuter - 5} ${cx - 4},${cy - rOuter + 1} ${cx + 4},${cy - rOuter + 1}`}
-            fill="#FFFFFF"
-            stroke="#111827"
-            strokeWidth="0.8"
-            strokeLinejoin="round"
-          />
-        </g>
+      <div className="absolute inset-0 rounded-full" style={{ backgroundColor: pageTint }} />
+      <div className="absolute inset-[6px] rounded-full" style={{ backgroundImage: gradient }} />
+      <div className="absolute inset-[6px] rounded-full" style={{ boxShadow: `inset 0 0 0 1px ${outlineColor}` }} />
+      <svg className="absolute inset-[2px]" viewBox="0 0 100 100" aria-hidden="true">
+        {dots.items.map((dot, index) => (
+          <circle key={index} cx={dot.cx} cy={dot.cy} r={dots.dotRadius} fill={bulbColor} opacity="0.92" />
+        ))}
       </svg>
       <div
-        className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white flex items-center justify-center overflow-hidden border border-[#111827]"
-        style={{ width: 32, height: 32 }}
+        className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow-md flex items-center justify-center overflow-hidden"
+        style={{
+          width: 36,
+          height: 36,
+          border: `3px solid ${pageTint}`,
+        }}
       >
         {logoDataUrl ? (
           <img src={logoDataUrl} alt="Logo" className="w-[70%] h-[70%] object-contain" />
-        ) : null}
+        ) : (
+          <div className="w-6 h-6 rounded-full" style={{ backgroundColor: pageTint, opacity: 0.18 }} />
+        )}
       </div>
     </div>
   );
@@ -477,6 +437,32 @@ export const LoyaltyCustomization = (): JSX.Element => {
     if (normalized !== next) setText(normalized);
   };
 
+  const handleLogoFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    if (!ALLOWED_LOGO_MIME_TYPES.has(file.type)) {
+      event.target.value = "";
+      return;
+    }
+    if (file.size > LOGO_MAX_SIZE_BYTES) {
+      event.target.value = "";
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = reader.result;
+      if (typeof result === "string" && isAllowedLogoDataUrl(result)) {
+        setLogoDataUrl(result);
+      }
+    };
+    reader.readAsDataURL(file);
+    event.target.value = "";
+  };
+
+  const handleRemoveLogo = () => {
+    setLogoDataUrl(null);
+  };
+
   return (
     <PremiumPage>
       <PremiumHero
@@ -541,6 +527,77 @@ export const LoyaltyCustomization = (): JSX.Element => {
                   </div>
                 </div>
               ))}
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card style={{ backgroundColor: currentTheme.colors.cardBackground }}>
+          <CardContent className="p-4">
+            <div className="flex items-start gap-3">
+              <div>
+                <div className="text-[#2d2d2d] text-[14px] font-semibold">Personnalisez votre jeu</div>
+                <div className="text-[#6b7280] text-[12px] mt-1">
+                  Importez votre logo : il apparaîtra au centre de la roue qui tourne.
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
+              <label
+                htmlFor="logo-file-input"
+                className="flex h-[110px] cursor-pointer flex-col items-center justify-center gap-2 rounded-[18px] border border-dashed border-[#8B4545]/40 bg-[#fdf1e5] text-center transition hover:border-[#8B4545] hover:bg-[#f7e6d2]"
+              >
+                {logoDataUrl ? (
+                  <>
+                    <img
+                      src={logoDataUrl}
+                      alt="Logo sélectionné"
+                      className="h-12 w-12 rounded-full border border-[#E8DFD4] bg-white object-contain"
+                    />
+                    <span className="text-[11px] font-semibold text-[#8B4545]">REMPLACER LE LOGO</span>
+                  </>
+                ) : (
+                  <>
+                    <UploadCloudIcon className="h-6 w-6 text-[#8B4545]" aria-hidden="true" />
+                    <span className="text-[11px] font-semibold text-[#8B4545]">SÉLECTIONNEZ VOTRE LOGO</span>
+                    <span className="text-[10px] text-[#6b7280]">PNG, JPG, WebP ou GIF · 2 Mo max</span>
+                  </>
+                )}
+                <input
+                  ref={logoInputRef}
+                  id="logo-file-input"
+                  data-testid="logo-file-input"
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/gif"
+                  className="sr-only"
+                  onChange={handleLogoFileChange}
+                />
+              </label>
+
+              <div className="flex flex-col justify-between rounded-[18px] border border-[#E8DFD4] bg-white p-3">
+                <div className="text-[12px] font-semibold text-[#2d2d2d]">Aperçu</div>
+                <div className="flex items-center gap-3">
+                  <div className="flex h-[72px] w-[72px] items-center justify-center rounded-full border border-[#E8DFD4] bg-[#fdf1e5]">
+                    {logoDataUrl ? (
+                      <img src={logoDataUrl} alt="Logo" className="h-[60%] w-[60%] object-contain" />
+                    ) : (
+                      <span className="text-[10px] text-[#6b7280]">Aucun logo</span>
+                    )}
+                  </div>
+                  <div className="text-[11px] leading-5 text-[#6b7280]">
+                    Le logo sera centré sur la roue de la fortune côté client.
+                  </div>
+                </div>
+                {logoDataUrl ? (
+                  <button
+                    type="button"
+                    onClick={handleRemoveLogo}
+                    className="mt-2 self-start rounded-full border border-[#E8DFD4] px-3 py-1 text-[11px] font-medium text-[#8B4545] transition hover:bg-[#fdf1e5]"
+                  >
+                    Retirer le logo
+                  </button>
+                ) : null}
+              </div>
             </div>
           </CardContent>
         </Card>

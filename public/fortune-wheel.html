@@ -729,8 +729,46 @@
       })();
 
       /* ════════════════════════════════════════════════
-         WHEEL SVG RENDERING
+         WHEEL SVG RENDERING (noir & blanc, effet dessin)
       ════════════════════════════════════════════════ */
+
+      // Petite fonction de bruit déterministe pour le wobble manuel
+      function sketchJitter(a, b) {
+        const v = Math.sin(a * 928.371 + b * 412.13) * 43758.5453;
+        return (v - Math.floor(v)) - 0.5;
+      }
+
+      // Trace une ligne droite en pointillés tremblés (rendu fait-main)
+      function roughLine(x1, y1, x2, y2, jitter) {
+        const dist = Math.hypot(x2 - x1, y2 - y1);
+        const steps = Math.max(3, Math.ceil(dist / 4));
+        let d = "";
+        for (let i = 0; i <= steps; i += 1) {
+          const t = i / steps;
+          const jx = sketchJitter(i, t) * jitter;
+          const jy = sketchJitter(t, i) * jitter;
+          const x = x1 + (x2 - x1) * t + jx;
+          const y = y1 + (y2 - y1) * t + jy;
+          d += (i === 0 ? "M" : "L") + x.toFixed(2) + " " + y.toFixed(2) + " ";
+        }
+        return d;
+      }
+
+      // Trace un arc en pointillés tremblés
+      function roughArc(cx, cy, radius, startAngle, endAngle, jitter) {
+        const steps = Math.max(16, Math.ceil(Math.abs(endAngle - startAngle) * 24));
+        let d = "";
+        for (let i = 0; i <= steps; i += 1) {
+          const t = i / steps;
+          const angle = startAngle + (endAngle - startAngle) * t;
+          const r = radius + sketchJitter(i, angle) * jitter;
+          const x = cx + r * Math.cos(angle);
+          const y = cy + r * Math.sin(angle);
+          d += (i === 0 ? "M" : "L") + x.toFixed(2) + " " + y.toFixed(2) + " ";
+        }
+        return d;
+      }
+
       function createWheelSVG() {
         const svg = document.getElementById("wheel-svg");
         svg.innerHTML = "";
@@ -740,6 +778,27 @@
         const centerX = 150;
         const centerY = 150;
         const radius = 120;
+
+        // Filtre SVG turbulence + displacement pour effet croquis
+        const defs = document.createElementNS("http://www.w3.org/2000/svg", "defs");
+        defs.innerHTML = `
+          <filter id="wheelSketch" x="-10%" y="-10%" width="120%" height="120%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.022" numOctaves="2" seed="7" result="noise" />
+            <feDisplacementMap in="SourceGraphic" in2="noise" scale="2.2" />
+          </filter>
+          <pattern id="wheelHatch" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)">
+            <line x1="0" y1="0" x2="0" y2="6" stroke="#111827" stroke-width="1" />
+          </pattern>
+          <pattern id="wheelHatchLight" patternUnits="userSpaceOnUse" width="10" height="10" patternTransform="rotate(45)">
+            <line x1="0" y1="0" x2="0" y2="10" stroke="#111827" stroke-width="0.5" opacity="0.35" />
+          </pattern>
+        `;
+        svg.appendChild(defs);
+
+        // Groupe avec filtre sketch appliqué à toute la roue
+        const wheelGroup = document.createElementNS("http://www.w3.org/2000/svg", "g");
+        wheelGroup.setAttribute("filter", "url(#wheelSketch)");
+        svg.appendChild(wheelGroup);
 
         // Draw segments
         segments.forEach((segment, i) => {
@@ -753,19 +812,48 @@
 
           const largeArc = segmentAngle > Math.PI ? 1 : 0;
 
+          // Segment plein avec path tremblé
+          const startJitterX = sketchJitter(i, 0.3) * 1.2;
+          const startJitterY = sketchJitter(0.3, i) * 1.2;
+          const endJitterX = sketchJitter(i, 0.7) * 1.2;
+          const endJitterY = sketchJitter(0.7, i) * 1.2;
+
           const pathData = [
-            `M ${centerX} ${centerY}`,
-            `L ${x1} ${y1}`,
-            `A ${radius} ${radius} 0 ${largeArc} 1 ${x2} ${y2}`,
+            `M ${(centerX + startJitterX).toFixed(2)} ${(centerY + startJitterY).toFixed(2)}`,
+            roughLine(
+              centerX + startJitterX,
+              centerY + startJitterY,
+              x1,
+              y1,
+              0.6,
+            ),
+            roughArc(centerX, centerY, radius, startAngle - Math.PI / 2, endAngle - Math.PI / 2, 0.7),
+            roughLine(
+              x2,
+              y2,
+              centerX + endJitterX,
+              centerY + endJitterY,
+              0.6,
+            ),
             "Z",
           ].join(" ");
 
           const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
           path.setAttribute("d", pathData);
-          path.setAttribute("fill", segment.win ? "#A85050" : "#FFFFFF");
-          path.setAttribute("stroke", "#8B3A3A");
-          path.setAttribute("stroke-width", "2");
-          svg.appendChild(path);
+          // Noir & blanc : blanc pour les segments perdants, hachures noires pour les gagnants
+          path.setAttribute("fill", segment.win ? "url(#wheelHatch)" : "#FFFFFF");
+          path.setAttribute("stroke", "#111827");
+          path.setAttribute("stroke-width", "1.6");
+          path.setAttribute("stroke-linejoin", "round");
+          wheelGroup.appendChild(path);
+
+          // Ajout d'un léger hachurage clair sur TOUS les segments pour le côté croquis
+          const lightHatch = document.createElementNS("http://www.w3.org/2000/svg", "path");
+          lightHatch.setAttribute("d", pathData);
+          lightHatch.setAttribute("fill", "url(#wheelHatchLight)");
+          lightHatch.setAttribute("stroke", "none");
+          lightHatch.setAttribute("pointer-events", "none");
+          wheelGroup.appendChild(lightHatch);
 
           // Add label
           const midAngle = startAngle + segmentAngle / 2;
@@ -778,13 +866,13 @@
           text.setAttribute("y", labelY);
           text.setAttribute("text-anchor", "middle");
           text.setAttribute("dominant-baseline", "middle");
-          text.setAttribute("font-family", "Anton, Arial, sans-serif");
-          text.setAttribute("font-size", "12");
+          text.setAttribute("font-family", '"Caveat", "Kalam", "Patrick Hand", "Comic Sans MS", cursive');
+          text.setAttribute("font-size", "16");
           text.setAttribute("font-weight", "700");
-          text.setAttribute("fill", segment.win ? "white" : "#3C2D2D");
+          text.setAttribute("fill", "#111827");
           text.setAttribute("pointer-events", "none");
           text.textContent = segment.label;
-          svg.appendChild(text);
+          wheelGroup.appendChild(text);
 
           // Add emoji
           if (segment.emoji) {
@@ -795,23 +883,41 @@
             emoji.setAttribute("y", emojiY);
             emoji.setAttribute("text-anchor", "middle");
             emoji.setAttribute("dominant-baseline", "middle");
-            emoji.setAttribute("font-size", "18");
+            emoji.setAttribute("font-family", '"Caveat", "Kalam", "Patrick Hand", "Comic Sans MS", cursive');
+            emoji.setAttribute("font-size", "20");
             emoji.setAttribute("pointer-events", "none");
             emoji.textContent = segment.emoji;
-            svg.appendChild(emoji);
+            wheelGroup.appendChild(emoji);
           }
         });
 
-        // Draw center circle (hub)
+        // Cercle extérieur tremblé
+        const outerPath = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        outerPath.setAttribute("d", roughArc(centerX, centerY, radius, 0, 2 * Math.PI, 0.9));
+        outerPath.setAttribute("fill", "none");
+        outerPath.setAttribute("stroke", "#111827");
+        outerPath.setAttribute("stroke-width", "2.4");
+        outerPath.setAttribute("stroke-linecap", "round");
+        wheelGroup.appendChild(outerPath);
+
+        // Cercle intérieur tremblé (hub)
         const hub = document.createElementNS("http://www.w3.org/2000/svg", "circle");
         hub.setAttribute("cx", centerX);
         hub.setAttribute("cy", centerY);
         hub.setAttribute("r", "35");
-        hub.setAttribute("fill", "#E8DCC8");
-        hub.setAttribute("stroke", "#8B3A3A");
+        hub.setAttribute("fill", "#FFFFFF");
+        hub.setAttribute("stroke", "#111827");
         hub.setAttribute("stroke-width", "2");
         hub.setAttribute("id", "hub");
-        svg.appendChild(hub);
+        wheelGroup.appendChild(hub);
+
+        // Cercle central autour du hub (tremblé)
+        const hubOuter = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        hubOuter.setAttribute("d", roughArc(centerX, centerY, 35, 0, 2 * Math.PI, 0.6));
+        hubOuter.setAttribute("fill", "none");
+        hubOuter.setAttribute("stroke", "#111827");
+        hubOuter.setAttribute("stroke-width", "1.2");
+        wheelGroup.appendChild(hubOuter);
 
         // Add logo if available
         if (CONFIG.logoImageSrc) {
@@ -822,19 +928,19 @@
           image.setAttribute("height", "50");
           image.setAttributeNS("http://www.w3.org/1999/xlink", "href", CONFIG.logoImageSrc);
           image.setAttribute("preserveAspectRatio", "xMidYMid slice");
-          svg.appendChild(image);
+          wheelGroup.appendChild(image);
         } else {
           const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
           text.setAttribute("x", centerX);
           text.setAttribute("y", centerY);
           text.setAttribute("text-anchor", "middle");
           text.setAttribute("dominant-baseline", "middle");
-          text.setAttribute("font-family", "Anton, Arial, sans-serif");
+          text.setAttribute("font-family", '"Caveat", "Kalam", "Patrick Hand", "Comic Sans MS", cursive');
           text.setAttribute("font-size", "28");
-          text.setAttribute("fill", "#8B3A3A");
+          text.setAttribute("fill", "#111827");
           text.setAttribute("pointer-events", "none");
           text.textContent = "🎁";
-          svg.appendChild(text);
+          wheelGroup.appendChild(text);
         }
       }
 
