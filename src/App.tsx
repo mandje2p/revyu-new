@@ -19,7 +19,6 @@ import { Communications } from "./pages/Communications";
 import { Users } from "./pages/Users";
 import { TodoNow } from "./pages/TodoNow";
 import { AuthLanding } from "./pages/AuthLanding";
-import { AuthLogin } from "./pages/AuthLogin";
 import { AuthSignup } from "./pages/AuthSignup";
 import { AuthForgotPassword } from "./pages/AuthForgotPassword";
 import { FortuneWheelPlay } from "./pages/FortuneWheelPlay";
@@ -104,7 +103,7 @@ function App() {
                 path={AUTH_LOGIN_PATH}
                 element={
                   <PublicAuthRoute>
-                    <AuthLogin />
+                    <Login />
                   </PublicAuthRoute>
                 }
               />
