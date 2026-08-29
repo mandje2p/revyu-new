@@ -134,6 +134,8 @@
         left: 50%;
         transform: translate(-50%, -50%);
         z-index: 4;
+        background-color: #FFFFFF;
+        border-radius: 50%;
       }
 
       .wheel-svg {
@@ -161,10 +163,6 @@
 
       .wheel-svg-container.idle-spinning {
         animation: idle-spin 22s linear infinite;
-      }
-
-      .wheel-svg-container.idle-spinning:hover {
-        animation-play-state: paused;
       }
 
       /* ════════════════════════════════════════════════
@@ -491,8 +489,12 @@
 
       <div class="button-group">
         <div id="s-idle">
-          <button id="btn-jouer">Lancer la roue</button>
-          <div class="button-sub" id="btn-sub">Clique pour tourner</div>
+          <button id="btn-jouer">Lancer le jeu</button>
+          <div class="button-sub" id="btn-sub">Clique pour commencer</div>
+        </div>
+        <div id="s-ready" style="display: none;">
+          <button id="btn-spin">Lancer la roue</button>
+          <div class="button-sub" id="btn-spin-sub">Action validée — tourne maintenant</div>
         </div>
         <button id="btn-ig" style="display: none;">
           <span id="btn-text">Suivre</span>
@@ -875,9 +877,9 @@
           lightHatch.setAttribute("pointer-events", "none");
           wheelGroup.appendChild(lightHatch);
 
-          // Add label
+          // Add label (gain name) — sans-serif, plus petit, en haut
           const midAngle = startAngle + segmentAngle / 2;
-          const labelRadius = radius * 0.65;
+          const labelRadius = radius * 0.72;
           const labelX = centerX + labelRadius * Math.cos(midAngle - Math.PI / 2);
           const labelY = centerY + labelRadius * Math.sin(midAngle - Math.PI / 2);
 
@@ -886,30 +888,42 @@
           text.setAttribute("y", labelY);
           text.setAttribute("text-anchor", "middle");
           text.setAttribute("dominant-baseline", "middle");
-          text.setAttribute("font-family", '"Caveat", "Kalam", "Patrick Hand", "Comic Sans MS", cursive');
-          text.setAttribute("font-size", "16");
+          text.setAttribute("font-family", 'Inter, "Helvetica Neue", Arial, sans-serif');
+          text.setAttribute("font-size", "11");
           text.setAttribute("font-weight", "700");
           text.setAttribute("fill", "#111827");
           text.setAttribute("pointer-events", "none");
+          text.setAttribute("letter-spacing", "0.2");
           text.textContent = segment.label;
           wheelGroup.appendChild(text);
 
-          // Add emoji
+          // Add emoji — en dessous du label
           if (segment.emoji) {
-            const emojiX = centerX + labelRadius * 0.85 * Math.cos(midAngle - Math.PI / 2);
-            const emojiY = centerY + labelRadius * 0.85 * Math.sin(midAngle - Math.PI / 2);
+            const emojiRadius = radius * 0.55;
+            const emojiX = centerX + emojiRadius * Math.cos(midAngle - Math.PI / 2);
+            const emojiY = centerY + emojiRadius * Math.sin(midAngle - Math.PI / 2);
             const emoji = document.createElementNS("http://www.w3.org/2000/svg", "text");
             emoji.setAttribute("x", emojiX);
             emoji.setAttribute("y", emojiY);
             emoji.setAttribute("text-anchor", "middle");
             emoji.setAttribute("dominant-baseline", "middle");
-            emoji.setAttribute("font-family", '"Caveat", "Kalam", "Patrick Hand", "Comic Sans MS", cursive');
-            emoji.setAttribute("font-size", "20");
+            emoji.setAttribute("font-family", '"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif');
+            emoji.setAttribute("font-size", "14");
             emoji.setAttribute("pointer-events", "none");
             emoji.textContent = segment.emoji;
             wheelGroup.appendChild(emoji);
           }
-        });
+        }
+
+        // Fond blanc circulaire sous toute la roue (assure le rendu blanc/noir)
+        const whiteBg = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        whiteBg.setAttribute("cx", centerX);
+        whiteBg.setAttribute("cy", centerY);
+        whiteBg.setAttribute("r", radius);
+        whiteBg.setAttribute("fill", "#FFFFFF");
+        whiteBg.setAttribute("stroke", "none");
+        // On l'insère en premier dans le SVG pour qu'il serve de fond
+        svg.insertBefore(whiteBg, wheelGroup);
 
         // Cercle extérieur tremblé
         const outerPath = document.createElementNS("http://www.w3.org/2000/svg", "path");
@@ -1121,9 +1135,68 @@
          UI MANAGEMENT
       ════════════════════════════════════════════════ */
       function setUI(newState) {
-        document.getElementById("s-idle").style.display = newState === "idle" ? "block" : "none";
-        document.getElementById("btn-ig").style.display =
-          newState === "slow" && CONFIG.actions.length > 0 ? "flex" : "none";
+        const sIdle = document.getElementById("s-idle");
+        const sReady = document.getElementById("s-ready");
+        const sIg = document.getElementById("btn-ig");
+        const sStop = document.getElementById("btn-stop");
+        if (sIdle) sIdle.style.display = newState === "idle" ? "block" : "none";
+        if (sReady) sReady.style.display = newState === "ready" ? "block" : "none";
+        if (sIg) sIg.style.display = newState === "slow" && CONFIG.actions.length > 0 ? "flex" : "none";
+        if (sStop) sStop.style.display = newState === "fast" ? "block" : "none";
+      }
+
+      /**
+       * Lance directement le spin rapide (sans la phase lente) et détermine le gain.
+       * Utilisé après que l'utilisateur ait cliqué "Lancer la roue" en mode "ready".
+       */
+      function startFastSpinOnly() {
+        if (state === "fast" || state === "result") return;
+        prizeIndex = selectRandomPrize();
+        const segmentCount = CONFIG.segments.length;
+        const segmentAngle = (2 * Math.PI) / segmentCount;
+        const baseRotation = prizeIndex * segmentAngle;
+        // Plusieurs tours complets + léger décrément pour atterrir sur le segment ciblé
+        const fullRotation = 8 * (2 * Math.PI) + baseRotation;
+        // Petit offset anti-zéro pour ne pas démarrer pile sur 0
+        const finalAngle = wheelAngle + (fullRotation - wheelAngle % (2 * Math.PI));
+        const spinDuration = 1800; // ms — rapide et fluide
+        const spinRotations = 8;
+        const totalFinalAngle = wheelAngle + spinRotations * (2 * Math.PI) + baseRotation;
+
+        state = "fast";
+        lastFrameTime = null;
+        wheelElement = document.querySelector(".wheel-svg-container");
+        if (wheelElement) {
+          wheelElement.classList.remove("idle-spinning", "spinning-slow");
+          wheelElement.style.animation = "none";
+          void wheelElement.offsetHeight; // reflow
+        }
+
+        // Animation manuelle via requestAnimationFrame pour un easing fluide
+        const startTime = performance.now();
+        function easeOutCubic(t) {
+          return 1 - Math.pow(1 - t, 3);
+        }
+        function step(now) {
+          if (state !== "fast") return;
+          const elapsed = now - startTime;
+          const t = Math.min(1, elapsed / spinDuration);
+          const eased = easeOutCubic(t);
+          const newAngle = wheelAngle + (totalFinalAngle - wheelAngle) * eased;
+          wheelAngle = newAngle % (2 * Math.PI);
+          if (wheelElement) {
+            wheelElement.style.transform = `translate(-50%, -50%) rotate(${(wheelAngle * 180) / Math.PI}deg)`;
+          }
+          if (t < 1) {
+            animationFrameId = requestAnimationFrame(step);
+          } else {
+            wheelAngle = totalFinalAngle % (2 * Math.PI);
+            state = "result";
+            setUI("result");
+            showResult();
+          }
+        }
+        animationFrameId = requestAnimationFrame(step);
       }
 
       function showActionConfirmation(action) {
@@ -1196,17 +1269,22 @@
         // Update UI text
         document.getElementById("main-title").textContent = CONFIG.gameTitle;
         document.getElementById("subtitle").textContent = CONFIG.gameSubtitle;
-        document.getElementById("btn-jouer").textContent = getI18n(CONFIG.gameLanguage).playButton;
-        document.getElementById("btn-sub").textContent = getI18n(CONFIG.gameLanguage).playButtonSub;
 
-        // Main button
+        // Main button: "Lancer le jeu" — déclenche la fenêtre d'action s'il y en a,
+        // sinon passe directement à l'état "ready" pour faire tourner la roue
         document.getElementById("btn-jouer").addEventListener("click", async () => {
           if (CONFIG.actions.length > 0) {
             const action = CONFIG.actions[0];
             await showActionConfirmation(action);
           } else {
-            startSpin();
+            setUI("ready");
           }
+        });
+
+        // Bouton "Lancer la roue" (visible après validation de l'action) :
+        // déclenche le spin RAPIDE directement (pas de phase lente)
+        document.getElementById("btn-spin").addEventListener("click", () => {
+          startFastSpinOnly();
         });
 
         // Action confirmation handlers
@@ -1222,7 +1300,8 @@
             actionConfirmResolver(true);
             actionConfirmResolver = null;
           }
-          startSpin();
+          // Affiche le bouton "Lancer la roue" (le spin se fera en un clic)
+          setUI("ready");
         });
 
         document.getElementById("btn-action-cancel").addEventListener("click", () => {
@@ -1234,6 +1313,7 @@
           if (actionConfirmPreviousFocus && actionConfirmPreviousFocus.focus) {
             actionConfirmPreviousFocus.focus();
           }
+          setUI("idle");
         });
 
         // Win overlay
