@@ -1,12 +1,12 @@
 import { useState } from "react";
-import { Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff, MailCheck } from "lucide-react";
 
 export type SignInMode = "signin" | "signup";
 
 export interface SignInPageProps {
   onSignIn: (email: string, password: string, rememberMe: boolean) => Promise<void> | void;
   onGoogleSignIn: (rememberMe: boolean) => Promise<void> | void;
-  onCreateAccount?: (email: string, password: string) => Promise<void> | void;
+  onCreateAccount?: (email: string, password: string) => Promise<{ hasActiveSession: boolean } | void> | { hasActiveSession: boolean } | void;
   onResetPassword?: (email: string) => Promise<void> | void;
   isLoading?: boolean;
   errorMessage?: string;
@@ -52,6 +52,7 @@ export const SignInPage = ({
   const [isGoogleSubmitting, setIsGoogleSubmitting] = useState(false);
   const [isResetSubmitting, setIsResetSubmitting] = useState(false);
   const [localError, setLocalError] = useState<string | undefined>(undefined);
+  const [pendingConfirmation, setPendingConfirmation] = useState<{ email: string } | null>(null);
 
   const busy = isLoading || isSubmitting || isGoogleSubmitting || isResetSubmitting;
 
@@ -82,7 +83,13 @@ export const SignInPage = ({
       }
       setIsSubmitting(true);
       try {
-        await onCreateAccount(email, password);
+        const result = await onCreateAccount(email, password);
+        const hasActiveSession = result?.hasActiveSession ?? false;
+        if (!hasActiveSession) {
+          setPendingConfirmation({ email });
+          setPassword("");
+          setConfirmPassword("");
+        }
       } finally {
         setIsSubmitting(false);
       }
@@ -120,6 +127,56 @@ export const SignInPage = ({
 
   const isSignup = mode === "signup";
   const displayedError = localError ?? errorMessage;
+
+  if (pendingConfirmation) {
+    return (
+      <div className="h-screen w-screen flex flex-col lg:flex-row overflow-hidden">
+        {/* Left Panel — Brand */}
+        <div className="relative hidden lg:flex lg:w-1/2 flex-col items-center justify-center overflow-hidden bg-gradient-to-br from-[#8B4545] via-[#7A3A3A] to-[#5C2E2E]">
+          <div className="relative z-10 flex flex-col items-center text-center px-12">
+            <img
+              src="/icons/ninalogo-png.png"
+              alt={`${appName} logo`}
+              className="h-[10.4rem] w-auto object-contain drop-shadow-2xl"
+            />
+          </div>
+          <div className="absolute -top-24 -left-24 w-72 h-72 bg-white/10 rounded-full blur-3xl" />
+          <div className="absolute -bottom-32 -right-16 w-96 h-96 bg-black/15 rounded-full blur-3xl" />
+        </div>
+
+        {/* Right Panel — Email sent */}
+        <div className="flex-1 flex items-center justify-center bg-white px-6 py-10 lg:py-0">
+          <div className="w-full max-w-md text-center">
+            <div className="lg:hidden flex justify-center mb-8">
+              <img src="/icons/ninalogo-png.png" alt={`${appName} logo`} className="h-12 w-auto" />
+            </div>
+
+            <div className="mx-auto mb-6 w-16 h-16 rounded-full bg-[#8B4545]/10 flex items-center justify-center">
+              <MailCheck className="w-8 h-8 text-[#8B4545]" />
+            </div>
+            <h1 className="text-3xl font-bold text-gray-900 mb-3">Vérifiez Votre Email</h1>
+            <p className="text-gray-600 mb-2">Un lien de validation a été envoyé à</p>
+            <p className="text-gray-900 font-semibold mb-6 break-all">{pendingConfirmation.email}</p>
+            <p className="text-sm text-gray-500 mb-8">
+              Cliquez sur le lien contenu dans l'e-mail pour activer votre compte. Pensez à vérifier vos
+              courriers indésirables.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setPendingConfirmation(null);
+                setEmail("");
+                switchMode("signin");
+              }}
+              className="text-sm text-[#8B4545] hover:text-[#5C2E2E] font-medium"
+            >
+              Utiliser une autre adresse
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="h-screen w-screen flex flex-col lg:flex-row overflow-hidden">

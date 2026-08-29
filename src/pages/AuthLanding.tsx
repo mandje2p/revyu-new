@@ -116,13 +116,13 @@ export const AuthLanding = ({ initialMode = "signin" }: AuthLandingProps): JSX.E
         tone: "info",
         message: `E-mail de confirmation envoyé à ${email.trim().toLowerCase()}. Vérifiez votre boîte de réception puis cliquez sur le lien pour valider votre inscription.`,
       });
-      navigate(AUTH_LOGIN_PATH, { replace: true });
-      return;
+      return { hasActiveSession: false };
     }
     navigate(VERIFY_PHONE_PATH, {
       replace: true,
       state: { autoSendOtp: true, prefilledPhone: "" },
     });
+    return { hasActiveSession: true };
   };
 
   return (
