@@ -16,6 +16,7 @@ const createMock2dContext = () => {
   return {
     // méthodes utilisées
     clearRect: noop,
+    fillRect: noop,
     save: noop,
     restore: noop,
     beginPath: noop,

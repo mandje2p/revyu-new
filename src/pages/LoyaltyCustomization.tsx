@@ -68,52 +68,39 @@ const ColorField = ({ label, color, text, onColorChange, onTextChange }: ColorFi
 );
 
 /**
- * Affiche une mini prévisualisation statique de la roue de la fortune, en reprenant les couleurs
- * sélectionnées et en centrant le logo (si fourni).
+ * Affiche une mini prévisualisation statique de la roue de la fortune en noir et blanc,
+ * avec un effet "fait main" cohérent avec la roue de jeu.
  *
- * @param {WheelMiniPreviewProps} props Propriétés de rendu de la roue (couleurs + logo optionnel).
- * @param {string} props.segmentColor Couleur principale des segments gagnants (CSS color, ex: `#ff0000`).
- * @param {string} props.lossSegmentColor Couleur dédiée au segment "Perdu" (CSS color, ex: `#ffffff`).
- * @param {string} props.pageTint Teinte de fond utilisée pour l'anneau extérieur et le badge logo.
- * @param {string} props.bulbColor Couleur des ampoules périphériques.
- * @param {string} props.outlineColor Couleur du contour fin de la roue.
- * @param {string | null} props.logoDataUrl Logo au format Data URL (ex: `data:image/png;base64,...`) ou `null`.
+ * Les anciennes props de couleur sont conservées pour la compatibilité d'appel, mais ignorées :
+ * la prévisualisation utilise désormais un style B&W fixe.
+ *
+ * @param {WheelMiniPreviewProps} props Propriétés de rendu de la roue.
+ * @param {string} [props.segmentColor] (ignoré, conservé pour compatibilité).
+ * @param {string} [props.lossSegmentColor] (ignoré, conservé pour compatibilité).
+ * @param {string} [props.pageTint] (ignoré, conservé pour compatibilité).
+ * @param {string} [props.bulbColor] (ignoré, conservé pour compatibilité).
+ * @param {string} [props.outlineColor] (ignoré, conservé pour compatibilité).
+ * @param {string | null} [props.logoDataUrl] Logo au format Data URL ou `null`.
  * @returns {JSX.Element} Le composant de prévisualisation.
  * @example
- * <WheelMiniPreview
- *   segmentColor="#ff0000"
- *   lossSegmentColor="#ffffff"
- *   pageTint="#3d5afe"
- *   bulbColor="#ffca4f"
- *   outlineColor="#3d5afe"
- *   logoDataUrl={null}
- * />
+ * <WheelMiniPreview segmentColor="#000" lossSegmentColor="#fff" pageTint="#000" bulbColor="#000" outlineColor="#000" logoDataUrl={null} />
  */
 const WheelMiniPreview = (props: WheelMiniPreviewProps): JSX.Element => {
-  const { segmentColor, lossSegmentColor, pageTint, bulbColor, outlineColor, logoDataUrl } = props;
-  const gradient = useMemo(() => {
-    const segments = 12;
-    const step = 360 / segments;
-    const stops: string[] = [];
-    const lossSegmentIndexes = new Set([0, 4, 8]);
-
-    for (let i = 0; i < segments; i += 1) {
-      const from = i * step;
-      const to = (i + 1) * step;
-      const color = lossSegmentIndexes.has(i) ? lossSegmentColor : segmentColor;
-      stops.push(`${color} ${from}deg ${to}deg`);
-    }
-
-    return `conic-gradient(from -90deg, ${stops.join(", ")})`;
-  }, [lossSegmentColor, segmentColor]);
+  const { logoDataUrl } = props;
+  const segments = 12;
+  const lossIndexes = new Set([0, 4, 8]);
+  const cx = 50;
+  const cy = 50;
+  const rOuter = 46;
+  const rInner = 22;
+  const step = (Math.PI * 2) / segments;
 
   const dots = useMemo(() => {
     const count = 14;
     const center = 50;
-    const radius = 46;
-    const dotRadius = 1.5;
+    const radius = 48;
+    const dotRadius = 1.4;
     const items: Array<{ cx: number; cy: number }> = [];
-
     for (let i = 0; i < count; i += 1) {
       const angle = (i / count) * Math.PI * 2 - Math.PI / 2;
       items.push({
@@ -121,33 +108,86 @@ const WheelMiniPreview = (props: WheelMiniPreviewProps): JSX.Element => {
         cy: center + Math.sin(angle) * radius,
       });
     }
-
     return { dotRadius, items };
+  }, []);
+
+  const segmentPaths = useMemo(() => {
+    const out: Array<{ d: string; loss: boolean }> = [];
+    for (let i = 0; i < segments; i += 1) {
+      const a0 = -Math.PI / 2 + i * step;
+      const a1 = a0 + step;
+      const x0o = cx + rOuter * Math.cos(a0);
+      const y0o = cy + rOuter * Math.sin(a0);
+      const x1o = cx + rOuter * Math.cos(a1);
+      const y1o = cy + rOuter * Math.sin(a1);
+      const x0i = cx + rInner * Math.cos(a1);
+      const y0i = cy + rInner * Math.sin(a1);
+      const x1i = cx + rInner * Math.cos(a0);
+      const y1i = cy + rInner * Math.sin(a0);
+      out.push({
+        d: `M ${x0o} ${y0o} A ${rOuter} ${rOuter} 0 0 1 ${x1o} ${y1o} L ${x0i} ${y0i} A ${rInner} ${rInner} 0 0 0 ${x1i} ${y1i} Z`,
+        loss: lossIndexes.has(i),
+      });
+    }
+    return out;
   }, []);
 
   return (
     <div className="relative h-[104px] w-[104px]">
-      <div className="absolute inset-0 rounded-full" style={{ backgroundColor: pageTint }} />
-      <div className="absolute inset-[6px] rounded-full" style={{ backgroundImage: gradient }} />
-      <div className="absolute inset-[6px] rounded-full" style={{ boxShadow: `inset 0 0 0 1px ${outlineColor}` }} />
-      <svg className="absolute inset-[2px]" viewBox="0 0 100 100" aria-hidden="true">
-        {dots.items.map((dot, index) => (
-          <circle key={index} cx={dot.cx} cy={dot.cy} r={dots.dotRadius} fill={bulbColor} opacity="0.92" />
-        ))}
+      <svg
+        viewBox="0 0 100 100"
+        className="absolute inset-0 h-full w-full"
+        aria-hidden="true"
+      >
+        <defs>
+          <filter id="miniWheelSketch" x="-10%" y="-10%" width="120%" height="120%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.6" numOctaves="2" seed="3" result="noise" />
+            <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.1" />
+          </filter>
+          <pattern id="miniHatch" patternUnits="userSpaceOnUse" width="5" height="5" patternTransform="rotate(45)">
+            <line x1="0" y1="0" x2="0" y2="5" stroke="#111827" strokeWidth="0.7" />
+          </pattern>
+        </defs>
+        <g filter="url(#miniWheelSketch)">
+          {segmentPaths.map((seg, idx) => (
+            <path
+              key={idx}
+              d={seg.d}
+              fill={seg.loss ? "url(#miniHatch)" : "#FFFFFF"}
+              stroke="#111827"
+              strokeWidth="0.7"
+              strokeLinejoin="round"
+            />
+          ))}
+          <circle cx={cx} cy={cy} r={rOuter} fill="none" stroke="#111827" strokeWidth="1.2" />
+          <circle cx={cx} cy={cy} r={rInner} fill="#FFFFFF" stroke="#111827" strokeWidth="1" />
+          {dots.items.map((dot, index) => (
+            <circle
+              key={index}
+              cx={dot.cx}
+              cy={dot.cy}
+              r={dots.dotRadius}
+              fill="#FFFFFF"
+              stroke="#111827"
+              strokeWidth="0.5"
+            />
+          ))}
+          <polygon
+            points={`${cx},${cy - rOuter - 5} ${cx - 4},${cy - rOuter + 1} ${cx + 4},${cy - rOuter + 1}`}
+            fill="#FFFFFF"
+            stroke="#111827"
+            strokeWidth="0.8"
+            strokeLinejoin="round"
+          />
+        </g>
       </svg>
       <div
-        className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow-md flex items-center justify-center overflow-hidden"
-        style={{
-          width: 36,
-          height: 36,
-          border: `3px solid ${pageTint}`,
-        }}
+        className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white flex items-center justify-center overflow-hidden border border-[#111827]"
+        style={{ width: 32, height: 32 }}
       >
         {logoDataUrl ? (
           <img src={logoDataUrl} alt="Logo" className="w-[70%] h-[70%] object-contain" />
-        ) : (
-          <div className="w-6 h-6 rounded-full" style={{ backgroundColor: pageTint, opacity: 0.18 }} />
-        )}
+        ) : null}
       </div>
     </div>
   );
@@ -477,18 +517,9 @@ export const LoyaltyCustomization = (): JSX.Element => {
               {games.map((game) => (
                 <div key={game.id} className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
                   <div className="max-w-xl">
-                    <div className="inline-flex rounded-full border-0 border-solid border-black bg-[#791F1D] px-3 py-1 text-[10px] font-semibold tracking-[0.18em] text-[#fdf2e6]">
-                      Jeu actif
-                    </div>
-                    <div className="mt-2 text-[13px] font-semibold text-[#2d2d2d]">{game.title}</div>
+                    <div className="text-[13px] font-semibold text-[#2d2d2d]">{game.title}</div>
                     <div className="mt-1.5 text-[11px] leading-5 text-[#6b7280]">
-                      La roue de la fortune est actuellement le format diffusé à vos clients. Le branding, les couleurs
-                      et le logo ci-dessous s’appliquent directement à ce jeu.
-                    </div>
-                    <div className="mt-2 flex flex-wrap gap-2 text-[10px] text-[#5d6475]">
-                      <span className="rounded-full bg-[#791F1D] px-2.5 py-1 text-[#fdf2e6]">Aperçu live</span>
-                      <span className="rounded-full bg-[#791F1D] px-2.5 py-1 text-[#fdf2e6]">Couleurs synchronisées</span>
-                      <span className="rounded-full bg-[#791F1D] px-2.5 py-1 text-[#fdf2e6]">Logo central</span>
+                      La roue de la fortune est actuellement le format diffusé à vos clients.
                     </div>
                   </div>
                   <div className="flex shrink-0 justify-center md:justify-end">
@@ -510,143 +541,6 @@ export const LoyaltyCustomization = (): JSX.Element => {
                   </div>
                 </div>
               ))}
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card style={{ backgroundColor: currentTheme.colors.cardBackground }}>
-          <CardContent className="p-4">
-            <div className="flex items-start gap-3">
-              <div className="flex-1">
-                <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-                  <div>
-                    <div className="text-[#2d2d2d] text-[14px] font-semibold">Personnalisez votre jeu</div>
-                    <div className="text-[#6b7280] text-[12px] mt-1">
-                      Importez votre logo et sélectionnez vos couleurs pour créer un jeu à l’image de votre marque.
-                    </div>
-                  </div>
-                  <Button
-                    asChild
-                    className="app-shell-button h-auto shrink-0 px-5 py-2 text-[12px] font-semibold"
-                  >
-                    <a href={resolvePlayLink()} target="_blank" rel="noopener noreferrer">
-                      Voir l’aperçu
-                    </a>
-                  </Button>
-                </div>
-
-                <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-[minmax(230px,0.82fr)_minmax(0,1.18fr)]">
-                  <div className="rounded-[18px] border border-gray-100 bg-white p-4">
-                    <div className="text-[12px] font-semibold text-[#2d2d2d]">Votre logo</div>
-                    <div className="mt-2 border border-dashed border-[#791F1D] rounded-[16px] min-h-[134px] flex flex-col items-center justify-center px-4 py-4 text-center">
-                      <input
-                        ref={logoInputRef}
-                        data-testid="logo-file-input"
-                        type="file"
-                        accept="image/png,image/jpeg,image/webp,image/gif"
-                        className="hidden"
-                        onChange={(e) => {
-                          const file = e.target.files?.[0];
-                          if (!file) return;
-                          if (!ALLOWED_LOGO_MIME_TYPES.has(file.type)) {
-                            e.target.value = "";
-                            return;
-                          }
-                          if (file.size > LOGO_MAX_SIZE_BYTES) {
-                            e.target.value = "";
-                            return;
-                          }
-                          const reader = new FileReader();
-                          reader.onload = () => {
-                            const result = reader.result;
-                            if (isAllowedLogoDataUrl(result)) setLogoDataUrl(result.trim());
-                          };
-                          reader.readAsDataURL(file);
-                          e.target.value = "";
-                        }}
-                      />
-                      {logoDataUrl ? (
-                        <img
-                          src={logoDataUrl}
-                          alt="Logo sélectionné"
-                          className="h-20 w-20 object-contain rounded-[14px] border border-gray-100 bg-white"
-                        />
-                      ) : (
-                        <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gray-100">
-                          <UploadCloudIcon className="w-5 h-5 text-[#6b7280]" />
-                        </div>
-                      )}
-                      <Button
-                        type="button"
-                        onClick={() => logoInputRef.current?.click()}
-                        className="app-shell-button mt-3 h-auto px-4 py-2 text-[11px]"
-                      >
-                        SÉLECTIONNEZ VOTRE LOGO
-                      </Button>
-                    </div>
-                  </div>
-
-                  <div className="rounded-[18px] border border-gray-100 bg-white p-4">
-                    <div className="text-[12px] font-semibold text-[#2d2d2d]">Choisissez vos couleurs</div>
-                    <div className="mt-2 grid grid-cols-3 gap-3 justify-items-center md:grid-cols-5">
-                      <ColorField
-                        label="Segments"
-                        color={segmentColor}
-                        text={segmentColorText}
-                        onColorChange={(next) => {
-                          setSegmentColor(next);
-                          setSegmentColorText(next);
-                        }}
-                        onTextChange={(next) => handleHexTextChange(next, setSegmentColorText, setSegmentColor)}
-                      />
-                      <ColorField
-                        label="Perdu"
-                        color={lossSegmentColor}
-                        text={lossSegmentColorText}
-                        onColorChange={(next) => {
-                          setLossSegmentColor(next);
-                          setLossSegmentColorText(next);
-                        }}
-                        onTextChange={(next) => handleHexTextChange(next, setLossSegmentColorText, setLossSegmentColor)}
-                      />
-                      <ColorField
-                        label="Page"
-                        color={pageTint}
-                        text={pageTintText}
-                        onColorChange={(next) => {
-                          setPageTint(next);
-                          setPageTintText(next);
-                        }}
-                        onTextChange={(next) => handleHexTextChange(next, setPageTintText, setPageTint)}
-                      />
-                      <ColorField
-                        label="Ampoules"
-                        color={bulbColor}
-                        text={bulbColorText}
-                        onColorChange={(next) => {
-                          setBulbColor(next);
-                          setBulbColorText(next);
-                        }}
-                        onTextChange={(next) => handleHexTextChange(next, setBulbColorText, setBulbColor)}
-                      />
-                      <ColorField
-                        label="Contour"
-                        color={outlineColor}
-                        text={outlineColorText}
-                        onColorChange={(next) => {
-                          setOutlineColor(next);
-                          setOutlineColorText(next);
-                        }}
-                        onTextChange={(next) => handleHexTextChange(next, setOutlineColorText, setOutlineColor)}
-                      />
-                    </div>
-                    <div className="mt-2 text-[10px] leading-4 text-[#6b7280]">
-                      Personnalisez votre jeu avec cinq couleurs synchronisées sur la roue, les segments perdants,
-                      le fond, les ampoules et le contour.
-                    </div>
-                  </div>
-                </div>
-              </div>
             </div>
           </CardContent>
         </Card>

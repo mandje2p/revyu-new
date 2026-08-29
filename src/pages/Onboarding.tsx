@@ -1159,7 +1159,7 @@ export const Onboarding = (): JSX.Element => {
               type="button"
               onClick={stepIndex === 4 ? () => void handlePlanCheckout(selectedPlan.code) : handleNext}
               disabled={isSubmitting}
-              className="inline-flex items-center justify-center gap-2 rounded-full bg-[#2a2146] px-6 py-3 text-sm font-medium text-[#efe8ff] transition hover:bg-[#1f1838] disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex items-center justify-center gap-2 rounded-full bg-[#791f1d] px-6 py-3 text-sm font-medium text-[#f4e8d7] transition hover:bg-[#5C2E2E] disabled:cursor-not-allowed disabled:opacity-60"
             >
               {isSubmitting
                 ? stepIndex === 4
