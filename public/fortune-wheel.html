@@ -128,8 +128,8 @@
 
       .wheel-svg-container {
         position: absolute;
-        width: 55%;
-        height: 55%;
+        width: 100%;
+        height: 100%;
         top: 50%;
         left: 50%;
         transform: translate(-50%, -50%);
@@ -147,23 +147,44 @@
       }
 
       /* ════════════════════════════════════════════════
+         IDLE SLOW ROTATION (la roue tourne lentement
+         en attendant l'action de l'utilisateur)
+      ════════════════════════════════════════════════ */
+      @keyframes idle-spin {
+        from {
+          transform: translate(-50%, -50%) rotate(0deg);
+        }
+        to {
+          transform: translate(-50%, -50%) rotate(360deg);
+        }
+      }
+
+      .wheel-svg-container.idle-spinning {
+        animation: idle-spin 22s linear infinite;
+      }
+
+      .wheel-svg-container.idle-spinning:hover {
+        animation-play-state: paused;
+      }
+
+      /* ════════════════════════════════════════════════
          WHEEL ROTATION ANIMATION
       ════════════════════════════════════════════════ */
       @keyframes spin-slow {
         from {
-          transform: rotate(0deg);
+          transform: translate(-50%, -50%) rotate(0deg);
         }
         to {
-          transform: rotate(360deg);
+          transform: translate(-50%, -50%) rotate(360deg);
         }
       }
 
       @keyframes spin-fast {
         from {
-          transform: rotate(0deg);
+          transform: translate(-50%, -50%) rotate(0deg);
         }
         to {
-          transform: rotate(3600deg);
+          transform: translate(-50%, -50%) rotate(3600deg);
         }
       }
 
@@ -462,8 +483,7 @@
 
       <div class="wheel-container">
         <div class="wheel-wrapper">
-          <img class="girl-fixed" src="/assets/wheel-girl.png" alt="Girl spinning wheel" />
-          <div class="wheel-svg-container">
+          <div class="wheel-svg-container idle-spinning">
             <svg class="wheel-svg" viewBox="0 0 300 300" id="wheel-svg"></svg>
           </div>
         </div>
@@ -979,7 +999,7 @@
 
       function updateWheelRotation() {
         if (wheelElement) {
-          wheelElement.style.transform = `rotate(${(wheelAngle * 180) / Math.PI}deg)`;
+          wheelElement.style.transform = `translate(-50%, -50%) rotate(${(wheelAngle * 180) / Math.PI}deg)`;
         }
       }
 
@@ -995,6 +1015,12 @@
         lastFrameTime = null;
         wheelElement = document.querySelector(".wheel-svg-container");
         if (wheelElement) {
+          // Stop idle slow rotation and start the slow spin (perte Instagram step)
+          wheelElement.classList.remove("idle-spinning");
+          wheelElement.style.animation = "none";
+          wheelElement.style.transform = `translate(-50%, -50%) rotate(${(wheelAngle * 180) / Math.PI}deg)`;
+          // Force reflow before re-applying animation
+          void wheelElement.offsetHeight;
           wheelElement.classList.add("spinning-slow");
         }
         setUI("slow");
