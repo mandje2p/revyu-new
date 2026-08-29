@@ -1,6 +1,6 @@
 import React, { useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { CustomLogin } from "../components/ui/custom-login";
+import { SignInPage } from "../components/ui/sign-in-page";
 import { useToast } from "../components/Toast";
 import { useAuth } from "../hooks/useAuth";
 import { consumePendingToast, setPendingToast } from "../lib/pendingToast";
@@ -110,10 +110,8 @@ export const AuthLanding = ({ initialMode = "signin" }: AuthLandingProps): JSX.E
   };
 
   return (
-    <CustomLogin
-      initialMode={initialMode}
+    <SignInPage
       onSignIn={handleSignIn}
-      onSignUp={handleSignUp}
       onGoogleSignIn={handleGoogleSignIn}
       onResetPassword={handleResetPassword}
     />
