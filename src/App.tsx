@@ -29,7 +29,6 @@ import { PublicAuthRoute } from "./components/PublicAuthRoute";
 import { AuthCallback } from "./pages/AuthCallback";
 import { Onboarding } from "./pages/Onboarding";
 import { Login } from "./pages/Login";
-import { OnboardingPreview } from "./pages/OnboardingPreview";
 import { SuperAdminDashboard } from "./pages/SuperAdminDashboard";
 import { SuperAdminUsers } from "./pages/SuperAdminUsers";
 import { SuperAdminProspection } from "./pages/SuperAdminProspection";
@@ -125,7 +124,6 @@ function App() {
               />
               <Route path={AUTH_CALLBACK_PATH} element={<AuthCallback />} />
               <Route path={LOGIN_PATH} element={<Login />} />
-              <Route path="/onboarding-preview" element={<OnboardingPreview />} />
               <Route path="/games/*" element={<Navigate to={DASHBOARD_PATH} replace />} />
               <Route
                 path={VERIFY_PHONE_PATH}

@@ -643,13 +643,13 @@ export const Onboarding = (): JSX.Element => {
 
   if (isBootstrapping || !draft) {
     return (
-      <div className="min-h-screen bg-[linear-gradient(180deg,#0f1020_0%,#1d1436_50%,#f4eefb_100%)] flex items-center justify-center p-4">
-        <div className="w-full max-w-xl rounded-[32px] border border-white/10 bg-white/95 p-10 shadow-[0_40px_120px_rgba(18,12,37,0.35)]">
-          <div className="mx-auto mb-6 flex h-14 w-14 items-center justify-center rounded-full bg-[#2a2146] text-white">
+      <div className="min-h-screen bg-[#F5EFE7] flex items-center justify-center p-4">
+        <div className="w-full max-w-xl rounded-[32px] border border-[#E8DFD4] bg-white p-10 shadow-[0_40px_120px_rgba(92,46,46,0.18)]">
+          <div className="mx-auto mb-6 flex h-14 w-14 items-center justify-center rounded-full bg-[#8B4545] text-white">
             <SparklesIcon className="h-6 w-6" />
           </div>
-          <div className="mx-auto h-10 w-10 animate-spin rounded-full border-2 border-[#c4bad9] border-t-transparent" />
-          <p className="mt-5 text-center text-sm text-[#5b5871]">Préparation de votre espace Revyu...</p>
+          <div className="mx-auto h-10 w-10 animate-spin rounded-full border-2 border-[#E8DFD4] border-t-[#8B4545]" />
+          <p className="mt-5 text-center text-sm text-[#5C2E2E]">Préparation de votre espace Nina…</p>
           {error ? <p className="mt-4 text-center text-sm text-red-600">{error}</p> : null}
         </div>
       </div>
@@ -657,18 +657,18 @@ export const Onboarding = (): JSX.Element => {
   }
 
   return (
-    <div className="h-screen overflow-hidden bg-[linear-gradient(180deg,#0f1020_0%,#1d1436_50%,#f4eefb_100%)] p-3 md:p-4">
-      <div className="mx-auto flex h-[calc(100vh-1.5rem)] max-w-7xl flex-col gap-4 overflow-hidden rounded-[36px] border border-white/10 bg-white/95 p-4 shadow-[0_40px_120px_rgba(18,12,37,0.35)] md:flex-row md:p-5">
-        <aside className="w-full shrink-0 rounded-[28px] bg-[#171227] p-5 text-white md:w-[300px]">
+    <div className="h-screen overflow-hidden bg-[#F5EFE7] p-3 md:p-4">
+      <div className="mx-auto flex h-[calc(100vh-1.5rem)] max-w-7xl flex-col gap-4 overflow-hidden rounded-[36px] border border-[#E8DFD4] bg-white p-4 shadow-[0_40px_120px_rgba(92,46,46,0.18)] md:flex-row md:p-5">
+        <aside className="w-full shrink-0 rounded-[28px] bg-gradient-to-br from-[#8B4545] via-[#7A3A3A] to-[#5C2E2E] p-5 text-white md:w-[300px]">
           <div className="mb-6">
-            <img src="/revyulogo.png" alt="Revyu" className="h-10 w-auto object-contain" />
-            <p className="mt-4 text-sm leading-6 text-white/70">
+            <img src="/icons/ninalogo-png.png" alt="Nina" className="h-12 w-auto object-contain drop-shadow-lg" />
+            <p className="mt-4 text-sm leading-6 text-white/80">
               Finalisez maintenant l'activation premium pour débloquer votre tableau de bord admin, même pendant le bypass temporaire de la vérification téléphone.
             </p>
           </div>
 
-          <Progress className="mb-3 h-2 bg-white/10 [&>div]:bg-[#c4bad9]" value={stepProgress} />
-          <p className="mb-6 text-xs uppercase tracking-[0.32em] text-white/50">
+          <Progress className="mb-3 h-2 bg-white/20 [&>div]:bg-white" value={stepProgress} />
+          <p className="mb-6 text-xs uppercase tracking-[0.32em] text-white/70">
             Étape {stepIndex + 1} / {STEPS.length}
           </p>
 
@@ -681,20 +681,20 @@ export const Onboarding = (): JSX.Element => {
                 <div
                   key={step.id}
                   className={`rounded-[20px] border px-4 py-3 transition-all duration-200 ${
-                    isActive ? "border-[#c4bad9] bg-white/10" : "border-white/10 bg-white/5"
+                    isActive ? "border-white/40 bg-white/15" : "border-white/10 bg-white/5"
                   }`}
                 >
                   <div className="flex items-start gap-3">
                     <div
                       className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${
-                        isDone ? "bg-[#c4bad9] text-[#171227]" : isActive ? "bg-white text-[#171227]" : "bg-white/10 text-white/75"
+                        isDone ? "bg-white text-[#5C2E2E]" : isActive ? "bg-white text-[#5C2E2E]" : "bg-white/10 text-white/80"
                       }`}
                     >
                       {isDone ? <CheckCircle2Icon className="h-4 w-4" /> : index + 1}
                     </div>
                     <div>
                       <p className="font-medium text-white">{step.title}</p>
-                      <p className="mt-1 text-sm leading-5 text-white/60">{step.subtitle}</p>
+                      <p className="mt-1 text-sm leading-5 text-white/70">{step.subtitle}</p>
                     </div>
                   </div>
                 </div>
@@ -703,7 +703,7 @@ export const Onboarding = (): JSX.Element => {
           </div>
         </aside>
 
-        <main className="flex min-h-0 flex-1 flex-col rounded-[28px] bg-[#f8f5fd] p-4 md:p-6">
+        <main className="flex min-h-0 flex-1 flex-col rounded-[28px] bg-white p-4 md:p-6">
           <div className="mb-4 flex items-center justify-between gap-4">
             <div>
               <p className="text-xs uppercase tracking-[0.32em] text-[#7b7396]">Activation premium</p>
