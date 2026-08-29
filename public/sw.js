@@ -1,4 +1,4 @@
-const CACHE_NAME = "revyu-app-shell-v2";
+const CACHE_NAME = "revyu-app-shell-v3";
 const APP_SHELL = ["/", "/index.html", "/manifest.webmanifest", "/fortune-wheel.html", "/icons/icon-192.png", "/icons/icon-512.png"];
 
 self.addEventListener("install", (event) => {
@@ -8,6 +8,12 @@ self.addEventListener("install", (event) => {
     }),
   );
   self.skipWaiting();
+});
+
+self.addEventListener("message", (event) => {
+  if (event.data && event.data.type === "SKIP_WAITING") {
+    self.skipWaiting();
+  }
 });
 
 self.addEventListener("activate", (event) => {
