@@ -221,52 +221,6 @@
       }
 
       /* ════════════════════════════════════════════════
-         WHEEL ROTATION ANIMATION
-      ════════════════════════════════════════════════ */
-      @keyframes spin-slow {
-        from {
-          transform: translate(-50%, -50%) rotate(0deg);
-        }
-        to {
-          transform: translate(-50%, -50%) rotate(360deg);
-        }
-      }
-
-      @keyframes spin-fast {
-        from {
-          transform: translate(-50%, -50%) rotate(0deg);
-        }
-        to {
-          transform: translate(-50%, -50%) rotate(3600deg);
-        }
-      }
-
-      @keyframes wheel-bounce {
-        0%, 100% {
-          transform: scale(1);
-        }
-        50% {
-          transform: scale(1.05);
-        }
-      }
-
-      .wheel-rotating {
-        animation: spin-slow 12s linear infinite;
-      }
-
-      .wheel-spinning-fast {
-        animation: spin-fast 0.42s cubic-bezier(0.25, 0.46, 0.45, 0.94) 1;
-      }
-
-      .wheel-svg-container.spinning-slow {
-        animation: spin-slow 20s linear infinite, wheel-bounce 0.8s ease-in-out infinite;
-      }
-
-      .wheel-svg-container.spinning-fast {
-        animation: spin-fast 0.42s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
-      }
-
-      /* ════════════════════════════════════════════════
          GIRL CHARACTER ANIMATION
       ════════════════════════════════════════════════ */
       @keyframes girl-arm-wave {
@@ -316,96 +270,107 @@
       }
 
       /* ════════════════════════════════════════════════
-         BUTTONS
+         BUTTONS (gros bouton principal qui change de
+         texte/couleur selon le state)
       ════════════════════════════════════════════════ */
       .button-group {
         display: flex;
         flex-direction: column;
         align-items: center;
         gap: 12px;
-        margin-top: 20px;
+        margin-top: 24px;
+        width: 100%;
+        max-width: 480px;
+        padding: 0 16px;
       }
 
-      #s-idle,
-      #btn-ig {
-        display: none;
-      }
-
-      button {
-        padding: 12px 24px;
-        border: none;
-        border-radius: 24px;
+      #btn-main {
+        width: 100%;
+        padding: 22px 32px;
         font-family: "Anton", sans-serif;
-        font-size: 14px;
+        font-size: 22px;
         font-weight: 700;
-        cursor: pointer;
-        transition: all 0.3s ease;
+        letter-spacing: 0.5px;
         text-transform: uppercase;
-      }
-
-      #btn-jouer {
+        border: none;
+        border-radius: 30px;
+        color: #FFFFFF;
         background-color: var(--primary);
-        color: white;
-        padding: 14px 32px;
-        font-size: 16px;
+        cursor: pointer;
+        transition: all 0.25s ease;
+        box-shadow: 0 6px 18px rgba(139, 58, 58, 0.35), 0 2px 4px rgba(0, 0, 0, 0.15);
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        line-height: 1;
+        text-align: center;
+        white-space: nowrap;
+      }
+      #btn-main-icon {
+        font-size: 26px;
+        line-height: 1;
+      }
+      #btn-main-text {
+        font-size: 22px;
+        line-height: 1;
+        letter-spacing: 0.5px;
       }
 
-      #btn-jouer:hover {
-        background-color: var(--primary-dark);
+      #btn-main:hover:not(:disabled) {
         transform: translateY(-2px);
+        box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
       }
 
-      #btn-jouer:active {
+      #btn-main:active:not(:disabled) {
         transform: translateY(0);
       }
 
-      #btn-ig {
-        background-color: #E4405F;
-        color: white;
+      #btn-main:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+        transform: none;
       }
 
-      #btn-ig:hover {
-        background-color: #C1345C;
-      }
-
-      #btn-stop {
+      /* Mode "Lancer le jeu" : bordeaux */
+      #btn-main.state-idle {
         background-color: var(--primary);
-        color: white;
       }
-
-      #btn-stop:hover {
+      #btn-main.state-idle:hover:not(:disabled) {
         background-color: var(--primary-dark);
       }
 
+      /* Mode "Action" : BLANC avec contour rouge foncé (terra cota) = couleur du bouton initial */
+      #btn-main.state-action {
+        background-color: #FFFFFF;
+        color: var(--primary);
+        border: 3px solid var(--primary);
+        box-shadow: 0 4px 12px rgba(139, 58, 58, 0.25);
+        animation: pulse-action 1.6s ease-in-out infinite;
+      }
+      @keyframes pulse-action {
+        0%, 100% { box-shadow: 0 4px 12px rgba(139, 58, 58, 0.25); }
+        50% { box-shadow: 0 4px 24px rgba(139, 58, 58, 0.55); }
+      }
+      #btn-main.state-action:hover:not(:disabled) {
+        background-color: #FFF5F5;
+      }
+
+      /* Mode "J'arrête la roue" : bordeaux foncé pour stopper */
+      #btn-main.state-stop {
+        background-color: var(--primary-dark);
+      }
+      #btn-main.state-stop:hover:not(:disabled) {
+        background-color: #4A1F1F;
+      }
+
       .button-sub {
-        font-size: 11px;
+        font-size: 12px;
         color: var(--text-dark);
-        opacity: 0.7;
+        opacity: 0.75;
         font-family: "Inter", sans-serif;
-      }
-
-      #btn-ig {
-        display: flex !important;
-        flex-direction: column;
-        align-items: center;
-        gap: 4px;
-        background-color: #E4405F;
-        color: white;
-      }
-
-      #btn-ig:hover {
-        background-color: #C1345C;
-      }
-
-      #btn-ig span {
-        font-size: 14px;
-        font-weight: 700;
-      }
-
-      #btn-ig .button-sub {
-        color: white;
-        opacity: 0.9;
-        font-size: 10px;
+        margin-top: 2px;
       }
 
       /* ════════════════════════════════════════════════
@@ -429,14 +394,14 @@
         background: white;
         border-radius: 24px;
         padding: 32px;
-        max-width: 400px;
+        max-width: 420px;
         width: 90%;
         text-align: center;
         box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
       }
 
       .popup h2 {
-        font-size: 28px;
+        font-size: 26px;
         color: var(--primary);
         margin-bottom: 12px;
         font-family: "Anton", sans-serif;
@@ -457,7 +422,7 @@
       }
 
       .popup-form input {
-        padding: 10px 12px;
+        padding: 12px 14px;
         border: 2px solid var(--beige-dark);
         border-radius: 12px;
         font-size: 14px;
@@ -495,12 +460,53 @@
       .popup-btn {
         background-color: var(--primary);
         color: white;
-        padding: 12px;
+        padding: 14px 16px;
         margin-top: 12px;
+        font-family: "Anton", sans-serif;
+        font-size: 16px;
+        letter-spacing: 0.5px;
+        text-transform: uppercase;
+        border: none;
+        border-radius: 14px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        width: 100%;
       }
 
       .popup-btn:hover {
         background-color: var(--primary-dark);
+      }
+
+      .popup-btn.secondary {
+        background-color: var(--beige-dark);
+        color: var(--text-dark);
+      }
+
+      .popup-btn.secondary:hover {
+        background-color: #c0b4a4;
+      }
+
+      /* ════════════════════════════════════════════════
+         LOADER POPUP (vérification d'action 3s)
+      ════════════════════════════════════════════════ */
+      .spinner {
+        width: 56px;
+        height: 56px;
+        border: 5px solid var(--beige-dark);
+        border-top-color: var(--primary);
+        border-radius: 50%;
+        animation: spin-loader 0.9s linear infinite;
+        margin: 12px auto 20px;
+      }
+      @keyframes spin-loader {
+        to { transform: rotate(360deg); }
+      }
+
+      .loader-text {
+        font-size: 13px;
+        color: var(--text-dark);
+        opacity: 0.7;
+        margin-top: 8px;
       }
 
       /* ════════════════════════════════════════════════
@@ -517,6 +523,19 @@
 
         .header-content h1 {
           font-size: 28px;
+        }
+
+        #btn-main {
+          font-size: 18px;
+          padding: 18px 24px;
+          border-radius: 30px;
+          gap: 10px;
+        }
+        #btn-main-icon {
+          font-size: 22px;
+        }
+        #btn-main-text {
+          font-size: 18px;
         }
       }
     </style>
@@ -557,7 +576,7 @@
           </svg>
         </div>
         <div class="wheel-wrapper">
-          <div class="wheel-svg-container idle-spinning">
+          <div class="wheel-svg-container">
             <svg class="wheel-svg" viewBox="0 0 300 300" id="wheel-svg"></svg>
           </div>
         </div>
@@ -580,59 +599,54 @@
       </div>
 
       <div class="button-group">
-        <div id="s-idle">
-          <button id="btn-jouer">Lancer le jeu</button>
-          <div class="button-sub" id="btn-sub">Clique pour commencer</div>
-        </div>
-        <div id="s-ready" style="display: none;">
-          <button id="btn-spin">Lancer la roue</button>
-          <div class="button-sub" id="btn-spin-sub">Action validée — tourne maintenant</div>
-        </div>
-        <button id="btn-ig" style="display: none !important; visibility: hidden;">
-          <span id="btn-text">Suivre</span>
-          <div class="button-sub" id="btn-sub-ig">pour débloquer l'arrêt</div>
+        <button id="btn-main" class="state-idle" data-state="idle">
+          <span id="btn-main-icon">🎯</span>
+          <span id="btn-main-text">Lancer le jeu</span>
         </button>
-        <button id="btn-stop" style="display: none;">J'arrête la roue</button>
+        <div class="button-sub" id="btn-sub">Clique pour commencer</div>
       </div>
     </div>
 
-    <!-- Overlays for win/loss/confirmation -->
-    <div id="overlay-action-confirm" class="overlay">
+    <!-- Loader : vérification d'action (3s) -->
+    <div id="overlay-loader" class="overlay">
       <div class="popup">
-        <h2 id="action-title">Suivez-nous pour débloquer</h2>
-        <p id="action-desc" style="margin-bottom: 24px;">Suivez notre compte pour arrêter la roue</p>
-        <button id="btn-action-link" class="popup-btn" style="margin-bottom: 12px;">Ouvrir</button>
-        <button id="btn-action-confirm" class="popup-btn">J'ai suivi</button>
-        <button id="btn-action-cancel" class="popup-btn" style="background-color: var(--beige-dark); color: var(--text-dark);">Annuler</button>
+        <h2 id="loader-title">Vérification...</h2>
+        <div class="spinner" aria-hidden="true"></div>
+        <p id="loader-msg">On vérifie que tu as bien fait l'action. Patiente 3 secondes.</p>
+        <div class="loader-text" id="loader-countdown">3s</div>
       </div>
     </div>
 
-    <div id="overlay-win" class="overlay">
+    <!-- Formulaire de claim (après gain) -->
+    <div id="overlay-claim" class="overlay">
       <div class="popup">
-        <h2 id="win-title">Félicitations !</h2>
-        <p id="win-prize">Vous avez gagné !</p>
-        <p id="win-sub" style="font-size: 12px; opacity: 0.8;">Montre cet écran à la caisse</p>
-        <button id="btn-win" class="popup-btn">Rejouer</button>
+        <h2 id="claim-title">Bravo !</h2>
+        <p id="claim-prize">Tu as gagné : <strong id="claim-prize-name"></strong></p>
+        <form id="form-claim" class="popup-form" novalidate>
+          <div>
+            <label for="claim-name">Nom complet</label>
+            <input type="text" id="claim-name" placeholder="Ton nom" required minlength="2" />
+          </div>
+          <div>
+            <label for="claim-phone">Téléphone</label>
+            <input type="tel" id="claim-phone" placeholder="06 12 34 56 78" required pattern="[0-9 +]{8,}" />
+          </div>
+          <div>
+            <label for="claim-email">Email</label>
+            <input type="email" id="claim-email" placeholder="votre@email.com" required />
+          </div>
+          <button type="submit" class="popup-btn" id="btn-claim-submit">Valider mon gain</button>
+        </form>
+        <button type="button" class="popup-btn secondary" id="btn-retry">Retenter ma chance</button>
       </div>
     </div>
 
+    <!-- Popup perte (sans gain) -->
     <div id="overlay-loss" class="overlay">
       <div class="popup">
         <h2>Dommage !</h2>
-        <p>Retente ta chance !</p>
-        <form id="form-loss" class="popup-form" novalidate>
-          <div>
-            <label for="loss-name">Nom</label>
-            <input type="text" id="loss-name" placeholder="Votre nom" required minlength="2" />
-            <div class="error-message" id="error-name">Veuillez entrer un nom valide</div>
-          </div>
-          <div>
-            <label for="loss-email">Email</label>
-            <input type="email" id="loss-email" placeholder="votre@email.com" required />
-            <div class="error-message" id="error-email">Veuillez entrer un email valide</div>
-          </div>
-          <button type="submit" class="popup-btn">Retenter ma chance</button>
-        </form>
+        <p id="loss-msg">Pas de gain cette fois. Retente ta chance avec une nouvelle action !</p>
+        <button type="button" class="popup-btn" id="btn-loss-retry">Retenter ma chance</button>
       </div>
     </div>
 
@@ -900,17 +914,17 @@
         return d;
       }
 
-      // Tronque un label pour qu'il tienne dans un secteur (max ~10 chars)
+      // Tronque un label pour qu'il tienne dans un secteur (max ~10 chars à 12px)
       function fitLabel(rawLabel) {
         const label = String(rawLabel || "").trim();
-        if (label.length <= 10) return label;
-        return label.slice(0, 9).trimEnd() + "…";
+        if (label.length <= 9) return label;
+        return label.slice(0, 8).trimEnd() + "…";
       }
 
       // Calcule une font-size en fonction de la longueur du label pour qu'il rentre
       function labelFontSize(label) {
-        // Taille unique : 8px pour que tous les labels rentrent dans la largeur de leur secteur
-        return 8;
+        // Taille unique : 12px (réduite depuis 16px pour que les gains rentrent en entier)
+        return 12;
       }
 
       function createWheelSVG() {
@@ -1063,200 +1077,178 @@
       }
 
       /* ════════════════════════════════════════════════
-         STATE MANAGEMENT
+         STATE MANAGEMENT (nouveau flow 2026)
+         États: idle -> slow-spin -> verifying -> ready-to-stop -> spinning -> claim/loss
       ════════════════════════════════════════════════ */
       let state = "idle";
       let wheelAngle = 0;
       let wheelElement = null;
-      let girlElement = null;
       let animationFrameId = null;
-      let lastFrameTime = null;
-      let spinResult = null;
       let prizeIndex = null;
-      let actionConfirmResolver = null;
-      let actionConfirmPreviousFocus = null;
-      let currentActionUrl = null;
+      let currentActionIndex = 0;
+      const ACTION_LABELS = {
+        instagram: "Instagram",
+        facebook: "Facebook",
+        tiktok: "TikTok",
+        twitter: "Twitter / X",
+        google: "Google",
+        youtube: "YouTube",
+        snapchat: "Snapchat",
+        linkedin: "LinkedIn",
+      };
+      const ACTION_ICONS = {
+        instagram: "📸",
+        facebook: "📘",
+        tiktok: "🎵",
+        twitter: "🐦",
+        google: "⭐",
+        youtube: "▶️",
+        snapchat: "👻",
+        linkedin: "💼",
+      };
 
-      const SLOW_SPIN_RAD_PER_MS = (2 * Math.PI) / 20000;
-      const FAST_SPIN_RAD_PER_MS = (2 * Math.PI) / 420;
-
-      function advanceAngle(now, radPerMs) {
-        const ts = typeof now === "number" ? now : performance.now();
-        const prev = lastFrameTime === null ? ts : lastFrameTime;
-        const dt = Math.max(0, ts - prev);
-        lastFrameTime = ts;
-        wheelAngle = (wheelAngle + radPerMs * dt) % (2 * Math.PI);
+      function setMainButton(btnState, icon, text) {
+        const btn = document.getElementById("btn-main");
+        if (!btn) return;
+        btn.className = `state-${btnState}`;
+        btn.dataset.state = btnState;
+        document.getElementById("btn-main-icon").textContent = icon || "🎯";
+        document.getElementById("btn-main-text").textContent = text || "";
+        btn.disabled = false;
       }
 
-      function updateWheelRotation() {
-        if (wheelElement) {
-          wheelElement.style.transform = `translate(-50%, -50%) rotate(${(wheelAngle * 180) / Math.PI}deg)`;
+      function setSubtitle(text) {
+        const el = document.getElementById("btn-sub");
+        if (el) el.textContent = text || "";
+      }
+
+      function setBtnDisabled(disabled) {
+        const btn = document.getElementById("btn-main");
+        if (btn) btn.disabled = !!disabled;
+      }
+
+      function getCurrentAction() {
+        if (!Array.isArray(CONFIG.actions) || CONFIG.actions.length === 0) return null;
+        return CONFIG.actions[currentActionIndex % CONFIG.actions.length];
+      }
+
+      function getActionLabel(action) {
+        const src = (action && action.source) || "";
+        return ACTION_LABELS[src] || src || "le réseau";
+      }
+
+      function getActionIcon(action) {
+        const src = (action && action.source) || "";
+        return ACTION_ICONS[src] || "📲";
+      }
+
+      /* Phase 1 : idle → slow-spin (la roue démarre lentement, bouton = action) */
+      function startSlowSpinPhase() {
+        const action = getCurrentAction();
+        if (!action) {
+          // Pas d'action configurée : on passe direct en ready-to-stop
+          state = "ready-to-stop";
+          setMainButton("stop", "🛑", "J'arrête la roue");
+          setSubtitle("C'est le moment de tenter ta chance !");
+          startContinuousSlowSpin();
+          return;
         }
+        state = "slow-spin";
+        setMainButton("action", getActionIcon(action), `Suivre sur ${getActionLabel(action)}`);
+        setSubtitle("Clique pour ouvrir l'action et débloquer la roue");
+        startContinuousSlowSpin();
       }
 
-      function slowSpinLoop(now) {
-        if (state !== "slow") return;
-        advanceAngle(now, SLOW_SPIN_RAD_PER_MS);
-        updateWheelRotation();
-        animationFrameId = requestAnimationFrame(slowSpinLoop);
-      }
-
-      function startSlowSpin() {
-        state = "slow";
-        lastFrameTime = null;
+      function startContinuousSlowSpin() {
         wheelElement = document.querySelector(".wheel-svg-container");
-        if (wheelElement) {
-          // Stop idle slow rotation and start the slow spin (perte Instagram step)
-          wheelElement.classList.remove("idle-spinning");
-          wheelElement.style.animation = "none";
-          wheelElement.style.transform = `translate(-50%, -50%) rotate(${(wheelAngle * 180) / Math.PI}deg)`;
-          // Force reflow before re-applying animation
-          void wheelElement.offsetHeight;
-          wheelElement.classList.add("spinning-slow");
-        }
-        setUI("slow");
-        animationFrameId = requestAnimationFrame(slowSpinLoop);
-      }
-
-      function startFastSpin() {
-        state = "fast";
-        lastFrameTime = null;
-
-        // Calculate final angle based on prize
-        const segmentCount = CONFIG.segments.length;
-        const segmentAngle = (2 * Math.PI) / segmentCount;
-        let targetSegment = prizeIndex;
-        if (targetSegment === null || targetSegment === undefined) {
-          // Randomly select a segment
-          targetSegment = Math.floor(Math.random() * segmentCount);
-        }
-
-        // Calculate rotations to reach the target segment (pointing up)
-        const baseRotation = targetSegment * segmentAngle;
-        const fullRotation = 10 * (2 * Math.PI); // Multiple full rotations
-        const finalAngle = fullRotation + baseRotation;
-
-        wheelElement = document.querySelector(".wheel-svg-container");
-        wheelElement.classList.remove("spinning-slow");
+        if (!wheelElement) return;
+        wheelElement.classList.remove("idle-spinning", "spinning-slow");
         wheelElement.style.animation = "none";
-        wheelElement.offsetHeight; // Trigger reflow
-        wheelElement.style.animation = `spin-fast 0.42s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards`;
-
-        setTimeout(() => {
-          wheelAngle = finalAngle % (2 * Math.PI);
-          updateWheelRotation();
-          wheelElement.classList.remove("spinning-fast");
-          state = "result";
-          showResult();
-        }, 420);
+        void wheelElement.offsetHeight; // reflow
+        // Animation CSS infinie (22s/tour), continue jusqu'au fast spin
+        wheelElement.style.animation = "idle-spin 6s linear infinite";
+        wheelElement.style.transform = `translate(-50%, -50%) rotate(${wheelAngle}rad)`;
       }
 
-      /* ════════════════════════════════════════════════
-         SPIN LOGIC
-      ════════════════════════════════════════════════ */
-      function selectRandomPrize() {
-        const segmentCount = CONFIG.segments.length;
-        let selectedIndex = Math.floor(Math.random() * segmentCount);
+      function stopContinuousSlowSpin() {
+        wheelElement = document.querySelector(".wheel-svg-container");
+        if (!wheelElement) return;
+        wheelElement.style.animation = "none";
+        // Récupère l'angle actuel approximatif (CSS animation, on ne peut pas le lire précisément,
+        // on garde wheelAngle en mémoire, qui est mis à jour par performFastSpin).
+        void wheelElement.offsetHeight;
+      }
 
-        // Apply loss probability if configured
-        const lossProbability = (CONFIG.lossProbabilityPct || 0) / 100;
-        if (Math.random() < lossProbability) {
-          // Force a loss segment
-          selectedIndex = CONFIG.segments.findIndex((s) => !s.win);
-          if (selectedIndex === -1) {
-            selectedIndex = CONFIG.segments.length - 1;
+      /* Phase 2 : slow-spin → verifying (loader 3s) */
+      async function startActionVerification() {
+        const action = getCurrentAction();
+        if (!action) return;
+        // Ouvre la fenêtre d'action (popup JS ou nouvel onglet)
+        if (action.target) {
+          window.open(action.target, "_blank", "noopener,noreferrer");
+        }
+        state = "verifying";
+        setBtnDisabled(true);
+        setMainButton("action", "⏳", "Vérification...");
+        setSubtitle("On vérifie que tu as bien fait l'action");
+
+        await showLoaderFor(3);
+
+        state = "ready-to-stop";
+        setMainButton("stop", "🛑", "J'arrête la roue");
+        setSubtitle("C'est le moment de tenter ta chance !");
+      }
+
+      function showLoaderFor(seconds) {
+        return new Promise((resolve) => {
+          const overlay = document.getElementById("overlay-loader");
+          const cd = document.getElementById("loader-countdown");
+          if (!overlay) {
+            setTimeout(resolve, seconds * 1000);
+            return;
           }
-        }
-
-        return selectedIndex;
-      }
-
-      function startSpin(wheelPrizeIndex = null) {
-        if (wheelPrizeIndex === null || wheelPrizeIndex === undefined) {
-          prizeIndex = selectRandomPrize();
-        } else {
-          prizeIndex = wheelPrizeIndex;
-        }
-
-        startSlowSpin();
-
-        setTimeout(() => {
-          startFastSpin();
-        }, 2000);
-      }
-
-      async function showResult() {
-        const wheelContainer = document.querySelector(".wheel-svg-container");
-        if (wheelContainer) {
-          wheelContainer.classList.remove("spinning-slow", "spinning-fast");
-          wheelContainer.style.animation = "none";
-        }
-
-        if (prizeIndex !== null && CONFIG.segments[prizeIndex]) {
-          const prize = CONFIG.segments[prizeIndex];
-          if (prize.win) {
-            // Track win
-            try {
-              await trackWin({ prize: prize.label, won: true }, { throwOnError: false });
-            } catch (error) {
-              console.error("Error tracking win:", error);
+          let remaining = seconds;
+          if (cd) cd.textContent = `${remaining}s`;
+          overlay.classList.add("active");
+          const tick = setInterval(() => {
+            remaining -= 1;
+            if (cd) cd.textContent = `${remaining}s`;
+            if (remaining <= 0) {
+              clearInterval(tick);
+              overlay.classList.remove("active");
+              resolve();
             }
-            showWinOverlay(prize);
-          } else {
-            showLossOverlay();
-          }
-        }
+          }, 1000);
+        });
       }
 
-      /* ════════════════════════════════════════════════
-         UI MANAGEMENT
-      ════════════════════════════════════════════════ */
-      function setUI(newState) {
-        const sIdle = document.getElementById("s-idle");
-        const sReady = document.getElementById("s-ready");
-        const sIg = document.getElementById("btn-ig");
-        const sStop = document.getElementById("btn-stop");
-        if (sIdle) sIdle.style.display = newState === "idle" ? "block" : "none";
-        if (sReady) sReady.style.display = newState === "ready" ? "block" : "none";
-        // Ancien bouton "Suivre pour débloquer l'arrêt" — supprimé du flow, toujours caché
-        if (sIg) sIg.style.display = "none";
-        if (sStop) sStop.style.display = newState === "fast" ? "block" : "none";
-      }
-
-      /**
-       * Lance directement le spin rapide (sans la phase lente) et détermine le gain.
-       * Utilisé après que l'utilisateur ait cliqué "Lancer la roue" en mode "ready".
-       */
-      function startFastSpinOnly() {
-        if (state === "fast" || state === "result") return;
+      /* Phase 3 : ready-to-stop → spinning (fast spin) */
+      function performFastSpin() {
         prizeIndex = selectRandomPrize();
         const segmentCount = CONFIG.segments.length;
         const segmentAngle = (2 * Math.PI) / segmentCount;
         const baseRotation = prizeIndex * segmentAngle;
-        // Plusieurs tours complets + léger décrément pour atterrir sur le segment ciblé
-        const fullRotation = 8 * (2 * Math.PI) + baseRotation;
-        // Petit offset anti-zéro pour ne pas démarrer pile sur 0
-        const finalAngle = wheelAngle + (fullRotation - wheelAngle % (2 * Math.PI));
-        const spinDuration = 1800; // ms — rapide et fluide
         const spinRotations = 8;
         const totalFinalAngle = wheelAngle + spinRotations * (2 * Math.PI) + baseRotation;
+        const spinDuration = 2200; // ms
 
-        state = "fast";
-        lastFrameTime = null;
+        state = "spinning";
+        setBtnDisabled(true);
+        setSubtitle("La roue tourne... bon chance !");
+
         wheelElement = document.querySelector(".wheel-svg-container");
         if (wheelElement) {
-          wheelElement.classList.remove("idle-spinning", "spinning-slow");
           wheelElement.style.animation = "none";
-          void wheelElement.offsetHeight; // reflow
+          void wheelElement.offsetHeight; // reflow pour réinitialiser l'animation
+          wheelElement.style.transform = `translate(-50%, -50%) rotate(${(wheelAngle * 180) / Math.PI}deg)`;
         }
 
-        // Animation manuelle via requestAnimationFrame pour un easing fluide
         const startTime = performance.now();
         function easeOutCubic(t) {
           return 1 - Math.pow(1 - t, 3);
         }
         function step(now) {
-          if (state !== "fast") return;
+          if (state !== "spinning") return;
           const elapsed = now - startTime;
           const t = Math.min(1, elapsed / spinDuration);
           const eased = easeOutCubic(t);
@@ -1270,44 +1262,56 @@
           } else {
             wheelAngle = totalFinalAngle % (2 * Math.PI);
             state = "result";
-            setUI("result");
-            showResult();
+            showResultPopup();
           }
         }
         animationFrameId = requestAnimationFrame(step);
       }
 
-      function showActionConfirmation(action) {
-        return new Promise((resolve) => {
-          actionConfirmResolver = resolve;
-          currentActionUrl = action.target;
-
-          const actionSource = action.source || "unknown";
-          const actionLabels = {
-            instagram: "Instagram",
-            facebook: "Facebook",
-            tiktok: "TikTok",
-            twitter: "Twitter",
-            google: "Google",
-          };
-          const actionLabel = actionLabels[actionSource] || actionSource;
-
-          document.getElementById("action-title").textContent = `Suivez-nous sur ${actionLabel}`;
-          document.getElementById("action-desc").textContent = `Suivez notre compte ${actionLabel} pour arrêter la roue`;
-          document.getElementById("btn-action-link").textContent = `Ouvrir ${actionLabel}`;
-
-          actionConfirmPreviousFocus = document.activeElement;
-          document.getElementById("overlay-action-confirm").classList.add("active");
-        });
+      /* Phase 4 : spinning → claim (gain) ou loss (perdu) */
+      async function showResultPopup() {
+        const prize = CONFIG.segments[prizeIndex];
+        if (prize && prize.win) {
+          try {
+            await trackWin({ prize: prize.label, won: true }, { throwOnError: false });
+          } catch (err) {
+            console.error("Error tracking win:", err);
+          }
+          state = "claim";
+          const nameEl = document.getElementById("claim-prize-name");
+          if (nameEl) nameEl.textContent = prize.label || "le lot";
+          document.getElementById("overlay-claim").classList.add("active");
+        } else {
+          state = "loss";
+          document.getElementById("overlay-loss").classList.add("active");
+        }
       }
 
-      function showWinOverlay(prize) {
-        document.getElementById("win-prize").textContent = `Vous avez gagné: ${prize.label}!`;
-        document.getElementById("overlay-win").classList.add("active");
+      function selectRandomPrize() {
+        const segmentCount = CONFIG.segments.length;
+        let selectedIndex = Math.floor(Math.random() * segmentCount);
+        const lossProbability = (CONFIG.lossProbabilityPct || 0) / 100;
+        if (Math.random() < lossProbability) {
+          const lossIdx = CONFIG.segments.findIndex((s) => !s.win);
+          if (lossIdx >= 0) selectedIndex = lossIdx;
+        }
+        return selectedIndex;
       }
 
-      function showLossOverlay() {
-        document.getElementById("overlay-loss").classList.add("active");
+      /* Reset complet (retenter) */
+      function resetToIdle() {
+        state = "idle";
+        prizeIndex = null;
+        currentActionIndex += 1;
+        wheelAngle = 0;
+        wheelElement = document.querySelector(".wheel-svg-container");
+        if (wheelElement) {
+          wheelElement.style.animation = "none";
+          wheelElement.style.transform = "translate(-50%, -50%) rotate(0deg)";
+        }
+        hideAllOverlays();
+        setMainButton("idle", "🎯", "Lancer le jeu");
+        setSubtitle("Clique pour commencer");
       }
 
       function hideAllOverlays() {
@@ -1321,12 +1325,8 @@
         try {
           const payload = await callPublicGamePayloadRpc();
           if (payload && typeof payload === "object") {
-            if (Array.isArray(payload.segments)) {
-              CONFIG.segments = payload.segments;
-            }
-            if (Array.isArray(payload.actions)) {
-              CONFIG.actions = payload.actions;
-            }
+            if (Array.isArray(payload.segments)) CONFIG.segments = payload.segments;
+            if (Array.isArray(payload.actions)) CONFIG.actions = payload.actions;
             if (typeof payload.lossProbabilityPct === "number") {
               CONFIG.lossProbabilityPct = payload.lossProbabilityPct;
             }
@@ -1337,120 +1337,80 @@
       }
 
       document.addEventListener("DOMContentLoaded", async () => {
-        // Load game payload from Supabase if available
         await loadGamePayload();
-
         createWheelSVG();
         initGirl();
-        setUI("idle");
 
-        // Update UI text
+        // État initial
+        state = "idle";
+        setMainButton("idle", "🎯", "Lancer le jeu");
+        setSubtitle("Clique pour commencer");
         document.getElementById("main-title").textContent = CONFIG.gameTitle;
         document.getElementById("subtitle").textContent = CONFIG.gameSubtitle;
 
-        // Main button: "Lancer le jeu" — déclenche la fenêtre d'action s'il y en a,
-        // sinon passe directement à l'état "ready" pour faire tourner la roue
-        document.getElementById("btn-jouer").addEventListener("click", async () => {
-          if (CONFIG.actions.length > 0) {
-            const action = CONFIG.actions[0];
-            await showActionConfirmation(action);
-          } else {
-            setUI("ready");
+        // Click principal — gère tous les états
+        document.getElementById("btn-main").addEventListener("click", async () => {
+          if (state === "idle") {
+            startSlowSpinPhase();
+          } else if (state === "slow-spin") {
+            await startActionVerification();
+          } else if (state === "ready-to-stop") {
+            performFastSpin();
           }
         });
 
-        // Bouton "Lancer la roue" (visible après validation de l'action) :
-        // déclenche le spin RAPIDE directement (pas de phase lente)
-        document.getElementById("btn-spin").addEventListener("click", () => {
-          startFastSpinOnly();
-        });
-
-        // Action confirmation handlers
-        document.getElementById("btn-action-link").addEventListener("click", () => {
-          if (currentActionUrl) {
-            window.open(currentActionUrl, "_blank", "noopener,noreferrer");
-          }
-        });
-
-        document.getElementById("btn-action-confirm").addEventListener("click", () => {
-          hideAllOverlays();
-          if (actionConfirmResolver) {
-            actionConfirmResolver(true);
-            actionConfirmResolver = null;
-          }
-          // Affiche le bouton "Lancer la roue" (le spin se fera en un clic)
-          setUI("ready");
-        });
-
-        document.getElementById("btn-action-cancel").addEventListener("click", () => {
-          hideAllOverlays();
-          if (actionConfirmResolver) {
-            actionConfirmResolver(false);
-            actionConfirmResolver = null;
-          }
-          if (actionConfirmPreviousFocus && actionConfirmPreviousFocus.focus) {
-            actionConfirmPreviousFocus.focus();
-          }
-          setUI("idle");
-        });
-
-        // Win overlay
-        document.getElementById("btn-win").addEventListener("click", () => {
-          hideAllOverlays();
-          state = "idle";
-          setUI("idle");
-          startSpin();
-        });
-
-        // Loss form
-        const formLoss = document.getElementById("form-loss");
-        const inputName = document.getElementById("loss-name");
-        const inputEmail = document.getElementById("loss-email");
-
-        function validateForm() {
-          let isValid = true;
-
-          // Validate name
-          if (!inputName.value.trim() || inputName.value.trim().length < 2) {
-            document.getElementById("error-name").classList.add("show");
-            isValid = false;
-          } else {
-            document.getElementById("error-name").classList.remove("show");
-          }
-
-          // Validate email
-          const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-          if (!inputEmail.value.trim() || !emailRegex.test(inputEmail.value.trim())) {
-            document.getElementById("error-email").classList.add("show");
-            isValid = false;
-          } else {
-            document.getElementById("error-email").classList.remove("show");
-          }
-
-          return isValid;
-        }
-
-        formLoss.addEventListener("submit", async (e) => {
+        // Formulaire de claim (soumission)
+        document.getElementById("form-claim").addEventListener("submit", async (e) => {
           e.preventDefault();
-
-          if (!validateForm()) return;
-
-          const name = inputName.value.trim();
-          const email = inputEmail.value.trim();
-
-          try {
-            // Track the loss/retry spin
-            await trackWin({ email, name, won: false }, { throwOnError: false });
-          } catch (error) {
-            console.error("Error tracking loss:", error);
+          const name = document.getElementById("claim-name").value.trim();
+          const phone = document.getElementById("claim-phone").value.trim();
+          const email = document.getElementById("claim-email").value.trim();
+          if (!name || !phone || !email) {
+            return;
           }
+          const submitBtn = document.getElementById("btn-claim-submit");
+          const originalText = submitBtn.textContent;
+          submitBtn.textContent = "ENVOI EN COURS...";
+          submitBtn.disabled = true;
+          try {
+            await trackWin(
+              {
+                prize: CONFIG.segments[prizeIndex]?.label,
+                won: true,
+                name,
+                phone,
+                email,
+              },
+              { throwOnError: false }
+            );
+          } catch (err) {
+            console.error("Error claiming prize:", err);
+          }
+          submitBtn.textContent = "✓ Gain validé !";
+          setTimeout(() => {
+            submitBtn.textContent = originalText;
+            submitBtn.disabled = false;
+            document.getElementById("form-claim").reset();
+            document.getElementById("overlay-claim").classList.remove("active");
+            // Retour à l'état idle pour une éventuelle relance
+            resetToIdle();
+          }, 1800);
+        });
 
-          // Clear form and close overlay
-          formLoss.reset();
-          document.querySelectorAll(".error-message").forEach((el) => el.classList.remove("show"));
-          hideAllOverlays();
-          state = "idle";
-          setUI("idle");
+        // Bouton "Retenter" depuis le popup de gain
+        document.getElementById("btn-retry").addEventListener("click", () => {
+          document.getElementById("overlay-claim").classList.remove("active");
+          document.getElementById("form-claim").reset();
+          resetToIdle();
+          // Relance immédiatement le slow spin avec l'action suivante
+          setTimeout(() => startSlowSpinPhase(), 250);
+        });
+
+        // Bouton "Retenter" depuis le popup de perte
+        document.getElementById("btn-loss-retry").addEventListener("click", () => {
+          document.getElementById("overlay-loss").classList.remove("active");
+          resetToIdle();
+          setTimeout(() => startSlowSpinPhase(), 250);
         });
       });
 
