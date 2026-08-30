@@ -30,16 +30,20 @@
       }
 
       :root {
-        --primary: #8B3A3A;
-        --primary-dark: #6B2A2A;
-        --primary-light: #A85050;
+        --primary: #C9273D;
+        --primary-dark: #8B1A2A;
+        --primary-light: #E4405F;
         --beige: #E8DCC8;
         --beige-dark: #D4C8B8;
         --bulb-color: #FFB84D;
         --wheel-outline: #8B3A3A;
-        --page-bg-color: #E8DCC8;
+        --page-bg-color: #6B0F1A;
         --text-dark: #3C2D2D;
-        --text-light: #E8DCC8;
+        --text-light: #FFFFFF;
+        --bg-gradient-start: #8B0F1A;
+        --bg-gradient-end: #4A0810;
+        --popup-dark: #0E0E0E;
+        --pink-action: #E4405F;
       }
 
       /* ════════════════════════════════════════════════
@@ -49,13 +53,20 @@
         position: fixed;
         inset: 0;
         z-index: 0;
-        background: linear-gradient(135deg, #E8DCC8 0%, #D4C8B8 100%);
+        background:
+          radial-gradient(ellipse at center, var(--bg-gradient-start) 0%, var(--bg-gradient-end) 100%),
+          linear-gradient(135deg, var(--bg-gradient-start) 0%, var(--bg-gradient-end) 100%);
         overflow: hidden;
       }
       .bg-overlay {
         position: absolute;
         inset: 0;
-        background: transparent;
+        background:
+          /* Halftone dots effect */
+          radial-gradient(circle at 25% 25%, rgba(255, 255, 255, 0.05) 1px, transparent 2px),
+          radial-gradient(circle at 75% 75%, rgba(0, 0, 0, 0.2) 1px, transparent 2px);
+        background-size: 14px 14px, 14px 14px;
+        opacity: 0.6;
       }
 
       /* ════════════════════════════════════════════════
@@ -87,18 +98,21 @@
 
       .header-content h1 {
         font-family: "Anton", sans-serif;
-        font-size: clamp(24px, 8vw, 48px);
+        font-size: clamp(28px, 8vw, 52px);
         font-weight: 700;
-        color: var(--primary);
+        color: #FFFFFF;
         margin: 0;
         line-height: 1.1;
+        letter-spacing: 1px;
+        text-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
       }
 
       .header-content p {
         font-size: 12px;
-        color: var(--text-dark);
+        color: rgba(255, 255, 255, 0.85);
         margin: 4px 0 0 0;
-        opacity: 0.8;
+        opacity: 0.9;
+        text-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
       }
 
       .wheel-container {
@@ -286,41 +300,41 @@
 
       #btn-main {
         width: 100%;
-        padding: 22px 32px;
+        padding: 24px 36px;
         font-family: "Anton", sans-serif;
         font-size: 22px;
         font-weight: 700;
-        letter-spacing: 0.5px;
+        letter-spacing: 0.8px;
         text-transform: uppercase;
         border: none;
-        border-radius: 30px;
-        color: #FFFFFF;
-        background-color: var(--primary);
+        border-radius: 999px;
+        color: #C9273D;
+        background-color: #FFFFFF;
         cursor: pointer;
         transition: all 0.25s ease;
-        box-shadow: 0 6px 18px rgba(139, 58, 58, 0.35), 0 2px 4px rgba(0, 0, 0, 0.15);
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25), 0 2px 6px rgba(0, 0, 0, 0.15);
         display: flex;
         flex-direction: row;
         align-items: center;
         justify-content: center;
-        gap: 12px;
+        gap: 14px;
         line-height: 1;
         text-align: center;
         white-space: nowrap;
       }
       #btn-main-icon {
-        font-size: 26px;
+        font-size: 28px;
         line-height: 1;
       }
       #btn-main-text {
         font-size: 22px;
         line-height: 1;
-        letter-spacing: 0.5px;
+        letter-spacing: 0.8px;
       }
 
       #btn-main:hover:not(:disabled) {
         transform: translateY(-2px);
-        box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
+        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.32);
       }
 
       #btn-main:active:not(:disabled) {
@@ -333,44 +347,50 @@
         transform: none;
       }
 
-      /* Mode "Lancer le jeu" : bordeaux */
+      /* Mode "Lancer le jeu" : blanc avec texte rouge (comme l'image de ref) */
       #btn-main.state-idle {
-        background-color: var(--primary);
+        background-color: #FFFFFF;
+        color: #C9273D;
       }
       #btn-main.state-idle:hover:not(:disabled) {
-        background-color: var(--primary-dark);
+        background-color: #FFF5F5;
       }
 
-      /* Mode "Action" : BLANC avec contour rouge foncé (terra cota) = couleur du bouton initial */
+      /* Mode "Action" : BLANC avec contour rouge (couleur du bouton initial)
+         + pulse animation pour inciter à cliquer */
       #btn-main.state-action {
         background-color: #FFFFFF;
-        color: var(--primary);
-        border: 3px solid var(--primary);
-        box-shadow: 0 4px 12px rgba(139, 58, 58, 0.25);
+        color: #C9273D;
+        border: 3px solid #C9273D;
+        box-shadow: 0 4px 16px rgba(201, 39, 61, 0.35);
         animation: pulse-action 1.6s ease-in-out infinite;
       }
       @keyframes pulse-action {
-        0%, 100% { box-shadow: 0 4px 12px rgba(139, 58, 58, 0.25); }
-        50% { box-shadow: 0 4px 24px rgba(139, 58, 58, 0.55); }
+        0%, 100% { box-shadow: 0 4px 16px rgba(201, 39, 61, 0.35); }
+        50% { box-shadow: 0 4px 28px rgba(201, 39, 61, 0.65); }
       }
       #btn-main.state-action:hover:not(:disabled) {
         background-color: #FFF5F5;
       }
 
-      /* Mode "J'arrête la roue" : bordeaux foncé pour stopper */
+      /* Mode "J'arrête la roue" : rouge bordeaux pour stopper */
       #btn-main.state-stop {
-        background-color: var(--primary-dark);
+        background-color: #8B1A2A;
+        color: #FFFFFF;
+        border: none;
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
       }
       #btn-main.state-stop:hover:not(:disabled) {
-        background-color: #4A1F1F;
+        background-color: #6B0F1A;
       }
 
       .button-sub {
-        font-size: 12px;
-        color: var(--text-dark);
-        opacity: 0.75;
+        font-size: 13px;
+        color: rgba(255, 255, 255, 0.9);
+        opacity: 0.9;
         font-family: "Inter", sans-serif;
-        margin-top: 2px;
+        margin-top: 4px;
+        text-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
       }
 
       /* ════════════════════════════════════════════════
@@ -379,84 +399,162 @@
       .overlay {
         position: fixed;
         inset: 0;
-        background: rgba(0, 0, 0, 0.6);
+        background: rgba(0, 0, 0, 0.55);
         display: none;
         align-items: center;
         justify-content: center;
         z-index: 100;
+        padding: 16px;
       }
 
       .overlay.active {
         display: flex;
       }
 
+      /* Popup générique (par défaut : thème CLAIR / CLAIM) */
       .popup {
-        background: white;
+        background: #FFFFFF;
         border-radius: 24px;
-        padding: 32px;
-        max-width: 420px;
-        width: 90%;
+        padding: 32px 28px;
+        max-width: 460px;
+        width: 100%;
         text-align: center;
-        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+        position: relative;
+        color: var(--text-dark);
       }
 
       .popup h2 {
-        font-size: 26px;
-        color: var(--primary);
-        margin-bottom: 12px;
+        font-size: 30px;
+        color: #C9273D;
+        margin: 0 0 16px 0;
         font-family: "Anton", sans-serif;
+        letter-spacing: 1px;
+        text-transform: uppercase;
       }
 
       .popup p {
         color: var(--text-dark);
-        font-size: 14px;
-        line-height: 1.6;
-        margin-bottom: 20px;
+        font-size: 15px;
+        line-height: 1.5;
+        margin-bottom: 18px;
       }
 
+      /* ── Form (image 1 — fond rouge + encadré + RGPD) ── */
       .popup-form {
         display: flex;
         flex-direction: column;
-        gap: 12px;
-        margin-bottom: 20px;
+        gap: 14px;
+        margin-bottom: 14px;
       }
-
-      .popup-form input {
-        padding: 12px 14px;
-        border: 2px solid var(--beige-dark);
-        border-radius: 12px;
+      .popup-emoji {
+        font-size: 72px;
+        line-height: 1;
+        margin: 4px 0 12px 0;
+        filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.25));
+      }
+      .popup-message-box {
+        background: rgba(255, 255, 255, 0.08);
+        border: 2px solid rgba(255, 255, 255, 0.25);
+        border-radius: 18px;
+        padding: 18px 20px;
+        margin: 8px 0 20px 0;
+        text-align: center;
+      }
+      .popup-message-box .msg-title {
+        font-family: "Anton", sans-serif;
+        font-size: 22px;
+        color: #FFFFFF;
+        letter-spacing: 1px;
+        margin-bottom: 6px;
+        text-transform: uppercase;
+      }
+      .popup-message-box .msg-sub {
         font-size: 14px;
-        font-family: "Inter", sans-serif;
+        color: rgba(255, 255, 255, 0.75);
+        line-height: 1.4;
       }
-
+      .popup-form input {
+        padding: 16px 18px;
+        border: 2px solid rgba(255, 255, 255, 0.18);
+        border-radius: 16px;
+        font-size: 16px;
+        font-family: "Inter", sans-serif;
+        background: rgba(0, 0, 0, 0.25);
+        color: #FFFFFF;
+        width: 100%;
+        transition: all 0.2s ease;
+      }
+      .popup-form input::placeholder {
+        color: rgba(255, 255, 255, 0.45);
+      }
       .popup-form input:focus {
         outline: none;
-        border-color: var(--primary);
-        box-shadow: 0 0 0 3px rgba(139, 58, 58, 0.1);
+        border-color: #FFFFFF;
+        background: rgba(0, 0, 0, 0.4);
+        box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.12);
+      }
+      .popup-form input:invalid:not(:placeholder-shown) {
+        border-color: #E4405F;
       }
 
-      .popup-form input:invalid {
-        border-color: #dc2626;
+      .popup-rgpd {
+        font-size: 11px;
+        color: rgba(255, 255, 255, 0.55);
+        line-height: 1.5;
+        margin: 14px 0 18px 0;
+        text-align: center;
+        font-style: italic;
       }
 
-      .error-message {
-        color: #dc2626;
-        font-size: 12px;
+      /* Grand bouton "Retenter ma chance" : blanc sur fond rouge, full width, pill */
+      .popup-btn-primary {
+        background-color: #FFFFFF;
+        color: #C9273D;
+        padding: 18px 24px;
         margin-top: 4px;
-        display: none;
+        font-family: "Anton", sans-serif;
+        font-size: 18px;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        border: none;
+        border-radius: 999px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        width: 100%;
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+      }
+      .popup-btn-primary:hover {
+        background-color: #FFF5F5;
+        transform: translateY(-2px);
+        box-shadow: 0 8px 22px rgba(0, 0, 0, 0.4);
+      }
+      .popup-btn-primary:active {
+        transform: translateY(0);
       }
 
-      .error-message.show {
-        display: block;
+      .popup-link-secondary {
+        background: transparent;
+        border: none;
+        color: rgba(255, 255, 255, 0.85);
+        font-size: 14px;
+        margin-top: 12px;
+        cursor: pointer;
+        font-family: "Inter", sans-serif;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+        padding: 8px 16px;
+        transition: color 0.2s ease;
+      }
+      .popup-link-secondary:hover {
+        color: #FFFFFF;
       }
 
-      .popup-form label {
-        font-size: 12px;
-        color: var(--text-dark);
-        text-align: left;
-        opacity: 0.7;
-      }
-
+      /* Ancien .popup-btn conservé pour rétro-compat (utilisé dans le loader) */
       .popup-btn {
         background-color: var(--primary);
         color: white;
@@ -472,23 +570,114 @@
         transition: all 0.2s ease;
         width: 100%;
       }
-
       .popup-btn:hover {
         background-color: var(--primary-dark);
       }
-
       .popup-btn.secondary {
         background-color: var(--beige-dark);
         color: var(--text-dark);
       }
-
       .popup-btn.secondary:hover {
         background-color: #c0b4a4;
       }
 
       /* ════════════════════════════════════════════════
-         LOADER POPUP (vérification d'action 3s)
+         POPUP DE VALIDATION (loader) — thème SOMBRE
+         image 2 : fond noir, "Pas encore fait ?",
+         bouton rose "Suivez-nous sur Instagram",
+         logo au centre, "Nous vérifions actuellement
+         votre action..." + barre de progression
       ════════════════════════════════════════════════ */
+      .popup.popup-dark {
+        background: var(--popup-dark);
+        color: #FFFFFF;
+        padding: 32px 28px;
+        max-width: 440px;
+      }
+      .popup.popup-dark h2 {
+        color: #FFFFFF;
+        font-size: 22px;
+        margin-bottom: 24px;
+        font-family: "Inter", sans-serif;
+        font-weight: 700;
+        letter-spacing: 0.3px;
+        text-transform: none;
+      }
+      .loader-action-btn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        width: 100%;
+        padding: 18px 24px;
+        background: var(--pink-action);
+        color: #FFFFFF;
+        border: none;
+        border-radius: 999px;
+        font-family: "Anton", sans-serif;
+        font-size: 17px;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        cursor: pointer;
+        box-shadow: 0 6px 20px rgba(228, 64, 95, 0.45);
+        margin-bottom: 24px;
+        transition: all 0.2s ease;
+      }
+      .loader-action-btn:hover {
+        background: #D6304F;
+        transform: translateY(-1px);
+      }
+      .loader-logo-circle {
+        width: 96px;
+        height: 96px;
+        border-radius: 50%;
+        background: #1A1A1A;
+        border: 2px solid rgba(255, 255, 255, 0.15);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 4px auto 18px auto;
+        overflow: hidden;
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+      }
+      .loader-logo-circle img,
+      .loader-logo-circle svg {
+        width: 80%;
+        height: 80%;
+        object-fit: contain;
+      }
+      .loader-logo-circle .loader-logo-placeholder {
+        color: #FFFFFF;
+        font-family: "Caveat", cursive;
+        font-size: 18px;
+        font-weight: 700;
+        text-align: center;
+        line-height: 1.1;
+      }
+      .loader-msg-text {
+        color: #FFFFFF;
+        font-size: 16px;
+        line-height: 1.5;
+        margin: 4px 0 18px 0;
+        font-weight: 600;
+      }
+      .loader-progress {
+        width: 100%;
+        height: 6px;
+        background: rgba(255, 255, 255, 0.15);
+        border-radius: 3px;
+        overflow: hidden;
+        margin-top: 8px;
+      }
+      .loader-progress-bar {
+        height: 100%;
+        background: rgba(255, 255, 255, 0.7);
+        width: 0%;
+        border-radius: 3px;
+        transition: width 1s linear;
+      }
+
+      /* Ancien .spinner (conservé en fallback) */
       .spinner {
         width: 56px;
         height: 56px;
@@ -501,7 +690,6 @@
       @keyframes spin-loader {
         to { transform: rotate(360deg); }
       }
-
       .loader-text {
         font-size: 13px;
         color: var(--text-dark);
@@ -518,25 +706,29 @@
         }
 
         .popup {
-          padding: 24px;
+          padding: 26px 22px;
         }
+        .popup-emoji { font-size: 64px; }
+        .popup h2 { font-size: 26px; }
 
         .header-content h1 {
-          font-size: 28px;
+          font-size: 32px;
         }
 
         #btn-main {
           font-size: 18px;
-          padding: 18px 24px;
-          border-radius: 30px;
+          padding: 20px 24px;
+          border-radius: 999px;
           gap: 10px;
         }
         #btn-main-icon {
-          font-size: 22px;
+          font-size: 24px;
         }
         #btn-main-text {
           font-size: 18px;
         }
+        .popup-btn-primary { font-size: 16px; padding: 16px 20px; }
+        .loader-action-btn { font-size: 15px; padding: 16px 20px; }
       }
     </style>
   </head>
@@ -607,46 +799,72 @@
       </div>
     </div>
 
-    <!-- Loader : vérification d'action (3s) -->
+    <!-- Loader : vérification d'action (3s) — thème sombre (image 2) -->
     <div id="overlay-loader" class="overlay">
-      <div class="popup">
-        <h2 id="loader-title">Vérification...</h2>
-        <div class="spinner" aria-hidden="true"></div>
-        <p id="loader-msg">On vérifie que tu as bien fait l'action. Patiente 3 secondes.</p>
-        <div class="loader-text" id="loader-countdown">3s</div>
+      <div class="popup popup-dark">
+        <h2 id="loader-title">Pas encore fait ?</h2>
+        <button type="button" class="loader-action-btn" id="loader-action-btn">
+          <span id="loader-action-icon">📸</span>
+          <span id="loader-action-text">SUIVEZ-NOUS SUR INSTAGRAM</span>
+        </button>
+        <div class="loader-logo-circle" id="loader-logo-circle">
+          <span class="loader-logo-placeholder">Logo</span>
+        </div>
+        <p class="loader-msg-text" id="loader-msg">Nous vérifions actuellement<br />votre action...</p>
+        <div class="loader-progress" aria-hidden="true">
+          <div class="loader-progress-bar" id="loader-progress-bar"></div>
+        </div>
       </div>
     </div>
 
-    <!-- Formulaire de claim (après gain) -->
+    <!-- Formulaire de claim (après gain) — thème rouge (image 1) -->
     <div id="overlay-claim" class="overlay">
       <div class="popup">
+        <div class="popup-emoji" id="claim-emoji">🎉</div>
         <h2 id="claim-title">Bravo !</h2>
-        <p id="claim-prize">Tu as gagné : <strong id="claim-prize-name"></strong></p>
+        <p id="claim-prize" style="margin-bottom: 0;">Tu as gagné : <strong id="claim-prize-name"></strong></p>
+        <div class="popup-message-box">
+          <div class="msg-title">Récupère ton lot !</div>
+          <div class="msg-sub">Laisse tes coordonnées pour recevoir ton gain 🏪</div>
+        </div>
         <form id="form-claim" class="popup-form" novalidate>
-          <div>
-            <label for="claim-name">Nom complet</label>
-            <input type="text" id="claim-name" placeholder="Ton nom" required minlength="2" />
-          </div>
-          <div>
-            <label for="claim-phone">Téléphone</label>
-            <input type="tel" id="claim-phone" placeholder="06 12 34 56 78" required pattern="[0-9 +]{8,}" />
-          </div>
-          <div>
-            <label for="claim-email">Email</label>
-            <input type="email" id="claim-email" placeholder="votre@email.com" required />
-          </div>
-          <button type="submit" class="popup-btn" id="btn-claim-submit">Valider mon gain</button>
+          <input type="text" id="claim-name" placeholder="Ton prénom" required minlength="2" />
+          <input type="tel" id="claim-phone" placeholder="06 ou 07..." required pattern="[0-9 +]{8,}" />
+          <input type="email" id="claim-email" placeholder="ton@email.com" required />
+          <button type="submit" class="popup-btn-primary" id="btn-claim-submit">
+            <span>VALIDER MON GAIN</span>
+            <span>🏆</span>
+          </button>
         </form>
-        <button type="button" class="popup-btn secondary" id="btn-retry">Retenter ma chance</button>
+        <p class="popup-rgpd">
+          En cliquant sur « Valider mon gain », j'accepte que mes informations soient collectées et utilisées pour m'envoyer mon lot. Je pourrai me désinscrire à tout moment.
+        </p>
+        <button type="button" class="popup-link-secondary" id="btn-retry">Retenter ma chance 🎲</button>
       </div>
     </div>
 
-    <!-- Popup perte (sans gain) -->
+    <!-- Popup perte (sans gain) — thème rouge (image 1) -->
     <div id="overlay-loss" class="overlay">
       <div class="popup">
-        <h2>Dommage !</h2>
-        <p id="loss-msg">Pas de gain cette fois. Retente ta chance avec une nouvelle action !</p>
-        <button type="button" class="popup-btn" id="btn-loss-retry">Retenter ma chance</button>
+        <div class="popup-emoji" id="loss-emoji">😩</div>
+        <h2 id="loss-title">Dommage !</h2>
+        <div class="popup-message-box">
+          <div class="msg-title">Retente ta chance !</div>
+          <div class="msg-sub" id="loss-msg">Laisse tes coordonnées pour un 2e spin 🏪</div>
+        </div>
+        <form id="form-loss" class="popup-form" novalidate>
+          <input type="text" id="loss-name" placeholder="Ton prénom" required minlength="2" />
+          <input type="tel" id="loss-phone" placeholder="06 ou 07..." required pattern="[0-9 +]{8,}" />
+          <input type="email" id="loss-email" placeholder="ton@email.com" required />
+          <button type="submit" class="popup-btn-primary" id="btn-loss-submit">
+            <span>RETENTER MA CHANCE</span>
+            <span>🏪</span>
+          </button>
+        </form>
+        <p class="popup-rgpd">
+          En cliquant sur « Retenter ma chance », j'accepte que mes informations soient collectées par Nefs Berliner et utilisées pour m'envoyer mon lot. Je pourrai me désinscrire à tout moment.
+        </p>
+        <button type="button" class="popup-link-secondary" id="btn-no-thanks">Non merci, au revoir 👋</button>
       </div>
     </div>
 
@@ -726,6 +944,7 @@
         gameLanguage: "fr",
         gameTitle: "TOURNE & GAGNE !",
         gameSubtitle: "100% Gratuit — Tente ta chance !",
+        brandName: "Nefs Berliner",
         logoImageSrc: null,
         segments: [
           { label: "PERDU", emoji: "😒", win: false, color: "white" },
@@ -955,8 +1174,8 @@
 
       // Calcule une font-size pour que le texte tienne dans le segment
       function labelFontSize(label) {
-        // 14px : rendu bien lisible, les longs labels wrappent sur 2-3 lignes
-        return 14;
+        // 16px : typo grosse et lisible, sur une seule ligne
+        return 16;
       }
 
       function createWheelSVG() {
@@ -1025,15 +1244,15 @@
 
           // Texte du gain — typo DESSIN (Patrick Hand), orienté dans la HAUTEUR du segment
           // (le long du rayon, lecture de l'extérieur vers le centre / de haut en bas)
-          // Multi-lignes via <tspan> : on autorise jusqu'à 30 chars SANS troncature
+          // Sur UNE SEULE LIGNE : pas de wrap, le label s'affiche en entier
+          // (autorise jusqu'à ~30 chars, accepte un léger débordement sur les segments courts)
           const midAngle = startAngle + segmentAngle / 2;
           const midAngleDeg = (midAngle * 180) / Math.PI;
-          const labelRadius = radius * 0.5;
+          const labelRadius = radius * 0.55;
           const labelX = centerX + labelRadius * Math.cos(midAngle);
           const labelY = centerY + labelRadius * Math.sin(midAngle);
-          const lines = wrapLabel(segment.label, 6).map((l) => l.toUpperCase());
-          const fSize = labelFontSize(lines.join(" "));
-
+          const fSize = labelFontSize(segment.label);
+          // Texte brut, en MAJUSCULES, sans troncature, sur une seule ligne
           const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
           text.setAttribute("x", labelX);
           text.setAttribute("y", labelY);
@@ -1049,17 +1268,7 @@
           // Pour que la lecture soit de haut en bas, on tourne de midAngleDeg
           text.setAttribute("transform", `rotate(${midAngleDeg.toFixed(2)} ${labelX.toFixed(2)} ${labelY.toFixed(2)})`);
           text.setAttribute("pointer-events", "none");
-
-          // Multi-lignes : empile les <tspan> avec un dy proportionnel
-          const lineHeight = fSize * 1.05;
-          const startDy = -((lines.length - 1) * lineHeight) / 2;
-          lines.forEach((line, li) => {
-            const tspan = document.createElementNS("http://www.w3.org/2000/svg", "tspan");
-            tspan.setAttribute("x", labelX);
-            tspan.setAttribute("dy", li === 0 ? startDy : lineHeight);
-            tspan.textContent = line;
-            text.appendChild(tspan);
-          });
+          text.textContent = String(segment.label || "").toUpperCase();
           wheelGroup.appendChild(text);
         });
 
@@ -1245,23 +1454,57 @@
       function showLoaderFor(seconds) {
         return new Promise((resolve) => {
           const overlay = document.getElementById("overlay-loader");
-          const cd = document.getElementById("loader-countdown");
           if (!overlay) {
             setTimeout(resolve, seconds * 1000);
             return;
           }
-          let remaining = seconds;
-          if (cd) cd.textContent = `${remaining}s`;
-          overlay.classList.add("active");
-          const tick = setInterval(() => {
-            remaining -= 1;
-            if (cd) cd.textContent = `${remaining}s`;
-            if (remaining <= 0) {
-              clearInterval(tick);
-              overlay.classList.remove("active");
-              resolve();
+          // Met à jour le contenu de la popup en fonction de l'action courante
+          const action = getCurrentAction();
+          if (action) {
+            const actionIcon = document.getElementById("loader-action-icon");
+            const actionText = document.getElementById("loader-action-text");
+            if (actionIcon) actionIcon.textContent = getActionIcon(action);
+            if (actionText) {
+              const label = getActionLabel(action);
+              const labelUp = label.toUpperCase();
+              // Formate le texte : "📸 SUIVEZ-NOUS SUR INSTAGRAM" / "▶️ ALLEZ SUR YOUTUBE"...
+              const verb = labelUp === "INSTAGRAM" || labelUp === "TIKTOK" || labelUp === "FACEBOOK" || labelUp === "SNAPCHAT" || labelUp === "TWITTER / X"
+                ? "SUIVEZ-NOUS SUR"
+                : labelUp === "GOOGLE"
+                  ? "LAISSEZ-NOUS UN"
+                  : labelUp === "YOUTUBE"
+                    ? "ALLEZ SUR"
+                    : "SUIVEZ-NOUS SUR";
+              actionText.textContent = `${verb} ${labelUp}`;
             }
-          }, 1000);
+          }
+          // Met le logo du jeu dans le cercle du loader
+          const logoCircle = document.getElementById("loader-logo-circle");
+          if (logoCircle) {
+            if (CONFIG.logoImageSrc) {
+              logoCircle.innerHTML = `<img src="${CONFIG.logoImageSrc}" alt="" />`;
+            } else {
+              const name = (CONFIG.brandName || "Logo").toUpperCase();
+              logoCircle.innerHTML = `<span class="loader-logo-placeholder">${name}</span>`;
+            }
+          }
+          // Affiche l'overlay
+          overlay.classList.add("active");
+          // Anime la barre de progression de 0% à 100% sur `seconds` secondes
+          const bar = document.getElementById("loader-progress-bar");
+          if (bar) {
+            bar.style.transition = "none";
+            bar.style.width = "0%";
+            // Force un reflow pour que la transition prenne effet
+            void bar.offsetWidth;
+            bar.style.transition = `width ${seconds}s linear`;
+            bar.style.width = "100%";
+          }
+          setTimeout(() => {
+            overlay.classList.remove("active");
+            if (bar) bar.style.width = "0%";
+            resolve();
+          }, seconds * 1000);
         });
       }
 
@@ -1323,9 +1566,17 @@
           state = "claim";
           const nameEl = document.getElementById("claim-prize-name");
           if (nameEl) nameEl.textContent = prize.label || "le lot";
+          const titleEl = document.getElementById("claim-title");
+          if (titleEl) titleEl.textContent = "Bravo !";
+          const emojiEl = document.getElementById("claim-emoji");
+          if (emojiEl) emojiEl.textContent = prize.emoji || "🎉";
           document.getElementById("overlay-claim").classList.add("active");
         } else {
           state = "loss";
+          const titleEl = document.getElementById("loss-title");
+          if (titleEl) titleEl.textContent = "Dommage !";
+          const emojiEl = document.getElementById("loss-emoji");
+          if (emojiEl) emojiEl.textContent = prize?.emoji || "😩";
           document.getElementById("overlay-loss").classList.add("active");
         }
       }
@@ -1373,6 +1624,9 @@
             if (typeof payload.lossProbabilityPct === "number") {
               CONFIG.lossProbabilityPct = payload.lossProbabilityPct;
             }
+            if (typeof payload.brandName === "string" && payload.brandName.trim()) {
+              CONFIG.brandName = payload.brandName.trim();
+            }
           }
         } catch (error) {
           console.error("Error loading game payload:", error);
@@ -1412,8 +1666,8 @@
             return;
           }
           const submitBtn = document.getElementById("btn-claim-submit");
-          const originalText = submitBtn.textContent;
-          submitBtn.textContent = "ENVOI EN COURS...";
+          const originalHTML = submitBtn.innerHTML;
+          submitBtn.innerHTML = "<span>ENVOI EN COURS...</span>";
           submitBtn.disabled = true;
           try {
             await trackWin(
@@ -1429,9 +1683,9 @@
           } catch (err) {
             console.error("Error claiming prize:", err);
           }
-          submitBtn.textContent = "✓ Gain validé !";
+          submitBtn.innerHTML = "<span>✓ GAIN VALIDÉ !</span>";
           setTimeout(() => {
-            submitBtn.textContent = originalText;
+            submitBtn.innerHTML = originalHTML;
             submitBtn.disabled = false;
             document.getElementById("form-claim").reset();
             document.getElementById("overlay-claim").classList.remove("active");
@@ -1440,7 +1694,44 @@
           }, 1800);
         });
 
-        // Bouton "Retenter" depuis le popup de gain
+        // Formulaire de perte (soumission)
+        document.getElementById("form-loss").addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const name = document.getElementById("loss-name").value.trim();
+          const phone = document.getElementById("loss-phone").value.trim();
+          const email = document.getElementById("loss-email").value.trim();
+          if (!name || !phone || !email) {
+            return;
+          }
+          const submitBtn = document.getElementById("btn-loss-submit");
+          const originalHTML = submitBtn.innerHTML;
+          submitBtn.innerHTML = "<span>ENVOI EN COURS...</span>";
+          submitBtn.disabled = true;
+          try {
+            await trackWin(
+              {
+                prize: null,
+                won: false,
+                name,
+                phone,
+                email,
+              },
+              { throwOnError: false }
+            );
+          } catch (err) {
+            console.error("Error submitting loss form:", err);
+          }
+          submitBtn.innerHTML = "<span>✓ C'EST NOTÉ !</span>";
+          setTimeout(() => {
+            submitBtn.innerHTML = originalHTML;
+            submitBtn.disabled = false;
+            document.getElementById("form-loss").reset();
+            document.getElementById("overlay-loss").classList.remove("active");
+            resetToIdle();
+          }, 1800);
+        });
+
+        // Bouton "Retenter ma chance" depuis le popup de gain
         document.getElementById("btn-retry").addEventListener("click", () => {
           document.getElementById("overlay-claim").classList.remove("active");
           document.getElementById("form-claim").reset();
@@ -1449,11 +1740,20 @@
           setTimeout(() => startSlowSpinPhase(), 250);
         });
 
-        // Bouton "Retenter" depuis le popup de perte
-        document.getElementById("btn-loss-retry").addEventListener("click", () => {
+        // Bouton "Non merci, au revoir" depuis le popup de perte → ferme tout
+        document.getElementById("btn-no-thanks").addEventListener("click", () => {
           document.getElementById("overlay-loss").classList.remove("active");
+          document.getElementById("form-loss").reset();
           resetToIdle();
-          setTimeout(() => startSlowSpinPhase(), 250);
+        });
+
+        // Bouton "Suivez-nous sur Instagram" dans la popup de validation :
+        // rouvre l'action si l'utilisateur ne l'a pas encore faite
+        document.getElementById("loader-action-btn").addEventListener("click", () => {
+          const action = getCurrentAction();
+          if (action && action.target) {
+            window.open(action.target, "_blank", "noopener,noreferrer");
+          }
         });
       });
 
