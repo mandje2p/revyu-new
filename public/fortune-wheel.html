@@ -103,7 +103,7 @@
 
       .wheel-container {
         position: relative;
-        width: min(100%, 500px);
+        width: min(100%, 640px);
         aspect-ratio: 1;
         margin: 20px 0;
         display: flex;
@@ -137,14 +137,27 @@
         left: 50%;
         transform: translate(-50%, -50%);
         z-index: 4;
-        background-color: #FFFFFF;
-        border-radius: 50%;
+        background-color: transparent;
       }
 
       .wheel-svg {
         width: 100%;
         height: 100%;
         filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.1));
+      }
+
+      .wheel-pointer {
+        position: absolute;
+        top: -4px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 0;
+        height: 0;
+        border-left: 18px solid transparent;
+        border-right: 18px solid transparent;
+        border-top: 28px solid #111827;
+        z-index: 6;
+        filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.25));
       }
 
       .wheel-image {
@@ -483,6 +496,7 @@
       </div>
 
       <div class="wheel-container">
+        <div class="wheel-pointer" aria-hidden="true"></div>
         <div class="wheel-wrapper">
           <div class="wheel-svg-container idle-spinning">
             <svg class="wheel-svg" viewBox="0 0 300 300" id="wheel-svg"></svg>
@@ -499,7 +513,7 @@
           <button id="btn-spin">Lancer la roue</button>
           <div class="button-sub" id="btn-spin-sub">Action validée — tourne maintenant</div>
         </div>
-        <button id="btn-ig" style="display: none;">
+        <button id="btn-ig" style="display: none !important; visibility: hidden;">
           <span id="btn-text">Suivre</span>
           <div class="button-sub" id="btn-sub-ig">pour débloquer l'arrêt</div>
         </button>
@@ -625,14 +639,14 @@
         gameSubtitle: "100% Gratuit — Tente ta chance !",
         logoImageSrc: null,
         segments: [
-          { label: "PERDU", emoji: "😒", win: false },
-          { label: "BOISSON", emoji: "🥤", win: true },
-          { label: "PERDU", emoji: "😒", win: false },
-          { label: "FRITE", emoji: "🍟", win: true },
-          { label: "PERDU", emoji: "😒", win: false },
-          { label: "KEBAB", emoji: "🌮", win: true },
-          { label: "PERDU", emoji: "😒", win: false },
-          { label: "TIRAMISU", emoji: "🍰", win: true },
+          { label: "PERDU", emoji: "😒", win: false, color: "white" },
+          { label: "BOISSON", emoji: "🥤", win: true, color: "black" },
+          { label: "PERDU", emoji: "😒", win: false, color: "white" },
+          { label: "FRITE", emoji: "🍟", win: true, color: "black" },
+          { label: "PERDU", emoji: "😒", win: false, color: "white" },
+          { label: "KEBAB", emoji: "🌮", win: true, color: "black" },
+          { label: "PERDU", emoji: "😒", win: false, color: "white" },
+          { label: "TIRAMISU", emoji: "🍰", win: true, color: "black" },
         ],
         lossProbabilityPct: 10,
         actions: [],
@@ -693,6 +707,23 @@
           }
         } catch (e) {}
       })();
+
+      // Force 8 segments en alternance noir / blanc (toujours)
+      function normalizeToEightAlternating(segments) {
+        const base = Array.isArray(segments) && segments.length > 0 ? segments : CONFIG.segments;
+        const out = [];
+        const N = 8;
+        for (let i = 0; i < N; i += 1) {
+          const src = base[i % base.length];
+          out.push({
+            label: src.label,
+            emoji: src.emoji,
+            win: !!src.win,
+            color: i % 2 === 0 ? "black" : "white",
+          });
+        }
+        return out;
+      }
 
       (function applyStoredActions() {
         try {
@@ -797,12 +828,13 @@
       function createWheelSVG() {
         const svg = document.getElementById("wheel-svg");
         svg.innerHTML = "";
-        const segments = CONFIG.segments;
+        // Force 8 segments en alternance noir / blanc, peu importe la config chargée
+        const segments = normalizeToEightAlternating(CONFIG.segments);
         const segmentCount = segments.length;
         const segmentAngle = (2 * Math.PI) / segmentCount;
         const centerX = 150;
         const centerY = 150;
-        const radius = 120;
+        const radius = 140;
 
         // Filtre SVG turbulence + displacement pour effet croquis
         const defs = document.createElementNS("http://www.w3.org/2000/svg", "defs");
@@ -875,8 +907,9 @@
 
           const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
           path.setAttribute("d", pathData);
-          // Noir & blanc : fond noir pour les gagnants, fond blanc cassé pour les perdants
-          path.setAttribute("fill", segment.win ? "#111827" : "#F5F5F5");
+          // Noir & blanc strict : alternance par segment.color
+          const isBlack = segment.color === "black";
+          path.setAttribute("fill", isBlack ? "#111827" : "#F5F5F5");
           path.setAttribute("stroke", "#111827");
           path.setAttribute("stroke-width", "2.5");
           path.setAttribute("stroke-linejoin", "round");
@@ -915,9 +948,9 @@
           text.setAttribute("text-anchor", "middle");
           text.setAttribute("dominant-baseline", "middle");
           text.setAttribute("font-family", 'Inter, "Helvetica Neue", Arial, sans-serif');
-          text.setAttribute("font-size", "11");
+          text.setAttribute("font-size", "8.5");
           text.setAttribute("font-weight", "700");
-          text.setAttribute("fill", "#111827");
+          text.setAttribute("fill", isBlack ? "#F5F5F5" : "#111827");
           text.setAttribute("pointer-events", "none");
           text.setAttribute("letter-spacing", "0.2");
           text.textContent = segment.label;
@@ -934,7 +967,7 @@
             emoji.setAttribute("text-anchor", "middle");
             emoji.setAttribute("dominant-baseline", "middle");
             emoji.setAttribute("font-family", '"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif');
-            emoji.setAttribute("font-size", "14");
+            emoji.setAttribute("font-size", "12");
             emoji.setAttribute("pointer-events", "none");
             emoji.textContent = segment.emoji;
             wheelGroup.appendChild(emoji);
@@ -954,7 +987,7 @@
         const hub = document.createElementNS("http://www.w3.org/2000/svg", "circle");
         hub.setAttribute("cx", centerX);
         hub.setAttribute("cy", centerY);
-        hub.setAttribute("r", "35");
+        hub.setAttribute("r", "32");
         hub.setAttribute("fill", "#FFFFFF");
         hub.setAttribute("stroke", "#111827");
         hub.setAttribute("stroke-width", "2");
@@ -963,7 +996,7 @@
 
         // Cercle central autour du hub (tremblé)
         const hubOuter = document.createElementNS("http://www.w3.org/2000/svg", "path");
-        hubOuter.setAttribute("d", roughArc(centerX, centerY, 35, 0, 2 * Math.PI, 0.6));
+        hubOuter.setAttribute("d", roughArc(centerX, centerY, 32, 0, 2 * Math.PI, 0.6));
         hubOuter.setAttribute("fill", "none");
         hubOuter.setAttribute("stroke", "#111827");
         hubOuter.setAttribute("stroke-width", "1.2");
@@ -1157,7 +1190,8 @@
         const sStop = document.getElementById("btn-stop");
         if (sIdle) sIdle.style.display = newState === "idle" ? "block" : "none";
         if (sReady) sReady.style.display = newState === "ready" ? "block" : "none";
-        if (sIg) sIg.style.display = newState === "slow" && CONFIG.actions.length > 0 ? "flex" : "none";
+        // Ancien bouton "Suivre pour débloquer l'arrêt" — supprimé du flow, toujours caché
+        if (sIg) sIg.style.display = "none";
         if (sStop) sStop.style.display = newState === "fast" ? "block" : "none";
       }
 
