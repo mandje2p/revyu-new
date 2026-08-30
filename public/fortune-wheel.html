@@ -909,11 +909,8 @@
 
       // Calcule une font-size en fonction de la longueur du label pour qu'il rentre
       function labelFontSize(label) {
-        const len = String(label || "").length;
-        if (len <= 6) return 14;
-        if (len <= 9) return 12;
-        if (len <= 12) return 10;
-        return 9;
+        // Taille unique demandée : 15px
+        return 15;
       }
 
       function createWheelSVG() {
