@@ -955,8 +955,8 @@
 
       // Calcule une font-size pour que le texte tienne dans le segment
       function labelFontSize(label) {
-        // 9px : assez petit pour que les longs labels (jusque ~30 chars) rentrent en multi-lignes
-        return 9;
+        // 14px : rendu bien lisible, les longs labels wrappent sur 2-3 lignes
+        return 14;
       }
 
       function createWheelSVG() {
@@ -1031,7 +1031,7 @@
           const labelRadius = radius * 0.5;
           const labelX = centerX + labelRadius * Math.cos(midAngle);
           const labelY = centerY + labelRadius * Math.sin(midAngle);
-          const lines = wrapLabel(segment.label, 10).map((l) => l.toUpperCase());
+          const lines = wrapLabel(segment.label, 6).map((l) => l.toUpperCase());
           const fSize = labelFontSize(lines.join(" "));
 
           const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
