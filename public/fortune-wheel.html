@@ -900,17 +900,17 @@
         return d;
       }
 
-      // Tronque un label pour qu'il tienne dans un secteur (max ~12 chars)
+      // Tronque un label pour qu'il tienne dans un secteur (max ~10 chars)
       function fitLabel(rawLabel) {
         const label = String(rawLabel || "").trim();
-        if (label.length <= 12) return label;
-        return label.slice(0, 11).trimEnd() + "…";
+        if (label.length <= 10) return label;
+        return label.slice(0, 9).trimEnd() + "…";
       }
 
       // Calcule une font-size en fonction de la longueur du label pour qu'il rentre
       function labelFontSize(label) {
-        // Taille unique demandée : 15px
-        return 15;
+        // Taille unique : 8px pour que tous les labels rentrent dans la largeur de leur secteur
+        return 8;
       }
 
       function createWheelSVG() {
@@ -996,10 +996,8 @@
           text.setAttribute("font-size", String(fSize));
           text.setAttribute("font-weight", "700");
           text.setAttribute("fill", isBlack ? "#F5F5F5" : "#111827");
-          // textLength force le texte à rester dans la HAUTEUR du segment
-          const maxTextHeight = radius * 0.95;
-          text.setAttribute("textLength", String(maxTextHeight));
-          text.setAttribute("lengthAdjust", "spacingAndGlyphs");
+          // PAS de textLength : on laisse le texte prendre sa largeur naturelle basée sur font-size
+          // (sinon textLength écrase font-size en étirant les glyphes)
           // Rotation radiale : le texte suit le rayon (de l'extérieur vers le centre)
           // Pour que la lecture soit de haut en bas, on tourne de midAngleDeg
           text.setAttribute("transform", `rotate(${midAngleDeg.toFixed(2)} ${labelX.toFixed(2)} ${labelY.toFixed(2)})`);
