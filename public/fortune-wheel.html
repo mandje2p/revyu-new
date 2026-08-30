@@ -30,43 +30,36 @@
       }
 
       :root {
-        --primary: #C9273D;
-        --primary-dark: #8B1A2A;
-        --primary-light: #E4405F;
-        --beige: #E8DCC8;
-        --beige-dark: #D4C8B8;
+        --primary: #8B1A2A;
+        --primary-dark: #6B0F1A;
+        --primary-light: #C9273D;
+        --beige: #F5EFE7;
+        --beige-dark: #E8DFD4;
         --bulb-color: #FFB84D;
         --wheel-outline: #8B3A3A;
-        --page-bg-color: #6B0F1A;
+        --page-bg-color: #FDF1E6;
         --text-dark: #3C2D2D;
         --text-light: #FFFFFF;
-        --bg-gradient-start: #8B0F1A;
-        --bg-gradient-end: #4A0810;
+        --bg-gradient-start: #FDF1E6;
+        --bg-gradient-end: #F5E6D3;
         --popup-dark: #0E0E0E;
         --pink-action: #E4405F;
       }
 
       /* ════════════════════════════════════════════════
-         BACKGROUND
+         BACKGROUND (cream / papier — flat design Nina)
       ════════════════════════════════════════════════ */
       .bg {
         position: fixed;
         inset: 0;
         z-index: 0;
-        background:
-          radial-gradient(ellipse at center, var(--bg-gradient-start) 0%, var(--bg-gradient-end) 100%),
-          linear-gradient(135deg, var(--bg-gradient-start) 0%, var(--bg-gradient-end) 100%);
+        background: #FDF1E6;
         overflow: hidden;
       }
       .bg-overlay {
         position: absolute;
         inset: 0;
-        background:
-          /* Halftone dots effect */
-          radial-gradient(circle at 25% 25%, rgba(255, 255, 255, 0.05) 1px, transparent 2px),
-          radial-gradient(circle at 75% 75%, rgba(0, 0, 0, 0.2) 1px, transparent 2px);
-        background-size: 14px 14px, 14px 14px;
-        opacity: 0.6;
+        background: transparent;
       }
 
       /* ════════════════════════════════════════════════
@@ -100,19 +93,19 @@
         font-family: "Anton", sans-serif;
         font-size: clamp(28px, 8vw, 52px);
         font-weight: 700;
-        color: #FFFFFF;
+        color: #8B1A2A;
         margin: 0;
         line-height: 1.1;
         letter-spacing: 1px;
-        text-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+        text-shadow: 0 1px 0 rgba(255, 255, 255, 0.6);
       }
 
       .header-content p {
         font-size: 12px;
-        color: rgba(255, 255, 255, 0.85);
+        color: #5C3A3A;
         margin: 4px 0 0 0;
         opacity: 0.9;
-        text-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+        text-shadow: none;
       }
 
       .wheel-container {
@@ -351,6 +344,7 @@
       #btn-main.state-idle {
         background-color: #FFFFFF;
         color: #C9273D;
+        filter: url(#btnSketch);
       }
       #btn-main.state-idle:hover:not(:disabled) {
         background-color: #FFF5F5;
@@ -364,6 +358,7 @@
         border: 3px solid #C9273D;
         box-shadow: 0 4px 16px rgba(201, 39, 61, 0.35);
         animation: pulse-action 1.6s ease-in-out infinite;
+        filter: url(#btnSketch);
       }
       @keyframes pulse-action {
         0%, 100% { box-shadow: 0 4px 16px rgba(201, 39, 61, 0.35); }
@@ -379,6 +374,7 @@
         color: #FFFFFF;
         border: none;
         box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+        filter: url(#btnSketch);
       }
       #btn-main.state-stop:hover:not(:disabled) {
         background-color: #6B0F1A;
@@ -386,11 +382,11 @@
 
       .button-sub {
         font-size: 13px;
-        color: rgba(255, 255, 255, 0.9);
+        color: #5C3A3A;
         opacity: 0.9;
         font-family: "Inter", sans-serif;
         margin-top: 4px;
-        text-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+        text-shadow: none;
       }
 
       /* ════════════════════════════════════════════════
@@ -399,7 +395,7 @@
       .overlay {
         position: fixed;
         inset: 0;
-        background: rgba(0, 0, 0, 0.55);
+        background: rgba(20, 10, 10, 0.25);
         display: none;
         align-items: center;
         justify-content: center;
@@ -419,7 +415,7 @@
         max-width: 460px;
         width: 100%;
         text-align: center;
-        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+        box-shadow: 0 10px 40px rgba(139, 26, 42, 0.15), 0 2px 8px rgba(0, 0, 0, 0.08);
         position: relative;
         color: var(--text-dark);
       }
@@ -454,9 +450,9 @@
         filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.25));
       }
       .popup-message-box {
-        background: rgba(255, 255, 255, 0.08);
-        border: 2px solid rgba(255, 255, 255, 0.25);
-        border-radius: 18px;
+        background: #FDF1E6;
+        border: 2px solid #E8DFD4;
+        border-radius: 16px;
         padding: 18px 20px;
         margin: 8px 0 20px 0;
         text-align: center;
@@ -464,35 +460,35 @@
       .popup-message-box .msg-title {
         font-family: "Anton", sans-serif;
         font-size: 22px;
-        color: #FFFFFF;
+        color: #8B1A2A;
         letter-spacing: 1px;
         margin-bottom: 6px;
         text-transform: uppercase;
       }
       .popup-message-box .msg-sub {
         font-size: 14px;
-        color: rgba(255, 255, 255, 0.75);
+        color: #5C3A3A;
         line-height: 1.4;
       }
       .popup-form input {
         padding: 16px 18px;
-        border: 2px solid rgba(255, 255, 255, 0.18);
+        border: 2px solid #E8DFD4;
         border-radius: 16px;
         font-size: 16px;
         font-family: "Inter", sans-serif;
-        background: rgba(0, 0, 0, 0.25);
-        color: #FFFFFF;
+        background: #FFFFFF;
+        color: #3C2D2D;
         width: 100%;
         transition: all 0.2s ease;
       }
       .popup-form input::placeholder {
-        color: rgba(255, 255, 255, 0.45);
+        color: #A89B8B;
       }
       .popup-form input:focus {
         outline: none;
-        border-color: #FFFFFF;
-        background: rgba(0, 0, 0, 0.4);
-        box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.12);
+        border-color: #8B1A2A;
+        background: #FFFFFF;
+        box-shadow: 0 0 0 3px rgba(139, 26, 42, 0.12);
       }
       .popup-form input:invalid:not(:placeholder-shown) {
         border-color: #E4405F;
@@ -500,17 +496,17 @@
 
       .popup-rgpd {
         font-size: 11px;
-        color: rgba(255, 255, 255, 0.55);
+        color: #8B7A6B;
         line-height: 1.5;
         margin: 14px 0 18px 0;
         text-align: center;
-        font-style: italic;
+        font-style: normal;
       }
 
-      /* Grand bouton "Retenter ma chance" : blanc sur fond rouge, full width, pill */
+      /* Grand bouton "Retenter ma chance" : bordeaux plein avec texte blanc (flat design) */
       .popup-btn-primary {
-        background-color: #FFFFFF;
-        color: #C9273D;
+        background-color: #8B1A2A;
+        color: #FFFFFF;
         padding: 18px 24px;
         margin-top: 4px;
         font-family: "Anton", sans-serif;
@@ -527,9 +523,10 @@
         align-items: center;
         justify-content: center;
         gap: 12px;
+        filter: url(#btnSketch);
       }
       .popup-btn-primary:hover {
-        background-color: #FFF5F5;
+        background-color: #6B0F1A;
         transform: translateY(-2px);
         box-shadow: 0 8px 22px rgba(0, 0, 0, 0.4);
       }
@@ -540,7 +537,7 @@
       .popup-link-secondary {
         background: transparent;
         border: none;
-        color: rgba(255, 255, 255, 0.85);
+        color: #8B1A2A;
         font-size: 14px;
         margin-top: 12px;
         cursor: pointer;
@@ -551,7 +548,7 @@
         transition: color 0.2s ease;
       }
       .popup-link-secondary:hover {
-        color: #FFFFFF;
+        color: #6B0F1A;
       }
 
       /* Ancien .popup-btn conservé pour rétro-compat (utilisé dans le loader) */
@@ -622,6 +619,7 @@
         box-shadow: 0 6px 20px rgba(228, 64, 95, 0.45);
         margin-bottom: 24px;
         transition: all 0.2s ease;
+        filter: url(#btnSketch);
       }
       .loader-action-btn:hover {
         background: #D6304F;
@@ -706,10 +704,21 @@
         }
 
         .popup {
-          padding: 26px 22px;
+          padding: 18px 16px;
+          max-height: calc(100vh - 32px);
+          overflow-y: auto;
         }
-        .popup-emoji { font-size: 64px; }
-        .popup h2 { font-size: 26px; }
+        .popup-emoji { font-size: 48px; }
+        .popup h2 { font-size: 22px; margin-bottom: 8px; }
+        .popup p { font-size: 13px; margin-bottom: 8px; }
+        .popup-message-box { padding: 12px 14px; margin: 4px 0 12px 0; }
+        .popup-message-box .msg-title { font-size: 16px; }
+        .popup-message-box .msg-sub { font-size: 12px; }
+        .popup-form { gap: 8px; margin-bottom: 8px; }
+        .popup-form input { padding: 11px 14px; font-size: 15px; border-radius: 12px; }
+        .popup-btn-primary { font-size: 14px; padding: 12px 18px; border-radius: 999px; }
+        .popup-rgpd { font-size: 10px; margin: 8px 0 10px 0; }
+        .popup-link-secondary { font-size: 12px; padding: 6px 12px; }
 
         .header-content h1 {
           font-size: 32px;
@@ -727,10 +736,17 @@
         #btn-main-text {
           font-size: 18px;
         }
-        .popup-btn-primary { font-size: 16px; padding: 16px 20px; }
         .loader-action-btn { font-size: 15px; padding: 16px 20px; }
       }
     </style>
+    <svg width="0" height="0" style="position:absolute;pointer-events:none;" aria-hidden="true">
+      <defs>
+        <filter id="btnSketch" x="-3%" y="-3%" width="106%" height="106%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="2" seed="9" result="noise" />
+          <feDisplacementMap in="SourceGraphic" in2="noise" scale="2.2" />
+        </filter>
+      </defs>
+    </svg>
   </head>
   <body>
     <div class="bg">
