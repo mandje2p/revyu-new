@@ -914,17 +914,49 @@
         return d;
       }
 
-      // Tronque un label pour qu'il tienne dans un secteur (max ~10 chars à 12px)
-      function fitLabel(rawLabel) {
+      // Découpe un label en lignes pour qu'il tienne dans un secteur (max 10 chars / ligne, jusqu'à 30 chars total)
+      // AUCUNE troncature : on coupe par mots, et si un mot est trop long on le coupe en blocs
+      function wrapLabel(rawLabel, maxCharsPerLine = 10) {
         const label = String(rawLabel || "").trim();
-        if (label.length <= 9) return label;
-        return label.slice(0, 8).trimEnd() + "…";
+        if (!label) return [""];
+        const words = label.split(/\s+/);
+        const lines = [];
+        let current = "";
+        for (const word of words) {
+          // Si le mot lui-même est trop long, on le découpe en blocs
+          if (word.length > maxCharsPerLine) {
+            // Flush current line first
+            if (current) {
+              lines.push(current);
+              current = "";
+            }
+            for (let i = 0; i < word.length; i += maxCharsPerLine) {
+              const chunk = word.slice(i, i + maxCharsPerLine);
+              if (i + maxCharsPerLine < word.length) {
+                lines.push(chunk);
+              } else {
+                current = chunk;
+              }
+            }
+            continue;
+          }
+          const candidate = current ? current + " " + word : word;
+          if (candidate.length <= maxCharsPerLine) {
+            current = candidate;
+          } else {
+            if (current) lines.push(current);
+            current = word;
+          }
+        }
+        if (current) lines.push(current);
+        // Sécurité : on garde au max 3 lignes pour ne pas exploser le secteur
+        return lines.slice(0, 3);
       }
 
-      // Calcule une font-size en fonction de la longueur du label pour qu'il rentre
+      // Calcule une font-size pour que le texte tienne dans le segment
       function labelFontSize(label) {
-        // Taille unique : 12px (réduite depuis 16px pour que les gains rentrent en entier)
-        return 12;
+        // 9px : assez petit pour que les longs labels (jusque ~30 chars) rentrent en multi-lignes
+        return 9;
       }
 
       function createWheelSVG() {
@@ -993,13 +1025,14 @@
 
           // Texte du gain — typo DESSIN (Patrick Hand), orienté dans la HAUTEUR du segment
           // (le long du rayon, lecture de l'extérieur vers le centre / de haut en bas)
+          // Multi-lignes via <tspan> : on autorise jusqu'à 30 chars SANS troncature
           const midAngle = startAngle + segmentAngle / 2;
           const midAngleDeg = (midAngle * 180) / Math.PI;
           const labelRadius = radius * 0.5;
           const labelX = centerX + labelRadius * Math.cos(midAngle);
           const labelY = centerY + labelRadius * Math.sin(midAngle);
-          const fittedLabel = fitLabel(segment.label).toUpperCase();
-          const fSize = labelFontSize(fittedLabel);
+          const lines = wrapLabel(segment.label, 10).map((l) => l.toUpperCase());
+          const fSize = labelFontSize(lines.join(" "));
 
           const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
           text.setAttribute("x", labelX);
@@ -1016,7 +1049,17 @@
           // Pour que la lecture soit de haut en bas, on tourne de midAngleDeg
           text.setAttribute("transform", `rotate(${midAngleDeg.toFixed(2)} ${labelX.toFixed(2)} ${labelY.toFixed(2)})`);
           text.setAttribute("pointer-events", "none");
-          text.textContent = fittedLabel;
+
+          // Multi-lignes : empile les <tspan> avec un dy proportionnel
+          const lineHeight = fSize * 1.05;
+          const startDy = -((lines.length - 1) * lineHeight) / 2;
+          lines.forEach((line, li) => {
+            const tspan = document.createElementNS("http://www.w3.org/2000/svg", "tspan");
+            tspan.setAttribute("x", labelX);
+            tspan.setAttribute("dy", li === 0 ? startDy : lineHeight);
+            tspan.textContent = line;
+            text.appendChild(tspan);
+          });
           wheelGroup.appendChild(text);
         });
 
