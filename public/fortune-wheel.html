@@ -148,16 +148,15 @@
 
       .wheel-pointer {
         position: absolute;
-        top: -4px;
+        top: -22px;
         left: 50%;
         transform: translateX(-50%);
-        width: 0;
-        height: 0;
-        border-left: 18px solid transparent;
-        border-right: 18px solid transparent;
-        border-top: 28px solid #111827;
         z-index: 6;
         filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.25));
+        pointer-events: none;
+      }
+      .wheel-pointer svg {
+        display: block;
       }
 
       .wheel-image {
@@ -496,7 +495,18 @@
       </div>
 
       <div class="wheel-container">
-        <div class="wheel-pointer" aria-hidden="true"></div>
+        <div class="wheel-pointer" aria-hidden="true">
+          <svg width="34" height="48" viewBox="0 0 34 48" xmlns="http://www.w3.org/2000/svg">
+            <!-- Pivot (cercle + vis) en haut -->
+            <circle cx="17" cy="10" r="8" fill="#F5F5F5" stroke="#111827" stroke-width="2.2" />
+            <line x1="11" y1="10" x2="23" y2="10" stroke="#111827" stroke-width="1.4" stroke-linecap="round" />
+            <line x1="17" y1="4" x2="17" y2="16" stroke="#111827" stroke-width="1.4" stroke-linecap="round" />
+            <!-- Tige verticale qui descend -->
+            <line x1="17" y1="18" x2="17" y2="34" stroke="#111827" stroke-width="2.4" stroke-linecap="round" />
+            <!-- Pointe de la flèche (triangle fin) -->
+            <path d="M 10 32 L 17 46 L 24 32 Z" fill="#111827" stroke="#111827" stroke-width="1.2" stroke-linejoin="round" />
+          </svg>
+        </div>
         <div class="wheel-wrapper">
           <div class="wheel-svg-container idle-spinning">
             <svg class="wheel-svg" viewBox="0 0 300 300" id="wheel-svg"></svg>
@@ -834,33 +844,27 @@
         const segmentAngle = (2 * Math.PI) / segmentCount;
         const centerX = 150;
         const centerY = 150;
-        const radius = 140;
+        // Rayons : segments à l'intérieur, couronne hachurée autour, contour tremblé en bordure
+        const radius = 128;        // rayon des secteurs noir/blanc
+        const ringInner = 128;     // bord intérieur de la couronne hachurée
+        const ringOuter = 144;     // bord extérieur de la couronne hachurée (= contour noir)
+        const ringMid = (ringInner + ringOuter) / 2;
 
         // Filtre SVG turbulence + displacement pour effet croquis
         const defs = document.createElementNS("http://www.w3.org/2000/svg", "defs");
         defs.innerHTML = `
           <filter id="wheelSketch" x="-10%" y="-10%" width="120%" height="120%">
-            <feTurbulence type="fractalNoise" baseFrequency="0.022" numOctaves="2" seed="7" result="noise" />
-            <feDisplacementMap in="SourceGraphic" in2="noise" scale="2.2" />
+            <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="7" result="noise" />
+            <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.6" />
           </filter>
-          <pattern id="wheelHatch" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)">
-            <line x1="0" y1="0" x2="0" y2="6" stroke="#111827" stroke-width="1.2" />
+          <pattern id="wheelHatch" patternUnits="userSpaceOnUse" width="5" height="5" patternTransform="rotate(45)">
+            <line x1="0" y1="0" x2="0" y2="5" stroke="#111827" stroke-width="1" />
           </pattern>
-          <pattern id="wheelHatchLight" patternUnits="userSpaceOnUse" width="9" height="9" patternTransform="rotate(45)">
-            <line x1="0" y1="0" x2="0" y2="9" stroke="#111827" stroke-width="0.9" opacity="0.55" />
+          <pattern id="wheelHatchLight" patternUnits="userSpaceOnUse" width="8" height="8" patternTransform="rotate(45)">
+            <line x1="0" y1="0" x2="0" y2="8" stroke="#111827" stroke-width="0.8" opacity="0.45" />
           </pattern>
         `;
         svg.appendChild(defs);
-
-        // Cercle extérieur noir pour donner un contour fort à la roue
-        const outerCircle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-        outerCircle.setAttribute("cx", centerX);
-        outerCircle.setAttribute("cy", centerY);
-        outerCircle.setAttribute("r", radius);
-        outerCircle.setAttribute("fill", "none");
-        outerCircle.setAttribute("stroke", "#111827");
-        outerCircle.setAttribute("stroke-width", "2.5");
-        svg.appendChild(outerCircle);
 
         // Groupe avec filtre sketch appliqué à toute la roue
         const wheelGroup = document.createElementNS("http://www.w3.org/2000/svg", "g");
@@ -915,14 +919,14 @@
           path.setAttribute("stroke-linejoin", "round");
           wheelGroup.appendChild(path);
 
-          // Lignes de séparation radiales accentuées entre chaque segment
+          // Lignes de séparation radiales accentuées entre chaque segment (centre -> bord)
           const divider = document.createElementNS("http://www.w3.org/2000/svg", "line");
           divider.setAttribute("x1", centerX);
           divider.setAttribute("y1", centerY);
           divider.setAttribute("x2", x1);
           divider.setAttribute("y2", y1);
           divider.setAttribute("stroke", "#111827");
-          divider.setAttribute("stroke-width", "1.8");
+          divider.setAttribute("stroke-width", "2.2");
           divider.setAttribute("stroke-linecap", "round");
           divider.setAttribute("pointer-events", "none");
           wheelGroup.appendChild(divider);
@@ -933,12 +937,12 @@
           lightHatch.setAttribute("fill", "url(#wheelHatchLight)");
           lightHatch.setAttribute("stroke", "none");
           lightHatch.setAttribute("pointer-events", "none");
-          lightHatch.setAttribute("opacity", "0.4");
+          lightHatch.setAttribute("opacity", "0.35");
           wheelGroup.appendChild(lightHatch);
 
           // Add label (gain name) — sans-serif, plus petit, en haut
           const midAngle = startAngle + segmentAngle / 2;
-          const labelRadius = radius * 0.72;
+          const labelRadius = radius * 0.62;
           const labelX = centerX + labelRadius * Math.cos(midAngle - Math.PI / 2);
           const labelY = centerY + labelRadius * Math.sin(midAngle - Math.PI / 2);
 
@@ -958,7 +962,7 @@
 
           // Add emoji — en dessous du label
           if (segment.emoji) {
-            const emojiRadius = radius * 0.55;
+            const emojiRadius = radius * 0.45;
             const emojiX = centerX + emojiRadius * Math.cos(midAngle - Math.PI / 2);
             const emojiY = centerY + emojiRadius * Math.sin(midAngle - Math.PI / 2);
             const emoji = document.createElementNS("http://www.w3.org/2000/svg", "text");
@@ -967,48 +971,60 @@
             emoji.setAttribute("text-anchor", "middle");
             emoji.setAttribute("dominant-baseline", "middle");
             emoji.setAttribute("font-family", '"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif');
-            emoji.setAttribute("font-size", "12");
+            emoji.setAttribute("font-size", "13");
             emoji.setAttribute("pointer-events", "none");
             emoji.textContent = segment.emoji;
             wheelGroup.appendChild(emoji);
           }
         });
 
-        // Cercle extérieur tremblé
+        // Couronne hachurée autour de la roue (anneau rempli de hachures)
+        const ringD = [
+          roughArc(centerX, centerY, ringOuter, 0, 2 * Math.PI, 0.8),
+          roughArc(centerX, centerY, ringInner, 2 * Math.PI, 0, 0.8),
+          "Z",
+        ].join(" ");
+        const ring = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        ring.setAttribute("d", ringD);
+        ring.setAttribute("fill", "url(#wheelHatch)");
+        ring.setAttribute("stroke", "none");
+        ring.setAttribute("pointer-events", "none");
+        wheelGroup.appendChild(ring);
+
+        // Contour tremblé épais sur le bord extérieur (style compas)
         const outerPath = document.createElementNS("http://www.w3.org/2000/svg", "path");
-        outerPath.setAttribute("d", roughArc(centerX, centerY, radius, 0, 2 * Math.PI, 0.9));
+        outerPath.setAttribute("d", roughArc(centerX, centerY, ringOuter, 0, 2 * Math.PI, 1.2));
         outerPath.setAttribute("fill", "none");
         outerPath.setAttribute("stroke", "#111827");
-        outerPath.setAttribute("stroke-width", "2.4");
+        outerPath.setAttribute("stroke-width", "3.5");
         outerPath.setAttribute("stroke-linecap", "round");
         wheelGroup.appendChild(outerPath);
 
-        // Cercle intérieur tremblé (hub)
-        const hub = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-        hub.setAttribute("cx", centerX);
-        hub.setAttribute("cy", centerY);
-        hub.setAttribute("r", "32");
-        hub.setAttribute("fill", "#FFFFFF");
-        hub.setAttribute("stroke", "#111827");
-        hub.setAttribute("stroke-width", "2");
-        hub.setAttribute("id", "hub");
-        wheelGroup.appendChild(hub);
+        // Contour tremblé intérieur de la couronne (juste un trait fin pour fermer)
+        const innerRingPath = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        innerRingPath.setAttribute("d", roughArc(centerX, centerY, ringInner, 0, 2 * Math.PI, 0.6));
+        innerRingPath.setAttribute("fill", "none");
+        innerRingPath.setAttribute("stroke", "#111827");
+        innerRingPath.setAttribute("stroke-width", "1.4");
+        innerRingPath.setAttribute("stroke-linecap", "round");
+        wheelGroup.appendChild(innerRingPath);
 
-        // Cercle central autour du hub (tremblé)
-        const hubOuter = document.createElementNS("http://www.w3.org/2000/svg", "path");
-        hubOuter.setAttribute("d", roughArc(centerX, centerY, 32, 0, 2 * Math.PI, 0.6));
-        hubOuter.setAttribute("fill", "none");
-        hubOuter.setAttribute("stroke", "#111827");
-        hubOuter.setAttribute("stroke-width", "1.2");
-        wheelGroup.appendChild(hubOuter);
+        // Petit cercle central noir (point de convergence des secteurs, style "pivot")
+        const centerDot = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        centerDot.setAttribute("cx", centerX);
+        centerDot.setAttribute("cy", centerY);
+        centerDot.setAttribute("r", "3");
+        centerDot.setAttribute("fill", "#111827");
+        centerDot.setAttribute("pointer-events", "none");
+        wheelGroup.appendChild(centerDot);
 
         // Add logo if available
         if (CONFIG.logoImageSrc) {
           const image = document.createElementNS("http://www.w3.org/2000/svg", "image");
-          image.setAttribute("x", centerX - 25);
-          image.setAttribute("y", centerY - 25);
-          image.setAttribute("width", "50");
-          image.setAttribute("height", "50");
+          image.setAttribute("x", centerX - 18);
+          image.setAttribute("y", centerY - 18);
+          image.setAttribute("width", "36");
+          image.setAttribute("height", "36");
           image.setAttributeNS("http://www.w3.org/1999/xlink", "href", CONFIG.logoImageSrc);
           image.setAttribute("preserveAspectRatio", "xMidYMid slice");
           wheelGroup.appendChild(image);
