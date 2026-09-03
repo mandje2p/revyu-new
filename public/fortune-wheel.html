@@ -385,7 +385,7 @@
       .overlay {
         position: fixed;
         inset: 0;
-        background: rgba(20, 10, 10, 0.25);
+        background: rgba(139, 26, 42, 0.12);
         display: none;
         align-items: center;
         justify-content: center;
@@ -570,17 +570,18 @@
          votre action..." + barre de progression
       ════════════════════════════════════════════════ */
       .popup.popup-dark {
-        background: var(--popup-dark);
-        color: #FFFFFF;
+        background: #FDF1E6;
+        color: #3C2D2D;
         padding: 32px 28px;
         max-width: 440px;
+        border: 2px solid #E8DFD4;
       }
       .popup.popup-dark h2 {
-        color: #FFFFFF;
+        color: #8B1A2A;
         font-size: 22px;
-        margin-bottom: 24px;
+        margin-bottom: 20px;
         font-family: "Inter", sans-serif;
-        font-weight: 700;
+        font-weight: 800;
         letter-spacing: 0.3px;
         text-transform: none;
       }
@@ -591,7 +592,7 @@
         gap: 10px;
         width: 100%;
         padding: 18px 24px;
-        background: var(--pink-action);
+        background: #8B1A2A;
         color: #FFFFFF;
         border: none;
         border-radius: 999px;
@@ -605,20 +606,19 @@
         filter: url(#btnSketch);
       }
       .loader-action-btn:hover {
-        background: #D6304F;
+        background: #6B0F1A;
       }
       .loader-logo-circle {
         width: 96px;
         height: 96px;
         border-radius: 50%;
-        background: #1A1A1A;
-        border: 2px solid rgba(255, 255, 255, 0.15);
+        background: #FFFFFF;
+        border: 3px solid #8B1A2A;
         display: flex;
         align-items: center;
         justify-content: center;
         margin: 4px auto 18px auto;
         overflow: hidden;
-        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
       }
       .loader-logo-circle img,
       .loader-logo-circle svg {
@@ -627,7 +627,7 @@
         object-fit: contain;
       }
       .loader-logo-circle .loader-logo-placeholder {
-        color: #FFFFFF;
+        color: #8B1A2A;
         font-family: "Caveat", cursive;
         font-size: 18px;
         font-weight: 700;
@@ -635,7 +635,7 @@
         line-height: 1.1;
       }
       .loader-msg-text {
-        color: #FFFFFF;
+        color: #3C2D2D;
         font-size: 16px;
         line-height: 1.5;
         margin: 4px 0 18px 0;
@@ -644,14 +644,14 @@
       .loader-progress {
         width: 100%;
         height: 6px;
-        background: rgba(255, 255, 255, 0.15);
+        background: #E8DFD4;
         border-radius: 3px;
         overflow: hidden;
         margin-top: 8px;
       }
       .loader-progress-bar {
         height: 100%;
-        background: rgba(255, 255, 255, 0.7);
+        background: #8B1A2A;
         width: 0%;
         border-radius: 3px;
         transition: width 1s linear;
@@ -1246,7 +1246,7 @@
           // (autorise jusqu'à ~30 chars, accepte un léger débordement sur les segments courts)
           const midAngle = startAngle + segmentAngle / 2;
           const midAngleDeg = (midAngle * 180) / Math.PI;
-          const labelRadius = radius * 0.55;
+          const labelRadius = radius * 0.72;
           const labelX = centerX + labelRadius * Math.cos(midAngle);
           const labelY = centerY + labelRadius * Math.sin(midAngle);
           const fSize = labelFontSize(segment.label);
@@ -1442,7 +1442,7 @@
         setMainButton("action", "⏳", "Vérification...");
         setSubtitle("On vérifie que tu as bien fait l'action");
 
-        await showLoaderFor(3);
+        await showLoaderFor(5);
 
         state = "ready-to-stop";
         setMainButton("stop", "🛑", "J'arrête la roue");
