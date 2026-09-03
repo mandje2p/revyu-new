@@ -1512,9 +1512,9 @@
         const segmentCount = CONFIG.segments.length;
         const segmentAngle = (2 * Math.PI) / segmentCount;
         const baseRotation = prizeIndex * segmentAngle;
-        const spinRotations = 8;
+        const spinRotations = 10;
         const totalFinalAngle = wheelAngle + spinRotations * (2 * Math.PI) + baseRotation;
-        const spinDuration = 2200; // ms
+        const spinDuration = 4800; // ms — plus long pour une deceleration fluide
 
         state = "spinning";
         setBtnDisabled(true);
@@ -1528,14 +1528,16 @@
         }
 
         const startTime = performance.now();
-        function easeOutCubic(t) {
-          return 1 - Math.pow(1 - t, 3);
+        // easeOutQuint : 1 - (1-t)^5 — deceleration plus longue et plus progressive
+        // (vs easeOutCubic : 1 - (1-t)^3) → on a une phase finale de "roue qui ramène doucement"
+        function easeOutQuint(t) {
+          return 1 - Math.pow(1 - t, 5);
         }
         function step(now) {
           if (state !== "spinning") return;
           const elapsed = now - startTime;
           const t = Math.min(1, elapsed / spinDuration);
-          const eased = easeOutCubic(t);
+          const eased = easeOutQuint(t);
           const newAngle = wheelAngle + (totalFinalAngle - wheelAngle) * eased;
           wheelAngle = newAngle % (2 * Math.PI);
           if (wheelElement) {
