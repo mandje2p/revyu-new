@@ -126,6 +126,7 @@ Deno.serve(async (req: Request) => {
 
   const shouldRequestSpin = shouldSelectWinServerSide(body.spin);
   const clientPrizeLabel = safeTrim(body.spin?.prizeLabel);
+  console.log("[log-spin] gameId=", gameId, "externalId=", externalId, "prizeLabel=", JSON.stringify(clientPrizeLabel), "shouldRequestSpin=", shouldRequestSpin);
   const { data, error } = await client
     .rpc("log_public_spin", {
       p_game_id: gameId,
@@ -139,6 +140,8 @@ Deno.serve(async (req: Request) => {
       p_prize_label: clientPrizeLabel,
     })
     .single<LogPublicSpinRow>();
+
+  console.log("[log-spin] rpc_result=", JSON.stringify({ data, error: error ? { message: error.message, code: error.code } : null }));
 
   if (error) {
     const mappedError = resolveLogSpinRpcFailure(error);

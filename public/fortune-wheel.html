@@ -1709,39 +1709,46 @@
               { throwOnError: false }
             );
             // 2) Envoi de l'email via l'API Vercel
+            // Note: /api/send-gain-email peut fonctionner SANS winId (il résout
+            // le gain par gameId + externalId via l'edge function `issue`).
             const winId =
               (spinResult && typeof spinResult === "object" && typeof spinResult.winId === "string" && spinResult.winId) ||
               LAST_WIN_ID;
             const externalId = `email_${email}`;
-            if (winId) {
-              try {
-                const emailResp = await fetch("/api/send-gain-email", {
-                  method: "POST",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({
-                    winId,
-                    gameId: getRuntimeGameId(),
-                    externalId,
-                    email,
-                    fullName: name,
-                    phone,
-                  }),
-                });
-                if (emailResp && emailResp.ok) {
-                  emailSent = true;
-                } else {
-                  try {
-                    apiError = await emailResp.json();
-                  } catch {
-                    apiError = { error: `HTTP ${emailResp ? emailResp.status : "?"}` };
-                  }
-                  console.error("[claim] send-gain-email error:", apiError);
+            const gameId = getRuntimeGameId();
+            console.log("[claim] calling send-gain-email gameId=", gameId, "externalId=", externalId, "winId=", winId);
+            try {
+              const emailResp = await fetch("/api/send-gain-email", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  winId: winId || null,
+                  gameId,
+                  externalId,
+                  email,
+                  fullName: name,
+                  phone,
+                }),
+              });
+              if (emailResp && emailResp.ok) {
+                emailSent = true;
+                try {
+                  const data = await emailResp.json();
+                  if (data && data.winId) LAST_WIN_ID = data.winId;
+                  console.log("[claim] send-gain-email OK:", data);
+                } catch (_) {
+                  /* ignore body parse */
                 }
-              } catch (mailErr) {
-                console.error("[claim] send-gain-email fetch failed:", mailErr);
+              } else {
+                try {
+                  apiError = await emailResp.json();
+                } catch {
+                  apiError = { error: `HTTP ${emailResp ? emailResp.status : "?"}` };
+                }
+                console.error("[claim] send-gain-email error:", apiError);
               }
-            } else {
-              console.error("[claim] No winId returned from log-spin — cannot send gain email");
+            } catch (mailErr) {
+              console.error("[claim] send-gain-email fetch failed:", mailErr);
             }
           } catch (err) {
             console.error("Error claiming prize:", err);
