@@ -246,8 +246,12 @@ Deno.serve(async (req: Request) => {
 
   // action === "validate" : on exige au minimum un utilisateur Supabase authentifié.
   // Le check d'appartenance à l'org est désactivé par défaut (voir env REDEEM_REQUIRE_MEMBERSHIP).
+  console.log("[redeem] validate: incoming auth header", req.headers.get("authorization")?.slice(0, 40) ?? "<absent>");
   const member = await resolveRequestMember(client, req, redemption.org_id);
   if (!member) {
+    console.warn("[redeem] validate: member resolution failed", {
+      authHeaderPresent: Boolean(req.headers.get("authorization")),
+    });
     return jsonResponse(401, {
       error: "Vous devez être connecté au dashboard Nina pour valider ce gain.",
       prizeLabel,
@@ -256,6 +260,7 @@ Deno.serve(async (req: Request) => {
       client: clientInfo,
     }, req);
   }
+  console.log("[redeem] validate: member resolved", { userId: member.id, email: member.email });
 
   const { data: redeemed, error: redeemError } = await client
     .rpc("redeem_win_token", {
