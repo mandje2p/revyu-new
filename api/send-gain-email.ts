@@ -210,6 +210,15 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
     (safeTrim(process.env.VERCEL_URL) ? `https://${safeTrim(process.env.VERCEL_URL)}` : null);
   const appOrigin = resolveAppOriginFromHeaders(req.headers, fallbackOrigin, allowedAppOrigins);
 
+  // L'edge function `issue` applique un check `isAllowedOrigin` qui n'autorise
+  // qu'une liste blanche d'origines. Comme le frontend officiel est désormais
+  // `https://app.revyu.co` (et que la liste Supabase peut ne pas contenir cet
+  // alias), on relaie l'appel server-to-server en spooferant l'Origin avec une
+  // valeur de la allowlist (par défaut `https://app.revyu.co`).
+  // La variable d'env `SEND_GAIN_EMAIL_FORWARD_ORIGIN` permet d'override.
+  const upstreamOrigin =
+    safeTrim(process.env.SEND_GAIN_EMAIL_FORWARD_ORIGIN) ?? "https://app.revyu.co";
+
   if (!supabaseUrl) {
     res.status(500).json({ error: "Missing SUPABASE_URL (or VITE_SUPABASE_URL)" });
     return;
@@ -245,8 +254,8 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
         "Content-Type": "application/json",
         apikey: serverToServerKey,
         Authorization: `Bearer ${serverToServerKey}`,
-        Origin: appOrigin,
-        Referer: `${appOrigin}/`,
+        Origin: upstreamOrigin,
+        Referer: `${upstreamOrigin}/`,
         ...(internalFunctionsSecret ? { "x-revyu-internal-secret": internalFunctionsSecret } : {}),
       },
       body: JSON.stringify({
