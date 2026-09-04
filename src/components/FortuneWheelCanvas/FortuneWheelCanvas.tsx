@@ -91,6 +91,122 @@ type FortuneWheelCanvasProps = {
 const TAU = Math.PI * 2;
 
 /**
+ * Seed pseudo-aléatoire déterministe pour produire un effet "tremblé" stable par appel de dessin.
+ *
+ * @param a Première valeur.
+ * @param b Seconde valeur.
+ * @returns Nombre pseudo-aléatoire dans `[-0.5, 0.5]`.
+ *
+ * @example
+ * jitterFor(1.2, 0.4); // => ex. 0.17
+ */
+const jitterFor = (a: number, b: number) => {
+  const v = Math.sin(a * 928.371 + b * 412.13) * 43758.5453;
+  return (v - Math.floor(v)) - 0.5;
+};
+
+/**
+ * Trace un segment de droite en pointillés tremblés pour donner un rendu "fait main".
+ *
+ * @param ctx Contexte 2D du canvas.
+ * @param x1 Origine X.
+ * @param y1 Origine Y.
+ * @param x2 Destination X.
+ * @param y2 Destination Y.
+ * @param jitter Amplitude du tremblement (en pixels canvas).
+ *
+ * @example
+ * roughLine(ctx, 0, 0, 100, 100, 1.5);
+ */
+const roughLine = (
+  ctx: CanvasRenderingContext2D,
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number,
+  jitter: number,
+) => {
+  const dist = Math.hypot(x2 - x1, y2 - y1);
+  const steps = Math.max(3, Math.ceil(dist / 6));
+  for (let i = 0; i <= steps; i += 1) {
+    const t = i / steps;
+    const jx = jitterFor(i, t) * jitter;
+    const jy = jitterFor(t, i) * jitter;
+    const x = x1 + (x2 - x1) * t + jx;
+    const y = y1 + (y2 - y1) * t + jy;
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+};
+
+/**
+ * Trace un arc en pointillés tremblés (effet dessin à la main).
+ *
+ * @param ctx Contexte 2D du canvas.
+ * @param cx Centre X.
+ * @param cy Centre Y.
+ * @param radius Rayon de l'arc.
+ * @param startAngle Angle de départ (rad).
+ * @param endAngle Angle de fin (rad).
+ * @param jitter Amplitude du tremblement (en pixels canvas).
+ *
+ * @example
+ * roughArc(ctx, 0, 0, 100, 0, Math.PI / 2, 1.2);
+ */
+const roughArc = (
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  radius: number,
+  startAngle: number,
+  endAngle: number,
+  jitter: number,
+) => {
+  const steps = Math.max(16, Math.ceil(Math.abs(endAngle - startAngle) * 32));
+  for (let i = 0; i <= steps; i += 1) {
+    const t = i / steps;
+    const angle = startAngle + (endAngle - startAngle) * t;
+    const r = radius + jitterFor(i, angle) * jitter;
+    const x = cx + r * Math.cos(angle);
+    const y = cy + r * Math.sin(angle);
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+};
+
+/**
+ * Remplit un segment (anneau entre `innerRadius` et `radius`) avec des hachures diagonales.
+ *
+ * @param ctx Contexte 2D du canvas.
+ * @param startAngle Angle de départ du segment (rad).
+ * @param endAngle Angle de fin du segment (rad).
+ * @param radius Rayon extérieur.
+ * @param innerRadius Rayon intérieur.
+ * @param step Pas angulaire entre chaque hachure (rad).
+ *
+ * @example
+ * hatchSegment(ctx, 0, Math.PI / 4, 100, 40, 0.12);
+ */
+const hatchSegment = (
+  ctx: CanvasRenderingContext2D,
+  startAngle: number,
+  endAngle: number,
+  radius: number,
+  innerRadius: number,
+  step: number,
+) => {
+  for (let a = startAngle; a <= endAngle; a += step) {
+    const x1 = innerRadius * Math.cos(a);
+    const y1 = innerRadius * Math.sin(a);
+    const x2 = radius * Math.cos(a);
+    const y2 = radius * Math.sin(a);
+    ctx.beginPath();
+    roughLine(ctx, x1, y1, x2, y2, 0.6);
+    ctx.stroke();
+  }
+};
+
+/**
  * Normalise un angle en radians dans l'intervalle `[0, 2π[`.
  *
  * @param rad Angle en radians (peut être négatif ou > 2π).
@@ -216,7 +332,7 @@ export const FortuneWheelCanvas = forwardRef<FortuneWheelHandle, FortuneWheelCan
     {
       prizes,
       className,
-      wheelBorderColor = "#C4BAD9",
+      wheelBorderColor = "#111827",
       pointerColor = "#111827",
       segmentTextColor = "#111827",
       lossSegmentTextColor = "#111827",
@@ -261,8 +377,16 @@ export const FortuneWheelCanvas = forwardRef<FortuneWheelHandle, FortuneWheelCan
       const centerY = height / 2;
       const radius = size * 0.41;
       const innerRadius = radius * 0.36;
+      const strokeW = Math.max(1.2, size * 0.006);
+      const outlineW = Math.max(2.4, size * 0.014);
 
       ctx.clearRect(0, 0, width, height);
+
+      // Fond crème pour le canvas (autour de la roue)
+      ctx.save();
+      ctx.fillStyle = "#F5EFE7";
+      ctx.fillRect(0, 0, width, height);
+      ctx.restore();
 
       ctx.save();
       ctx.translate(centerX, centerY);
@@ -271,27 +395,61 @@ export const FortuneWheelCanvas = forwardRef<FortuneWheelHandle, FortuneWheelCan
       for (let i = 0; i < segmentCount; i += 1) {
         const start = -Math.PI / 2 + i * segmentAngle;
         const end = start + segmentAngle;
-
         const prize = safePrizes[i];
-        const fill =
-          prize?.color ??
-          (i % 2 === 0 ? "rgba(255,255,255,1)" : "rgba(209,213,219,1)");
+        const isLoss = prize?.name?.trim().toLowerCase() === "perdu" || prize?.value?.trim().toLowerCase() === "perdu";
 
+        // Remplissage blanc du segment
+        ctx.save();
         ctx.beginPath();
         ctx.arc(0, 0, radius, start, end, false);
         ctx.arc(0, 0, innerRadius, end, start, true);
         ctx.closePath();
-        ctx.fillStyle = fill;
+        ctx.fillStyle = "#FFFFFF";
         ctx.fill();
+        ctx.restore();
 
+        // Hachures pour les segments "Perdu" (croquis plus dense)
+        if (isLoss) {
+          ctx.save();
+          ctx.strokeStyle = "rgba(17, 24, 39, 0.55)";
+          ctx.lineWidth = Math.max(0.6, size * 0.003);
+          ctx.lineCap = "round";
+          hatchSegment(ctx, start, end, radius, innerRadius, segmentAngle / 14);
+          ctx.restore();
+        } else if (prize) {
+          // Hachures très légères pour les segments gagnants
+          ctx.save();
+          ctx.strokeStyle = "rgba(17, 24, 39, 0.18)";
+          ctx.lineWidth = Math.max(0.5, size * 0.0024);
+          ctx.lineCap = "round";
+          hatchSegment(ctx, start, end, radius, innerRadius, segmentAngle / 18);
+          ctx.restore();
+        }
+
+        // Bordures tremblées du segment (deux rayons + deux arcs)
+        ctx.save();
         ctx.strokeStyle = wheelBorderColor;
-        ctx.lineWidth = Math.max(1, size * 0.006);
+        ctx.lineWidth = strokeW;
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.beginPath();
+        roughLine(ctx, 0, 0, radius * Math.cos(start), radius * Math.sin(start), 0.8);
         ctx.stroke();
+        ctx.beginPath();
+        roughLine(ctx, 0, 0, radius * Math.cos(end), radius * Math.sin(end), 0.8);
+        ctx.stroke();
+        ctx.beginPath();
+        roughArc(ctx, 0, 0, radius, start, end, 0.7);
+        ctx.stroke();
+        ctx.beginPath();
+        roughArc(ctx, 0, 0, innerRadius, end, start, 0.7);
+        ctx.stroke();
+        ctx.restore();
 
+        // Label + emoji
         const label = prize ? truncateLabel(getPrizeLabel(prize), 16) : "";
         const emoji = sanitizeEmoji(prize?.emoji);
         if (label || emoji) {
-          const isLossSegment = prize?.name?.trim().toLowerCase() === "perdu" || prize?.value?.trim().toLowerCase() === "perdu";
           const mid = start + segmentAngle / 2;
           const textRadius = (radius + innerRadius) / 2;
           const tx = textRadius * Math.cos(mid);
@@ -300,7 +458,7 @@ export const FortuneWheelCanvas = forwardRef<FortuneWheelHandle, FortuneWheelCan
           ctx.save();
           ctx.translate(tx, ty);
           ctx.rotate(mid + Math.PI / 2);
-          ctx.fillStyle = isLossSegment ? lossSegmentTextColor : segmentTextColor;
+          ctx.fillStyle = isLoss ? lossSegmentTextColor : segmentTextColor;
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
           const emojiSize = Math.max(16, size * 0.05);
@@ -308,13 +466,17 @@ export const FortuneWheelCanvas = forwardRef<FortuneWheelHandle, FortuneWheelCan
           const yOffset = emoji ? labelSize * 0.6 : 0;
 
           if (emoji) {
-            ctx.font = `800 ${emojiSize}px Inter, ui-sans-serif, system-ui`;
+            ctx.font = `700 ${emojiSize}px "Caveat", "Kalam", "Patrick Hand", "Comic Sans MS", cursive`;
             ctx.fillText(emoji, 0, -yOffset, radius);
           }
 
           if (label) {
-            ctx.font = `800 ${labelSize}px Inter, ui-sans-serif, system-ui`;
+            // Texte manuscrit : double passe pour effet "crayon"
+            ctx.font = `700 ${labelSize}px "Caveat", "Kalam", "Patrick Hand", "Comic Sans MS", cursive`;
             ctx.fillText(label, 0, yOffset, radius);
+            ctx.globalAlpha = 0.35;
+            ctx.fillText(label, jitterFor(i, 1.3) * 1.2, yOffset + jitterFor(i, 2.1) * 1.2, radius);
+            ctx.globalAlpha = 1;
           }
           ctx.restore();
         }
@@ -322,19 +484,64 @@ export const FortuneWheelCanvas = forwardRef<FortuneWheelHandle, FortuneWheelCan
 
       ctx.restore();
 
+      // Cercle extérieur tremblé (double passe)
       ctx.save();
-      ctx.beginPath();
-      ctx.arc(centerX, centerY, radius, 0, TAU);
       ctx.strokeStyle = wheelBorderColor;
-      ctx.lineWidth = Math.max(2, size * 0.012);
+      ctx.lineWidth = outlineW;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      roughArc(ctx, centerX, centerY, radius + outlineW * 0.4, 0, TAU, 1.1);
+      ctx.stroke();
+      ctx.beginPath();
+      roughArc(ctx, centerX, centerY, radius, 0, TAU, 0.9);
       ctx.stroke();
       ctx.restore();
 
+      // Cercle intérieur tremblé
       ctx.save();
-      ctx.beginPath();
-      ctx.arc(centerX, centerY, innerRadius, 0, TAU);
       ctx.strokeStyle = wheelBorderColor;
-      ctx.lineWidth = Math.max(2, size * 0.012);
+      ctx.lineWidth = outlineW;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      roughArc(ctx, centerX, centerY, innerRadius, 0, TAU, 0.9);
+      ctx.stroke();
+      ctx.restore();
+
+      // Petits "ampoules" tremblées tout autour (style manège)
+      ctx.save();
+      ctx.fillStyle = "#FFFFFF";
+      ctx.strokeStyle = wheelBorderColor;
+      ctx.lineWidth = Math.max(1, size * 0.004);
+      const bulbCount = 16;
+      for (let i = 0; i < bulbCount; i += 1) {
+        const a = (i / bulbCount) * TAU;
+        const r = radius + outlineW * 1.3;
+        const x = centerX + r * Math.cos(a);
+        const y = centerY + r * Math.sin(a);
+        const br = Math.max(3, size * 0.014);
+        ctx.beginPath();
+        roughArc(ctx, x, y, br, 0, TAU, 0.6);
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Pointeur (flèche) en haut de la roue, dessiné à la main
+      ctx.save();
+      ctx.translate(centerX, centerY - radius - outlineW * 1.8);
+      ctx.fillStyle = "#FFFFFF";
+      ctx.strokeStyle = wheelBorderColor;
+      ctx.lineWidth = Math.max(1.2, size * 0.005);
+      ctx.lineJoin = "round";
+      const pw = Math.max(10, size * 0.05);
+      const ph = Math.max(14, size * 0.07);
+      ctx.beginPath();
+      ctx.moveTo(jitterFor(1, 1) * 0.6, -ph);
+      roughLine(ctx, 0, -ph, -pw, ph * 0.4, 0.6);
+      roughLine(ctx, -pw, ph * 0.4, pw, ph * 0.4, 0.6);
+      roughLine(ctx, pw, ph * 0.4, 0, -ph, 0.6);
+      ctx.closePath();
+      ctx.fill();
       ctx.stroke();
       ctx.restore();
     }, [lossSegmentTextColor, pointerColor, safePrizes, segmentAngle, segmentCount, segmentTextColor, wheelBorderColor]);
@@ -463,7 +670,27 @@ export const FortuneWheelCanvas = forwardRef<FortuneWheelHandle, FortuneWheelCan
 
     return (
       <div className={cn("relative w-full aspect-square", className)}>
-        <canvas ref={canvasRef} className="w-full h-full" aria-label="Roue de la fortune" role="img" />
+        <svg
+          aria-hidden="true"
+          focusable="false"
+          width="0"
+          height="0"
+          style={{ position: "absolute", width: 0, height: 0, overflow: "hidden" }}
+        >
+          <defs>
+            <filter id="fortuneWheelSketch" x="-10%" y="-10%" width="120%" height="120%">
+              <feTurbulence type="fractalNoise" baseFrequency="0.022" numOctaves="2" seed="7" result="noise" />
+              <feDisplacementMap in="SourceGraphic" in2="noise" scale="2.4" />
+            </filter>
+          </defs>
+        </svg>
+        <canvas
+          ref={canvasRef}
+          className="w-full h-full"
+          aria-label="Roue de la fortune"
+          role="img"
+          style={{ filter: "url(#fortuneWheelSketch)" }}
+        />
         <div className="absolute inset-0 pointer-events-none" aria-hidden="true" />
         <span className="sr-only">État : {state}</span>
       </div>

@@ -9,10 +9,11 @@ describe("registerPwaServiceWorker", () => {
 
   it("enregistre /sw.js au chargement de la fenêtre quand Service Worker est disponible", () => {
     const register = vi.fn().mockResolvedValue(undefined);
+    const addEventListener = vi.fn();
 
     Object.defineProperty(window.navigator, "serviceWorker", {
       configurable: true,
-      value: { register },
+      value: { register, addEventListener },
     });
 
     registerPwaServiceWorker();

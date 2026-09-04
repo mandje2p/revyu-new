@@ -12,8 +12,8 @@ vi.mock("../hooks/useAuth", () => ({
   useAuth: vi.fn(),
 }));
 
-vi.mock("../components/ui/custom-login", () => ({
-  CustomLogin: (props: any) => (
+vi.mock("../components/ui/sign-in-page", () => ({
+  SignInPage: (props: any) => (
     <div>
       <button type="button" onClick={() => props.onSignIn("a@b.com", "pwd", true)}>
         SignIn
@@ -21,13 +21,9 @@ vi.mock("../components/ui/custom-login", () => ({
       <button type="button" onClick={() => props.onGoogleSignIn()}>
         Google
       </button>
-      <button type="button" onClick={() => props.onResetPassword("a@b.com")}>
+      <button type="button" onClick={() => props.onResetPassword?.("a@b.com")}>
         Reset
       </button>
-      <button type="button" onClick={() => props.onSignUp("new@b.com", "pwd", "+33612345678", "Alice Martin")}>
-        SignUp
-      </button>
-      <div data-testid="mode">{props.initialMode ?? "signin"}</div>
     </div>
   ),
 }));

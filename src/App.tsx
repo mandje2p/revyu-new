@@ -19,7 +19,6 @@ import { Communications } from "./pages/Communications";
 import { Users } from "./pages/Users";
 import { TodoNow } from "./pages/TodoNow";
 import { AuthLanding } from "./pages/AuthLanding";
-import { AuthLogin } from "./pages/AuthLogin";
 import { AuthSignup } from "./pages/AuthSignup";
 import { AuthForgotPassword } from "./pages/AuthForgotPassword";
 import { FortuneWheelPlay } from "./pages/FortuneWheelPlay";
@@ -29,6 +28,7 @@ import { ProtectedRoute } from "./components/ProtectedRoute";
 import { PublicAuthRoute } from "./components/PublicAuthRoute";
 import { AuthCallback } from "./pages/AuthCallback";
 import { Onboarding } from "./pages/Onboarding";
+import { Login } from "./pages/Login";
 import { SuperAdminDashboard } from "./pages/SuperAdminDashboard";
 import { SuperAdminUsers } from "./pages/SuperAdminUsers";
 import { SuperAdminProspection } from "./pages/SuperAdminProspection";
@@ -42,6 +42,7 @@ import {
   AUTH_LOGIN_PATH,
   AUTH_SIGNUP_PATH,
   DASHBOARD_PATH,
+  LOGIN_PATH,
   ONBOARDING_PATH,
   SUPER_ADMIN_PATH,
   SUPER_ADMIN_PROSPECTION_PATH,
@@ -101,7 +102,7 @@ function App() {
                 path={AUTH_LOGIN_PATH}
                 element={
                   <PublicAuthRoute>
-                    <AuthLogin />
+                    <Login />
                   </PublicAuthRoute>
                 }
               />
@@ -122,6 +123,7 @@ function App() {
                 }
               />
               <Route path={AUTH_CALLBACK_PATH} element={<AuthCallback />} />
+              <Route path={LOGIN_PATH} element={<Login />} />
               <Route path="/games/*" element={<Navigate to={DASHBOARD_PATH} replace />} />
               <Route
                 path={VERIFY_PHONE_PATH}

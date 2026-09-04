@@ -3,9 +3,12 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="Expires" content="0" />
     <title>TOURNE &amp; GAGNE !</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Anton&family=Caveat:wght@500;700&family=Inter:wght@400;600;700&family=Patrick+Hand&display=swap" rel="stylesheet" />
     <style>
       /* ════════════════════════════════════════════════
          RESET
@@ -27,26 +30,30 @@
       }
 
       :root {
-        --primary: #8B3A3A;
-        --primary-dark: #6B2A2A;
-        --primary-light: #A85050;
-        --beige: #E8DCC8;
-        --beige-dark: #D4C8B8;
+        --primary: #8B1A2A;
+        --primary-dark: #6B0F1A;
+        --primary-light: #C9273D;
+        --beige: #F5EFE7;
+        --beige-dark: #E8DFD4;
         --bulb-color: #FFB84D;
         --wheel-outline: #8B3A3A;
-        --page-bg-color: #E8DCC8;
+        --page-bg-color: #FDF1E6;
         --text-dark: #3C2D2D;
-        --text-light: #E8DCC8;
+        --text-light: #FFFFFF;
+        --bg-gradient-start: #FDF1E6;
+        --bg-gradient-end: #F5E6D3;
+        --popup-dark: #0E0E0E;
+        --pink-action: #E4405F;
       }
 
       /* ════════════════════════════════════════════════
-         BACKGROUND
+         BACKGROUND (cream / papier — flat design Nina)
       ════════════════════════════════════════════════ */
       .bg {
         position: fixed;
         inset: 0;
         z-index: 0;
-        background: linear-gradient(135deg, #E8DCC8 0%, #D4C8B8 100%);
+        background: #FDF1E6;
         overflow: hidden;
       }
       .bg-overlay {
@@ -84,23 +91,26 @@
 
       .header-content h1 {
         font-family: "Anton", sans-serif;
-        font-size: clamp(24px, 8vw, 48px);
+        font-size: clamp(28px, 8vw, 52px);
         font-weight: 700;
-        color: var(--primary);
+        color: #8B1A2A;
         margin: 0;
         line-height: 1.1;
+        letter-spacing: 1px;
+        text-shadow: 0 1px 0 rgba(255, 255, 255, 0.6);
       }
 
       .header-content p {
         font-size: 12px;
-        color: var(--text-dark);
+        color: #5C3A3A;
         margin: 4px 0 0 0;
-        opacity: 0.8;
+        opacity: 0.9;
+        text-shadow: none;
       }
 
       .wheel-container {
         position: relative;
-        width: min(100%, 500px);
+        width: min(100%, 640px);
         aspect-ratio: 1;
         margin: 20px 0;
         display: flex;
@@ -128,12 +138,13 @@
 
       .wheel-svg-container {
         position: absolute;
-        width: 55%;
-        height: 55%;
+        width: 100%;
+        height: 100%;
         top: 50%;
         left: 50%;
         transform: translate(-50%, -50%);
         z-index: 4;
+        background-color: transparent;
       }
 
       .wheel-svg {
@@ -142,54 +153,78 @@
         filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.1));
       }
 
+      .wheel-pointer {
+        position: absolute;
+        top: -20px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 6;
+        filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.3));
+        pointer-events: none;
+      }
+      .wheel-pointer svg {
+        display: block;
+      }
+
+      .wheel-center {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        width: 96px;
+        height: 96px;
+        border-radius: 50%;
+        background: #111827;
+        z-index: 7;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+        pointer-events: none;
+        overflow: visible;
+      }
+      .wheel-center-logo {
+        width: 70px;
+        height: 70px;
+        object-fit: contain;
+        display: none;
+        /* Inversion pour qu'un logo sombre soit visible en clair sur le rond noir */
+        filter: brightness(0) invert(1);
+      }
+      .wheel-center-logo[data-loaded="true"] {
+        display: block;
+      }
+      .wheel-center-sketch {
+        position: absolute;
+        inset: -6px;
+        z-index: 8;
+        pointer-events: none;
+      }
+      .wheel-center-sketch svg {
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+      }
+
       .wheel-image {
         display: none;
       }
 
       /* ════════════════════════════════════════════════
-         WHEEL ROTATION ANIMATION
+         IDLE SLOW ROTATION (la roue tourne lentement
+         en attendant l'action de l'utilisateur)
       ════════════════════════════════════════════════ */
-      @keyframes spin-slow {
+      @keyframes idle-spin {
         from {
-          transform: rotate(0deg);
+          transform: translate(-50%, -50%) rotate(0deg);
         }
         to {
-          transform: rotate(360deg);
+          transform: translate(-50%, -50%) rotate(360deg);
         }
       }
 
-      @keyframes spin-fast {
-        from {
-          transform: rotate(0deg);
-        }
-        to {
-          transform: rotate(3600deg);
-        }
-      }
-
-      @keyframes wheel-bounce {
-        0%, 100% {
-          transform: scale(1);
-        }
-        50% {
-          transform: scale(1.05);
-        }
-      }
-
-      .wheel-rotating {
-        animation: spin-slow 12s linear infinite;
-      }
-
-      .wheel-spinning-fast {
-        animation: spin-fast 0.42s cubic-bezier(0.25, 0.46, 0.45, 0.94) 1;
-      }
-
-      .wheel-svg-container.spinning-slow {
-        animation: spin-slow 20s linear infinite, wheel-bounce 0.8s ease-in-out infinite;
-      }
-
-      .wheel-svg-container.spinning-fast {
-        animation: spin-fast 0.42s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+      .wheel-svg-container.idle-spinning {
+        animation: idle-spin 22s linear infinite;
       }
 
       /* ════════════════════════════════════════════════
@@ -242,96 +277,106 @@
       }
 
       /* ════════════════════════════════════════════════
-         BUTTONS
+         BUTTONS (gros bouton principal qui change de
+         texte/couleur selon le state)
       ════════════════════════════════════════════════ */
       .button-group {
         display: flex;
         flex-direction: column;
         align-items: center;
         gap: 12px;
-        margin-top: 20px;
+        margin-top: 24px;
+        width: 100%;
+        max-width: 480px;
+        padding: 0 16px;
       }
 
-      #s-idle,
-      #btn-ig {
-        display: none;
-      }
-
-      button {
-        padding: 12px 24px;
-        border: none;
-        border-radius: 24px;
+      #btn-main {
+        width: 100%;
+        padding: 24px 36px;
         font-family: "Anton", sans-serif;
-        font-size: 14px;
+        font-size: 22px;
         font-weight: 700;
-        cursor: pointer;
-        transition: all 0.3s ease;
+        letter-spacing: 0.8px;
         text-transform: uppercase;
+        border: none;
+        border-radius: 999px;
+        background-color: #8B1A2A;
+        color: #FFFFFF;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        line-height: 1;
+        text-align: center;
+        white-space: nowrap;
+      }
+      #btn-main-icon {
+        font-size: 28px;
+        line-height: 1;
+      }
+      #btn-main-text {
+        font-size: 22px;
+        line-height: 1;
+        letter-spacing: 0.8px;
       }
 
-      #btn-jouer {
-        background-color: var(--primary);
-        color: white;
-        padding: 14px 32px;
-        font-size: 16px;
+      #btn-main:hover:not(:disabled) {
+        background-color: #6B0F1A;
       }
 
-      #btn-jouer:hover {
-        background-color: var(--primary-dark);
-        transform: translateY(-2px);
+      #btn-main:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+        transform: none;
       }
 
-      #btn-jouer:active {
-        transform: translateY(0);
+      /* Mode "Lancer le jeu" : bordeaux plein (couleur dashboard) */
+      #btn-main.state-idle {
+        background-color: #8B1A2A;
+        color: #FFFFFF;
+        border: 3px solid #8B1A2A;
+        filter: url(#btnSketch);
+      }
+      #btn-main.state-idle:hover:not(:disabled) {
+        background-color: #6B0F1A;
+        border-color: #6B0F1A;
       }
 
-      #btn-ig {
-        background-color: #E4405F;
-        color: white;
+      /* Mode "Action" : bordeaux clair pour inciter à cliquer (raccord dashboard) */
+      #btn-main.state-action {
+        background-color: #C9273D;
+        color: #FFFFFF;
+        border: 3px solid #C9273D;
+        filter: url(#btnSketch);
+      }
+      #btn-main.state-action:hover:not(:disabled) {
+        background-color: #8B1A2A;
+        border-color: #8B1A2A;
       }
 
-      #btn-ig:hover {
-        background-color: #C1345C;
+      /* Mode "J'arrête la roue" : bordeaux foncé pour stopper */
+      #btn-main.state-stop {
+        background-color: #6B0F1A;
+        color: #FFFFFF;
+        border: 3px solid #6B0F1A;
+        filter: url(#btnSketch);
       }
-
-      #btn-stop {
-        background-color: var(--primary);
-        color: white;
-      }
-
-      #btn-stop:hover {
-        background-color: var(--primary-dark);
+      #btn-main.state-stop:hover:not(:disabled) {
+        background-color: #4A0A12;
+        border-color: #4A0A12;
       }
 
       .button-sub {
-        font-size: 11px;
-        color: var(--text-dark);
-        opacity: 0.7;
-        font-family: "Inter", sans-serif;
-      }
-
-      #btn-ig {
-        display: flex !important;
-        flex-direction: column;
-        align-items: center;
-        gap: 4px;
-        background-color: #E4405F;
-        color: white;
-      }
-
-      #btn-ig:hover {
-        background-color: #C1345C;
-      }
-
-      #btn-ig span {
-        font-size: 14px;
-        font-weight: 700;
-      }
-
-      #btn-ig .button-sub {
-        color: white;
+        font-size: 13px;
+        color: #5C3A3A;
         opacity: 0.9;
-        font-size: 10px;
+        font-family: "Inter", sans-serif;
+        margin-top: 4px;
+        text-shadow: none;
       }
 
       /* ════════════════════════════════════════════════
@@ -340,93 +385,296 @@
       .overlay {
         position: fixed;
         inset: 0;
-        background: rgba(0, 0, 0, 0.6);
+        background: rgba(139, 26, 42, 0.12);
         display: none;
         align-items: center;
         justify-content: center;
         z-index: 100;
+        padding: 16px;
       }
 
       .overlay.active {
         display: flex;
       }
 
+      /* Popup générique (par défaut : thème CLAIR / CLAIM) */
       .popup {
-        background: white;
+        background: #FFFFFF;
         border-radius: 24px;
-        padding: 32px;
-        max-width: 400px;
-        width: 90%;
+        padding: 32px 28px;
+        max-width: 460px;
+        width: 100%;
         text-align: center;
-        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        box-shadow: 0 10px 40px rgba(139, 26, 42, 0.15), 0 2px 8px rgba(0, 0, 0, 0.08);
+        position: relative;
+        color: var(--text-dark);
       }
 
       .popup h2 {
-        font-size: 28px;
-        color: var(--primary);
-        margin-bottom: 12px;
+        font-size: 30px;
+        color: #C9273D;
+        margin: 0 0 16px 0;
         font-family: "Anton", sans-serif;
+        letter-spacing: 1px;
+        text-transform: uppercase;
       }
 
       .popup p {
         color: var(--text-dark);
-        font-size: 14px;
-        line-height: 1.6;
-        margin-bottom: 20px;
+        font-size: 15px;
+        line-height: 1.5;
+        margin-bottom: 18px;
       }
 
+      /* ── Form (image 1 — fond rouge + encadré + RGPD) ── */
       .popup-form {
         display: flex;
         flex-direction: column;
-        gap: 12px;
-        margin-bottom: 20px;
+        gap: 14px;
+        margin-bottom: 14px;
       }
-
-      .popup-form input {
-        padding: 10px 12px;
-        border: 2px solid var(--beige-dark);
-        border-radius: 12px;
+      .popup-emoji {
+        font-size: 72px;
+        line-height: 1;
+        margin: 4px 0 12px 0;
+        filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.25));
+      }
+      .popup-message-box {
+        background: #FDF1E6;
+        border: 2px solid #E8DFD4;
+        border-radius: 16px;
+        padding: 18px 20px;
+        margin: 8px 0 20px 0;
+        text-align: center;
+      }
+      .popup-message-box .msg-title {
+        font-family: "Anton", sans-serif;
+        font-size: 22px;
+        color: #8B1A2A;
+        letter-spacing: 1px;
+        margin-bottom: 6px;
+        text-transform: uppercase;
+      }
+      .popup-message-box .msg-sub {
         font-size: 14px;
-        font-family: "Inter", sans-serif;
+        color: #5C3A3A;
+        line-height: 1.4;
       }
-
+      .popup-form input {
+        padding: 16px 18px;
+        border: 2px solid #E8DFD4;
+        border-radius: 16px;
+        font-size: 16px;
+        font-family: "Inter", sans-serif;
+        background: #FFFFFF;
+        color: #3C2D2D;
+        width: 100%;
+        transition: all 0.2s ease;
+      }
+      .popup-form input::placeholder {
+        color: #A89B8B;
+      }
       .popup-form input:focus {
         outline: none;
-        border-color: var(--primary);
-        box-shadow: 0 0 0 3px rgba(139, 58, 58, 0.1);
+        border-color: #8B1A2A;
+        background: #FFFFFF;
+        box-shadow: 0 0 0 3px rgba(139, 26, 42, 0.12);
+      }
+      .popup-form input:invalid:not(:placeholder-shown) {
+        border-color: #E4405F;
       }
 
-      .popup-form input:invalid {
-        border-color: #dc2626;
+      .popup-rgpd {
+        font-size: 11px;
+        color: #8B7A6B;
+        line-height: 1.5;
+        margin: 14px 0 18px 0;
+        text-align: center;
+        font-style: normal;
       }
 
-      .error-message {
-        color: #dc2626;
-        font-size: 12px;
+      /* Grand bouton "Retenter ma chance" : bordeaux plein avec texte blanc (flat design) */
+      .popup-btn-primary {
+        background-color: #8B1A2A;
+        color: #FFFFFF;
+        padding: 18px 24px;
         margin-top: 4px;
-        display: none;
+        font-family: "Anton", sans-serif;
+        font-size: 18px;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        border: none;
+        border-radius: 999px;
+        cursor: pointer;
+        transition: background-color 0.2s ease;
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        filter: url(#btnSketch);
+      }
+      .popup-btn-primary:hover {
+        background-color: #6B0F1A;
       }
 
-      .error-message.show {
-        display: block;
+      .popup-link-secondary {
+        background: transparent;
+        border: none;
+        color: #8B1A2A;
+        font-size: 14px;
+        margin-top: 12px;
+        cursor: pointer;
+        font-family: "Inter", sans-serif;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+        padding: 8px 16px;
+        transition: color 0.2s ease;
+      }
+      .popup-link-secondary:hover {
+        color: #6B0F1A;
       }
 
-      .popup-form label {
-        font-size: 12px;
-        color: var(--text-dark);
-        text-align: left;
-        opacity: 0.7;
-      }
-
+      /* Ancien .popup-btn conservé pour rétro-compat (utilisé dans le loader) */
       .popup-btn {
         background-color: var(--primary);
         color: white;
-        padding: 12px;
+        padding: 14px 16px;
         margin-top: 12px;
+        font-family: "Anton", sans-serif;
+        font-size: 16px;
+        letter-spacing: 0.5px;
+        text-transform: uppercase;
+        border: none;
+        border-radius: 14px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        width: 100%;
       }
-
       .popup-btn:hover {
         background-color: var(--primary-dark);
+      }
+      .popup-btn.secondary {
+        background-color: var(--beige-dark);
+        color: var(--text-dark);
+      }
+      .popup-btn.secondary:hover {
+        background-color: #c0b4a4;
+      }
+
+      /* ════════════════════════════════════════════════
+         POPUP DE VALIDATION (loader) — thème SOMBRE
+         image 2 : fond noir, "Pas encore fait ?",
+         bouton rose "Suivez-nous sur Instagram",
+         logo au centre, "Nous vérifions actuellement
+         votre action..." + barre de progression
+      ════════════════════════════════════════════════ */
+      .popup.popup-dark {
+        background: #FDF1E6;
+        color: #3C2D2D;
+        padding: 32px 28px;
+        max-width: 440px;
+        border: 2px solid #E8DFD4;
+      }
+      .popup.popup-dark h2 {
+        color: #8B1A2A;
+        font-size: 22px;
+        margin-bottom: 20px;
+        font-family: "Inter", sans-serif;
+        font-weight: 800;
+        letter-spacing: 0.3px;
+        text-transform: none;
+      }
+      .loader-action-btn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        width: 100%;
+        padding: 18px 24px;
+        background: #8B1A2A;
+        color: #FFFFFF;
+        border: none;
+        border-radius: 999px;
+        font-family: "Anton", sans-serif;
+        font-size: 17px;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        cursor: pointer;
+        margin-bottom: 24px;
+        transition: background-color 0.2s ease;
+        filter: url(#btnSketch);
+      }
+      .loader-action-btn:hover {
+        background: #6B0F1A;
+      }
+      .loader-logo-circle {
+        width: 96px;
+        height: 96px;
+        border-radius: 50%;
+        background: #FFFFFF;
+        border: 3px solid #8B1A2A;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 4px auto 18px auto;
+        overflow: hidden;
+      }
+      .loader-logo-circle img,
+      .loader-logo-circle svg {
+        width: 80%;
+        height: 80%;
+        object-fit: contain;
+      }
+      .loader-logo-circle .loader-logo-placeholder {
+        color: #8B1A2A;
+        font-family: "Caveat", cursive;
+        font-size: 18px;
+        font-weight: 700;
+        text-align: center;
+        line-height: 1.1;
+      }
+      .loader-msg-text {
+        color: #3C2D2D;
+        font-size: 16px;
+        line-height: 1.5;
+        margin: 4px 0 18px 0;
+        font-weight: 600;
+      }
+      .loader-progress {
+        width: 100%;
+        height: 6px;
+        background: #E8DFD4;
+        border-radius: 3px;
+        overflow: hidden;
+        margin-top: 8px;
+      }
+      .loader-progress-bar {
+        height: 100%;
+        background: #8B1A2A;
+        width: 0%;
+        border-radius: 3px;
+        transition: width 1s linear;
+      }
+
+      /* Ancien .spinner (conservé en fallback) */
+      .spinner {
+        width: 56px;
+        height: 56px;
+        border: 5px solid var(--beige-dark);
+        border-top-color: var(--primary);
+        border-radius: 50%;
+        animation: spin-loader 0.9s linear infinite;
+        margin: 12px auto 20px;
+      }
+      @keyframes spin-loader {
+        to { transform: rotate(360deg); }
+      }
+      .loader-text {
+        font-size: 13px;
+        color: var(--text-dark);
+        opacity: 0.7;
+        margin-top: 8px;
       }
 
       /* ════════════════════════════════════════════════
@@ -438,14 +686,49 @@
         }
 
         .popup {
-          padding: 24px;
+          padding: 18px 16px;
+          max-height: calc(100vh - 32px);
+          overflow-y: auto;
         }
+        .popup-emoji { font-size: 48px; }
+        .popup h2 { font-size: 22px; margin-bottom: 8px; }
+        .popup p { font-size: 13px; margin-bottom: 8px; }
+        .popup-message-box { padding: 12px 14px; margin: 4px 0 12px 0; }
+        .popup-message-box .msg-title { font-size: 16px; }
+        .popup-message-box .msg-sub { font-size: 12px; }
+        .popup-form { gap: 8px; margin-bottom: 8px; }
+        .popup-form input { padding: 11px 14px; font-size: 15px; border-radius: 12px; }
+        .popup-btn-primary { font-size: 14px; padding: 12px 18px; border-radius: 999px; }
+        .popup-rgpd { font-size: 10px; margin: 8px 0 10px 0; }
+        .popup-link-secondary { font-size: 12px; padding: 6px 12px; }
 
         .header-content h1 {
-          font-size: 28px;
+          font-size: 32px;
         }
+
+        #btn-main {
+          font-size: 18px;
+          padding: 20px 24px;
+          border-radius: 999px;
+          gap: 10px;
+        }
+        #btn-main-icon {
+          font-size: 24px;
+        }
+        #btn-main-text {
+          font-size: 18px;
+        }
+        .loader-action-btn { font-size: 15px; padding: 16px 20px; }
       }
     </style>
+    <svg width="0" height="0" style="position:absolute;pointer-events:none;" aria-hidden="true">
+      <defs>
+        <filter id="btnSketch" x="-3%" y="-3%" width="106%" height="106%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="2" seed="9" result="noise" />
+          <feDisplacementMap in="SourceGraphic" in2="noise" scale="2.2" />
+        </filter>
+      </defs>
+    </svg>
   </head>
   <body>
     <div class="bg">
@@ -461,64 +744,125 @@
       </div>
 
       <div class="wheel-container">
+        <div class="wheel-pointer" aria-hidden="true">
+          <svg width="46" height="64" viewBox="0 0 46 64" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <filter id="pointerSketch" x="-15%" y="-15%" width="130%" height="130%">
+                <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="3" result="noise" />
+                <feDisplacementMap in="SourceGraphic" in2="noise" scale="2" />
+              </filter>
+            </defs>
+            <g filter="url(#pointerSketch)">
+              <!-- Corps principal de la flèche (pointe vers le bas) — noir avec contour blanc épais -->
+              <path d="M 5 6 L 23 60 L 41 6 Q 41 4 39 4 L 7 4 Q 5 4 5 6 Z"
+                    fill="#111827" stroke="#FFFFFF" stroke-width="2.2" stroke-linejoin="round" />
+              <!-- Hachures sketch à l'intérieur pour effet dessiné -->
+              <line x1="11" y1="10" x2="14" y2="18" stroke="#FFFFFF" stroke-width="1.1" stroke-linecap="round" opacity="0.75" />
+              <line x1="23" y1="10" x2="23" y2="22" stroke="#FFFFFF" stroke-width="1.1" stroke-linecap="round" opacity="0.75" />
+              <line x1="35" y1="10" x2="32" y2="18" stroke="#FFFFFF" stroke-width="1.1" stroke-linecap="round" opacity="0.75" />
+              <line x1="17" y1="14" x2="20" y2="28" stroke="#FFFFFF" stroke-width="1.1" stroke-linecap="round" opacity="0.75" />
+              <line x1="29" y1="14" x2="26" y2="28" stroke="#FFFFFF" stroke-width="1.1" stroke-linecap="round" opacity="0.75" />
+            </g>
+          </svg>
+        </div>
         <div class="wheel-wrapper">
-          <img class="girl-fixed" src="/assets/wheel-girl.png" alt="Girl spinning wheel" />
           <div class="wheel-svg-container">
             <svg class="wheel-svg" viewBox="0 0 300 300" id="wheel-svg"></svg>
+          </div>
+        </div>
+        <div class="wheel-center" aria-hidden="true">
+          <img class="wheel-center-logo" alt="" />
+          <div class="wheel-center-sketch" aria-hidden="true">
+            <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <filter id="centerSketch" x="-15%" y="-15%" width="130%" height="130%">
+                  <feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="2" seed="11" result="noise" />
+                  <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.6" />
+                </filter>
+              </defs>
+              <!-- Double contour blanc tremblé pour effet dessiné à la main -->
+              <circle cx="50" cy="50" r="48" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" filter="url(#centerSketch)" />
+              <circle cx="50" cy="50" r="46" fill="none" stroke="#FFFFFF" stroke-width="1.2" stroke-linecap="round" opacity="0.85" filter="url(#centerSketch)" />
+            </svg>
           </div>
         </div>
       </div>
 
       <div class="button-group">
-        <div id="s-idle">
-          <button id="btn-jouer">Lancer la roue</button>
-          <div class="button-sub" id="btn-sub">Clique pour tourner</div>
-        </div>
-        <button id="btn-ig" style="display: none;">
-          <span id="btn-text">Suivre</span>
-          <div class="button-sub" id="btn-sub-ig">pour débloquer l'arrêt</div>
+        <button id="btn-main" class="state-idle" data-state="idle">
+          <span id="btn-main-icon">🎯</span>
+          <span id="btn-main-text">Lancer le jeu</span>
         </button>
-        <button id="btn-stop" style="display: none;">J'arrête la roue</button>
+        <div class="button-sub" id="btn-sub">Clique pour commencer</div>
       </div>
     </div>
 
-    <!-- Overlays for win/loss/confirmation -->
-    <div id="overlay-action-confirm" class="overlay">
+    <!-- Loader : vérification d'action (3s) — thème sombre (image 2) -->
+    <div id="overlay-loader" class="overlay">
+      <div class="popup popup-dark">
+        <h2 id="loader-title">Pas encore fait ?</h2>
+        <button type="button" class="loader-action-btn" id="loader-action-btn">
+          <span id="loader-action-icon">📸</span>
+          <span id="loader-action-text">SUIVEZ-NOUS SUR INSTAGRAM</span>
+        </button>
+        <div class="loader-logo-circle" id="loader-logo-circle">
+          <span class="loader-logo-placeholder">Logo</span>
+        </div>
+        <p class="loader-msg-text" id="loader-msg">Nous vérifions actuellement<br />votre action...</p>
+        <div class="loader-progress" aria-hidden="true">
+          <div class="loader-progress-bar" id="loader-progress-bar"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Formulaire de claim (après gain) — thème rouge (image 1) -->
+    <div id="overlay-claim" class="overlay">
       <div class="popup">
-        <h2 id="action-title">Suivez-nous pour débloquer</h2>
-        <p id="action-desc" style="margin-bottom: 24px;">Suivez notre compte pour arrêter la roue</p>
-        <button id="btn-action-link" class="popup-btn" style="margin-bottom: 12px;">Ouvrir</button>
-        <button id="btn-action-confirm" class="popup-btn">J'ai suivi</button>
-        <button id="btn-action-cancel" class="popup-btn" style="background-color: var(--beige-dark); color: var(--text-dark);">Annuler</button>
+        <div class="popup-emoji" id="claim-emoji">🎉</div>
+        <h2 id="claim-title">Bravo !</h2>
+        <p id="claim-prize" style="margin-bottom: 0;">Tu as gagné : <strong id="claim-prize-name"></strong></p>
+        <div class="popup-message-box">
+          <div class="msg-title">Récupère ton lot !</div>
+          <div class="msg-sub">Laisse tes coordonnées pour recevoir ton gain 🏪</div>
+        </div>
+        <form id="form-claim" class="popup-form" novalidate>
+          <input type="text" id="claim-name" placeholder="Ton prénom" required minlength="2" />
+          <input type="tel" id="claim-phone" placeholder="06 ou 07..." required pattern="[0-9 +]{8,}" />
+          <input type="email" id="claim-email" placeholder="ton@email.com" required />
+          <button type="submit" class="popup-btn-primary" id="btn-claim-submit">
+            <span>VALIDER MON GAIN</span>
+            <span>🏆</span>
+          </button>
+        </form>
+        <p class="popup-rgpd">
+          En cliquant sur « Valider mon gain », j'accepte que mes informations soient collectées et utilisées pour m'envoyer mon lot. Je pourrai me désinscrire à tout moment.
+        </p>
+        <button type="button" class="popup-link-secondary" id="btn-retry">Retenter ma chance 🎲</button>
       </div>
     </div>
 
-    <div id="overlay-win" class="overlay">
-      <div class="popup">
-        <h2 id="win-title">Félicitations !</h2>
-        <p id="win-prize">Vous avez gagné !</p>
-        <p id="win-sub" style="font-size: 12px; opacity: 0.8;">Montre cet écran à la caisse</p>
-        <button id="btn-win" class="popup-btn">Rejouer</button>
-      </div>
-    </div>
-
+    <!-- Popup perte (sans gain) — thème rouge (image 1) -->
     <div id="overlay-loss" class="overlay">
       <div class="popup">
-        <h2>Dommage !</h2>
-        <p>Retente ta chance !</p>
+        <div class="popup-emoji" id="loss-emoji">😩</div>
+        <h2 id="loss-title">Dommage !</h2>
+        <div class="popup-message-box">
+          <div class="msg-title">Retente ta chance !</div>
+          <div class="msg-sub" id="loss-msg">Laisse tes coordonnées pour un 2e spin 🏪</div>
+        </div>
         <form id="form-loss" class="popup-form" novalidate>
-          <div>
-            <label for="loss-name">Nom</label>
-            <input type="text" id="loss-name" placeholder="Votre nom" required minlength="2" />
-            <div class="error-message" id="error-name">Veuillez entrer un nom valide</div>
-          </div>
-          <div>
-            <label for="loss-email">Email</label>
-            <input type="email" id="loss-email" placeholder="votre@email.com" required />
-            <div class="error-message" id="error-email">Veuillez entrer un email valide</div>
-          </div>
-          <button type="submit" class="popup-btn">Retenter ma chance</button>
+          <input type="text" id="loss-name" placeholder="Ton prénom" required minlength="2" />
+          <input type="tel" id="loss-phone" placeholder="06 ou 07..." required pattern="[0-9 +]{8,}" />
+          <input type="email" id="loss-email" placeholder="ton@email.com" required />
+          <button type="submit" class="popup-btn-primary" id="btn-loss-submit">
+            <span>RETENTER MA CHANCE</span>
+            <span>🏪</span>
+          </button>
         </form>
+        <p class="popup-rgpd">
+          En cliquant sur « Retenter ma chance », j'accepte que mes informations soient collectées par Nefs Berliner et utilisées pour m'envoyer mon lot. Je pourrai me désinscrire à tout moment.
+        </p>
+        <button type="button" class="popup-link-secondary" id="btn-no-thanks">Non merci, au revoir 👋</button>
       </div>
     </div>
 
@@ -598,16 +942,17 @@
         gameLanguage: "fr",
         gameTitle: "TOURNE & GAGNE !",
         gameSubtitle: "100% Gratuit — Tente ta chance !",
+        brandName: "Nefs Berliner",
         logoImageSrc: null,
         segments: [
-          { label: "PERDU", emoji: "😒", win: false },
-          { label: "BOISSON", emoji: "🥤", win: true },
-          { label: "PERDU", emoji: "😒", win: false },
-          { label: "FRITE", emoji: "🍟", win: true },
-          { label: "PERDU", emoji: "😒", win: false },
-          { label: "KEBAB", emoji: "🌮", win: true },
-          { label: "PERDU", emoji: "😒", win: false },
-          { label: "TIRAMISU", emoji: "🍰", win: true },
+          { label: "PERDU", emoji: "😒", win: false, color: "white" },
+          { label: "BOISSON", emoji: "🥤", win: true, color: "black" },
+          { label: "PERDU", emoji: "😒", win: false, color: "white" },
+          { label: "FRITE", emoji: "🍟", win: true, color: "black" },
+          { label: "PERDU", emoji: "😒", win: false, color: "white" },
+          { label: "KEBAB", emoji: "🌮", win: true, color: "black" },
+          { label: "PERDU", emoji: "😒", win: false, color: "white" },
+          { label: "TIRAMISU", emoji: "🍰", win: true, color: "black" },
         ],
         lossProbabilityPct: 10,
         actions: [],
@@ -669,6 +1014,23 @@
         } catch (e) {}
       })();
 
+      // Force 8 segments en alternance noir / blanc (toujours)
+      function normalizeToEightAlternating(segments) {
+        const base = Array.isArray(segments) && segments.length > 0 ? segments : CONFIG.segments;
+        const out = [];
+        const N = 8;
+        for (let i = 0; i < N; i += 1) {
+          const src = base[i % base.length];
+          out.push({
+            label: src.label,
+            emoji: src.emoji,
+            win: !!src.win,
+            color: i % 2 === 0 ? "black" : "white",
+          });
+        }
+        return out;
+      }
+
       (function applyStoredActions() {
         try {
           let actions = null;
@@ -729,112 +1091,231 @@
       })();
 
       /* ════════════════════════════════════════════════
-         WHEEL SVG RENDERING
+         WHEEL SVG RENDERING (noir & blanc, effet dessin)
       ════════════════════════════════════════════════ */
+
+      // Petite fonction de bruit déterministe pour le wobble manuel
+      function sketchJitter(a, b) {
+        const v = Math.sin(a * 928.371 + b * 412.13) * 43758.5453;
+        return (v - Math.floor(v)) - 0.5;
+      }
+
+      // Trace une ligne droite en pointillés tremblés (rendu fait-main)
+      function roughLine(x1, y1, x2, y2, jitter) {
+        const dist = Math.hypot(x2 - x1, y2 - y1);
+        const steps = Math.max(3, Math.ceil(dist / 4));
+        let d = "";
+        for (let i = 0; i <= steps; i += 1) {
+          const t = i / steps;
+          const jx = sketchJitter(i, t) * jitter;
+          const jy = sketchJitter(t, i) * jitter;
+          const x = x1 + (x2 - x1) * t + jx;
+          const y = y1 + (y2 - y1) * t + jy;
+          d += (i === 0 ? "M" : "L") + x.toFixed(2) + " " + y.toFixed(2) + " ";
+        }
+        return d;
+      }
+
+      // Trace un arc en pointillés tremblés
+      function roughArc(cx, cy, radius, startAngle, endAngle, jitter) {
+        const steps = Math.max(16, Math.ceil(Math.abs(endAngle - startAngle) * 24));
+        let d = "";
+        for (let i = 0; i <= steps; i += 1) {
+          const t = i / steps;
+          const angle = startAngle + (endAngle - startAngle) * t;
+          const r = radius + sketchJitter(i, angle) * jitter;
+          const x = cx + r * Math.cos(angle);
+          const y = cy + r * Math.sin(angle);
+          d += (i === 0 ? "M" : "L") + x.toFixed(2) + " " + y.toFixed(2) + " ";
+        }
+        return d;
+      }
+
+      // Découpe un label en lignes pour qu'il tienne dans un secteur (max 10 chars / ligne, jusqu'à 30 chars total)
+      // AUCUNE troncature : on coupe par mots, et si un mot est trop long on le coupe en blocs
+      function wrapLabel(rawLabel, maxCharsPerLine = 10) {
+        const label = String(rawLabel || "").trim();
+        if (!label) return [""];
+        const words = label.split(/\s+/);
+        const lines = [];
+        let current = "";
+        for (const word of words) {
+          // Si le mot lui-même est trop long, on le découpe en blocs
+          if (word.length > maxCharsPerLine) {
+            // Flush current line first
+            if (current) {
+              lines.push(current);
+              current = "";
+            }
+            for (let i = 0; i < word.length; i += maxCharsPerLine) {
+              const chunk = word.slice(i, i + maxCharsPerLine);
+              if (i + maxCharsPerLine < word.length) {
+                lines.push(chunk);
+              } else {
+                current = chunk;
+              }
+            }
+            continue;
+          }
+          const candidate = current ? current + " " + word : word;
+          if (candidate.length <= maxCharsPerLine) {
+            current = candidate;
+          } else {
+            if (current) lines.push(current);
+            current = word;
+          }
+        }
+        if (current) lines.push(current);
+        // Sécurité : on garde au max 3 lignes pour ne pas exploser le secteur
+        return lines.slice(0, 3);
+      }
+
+      // Calcule une font-size pour que le texte tienne dans le segment
+      function labelFontSize(label) {
+        // 16px : typo grosse et lisible, sur une seule ligne
+        return 16;
+      }
+
       function createWheelSVG() {
         const svg = document.getElementById("wheel-svg");
         svg.innerHTML = "";
-        const segments = CONFIG.segments;
+        // Force 8 segments en alternance noir / blanc, peu importe la config chargée
+        const segments = normalizeToEightAlternating(CONFIG.segments);
         const segmentCount = segments.length;
         const segmentAngle = (2 * Math.PI) / segmentCount;
         const centerX = 150;
         const centerY = 150;
-        const radius = 120;
+        // Rayons : les segments vont JUSQU'AU bord intérieur de la couronne
+        // pour qu'il n'y ait AUCUN espace vide entre les secteurs et la couronne
+        const radius = 138;        // rayon des secteurs (touche ringInner)
+        const ringInner = 138;     // bord intérieur de la couronne
+        const ringOuter = 144;     // bord extérieur de la couronne (6px de couronne)
 
-        // Draw segments
+        // Filtre SVG turbulence + displacement pour effet croquis
+        const defs = document.createElementNS("http://www.w3.org/2000/svg", "defs");
+        defs.innerHTML = `
+          <filter id="wheelSketch" x="-10%" y="-10%" width="120%" height="120%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="7" result="noise" />
+            <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.4" />
+          </filter>
+          <pattern id="wheelHatch" patternUnits="userSpaceOnUse" width="5" height="5" patternTransform="rotate(45)">
+            <rect width="5" height="5" fill="#FFFFFF" />
+            <line x1="0" y1="0" x2="0" y2="5" stroke="#111827" stroke-width="2.2" />
+          </pattern>
+        `;
+        svg.appendChild(defs);
+
+        // Groupe avec filtre sketch appliqué à toute la roue
+        const wheelGroup = document.createElementNS("http://www.w3.org/2000/svg", "g");
+        wheelGroup.setAttribute("filter", "url(#wheelSketch)");
+        svg.appendChild(wheelGroup);
+
+        // Draw segments — path SIMPLE sans jitter au centre, pour qu'ils soient bien PLEINs
         segments.forEach((segment, i) => {
-          const startAngle = i * segmentAngle;
-          const endAngle = (i + 1) * segmentAngle;
+          const startAngle = i * segmentAngle - Math.PI / 2;
+          const endAngle = (i + 1) * segmentAngle - Math.PI / 2;
 
-          const x1 = centerX + radius * Math.cos(startAngle - Math.PI / 2);
-          const y1 = centerY + radius * Math.sin(startAngle - Math.PI / 2);
-          const x2 = centerX + radius * Math.cos(endAngle - Math.PI / 2);
-          const y2 = centerY + radius * Math.sin(endAngle - Math.PI / 2);
+          const x1 = centerX + radius * Math.cos(startAngle);
+          const y1 = centerY + radius * Math.sin(startAngle);
+          const x2 = centerX + radius * Math.cos(endAngle);
+          const y2 = centerY + radius * Math.sin(endAngle);
 
           const largeArc = segmentAngle > Math.PI ? 1 : 0;
 
+          // Path simple : du CENTRE exact -> au bord start -> arc -> au bord end -> retour centre
           const pathData = [
             `M ${centerX} ${centerY}`,
-            `L ${x1} ${y1}`,
-            `A ${radius} ${radius} 0 ${largeArc} 1 ${x2} ${y2}`,
+            `L ${x1.toFixed(2)} ${y1.toFixed(2)}`,
+            `A ${radius} ${radius} 0 ${largeArc} 1 ${x2.toFixed(2)} ${y2.toFixed(2)}`,
             "Z",
           ].join(" ");
 
           const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
           path.setAttribute("d", pathData);
-          path.setAttribute("fill", segment.win ? "#A85050" : "#FFFFFF");
-          path.setAttribute("stroke", "#8B3A3A");
-          path.setAttribute("stroke-width", "2");
-          svg.appendChild(path);
+          // Alternance stricte noir / blanc
+          const isBlack = i % 2 === 0;
+          path.setAttribute("fill", isBlack ? "#111827" : "#F5F5F5");
+          path.setAttribute("stroke", "#111827");
+          path.setAttribute("stroke-width", "2.2");
+          path.setAttribute("stroke-linejoin", "miter");
+          wheelGroup.appendChild(path);
 
-          // Add label
+          // Texte du gain — typo DESSIN (Patrick Hand), orienté dans la HAUTEUR du segment
+          // (le long du rayon, lecture de l'extérieur vers le centre / de haut en bas)
+          // Sur UNE SEULE LIGNE : pas de wrap, le label s'affiche en entier
+          // (autorise jusqu'à ~30 chars, accepte un léger débordement sur les segments courts)
           const midAngle = startAngle + segmentAngle / 2;
-          const labelRadius = radius * 0.65;
-          const labelX = centerX + labelRadius * Math.cos(midAngle - Math.PI / 2);
-          const labelY = centerY + labelRadius * Math.sin(midAngle - Math.PI / 2);
-
+          const midAngleDeg = (midAngle * 180) / Math.PI;
+          const labelRadius = radius * 0.72;
+          const labelX = centerX + labelRadius * Math.cos(midAngle);
+          const labelY = centerY + labelRadius * Math.sin(midAngle);
+          const fSize = labelFontSize(segment.label);
+          // Texte brut, en MAJUSCULES, sans troncature, sur une seule ligne
           const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
           text.setAttribute("x", labelX);
           text.setAttribute("y", labelY);
           text.setAttribute("text-anchor", "middle");
           text.setAttribute("dominant-baseline", "middle");
-          text.setAttribute("font-family", "Anton, Arial, sans-serif");
-          text.setAttribute("font-size", "12");
+          text.setAttribute("font-family", '"Patrick Hand", "Caveat", "Comic Sans MS", cursive');
+          text.setAttribute("font-size", String(fSize));
           text.setAttribute("font-weight", "700");
-          text.setAttribute("fill", segment.win ? "white" : "#3C2D2D");
+          text.setAttribute("fill", isBlack ? "#F5F5F5" : "#111827");
+          // PAS de textLength : on laisse le texte prendre sa largeur naturelle basée sur font-size
+          // (sinon textLength écrase font-size en étirant les glyphes)
+          // Rotation radiale : le texte suit le rayon (de l'extérieur vers le centre)
+          // Pour que la lecture soit de haut en bas, on tourne de midAngleDeg
+          text.setAttribute("transform", `rotate(${midAngleDeg.toFixed(2)} ${labelX.toFixed(2)} ${labelY.toFixed(2)})`);
           text.setAttribute("pointer-events", "none");
-          text.textContent = segment.label;
-          svg.appendChild(text);
-
-          // Add emoji
-          if (segment.emoji) {
-            const emojiX = centerX + labelRadius * 0.85 * Math.cos(midAngle - Math.PI / 2);
-            const emojiY = centerY + labelRadius * 0.85 * Math.sin(midAngle - Math.PI / 2);
-            const emoji = document.createElementNS("http://www.w3.org/2000/svg", "text");
-            emoji.setAttribute("x", emojiX);
-            emoji.setAttribute("y", emojiY);
-            emoji.setAttribute("text-anchor", "middle");
-            emoji.setAttribute("dominant-baseline", "middle");
-            emoji.setAttribute("font-size", "18");
-            emoji.setAttribute("pointer-events", "none");
-            emoji.textContent = segment.emoji;
-            svg.appendChild(emoji);
-          }
+          text.textContent = String(segment.label || "").toUpperCase();
+          wheelGroup.appendChild(text);
         });
 
-        // Draw center circle (hub)
-        const hub = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-        hub.setAttribute("cx", centerX);
-        hub.setAttribute("cy", centerY);
-        hub.setAttribute("r", "35");
-        hub.setAttribute("fill", "#E8DCC8");
-        hub.setAttribute("stroke", "#8B3A3A");
-        hub.setAttribute("stroke-width", "2");
-        hub.setAttribute("id", "hub");
-        svg.appendChild(hub);
+        // Couronne hachurée FINE et OPAQUE (fond blanc + hachures noires nettes)
+        // Anneau construit en path simple, sans jitters, pour qu'il n'y ait aucun trou
+        const ringD = [
+          `M ${centerX + ringOuter} ${centerY}`,
+          `A ${ringOuter} ${ringOuter} 0 1 1 ${centerX - ringOuter} ${centerY}`,
+          `A ${ringOuter} ${ringOuter} 0 1 1 ${centerX + ringOuter} ${centerY}`,
+          "Z",
+          `M ${centerX + ringInner} ${centerY}`,
+          `A ${ringInner} ${ringInner} 0 1 0 ${centerX - ringInner} ${centerY}`,
+          `A ${ringInner} ${ringInner} 0 1 0 ${centerX + ringInner} ${centerY}`,
+          "Z",
+        ].join(" ");
+        const ring = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        ring.setAttribute("d", ringD);
+        ring.setAttribute("fill", "url(#wheelHatch)");
+        ring.setAttribute("fill-rule", "evenodd");
+        ring.setAttribute("stroke", "none");
+        ring.setAttribute("pointer-events", "none");
+        wheelGroup.appendChild(ring);
 
-        // Add logo if available
-        if (CONFIG.logoImageSrc) {
-          const image = document.createElementNS("http://www.w3.org/2000/svg", "image");
-          image.setAttribute("x", centerX - 25);
-          image.setAttribute("y", centerY - 25);
-          image.setAttribute("width", "50");
-          image.setAttribute("height", "50");
-          image.setAttributeNS("http://www.w3.org/1999/xlink", "href", CONFIG.logoImageSrc);
-          image.setAttribute("preserveAspectRatio", "xMidYMid slice");
-          svg.appendChild(image);
-        } else {
-          const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
-          text.setAttribute("x", centerX);
-          text.setAttribute("y", centerY);
-          text.setAttribute("text-anchor", "middle");
-          text.setAttribute("dominant-baseline", "middle");
-          text.setAttribute("font-family", "Anton, Arial, sans-serif");
-          text.setAttribute("font-size", "28");
-          text.setAttribute("fill", "#8B3A3A");
-          text.setAttribute("pointer-events", "none");
-          text.textContent = "🎁";
-          svg.appendChild(text);
+        // Contour tremblé épais sur le bord extérieur (style compas)
+        const outerPath = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        outerPath.setAttribute("d", roughArc(centerX, centerY, ringOuter, 0, 2 * Math.PI, 0.7));
+        outerPath.setAttribute("fill", "none");
+        outerPath.setAttribute("stroke", "#111827");
+        outerPath.setAttribute("stroke-width", "2.6");
+        outerPath.setAttribute("stroke-linecap", "round");
+        wheelGroup.appendChild(outerPath);
+
+        // Contour fin intérieur de la couronne
+        const innerRingPath = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        innerRingPath.setAttribute("d", roughArc(centerX, centerY, ringInner, 0, 2 * Math.PI, 0.4));
+        innerRingPath.setAttribute("fill", "none");
+        innerRingPath.setAttribute("stroke", "#111827");
+        innerRingPath.setAttribute("stroke-width", "1.2");
+        innerRingPath.setAttribute("stroke-linecap", "round");
+        wheelGroup.appendChild(innerRingPath);
+
+        // (Le rond central noir est un div HTML séparé, positionné par-dessus le SVG
+        // pour rester FIXE pendant que la roue tourne)
+
+        // Charger le logo custom dans le rond central
+        const logoImg = document.querySelector(".wheel-center-logo");
+        if (logoImg && CONFIG.logoImageSrc) {
+          logoImg.src = CONFIG.logoImageSrc;
+          logoImg.setAttribute("data-loaded", "true");
         }
       }
 
@@ -846,185 +1327,285 @@
       }
 
       /* ════════════════════════════════════════════════
-         STATE MANAGEMENT
+         STATE MANAGEMENT (nouveau flow 2026)
+         États: idle -> slow-spin -> verifying -> ready-to-stop -> spinning -> claim/loss
       ════════════════════════════════════════════════ */
       let state = "idle";
       let wheelAngle = 0;
       let wheelElement = null;
-      let girlElement = null;
       let animationFrameId = null;
-      let lastFrameTime = null;
-      let spinResult = null;
       let prizeIndex = null;
-      let actionConfirmResolver = null;
-      let actionConfirmPreviousFocus = null;
-      let currentActionUrl = null;
+      let currentActionIndex = 0;
+      const ACTION_LABELS = {
+        instagram: "Instagram",
+        facebook: "Facebook",
+        tiktok: "TikTok",
+        twitter: "Twitter / X",
+        google: "Google",
+        youtube: "YouTube",
+        snapchat: "Snapchat",
+        linkedin: "LinkedIn",
+      };
+      const ACTION_ICONS = {
+        instagram: "📸",
+        facebook: "📘",
+        tiktok: "🎵",
+        twitter: "🐦",
+        google: "⭐",
+        youtube: "▶️",
+        snapchat: "👻",
+        linkedin: "💼",
+      };
 
-      const SLOW_SPIN_RAD_PER_MS = (2 * Math.PI) / 20000;
-      const FAST_SPIN_RAD_PER_MS = (2 * Math.PI) / 420;
-
-      function advanceAngle(now, radPerMs) {
-        const ts = typeof now === "number" ? now : performance.now();
-        const prev = lastFrameTime === null ? ts : lastFrameTime;
-        const dt = Math.max(0, ts - prev);
-        lastFrameTime = ts;
-        wheelAngle = (wheelAngle + radPerMs * dt) % (2 * Math.PI);
+      function setMainButton(btnState, icon, text) {
+        const btn = document.getElementById("btn-main");
+        if (!btn) return;
+        btn.className = `state-${btnState}`;
+        btn.dataset.state = btnState;
+        document.getElementById("btn-main-icon").textContent = icon || "🎯";
+        document.getElementById("btn-main-text").textContent = text || "";
+        btn.disabled = false;
       }
 
-      function updateWheelRotation() {
-        if (wheelElement) {
-          wheelElement.style.transform = `rotate(${(wheelAngle * 180) / Math.PI}deg)`;
+      function setSubtitle(text) {
+        const el = document.getElementById("btn-sub");
+        if (el) el.textContent = text || "";
+      }
+
+      function setBtnDisabled(disabled) {
+        const btn = document.getElementById("btn-main");
+        if (btn) btn.disabled = !!disabled;
+      }
+
+      function getCurrentAction() {
+        if (!Array.isArray(CONFIG.actions) || CONFIG.actions.length === 0) return null;
+        return CONFIG.actions[currentActionIndex % CONFIG.actions.length];
+      }
+
+      function getActionLabel(action) {
+        const src = (action && action.source) || "";
+        return ACTION_LABELS[src] || src || "le réseau";
+      }
+
+      function getActionIcon(action) {
+        const src = (action && action.source) || "";
+        return ACTION_ICONS[src] || "📲";
+      }
+
+      /* Phase 1 : idle → slow-spin (la roue démarre lentement, bouton = action) */
+      function startSlowSpinPhase() {
+        const action = getCurrentAction();
+        if (!action) {
+          // Pas d'action configurée : on passe direct en ready-to-stop
+          state = "ready-to-stop";
+          setMainButton("stop", "🛑", "J'arrête la roue");
+          setSubtitle("C'est le moment de tenter ta chance !");
+          startContinuousSlowSpin();
+          return;
         }
+        state = "slow-spin";
+        setMainButton("action", getActionIcon(action), `Suivre sur ${getActionLabel(action)}`);
+        setSubtitle("Clique pour ouvrir l'action et débloquer la roue");
+        startContinuousSlowSpin();
       }
 
-      function slowSpinLoop(now) {
-        if (state !== "slow") return;
-        advanceAngle(now, SLOW_SPIN_RAD_PER_MS);
-        updateWheelRotation();
-        animationFrameId = requestAnimationFrame(slowSpinLoop);
-      }
-
-      function startSlowSpin() {
-        state = "slow";
-        lastFrameTime = null;
+      function startContinuousSlowSpin() {
         wheelElement = document.querySelector(".wheel-svg-container");
-        if (wheelElement) {
-          wheelElement.classList.add("spinning-slow");
-        }
-        setUI("slow");
-        animationFrameId = requestAnimationFrame(slowSpinLoop);
-      }
-
-      function startFastSpin() {
-        state = "fast";
-        lastFrameTime = null;
-
-        // Calculate final angle based on prize
-        const segmentCount = CONFIG.segments.length;
-        const segmentAngle = (2 * Math.PI) / segmentCount;
-        let targetSegment = prizeIndex;
-        if (targetSegment === null || targetSegment === undefined) {
-          // Randomly select a segment
-          targetSegment = Math.floor(Math.random() * segmentCount);
-        }
-
-        // Calculate rotations to reach the target segment (pointing up)
-        const baseRotation = targetSegment * segmentAngle;
-        const fullRotation = 10 * (2 * Math.PI); // Multiple full rotations
-        const finalAngle = fullRotation + baseRotation;
-
-        wheelElement = document.querySelector(".wheel-svg-container");
-        wheelElement.classList.remove("spinning-slow");
+        if (!wheelElement) return;
+        wheelElement.classList.remove("idle-spinning", "spinning-slow");
         wheelElement.style.animation = "none";
-        wheelElement.offsetHeight; // Trigger reflow
-        wheelElement.style.animation = `spin-fast 0.42s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards`;
-
-        setTimeout(() => {
-          wheelAngle = finalAngle % (2 * Math.PI);
-          updateWheelRotation();
-          wheelElement.classList.remove("spinning-fast");
-          state = "result";
-          showResult();
-        }, 420);
+        void wheelElement.offsetHeight; // reflow
+        // Animation CSS infinie (22s/tour), continue jusqu'au fast spin
+        wheelElement.style.animation = "idle-spin 6s linear infinite";
+        wheelElement.style.transform = `translate(-50%, -50%) rotate(${wheelAngle}rad)`;
       }
 
-      /* ════════════════════════════════════════════════
-         SPIN LOGIC
-      ════════════════════════════════════════════════ */
-      function selectRandomPrize() {
-        const segmentCount = CONFIG.segments.length;
-        let selectedIndex = Math.floor(Math.random() * segmentCount);
+      function stopContinuousSlowSpin() {
+        wheelElement = document.querySelector(".wheel-svg-container");
+        if (!wheelElement) return;
+        wheelElement.style.animation = "none";
+        // Récupère l'angle actuel approximatif (CSS animation, on ne peut pas le lire précisément,
+        // on garde wheelAngle en mémoire, qui est mis à jour par performFastSpin).
+        void wheelElement.offsetHeight;
+      }
 
-        // Apply loss probability if configured
-        const lossProbability = (CONFIG.lossProbabilityPct || 0) / 100;
-        if (Math.random() < lossProbability) {
-          // Force a loss segment
-          selectedIndex = CONFIG.segments.findIndex((s) => !s.win);
-          if (selectedIndex === -1) {
-            selectedIndex = CONFIG.segments.length - 1;
-          }
+      /* Phase 2 : slow-spin → verifying (loader 3s) */
+      async function startActionVerification() {
+        const action = getCurrentAction();
+        if (!action) return;
+        // Ouvre la fenêtre d'action (popup JS ou nouvel onglet)
+        if (action.target) {
+          window.open(action.target, "_blank", "noopener,noreferrer");
         }
+        state = "verifying";
+        setBtnDisabled(true);
+        setMainButton("action", "⏳", "Vérification...");
+        setSubtitle("On vérifie que tu as bien fait l'action");
 
-        return selectedIndex;
+        await showLoaderFor(5);
+
+        state = "ready-to-stop";
+        setMainButton("stop", "🛑", "J'arrête la roue");
+        setSubtitle("C'est le moment de tenter ta chance !");
       }
 
-      function startSpin(wheelPrizeIndex = null) {
-        if (wheelPrizeIndex === null || wheelPrizeIndex === undefined) {
-          prizeIndex = selectRandomPrize();
-        } else {
-          prizeIndex = wheelPrizeIndex;
-        }
-
-        startSlowSpin();
-
-        setTimeout(() => {
-          startFastSpin();
-        }, 2000);
-      }
-
-      async function showResult() {
-        const wheelContainer = document.querySelector(".wheel-svg-container");
-        if (wheelContainer) {
-          wheelContainer.classList.remove("spinning-slow", "spinning-fast");
-          wheelContainer.style.animation = "none";
-        }
-
-        if (prizeIndex !== null && CONFIG.segments[prizeIndex]) {
-          const prize = CONFIG.segments[prizeIndex];
-          if (prize.win) {
-            // Track win
-            try {
-              await trackWin({ prize: prize.label, won: true }, { throwOnError: false });
-            } catch (error) {
-              console.error("Error tracking win:", error);
-            }
-            showWinOverlay(prize);
-          } else {
-            showLossOverlay();
-          }
-        }
-      }
-
-      /* ════════════════════════════════════════════════
-         UI MANAGEMENT
-      ════════════════════════════════════════════════ */
-      function setUI(newState) {
-        document.getElementById("s-idle").style.display = newState === "idle" ? "block" : "none";
-        document.getElementById("btn-ig").style.display =
-          newState === "slow" && CONFIG.actions.length > 0 ? "flex" : "none";
-      }
-
-      function showActionConfirmation(action) {
+      function showLoaderFor(seconds) {
         return new Promise((resolve) => {
-          actionConfirmResolver = resolve;
-          currentActionUrl = action.target;
-
-          const actionSource = action.source || "unknown";
-          const actionLabels = {
-            instagram: "Instagram",
-            facebook: "Facebook",
-            tiktok: "TikTok",
-            twitter: "Twitter",
-            google: "Google",
-          };
-          const actionLabel = actionLabels[actionSource] || actionSource;
-
-          document.getElementById("action-title").textContent = `Suivez-nous sur ${actionLabel}`;
-          document.getElementById("action-desc").textContent = `Suivez notre compte ${actionLabel} pour arrêter la roue`;
-          document.getElementById("btn-action-link").textContent = `Ouvrir ${actionLabel}`;
-
-          actionConfirmPreviousFocus = document.activeElement;
-          document.getElementById("overlay-action-confirm").classList.add("active");
+          const overlay = document.getElementById("overlay-loader");
+          if (!overlay) {
+            setTimeout(resolve, seconds * 1000);
+            return;
+          }
+          // Met à jour le contenu de la popup en fonction de l'action courante
+          const action = getCurrentAction();
+          if (action) {
+            const actionIcon = document.getElementById("loader-action-icon");
+            const actionText = document.getElementById("loader-action-text");
+            if (actionIcon) actionIcon.textContent = getActionIcon(action);
+            if (actionText) {
+              const label = getActionLabel(action);
+              const labelUp = label.toUpperCase();
+              // Formate le texte : "📸 SUIVEZ-NOUS SUR INSTAGRAM" / "▶️ ALLEZ SUR YOUTUBE"...
+              const verb = labelUp === "INSTAGRAM" || labelUp === "TIKTOK" || labelUp === "FACEBOOK" || labelUp === "SNAPCHAT" || labelUp === "TWITTER / X"
+                ? "SUIVEZ-NOUS SUR"
+                : labelUp === "GOOGLE"
+                  ? "LAISSEZ-NOUS UN"
+                  : labelUp === "YOUTUBE"
+                    ? "ALLEZ SUR"
+                    : "SUIVEZ-NOUS SUR";
+              actionText.textContent = `${verb} ${labelUp}`;
+            }
+          }
+          // Met le logo du jeu dans le cercle du loader
+          const logoCircle = document.getElementById("loader-logo-circle");
+          if (logoCircle) {
+            if (CONFIG.logoImageSrc) {
+              logoCircle.innerHTML = `<img src="${CONFIG.logoImageSrc}" alt="" />`;
+            } else {
+              const name = (CONFIG.brandName || "Logo").toUpperCase();
+              logoCircle.innerHTML = `<span class="loader-logo-placeholder">${name}</span>`;
+            }
+          }
+          // Affiche l'overlay
+          overlay.classList.add("active");
+          // Anime la barre de progression de 0% à 100% sur `seconds` secondes
+          const bar = document.getElementById("loader-progress-bar");
+          if (bar) {
+            bar.style.transition = "none";
+            bar.style.width = "0%";
+            // Force un reflow pour que la transition prenne effet
+            void bar.offsetWidth;
+            bar.style.transition = `width ${seconds}s linear`;
+            bar.style.width = "100%";
+          }
+          setTimeout(() => {
+            overlay.classList.remove("active");
+            if (bar) bar.style.width = "0%";
+            resolve();
+          }, seconds * 1000);
         });
       }
 
-      function showWinOverlay(prize) {
-        document.getElementById("win-prize").textContent = `Vous avez gagné: ${prize.label}!`;
-        document.getElementById("overlay-win").classList.add("active");
+      /* Phase 3 : ready-to-stop → spinning (fast spin) */
+      function performFastSpin() {
+        prizeIndex = selectRandomPrize();
+        const segmentCount = CONFIG.segments.length;
+        const segmentAngle = (2 * Math.PI) / segmentCount;
+        const baseRotation = prizeIndex * segmentAngle;
+        const spinRotations = 10;
+        const totalFinalAngle = wheelAngle + spinRotations * (2 * Math.PI) + baseRotation;
+        const spinDuration = 4800; // ms — plus long pour une deceleration fluide
+
+        state = "spinning";
+        setBtnDisabled(true);
+        setSubtitle("La roue tourne... bon chance !");
+
+        wheelElement = document.querySelector(".wheel-svg-container");
+        if (wheelElement) {
+          wheelElement.style.animation = "none";
+          void wheelElement.offsetHeight; // reflow pour réinitialiser l'animation
+          wheelElement.style.transform = `translate(-50%, -50%) rotate(${(wheelAngle * 180) / Math.PI}deg)`;
+        }
+
+        const startTime = performance.now();
+        // easeOutQuint : 1 - (1-t)^5 — deceleration plus longue et plus progressive
+        // (vs easeOutCubic : 1 - (1-t)^3) → on a une phase finale de "roue qui ramène doucement"
+        function easeOutQuint(t) {
+          return 1 - Math.pow(1 - t, 5);
+        }
+        function step(now) {
+          if (state !== "spinning") return;
+          const elapsed = now - startTime;
+          const t = Math.min(1, elapsed / spinDuration);
+          const eased = easeOutQuint(t);
+          const newAngle = wheelAngle + (totalFinalAngle - wheelAngle) * eased;
+          wheelAngle = newAngle % (2 * Math.PI);
+          if (wheelElement) {
+            wheelElement.style.transform = `translate(-50%, -50%) rotate(${(wheelAngle * 180) / Math.PI}deg)`;
+          }
+          if (t < 1) {
+            animationFrameId = requestAnimationFrame(step);
+          } else {
+            wheelAngle = totalFinalAngle % (2 * Math.PI);
+            state = "result";
+            showResultPopup();
+          }
+        }
+        animationFrameId = requestAnimationFrame(step);
       }
 
-      function showLossOverlay() {
-        document.getElementById("overlay-loss").classList.add("active");
+      /* Phase 4 : spinning → claim (gain) ou loss (perdu) */
+      async function showResultPopup() {
+        const prize = CONFIG.segments[prizeIndex];
+        if (prize && prize.win) {
+          try {
+            await trackWin({ prize: prize.label, won: true }, { throwOnError: false });
+          } catch (err) {
+            console.error("Error tracking win:", err);
+          }
+          state = "claim";
+          const nameEl = document.getElementById("claim-prize-name");
+          if (nameEl) nameEl.textContent = prize.label || "le lot";
+          const titleEl = document.getElementById("claim-title");
+          if (titleEl) titleEl.textContent = "Bravo !";
+          const emojiEl = document.getElementById("claim-emoji");
+          if (emojiEl) emojiEl.textContent = prize.emoji || "🎉";
+          document.getElementById("overlay-claim").classList.add("active");
+        } else {
+          state = "loss";
+          const titleEl = document.getElementById("loss-title");
+          if (titleEl) titleEl.textContent = "Dommage !";
+          const emojiEl = document.getElementById("loss-emoji");
+          if (emojiEl) emojiEl.textContent = prize?.emoji || "😩";
+          document.getElementById("overlay-loss").classList.add("active");
+        }
+      }
+
+      function selectRandomPrize() {
+        const segmentCount = CONFIG.segments.length;
+        let selectedIndex = Math.floor(Math.random() * segmentCount);
+        const lossProbability = (CONFIG.lossProbabilityPct || 0) / 100;
+        if (Math.random() < lossProbability) {
+          const lossIdx = CONFIG.segments.findIndex((s) => !s.win);
+          if (lossIdx >= 0) selectedIndex = lossIdx;
+        }
+        return selectedIndex;
+      }
+
+      /* Reset complet (retenter) */
+      function resetToIdle() {
+        state = "idle";
+        prizeIndex = null;
+        currentActionIndex += 1;
+        wheelAngle = 0;
+        wheelElement = document.querySelector(".wheel-svg-container");
+        if (wheelElement) {
+          wheelElement.style.animation = "none";
+          wheelElement.style.transform = "translate(-50%, -50%) rotate(0deg)";
+        }
+        hideAllOverlays();
+        setMainButton("idle", "🎯", "Lancer le jeu");
+        setSubtitle("Clique pour commencer");
       }
 
       function hideAllOverlays() {
@@ -1038,14 +1619,13 @@
         try {
           const payload = await callPublicGamePayloadRpc();
           if (payload && typeof payload === "object") {
-            if (Array.isArray(payload.segments)) {
-              CONFIG.segments = payload.segments;
-            }
-            if (Array.isArray(payload.actions)) {
-              CONFIG.actions = payload.actions;
-            }
+            if (Array.isArray(payload.segments)) CONFIG.segments = payload.segments;
+            if (Array.isArray(payload.actions)) CONFIG.actions = payload.actions;
             if (typeof payload.lossProbabilityPct === "number") {
               CONFIG.lossProbabilityPct = payload.lossProbabilityPct;
+            }
+            if (typeof payload.brandName === "string" && payload.brandName.trim()) {
+              CONFIG.brandName = payload.brandName.trim();
             }
           }
         } catch (error) {
@@ -1054,113 +1634,126 @@
       }
 
       document.addEventListener("DOMContentLoaded", async () => {
-        // Load game payload from Supabase if available
         await loadGamePayload();
-
         createWheelSVG();
         initGirl();
-        setUI("idle");
 
-        // Update UI text
+        // État initial
+        state = "idle";
+        setMainButton("idle", "🎯", "Lancer le jeu");
+        setSubtitle("Clique pour commencer");
         document.getElementById("main-title").textContent = CONFIG.gameTitle;
         document.getElementById("subtitle").textContent = CONFIG.gameSubtitle;
-        document.getElementById("btn-jouer").textContent = getI18n(CONFIG.gameLanguage).playButton;
-        document.getElementById("btn-sub").textContent = getI18n(CONFIG.gameLanguage).playButtonSub;
 
-        // Main button
-        document.getElementById("btn-jouer").addEventListener("click", async () => {
-          if (CONFIG.actions.length > 0) {
-            const action = CONFIG.actions[0];
-            await showActionConfirmation(action);
-          } else {
-            startSpin();
+        // Click principal — gère tous les états
+        document.getElementById("btn-main").addEventListener("click", async () => {
+          if (state === "idle") {
+            startSlowSpinPhase();
+          } else if (state === "slow-spin") {
+            await startActionVerification();
+          } else if (state === "ready-to-stop") {
+            performFastSpin();
           }
         });
 
-        // Action confirmation handlers
-        document.getElementById("btn-action-link").addEventListener("click", () => {
-          if (currentActionUrl) {
-            window.open(currentActionUrl, "_blank", "noopener,noreferrer");
-          }
-        });
-
-        document.getElementById("btn-action-confirm").addEventListener("click", () => {
-          hideAllOverlays();
-          if (actionConfirmResolver) {
-            actionConfirmResolver(true);
-            actionConfirmResolver = null;
-          }
-          startSpin();
-        });
-
-        document.getElementById("btn-action-cancel").addEventListener("click", () => {
-          hideAllOverlays();
-          if (actionConfirmResolver) {
-            actionConfirmResolver(false);
-            actionConfirmResolver = null;
-          }
-          if (actionConfirmPreviousFocus && actionConfirmPreviousFocus.focus) {
-            actionConfirmPreviousFocus.focus();
-          }
-        });
-
-        // Win overlay
-        document.getElementById("btn-win").addEventListener("click", () => {
-          hideAllOverlays();
-          state = "idle";
-          setUI("idle");
-          startSpin();
-        });
-
-        // Loss form
-        const formLoss = document.getElementById("form-loss");
-        const inputName = document.getElementById("loss-name");
-        const inputEmail = document.getElementById("loss-email");
-
-        function validateForm() {
-          let isValid = true;
-
-          // Validate name
-          if (!inputName.value.trim() || inputName.value.trim().length < 2) {
-            document.getElementById("error-name").classList.add("show");
-            isValid = false;
-          } else {
-            document.getElementById("error-name").classList.remove("show");
-          }
-
-          // Validate email
-          const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-          if (!inputEmail.value.trim() || !emailRegex.test(inputEmail.value.trim())) {
-            document.getElementById("error-email").classList.add("show");
-            isValid = false;
-          } else {
-            document.getElementById("error-email").classList.remove("show");
-          }
-
-          return isValid;
-        }
-
-        formLoss.addEventListener("submit", async (e) => {
+        // Formulaire de claim (soumission)
+        document.getElementById("form-claim").addEventListener("submit", async (e) => {
           e.preventDefault();
-
-          if (!validateForm()) return;
-
-          const name = inputName.value.trim();
-          const email = inputEmail.value.trim();
-
-          try {
-            // Track the loss/retry spin
-            await trackWin({ email, name, won: false }, { throwOnError: false });
-          } catch (error) {
-            console.error("Error tracking loss:", error);
+          const name = document.getElementById("claim-name").value.trim();
+          const phone = document.getElementById("claim-phone").value.trim();
+          const email = document.getElementById("claim-email").value.trim();
+          if (!name || !phone || !email) {
+            return;
           }
+          const submitBtn = document.getElementById("btn-claim-submit");
+          const originalHTML = submitBtn.innerHTML;
+          submitBtn.innerHTML = "<span>ENVOI EN COURS...</span>";
+          submitBtn.disabled = true;
+          try {
+            await trackWin(
+              {
+                prize: CONFIG.segments[prizeIndex]?.label,
+                won: true,
+                name,
+                phone,
+                email,
+              },
+              { throwOnError: false }
+            );
+          } catch (err) {
+            console.error("Error claiming prize:", err);
+          }
+          submitBtn.innerHTML = "<span>✓ GAIN VALIDÉ !</span>";
+          setTimeout(() => {
+            submitBtn.innerHTML = originalHTML;
+            submitBtn.disabled = false;
+            document.getElementById("form-claim").reset();
+            document.getElementById("overlay-claim").classList.remove("active");
+            // Retour à l'état idle pour une éventuelle relance
+            resetToIdle();
+          }, 1800);
+        });
 
-          // Clear form and close overlay
-          formLoss.reset();
-          document.querySelectorAll(".error-message").forEach((el) => el.classList.remove("show"));
-          hideAllOverlays();
-          state = "idle";
-          setUI("idle");
+        // Formulaire de perte (soumission)
+        document.getElementById("form-loss").addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const name = document.getElementById("loss-name").value.trim();
+          const phone = document.getElementById("loss-phone").value.trim();
+          const email = document.getElementById("loss-email").value.trim();
+          if (!name || !phone || !email) {
+            return;
+          }
+          const submitBtn = document.getElementById("btn-loss-submit");
+          const originalHTML = submitBtn.innerHTML;
+          submitBtn.innerHTML = "<span>ENVOI EN COURS...</span>";
+          submitBtn.disabled = true;
+          try {
+            await trackWin(
+              {
+                prize: null,
+                won: false,
+                name,
+                phone,
+                email,
+              },
+              { throwOnError: false }
+            );
+          } catch (err) {
+            console.error("Error submitting loss form:", err);
+          }
+          submitBtn.innerHTML = "<span>✓ C'EST NOTÉ !</span>";
+          setTimeout(() => {
+            submitBtn.innerHTML = originalHTML;
+            submitBtn.disabled = false;
+            document.getElementById("form-loss").reset();
+            document.getElementById("overlay-loss").classList.remove("active");
+            resetToIdle();
+          }, 1800);
+        });
+
+        // Bouton "Retenter ma chance" depuis le popup de gain
+        document.getElementById("btn-retry").addEventListener("click", () => {
+          document.getElementById("overlay-claim").classList.remove("active");
+          document.getElementById("form-claim").reset();
+          resetToIdle();
+          // Relance immédiatement le slow spin avec l'action suivante
+          setTimeout(() => startSlowSpinPhase(), 250);
+        });
+
+        // Bouton "Non merci, au revoir" depuis le popup de perte → ferme tout
+        document.getElementById("btn-no-thanks").addEventListener("click", () => {
+          document.getElementById("overlay-loss").classList.remove("active");
+          document.getElementById("form-loss").reset();
+          resetToIdle();
+        });
+
+        // Bouton "Suivez-nous sur Instagram" dans la popup de validation :
+        // rouvre l'action si l'utilisateur ne l'a pas encore faite
+        document.getElementById("loader-action-btn").addEventListener("click", () => {
+          const action = getCurrentAction();
+          if (action && action.target) {
+            window.open(action.target, "_blank", "noopener,noreferrer");
+          }
         });
       });
 

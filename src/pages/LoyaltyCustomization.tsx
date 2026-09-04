@@ -437,6 +437,32 @@ export const LoyaltyCustomization = (): JSX.Element => {
     if (normalized !== next) setText(normalized);
   };
 
+  const handleLogoFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    if (!ALLOWED_LOGO_MIME_TYPES.has(file.type)) {
+      event.target.value = "";
+      return;
+    }
+    if (file.size > LOGO_MAX_SIZE_BYTES) {
+      event.target.value = "";
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = reader.result;
+      if (typeof result === "string" && isAllowedLogoDataUrl(result)) {
+        setLogoDataUrl(result);
+      }
+    };
+    reader.readAsDataURL(file);
+    event.target.value = "";
+  };
+
+  const handleRemoveLogo = () => {
+    setLogoDataUrl(null);
+  };
+
   return (
     <PremiumPage>
       <PremiumHero
@@ -477,18 +503,9 @@ export const LoyaltyCustomization = (): JSX.Element => {
               {games.map((game) => (
                 <div key={game.id} className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
                   <div className="max-w-xl">
-                    <div className="inline-flex rounded-full border-0 border-solid border-black bg-[#791F1D] px-3 py-1 text-[10px] font-semibold tracking-[0.18em] text-[#fdf2e6]">
-                      Jeu actif
-                    </div>
-                    <div className="mt-2 text-[13px] font-semibold text-[#2d2d2d]">{game.title}</div>
+                    <div className="text-[13px] font-semibold text-[#2d2d2d]">{game.title}</div>
                     <div className="mt-1.5 text-[11px] leading-5 text-[#6b7280]">
-                      La roue de la fortune est actuellement le format diffusé à vos clients. Le branding, les couleurs
-                      et le logo ci-dessous s’appliquent directement à ce jeu.
-                    </div>
-                    <div className="mt-2 flex flex-wrap gap-2 text-[10px] text-[#5d6475]">
-                      <span className="rounded-full bg-[#791F1D] px-2.5 py-1 text-[#fdf2e6]">Aperçu live</span>
-                      <span className="rounded-full bg-[#791F1D] px-2.5 py-1 text-[#fdf2e6]">Couleurs synchronisées</span>
-                      <span className="rounded-full bg-[#791F1D] px-2.5 py-1 text-[#fdf2e6]">Logo central</span>
+                      La roue de la fortune est actuellement le format diffusé à vos clients.
                     </div>
                   </div>
                   <div className="flex shrink-0 justify-center md:justify-end">
@@ -517,135 +534,69 @@ export const LoyaltyCustomization = (): JSX.Element => {
         <Card style={{ backgroundColor: currentTheme.colors.cardBackground }}>
           <CardContent className="p-4">
             <div className="flex items-start gap-3">
-              <div className="flex-1">
-                <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-                  <div>
-                    <div className="text-[#2d2d2d] text-[14px] font-semibold">Personnalisez votre jeu</div>
-                    <div className="text-[#6b7280] text-[12px] mt-1">
-                      Importez votre logo et sélectionnez vos couleurs pour créer un jeu à l’image de votre marque.
-                    </div>
+              <div>
+                <div className="text-[#2d2d2d] text-[14px] font-semibold">Personnalisez votre jeu</div>
+                <div className="text-[#6b7280] text-[12px] mt-1">
+                  Importez votre logo : il apparaîtra au centre de la roue qui tourne.
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
+              <label
+                htmlFor="logo-file-input"
+                className="flex h-[110px] cursor-pointer flex-col items-center justify-center gap-2 rounded-[18px] border border-dashed border-[#8B4545]/40 bg-[#fdf1e5] text-center transition hover:border-[#8B4545] hover:bg-[#f7e6d2]"
+              >
+                {logoDataUrl ? (
+                  <>
+                    <img
+                      src={logoDataUrl}
+                      alt="Logo sélectionné"
+                      className="h-12 w-12 rounded-full border border-[#E8DFD4] bg-white object-contain"
+                    />
+                    <span className="text-[11px] font-semibold text-[#8B4545]">REMPLACER LE LOGO</span>
+                  </>
+                ) : (
+                  <>
+                    <UploadCloudIcon className="h-6 w-6 text-[#8B4545]" aria-hidden="true" />
+                    <span className="text-[11px] font-semibold text-[#8B4545]">SÉLECTIONNEZ VOTRE LOGO</span>
+                    <span className="text-[10px] text-[#6b7280]">PNG, JPG, WebP ou GIF · 2 Mo max</span>
+                  </>
+                )}
+                <input
+                  ref={logoInputRef}
+                  id="logo-file-input"
+                  data-testid="logo-file-input"
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/gif"
+                  className="sr-only"
+                  onChange={handleLogoFileChange}
+                />
+              </label>
+
+              <div className="flex flex-col justify-between rounded-[18px] border border-[#E8DFD4] bg-white p-3">
+                <div className="text-[12px] font-semibold text-[#2d2d2d]">Aperçu</div>
+                <div className="flex items-center gap-3">
+                  <div className="flex h-[72px] w-[72px] items-center justify-center rounded-full border border-[#E8DFD4] bg-[#fdf1e5]">
+                    {logoDataUrl ? (
+                      <img src={logoDataUrl} alt="Logo" className="h-[60%] w-[60%] object-contain" />
+                    ) : (
+                      <span className="text-[10px] text-[#6b7280]">Aucun logo</span>
+                    )}
                   </div>
-                  <Button
-                    asChild
-                    className="app-shell-button h-auto shrink-0 px-5 py-2 text-[12px] font-semibold"
+                  <div className="text-[11px] leading-5 text-[#6b7280]">
+                    Le logo sera centré sur la roue de la fortune côté client.
+                  </div>
+                </div>
+                {logoDataUrl ? (
+                  <button
+                    type="button"
+                    onClick={handleRemoveLogo}
+                    className="mt-2 self-start rounded-full border border-[#E8DFD4] px-3 py-1 text-[11px] font-medium text-[#8B4545] transition hover:bg-[#fdf1e5]"
                   >
-                    <a href={resolvePlayLink()} target="_blank" rel="noopener noreferrer">
-                      Voir l’aperçu
-                    </a>
-                  </Button>
-                </div>
-
-                <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-[minmax(230px,0.82fr)_minmax(0,1.18fr)]">
-                  <div className="rounded-[18px] border border-gray-100 bg-white p-4">
-                    <div className="text-[12px] font-semibold text-[#2d2d2d]">Votre logo</div>
-                    <div className="mt-2 border border-dashed border-[#791F1D] rounded-[16px] min-h-[134px] flex flex-col items-center justify-center px-4 py-4 text-center">
-                      <input
-                        ref={logoInputRef}
-                        data-testid="logo-file-input"
-                        type="file"
-                        accept="image/png,image/jpeg,image/webp,image/gif"
-                        className="hidden"
-                        onChange={(e) => {
-                          const file = e.target.files?.[0];
-                          if (!file) return;
-                          if (!ALLOWED_LOGO_MIME_TYPES.has(file.type)) {
-                            e.target.value = "";
-                            return;
-                          }
-                          if (file.size > LOGO_MAX_SIZE_BYTES) {
-                            e.target.value = "";
-                            return;
-                          }
-                          const reader = new FileReader();
-                          reader.onload = () => {
-                            const result = reader.result;
-                            if (isAllowedLogoDataUrl(result)) setLogoDataUrl(result.trim());
-                          };
-                          reader.readAsDataURL(file);
-                          e.target.value = "";
-                        }}
-                      />
-                      {logoDataUrl ? (
-                        <img
-                          src={logoDataUrl}
-                          alt="Logo sélectionné"
-                          className="h-20 w-20 object-contain rounded-[14px] border border-gray-100 bg-white"
-                        />
-                      ) : (
-                        <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gray-100">
-                          <UploadCloudIcon className="w-5 h-5 text-[#6b7280]" />
-                        </div>
-                      )}
-                      <Button
-                        type="button"
-                        onClick={() => logoInputRef.current?.click()}
-                        className="app-shell-button mt-3 h-auto px-4 py-2 text-[11px]"
-                      >
-                        SÉLECTIONNEZ VOTRE LOGO
-                      </Button>
-                    </div>
-                  </div>
-
-                  <div className="rounded-[18px] border border-gray-100 bg-white p-4">
-                    <div className="text-[12px] font-semibold text-[#2d2d2d]">Choisissez vos couleurs</div>
-                    <div className="mt-2 grid grid-cols-3 gap-3 justify-items-center md:grid-cols-5">
-                      <ColorField
-                        label="Segments"
-                        color={segmentColor}
-                        text={segmentColorText}
-                        onColorChange={(next) => {
-                          setSegmentColor(next);
-                          setSegmentColorText(next);
-                        }}
-                        onTextChange={(next) => handleHexTextChange(next, setSegmentColorText, setSegmentColor)}
-                      />
-                      <ColorField
-                        label="Perdu"
-                        color={lossSegmentColor}
-                        text={lossSegmentColorText}
-                        onColorChange={(next) => {
-                          setLossSegmentColor(next);
-                          setLossSegmentColorText(next);
-                        }}
-                        onTextChange={(next) => handleHexTextChange(next, setLossSegmentColorText, setLossSegmentColor)}
-                      />
-                      <ColorField
-                        label="Page"
-                        color={pageTint}
-                        text={pageTintText}
-                        onColorChange={(next) => {
-                          setPageTint(next);
-                          setPageTintText(next);
-                        }}
-                        onTextChange={(next) => handleHexTextChange(next, setPageTintText, setPageTint)}
-                      />
-                      <ColorField
-                        label="Ampoules"
-                        color={bulbColor}
-                        text={bulbColorText}
-                        onColorChange={(next) => {
-                          setBulbColor(next);
-                          setBulbColorText(next);
-                        }}
-                        onTextChange={(next) => handleHexTextChange(next, setBulbColorText, setBulbColor)}
-                      />
-                      <ColorField
-                        label="Contour"
-                        color={outlineColor}
-                        text={outlineColorText}
-                        onColorChange={(next) => {
-                          setOutlineColor(next);
-                          setOutlineColorText(next);
-                        }}
-                        onTextChange={(next) => handleHexTextChange(next, setOutlineColorText, setOutlineColor)}
-                      />
-                    </div>
-                    <div className="mt-2 text-[10px] leading-4 text-[#6b7280]">
-                      Personnalisez votre jeu avec cinq couleurs synchronisées sur la roue, les segments perdants,
-                      le fond, les ampoules et le contour.
-                    </div>
-                  </div>
-                </div>
+                    Retirer le logo
+                  </button>
+                ) : null}
               </div>
             </div>
           </CardContent>

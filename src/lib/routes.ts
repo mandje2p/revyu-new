@@ -25,6 +25,11 @@ export const AUTH_FORGOT_PASSWORD_PATH = "/auth/forgot-password";
 export const AUTH_CALLBACK_PATH = "/auth/callback";
 
 /**
+ * Route publique de la page de connexion variante Google-only.
+ */
+export const LOGIN_PATH = "/login";
+
+/**
  * Clé `sessionStorage` consommée par l'écran d'auth pour afficher un toast
  * post-callback (ex: "E-mail confirmé, vous pouvez vous connecter").
  *

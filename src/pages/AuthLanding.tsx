@@ -1,6 +1,6 @@
 import React, { useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { CustomLogin } from "../components/ui/custom-login";
+import { SignInPage } from "../components/ui/sign-in-page";
 import { useToast } from "../components/Toast";
 import { useAuth } from "../hooks/useAuth";
 import { consumePendingToast, setPendingToast } from "../lib/pendingToast";
@@ -109,12 +109,27 @@ export const AuthLanding = ({ initialMode = "signin" }: AuthLandingProps): JSX.E
     });
   };
 
+  const handleCreateAccount = async (email: string, password: string) => {
+    const signupResult = await signup(email, password, "", "");
+    if (!signupResult.hasActiveSession) {
+      setPendingToast({
+        tone: "info",
+        message: `E-mail de confirmation envoyé à ${email.trim().toLowerCase()}. Vérifiez votre boîte de réception puis cliquez sur le lien pour valider votre inscription.`,
+      });
+      return { hasActiveSession: false };
+    }
+    navigate(VERIFY_PHONE_PATH, {
+      replace: true,
+      state: { autoSendOtp: true, prefilledPhone: "" },
+    });
+    return { hasActiveSession: true };
+  };
+
   return (
-    <CustomLogin
-      initialMode={initialMode}
+    <SignInPage
       onSignIn={handleSignIn}
-      onSignUp={handleSignUp}
       onGoogleSignIn={handleGoogleSignIn}
+      onCreateAccount={handleCreateAccount}
       onResetPassword={handleResetPassword}
     />
   );
