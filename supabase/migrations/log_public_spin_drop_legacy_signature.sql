@@ -29,6 +29,7 @@ language plpgsql
 security definer
 set search_path = public
 as $$
+#variable_conflict use_column
 declare
   v_game public.games%rowtype;
   v_external_id text := nullif(trim(coalesce(p_external_id, '')), '');

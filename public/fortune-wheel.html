@@ -1533,7 +1533,8 @@
         prizeIndex = selectRandomPrize();
         const segmentCount = CONFIG.segments.length;
         const segmentAngle = (2 * Math.PI) / segmentCount;
-        const baseRotation = prizeIndex * segmentAngle;
+        // Centre du segment pour atterrir pile au milieu, pas sur le fil
+        const baseRotation = prizeIndex * segmentAngle + segmentAngle / 2;
         const spinRotations = 10;
         const totalFinalAngle = wheelAngle + spinRotations * (2 * Math.PI) + baseRotation;
         const spinDuration = 4800; // ms — plus long pour une deceleration fluide
@@ -1896,7 +1897,7 @@
           },
         };
 
-        console.log("[trackWin] Sending payload:", edgeFunctionPayload);
+        console.log("[trackWin] FULL PAYLOAD:", JSON.stringify(edgeFunctionPayload));
 
         return fetch(`/api/log-spin`, {
           method: "POST",
