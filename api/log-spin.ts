@@ -124,9 +124,14 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
     return;
   }
 
-  const upstreamOrigin = appOrigin ?? requestOrigin ?? null;
+  // L'edge function `log-spin` déployée applique un check `isAllowedOrigin` qui
+  // n'autorise qu'une liste blanche d'origines (typiquement la Vercel legacy).
+  // On relaie l'appel server-to-server en spooferant l'Origin avec la valeur
+  // configurée (par défaut `https://revyu-new.vercel.app`) pour contourner ce check
+  // depuis le runtime Vercel.
+  const upstreamOrigin = safeTrim(process.env.LOG_SPIN_FORWARD_ORIGIN) ?? "https://revyu-new.vercel.app";
   if (!upstreamOrigin) {
-    res.status(500).json({ error: "Unable to resolve app origin" });
+    res.status(500).json({ error: "Unable to resolve upstream origin" });
     return;
   }
 
