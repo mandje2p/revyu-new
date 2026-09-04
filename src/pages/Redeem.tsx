@@ -68,10 +68,22 @@ const formatRedeemedAt = (value: string): string | null => {
   }).format(date);
 };
 
+// Palette bordeaux Nina (alignée sur le dashboard)
+const PALETTE = {
+  primary: "#791F1D",
+  primaryHover: "#5C1614",
+  primaryLight: "#FDF2E6",
+  background: "#F4E7D7",
+  border: "#D9CCC0",
+  text: "#000000",
+  danger: "#791F1D",
+  success: "#791F1D",
+} as const;
+
 /**
  * Affiche l'écran public de remise d'un gain à partir d'un token présent dans l'URL.
  *
- * @returns {JSX.Element} Interface premium alignée avec l'email QR, adaptée aux états loading, succès et erreur.
+ * @returns {JSX.Element} Interface claire alignée sur le dashboard Nina, adaptée aux états loading, succès et erreur.
  * @throws {never} Ne propage pas les erreurs de validation ; les convertit en messages d'interface.
  * @example
  * <Redeem />
@@ -129,9 +141,10 @@ export const Redeem = (): JSX.Element => {
   return (
     <div
       data-testid="redeem-shell"
-      className="min-h-screen overflow-hidden bg-[#0b0b0d] p-4 text-white sm:p-6"
+      className="min-h-screen w-full p-4 text-black sm:p-6"
       style={{
         minHeight: "100dvh",
+        backgroundColor: PALETTE.background,
         paddingTop: "calc(env(safe-area-inset-top) + 1rem)",
         paddingRight: "calc(env(safe-area-inset-right) + 1rem)",
         paddingBottom: "calc(env(safe-area-inset-bottom) + 1rem)",
@@ -139,35 +152,50 @@ export const Redeem = (): JSX.Element => {
       }}
     >
       <div className="mx-auto flex h-full w-full max-w-6xl">
-        <div className="relative flex h-full w-full flex-col overflow-hidden rounded-[32px] border border-white/10 bg-[linear-gradient(180deg,#141418_0%,#0f0f12_100%)] shadow-[0_22px_60px_rgba(0,0,0,0.35)]">
-          <div className="pointer-events-none absolute -left-24 top-12 h-56 w-56 rounded-full bg-[#ffc44f]/15 blur-3xl" />
-          <div className="pointer-events-none absolute right-[-4rem] top-[-2rem] h-72 w-72 rounded-full bg-[#8ab4ff]/10 blur-3xl" />
-
-          <div className="relative flex items-center justify-between gap-4 border-b border-white/10 px-6 py-5 sm:px-8">
+        <div
+          className="relative flex h-full w-full flex-col overflow-hidden rounded-[32px] border-2 bg-white"
+          style={{ borderColor: PALETTE.primary }}
+        >
+          <div
+            className="relative flex items-center justify-between gap-4 border-b-2 px-6 py-5 sm:px-8"
+            style={{ borderColor: PALETTE.primary, backgroundColor: PALETTE.primaryLight }}
+          >
             <div>
-              <div className="inline-flex items-center gap-2 rounded-full border border-[#ffc44f]/20 bg-[#ffc44f]/10 px-4 py-2 text-[12px] font-bold uppercase tracking-[0.24em] text-[#ffc44f]">
-                <span className="h-2 w-2 rounded-full bg-[#ffc44f]" />
+              <div
+                className="inline-flex items-center gap-2 rounded-full border-2 px-4 py-2 text-[12px] font-bold uppercase tracking-[0.24em]"
+                style={{ borderColor: PALETTE.primary, color: PALETTE.primary, backgroundColor: "#FFFFFF" }}
+              >
+                <span className="h-2 w-2 rounded-full" style={{ backgroundColor: PALETTE.primary }} />
                 Validation sécurisée
               </div>
-              <p className="mt-3 text-[13px] uppercase tracking-[0.2em] text-[#9ca3af]">Expérience de remise</p>
+              <p className="mt-3 text-[13px] font-semibold uppercase tracking-[0.2em] text-black">
+                Expérience de remise
+              </p>
             </div>
 
             {state.status === "success" ? (
-              <div className="flex items-center gap-3 rounded-[24px] border border-white/10 bg-white/5 px-4 py-3">
+              <div
+                className="flex items-center gap-3 rounded-[24px] border-2 bg-white px-4 py-3"
+                style={{ borderColor: PALETTE.primary }}
+              >
                 {state.logoDataUrl ? (
                   <img
                     src={state.logoDataUrl}
                     alt={`Logo ${businessName}`}
-                    className="h-12 w-12 rounded-[16px] border border-white/10 bg-white object-contain p-2"
+                    className="h-12 w-12 rounded-[16px] border-2 bg-white object-contain p-2"
+                    style={{ borderColor: PALETTE.border }}
                   />
                 ) : (
-                  <div className="flex h-12 w-12 items-center justify-center rounded-[16px] border border-white/10 bg-white/10 text-[18px] font-semibold text-white">
+                  <div
+                    className="flex h-12 w-12 items-center justify-center rounded-[16px] border-2 text-[18px] font-semibold text-black"
+                    style={{ borderColor: PALETTE.primary, backgroundColor: PALETTE.primaryLight }}
+                  >
                     {businessName.slice(0, 1).toUpperCase()}
                   </div>
                 )}
                 <div className="text-right">
-                  <p className="text-[12px] uppercase tracking-[0.18em] text-[#9ca3af]">Commerce</p>
-                  <p className="mt-1 text-[16px] font-semibold text-white">{businessName}</p>
+                  <p className="text-[12px] font-semibold uppercase tracking-[0.18em] text-black">Commerce</p>
+                  <p className="mt-1 text-[16px] font-semibold text-black">{businessName}</p>
                 </div>
               </div>
             ) : null}
@@ -175,30 +203,36 @@ export const Redeem = (): JSX.Element => {
 
           <div className="relative grid min-h-0 flex-1 gap-6 px-6 py-6 sm:px-8 sm:py-8 lg:grid-cols-[1.05fr_0.95fr]">
             <section className="flex min-h-0 flex-col justify-center">
-              <h1 className="max-w-xl text-[30px] font-semibold leading-[1.05] text-white sm:text-[42px]">
+              <h1 className="max-w-xl text-[30px] font-semibold leading-[1.05] text-black sm:text-[42px]">
                 {isLoading && "Validation sécurisée de votre QR code"}
                 {isError && "Remise impossible"}
                 {state.status === "success" && "Gain remis avec succès"}
               </h1>
 
-              <p className="mt-4 max-w-xl text-[15px] leading-7 text-[#d1d5db] sm:text-[16px]">
+              <p className="mt-4 max-w-xl text-[15px] leading-7 text-black sm:text-[16px]">
                 {isLoading && "Nous vérifions le token et préparons les informations de remise du client ainsi que du commerce."}
                 {isError && "Le QR code n'a pas pu être validé. Vérifiez le lien reçu par email ou demandez une nouvelle émission si besoin."}
                 {state.status === "success" &&
                   "La remise est confirmée. Vous pouvez identifier immédiatement le client et le lot sans changer de vue."}
               </p>
 
-              <div className="mt-8 rounded-[28px] border border-white/10 bg-white/[0.04] p-5 sm:p-6">
-                <div className="text-[12px] font-semibold uppercase tracking-[0.2em] text-[#9ca3af]">Lot concerné</div>
+              <div
+                className="mt-8 rounded-[28px] border-2 bg-white p-5 sm:p-6"
+                style={{ borderColor: PALETTE.primary }}
+              >
+                <div className="text-[12px] font-semibold uppercase tracking-[0.2em] text-black">Lot concerné</div>
                 <div className="mt-4 flex items-start gap-4">
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[18px] bg-[#ffc44f]/12 text-[#ffc44f]">
+                  <div
+                    className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[18px]"
+                    style={{ backgroundColor: PALETTE.primaryLight, color: PALETTE.primary }}
+                  >
                     <Gift className="h-6 w-6" />
                   </div>
                   <div>
-                    <p className="text-[24px] font-semibold leading-tight text-white">
+                    <p className="text-[24px] font-semibold leading-tight text-black">
                       {state.status === "success" && state.prizeLabel ? state.prizeLabel : "Validation du gain en cours"}
                     </p>
-                    <p className="mt-2 text-[14px] leading-6 text-[#d1d5db]">
+                    <p className="mt-2 text-[14px] leading-6 text-black">
                       {state.status === "success"
                         ? formattedRedeemedAt
                           ? `Confirmé le ${formattedRedeemedAt}.`
@@ -211,24 +245,41 @@ export const Redeem = (): JSX.Element => {
             </section>
 
             <section aria-live="polite" className="flex min-h-0">
-              <div className="flex h-full w-full flex-col rounded-[28px] border border-white/10 bg-white/[0.04] p-6 backdrop-blur-sm sm:p-8">
+              <div
+                className="flex h-full w-full flex-col rounded-[28px] border-2 bg-white p-6 sm:p-8"
+                style={{ borderColor: PALETTE.primary }}
+              >
                 {isLoading ? (
                   <div className="flex h-full flex-col justify-between">
                     <div className="flex items-center gap-4">
-                      <div className="flex h-16 w-16 items-center justify-center rounded-[22px] bg-[#ffc44f]/12 text-[#ffc44f]">
+                      <div
+                        className="flex h-16 w-16 items-center justify-center rounded-[22px]"
+                        style={{ backgroundColor: PALETTE.primaryLight, color: PALETTE.primary }}
+                      >
                         <LoaderCircle className="h-8 w-8 animate-spin" />
                       </div>
                       <div>
-                        <p className="text-[13px] font-semibold uppercase tracking-[0.22em] text-[#9ca3af]">Validation en cours…</p>
-                        <h2 className="mt-2 text-[24px] font-semibold text-white">Analyse du token</h2>
+                        <p className="text-[13px] font-semibold uppercase tracking-[0.22em] text-black">
+                          Validation en cours…
+                        </p>
+                        <h2 className="mt-2 text-[24px] font-semibold text-black">Analyse du token</h2>
                       </div>
                     </div>
 
-                    <div className="mt-8 rounded-[24px] border border-white/10 bg-[#111318] p-5">
-                      <div className="h-2 overflow-hidden rounded-full bg-white/10">
-                        <div className="h-full w-2/3 animate-pulse rounded-full bg-[#ffc44f]" />
+                    <div
+                      className="mt-8 rounded-[24px] border-2 bg-white p-5"
+                      style={{ borderColor: PALETTE.border }}
+                    >
+                      <div
+                        className="h-2 overflow-hidden rounded-full"
+                        style={{ backgroundColor: PALETTE.border }}
+                      >
+                        <div
+                          className="h-full w-2/3 animate-pulse rounded-full"
+                          style={{ backgroundColor: PALETTE.primary }}
+                        />
                       </div>
-                      <p className="mt-4 text-[14px] leading-6 text-[#d1d5db]">
+                      <p className="mt-4 text-[14px] leading-6 text-black">
                         Veuillez patienter pendant la vérification du QR code et la préparation des informations client.
                       </p>
                     </div>
@@ -238,21 +289,37 @@ export const Redeem = (): JSX.Element => {
                 {isError ? (
                   <div className="flex h-full flex-col justify-between">
                     <div className="flex items-center gap-4">
-                      <div className="flex h-16 w-16 items-center justify-center rounded-[22px] bg-[#ff8b8b]/12 text-[#ff8b8b]">
+                      <div
+                        className="flex h-16 w-16 items-center justify-center rounded-[22px]"
+                        style={{ backgroundColor: PALETTE.primaryLight, color: PALETTE.primary }}
+                      >
                         <AlertTriangle className="h-8 w-8" />
                       </div>
                       <div>
-                        <p className="text-[13px] font-semibold uppercase tracking-[0.22em] text-[#9ca3af]">Contrôle refusé</p>
-                        <h2 className="mt-2 text-[24px] font-semibold text-white">Remise impossible</h2>
+                        <p className="text-[13px] font-semibold uppercase tracking-[0.22em] text-black">
+                          Contrôle refusé
+                        </p>
+                        <h2 className="mt-2 text-[24px] font-semibold text-black">Remise impossible</h2>
                       </div>
                     </div>
 
-                    <div className="mt-8 rounded-[24px] border border-[#ffc44f]/18 bg-[#ffc44f]/8 p-5">
-                      <div className="text-[12px] font-semibold uppercase tracking-[0.18em] text-[#ffc44f]">Détail</div>
-                      <p className="mt-3 text-[15px] leading-7 text-[#f3f4f6]">{state.message}</p>
+                    <div
+                      className="mt-8 rounded-[24px] border-2 bg-white p-5"
+                      style={{ borderColor: PALETTE.primary }}
+                    >
+                      <div
+                        className="text-[12px] font-semibold uppercase tracking-[0.18em]"
+                        style={{ color: PALETTE.primary }}
+                      >
+                        Détail
+                      </div>
+                      <p className="mt-3 text-[15px] leading-7 text-black">{state.message}</p>
                     </div>
 
-                    <div className="mt-5 rounded-[24px] border border-white/10 bg-[#111318] p-5 text-[14px] leading-7 text-[#d1d5db]">
+                    <div
+                      className="mt-5 rounded-[24px] border-2 bg-white p-5 text-[14px] leading-7 text-black"
+                      style={{ borderColor: PALETTE.border }}
+                    >
                       Si le problème persiste, ouvrez à nouveau le lien reçu dans l'email de gain ou contactez le commerce pour régénérer le QR code.
                     </div>
                   </div>
@@ -261,37 +328,50 @@ export const Redeem = (): JSX.Element => {
                 {state.status === "success" ? (
                   <div className="flex h-full flex-col justify-between">
                     <div className="flex items-center gap-4">
-                      <div className="flex h-16 w-16 items-center justify-center rounded-[22px] bg-[#22c55e]/12 text-[#4ade80]">
+                      <div
+                        className="flex h-16 w-16 items-center justify-center rounded-[22px]"
+                        style={{ backgroundColor: PALETTE.primaryLight, color: PALETTE.primary }}
+                      >
                         <ShieldCheck className="h-8 w-8" />
                       </div>
                       <div>
-                        <p className="text-[13px] font-semibold uppercase tracking-[0.22em] text-[#9ca3af]">Remise confirmée</p>
-                        <h2 className="mt-2 text-[24px] font-semibold text-white">Gain remis</h2>
+                        <p className="text-[13px] font-semibold uppercase tracking-[0.22em] text-black">
+                          Remise confirmée
+                        </p>
+                        <h2 className="mt-2 text-[24px] font-semibold text-black">Gain remis</h2>
                       </div>
                     </div>
 
                     <div className="mt-8 grid gap-3">
-                      <div className="rounded-[24px] border border-white/10 bg-[#111318] p-5">
-                        <div className="text-[12px] font-semibold uppercase tracking-[0.18em] text-[#9ca3af]">Client</div>
+                      <div
+                        className="rounded-[24px] border-2 bg-white p-5"
+                        style={{ borderColor: PALETTE.primary }}
+                      >
+                        <div className="text-[12px] font-semibold uppercase tracking-[0.18em] text-black">Client</div>
                         <div className="mt-4 grid gap-3">
-                          <div className="flex items-center gap-3 text-[15px] text-white">
-                            <UserRound className="h-4 w-4 text-[#ffc44f]" />
+                          <div className="flex items-center gap-3 text-[15px] text-black">
+                            <UserRound className="h-4 w-4" style={{ color: PALETTE.primary }} />
                             <span>{clientName}</span>
                           </div>
-                          <div className="flex items-center gap-3 text-[15px] text-white">
-                            <Mail className="h-4 w-4 text-[#ffc44f]" />
+                          <div className="flex items-center gap-3 text-[15px] text-black">
+                            <Mail className="h-4 w-4" style={{ color: PALETTE.primary }} />
                             <span>{clientEmail}</span>
                           </div>
-                          <div className="flex items-center gap-3 text-[15px] text-white">
-                            <Phone className="h-4 w-4 text-[#ffc44f]" />
+                          <div className="flex items-center gap-3 text-[15px] text-black">
+                            <Phone className="h-4 w-4" style={{ color: PALETTE.primary }} />
                             <span>{clientPhone}</span>
                           </div>
                         </div>
                       </div>
 
-                      <div className="rounded-[24px] border border-white/10 bg-[#111318] p-5">
-                        <div className="text-[12px] font-semibold uppercase tracking-[0.18em] text-[#9ca3af]">Statut</div>
-                        <p className="mt-3 text-[15px] font-medium text-white">Usage consommé et remise enregistrée</p>
+                      <div
+                        className="rounded-[24px] border-2 bg-white p-5"
+                        style={{ borderColor: PALETTE.primary }}
+                      >
+                        <div className="text-[12px] font-semibold uppercase tracking-[0.18em] text-black">Statut</div>
+                        <p className="mt-3 text-[15px] font-medium text-black">
+                          Usage consommé et remise enregistrée
+                        </p>
                       </div>
                     </div>
                   </div>
@@ -300,7 +380,10 @@ export const Redeem = (): JSX.Element => {
             </section>
           </div>
 
-          <footer className="relative border-t border-white/10 px-6 py-4 text-center text-[13px] text-[#9ca3af] sm:px-8">
+          <footer
+            className="relative border-t-2 px-6 py-4 text-center text-[13px] text-black sm:px-8"
+            style={{ borderColor: PALETTE.primary }}
+          >
             Powered by Revyu © 2026
           </footer>
         </div>
