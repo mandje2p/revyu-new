@@ -253,7 +253,6 @@ export default function Business(): JSX.Element {
   return (
     <PremiumPage>
       <PremiumHero
-        eyebrow="Business"
         title="Une fiche entreprise claire, unique et réutilisable"
         description="Centralisez ici les informations métier qui alimentent les avis Google, les actions fidélité et les écrans premium du produit."
         badge={isEditing ? "Mode édition" : completionPercent >= 80 ? "Fiche presque complète" : "Configuration à compléter"}
@@ -289,7 +288,7 @@ export default function Business(): JSX.Element {
                 <h2 className="text-[20px] font-semibold text-[#1f1838]">Identité de l'établissement</h2>
                 <p className="mt-1 text-sm" style={{ color: "#000000" }}>Les champs essentiels restent regroupés pour éviter les doublons entre vos modules premium.</p>
               </div>
-              <span className="inline-flex rounded-full bg-[#791F1D] px-3 py-1 text-[11px] font-medium text-[#fdf2e6]">
+              <span className="inline-flex rounded-full bg-[#791F1D] px-3 py-1 text-[14px] font-medium text-[#fdf2e6]">
                 Fiche centralisée
               </span>
             </div>
@@ -375,7 +374,7 @@ export default function Business(): JSX.Element {
             <div className="grid gap-5 lg:grid-cols-2">
               <div>
                 <label className="mb-2 block text-sm font-medium text-[#3f3757]">Google Place ID</label>
-                <p className="mb-3 text-[11px] leading-5 text-[#847b9d]">Optionnel : permet de synchroniser automatiquement votre fiche Google Places.</p>
+                <p className="mb-3 text-[14px] leading-5 text-[#847b9d]">Optionnel : permet de synchroniser automatiquement votre fiche Google Places.</p>
                 {isEditing ? (
                   <GooglePlaceSearchInput
                     id="business-google-place-search"
@@ -391,7 +390,7 @@ export default function Business(): JSX.Element {
 
               <div>
                 <label className="mb-2 block text-sm font-medium text-[#3f3757]">URL d'avis Google</label>
-                <p className="mb-3 text-[11px] leading-5 text-[#847b9d]">Réutilisée automatiquement pour guider vos clients vers le dépôt d'avis.</p>
+                <p className="mb-3 text-[14px] leading-5 text-[#847b9d]">Réutilisée automatiquement pour guider vos clients vers le dépôt d'avis.</p>
                 {isEditing ? (
                   <input
                     type="url"
@@ -413,7 +412,7 @@ export default function Business(): JSX.Element {
                 <h2 className="text-[20px] font-semibold text-[#1f1838]">Réseaux sociaux & plateformes</h2>
                 <p className="mt-1 text-sm text-[#6c6485]">Ces liens servent à préremplir vos actions et à homogénéiser la présence de votre établissement.</p>
               </div>
-              <span className="inline-flex rounded-full bg-[#791F1D] px-3 py-1 text-[11px] font-medium text-[#fdf2e6]">
+              <span className="inline-flex rounded-full bg-[#791F1D] px-3 py-1 text-[14px] font-medium text-[#fdf2e6]">
                 {connectedPlatforms} connecté{connectedPlatforms > 1 ? "s" : ""}
               </span>
             </div>

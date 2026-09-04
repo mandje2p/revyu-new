@@ -382,7 +382,7 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
                     <div className="mt-1 text-[12px] font-medium text-white">
                       {activeImpersonation.orgName ?? activeImpersonation.accountEmail ?? "Tenant"}
                     </div>
-                    <div className="mt-1 text-[11px] text-white">{activeImpersonation.gameName ?? "Jeu principal"}</div>
+                    <div className="mt-1 text-[14px] text-white">{activeImpersonation.gameName ?? "Jeu principal"}</div>
                   </div>
                   <Button
                     type="button"

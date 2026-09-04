@@ -533,7 +533,6 @@ export const LoyaltyGains = (): JSX.Element => {
   return (
     <PremiumPage>
       <PremiumHero
-        eyebrow="Fidélité premium"
         title="Catalogue des gains"
         description="Cadrez la promesse client avec une configuration de gains plus premium, tout en conservant la logique de stocks, probabilités et preview publique."
         badge={alwaysWin ? "100% gagnant" : `PERDU ${lossProbabilityPct}%`}
@@ -600,7 +599,7 @@ export const LoyaltyGains = (): JSX.Element => {
                       }}
                     />
                   </div>
-                  <div className="text-[11px] leading-5 text-[#6b7280]">
+                  <div className="text-[14px] leading-5 text-[#6b7280]">
                     Si décoché, une case “Perdu” sera automatiquement ajoutée au jeu.
                   </div>
                 </div>
@@ -620,7 +619,7 @@ export const LoyaltyGains = (): JSX.Element => {
                       className="w-full rounded-[12px] border border-gray-200 bg-white px-3 py-2 text-[12px] text-[#2d2d2d]"
                       aria-label="Probabilité PERDU"
                     />
-                    <div className="text-[11px] leading-5 text-[#6b7280]">Définit la chance de tomber sur une case “PERDU”.</div>
+                    <div className="text-[14px] leading-5 text-[#6b7280]">Définit la chance de tomber sur une case “PERDU”.</div>
                   </div>
                 ) : null}
 
@@ -651,7 +650,7 @@ export const LoyaltyGains = (): JSX.Element => {
                 <div className="mt-4 overflow-hidden rounded-[14px] border border-gray-200 bg-white">
                   <table className="w-full table-fixed text-left">
                     <thead className="bg-gray-50">
-                      <tr className="text-[11px] text-[#6b7280]">
+                      <tr className="text-[14px] text-[#6b7280]">
                         <th className="px-3 py-3 font-medium sm:px-4">Nom du gain</th>
                         <th className="w-[112px] px-3 py-3 font-medium sm:px-4">Probabilité (%)</th>
                         <th className="w-[52px] px-3 py-3 text-right font-medium sm:px-4"> </th>

@@ -33,7 +33,6 @@ export const Account = (): JSX.Element => {
   return (
     <PremiumPage>
       <PremiumHero
-        eyebrow="Compte premium"
         title="Compte"
         description="Retrouvez ici vos informations de profil, vos accès transverses et l'entrée vers les réglages sensibles."
         badge={user?.email ? "Profil connecté" : "Session limitée"}
@@ -69,11 +68,11 @@ export const Account = (): JSX.Element => {
 
               <div className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="rounded-[16px] border p-4" style={{ backgroundColor: currentTheme.colors.inputBackground, borderColor: currentTheme.colors.inputBorder }}>
-                  <div className="text-[11px]" style={{ color: currentTheme.colors.labelSecondary }}>Nom affiché</div>
+                  <div className="text-[14px]" style={{ color: currentTheme.colors.labelSecondary }}>Nom affiché</div>
                   <div className="mt-2 text-[16px] font-semibold" style={{ color: currentTheme.colors.label }}>{displayName}</div>
                 </div>
                 <div className="rounded-[16px] border p-4" style={{ backgroundColor: currentTheme.colors.inputBackground, borderColor: currentTheme.colors.inputBorder }}>
-                  <div className="text-[11px]" style={{ color: currentTheme.colors.labelSecondary }}>Email</div>
+                  <div className="text-[14px]" style={{ color: currentTheme.colors.labelSecondary }}>Email</div>
                   <div className="mt-2 text-[16px] font-semibold break-all" style={{ color: currentTheme.colors.label }}>{user?.email ?? "—"}</div>
                 </div>
               </div>

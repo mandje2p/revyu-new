@@ -221,7 +221,7 @@ export const GameAnalytics: React.FC<GameAnalyticsProps> = ({
                       <div className="flex-1">
                         <div className="flex items-center justify-between mb-1">
                           <span className="text-[#2d2d2d] text-[12px] font-medium">{prize.prize}</span>
-                          <span className="text-[#6b7280] text-[11px]">{prize.won} wins</span>
+                          <span className="text-[#6b7280] text-[14px]">{prize.won} wins</span>
                         </div>
                         <div className="w-full bg-gray-200 rounded-full h-3">
                           <div 

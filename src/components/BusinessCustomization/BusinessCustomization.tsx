@@ -371,14 +371,14 @@ export const BusinessCustomization: React.FC<BusinessCustomizationProps> = ({
                               <Button
                                 onClick={() => fileInputRef.current?.click()}
                                 variant="outline"
-                                className="flex-1 text-[11px] py-2 rounded-[25px]"
+                                className="flex-1 text-[14px] py-2 rounded-[25px]"
                               >
                                 Change Logo
                               </Button>
                               <Button
                                 onClick={handleResetToDefault}
                                 variant="outline"
-                                className="text-[#C4BAD9] border-[#C4BAD9] hover:bg-[#C4BAD9] hover:text-[#2d2d2d] text-[11px] py-2 rounded-[25px]"
+                                className="text-[#C4BAD9] border-[#C4BAD9] hover:bg-[#C4BAD9] hover:text-[#2d2d2d] text-[14px] py-2 rounded-[25px]"
                               >
                                 Reset to Default
                               </Button>
@@ -395,7 +395,7 @@ export const BusinessCustomization: React.FC<BusinessCustomizationProps> = ({
                             </p>
                             <Button
                               variant="outline"
-                              className="text-[11px] py-1 px-3 rounded-[25px]"
+                              className="text-[14px] py-1 px-3 rounded-[25px]"
                             >
                               Upload
                             </Button>
@@ -430,7 +430,7 @@ export const BusinessCustomization: React.FC<BusinessCustomizationProps> = ({
                     <div className="space-y-3">
                       {/* Color Picker */}
                       <div>
-                        <label className="text-[#6b7280] text-[11px] block mb-1">Background Color</label>
+                        <label className="text-[#6b7280] text-[14px] block mb-1">Background Color</label>
                         <input
                           type="color"
                           value={customization.backgroundColor}
@@ -441,7 +441,7 @@ export const BusinessCustomization: React.FC<BusinessCustomizationProps> = ({
                       
                       {/* Hex Input */}
                       <div>
-                        <label className="text-[#6b7280] text-[11px] block mb-1">Hex Code</label>
+                        <label className="text-[#6b7280] text-[14px] block mb-1">Hex Code</label>
                         <input
                           type="text"
                           value={customization.backgroundColor}
@@ -451,14 +451,14 @@ export const BusinessCustomization: React.FC<BusinessCustomizationProps> = ({
                               handleColorChange('backgroundColor', hex);
                             }
                           }}
-                          className="w-full p-2 border border-gray-300 rounded text-[11px] font-mono"
+                          className="w-full p-2 border border-gray-300 rounded text-[14px] font-mono"
                           placeholder="#FFFFFF"
                         />
                       </div>
                       
                       {/* Recent Colors */}
                       <div>
-                        <label className="text-[#6b7280] text-[11px] block mb-2">Recent Colors</label>
+                        <label className="text-[#6b7280] text-[14px] block mb-2">Recent Colors</label>
                         <div className="flex space-x-1">
                           {recentColors.map((color, index) => (
                             <button
@@ -500,7 +500,7 @@ export const BusinessCustomization: React.FC<BusinessCustomizationProps> = ({
                             handleColorChange('textColor', hex);
                           }
                         }}
-                        className="w-full p-2 border border-gray-300 rounded text-[11px] font-mono"
+                        className="w-full p-2 border border-gray-300 rounded text-[14px] font-mono"
                         placeholder="#2d2d2d"
                       />
                       {/* Text Preview */}
@@ -538,7 +538,7 @@ export const BusinessCustomization: React.FC<BusinessCustomizationProps> = ({
                             handleColorChange('buttonColor', hex);
                           }
                         }}
-                        className="w-full p-2 border border-gray-300 rounded text-[11px] font-mono"
+                        className="w-full p-2 border border-gray-300 rounded text-[14px] font-mono"
                         placeholder="#C4BAD9"
                       />
                       {/* Button Preview */}

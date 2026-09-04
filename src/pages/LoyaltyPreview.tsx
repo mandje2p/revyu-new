@@ -198,7 +198,6 @@ export const LoyaltyPreview = (): JSX.Element => {
   return (
     <PremiumPage>
       <PremiumHero
-        eyebrow="Fidélité premium"
         title="Aperçu & test"
         description="Partagez votre lien de jeu, téléchargez le QR code et vérifiez l'expérience finale dans le même langage visuel que l'onboarding premium."
         badge={copied ? "Lien copié" : "Prêt à diffuser"}
@@ -225,9 +224,9 @@ export const LoyaltyPreview = (): JSX.Element => {
               <div className="text-[#2d2d2d] text-[12px] font-medium">
                 Cliquez directement sur le lien ci-dessous pour ouvrir le jeu :
               </div>
-              <div className="text-[#6b7280] text-[11px] mt-2">Lien du jeu</div>
+              <div className="text-[#6b7280] text-[14px] mt-2">Lien du jeu</div>
               <div className="mt-2 flex items-center gap-2 bg-white border border-gray-200 rounded-[12px] px-3 py-2">
-                <div className="text-[11px] text-[#2d2d2d] truncate flex-1 font-mono">{link}</div>
+                <div className="text-[14px] text-[#2d2d2d] truncate flex-1 font-mono">{link}</div>
                 <button
                   type="button"
                   onClick={handleCopy}
@@ -239,7 +238,7 @@ export const LoyaltyPreview = (): JSX.Element => {
                   <CopyIcon className="w-4 h-4 text-[#6b7280]" />
                 </button>
               </div>
-              {copied && <div className="text-[11px] text-green-700 mt-2">Lien copié</div>}
+              {copied && <div className="text-[14px] text-green-700 mt-2">Lien copié</div>}
             </div>
 
             <div className="border-0 border-solid border-black bg-[#f4e7d7] text-[#791F1D] rounded-[16px] p-4 flex items-center justify-between gap-4">
@@ -253,7 +252,7 @@ export const LoyaltyPreview = (): JSX.Element => {
                 </div>
                 <div>
                   <div className="text-[12px] font-medium text-[#2d2d2d]">Vous pouvez télécharger votre QR Code ici</div>
-                  {qrCodeError ? <div className="text-[11px] text-red-600 mt-1">{qrCodeError}</div> : null}
+                  {qrCodeError ? <div className="text-[14px] text-red-600 mt-1">{qrCodeError}</div> : null}
                 </div>
               </div>
               <button
@@ -276,10 +275,10 @@ export const LoyaltyPreview = (): JSX.Element => {
                   className="w-full max-w-[420px] rounded-[16px] border border-orange-300 bg-orange-50 p-4 text-left"
                 >
                   <p className="text-[13px] font-semibold text-[#2d2d2d]">Période d'essai expirée</p>
-                  <p className="mt-1 text-[11px] leading-5 text-[#6b7280]">
+                  <p className="mt-1 text-[14px] leading-5 text-[#6b7280]">
                     Vos 7 jours d'essai sont terminés. Pour relancer votre jeu, copier le lien ou télécharger le QR code, souscrivez à un abonnement via le portail Stripe ci-dessous.
                   </p>
-                  {portalError ? <p className="mt-2 text-[11px] text-rose-700">{portalError}</p> : null}
+                  {portalError ? <p className="mt-2 text-[14px] text-rose-700">{portalError}</p> : null}
                   <Button
                     type="button"
                     onClick={() => void handleOpenPortal()}

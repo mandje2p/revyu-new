@@ -62,7 +62,7 @@ export const TodoNow = (): JSX.Element => {
               </div>
               <div className="p-6">
                 <div className="flex items-center justify-between gap-4">
-                  <div className="flex items-center gap-2 text-[11px] text-[#6b7280]">
+                  <div className="flex items-center gap-2 text-[14px] text-[#6b7280]">
                     <ClockIcon className="w-4 h-4" />
                     <span>5 minutes</span>
                   </div>
@@ -79,19 +79,19 @@ export const TodoNow = (): JSX.Element => {
                 <div className="mt-4 text-[12px] font-semibold text-[#2d2d2d]">Ce que vous gagnez :</div>
                 <ul className="mt-2 space-y-1 text-[12px] text-[#2d2d2d]">
                   <li className="flex items-center gap-2">
-                    <span className="w-5 h-5 rounded-full bg-[#f1f4ff] text-[#3d5afe] inline-flex items-center justify-center text-[11px]">
+                    <span className="w-5 h-5 rounded-full bg-[#f1f4ff] text-[#3d5afe] inline-flex items-center justify-center text-[14px]">
                       ✓
                     </span>
                     Contact direct avec vos clients
                   </li>
                   <li className="flex items-center gap-2">
-                    <span className="w-5 h-5 rounded-full bg-[#f1f4ff] text-[#3d5afe] inline-flex items-center justify-center text-[11px]">
+                    <span className="w-5 h-5 rounded-full bg-[#f1f4ff] text-[#3d5afe] inline-flex items-center justify-center text-[14px]">
                       ✓
                     </span>
                     Résultats le jour même
                   </li>
                   <li className="flex items-center gap-2">
-                    <span className="w-5 h-5 rounded-full bg-[#f1f4ff] text-[#3d5afe] inline-flex items-center justify-center text-[11px]">
+                    <span className="w-5 h-5 rounded-full bg-[#f1f4ff] text-[#3d5afe] inline-flex items-center justify-center text-[14px]">
                       ✓
                     </span>
                     Boostez votre chiffre d’affaires

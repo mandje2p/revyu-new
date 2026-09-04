@@ -146,7 +146,6 @@ export const LoyaltyPerformance = (): JSX.Element => {
   return (
     <PremiumPage>
       <PremiumHero
-        eyebrow="Fidélité premium"
         title="Cockpit fidélité"
         description="Pilotez l'activation des plateformes, la performance de votre jeu et les points de friction de mesure depuis un cockpit unifié."
         badge={`${enabledActions.size} canal${enabledActions.size > 1 ? "x" : ""} actif${enabledActions.size > 1 ? "s" : ""}`}
@@ -247,7 +246,7 @@ export const LoyaltyPerformance = (): JSX.Element => {
                           <div className="flex items-center justify-between gap-2">
                             <div className="flex items-center gap-2 min-w-0">
                               <div
-                                className="w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-semibold shrink-0"
+                                className="w-7 h-7 rounded-full flex items-center justify-center text-[14px] font-semibold shrink-0"
                                 style={{ backgroundColor: icon.bg, color: icon.color }}
                               >
                                 {icon.icon}
@@ -256,7 +255,7 @@ export const LoyaltyPerformance = (): JSX.Element => {
                             </div>
                             {isActive && <BadgeCheckIcon className="w-4 h-4 text-green-600" />}
                           </div>
-                          <div className="text-[11px] text-[#6b7280] mt-1">{action.subtitle}</div>
+                          <div className="text-[14px] text-[#6b7280] mt-1">{action.subtitle}</div>
                         </div>
                         <button
                           type="button"
@@ -289,7 +288,7 @@ export const LoyaltyPerformance = (): JSX.Element => {
                             }
                             navigate(`/loyalty/actions?addAction=1&source=${actionId}`);
                           }}
-                          className={`mt-3 text-[11px] font-medium text-left ${isActive ? "text-green-700" : "text-black underline"}`}
+                          className={`mt-3 text-[14px] font-medium text-left ${isActive ? "text-green-700" : "text-black underline"}`}
                         >
                           {isActive ? "Actif" : "Activer"}
                         </button>

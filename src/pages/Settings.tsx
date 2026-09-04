@@ -400,18 +400,17 @@ export const Settings = (): JSX.Element => {
   return (
     <PremiumPage>
       <PremiumHero
-        eyebrow="Réglages premium"
         title="Paramètres du compte"
         description="Gérez votre profil, votre sécurité et la facturation Stripe synchronisée dans Supabase."
         badge="Sécurité & billing"
         className="px-4 py-3 sm:px-5 sm:py-4"
         meta={
           <>
-            <span className="inline-flex items-center gap-2 rounded-full border border-white/12 bg-white/10 px-3 py-1 text-[11px]">
+            <span className="inline-flex items-center gap-2 rounded-full border border-white/12 bg-white/10 px-3 py-1 text-[14px]">
               <SparklesIcon className="h-3.5 w-3.5" />
               Plan {billingSnapshot.planName}
             </span>
-            <span className="inline-flex rounded-full border border-white/12 bg-white/10 px-3 py-1 text-[11px]">{statusLabel}</span>
+            <span className="inline-flex rounded-full border border-white/12 bg-white/10 px-3 py-1 text-[14px]">{statusLabel}</span>
           </>
         }
       />
@@ -421,7 +420,7 @@ export const Settings = (): JSX.Element => {
           <div className="flex flex-col gap-2.5 lg:flex-row lg:items-start lg:justify-between">
             <div>
               <h2 className="text-[20px] font-semibold" style={{ color: currentTheme.colors.label }}>Profil administrateur</h2>
-              <p className="mt-1 max-w-2xl text-[11px] leading-5" style={{ color: currentTheme.colors.labelSecondary }}>
+              <p className="mt-1 max-w-2xl text-[14px] leading-5" style={{ color: currentTheme.colors.labelSecondary }}>
                 Identité du compte et coordonnées visibles dans votre espace premium.
               </p>
             </div>
@@ -483,12 +482,12 @@ export const Settings = (): JSX.Element => {
                   <UserIcon className="h-4 w-4" />
                   Informations du profil
                 </h3>
-                <p className="mt-1 text-[11px] leading-5" style={{ color: currentTheme.colors.labelSecondary }}>
+                <p className="mt-1 text-[14px] leading-5" style={{ color: currentTheme.colors.labelSecondary }}>
                   Conservez un compte à jour sans alourdir la navigation sur cette page.
                 </p>
                 <div className="mt-3 grid gap-3 sm:grid-cols-2">
                   <div>
-                    <label htmlFor="settings-full-name" className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.18em]" style={{ color: currentTheme.colors.labelSecondary }}>
+                    <label htmlFor="settings-full-name" className="mb-1.5 block text-[14px] font-medium uppercase tracking-[0.18em]" style={{ color: currentTheme.colors.labelSecondary }}>
                       Nom complet
                     </label>
                     <input
@@ -509,7 +508,7 @@ export const Settings = (): JSX.Element => {
                   </div>
 
                   <div>
-                    <label htmlFor="settings-email" className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.18em]" style={{ color: currentTheme.colors.labelSecondary }}>
+                    <label htmlFor="settings-email" className="mb-1.5 block text-[14px] font-medium uppercase tracking-[0.18em]" style={{ color: currentTheme.colors.labelSecondary }}>
                       Adresse e-mail
                     </label>
                     <input
@@ -535,7 +534,7 @@ export const Settings = (): JSX.Element => {
                     <MailIcon className="h-4 w-4" style={{ color: currentTheme.colors.labelSecondary }} />
                     <h4 className="text-[12px] font-semibold" style={{ color: currentTheme.colors.label }}>Changer d'adresse e-mail</h4>
                   </div>
-                  <p className="mt-1 text-[11px] leading-5" style={{ color: currentTheme.colors.labelSecondary }}>
+                  <p className="mt-1 text-[14px] leading-5" style={{ color: currentTheme.colors.labelSecondary }}>
                     Saisissez une nouvelle adresse : Supabase enverra un lien de confirmation à cette adresse pour valider le changement.
                   </p>
                   <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-center">
@@ -577,13 +576,13 @@ export const Settings = (): JSX.Element => {
                       <CreditCardIcon className="h-4 w-4" />
                       Abonnement Stripe
                     </h3>
-                    <p className="mt-1 text-[11px] leading-5" style={{ color: currentTheme.colors.labelSecondary }}>
+                    <p className="mt-1 text-[14px] leading-5" style={{ color: currentTheme.colors.labelSecondary }}>
                       Statut de l’abonnement et changement de plan en un coup d’œil.
                     </p>
                   </div>
                   <span
                     data-testid="settings-billing-status"
-                    className={`inline-flex shrink-0 rounded-full border px-3 py-1 text-[11px] font-medium ${statusBadgeClassName}`}
+                    className={`inline-flex shrink-0 rounded-full border px-3 py-1 text-[14px] font-medium ${statusBadgeClassName}`}
                   >
                     {billingAccess.isTrialExpired ? "Période d'essai expirée" : statusLabel}
                   </span>
@@ -597,7 +596,7 @@ export const Settings = (): JSX.Element => {
                         ? "Période d'essai expirée"
                         : `${billingSnapshot.planName} · ${billingIntervalLabel}`}
                     </p>
-                    <p className="mt-1 text-[11px]" style={{ color: currentTheme.colors.labelSecondary }}>
+                    <p className="mt-1 text-[14px]" style={{ color: currentTheme.colors.labelSecondary }}>
                       {billingAccess.isTrialExpired
                         ? "Votre essai gratuit de 7 jours est terminé. Souscrivez à un abonnement pour relancer votre jeu."
                         : billingSnapshot.cancelAtPeriodEnd
@@ -631,7 +630,7 @@ export const Settings = (): JSX.Element => {
                               setSelectedPlan(plan.code);
                               writeBillingPlanPreference(window.localStorage, plan.code);
                             }}
-                            className={`rounded-full border px-3.5 py-2 text-[11px] font-medium transition ${
+                            className={`rounded-full border px-3.5 py-2 text-[14px] font-medium transition ${
                               isSelected
                                 ? "text-white shadow-[0_12px_24px_rgba(42,33,70,0.12)]"
                                 : "hover:opacity-80"
@@ -665,8 +664,8 @@ export const Settings = (): JSX.Element => {
                   </div>
                 ) : null}
 
-                {billingMessage ? <p className="mt-2 text-[11px] text-[#2d2448]">{billingMessage}</p> : null}
-                {billingError ? <p className="mt-2 text-[11px] text-red-600">{billingError}</p> : null}
+                {billingMessage ? <p className="mt-2 text-[14px] text-[#2d2448]">{billingMessage}</p> : null}
+                {billingError ? <p className="mt-2 text-[14px] text-red-600">{billingError}</p> : null}
               </div>
             </div>
           </div>
@@ -678,13 +677,13 @@ export const Settings = (): JSX.Element => {
               <ShieldIcon className="h-4 w-4" />
               Sécurité du mot de passe
             </h3>
-            <p className="mt-1 text-[11px] leading-5" style={{ color: currentTheme.colors.labelSecondary }}>
+            <p className="mt-1 text-[14px] leading-5" style={{ color: currentTheme.colors.labelSecondary }}>
               Renforcez la sécurité du compte avec un mot de passe renouvelé et conforme.
             </p>
 
           <div className="mt-3 space-y-2.5">
             <div>
-              <label htmlFor="settings-current-password" className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.18em]" style={{ color: currentTheme.colors.labelSecondary }}>
+              <label htmlFor="settings-current-password" className="mb-1.5 block text-[14px] font-medium uppercase tracking-[0.18em]" style={{ color: currentTheme.colors.labelSecondary }}>
                 Mot de passe actuel
               </label>
               <div className="relative">
@@ -713,11 +712,11 @@ export const Settings = (): JSX.Element => {
                   {showPasswords.current ? <EyeOffIcon className="h-4 w-4" /> : <EyeIcon className="h-4 w-4" />}
                 </button>
               </div>
-              {passwordErrors.current ? <p className="mt-2 text-[11px] text-red-600">{passwordErrors.current}</p> : null}
+              {passwordErrors.current ? <p className="mt-2 text-[14px] text-red-600">{passwordErrors.current}</p> : null}
             </div>
 
             <div>
-              <label htmlFor="settings-new-password" className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.18em]" style={{ color: currentTheme.colors.labelSecondary }}>
+              <label htmlFor="settings-new-password" className="mb-1.5 block text-[14px] font-medium uppercase tracking-[0.18em]" style={{ color: currentTheme.colors.labelSecondary }}>
                 Nouveau mot de passe
               </label>
               <div className="relative">
@@ -746,11 +745,11 @@ export const Settings = (): JSX.Element => {
                   {showPasswords.new ? <EyeOffIcon className="h-4 w-4" /> : <EyeIcon className="h-4 w-4" />}
                 </button>
               </div>
-              {passwordErrors.new ? <p className="mt-2 text-[11px] text-red-600">{passwordErrors.new}</p> : null}
+              {passwordErrors.new ? <p className="mt-2 text-[14px] text-red-600">{passwordErrors.new}</p> : null}
             </div>
 
             <div>
-              <label htmlFor="settings-confirm-password" className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.18em]" style={{ color: currentTheme.colors.labelSecondary }}>
+              <label htmlFor="settings-confirm-password" className="mb-1.5 block text-[14px] font-medium uppercase tracking-[0.18em]" style={{ color: currentTheme.colors.labelSecondary }}>
                 Confirmer le nouveau mot de passe
               </label>
               <div className="relative">
@@ -779,10 +778,10 @@ export const Settings = (): JSX.Element => {
                   {showPasswords.confirm ? <EyeOffIcon className="h-4 w-4" /> : <EyeIcon className="h-4 w-4" />}
                 </button>
               </div>
-              {passwordErrors.confirm ? <p className="mt-2 text-[11px] text-red-600">{passwordErrors.confirm}</p> : null}
+              {passwordErrors.confirm ? <p className="mt-2 text-[14px] text-red-600">{passwordErrors.confirm}</p> : null}
             </div>
 
-            <div className="rounded-[18px] border p-3 text-[11px] leading-5" style={{ backgroundColor: currentTheme.colors.inputBackground, borderColor: currentTheme.colors.inputBorder, color: currentTheme.colors.labelSecondary }}>
+            <div className="rounded-[18px] border p-3 text-[14px] leading-5" style={{ backgroundColor: currentTheme.colors.inputBackground, borderColor: currentTheme.colors.inputBorder, color: currentTheme.colors.labelSecondary }}>
               <p className="font-medium" style={{ color: currentTheme.colors.label }}>Exigences du mot de passe :</p>
               <ul className="mt-1.5 list-disc space-y-0.5 pl-5">
                 <li>8 caractères minimum</li>
@@ -793,13 +792,13 @@ export const Settings = (): JSX.Element => {
 
             {passwordSuccess ? (
               <div className="rounded-[18px] border border-green-200 bg-green-50 p-3">
-                <p className="text-[11px] text-green-700">{passwordSuccess}</p>
+                <p className="text-[14px] text-green-700">{passwordSuccess}</p>
               </div>
             ) : null}
 
             {passwordErrors.general ? (
               <div className="rounded-[18px] border border-red-200 bg-red-50 p-3">
-                <p className="text-[11px] text-red-700">{passwordErrors.general}</p>
+                <p className="text-[14px] text-red-700">{passwordErrors.general}</p>
               </div>
             ) : null}
 
@@ -814,7 +813,7 @@ export const Settings = (): JSX.Element => {
               <ShieldIcon className="h-4 w-4" />
               Définir un mot de passe
             </h3>
-            <p className="mt-1 text-[11px] leading-5" style={{ color: currentTheme.colors.labelSecondary }}>
+            <p className="mt-1 text-[14px] leading-5" style={{ color: currentTheme.colors.labelSecondary }}>
               Votre compte a été créé via un service tiers (Google, Apple, etc.). Définissez un mot de passe pour pouvoir aussi vous connecter avec votre e-mail.
             </p>
 
@@ -835,7 +834,7 @@ export const Settings = (): JSX.Element => {
                 <div>
                   <label
                     htmlFor="settings-social-password"
-                    className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.18em]"
+                    className="mb-1.5 block text-[14px] font-medium uppercase tracking-[0.18em]"
                     style={{ color: currentTheme.colors.labelSecondary }}
                   >
                     Nouveau mot de passe
@@ -863,7 +862,7 @@ export const Settings = (): JSX.Element => {
                 <div>
                   <label
                     htmlFor="settings-social-password-confirm"
-                    className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.18em]"
+                    className="mb-1.5 block text-[14px] font-medium uppercase tracking-[0.18em]"
                     style={{ color: currentTheme.colors.labelSecondary }}
                   >
                     Confirmer le mot de passe

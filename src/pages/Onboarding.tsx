@@ -1011,7 +1011,7 @@ export const Onboarding = (): JSX.Element => {
                       >
                         <div className="flex items-center justify-between gap-3">
                           <span
-                            className={`rounded-full px-3 py-1 text-[11px] font-semibold ${
+                            className={`rounded-full px-3 py-1 text-[14px] font-semibold ${
                               isActive ? "bg-white/14 text-white" : styles.badge
                             }`}
                           >
@@ -1021,7 +1021,7 @@ export const Onboarding = (): JSX.Element => {
                             {isBronze ? (
                               <span
                                 data-testid="onboarding-plan-no-card-badge"
-                                className={`rounded-full border px-3 py-1 text-[11px] font-bold uppercase tracking-[0.12em] ${
+                                className={`rounded-full border px-3 py-1 text-[14px] font-bold uppercase tracking-[0.12em] ${
                                   isActive
                                     ? "border-emerald-200/60 bg-emerald-200/20 text-emerald-50"
                                     : "border-emerald-300 bg-emerald-50 text-emerald-700"
@@ -1031,7 +1031,7 @@ export const Onboarding = (): JSX.Element => {
                               </span>
                             ) : null}
                             <span
-                              className={`rounded-full px-3 py-1 text-[11px] font-medium ${
+                              className={`rounded-full px-3 py-1 text-[14px] font-medium ${
                                 isActive ? "border border-white/10 bg-white/10 text-white/80" : "border border-transparent bg-white/70 text-[#7a7293]"
                               }`}
                             >
@@ -1050,10 +1050,10 @@ export const Onboarding = (): JSX.Element => {
 
                         <div className="mt-auto pt-12">
                           <div className="flex items-center justify-between gap-3">
-                            <span className={`text-[11px] font-medium uppercase tracking-[0.24em] ${isActive ? "text-white/62" : "text-[#8c84a6]"}`}>
+                            <span className={`text-[14px] font-medium uppercase tracking-[0.24em] ${isActive ? "text-white/62" : "text-[#8c84a6]"}`}>
                               Plan
                             </span>
-                            <span className={`text-[11px] font-medium ${isActive ? "text-white/70" : "text-[#7a7293]"}`}>
+                            <span className={`text-[14px] font-medium ${isActive ? "text-white/70" : "text-[#7a7293]"}`}>
                               {isActive ? "Sélectionné" : "Disponible"}
                             </span>
                           </div>
@@ -1125,7 +1125,7 @@ export const Onboarding = (): JSX.Element => {
                         <p className="text-sm font-semibold text-[#2d2448]">Plan retenu</p>
                         <p className="mt-2 text-sm text-[#61597a]">{selectedPlan.label}</p>
                       </div>
-                      <span className="rounded-full bg-[#efe9ff] px-3 py-1 text-[11px] font-semibold text-[#4d3f77]">
+                      <span className="rounded-full bg-[#efe9ff] px-3 py-1 text-[14px] font-semibold text-[#4d3f77]">
                         {selectedPlan.badge}
                       </span>
                     </div>

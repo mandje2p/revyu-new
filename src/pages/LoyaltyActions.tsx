@@ -565,7 +565,6 @@ export const LoyaltyActions = (): JSX.Element => {
   return (
     <PremiumPage>
       <PremiumHero
-        eyebrow="Fidélité premium"
         title="Actions à réaliser"
         description="Configurez les actions demandées à vos clients avec des cibles préremplies depuis Business, sans perdre la persistance locale ni la synchro temps réel."
         badge={`${rows.length}/${MAX_ACTIONS} actions`}
@@ -604,7 +603,7 @@ export const LoyaltyActions = (): JSX.Element => {
             <div className="mt-5 overflow-hidden rounded-[14px] border border-gray-200 bg-white lg:hidden">
               <table className="w-full table-fixed text-left">
                 <thead className="bg-gray-50">
-                  <tr className="text-[11px] text-[#6b7280]">
+                  <tr className="text-[14px] text-[#6b7280]">
                     <th className="w-[92px] px-3 py-3 font-medium sm:px-4">Ordre</th>
                     <th className="w-[116px] px-3 py-3 font-medium sm:px-4">Action</th>
                     <th className="px-3 py-3 font-medium sm:px-4">Cible</th>
@@ -632,7 +631,7 @@ export const LoyaltyActions = (): JSX.Element => {
                             <div className="flex flex-wrap items-center justify-between gap-2">
                               <button
                                 type="button"
-                                className="inline-flex shrink-0 items-center gap-1 text-[11px] text-[#6b7280] hover:text-[#2d2d2d]"
+                                className="inline-flex shrink-0 items-center gap-1 text-[14px] text-[#6b7280] hover:text-[#2d2d2d]"
                                 onClick={() => openEditModal(row)}
                                 aria-label="Modifier le lien"
                                 title="Modifier le lien"
@@ -678,7 +677,7 @@ export const LoyaltyActions = (): JSX.Element => {
             <div className="mt-5 hidden overflow-x-auto lg:block">
               <table className="w-full text-left border border-gray-200 rounded-[14px] overflow-hidden bg-white">
                 <thead className="bg-gray-50">
-                  <tr className="text-[11px] text-[#6b7280]">
+                  <tr className="text-[14px] text-[#6b7280]">
                     <th className="px-4 py-3 font-medium">Ordre des actions</th>
                     <th className="px-4 py-3 font-medium">Action</th>
                     <th className="px-4 py-3 font-medium">Cible</th>
@@ -706,7 +705,7 @@ export const LoyaltyActions = (): JSX.Element => {
                             <div className="text-black underline truncate max-w-[360px]">{row.target}</div>
                             <button
                               type="button"
-                              className="inline-flex items-center gap-1 text-[11px] text-[#6b7280] hover:text-[#2d2d2d] shrink-0"
+                              className="inline-flex items-center gap-1 text-[14px] text-[#6b7280] hover:text-[#2d2d2d] shrink-0"
                               onClick={() => openEditModal(row)}
                               aria-label="Modifier le lien"
                               title="Modifier le lien"
@@ -751,7 +750,7 @@ export const LoyaltyActions = (): JSX.Element => {
             </div>
 
             {rows.length >= MAX_ACTIONS ? (
-              <div className="mt-3 text-[11px] leading-5 text-[#6b7280]">
+              <div className="mt-3 text-[14px] leading-5 text-[#6b7280]">
                 Limite atteinte : vous pouvez configurer jusqu’à {MAX_ACTIONS} actions.
               </div>
             ) : null}
@@ -809,10 +808,10 @@ export const LoyaltyActions = (): JSX.Element => {
                             ) : null}
                             <span className="min-w-0">
                               <span className="block text-[13px] font-semibold text-[#2d2d2d]">{def.title}</span>
-                              <span className="block text-[11px] text-[#6b7280]">Utiliser le lien recommandé pour {def.title.toLowerCase()}.</span>
+                              <span className="block text-[14px] text-[#6b7280]">Utiliser le lien recommandé pour {def.title.toLowerCase()}.</span>
                             </span>
                           </span>
-                          <span className={`shrink-0 text-[11px] font-medium ${isSelected ? "text-black underline" : "text-[#9ca3af]"}`}>
+                          <span className={`shrink-0 text-[14px] font-medium ${isSelected ? "text-black underline" : "text-[#9ca3af]"}`}>
                             {isSelected ? "Sélectionnée" : "Disponible"}
                           </span>
                         </button>

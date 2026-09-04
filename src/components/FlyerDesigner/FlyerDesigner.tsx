@@ -422,10 +422,10 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                         />
                         
                         <div className="flex items-center justify-between">
-                          <span className="text-[#6b7280] text-[11px]">
+                          <span className="text-[#6b7280] text-[14px]">
                             Titre principal du flyer
                           </span>
-                          <span className="text-[#6b7280] text-[11px]">
+                          <span className="text-[#6b7280] text-[14px]">
                             {flyerSettings.mainTitle.length}/20
                           </span>
                         </div>
@@ -447,10 +447,10 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                         />
                         
                         <div className="flex items-center justify-between">
-                          <span className="text-[#6b7280] text-[11px]">
+                          <span className="text-[#6b7280] text-[14px]">
                             Description courte
                           </span>
-                          <span className="text-[#6b7280] text-[11px]">
+                          <span className="text-[#6b7280] text-[14px]">
                             {flyerSettings.subtitle.length}/28
                           </span>
                         </div>
@@ -493,7 +493,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                             </span>
                           </label>
                           
-                          <p className="text-[#6b7280] text-[11px]">
+                          <p className="text-[#6b7280] text-[14px]">
                             PNG recommandé, min. 200x200px
                           </p>
                           
@@ -583,7 +583,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                           {/* Quantité */}
                           <div>
                             <div className="flex items-center justify-between mb-1">
-                              <label className="text-[#6b7280] text-[11px] font-medium">
+                              <label className="text-[#6b7280] text-[14px] font-medium">
                                 Quantité
                               </label>
                               <span className="text-[#6b7280] text-[9px]">
@@ -593,7 +593,7 @@ export const FlyerDesigner: React.FC<FlyerDesignerProps> = ({
                             <select
                               value={flyerSettings.quantity}
                               onChange={(e) => setFlyerSettings(prev => ({ ...prev, quantity: parseInt(e.target.value) }))}
-                              className="w-full p-2 border border-gray-300 rounded-lg text-[11px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent bg-white"
+                              className="w-full p-2 border border-gray-300 rounded-lg text-[14px] focus:ring-2 focus:ring-[#C4BAD9] focus:border-transparent bg-white"
                             >
                               <option value={100}>100 unités</option>
                               <option value={250}>250 unités</option>

@@ -80,7 +80,7 @@ export const LoyaltyGameConfig = (): JSX.Element => {
           <CardContent className="p-6">
             <div className="text-[#2d2d2d] text-[14px] font-semibold">Paramètres rapides</div>
             <div className="mt-4">
-              <label className="text-[11px] text-[#6b7280]">Nom du jeu</label>
+              <label className="text-[14px] text-[#6b7280]">Nom du jeu</label>
               <input
                 value={gameName}
                 onChange={(event) => setGameName(event.target.value)}
@@ -105,7 +105,7 @@ export const LoyaltyGameConfig = (): JSX.Element => {
                 { label: "Statut", value: statusLabel },
               ].map((item) => (
                 <div key={item.label} className="bg-white border border-gray-100 rounded-[16px] p-4">
-                  <div className="text-[11px] text-[#6b7280]">{item.label}</div>
+                  <div className="text-[14px] text-[#6b7280]">{item.label}</div>
                   <div className="mt-2 text-[12px] font-medium text-[#2d2d2d] truncate">{item.value}</div>
                 </div>
               ))}

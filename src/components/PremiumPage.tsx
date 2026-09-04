@@ -94,9 +94,9 @@ export const PremiumHero = ({
     <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
       <div className="max-w-3xl">
         <div className="flex flex-wrap items-center gap-3">
-          <p className="text-[11px] font-semibold tracking-[0.32em] text-white/60">{eyebrow}</p>
+          {eyebrow ? <p className="text-[14px] font-semibold tracking-[0.32em] text-white/60">{eyebrow}</p> : null}
           {badge ? (
-            <span className="inline-flex rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[11px] font-medium text-white/80">
+            <span className="inline-flex rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[14px] font-medium text-white/80">
               {badge}
             </span>
           ) : null}

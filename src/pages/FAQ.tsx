@@ -110,7 +110,6 @@ export const FAQ = (): JSX.Element => {
   return (
     <PremiumPage>
       <PremiumHero
-        eyebrow="Support premium"
         title={t('faq.title')}
         description={t('faq.subtitle')}
         badge={activeTab === 'faq' ? "FAQ" : "Tutoriels"}
@@ -212,7 +211,7 @@ export const FAQ = (): JSX.Element => {
                     </div>
                     
                     {/* Difficulty Badge */}
-                    <div className={`absolute top-3 left-3 px-2 py-1 rounded text-[11px] font-medium ${getDifficultyColor(tutorial.difficulty)}`}>
+                    <div className={`absolute top-3 left-3 px-2 py-1 rounded text-[14px] font-medium ${getDifficultyColor(tutorial.difficulty)}`}>
                       {tutorial.difficulty}
                     </div>
                   </div>
@@ -229,7 +228,7 @@ export const FAQ = (): JSX.Element => {
                     
                     <div className="mt-3 pt-3 border-t border-gray-100">
                       <div className="flex items-center justify-between">
-                        <span className="text-[#aeafae] text-[11px] font-medium bg-gray-100 px-2 py-1 rounded">
+                        <span className="text-[#aeafae] text-[14px] font-medium bg-gray-100 px-2 py-1 rounded">
                           {tutorial.category}
                         </span>
                         <Button 

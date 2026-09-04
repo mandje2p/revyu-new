@@ -154,7 +154,6 @@ export const Dashboard = (): JSX.Element => {
   return (
     <PremiumPage>
       <PremiumHero
-        eyebrow="Pilotage premium"
         title="Tableau de bord"
         description="Suivi des interactions, de la réputation Google et de la progression de votre dispositif d'onboarding premium."
         badge={reviewUrl ? "Avis connectés" : "Configuration requise"}
@@ -191,7 +190,7 @@ export const Dashboard = (): JSX.Element => {
               key={item.label}
               className="rounded-[20px] border border-white/25 bg-white/10 px-5 py-5"
             >
-              <div className="text-[11px] font-semibold uppercase tracking-[0.28em] text-white/70">{item.label}</div>
+              <div className="text-[14px] font-semibold uppercase tracking-[0.28em] text-white/70">{item.label}</div>
               <div className="mt-3 text-[30px] font-semibold leading-none text-white">{item.value}</div>
               <div className="mt-2 text-[12px] leading-5 text-white/80">{item.hint}</div>
             </div>
@@ -252,7 +251,7 @@ export const Dashboard = (): JSX.Element => {
                     className="rounded-[30px] border-2 border-solid p-4"
                     style={{ borderColor: "#791F1D" }}
                   >
-                    <div className="text-[11px] uppercase tracking-wide" style={{ color: currentTheme.colors.labelSecondary }}>{item.label}</div>
+                    <div className="text-[14px] uppercase tracking-wide" style={{ color: currentTheme.colors.labelSecondary }}>{item.label}</div>
                     <div className="mt-2 text-[24px] font-semibold" style={{ color: currentTheme.colors.label }}>{item.value}</div>
                   </div>
                 ))}
@@ -272,7 +271,7 @@ export const Dashboard = (): JSX.Element => {
                     style={{ borderColor: "#8a3a3b" }}
                   >
                     <div className="text-[13px]" style={{ color: currentTheme.colors.label }}>{source.label}</div>
-                    <span className="text-[11px] font-medium px-2.5 py-1 rounded-full border bg-green-50 text-green-700 border-green-200">
+                    <span className="text-[14px] font-medium px-2.5 py-1 rounded-full border bg-green-50 text-green-700 border-green-200">
                       Actif
                     </span>
                   </div>
@@ -318,7 +317,7 @@ export const Dashboard = (): JSX.Element => {
                     <div className="mt-0.5" style={{ color: currentTheme.colors.primary }}>{action.icon}</div>
                     <div className="min-w-0">
                       <div className="text-[13px] font-medium" style={{ color: currentTheme.colors.label }}>{action.label}</div>
-                      <div className="text-[11px] mt-0.5" style={{ color: currentTheme.colors.labelSecondary }}>{action.hint}</div>
+                      <div className="text-[14px] mt-0.5" style={{ color: currentTheme.colors.labelSecondary }}>{action.hint}</div>
                     </div>
                   </button>
                 ))}
@@ -343,7 +342,7 @@ export const Dashboard = (): JSX.Element => {
                   ? "Le suivi des followers/abonnés reste bloqué tant qu'aucune API Meta ou TikTok n'est connectée. Les compteurs restent donc informatifs uniquement."
                   : "Aucun blocage actif sur les followers : ajoutez d'abord une action sociale si vous souhaitez suivre ce besoin."}
               </p>
-              <div className="mt-3 flex items-center gap-2 text-[11px]" style={{ color: currentTheme.colors.labelSecondary }}>
+              <div className="mt-3 flex items-center gap-2 text-[14px]" style={{ color: currentTheme.colors.labelSecondary }}>
                 <CalendarIcon className="w-4 h-4" />
                 <span>Période : session courante</span>
               </div>

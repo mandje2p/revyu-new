@@ -114,7 +114,7 @@ export function GooglePlaceSearchInput({
 
   return (
     <div className="relative">
-      <label htmlFor={id} className="block text-[11px] font-medium text-[#6b7280] mb-1">
+      <label htmlFor={id} className="block text-[14px] font-medium text-[#6b7280] mb-1">
         {label}
       </label>
       <input
@@ -164,7 +164,7 @@ export function GooglePlaceSearchInput({
                   onClick={() => handleSelect(place)}
                 >
                   <div className="text-[12px] font-medium text-[#2d2d2d]">{place.name}</div>
-                  {place.address ? <div className="text-[11px] text-[#6b7280]">{place.address}</div> : null}
+                  {place.address ? <div className="text-[14px] text-[#6b7280]">{place.address}</div> : null}
                 </button>
               ))
             : null}

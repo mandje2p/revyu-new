@@ -358,7 +358,6 @@ export const Users = (): JSX.Element => {
   return (
     <PremiumPage>
       <PremiumHero
-        eyebrow="CRM premium"
         title="Mes utilisateurs"
         description="Recherche, segmentation et export de la base joueurs connectée à Supabase, sans casser la pagination ni les filtres métier."
         badge={`${metrics.totalUsers} profils visibles`}
@@ -561,7 +560,7 @@ export const Users = (): JSX.Element => {
             </div>
           )}
 
-          {periodWarning ? <div className="text-[11px] text-[#9ca3af] -mt-3 mb-4">{periodWarning}</div> : null}
+          {periodWarning ? <div className="text-[14px] text-[#9ca3af] -mt-3 mb-4">{periodWarning}</div> : null}
           {actionErrorMessage ? <div className="mb-4 text-[12px] font-medium text-[#b42318]">{actionErrorMessage}</div> : null}
 
           {isLoading ? (
@@ -593,7 +592,7 @@ export const Users = (): JSX.Element => {
                 <div className="overflow-hidden rounded-[18px] border border-gray-200 bg-white">
                   <table className="w-full table-fixed text-left">
                     <thead className="bg-gray-50">
-                      <tr className="text-[11px] text-[#6b7280]">
+                      <tr className="text-[14px] text-[#6b7280]">
                         <th className="w-1/2 px-3 py-3 font-medium sm:px-4">Utilisateur</th>
                         <th className="w-1/2 px-3 py-3 font-medium sm:px-4">Dernier gain</th>
                       </tr>
@@ -635,7 +634,7 @@ export const Users = (): JSX.Element => {
                 <div className="overflow-x-auto">
                   <table className="w-full text-left border border-gray-200 rounded-[18px] overflow-hidden bg-white">
                     <thead className="bg-gray-50">
-                      <tr className="text-[11px] text-[#6b7280]">
+                      <tr className="text-[14px] text-[#6b7280]">
                         <th className="px-4 py-3 font-medium">Nom</th>
                         <th className="px-4 py-3 font-medium">Email</th>
                         <th className="px-4 py-3 font-medium">Téléphone</th>

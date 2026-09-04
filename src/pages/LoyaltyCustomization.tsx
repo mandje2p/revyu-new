@@ -466,7 +466,6 @@ export const LoyaltyCustomization = (): JSX.Element => {
   return (
     <PremiumPage>
       <PremiumHero
-        eyebrow="Fidélité premium"
         title="Jeu & personnalisation"
         description="Retouchez le branding du jeu pour prolonger l'impact visuel du premium onboarding jusque dans l'expérience client finale."
         badge="Branding live"
@@ -504,7 +503,7 @@ export const LoyaltyCustomization = (): JSX.Element => {
                 <div key={game.id} className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
                   <div className="max-w-xl">
                     <div className="text-[13px] font-semibold text-[#2d2d2d]">{game.title}</div>
-                    <div className="mt-1.5 text-[11px] leading-5 text-[#6b7280]">
+                    <div className="mt-1.5 text-[14px] leading-5 text-[#6b7280]">
                       La roue de la fortune est actuellement le format diffusé à vos clients.
                     </div>
                   </div>
@@ -554,12 +553,12 @@ export const LoyaltyCustomization = (): JSX.Element => {
                       alt="Logo sélectionné"
                       className="h-12 w-12 rounded-full border border-[#E8DFD4] bg-white object-contain"
                     />
-                    <span className="text-[11px] font-semibold text-[#8B4545]">REMPLACER LE LOGO</span>
+                    <span className="text-[14px] font-semibold text-[#8B4545]">REMPLACER LE LOGO</span>
                   </>
                 ) : (
                   <>
                     <UploadCloudIcon className="h-6 w-6 text-[#8B4545]" aria-hidden="true" />
-                    <span className="text-[11px] font-semibold text-[#8B4545]">SÉLECTIONNEZ VOTRE LOGO</span>
+                    <span className="text-[14px] font-semibold text-[#8B4545]">SÉLECTIONNEZ VOTRE LOGO</span>
                     <span className="text-[10px] text-[#6b7280]">PNG, JPG, WebP ou GIF · 2 Mo max</span>
                   </>
                 )}
@@ -584,7 +583,7 @@ export const LoyaltyCustomization = (): JSX.Element => {
                       <span className="text-[10px] text-[#6b7280]">Aucun logo</span>
                     )}
                   </div>
-                  <div className="text-[11px] leading-5 text-[#6b7280]">
+                  <div className="text-[14px] leading-5 text-[#6b7280]">
                     Le logo sera centré sur la roue de la fortune côté client.
                   </div>
                 </div>
@@ -592,7 +591,7 @@ export const LoyaltyCustomization = (): JSX.Element => {
                   <button
                     type="button"
                     onClick={handleRemoveLogo}
-                    className="mt-2 self-start rounded-full border border-[#E8DFD4] px-3 py-1 text-[11px] font-medium text-[#8B4545] transition hover:bg-[#fdf1e5]"
+                    className="mt-2 self-start rounded-full border border-[#E8DFD4] px-3 py-1 text-[14px] font-medium text-[#8B4545] transition hover:bg-[#fdf1e5]"
                   >
                     Retirer le logo
                   </button>

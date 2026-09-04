@@ -154,7 +154,7 @@ function ToastCard({
     >
       <span
         aria-hidden="true"
-        className={`mt-0.5 inline-flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${iconBg}`}
+        className={`mt-0.5 inline-flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full text-[14px] font-bold ${iconBg}`}
       >
         {icon}
       </span>

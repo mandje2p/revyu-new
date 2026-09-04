@@ -401,7 +401,6 @@ export const GoogleReviews = (): JSX.Element => {
   return (
     <PremiumPage>
       <PremiumHero
-        eyebrow="Réputation premium"
         title="Réputation Google"
         description="Synchronisez la note, les avis récents et votre stratégie de réponse automatique dans une expérience alignée avec l'onboarding premium."
         badge={syncPayload ? "Synchronisé" : "En attente"}
@@ -412,11 +411,11 @@ export const GoogleReviews = (): JSX.Element => {
                 {isPlaceIdLocked ? (
                   <div className="space-y-2">
                     <div className="rounded-[18px] border border-white/12 bg-white/10 px-4 py-3 text-white/88">
-                      <div className="text-[11px] text-white/60">Établissement configuré dans Business</div>
+                      <div className="text-[14px] text-white/60">Établissement configuré dans Business</div>
                       <div className="mt-1 break-all text-[12px] font-medium">{lockedPlaceId}</div>
                     </div>
                     <div className="flex items-center justify-between gap-3">
-                      <div className="text-[11px] text-white/68">Pour changer le Google Place ID, modifiez la fiche Business.</div>
+                      <div className="text-[14px] text-white/68">Pour changer le Google Place ID, modifiez la fiche Business.</div>
                       <Button asChild className={getGoogleReviewsButtonClassName(true)}>
                         <Link to="/business">Ouvrir Business</Link>
                       </Button>
@@ -431,7 +430,7 @@ export const GoogleReviews = (): JSX.Element => {
                       placeId={placeIdInput}
                       onPlaceIdChange={handlePlaceIdChange}
                     />
-                    {placeIdSaveError ? <div className="mt-2 text-[11px] text-red-200">{placeIdSaveError}</div> : null}
+                    {placeIdSaveError ? <div className="mt-2 text-[14px] text-red-200">{placeIdSaveError}</div> : null}
                   </>
                 )}
               </div>
@@ -495,7 +494,7 @@ export const GoogleReviews = (): JSX.Element => {
                     </div>
                   </div>
                   {syncPayload.placeName || syncPayload.placeId ? (
-                    <div className="mt-2 text-[11px] text-[#9ca3af] break-all">
+                    <div className="mt-2 text-[14px] text-[#9ca3af] break-all">
                       {syncPayload.placeName ? syncPayload.placeName : syncPayload.placeId}
                     </div>
                   ) : null}
@@ -554,7 +553,7 @@ export const GoogleReviews = (): JSX.Element => {
                     <div className="text-[12px] font-medium text-[#2d2d2d]">
                       {t("googleReviews.autoReply.enable")}
                     </div>
-                    <div className="text-[11px] text-[#6b7280]">
+                    <div className="text-[14px] text-[#6b7280]">
                       {t("googleReviews.autoReply.enableHint")}
                     </div>
                   </div>
