@@ -266,13 +266,10 @@ Deno.serve(async (req: Request) => {
   }
   console.error("[redeem] validate: member resolved", { userId: member.id, email: member.email });
 
-  const requireMembership = (Deno.env.get("REDEEM_REQUIRE_MEMBERSHIP") ?? "").toLowerCase() === "true";
-
   const { data: redeemed, error: redeemError } = await client
     .rpc("redeem_win_token", {
       p_token: token,
       p_member_user_id: member.id,
-      p_require_membership: requireMembership,
     })
     .single<RedeemWinTokenRow>();
 
