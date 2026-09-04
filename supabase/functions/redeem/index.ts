@@ -244,32 +244,16 @@ Deno.serve(async (req: Request) => {
     }, req);
   }
 
-  // action === "validate" : on exige au minimum un utilisateur Supabase authentifié.
-  // Le check d'appartenance à l'org est désactivé par défaut (voir env REDEEM_REQUIRE_MEMBERSHIP).
-  // Note: on utilise console.error (et pas console.log) pour que les logs passent
-  // le filtre de sévérité par défaut du dashboard Supabase Edge Functions.
+  // action === "validate" : pas d'authentification requise.
+  // Le scan du QR code valide immediatement le gain. L'idempotence naturelle
+  // (token deja consumed = "already_redeemed") empeche la double validation.
   console.error("[redeem] validate: incoming auth header", req.headers.get("authorization")?.slice(0, 40) ?? "<absent>");
-  console.error("[redeem] validate: action/action token/org", { action, hasToken: Boolean(token), orgId: redemption.org_id });
-  const member = await resolveRequestMember(client, req, redemption.org_id);
-  if (!member) {
-    console.error("[redeem] validate: member resolution failed", {
-      authHeaderPresent: Boolean(req.headers.get("authorization")),
-      authHeaderPrefix: req.headers.get("authorization")?.slice(0, 20) ?? "<absent>",
-    });
-    return jsonResponse(401, {
-      error: "Vous devez être connecté au dashboard Nina pour valider ce gain.",
-      prizeLabel,
-      businessName: businessInfo.name,
-      logoDataUrl: businessInfo.logoDataUrl,
-      client: clientInfo,
-    }, req);
-  }
-  console.error("[redeem] validate: member resolved", { userId: member.id, email: member.email });
+  console.error("[redeem] validate: action/token/org", { action, hasToken: Boolean(token), orgId: redemption.org_id });
 
   const { data: redeemed, error: redeemError } = await client
     .rpc("redeem_win_token", {
       p_token: token,
-      p_member_user_id: member.id,
+      p_member_user_id: null,
     })
     .single<RedeemWinTokenRow>();
 
