@@ -543,13 +543,25 @@ export const LoyaltyCustomization = (): JSX.Element => {
           <div className="min-w-0">
             <h2 className="text-[#2d2d2d] text-[20px] font-semibold">Jeu & personnalisation</h2>
           </div>
-          {logoDataUrl ? (
-            <img
-              src={logoDataUrl}
-              alt="Logo"
-              className="w-10 h-10 rounded-full object-contain bg-white border border-gray-100 shadow-sm"
-            />
-          ) : null}
+          <button
+            onClick={() => {
+              if (!isSupabaseConfigured || !supabase || !remoteSnapshot) return;
+              saveThemeAndBranding(supabase, window.localStorage, remoteSnapshot, {
+                theme: {
+                  wheel: bulbColor,
+                  segment: segmentColor,
+                  lossSegment: lossSegmentColor,
+                  page: pageTint,
+                  bulbs: bulbColor,
+                  outline: outlineColor,
+                },
+                branding: { logoDataUrl },
+              });
+            }}
+            className="shrink-0 rounded-full bg-[#C9724C] px-4 py-2 text-[14px] font-semibold text-white transition hover:bg-[#b05f3f]"
+          >
+            Enregistrer
+          </button>
         </div>
 
         <Card style={{ backgroundColor: currentTheme.colors.cardBackground }}>
