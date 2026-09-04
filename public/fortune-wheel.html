@@ -832,6 +832,9 @@
             <span>🏆</span>
           </button>
         </form>
+        <p id="claim-success-msg" style="display: none; margin: 12px 0 0 0; padding: 12px; background: #E8F5E9; border-radius: 12px; color: #2e7d32; font-size: 14px; text-align: center;">
+          ✓ Un email te sera envoyé avec ton gain ! Consulte ta boîte mail 📧
+        </p>
         <p class="popup-rgpd">
           En cliquant sur « Valider mon gain », j'accepte que mes informations soient collectées et utilisées pour m'envoyer mon lot. Je pourrai me désinscrire à tout moment.
         </p>
@@ -857,6 +860,9 @@
             <span>🏪</span>
           </button>
         </form>
+        <p id="loss-success-msg" style="display: none; margin: 12px 0 0 0; padding: 12px; background: #E8F5E9; border-radius: 12px; color: #2e7d32; font-size: 14px; text-align: center;">
+          ✓ Un email te sera envoyé avec ton lien de jeu ! Consulte ta boîte mail 📧
+        </p>
         <p class="popup-rgpd">
           En cliquant sur « Retenter ma chance », j'accepte que mes informations soient collectées par Nefs Berliner et utilisées pour m'envoyer mon lot. Je pourrai me désinscrire à tout moment.
         </p>
@@ -1696,10 +1702,13 @@
             console.error("Error claiming prize:", err);
           }
           submitBtn.innerHTML = "<span>✓ GAIN VALIDÉ !</span>";
+          const successMsg = document.getElementById("claim-success-msg");
+          if (successMsg) successMsg.style.display = "block";
           setTimeout(() => {
             submitBtn.innerHTML = originalHTML;
             submitBtn.disabled = false;
             document.getElementById("form-claim").reset();
+            if (successMsg) successMsg.style.display = "none";
             document.getElementById("overlay-claim").classList.remove("active");
             // Retour à l'état idle pour une éventuelle relance
             resetToIdle();
@@ -1734,10 +1743,13 @@
             console.error("Error submitting loss form:", err);
           }
           submitBtn.innerHTML = "<span>✓ C'EST NOTÉ !</span>";
+          const successMsg = document.getElementById("loss-success-msg");
+          if (successMsg) successMsg.style.display = "block";
           setTimeout(() => {
             submitBtn.innerHTML = originalHTML;
             submitBtn.disabled = false;
             document.getElementById("form-loss").reset();
+            if (successMsg) successMsg.style.display = "none";
             document.getElementById("overlay-loss").classList.remove("active");
             resetToIdle();
           }, 1800);
