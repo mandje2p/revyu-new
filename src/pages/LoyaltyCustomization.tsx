@@ -645,9 +645,9 @@ export const LoyaltyCustomization = (): JSX.Element => {
               </div>
 
               <div className="flex flex-col items-center justify-center rounded-[18px] border border-[#E8DFD4] bg-white p-3">
-                <div className="flex h-[160px] w-full items-center justify-center rounded-full border border-[#E8DFD4] bg-[#fdf1e5]">
+                <div className="flex h-[160px] w-[160px] items-center justify-center rounded-full border border-[#E8DFD4] bg-transparent">
                   {logoDataUrl ? (
-                    <img src={logoDataUrl} alt="Logo" className="h-[80%] w-[80%] object-contain" />
+                    <img src={logoDataUrl} alt="Logo" className="h-full w-full object-cover rounded-full" />
                   ) : (
                     <span className="text-[12px] text-[#6b7280]">Aperçu</span>
                   )}
