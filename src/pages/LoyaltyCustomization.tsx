@@ -534,7 +534,6 @@ export const LoyaltyCustomization = (): JSX.Element => {
       <PremiumHero
         title="Jeu & personnalisation"
         description="Retouchez le branding du jeu pour prolonger l'impact visuel du premium onboarding jusque dans l'expérience client finale."
-        badge="Branding live"
         className="px-5 py-4 sm:px-6 sm:py-5"
       />
 

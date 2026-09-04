@@ -535,7 +535,6 @@ export const LoyaltyGains = (): JSX.Element => {
       <PremiumHero
         title="Catalogue des gains"
         description="Cadrez la promesse client avec une configuration de gains plus premium, tout en conservant la logique de stocks, probabilités et preview publique."
-        badge={alwaysWin ? "100% gagnant" : `PERDU ${lossProbabilityPct}%`}
       />
 
       <div className="rounded-[28px] bg-[#fdf1e5] p-4 sm:p-6">

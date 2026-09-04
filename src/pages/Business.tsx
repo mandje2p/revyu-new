@@ -255,7 +255,6 @@ export default function Business(): JSX.Element {
       <PremiumHero
         title="Une fiche entreprise claire, unique et réutilisable"
         description="Centralisez ici les informations métier qui alimentent les avis Google, les actions fidélité et les écrans premium du produit."
-        badge={isEditing ? "Mode édition" : completionPercent >= 80 ? "Fiche presque complète" : "Configuration à compléter"}
         actions={heroActions}
         meta={
           <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/8 px-3 py-1.5">

@@ -35,7 +35,6 @@ export const Account = (): JSX.Element => {
       <PremiumHero
         title="Compte"
         description="Retrouvez ici vos informations de profil, vos accès transverses et l'entrée vers les réglages sensibles."
-        badge={user?.email ? "Profil connecté" : "Session limitée"}
       />
 
       <div className="rounded-[28px] border p-4 sm:p-6" style={{ backgroundColor: currentTheme.colors.panelBackground, borderColor: currentTheme.colors.border }}>

@@ -402,7 +402,6 @@ export const Settings = (): JSX.Element => {
       <PremiumHero
         title="Paramètres du compte"
         description="Gérez votre profil, votre sécurité et la facturation Stripe synchronisée dans Supabase."
-        badge="Sécurité & billing"
         className="px-4 py-3 sm:px-5 sm:py-4"
         meta={
           <>

@@ -93,15 +93,7 @@ export const PremiumHero = ({
   >
     <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
       <div className="max-w-3xl">
-        <div className="flex flex-wrap items-center gap-3">
-          {eyebrow ? <p className="text-[14px] font-semibold tracking-[0.32em] text-white/60">{eyebrow}</p> : null}
-          {badge ? (
-            <span className="inline-flex rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[14px] font-medium text-white/80">
-              {badge}
-            </span>
-          ) : null}
-        </div>
-        <h1 className="mt-4 text-[26px] font-semibold leading-tight text-white sm:text-[32px]">{title}</h1>
+        <h1 className="text-[26px] font-semibold leading-tight text-white sm:text-[32px]">{title}</h1>
         <p className="mt-3 max-w-2xl text-sm leading-6 text-white/72 sm:text-[15px]">{description}</p>
         {meta ? <div className="mt-5 flex flex-wrap items-center gap-3 text-xs text-white/70">{meta}</div> : null}
       </div>

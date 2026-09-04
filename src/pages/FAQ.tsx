@@ -112,7 +112,6 @@ export const FAQ = (): JSX.Element => {
       <PremiumHero
         title={t('faq.title')}
         description={t('faq.subtitle')}
-        badge={activeTab === 'faq' ? "FAQ" : "Tutoriels"}
       />
 
       <div className="rounded-[28px] bg-[#fdf1e5] p-4 sm:p-6">

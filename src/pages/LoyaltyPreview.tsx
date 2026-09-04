@@ -200,7 +200,6 @@ export const LoyaltyPreview = (): JSX.Element => {
       <PremiumHero
         title="Aperçu & test"
         description="Partagez votre lien de jeu, téléchargez le QR code et vérifiez l'expérience finale dans le même langage visuel que l'onboarding premium."
-        badge={copied ? "Lien copié" : "Prêt à diffuser"}
       />
 
       <div className="rounded-[28px] bg-[#fdf1e5] p-4 sm:p-6">

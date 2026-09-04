@@ -360,7 +360,6 @@ export const Users = (): JSX.Element => {
       <PremiumHero
         title="Mes utilisateurs"
         description="Recherche, segmentation et export de la base joueurs connectée à Supabase, sans casser la pagination ni les filtres métier."
-        badge={`${metrics.totalUsers} profils visibles`}
       />
 
       <div className="rounded-[28px] bg-[#fdf1e5] p-4 sm:p-6">

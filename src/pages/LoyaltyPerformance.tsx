@@ -148,7 +148,6 @@ export const LoyaltyPerformance = (): JSX.Element => {
       <PremiumHero
         title="Cockpit fidélité"
         description="Pilotez l'activation des plateformes, la performance de votre jeu et les points de friction de mesure depuis un cockpit unifié."
-        badge={`${enabledActions.size} canal${enabledActions.size > 1 ? "x" : ""} actif${enabledActions.size > 1 ? "s" : ""}`}
       />
 
       <div className="rounded-[28px] bg-[#fdf1e5] p-4 sm:p-6">

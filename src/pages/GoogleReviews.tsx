@@ -403,7 +403,6 @@ export const GoogleReviews = (): JSX.Element => {
       <PremiumHero
         title="Réputation Google"
         description="Synchronisez la note, les avis récents et votre stratégie de réponse automatique dans une expérience alignée avec l'onboarding premium."
-        badge={syncPayload ? "Synchronisé" : "En attente"}
         actions={
           <div className="w-full max-w-[640px]">
             <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-end">

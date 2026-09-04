@@ -567,7 +567,6 @@ export const LoyaltyActions = (): JSX.Element => {
       <PremiumHero
         title="Actions à réaliser"
         description="Configurez les actions demandées à vos clients avec des cibles préremplies depuis Business, sans perdre la persistance locale ni la synchro temps réel."
-        badge={`${rows.length}/${MAX_ACTIONS} actions`}
       />
 
       <div className="rounded-[28px] bg-[#fdf1e5] p-4 sm:p-6">
