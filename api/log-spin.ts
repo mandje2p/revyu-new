@@ -1,35 +1,7 @@
-type SpinPayload = {
-  metadata?: Record<string, unknown> | null;
-  win?: boolean | null;
-  prizeLabel?: string | null;
-  segmentIndex?: number | null;
-  serverSelect?: boolean | null;
-};
-
-type LogSpinRequestBody = {
-  gameId?: string | null;
-  externalId?: string | null;
-  email?: string | null;
-  fullName?: string | null;
-  phone?: string | null;
-  metadata?: Record<string, unknown> | null;
-  spin?: SpinPayload | null;
-};
-
-type LogPublicSpinRow = {
-  game_id: string;
-  org_id: string;
-  player_id: string;
-  spin_id: string | null;
-  win_id: string | null;
-  is_win: boolean;
-  prize_id: string | null;
-  prize_label: string | null;
-};
-
 type ApiRequest = {
   method?: string;
   body?: unknown;
+  headers: Record<string, string | string[] | undefined>;
 };
 
 type ApiResponse = {
@@ -39,58 +11,99 @@ type ApiResponse = {
   end(body?: string): void;
 };
 
+type LogSpinRequestBody = {
+  gameId?: string | null;
+  externalId?: string | null;
+  email?: string | null;
+  fullName?: string | null;
+  phone?: string | null;
+  metadata?: Record<string, unknown> | null;
+  spin?: Record<string, unknown> | null;
+};
+
 function safeTrim(value: unknown): string | null {
   if (typeof value !== "string") return null;
   const trimmed = value.trim();
   return trimmed ? trimmed : null;
 }
 
-function readSupabaseConfig(): { url: string | null; serverKey: string | null } {
+function readSupabaseConfig(): { url: string | null; anonKey: string | null } {
   return {
     url: safeTrim(process.env.SUPABASE_URL) ?? safeTrim(process.env.VITE_SUPABASE_URL),
-    serverKey: safeTrim(process.env.SERVICE_ROLE_KEY) ?? safeTrim(process.env.SUPABASE_SERVICE_ROLE_KEY),
+    anonKey: safeTrim(process.env.SUPABASE_ANON_KEY) ?? safeTrim(process.env.VITE_SUPABASE_ANON_KEY),
   };
 }
 
-function shouldSelectWinServerSide(spin: { serverSelect?: boolean | null; win?: boolean | null } | null | undefined): boolean {
-  if (!spin) return false;
-  if (spin.serverSelect === true) return true;
-  return typeof spin.win !== "boolean";
+function readAppOrigin(): string | null {
+  return safeTrim(process.env.APP_ORIGIN);
 }
 
-function resolveLogSpinRpcFailure(error: { code?: string | null; message?: string | null } | null | undefined): {
-  status: number;
-  error: string;
-} | null {
-  const code = safeTrim(error?.code);
-  const message = safeTrim(error?.message);
-  if (!message) return null;
-  const lowerMessage = message.toLowerCase();
-
-  if (
-    code === "23505" &&
-    (lowerMessage.includes("déjà") ||
-      lowerMessage.includes("players_org_email_uidx") ||
-      lowerMessage.includes("players_or_email_uidx") ||
-      lowerMessage.includes("players_org_email_key"))
-  ) {
-    return { status: 409, error: message };
-  }
-
-  if (code === "P0002" || lowerMessage === "game not found") {
-    return { status: 404, error: "Game not found" };
-  }
-
-  return null;
+function setCorsHeaders(res: ApiResponse, origin: string | null): void {
+  res.setHeader("Access-Control-Allow-Origin", origin ?? "*");
+  res.setHeader("Vary", "Origin");
+  res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
+  res.setHeader("Access-Control-Max-Age", "86400");
 }
 
+function resolveRequestOrigin(req: ApiRequest, allowlist: string[]): string | null {
+  const headerOrigin = (() => {
+    const raw = req.headers["origin"] ?? req.headers["Origin"];
+    if (Array.isArray(raw)) return raw[0] ?? null;
+    return safeTrim(raw);
+  })();
+  if (headerOrigin && allowlist.includes(headerOrigin)) return headerOrigin;
+  return allowlist[0] ?? null;
+}
+
+function readAllowedAppOrigins(): string[] {
+  const raw = process.env.APP_ORIGINS;
+  const list: string[] = [];
+  const primary = safeTrim(process.env.APP_ORIGIN);
+  if (primary) list.push(primary);
+  if (raw) {
+    for (const item of raw.split(/[,\s]+/)) {
+      const trimmed = safeTrim(item);
+      if (trimmed && !list.includes(trimmed)) list.push(trimmed);
+    }
+  }
+  return list;
+}
+
+function parseLogSpinBody(body: unknown): { ok: true; value: LogSpinRequestBody } | { ok: false; error: string } {
+  if (!body || typeof body !== "object") return { ok: false, error: "Corps JSON invalide." };
+  const raw = body as LogSpinRequestBody;
+  const gameId = safeTrim(raw.gameId);
+  const externalId = safeTrim(raw.externalId);
+  if (!gameId) return { ok: false, error: "gameId is required" };
+  if (!externalId) return { ok: false, error: "externalId is required" };
+  return {
+    ok: true,
+    value: {
+      gameId,
+      externalId,
+      email: safeTrim(raw.email),
+      fullName: safeTrim(raw.fullName),
+      phone: safeTrim(raw.phone),
+      metadata: raw.metadata && typeof raw.metadata === "object" ? raw.metadata : null,
+      spin: raw.spin && typeof raw.spin === "object" ? raw.spin : null,
+    },
+  };
+}
+
+/**
+ * Proxy Vercel server-to-server vers l'edge function Supabase `log-spin`.
+ * Bypass la gateway CORS Supabase (qui n'autorise que l'origine Vercel legacy)
+ * en relayant l'appel depuis le runtime Vercel.
+ */
 export default async function handler(req: ApiRequest, res: ApiResponse): Promise<void> {
-  res.setHeader("Allow", "POST, OPTIONS");
-  res.setHeader("Content-Type", "application/json; charset=utf-8");
+  const allowedOrigins = readAllowedAppOrigins();
+  const appOrigin = readAppOrigin();
+  const requestOrigin = resolveRequestOrigin(req, allowedOrigins) ?? appOrigin;
+  setCorsHeaders(res, requestOrigin);
 
   if (req.method === "OPTIONS") {
-    res.status(204);
-    res.end();
+    res.status(204).end();
     return;
   }
 
@@ -99,66 +112,48 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
     return;
   }
 
-  const { url: supabaseUrl, serverKey } = readSupabaseConfig();
-  if (!supabaseUrl || !serverKey) {
-    res.status(500).json({ error: "Missing SUPABASE_URL or SERVICE_ROLE_KEY" });
+  const parsed = parseLogSpinBody(req.body);
+  if (!parsed.ok) {
+    res.status(400).json({ error: parsed.error });
     return;
   }
 
-  const body = (req.body && typeof req.body === "object" ? req.body : {}) as LogSpinRequestBody;
-  const gameId = safeTrim(body.gameId);
-  const externalId = safeTrim(body.externalId);
-  if (!gameId) {
-    res.status(400).json({ error: "gameId is required" });
-    return;
-  }
-  if (!externalId) {
-    res.status(400).json({ error: "externalId is required" });
+  const { url: supabaseUrl, anonKey } = readSupabaseConfig();
+  if (!supabaseUrl || !anonKey) {
+    res.status(500).json({ error: "Missing SUPABASE_URL (or VITE_SUPABASE_URL) / SUPABASE_ANON_KEY (or VITE_SUPABASE_ANON_KEY)" });
     return;
   }
 
-  const rpcResponse = await fetch(`${supabaseUrl.replace(/\/+$/, "")}/rest/v1/rpc/log_public_spin`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Accept: "application/vnd.pgrst.object+json",
-      apikey: serverKey,
-      Authorization: `Bearer ${serverKey}`,
-    },
-    body: JSON.stringify({
-      p_game_id: gameId,
-      p_external_id: externalId,
-      p_email: safeTrim(body.email),
-      p_full_name: safeTrim(body.fullName),
-      p_phone: safeTrim(body.phone),
-      p_metadata: body.metadata && typeof body.metadata === "object" ? body.metadata : {},
-      p_request_spin: shouldSelectWinServerSide(body.spin),
-      p_spin_metadata: body.spin?.metadata && typeof body.spin.metadata === "object" ? body.spin.metadata : {},
-    }),
-  });
+  const upstreamOrigin = appOrigin ?? requestOrigin ?? null;
+  if (!upstreamOrigin) {
+    res.status(500).json({ error: "Unable to resolve app origin" });
+    return;
+  }
 
-  const rpcBody = (await rpcResponse.json().catch(() => null)) as (LogPublicSpinRow & { code?: string; message?: string }) | null;
-  if (!rpcResponse.ok || !rpcBody) {
-    const mappedError = resolveLogSpinRpcFailure(rpcBody);
-    if (mappedError) {
-      res.status(mappedError.status).json({ error: mappedError.error });
-      return;
+  try {
+    const upstream = await fetch(`${supabaseUrl.replace(/\/+$/, "")}/functions/v1/log-spin`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        apikey: anonKey,
+        Authorization: `Bearer ${anonKey}`,
+        Origin: upstreamOrigin,
+        Referer: `${upstreamOrigin}/`,
+      },
+      body: JSON.stringify(parsed.value),
+    });
+
+    const text = await upstream.text();
+    let payload: unknown = null;
+    try {
+      payload = text ? JSON.parse(text) : null;
+    } catch {
+      payload = { error: text || "Invalid upstream response" };
     }
-    res.status(rpcResponse.status || 500).json({ error: "Failed to log spin" });
-    return;
-  }
 
-  res.status(200).json({
-    ok: true,
-    gameId: rpcBody.game_id,
-    orgId: rpcBody.org_id,
-    playerId: rpcBody.player_id,
-    spinId: rpcBody.spin_id,
-    winId: rpcBody.win_id,
-    spinResult: {
-      win: Boolean(rpcBody.is_win),
-      prizeId: rpcBody.prize_id,
-      prizeLabel: rpcBody.prize_label,
-    },
-  });
+    res.status(upstream.status).json(payload ?? { error: "Empty upstream response" });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Failed to call log-spin edge function";
+    res.status(502).json({ error: message });
+  }
 }

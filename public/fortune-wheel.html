@@ -1867,16 +1867,12 @@
       }
 
       function callLogSpinEdgeFunction(payload) {
-        const sbUrl = getRuntimeSbUrl();
-        const sbAnonKey = getRuntimeSbAnonKey();
         const gameId = getRuntimeGameId();
 
-        console.log("[trackWin] sbUrl:", sbUrl ? "✓" : "✗");
-        console.log("[trackWin] sbAnonKey:", sbAnonKey ? "✓" : "✗");
         console.log("[trackWin] gameId:", gameId);
 
-        if (!sbUrl || !sbAnonKey || !gameId) {
-          console.error("[trackWin] Missing credentials - skipping");
+        if (!gameId) {
+          console.error("[trackWin] Missing gameId - skipping");
           return Promise.resolve(null);
         }
 
@@ -1898,11 +1894,10 @@
 
         console.log("[trackWin] Sending payload:", edgeFunctionPayload);
 
-        return fetch(`${sbUrl.replace(/\/+$/, "")}/functions/v1/log-spin`, {
+        return fetch(`/api/log-spin`, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            Authorization: `Bearer ${sbAnonKey}`,
           },
           body: JSON.stringify(edgeFunctionPayload),
         })
