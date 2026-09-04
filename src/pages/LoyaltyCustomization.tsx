@@ -601,61 +601,57 @@ export const LoyaltyCustomization = (): JSX.Element => {
               </div>
             </div>
 
-            <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
-              <label
-                htmlFor="logo-file-input"
-                className="flex h-[110px] cursor-pointer flex-col items-center justify-center gap-2 rounded-[18px] border border-dashed border-[#8B4545]/40 bg-[#fdf1e5] text-center transition hover:border-[#8B4545] hover:bg-[#f7e6d2]"
-              >
-                {logoDataUrl ? (
-                  <>
-                    <img
-                      src={logoDataUrl}
-                      alt="Logo sélectionné"
-                      className="h-12 w-12 rounded-full border border-[#E8DFD4] bg-white object-contain"
-                    />
-                    <span className="text-[14px] font-semibold text-[#8B4545]">REMPLACER LE LOGO</span>
-                  </>
-                ) : (
-                  <>
-                    <UploadCloudIcon className="h-6 w-6 text-[#8B4545]" aria-hidden="true" />
-                    <span className="text-[14px] font-semibold text-[#8B4545]">SÉLECTIONNEZ VOTRE LOGO</span>
-                    <span className="text-[10px] text-[#6b7280]">PNG, JPG, WebP ou GIF · 2 Mo max</span>
-                  </>
-                )}
-                <input
-                  ref={logoInputRef}
-                  id="logo-file-input"
-                  data-testid="logo-file-input"
-                  type="file"
-                  accept="image/png,image/jpeg,image/webp,image/gif"
-                  className="sr-only"
-                  onChange={handleLogoFileChange}
-                />
-              </label>
-
-              <div className="flex flex-col justify-between rounded-[18px] border border-[#E8DFD4] bg-white p-3">
-                <div className="text-[12px] font-semibold text-[#2d2d2d]">Aperçu</div>
-                <div className="flex items-center gap-3">
-                  <div className="flex h-[72px] w-[72px] items-center justify-center rounded-full border border-[#E8DFD4] bg-[#fdf1e5]">
-                    {logoDataUrl ? (
-                      <img src={logoDataUrl} alt="Logo" className="h-[60%] w-[60%] object-contain" />
-                    ) : (
-                      <span className="text-[10px] text-[#6b7280]">Aucun logo</span>
-                    )}
-                  </div>
-                  <div className="text-[14px] leading-5 text-[#6b7280]">
-                    Le logo sera centré sur la roue de la fortune côté client.
-                  </div>
-                </div>
+            <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-[1fr_200px]">
+              <div className="flex flex-col gap-2">
+                <label
+                  htmlFor="logo-file-input"
+                  className="flex h-[110px] cursor-pointer flex-col items-center justify-center gap-2 rounded-[18px] border border-dashed border-[#8B4545]/40 bg-[#fdf1e5] text-center transition hover:border-[#8B4545] hover:bg-[#f7e6d2]"
+                >
+                  {logoDataUrl ? (
+                    <>
+                      <img
+                        src={logoDataUrl}
+                        alt="Logo sélectionné"
+                        className="h-12 w-12 rounded-full border border-[#E8DFD4] bg-white object-contain"
+                      />
+                      <span className="text-[14px] font-semibold text-[#8B4545]">REMPLACER LE LOGO</span>
+                    </>
+                  ) : (
+                    <>
+                      <UploadCloudIcon className="h-6 w-6 text-[#8B4545]" aria-hidden="true" />
+                      <span className="text-[14px] font-semibold text-[#8B4545]">SÉLECTIONNEZ VOTRE LOGO</span>
+                      <span className="text-[10px] text-[#6b7280]">PNG, JPG, WebP ou GIF · 2 Mo max</span>
+                    </>
+                  )}
+                  <input
+                    ref={logoInputRef}
+                    id="logo-file-input"
+                    data-testid="logo-file-input"
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp,image/gif"
+                    className="sr-only"
+                    onChange={handleLogoFileChange}
+                  />
+                </label>
                 {logoDataUrl ? (
                   <button
                     type="button"
                     onClick={handleRemoveLogo}
-                    className="mt-2 self-start rounded-full border border-[#E8DFD4] px-3 py-1 text-[14px] font-medium text-[#8B4545] transition hover:bg-[#fdf1e5]"
+                    className="self-start rounded-full border border-[#E8DFD4] px-4 py-2 text-[14px] font-medium text-[#8B4545] transition hover:bg-[#fdf1e5]"
                   >
                     Retirer le logo
                   </button>
                 ) : null}
+              </div>
+
+              <div className="flex flex-col items-center justify-center rounded-[18px] border border-[#E8DFD4] bg-white p-3">
+                <div className="flex h-[160px] w-full items-center justify-center rounded-full border border-[#E8DFD4] bg-[#fdf1e5]">
+                  {logoDataUrl ? (
+                    <img src={logoDataUrl} alt="Logo" className="h-[80%] w-[80%] object-contain" />
+                  ) : (
+                    <span className="text-[12px] text-[#6b7280]">Aperçu</span>
+                  )}
+                </div>
               </div>
             </div>
           </CardContent>
