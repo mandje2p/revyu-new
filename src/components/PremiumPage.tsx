@@ -69,7 +69,7 @@ export const PremiumPage = ({ children, className }: PremiumPageProps): JSX.Elem
  * <PremiumHero title="Compte" description="Informations du profil" />
  */
 export const PremiumHero = ({
-  eyebrow = "Espace premium",
+  eyebrow,
   title,
   description,
   badge,
