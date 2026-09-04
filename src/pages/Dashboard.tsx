@@ -156,7 +156,6 @@ export const Dashboard = (): JSX.Element => {
       <PremiumHero
         title="Tableau de bord"
         description="Suivi des interactions, de la réputation Google et de la progression de votre dispositif d'onboarding premium."
-        badge={reviewUrl ? "Avis connectés" : "Configuration requise"}
         actions={
           reviewUrl ? (
             <Button

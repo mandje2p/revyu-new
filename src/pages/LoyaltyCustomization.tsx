@@ -154,6 +154,72 @@ const WheelMiniPreview = (props: WheelMiniPreviewProps): JSX.Element => {
 };
 
 /**
+ * Affiche une prévisualisation noir et blanc simple de la roue de la fortune.
+ */
+const WheelBWPreview = ({ logoDataUrl }: { logoDataUrl: string | null }): JSX.Element => {
+  const gradient = useMemo(() => {
+    const segments = 12;
+    const step = 360 / segments;
+    const stops: string[] = [];
+    const lossSegmentIndexes = new Set([0, 4, 8]);
+
+    for (let i = 0; i < segments; i += 1) {
+      const from = i * step;
+      const to = (i + 1) * step;
+      const color = lossSegmentIndexes.has(i) ? "#FFFFFF" : "#000000";
+      stops.push(`${color} ${from}deg ${to}deg`);
+    }
+
+    return `conic-gradient(from -90deg, ${stops.join(", ")})`;
+  }, []);
+
+  const dots = useMemo(() => {
+    const count = 14;
+    const center = 50;
+    const radius = 46;
+    const dotRadius = 1.5;
+    const items: Array<{ cx: number; cy: number }> = [];
+
+    for (let i = 0; i < count; i += 1) {
+      const angle = (i / count) * Math.PI * 2 - Math.PI / 2;
+      items.push({
+        cx: center + Math.cos(angle) * radius,
+        cy: center + Math.sin(angle) * radius,
+      });
+    }
+
+    return { dotRadius, items };
+  }, []);
+
+  return (
+    <div className="relative h-[104px] w-[104px]">
+      <div className="absolute inset-0 rounded-full bg-gray-100" />
+      <div className="absolute inset-[6px] rounded-full" style={{ backgroundImage: gradient }} />
+      <div className="absolute inset-[6px] rounded-full" style={{ boxShadow: `inset 0 0 0 1px #2d2d2d` }} />
+      <svg className="absolute inset-[2px]" viewBox="0 0 100 100" aria-hidden="true">
+        {dots.items.map((dot, index) => (
+          <circle key={index} cx={dot.cx} cy={dot.cy} r={dots.dotRadius} fill="#2d2d2d" opacity="0.6" />
+        ))}
+      </svg>
+      <div
+        className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow-md flex items-center justify-center overflow-hidden"
+        style={{
+          width: 36,
+          height: 36,
+          border: "3px solid #2d2d2d",
+        }}
+      >
+        {logoDataUrl ? (
+          <img src={logoDataUrl} alt="Logo" className="w-[70%] h-[70%] object-contain" />
+        ) : (
+          <div className="w-6 h-6 rounded-full bg-gray-300" />
+        )}
+      </div>
+    </div>
+  );
+};
+
+/**
  * Clé de persistance de la configuration couleur de la roue dans `localStorage`.
  *
  * Stocke un JSON de la forme
@@ -508,14 +574,9 @@ export const LoyaltyCustomization = (): JSX.Element => {
                     </div>
                   </div>
                   <div className="flex shrink-0 justify-center md:justify-end">
-                    <div className="flex flex-col items-center justify-center rounded-[16px] bg-[#e8ecff] px-4 py-3">
+                    <div className="flex flex-col items-center justify-center rounded-[16px] bg-gray-50 px-4 py-3">
                       {game.id === "wheel" ? (
-                        <WheelMiniPreview
-                          segmentColor={segmentColor}
-                          lossSegmentColor={lossSegmentColor}
-                          pageTint={pageTint}
-                          bulbColor={bulbColor}
-                          outlineColor={outlineColor}
+                        <WheelBWPreview
                           logoDataUrl={logoDataUrl}
                         />
                       ) : (
