@@ -23,17 +23,18 @@ export const ToggleSwitch = ({ checked, onCheckedChange, disabled, size = "md", 
       disabled={disabled}
       onClick={() => onCheckedChange(!checked)}
       className={cn(
-        "relative inline-flex shrink-0 cursor-pointer items-center rounded-full border-2 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9724C] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60",
+        "relative inline-flex shrink-0 cursor-pointer items-center rounded-full transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9724C] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60",
         track,
-        checked ? "bg-[#C9724C] border-[#C9724C] shadow-md shadow-[#C9724C]/30" : "bg-gray-100 border-gray-300",
+        checked ? "bg-[#C9724C] shadow-lg shadow-[#C9724C]/40" : "bg-gray-300",
         className,
       )}
     >
       <span
         className={cn(
-          "pointer-events-none inline-block rounded-full bg-white shadow-lg transition-transform",
+          "pointer-events-none inline-block rounded-full bg-white transition-transform",
           knob,
           translate,
+          checked ? "shadow-md shadow-black/10" : "shadow-md shadow-black/15",
         )}
       />
     </button>
