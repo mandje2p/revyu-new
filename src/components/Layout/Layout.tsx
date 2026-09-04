@@ -121,12 +121,12 @@ export const Layout = (): JSX.Element => {
         {isDashboardRoute ? (
           <Outlet />
         ) : (
-          <div className="flex-1 min-h-0 overflow-hidden p-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] sm:p-5 lg:px-0 lg:pb-4 lg:pt-2">
+          <div className="flex-1 min-h-0 overflow-hidden p-4 pb-[calc(env(safe-area-inset-bottom)+2rem)] sm:p-5 lg:px-0 lg:pb-4 lg:pt-2">
             <div
               data-testid="authenticated-shell-scroll-region"
               className="mx-auto h-full max-w-[1500px] overflow-y-auto overscroll-contain"
             >
-              <div key={location.pathname} className="animate-page-fade-in min-h-full">
+              <div key={location.pathname} className="animate-page-fade-in min-h-full pb-[15px]">
                 <Outlet />
               </div>
             </div>
