@@ -1784,7 +1784,14 @@
         const sbAnonKey = getRuntimeSbAnonKey();
         const gameId = getRuntimeGameId();
 
-        if (!sbUrl || !sbAnonKey || !gameId) return Promise.resolve(null);
+        console.log("[trackWin] sbUrl:", sbUrl ? "✓" : "✗");
+        console.log("[trackWin] sbAnonKey:", sbAnonKey ? "✓" : "✗");
+        console.log("[trackWin] gameId:", gameId);
+
+        if (!sbUrl || !sbAnonKey || !gameId) {
+          console.error("[trackWin] Missing credentials - skipping");
+          return Promise.resolve(null);
+        }
 
         const { name, email, phone, prize, won, ...rest } = payload;
         const externalId = email ? `email_${email}` : `spin_${Date.now()}`;
@@ -1802,6 +1809,8 @@
           },
         };
 
+        console.log("[trackWin] Sending payload:", edgeFunctionPayload);
+
         return fetch(`${sbUrl.replace(/\/+$/, "")}/functions/v1/log_spin`, {
           method: "POST",
           headers: {
@@ -1809,7 +1818,18 @@
             Authorization: `Bearer ${sbAnonKey}`,
           },
           body: JSON.stringify(edgeFunctionPayload),
-        }).catch(() => null);
+        })
+          .then(resp => {
+            console.log("[trackWin] Response status:", resp.status);
+            return resp.json().then(data => {
+              console.log("[trackWin] Response data:", data);
+              return data;
+            });
+          })
+          .catch(err => {
+            console.error("[trackWin] Error:", err);
+            return null;
+          });
       }
 
       function trackWin(payload, options) {
