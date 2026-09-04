@@ -110,7 +110,11 @@ export const Layout = (): JSX.Element => {
               </button>
 
               <div className="flex-1 text-center">
-                <p className="text-lg font-bold text-[#C9724C]">REVYU</p>
+                <img
+                  src="/icons/ninalogo.png"
+                  alt="Nina Logo"
+                  className="h-8 mx-auto"
+                />
               </div>
 
               <div className="h-11 w-11 shrink-0" aria-hidden="true" />
