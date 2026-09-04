@@ -111,7 +111,7 @@ export const Layout = (): JSX.Element => {
 
               <div className="flex-1 text-center">
                 <img
-                  src="/icons/ninalogo.png"
+                  src="/icons/ninalogo-png.png"
                   alt="Nina Logo"
                   className="h-8 mx-auto"
                 />
