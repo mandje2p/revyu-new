@@ -11,9 +11,9 @@ type ToggleSwitchProps = {
 };
 
 export const ToggleSwitch = ({ checked, onCheckedChange, disabled, size = "md", className }: ToggleSwitchProps): JSX.Element => {
-  const track = size === "sm" ? "w-9 h-5" : "w-11 h-6";
-  const knob = size === "sm" ? "w-4 h-4" : "w-5 h-5";
-  const translate = size === "sm" ? (checked ? "translate-x-4" : "translate-x-0") : (checked ? "translate-x-5" : "translate-x-0");
+  const track = size === "sm" ? "w-10 h-6" : "w-14 h-7";
+  const knob = size === "sm" ? "w-5 h-5" : "w-6 h-6";
+  const translate = size === "sm" ? (checked ? "translate-x-4" : "translate-x-0.5") : (checked ? "translate-x-6" : "translate-x-0.5");
 
   return (
     <button
@@ -25,7 +25,7 @@ export const ToggleSwitch = ({ checked, onCheckedChange, disabled, size = "md", 
       className={cn(
         "relative inline-flex shrink-0 cursor-pointer items-center rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-primary)] disabled:cursor-not-allowed disabled:opacity-60",
         track,
-        checked ? "bg-[#3d5afe] border-[#3d5afe]" : "bg-gray-200 border-gray-200",
+        checked ? "bg-[#C9724C] border-[#C9724C]" : "bg-gray-200 border-gray-200",
         className,
       )}
     >
