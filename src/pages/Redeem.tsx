@@ -111,10 +111,23 @@ export const Redeem = (): JSX.Element => {
     setState({ status: "loading" });
     supabase.functions
       .invoke("redeem", { body: { token } })
-      .then(({ data, error }) => {
+      .then(async (response) => {
+        const { data, error } = response;
         if (error) {
-          const message = error.message || "Impossible de valider ce QR code.";
-          setState({ status: "error", message });
+          // Tente d'extraire le body de la réponse pour avoir le vrai message serveur
+          // (le SDK Supabase ne retourne que le contexte par défaut sinon).
+          let detail = error.message || "Impossible de valider ce QR code.";
+          const responseBody = (error as { context?: Response })?.context;
+          if (responseBody && typeof responseBody.text === "function") {
+            try {
+              const text = await responseBody.text();
+              if (text) detail = `${detail} — ${text}`;
+            } catch {
+              // ignore, on garde detail
+            }
+          }
+          console.error("[redeem] edge function error:", detail, { error });
+          setState({ status: "error", message: detail });
           return;
         }
         if (!data || data.ok !== true || typeof data.redeemedAt !== "string") {
@@ -130,7 +143,8 @@ export const Redeem = (): JSX.Element => {
           client: parseRedeemClientInfo(data.client),
         });
       })
-      .catch(() => {
+      .catch((err) => {
+        console.error("[redeem] network error:", err);
         setState({ status: "error", message: "Impossible de valider ce QR code." });
       });
   }, [token]);
