@@ -926,11 +926,23 @@
       }
 
       function getRuntimeSbUrl() {
-        return getUrlParam("sbUrl") || window.__SB_URL || null;
+        return getUrlParam("sbUrl") || window.__SB_URL || (function () {
+          try {
+            return localStorage.getItem("revyu.public.supabase.url");
+          } catch {
+            return null;
+          }
+        })();
       }
 
       function getRuntimeSbAnonKey() {
-        return getUrlParam("sbAnonKey") || window.__SB_ANON_KEY || null;
+        return getUrlParam("sbAnonKey") || window.__SB_ANON_KEY || (function () {
+          try {
+            return localStorage.getItem("revyu.public.supabase.anonKey");
+          } catch {
+            return null;
+          }
+        })();
       }
 
       /* ════════════════════════════════════════════════
