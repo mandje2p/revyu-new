@@ -1641,6 +1641,8 @@
         } catch (error) {
           console.error("Error loading game payload:", error);
         }
+        // Wheel will render with default config if payload fails
+        // This handles private browsing mode and network issues
       }
 
       document.addEventListener("DOMContentLoaded", async () => {
