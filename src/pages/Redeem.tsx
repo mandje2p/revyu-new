@@ -29,6 +29,14 @@ function safeTrim(value: unknown): string | null {
   return trimmed ? trimmed : null;
 }
 
+function safeGetRawItem(key: string): string | null {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);
 }
@@ -179,6 +187,33 @@ export const Redeem = (): JSX.Element => {
     // pour que l'edge function `redeem` puisse authentifier l'appel en mode "validate".
     let accessToken: string | null = null;
     if (action === "validate") {
+      // Diagnostic : on inspecte le storage AVANT getSession() pour comprendre
+      // pourquoi la session peut être introuvable (sub-domaine différent, mode "session", etc.)
+      if (typeof window !== "undefined") {
+        const localKeys: string[] = [];
+        try {
+          for (let i = 0; i < localStorage.length; i++) {
+            const k = localStorage.key(i);
+            if (k) localKeys.push(k);
+          }
+        } catch {}
+        const sessionKeys: string[] = [];
+        try {
+          for (let i = 0; i < sessionStorage.length; i++) {
+            const k = sessionStorage.key(i);
+            if (k) sessionKeys.push(k);
+          }
+        } catch {}
+        console.error("[redeem] diag storage", {
+          origin: window.location.origin,
+          host: window.location.host,
+          href: window.location.href,
+          localStorageKeys: localKeys,
+          sessionStorageKeys: sessionKeys,
+          supabaseTokenLocal: safeGetRawItem("sb-bsztshbnhxmnuosciggx-auth-token"),
+        });
+      }
+
       const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
       accessToken = sessionData.session?.access_token ?? null;
       console.error("[redeem] validate: session lookup", {
@@ -186,6 +221,7 @@ export const Redeem = (): JSX.Element => {
         hasAccessToken: Boolean(accessToken),
         sessionError: sessionError?.message ?? null,
         tokenPrefix: accessToken ? accessToken.slice(0, 20) : "<absent>",
+        expiresAt: sessionData.session?.expires_at ?? null,
       });
       if (!accessToken) {
         setState({
