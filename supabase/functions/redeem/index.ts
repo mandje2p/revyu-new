@@ -246,11 +246,15 @@ Deno.serve(async (req: Request) => {
 
   // action === "validate" : on exige au minimum un utilisateur Supabase authentifié.
   // Le check d'appartenance à l'org est désactivé par défaut (voir env REDEEM_REQUIRE_MEMBERSHIP).
-  console.log("[redeem] validate: incoming auth header", req.headers.get("authorization")?.slice(0, 40) ?? "<absent>");
+  // Note: on utilise console.error (et pas console.log) pour que les logs passent
+  // le filtre de sévérité par défaut du dashboard Supabase Edge Functions.
+  console.error("[redeem] validate: incoming auth header", req.headers.get("authorization")?.slice(0, 40) ?? "<absent>");
+  console.error("[redeem] validate: action/action token/org", { action, hasToken: Boolean(token), orgId: redemption.org_id });
   const member = await resolveRequestMember(client, req, redemption.org_id);
   if (!member) {
-    console.warn("[redeem] validate: member resolution failed", {
+    console.error("[redeem] validate: member resolution failed", {
       authHeaderPresent: Boolean(req.headers.get("authorization")),
+      authHeaderPrefix: req.headers.get("authorization")?.slice(0, 20) ?? "<absent>",
     });
     return jsonResponse(401, {
       error: "Vous devez être connecté au dashboard Nina pour valider ce gain.",
@@ -260,7 +264,7 @@ Deno.serve(async (req: Request) => {
       client: clientInfo,
     }, req);
   }
-  console.log("[redeem] validate: member resolved", { userId: member.id, email: member.email });
+  console.error("[redeem] validate: member resolved", { userId: member.id, email: member.email });
 
   const { data: redeemed, error: redeemError } = await client
     .rpc("redeem_win_token", {
