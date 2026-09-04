@@ -85,25 +85,32 @@ export const Layout = (): JSX.Element => {
       >
         {!isDashboardRoute && (
           <header
-            className="sticky top-0 z-30 border-b border-white/10 bg-[#130f23]/80 px-4 pb-4 backdrop-blur-xl lg:hidden"
-            style={{ paddingTop: "calc(env(safe-area-inset-top) + 0.9rem)" }}
+            className="sticky top-0 z-30 bg-transparent px-4 lg:hidden"
+            style={{ paddingTop: "calc(env(safe-area-inset-top) + 0.75rem)" }}
           >
             <div className="flex items-center justify-between gap-4">
               <button
                 type="button"
                 aria-label="Ouvrir le menu"
-                className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-white/10 bg-white/12 text-white shadow-[0_12px_30px_rgba(0,0,0,0.2)]"
+                className="inline-flex h-11 w-11 items-center justify-center text-[#C9724C]"
                 onClick={() => {
                   setSidebarCollapsed(false);
                   setMobileSidebarOpen(true);
                 }}
               >
-                <MenuIcon className="h-5 w-5" />
+                <svg
+                  className="h-6 w-6"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={2.5}
+                  viewBox="0 0 24 24"
+                >
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M3 6h18M3 12h18M3 18h18" />
+                </svg>
               </button>
 
-              <div className="min-w-0 flex-1 text-center">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-white/55">Revyu</p>
-                <p className="truncate text-[18px] font-semibold text-white">{mobileTitle}</p>
+              <div className="flex-1 text-center">
+                <p className="text-lg font-bold text-[#C9724C]">REVYU</p>
               </div>
 
               <div className="h-11 w-11 shrink-0" aria-hidden="true" />
