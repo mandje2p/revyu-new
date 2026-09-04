@@ -138,12 +138,19 @@ function buildClientInfo(redemption: RedemptionRow): { fullName: string | null; 
 }
 
 /**
- * Vérifie que le bearer token de la requête correspond à un membre de l'organisation ciblée.
+ * Vérifie que le bearer token de la requête correspond à un utilisateur Supabase authentifié.
+ *
+ * Le contrôle d'appartenance à l'organisation (via la table `memberships`) est
+ * désactivé par défaut pour fluidifier le parcours de validation côté commerçant ;
+ * il peut être réactivé en définissant la variable d'environnement
+ * `REDEEM_REQUIRE_MEMBERSHIP=true`. Cela permet d'autoriser tout utilisateur
+ * authentifié à valider un gain, tout en gardant la porte ouverte pour un contrôle
+ * fin par rôle.
  *
  * @param {ReturnType<typeof createClient>} client Client Supabase service role.
  * @param {Request} req Requête HTTP porteuse éventuelle d'un access token utilisateur.
- * @param {string} orgId Organisation propriétaire du token de remise.
- * @returns {Promise<MemberUser | null>} Utilisateur membre autorisé, sinon `null`.
+ * @param {string} orgId Organisation propriétaire du token de remise (réservé pour le check optionnel).
+ * @returns {Promise<MemberUser | null>} Utilisateur authentifié, ou `null` si pas d'auth.
  * @throws {Error} Propage les erreurs critiques de validation Auth/Supabase.
  * @example
  * await resolveRequestMember(client, req, "org-123");
@@ -160,15 +167,20 @@ async function resolveRequestMember(
   if (authResponse.error || !authResponse.data.user?.id) return null;
 
   const user = authResponse.data.user;
-  const membership = await client
-    .from("memberships")
-    .select("org_id")
-    .eq("org_id", orgId)
-    .eq("user_id", user.id)
-    .limit(1)
-    .maybeSingle<{ org_id: string }>();
 
-  if (membership.error || !membership.data?.org_id) return null;
+  const requireMembership = (Deno.env.get("REDEEM_REQUIRE_MEMBERSHIP") ?? "").toLowerCase() === "true";
+  if (requireMembership) {
+    const membership = await client
+      .from("memberships")
+      .select("org_id")
+      .eq("org_id", orgId)
+      .eq("user_id", user.id)
+      .limit(1)
+      .maybeSingle<{ org_id: string }>();
+
+    if (membership.error || !membership.data?.org_id) return null;
+  }
+
   return { id: user.id, email: typeof user.email === "string" ? user.email : null };
 }
 
@@ -232,11 +244,12 @@ Deno.serve(async (req: Request) => {
     }, req);
   }
 
-  // action === "validate" : on exige un membre authentifié de l'org.
+  // action === "validate" : on exige au minimum un utilisateur Supabase authentifié.
+  // Le check d'appartenance à l'org est désactivé par défaut (voir env REDEEM_REQUIRE_MEMBERSHIP).
   const member = await resolveRequestMember(client, req, redemption.org_id);
   if (!member) {
     return jsonResponse(401, {
-      error: "Member authentication required to redeem this token",
+      error: "Vous devez être connecté au dashboard Nina pour valider ce gain.",
       prizeLabel,
       businessName: businessInfo.name,
       logoDataUrl: businessInfo.logoDataUrl,
