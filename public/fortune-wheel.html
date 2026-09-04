@@ -1774,13 +1774,29 @@
 
         if (!sbUrl || !sbAnonKey || !gameId) return Promise.resolve(null);
 
+        const { name, email, phone, prize, won, ...rest } = payload;
+        const externalId = email ? `email_${email}` : `spin_${Date.now()}`;
+
+        const edgeFunctionPayload = {
+          gameId,
+          externalId,
+          email: email || null,
+          fullName: name || null,
+          phone: phone || null,
+          metadata: {
+            prize: prize || null,
+            won: Boolean(won),
+            ...rest,
+          },
+        };
+
         return fetch(`${sbUrl.replace(/\/+$/, "")}/functions/v1/log_spin`, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
             Authorization: `Bearer ${sbAnonKey}`,
           },
-          body: JSON.stringify({ gameId, ...payload }),
+          body: JSON.stringify(edgeFunctionPayload),
         }).catch(() => null);
       }
 
