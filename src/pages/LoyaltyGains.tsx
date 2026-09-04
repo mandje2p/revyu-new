@@ -583,10 +583,10 @@ export const LoyaltyGains = (): JSX.Element => {
                   Choisissez les récompenses que vos clients pourront remporter en jouant.
                 </div>
 
-                <div className=”mt-4 grid gap-3 grid-cols-1 md:grid-cols-[1fr_max-content]”>
+                <div className="mt-4 grid gap-3 grid-cols-1 md:grid-cols-[1fr_max-content]">
                   <div>
-                    <div className=”flex items-center gap-3”>
-                      <span className=”text-[18px] font-semibold text-[#2d2d2d]”>Jeu 100% gagnant</span>
+                    <div className="flex items-center gap-3">
+                      <span className="text-[18px] font-semibold text-[#2d2d2d]">Jeu 100% gagnant</span>
                       <ToggleSwitch
                         checked={alwaysWin}
                         onCheckedChange={(checked) => {
@@ -599,15 +599,15 @@ export const LoyaltyGains = (): JSX.Element => {
                         }}
                       />
                     </div>
-                    <div className=”text-[13px] leading-5 text-[#6b7280] mt-2”>
-                      Si décoché, une case “Perdu” sera automatiquement ajoutée au jeu.
+                    <div className="text-[13px] leading-5 text-[#6b7280] mt-2">
+                      Si décoché, une case "Perdu" sera automatiquement ajoutée au jeu.
                     </div>
                   </div>
                 </div>
 
                 {!alwaysWin ? (
                   <div className="mt-4 grid gap-3 min-[460px]:grid-cols-[minmax(0,1fr)_112px] min-[460px]:items-center lg:flex lg:flex-wrap lg:items-center">
-                    <div className="text-[12px] font-medium text-[#2d2d2d]">Probabilité “PERDU” (%)</div>
+                    <div className="text-[12px] font-medium text-[#2d2d2d]">Probabilité "PERDU" (%)</div>
                     <input
                       type="number"
                       min={0}
@@ -620,7 +620,7 @@ export const LoyaltyGains = (): JSX.Element => {
                       className="w-full rounded-[12px] border border-gray-200 bg-white px-3 py-2 text-[12px] text-[#2d2d2d]"
                       aria-label="Probabilité PERDU"
                     />
-                    <div className="text-[14px] leading-5 text-[#6b7280]">Définit la chance de tomber sur une case “PERDU”.</div>
+                    <div className="text-[14px] leading-5 text-[#6b7280]">Définit la chance de tomber sur une case "PERDU".</div>
                   </div>
                 ) : null}
 
