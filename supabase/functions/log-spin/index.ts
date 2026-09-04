@@ -1,6 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.107.0";
 import { resolveLogSpinRpcFailure, shouldSelectWinServerSide } from "../_shared/hardening.ts";
-import { buildCorsHeaders, isAllowedOrigin, readAllowedFrontendOrigins, safeTrim } from "../_shared/security.ts";
+import { safeTrim } from "../_shared/security.ts";
 
 declare const Deno: {
   env: {
@@ -38,11 +38,16 @@ type LogPublicSpinRow = {
   prize_label: string | null;
 };
 
-function jsonResponse(status: number, body: unknown, req: Request): Response {
-  const corsHeaders = buildCorsHeaders(req, readAllowedFrontendOrigins(Deno.env));
+function jsonResponse(status: number, body: unknown, _req: Request): Response {
+  const corsHeaders = {
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Content-Type": "application/json; charset=utf-8",
+  };
   return new Response(JSON.stringify(body), {
     status,
-    headers: { ...corsHeaders, "Content-Type": "application/json; charset=utf-8" },
+    headers: corsHeaders,
   });
 }
 
@@ -72,11 +77,15 @@ function jsonResponse(status: number, body: unknown, req: Request): Response {
  * }
  */
 Deno.serve(async (req: Request) => {
-  const allowedOrigins = readAllowedFrontendOrigins(Deno.env);
-  const corsHeaders = buildCorsHeaders(req, allowedOrigins);
+  // Allow all origins for public game endpoint
+  const corsHeaders = {
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+  };
+
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders });
   if (req.method !== "POST") return jsonResponse(405, { error: "Method not allowed" }, req);
-  if (!isAllowedOrigin(req, allowedOrigins)) return jsonResponse(403, { error: "Origin not allowed" }, req);
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   // `SERVICE_ROLE_KEY` est un secret user-defined (recommandé).
