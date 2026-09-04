@@ -928,7 +928,13 @@
          RUNTIME PARAMETERS
       ════════════════════════════════════════════════ */
       function getRuntimeGameId() {
-        return getUrlParam("gameId") || window.__GAME_ID || null;
+        return getUrlParam("gameId") || window.__GAME_ID || (function () {
+          try {
+            return localStorage.getItem("revyu.public.gameId");
+          } catch {
+            return null;
+          }
+        })();
       }
 
       function getRuntimeSbUrl() {
@@ -1687,8 +1693,11 @@
           const originalHTML = submitBtn.innerHTML;
           submitBtn.innerHTML = "<span>ENVOI EN COURS...</span>";
           submitBtn.disabled = true;
+          let emailSent = false;
+          let apiError = null;
           try {
-            await trackWin(
+            // 1) Log du gain dans Supabase via l'edge function
+            const spinResult = await trackWin(
               {
                 prize: CONFIG.segments[prizeIndex]?.label,
                 won: true,
@@ -1698,21 +1707,87 @@
               },
               { throwOnError: false }
             );
+            // 2) Envoi de l'email via l'API Vercel
+            const winId =
+              (spinResult && typeof spinResult === "object" && typeof spinResult.winId === "string" && spinResult.winId) ||
+              LAST_WIN_ID;
+            const externalId = `email_${email}`;
+            if (winId) {
+              try {
+                const emailResp = await fetch("/api/send-gain-email", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({
+                    winId,
+                    gameId: getRuntimeGameId(),
+                    externalId,
+                    email,
+                    fullName: name,
+                    phone,
+                  }),
+                });
+                if (emailResp && emailResp.ok) {
+                  emailSent = true;
+                } else {
+                  try {
+                    apiError = await emailResp.json();
+                  } catch {
+                    apiError = { error: `HTTP ${emailResp ? emailResp.status : "?"}` };
+                  }
+                  console.error("[claim] send-gain-email error:", apiError);
+                }
+              } catch (mailErr) {
+                console.error("[claim] send-gain-email fetch failed:", mailErr);
+              }
+            } else {
+              console.error("[claim] No winId returned from log-spin — cannot send gain email");
+            }
           } catch (err) {
             console.error("Error claiming prize:", err);
           }
-          submitBtn.innerHTML = "<span>✓ GAIN VALIDÉ !</span>";
+          // 3) Feedback UI
+          submitBtn.innerHTML = emailSent
+            ? "<span>📧 EMAIL ENVOYÉ !</span>"
+            : "<span>✓ GAIN VALIDÉ</span>";
           const successMsg = document.getElementById("claim-success-msg");
-          if (successMsg) successMsg.style.display = "block";
+          const popupTitle = document.getElementById("claim-title");
+          const popupEmoji = document.getElementById("claim-emoji");
+          const popupPrize = document.getElementById("claim-prize");
+          const popupMsgBox = document.querySelector("#overlay-claim .popup-message-box");
+          const originalTitle = popupTitle ? popupTitle.textContent : null;
+          const originalEmoji = popupEmoji ? popupEmoji.textContent : null;
+          const originalPrizeHTML = popupPrize ? popupPrize.innerHTML : null;
+          const originalMsgHTML = popupMsgBox ? popupMsgBox.innerHTML : null;
+          if (emailSent) {
+            if (successMsg) {
+              successMsg.textContent = `📬 C'est dans ta boîte ! Vérifie ${email} pour récupérer ton gain.`;
+              successMsg.style.display = "block";
+            }
+            if (popupTitle) popupTitle.textContent = "C'est dans ta boîte 📬";
+            if (popupEmoji) popupEmoji.textContent = "📧";
+            if (popupPrize)
+              popupPrize.innerHTML = `Vérifie ta boîte mail à <strong>${email}</strong> pour récupérer ton gain.`;
+            if (popupMsgBox)
+              popupMsgBox.innerHTML = `<div class="msg-title">Un email vient de partir !</div><div class="msg-sub">Il contient ton QR code et le lien pour récupérer ton lot en boutique.</div>`;
+          } else {
+            if (successMsg) {
+              successMsg.style.display = "block";
+            }
+            if (popupTitle) popupTitle.textContent = "Gain enregistré ✓";
+          }
           setTimeout(() => {
             submitBtn.innerHTML = originalHTML;
             submitBtn.disabled = false;
+            if (popupTitle && originalTitle !== null) popupTitle.textContent = originalTitle;
+            if (popupEmoji && originalEmoji !== null) popupEmoji.textContent = originalEmoji;
+            if (popupPrize && originalPrizeHTML !== null) popupPrize.innerHTML = originalPrizeHTML;
+            if (popupMsgBox && originalMsgHTML !== null) popupMsgBox.innerHTML = originalMsgHTML;
             document.getElementById("form-claim").reset();
             if (successMsg) successMsg.style.display = "none";
             document.getElementById("overlay-claim").classList.remove("active");
             // Retour à l'état idle pour une éventuelle relance
             resetToIdle();
-          }, 1800);
+          }, 2800);
         });
 
         // Formulaire de perte (soumission)
@@ -1823,7 +1898,7 @@
 
         console.log("[trackWin] Sending payload:", edgeFunctionPayload);
 
-        return fetch(`${sbUrl.replace(/\/+$/, "")}/functions/v1/log_spin`, {
+        return fetch(`${sbUrl.replace(/\/+$/, "")}/functions/v1/log-spin`, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
