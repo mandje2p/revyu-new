@@ -12,6 +12,13 @@ declare const Deno: {
 
 type RedeemRequestBody = {
   token: string;
+  /**
+   * Mode d'appel :
+   * - "read" : retourne les informations du gain sans authentification (consultation publique).
+   * - "validate" : consomme le QR code. Requiert un membre authentifié de l'org.
+   * Par défaut : "read" pour la sécurité (l'UI déclenche explicitement "validate" au clic).
+   */
+  action?: "read" | "validate";
 };
 
 function jsonResponse(status: number, body: unknown, req: Request): Response {
@@ -190,6 +197,8 @@ Deno.serve(async (req: Request) => {
   const token = safeTrim(body.token);
   if (!token) return jsonResponse(400, { error: "token is required" }, req);
 
+  const action = body.action === "validate" ? "validate" : "read";
+
   const client = createClient(supabaseUrl, serviceRoleKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
@@ -206,17 +215,35 @@ Deno.serve(async (req: Request) => {
   if (!redemption) return jsonResponse(404, { error: "Redemption not found" }, req);
 
   const businessInfo = await resolveBusinessInfo(client, redemption.org_id, redemption.win?.spin?.game_id ?? null);
+  const clientInfo = buildClientInfo(redemption);
+  const prizeLabel = redemption.win?.prize?.label ?? null;
+  const alreadyRedeemedAt = redemption.redeemed_at ?? redemption.win?.redeemed_at ?? null;
+
+  if (action === "read") {
+    return jsonResponse(200, {
+      ok: true,
+      mode: "read",
+      status: alreadyRedeemedAt ? "redeemed" : "pending",
+      redeemedAt: alreadyRedeemedAt,
+      prizeLabel,
+      businessName: businessInfo.name,
+      logoDataUrl: businessInfo.logoDataUrl,
+      client: clientInfo,
+    }, req);
+  }
+
+  // action === "validate" : on exige un membre authentifié de l'org.
   const member = await resolveRequestMember(client, req, redemption.org_id);
   if (!member) {
     return jsonResponse(401, {
       error: "Member authentication required to redeem this token",
-      prizeLabel: redemption.win?.prize?.label ?? null,
+      prizeLabel,
       businessName: businessInfo.name,
       logoDataUrl: businessInfo.logoDataUrl,
+      client: clientInfo,
     }, req);
   }
 
-  const clientInfo = buildClientInfo(redemption);
   const { data: redeemed, error: redeemError } = await client
     .rpc("redeem_win_token", {
       p_token: token,
@@ -229,9 +256,10 @@ Deno.serve(async (req: Request) => {
     if (mappedError?.status === 401) {
       return jsonResponse(401, {
         error: mappedError.error,
-        prizeLabel: redemption.win?.prize?.label ?? null,
+        prizeLabel,
         businessName: businessInfo.name,
         logoDataUrl: businessInfo.logoDataUrl,
+        client: clientInfo,
       }, req);
     }
     if (mappedError) return jsonResponse(mappedError.status, { error: mappedError.error }, req);
@@ -241,8 +269,8 @@ Deno.serve(async (req: Request) => {
   if (redeemed.already_redeemed) {
     return jsonResponse(409, {
       error: "Already redeemed",
-      redeemedAt: redeemed.redeemed_at ?? redemption.redeemed_at ?? redemption.win?.redeemed_at ?? null,
-      prizeLabel: redemption.win?.prize?.label ?? null,
+      redeemedAt: redeemed.redeemed_at ?? alreadyRedeemedAt,
+      prizeLabel,
       businessName: businessInfo.name,
       logoDataUrl: businessInfo.logoDataUrl,
       client: clientInfo,
@@ -251,8 +279,9 @@ Deno.serve(async (req: Request) => {
 
   return jsonResponse(200, {
     ok: true,
+    mode: "validate",
     redeemedAt: redeemed.redeemed_at,
-    prizeLabel: redemption.win?.prize?.label ?? null,
+    prizeLabel,
     businessName: businessInfo.name,
     logoDataUrl: businessInfo.logoDataUrl,
     client: clientInfo,

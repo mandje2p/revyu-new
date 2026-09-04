@@ -9,16 +9,18 @@ type RedeemClientInfo = {
   phone: string | null;
 };
 
+type RedeemCommon = {
+  prizeLabel: string | null;
+  businessName: string | null;
+  logoDataUrl: string | null;
+  client: RedeemClientInfo;
+};
+
 type RedeemState =
-  | { status: "idle" | "loading" }
-  | {
-      status: "success";
-      prizeLabel: string | null;
-      redeemedAt: string;
-      businessName: string | null;
-      logoDataUrl: string | null;
-      client: RedeemClientInfo;
-    }
+  | { status: "idle" | "loading" | "validating" }
+  | ({ status: "pending" } & RedeemCommon)
+  | ({ status: "redeemed"; redeemedAt: string | null } & RedeemCommon)
+  | ({ status: "success"; redeemedAt: string } & RedeemCommon)
   | { status: "error"; message: string };
 
 function safeTrim(value: unknown): string | null {
@@ -29,6 +31,53 @@ function safeTrim(value: unknown): string | null {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
+
+/**
+ * Construit l'état UI à partir de la réponse `read` (consultation publique sans auth).
+ *
+ * @param {Record<string, unknown>} data Payload JSON renvoyé par `redeem` en mode `read`.
+ * @returns {Exclude<RedeemState, { status: "idle" | "loading" | "validating" | "error" }> | null} État prêt à afficher, ou `null` si payload invalide.
+ * @throws {never} Ne lève jamais ; retourne `null` en cas de payload mal formé.
+ * @example
+ * buildReadState({ status: "pending", prizeLabel: "Boisson", ... });
+ */
+function buildReadState(
+  data: Record<string, unknown>,
+): Extract<RedeemState, { status: "pending" | "redeemed" }> | null {
+  const status = data.status === "redeemed" ? "redeemed" : "pending";
+  const redeemedAt = typeof data.redeemedAt === "string" ? data.redeemedAt : null;
+  return {
+    status,
+    redeemedAt: status === "redeemed" ? redeemedAt : null,
+    prizeLabel: safeTrim(data.prizeLabel),
+    businessName: safeTrim(data.businessName),
+    logoDataUrl: safeTrim(data.logoDataUrl),
+    client: parseRedeemClientInfo(data.client),
+  };
+}
+
+/**
+ * Construit l'état UI de succès après une validation effective du QR code.
+ *
+ * @param {Record<string, unknown>} data Payload JSON renvoyé par `redeem` en mode `validate`.
+ * @returns {RedeemState | null} État `success` prêt à afficher, ou `null` si `redeemedAt` manquant.
+ * @throws {never} Ne lève jamais ; retourne `null` en cas de payload mal formé.
+ * @example
+ * buildValidatedState({ redeemedAt: "2026-09-04T20:00:00.000Z", prizeLabel: "Boisson", ... });
+ */
+function buildValidatedState(
+  data: Record<string, unknown>,
+): Extract<RedeemState, { status: "success" }> | null {
+  if (typeof data.redeemedAt !== "string") return null;
+  return {
+    status: "success",
+    redeemedAt: data.redeemedAt,
+    prizeLabel: safeTrim(data.prizeLabel),
+    businessName: safeTrim(data.businessName),
+    logoDataUrl: safeTrim(data.logoDataUrl),
+    client: parseRedeemClientInfo(data.client),
+  };
 }
 
 /**
@@ -92,65 +141,117 @@ export const Redeem = (): JSX.Element => {
   const [params] = useSearchParams();
   const token = useMemo(() => params.get("token")?.trim() ?? "", [params]);
   const [state, setState] = useState<RedeemState>({ status: "idle" });
-  const formattedRedeemedAt = state.status === "success" ? formatRedeemedAt(state.redeemedAt) : null;
-  const businessName = state.status === "success" ? state.businessName ?? "Votre commerce" : "Votre commerce";
-  const clientName = state.status === "success" ? state.client.fullName ?? "Client non renseigné" : null;
-  const clientEmail = state.status === "success" ? state.client.email ?? "Email non renseigné" : null;
-  const clientPhone = state.status === "success" ? state.client.phone ?? "Téléphone non renseigné" : null;
+  const formattedRedeemedAt =
+    state.status === "success"
+      ? formatRedeemedAt(state.redeemedAt)
+      : state.status === "redeemed" && state.redeemedAt
+        ? formatRedeemedAt(state.redeemedAt)
+        : null;
+  const businessName =
+    state.status === "success" || state.status === "pending" || state.status === "redeemed"
+      ? state.businessName ?? "Votre commerce"
+      : "Votre commerce";
+  const clientName =
+    state.status === "success" || state.status === "pending" || state.status === "redeemed"
+      ? state.client.fullName ?? "Client non renseigné"
+      : null;
+  const clientEmail =
+    state.status === "success" || state.status === "pending" || state.status === "redeemed"
+      ? state.client.email ?? "Email non renseigné"
+      : null;
+  const clientPhone =
+    state.status === "success" || state.status === "pending" || state.status === "redeemed"
+      ? state.client.phone ?? "Téléphone non renseigné"
+      : null;
+  const prizeLabel =
+    state.status === "success" || state.status === "pending" || state.status === "redeemed"
+      ? state.prizeLabel
+      : null;
+
+  const runRedeem = async (action: "read" | "validate") => {
+    if (!isSupabaseConfigured || !supabase) {
+      setState({ status: "error", message: "Application non configurée (Supabase)." });
+      return;
+    }
+    const invoke = supabase.functions.invoke("redeem", { body: { token, action } });
+    const response = await invoke;
+    const { data, error } = response;
+    if (error) {
+      let detail = error.message || (action === "read" ? "Impossible de lire ce QR code." : "Impossible de valider ce QR code.");
+      const responseBody = (error as { context?: Response })?.context;
+      if (responseBody && typeof responseBody.text === "function") {
+        try {
+          const text = await responseBody.text();
+          if (text) detail = `${detail} — ${text}`;
+        } catch {
+          // ignore, on garde detail
+        }
+      }
+      console.error(`[redeem] edge function error (action=${action}):`, detail, { error });
+      setState({ status: "error", message: detail });
+      return;
+    }
+    if (!data || !isRecord(data)) {
+      setState({ status: "error", message: "Réponse invalide." });
+      return;
+    }
+    if (action === "read") {
+      const next = buildReadState(data);
+      if (!next) {
+        setState({ status: "error", message: "Réponse invalide (read)." });
+        return;
+      }
+      setState(next);
+      return;
+    }
+    // action === "validate"
+    if (data.already_redeemed === true && typeof data.redeemedAt === "string") {
+      setState({
+        status: "redeemed",
+        redeemedAt: data.redeemedAt,
+        prizeLabel: safeTrim(data.prizeLabel),
+        businessName: safeTrim(data.businessName),
+        logoDataUrl: safeTrim(data.logoDataUrl),
+        client: parseRedeemClientInfo(data.client),
+      });
+      return;
+    }
+    const next = buildValidatedState(data);
+    if (!next) {
+      setState({ status: "error", message: "Réponse invalide (validate)." });
+      return;
+    }
+    setState(next);
+  };
 
   useEffect(() => {
     if (!token) {
       setState({ status: "error", message: "QR code invalide : token manquant." });
       return;
     }
-    if (!isSupabaseConfigured || !supabase) {
-      setState({ status: "error", message: "Application non configurée (Supabase)." });
-      return;
-    }
-
     setState({ status: "loading" });
-    supabase.functions
-      .invoke("redeem", { body: { token } })
-      .then(async (response) => {
-        const { data, error } = response;
-        if (error) {
-          // Tente d'extraire le body de la réponse pour avoir le vrai message serveur
-          // (le SDK Supabase ne retourne que le contexte par défaut sinon).
-          let detail = error.message || "Impossible de valider ce QR code.";
-          const responseBody = (error as { context?: Response })?.context;
-          if (responseBody && typeof responseBody.text === "function") {
-            try {
-              const text = await responseBody.text();
-              if (text) detail = `${detail} — ${text}`;
-            } catch {
-              // ignore, on garde detail
-            }
-          }
-          console.error("[redeem] edge function error:", detail, { error });
-          setState({ status: "error", message: detail });
-          return;
-        }
-        if (!data || data.ok !== true || typeof data.redeemedAt !== "string") {
-          setState({ status: "error", message: "Réponse invalide." });
-          return;
-        }
-        setState({
-          status: "success",
-          prizeLabel: typeof data.prizeLabel === "string" ? data.prizeLabel : null,
-          redeemedAt: data.redeemedAt,
-          businessName: safeTrim(data.businessName),
-          logoDataUrl: safeTrim(data.logoDataUrl),
-          client: parseRedeemClientInfo(data.client),
-        });
-      })
-      .catch((err) => {
-        console.error("[redeem] network error:", err);
-        setState({ status: "error", message: "Impossible de valider ce QR code." });
-      });
+    runRedeem("read").catch((err) => {
+      console.error("[redeem] network error:", err);
+      setState({ status: "error", message: "Impossible de lire ce QR code." });
+    });
+    // runRedeem lit `token` au moment de l'appel ; on le capture dans le tableau de deps.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token]);
+
+  const handleValidate = () => {
+    setState({ status: "validating" });
+    runRedeem("validate").catch((err) => {
+      console.error("[redeem] validate network error:", err);
+      setState({ status: "error", message: "Impossible de valider ce QR code." });
+    });
+  };
 
   const isLoading = state.status === "loading" || state.status === "idle";
   const isError = state.status === "error";
+  const isPending = state.status === "pending";
+  const isValidating = state.status === "validating";
+  const isRedeemed = state.status === "redeemed";
+  const isSuccess = state.status === "success";
 
   return (
     <div
@@ -187,7 +288,7 @@ export const Redeem = (): JSX.Element => {
               </p>
             </div>
 
-            {state.status === "success" ? (
+            {state.status === "success" || state.status === "pending" || state.status === "redeemed" ? (
               <div
                 className="flex items-center gap-3 rounded-[24px] border-2 bg-white px-4 py-3"
                 style={{ borderColor: PALETTE.primary }}
@@ -220,14 +321,20 @@ export const Redeem = (): JSX.Element => {
               <h1 className="max-w-xl text-[30px] font-semibold leading-[1.05] text-black sm:text-[42px]">
                 {isLoading && "Validation sécurisée de votre QR code"}
                 {isError && "Remise impossible"}
-                {state.status === "success" && "Gain remis avec succès"}
+                {isPending && "Gain prêt à être remis"}
+                {isValidating && "Validation en cours…"}
+                {isRedeemed && "Gain déjà remis"}
+                {isSuccess && "Gain remis avec succès"}
               </h1>
 
               <p className="mt-4 max-w-xl text-[15px] leading-7 text-black sm:text-[16px]">
                 {isLoading && "Nous vérifions le token et préparons les informations de remise du client ainsi que du commerce."}
                 {isError && "Le QR code n'a pas pu être validé. Vérifiez le lien reçu par email ou demandez une nouvelle émission si besoin."}
-                {state.status === "success" &&
-                  "La remise est confirmée. Vous pouvez identifier immédiatement le client et le lot sans changer de vue."}
+                {isPending && "Vérifiez l'identité du client puis confirmez la remise pour valider définitivement ce gain."}
+                {isValidating && "Confirmation de la remise en cours, ne fermez pas cette page."}
+                {isRedeemed && formattedRedeemedAt && `Ce gain a déjà été remis le ${formattedRedeemedAt}.`}
+                {isRedeemed && !formattedRedeemedAt && "Ce gain a déjà été remis."}
+                {isSuccess && "La remise est confirmée. Vous pouvez identifier immédiatement le client et le lot sans changer de vue."}
               </p>
 
               <div
@@ -244,14 +351,18 @@ export const Redeem = (): JSX.Element => {
                   </div>
                   <div>
                     <p className="text-[24px] font-semibold leading-tight text-black">
-                      {state.status === "success" && state.prizeLabel ? state.prizeLabel : "Validation du gain en cours"}
+                      {prizeLabel ?? "Validation du gain en cours"}
                     </p>
                     <p className="mt-2 text-[14px] leading-6 text-black">
-                      {state.status === "success"
-                        ? formattedRedeemedAt
-                          ? `Confirmé le ${formattedRedeemedAt}.`
-                          : "La validation a bien été enregistrée."
-                        : "Le lot et les détails associés apparaissent dès que la vérification est terminée."}
+                      {isSuccess && formattedRedeemedAt
+                        ? `Confirmé le ${formattedRedeemedAt}.`
+                        : isSuccess
+                          ? "La validation a bien été enregistrée."
+                          : isRedeemed && formattedRedeemedAt
+                            ? `Remis le ${formattedRedeemedAt}.`
+                            : isPending
+                              ? "Le lot apparaît ici et reste disponible tant que la remise n'est pas confirmée."
+                              : "Le lot et les détails associés apparaissent dès que la vérification est terminée."}
                     </p>
                   </div>
                 </div>
@@ -335,6 +446,148 @@ export const Redeem = (): JSX.Element => {
                       style={{ borderColor: PALETTE.border }}
                     >
                       Si le problème persiste, ouvrez à nouveau le lien reçu dans l'email de gain ou contactez le commerce pour régénérer le QR code.
+                    </div>
+                  </div>
+                ) : null}
+
+                {isPending ? (
+                  <div className="flex h-full flex-col justify-between">
+                    <div className="flex items-center gap-4">
+                      <div
+                        className="flex h-16 w-16 items-center justify-center rounded-[22px]"
+                        style={{ backgroundColor: PALETTE.primaryLight, color: PALETTE.primary }}
+                      >
+                        <ShieldCheck className="h-8 w-8" />
+                      </div>
+                      <div>
+                        <p className="text-[13px] font-semibold uppercase tracking-[0.22em] text-black">
+                          Prêt à valider
+                        </p>
+                        <h2 className="mt-2 text-[24px] font-semibold text-black">Identité à confirmer</h2>
+                      </div>
+                    </div>
+
+                    <div className="mt-8 grid gap-3">
+                      <div
+                        className="rounded-[24px] border-2 bg-white p-5"
+                        style={{ borderColor: PALETTE.primary }}
+                      >
+                        <div className="text-[12px] font-semibold uppercase tracking-[0.18em] text-black">Client</div>
+                        <div className="mt-4 grid gap-3">
+                          <div className="flex items-center gap-3 text-[15px] text-black">
+                            <UserRound className="h-4 w-4" style={{ color: PALETTE.primary }} />
+                            <span>{clientName}</span>
+                          </div>
+                          <div className="flex items-center gap-3 text-[15px] text-black">
+                            <Mail className="h-4 w-4" style={{ color: PALETTE.primary }} />
+                            <span>{clientEmail}</span>
+                          </div>
+                          <div className="flex items-center gap-3 text-[15px] text-black">
+                            <Phone className="h-4 w-4" style={{ color: PALETTE.primary }} />
+                            <span>{clientPhone}</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={handleValidate}
+                        disabled={isValidating}
+                        data-testid="redeem-validate-button"
+                        className="mt-2 inline-flex items-center justify-center gap-2 rounded-[20px] border-2 px-5 py-4 text-[15px] font-semibold uppercase tracking-[0.16em] text-white transition-colors"
+                        style={{
+                          backgroundColor: PALETTE.primary,
+                          borderColor: PALETTE.primary,
+                          opacity: isValidating ? 0.6 : 1,
+                        }}
+                      >
+                        <ShieldCheck className="h-5 w-5" />
+                        Valider la remise
+                      </button>
+
+                      <p className="text-[12px] leading-5 text-black/70">
+                        Réservé aux membres de l'organisation. En cas d'échec, reconnectez-vous au dashboard Nina puis réessayez.
+                      </p>
+                    </div>
+                  </div>
+                ) : null}
+
+                {isValidating ? (
+                  <div className="flex h-full flex-col justify-between">
+                    <div className="flex items-center gap-4">
+                      <div
+                        className="flex h-16 w-16 items-center justify-center rounded-[22px]"
+                        style={{ backgroundColor: PALETTE.primaryLight, color: PALETTE.primary }}
+                      >
+                        <LoaderCircle className="h-8 w-8 animate-spin" />
+                      </div>
+                      <div>
+                        <p className="text-[13px] font-semibold uppercase tracking-[0.22em] text-black">
+                          Validation en cours…
+                        </p>
+                        <h2 className="mt-2 text-[24px] font-semibold text-black">Confirmation serveur</h2>
+                      </div>
+                    </div>
+
+                    <div
+                      className="mt-8 rounded-[24px] border-2 bg-white p-5"
+                      style={{ borderColor: PALETTE.border }}
+                    >
+                      <p className="text-[14px] leading-6 text-black">
+                        Ne fermez pas cette page tant que la confirmation du serveur n'est pas reçue.
+                      </p>
+                    </div>
+                  </div>
+                ) : null}
+
+                {isRedeemed ? (
+                  <div className="flex h-full flex-col justify-between">
+                    <div className="flex items-center gap-4">
+                      <div
+                        className="flex h-16 w-16 items-center justify-center rounded-[22px]"
+                        style={{ backgroundColor: PALETTE.primaryLight, color: PALETTE.primary }}
+                      >
+                        <ShieldCheck className="h-8 w-8" />
+                      </div>
+                      <div>
+                        <p className="text-[13px] font-semibold uppercase tracking-[0.22em] text-black">
+                          Déjà consommé
+                        </p>
+                        <h2 className="mt-2 text-[24px] font-semibold text-black">Gain déjà remis</h2>
+                      </div>
+                    </div>
+
+                    <div className="mt-8 grid gap-3">
+                      <div
+                        className="rounded-[24px] border-2 bg-white p-5"
+                        style={{ borderColor: PALETTE.primary }}
+                      >
+                        <div className="text-[12px] font-semibold uppercase tracking-[0.18em] text-black">Client</div>
+                        <div className="mt-4 grid gap-3">
+                          <div className="flex items-center gap-3 text-[15px] text-black">
+                            <UserRound className="h-4 w-4" style={{ color: PALETTE.primary }} />
+                            <span>{clientName}</span>
+                          </div>
+                          <div className="flex items-center gap-3 text-[15px] text-black">
+                            <Mail className="h-4 w-4" style={{ color: PALETTE.primary }} />
+                            <span>{clientEmail}</span>
+                          </div>
+                          <div className="flex items-center gap-3 text-[15px] text-black">
+                            <Phone className="h-4 w-4" style={{ color: PALETTE.primary }} />
+                            <span>{clientPhone}</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div
+                        className="rounded-[24px] border-2 bg-white p-5"
+                        style={{ borderColor: PALETTE.primary }}
+                      >
+                        <div className="text-[12px] font-semibold uppercase tracking-[0.18em] text-black">Statut</div>
+                        <p className="mt-3 text-[15px] font-medium text-black">
+                          {formattedRedeemedAt ? `Remis le ${formattedRedeemedAt}.` : "Remise déjà enregistrée."}
+                        </p>
+                      </div>
                     </div>
                   </div>
                 ) : null}
