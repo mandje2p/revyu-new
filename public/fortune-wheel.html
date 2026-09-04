@@ -1885,7 +1885,10 @@
           email: email || null,
           fullName: name || null,
           phone: phone || null,
-          spin: { serverSelect: true },
+          spin: {
+            serverSelect: true,
+            prizeLabel: prize || null,
+          },
           metadata: {
             prize: prize || null,
             won: Boolean(won),

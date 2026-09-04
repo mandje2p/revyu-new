@@ -125,6 +125,7 @@ Deno.serve(async (req: Request) => {
   };
 
   const shouldRequestSpin = shouldSelectWinServerSide(body.spin);
+  const clientPrizeLabel = safeTrim(body.spin?.prizeLabel);
   const { data, error } = await client
     .rpc("log_public_spin", {
       p_game_id: gameId,
@@ -135,6 +136,7 @@ Deno.serve(async (req: Request) => {
       p_metadata: mergedMetadata,
       p_request_spin: shouldRequestSpin,
       p_spin_metadata: body.spin?.metadata && typeof body.spin.metadata === "object" ? body.spin.metadata : {},
+      p_prize_label: clientPrizeLabel,
     })
     .single<LogPublicSpinRow>();
 
