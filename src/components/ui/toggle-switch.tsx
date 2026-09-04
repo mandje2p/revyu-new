@@ -11,9 +11,9 @@ type ToggleSwitchProps = {
 };
 
 export const ToggleSwitch = ({ checked, onCheckedChange, disabled, size = "md", className }: ToggleSwitchProps): JSX.Element => {
-  const track = size === "sm" ? "w-10 h-6" : "w-14 h-7";
-  const knob = size === "sm" ? "w-5 h-5" : "w-6 h-6";
-  const translate = size === "sm" ? (checked ? "translate-x-4" : "translate-x-0.5") : (checked ? "translate-x-6" : "translate-x-0.5");
+  const track = size === "sm" ? "w-11 h-7" : "w-16 h-8";
+  const knob = size === "sm" ? "w-5 h-5" : "w-7 h-7";
+  const translate = size === "sm" ? (checked ? "translate-x-4" : "translate-x-1") : (checked ? "translate-x-8" : "translate-x-0.5");
 
   return (
     <button
@@ -23,15 +23,15 @@ export const ToggleSwitch = ({ checked, onCheckedChange, disabled, size = "md", 
       disabled={disabled}
       onClick={() => onCheckedChange(!checked)}
       className={cn(
-        "relative inline-flex shrink-0 cursor-pointer items-center rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-primary)] disabled:cursor-not-allowed disabled:opacity-60",
+        "relative inline-flex shrink-0 cursor-pointer items-center rounded-full border-2 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9724C] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60",
         track,
-        checked ? "bg-[#C9724C] border-[#C9724C]" : "bg-gray-200 border-gray-200",
+        checked ? "bg-[#C9724C] border-[#C9724C] shadow-md shadow-[#C9724C]/30" : "bg-gray-100 border-gray-300",
         className,
       )}
     >
       <span
         className={cn(
-          "pointer-events-none inline-block rounded-full bg-white shadow transition-transform",
+          "pointer-events-none inline-block rounded-full bg-white shadow-lg transition-transform",
           knob,
           translate,
         )}

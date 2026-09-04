@@ -583,23 +583,25 @@ export const LoyaltyGains = (): JSX.Element => {
                   Choisissez les récompenses que vos clients pourront remporter en jouant.
                 </div>
 
-                <div className="mt-4 grid gap-3 min-[460px]:grid-cols-[max-content_1fr] min-[460px]:items-center lg:flex lg:items-center lg:gap-3">
-                  <div className="inline-flex items-center gap-3 text-[12px] text-[#2d2d2d] font-medium">
-                    <span>Jeu 100% gagnant</span>
-                    <ToggleSwitch
-                      checked={alwaysWin}
-                      onCheckedChange={(checked) => {
-                        setAlwaysWin(checked);
-                        if (checked) {
-                          updateLossProbability(0);
-                        } else if (lossProbabilityPct === 0) {
-                          updateLossProbability(DEFAULT_LOSS_PROBABILITY_PCT);
-                        }
-                      }}
-                    />
-                  </div>
-                  <div className="text-[14px] leading-5 text-[#6b7280]">
-                    Si décoché, une case “Perdu” sera automatiquement ajoutée au jeu.
+                <div className=”mt-4 grid gap-3 grid-cols-1 md:grid-cols-[1fr_max-content]”>
+                  <div>
+                    <div className=”flex items-center gap-3”>
+                      <span className=”text-[18px] font-semibold text-[#2d2d2d]”>Jeu 100% gagnant</span>
+                      <ToggleSwitch
+                        checked={alwaysWin}
+                        onCheckedChange={(checked) => {
+                          setAlwaysWin(checked);
+                          if (checked) {
+                            updateLossProbability(0);
+                          } else if (lossProbabilityPct === 0) {
+                            updateLossProbability(DEFAULT_LOSS_PROBABILITY_PCT);
+                          }
+                        }}
+                      />
+                    </div>
+                    <div className=”text-[13px] leading-5 text-[#6b7280] mt-2”>
+                      Si décoché, une case “Perdu” sera automatiquement ajoutée au jeu.
+                    </div>
                   </div>
                 </div>
 
