@@ -173,7 +173,37 @@ export const Redeem = (): JSX.Element => {
       setState({ status: "error", message: "Application non configurée (Supabase)." });
       return;
     }
-    const invoke = supabase.functions.invoke("redeem", { body: { token, action } });
+
+    // supabase.functions.invoke n'envoie PAS automatiquement le JWT utilisateur.
+    // On le récupère via getSession() et on le passe explicitement dans les headers
+    // pour que l'edge function `redeem` puisse authentifier l'appel en mode "validate".
+    let accessToken: string | null = null;
+    if (action === "validate") {
+      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+      accessToken = sessionData.session?.access_token ?? null;
+      console.error("[redeem] validate: session lookup", {
+        hasSession: Boolean(sessionData.session),
+        hasAccessToken: Boolean(accessToken),
+        sessionError: sessionError?.message ?? null,
+        tokenPrefix: accessToken ? accessToken.slice(0, 20) : "<absent>",
+      });
+      if (!accessToken) {
+        setState({
+          status: "error",
+          message: "Vous devez être connecté au dashboard Nina pour valider ce gain. Reconnectez-vous puis réessayez.",
+        });
+        return;
+      }
+    }
+
+    const headers: Record<string, string> = { "Content-Type": "application/json" };
+    if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
+    console.error("[redeem] invoke headers", { action, hasAuth: Boolean(accessToken), authPrefix: accessToken?.slice(0, 20) ?? "<absent>" });
+
+    const invoke = supabase.functions.invoke("redeem", {
+      body: { token, action },
+      headers,
+    });
     const response = await invoke;
     const { data, error } = response;
     if (error) {
