@@ -58,14 +58,31 @@ export function parseConfiguredOrigins(value: unknown): string[] {
  * Ajoute les alias de domaine Revyu `.fr` / `.co` pour éviter de bloquer le frontend
  * quand l'infrastructure a migré d'un TLD à l'autre.
  *
+ * Inclut également des domaines Revyu explicitement autorisés (production,
+ * preview Vercel legacy) qui doivent toujours être acceptés, indépendamment
+ * de l'environnement configuré sur l'edge function.
+ *
  * @param {string[]} origins Origines explicitement configurées.
- * @returns {string[]} Liste enrichie avec les alias `.fr` / `.co` pertinents.
+ * @returns {string[]} Liste enrichie avec les alias `.fr` / `.co` et les domaines
+ * Revyu de référence (production + legacy Vercel).
  * @throws {never} Ignore toute origine non reconnue ou hors domaine Revyu.
  * @example
- * expandRevyuDomainAliases(["https://app.revyu.fr"]); // ["https://app.revyu.fr", "https://app.revyu.co"]
+ * expandRevyuDomainAliases(["https://app.revyu.fr"]); // inclut "https://app.revyu.co" + legacy
  */
 export function expandRevyuDomainAliases(origins: string[]): string[] {
   const expanded = new Set<string>();
+
+  // Domaines Revyu de référence qui doivent toujours être autorisés.
+  const revyuReferenceOrigins = [
+    "https://app.revyu.co",
+    "https://app.revyu.fr",
+    "https://revyu-new.vercel.app",
+    "https://revyu.vercel.app",
+  ];
+  for (const reference of revyuReferenceOrigins) {
+    const sanitized = sanitizeOrigin(reference);
+    if (sanitized) expanded.add(sanitized);
+  }
 
   for (const origin of origins) {
     const sanitized = sanitizeOrigin(origin);
