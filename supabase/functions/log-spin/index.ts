@@ -80,12 +80,13 @@ Deno.serve(async (req: Request) => {
   // Allow all origins for public game endpoint - CORS enabled
   const corsHeaders = {
     "Access-Control-Allow-Origin": "*",
-    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+    "Access-Control-Allow-Headers": "content-type, authorization, x-client-info, apikey",
     "Access-Control-Allow-Methods": "POST, OPTIONS",
     "Access-Control-Max-Age": "86400",
+    "Content-Type": "application/json",
   };
 
-  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders });
+  if (req.method === "OPTIONS") return new Response(JSON.stringify({}), { status: 200, headers: corsHeaders });
   if (req.method !== "POST") return jsonResponse(405, { error: "Method not allowed" }, req);
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
