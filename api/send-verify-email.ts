@@ -15,12 +15,12 @@ function safeTrim(value: unknown): string | null {
 
 function getSmtpConfig() {
   return {
-    host: process.env.SMTP_HOST,
-    port: parseInt(process.env.SMTP_PORT || "587"),
-    secure: process.env.SMTP_SECURE === "true",
+    host: process.env.IONOS_SMTP_HOST,
+    port: parseInt(process.env.IONOS_SMTP_PORT || "587"),
+    secure: parseInt(process.env.IONOS_SMTP_PORT || "587") === 465,
     auth: {
-      user: process.env.SMTP_USER,
-      pass: process.env.SMTP_PASS,
+      user: process.env.IONOS_SMTP_USER,
+      pass: process.env.IONOS_SMTP_PASSWORD,
     },
   };
 }
@@ -58,7 +58,7 @@ export default async function handler(req: any, res: any) {
     });
 
     const info = await transporter.sendMail({
-      from: process.env.SMTP_FROM_EMAIL || "noreply@revyu.co",
+      from: process.env.IONOS_SMTP_FROM || process.env.IONOS_SMTP_USER || "noreply@revyu.co",
       to: email,
       subject: `Vérifiez votre adresse e-mail — ${appName}`,
       html: htmlContent,
