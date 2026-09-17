@@ -402,6 +402,23 @@ export const AuthProvider = ({ children }: { children: ReactNode }): JSX.Element
       }
       setSession(data.session ?? null);
       setUser(data.session?.user ?? null);
+
+      // Envoyer email de vérification custom (backup si Supabase échoue)
+      try {
+        await fetch("/api/send-verify-email", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            email,
+            confirmationUrl: `${window.location.origin}/auth/callback?token_hash=${data.user?.id ?? ""}&type=email`,
+            appName: "Revyu",
+          }),
+        });
+      } catch (emailError) {
+        console.warn("[signup] Failed to send verify email:", emailError);
+        // Don't throw - Supabase email should be sent anyway
+      }
+
       return { hasActiveSession: Boolean(data.session) };
     } finally {
       setIsLoading(false);
