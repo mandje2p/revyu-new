@@ -355,11 +355,8 @@ const translations: Translations = {
     'game.popup.leaveReview': 'Laisser un avis',
   },
   es: {
-    // Dashboard
     'dashboard.title': 'Panel de Control',
     'dashboard.welcome': '¡Hola Lingkan, bienvenido a la gestión de tareas!',
-    
-    // Metrics
     'dashboard.metrics.activeGames': '2 Juegos',
     'dashboard.metrics.totalActiveGames': 'Total juegos activos',
     'dashboard.metrics.endedGames': '10 Juegos',
@@ -368,8 +365,6 @@ const translations: Translations = {
     'dashboard.metrics.qrCodeScans': 'Total escaneos código QR',
     'dashboard.metrics.totalReviews': '890 Reseñas',
     'dashboard.metrics.googleReviews': 'Reseñas de Google generadas',
-    
-    // Analytics
     'dashboard.analytics.title': 'Resumen de Análisis de Juegos',
     'dashboard.analytics.subtitle': 'Métricas de rendimiento de los últimos 30 días',
     'dashboard.analytics.totalScans': 'Total Escaneos',
@@ -378,32 +373,22 @@ const translations: Translations = {
     'dashboard.analytics.avgRating': 'Calificación Prom.',
     'dashboard.analytics.weeklyPerformance': 'Rendimiento Semanal',
     'dashboard.analytics.scans': 'Escaneos',
-    
-    // Reviews
     'dashboard.reviews.title': 'Progreso de Reseñas de Google',
     'dashboard.reviews.updated': 'Actualizado hace 1 día',
     'dashboard.reviews.totalReviews': 'Total reseñas',
-    
-    // Stats
     'dashboard.stats.repliedVsNotReplied': 'Respondido vs No Respondido',
     'dashboard.stats.replied': 'Respondido',
     'dashboard.stats.notReplied': 'No Respondido',
     'dashboard.stats.textVsNoText': 'Texto vs Sin Texto',
     'dashboard.stats.text': 'Texto',
     'dashboard.stats.noText': 'Sin Texto',
-    
-    // Articles
     'dashboard.articles.ourArticles': 'Nuestros Artículos',
     'dashboard.articles.readMore': 'Leer Más',
     'dashboard.articles.title': 'Experiencia al servicio de tu patrimonio',
     'dashboard.articles.description': 'Muchas empresas invierten mucho en publicidad, pero descuidan una palanca gratuita y poderosa: las reseñas de Google. No solo influyen directamente en la elección del cliente...',
-    
-    // Help
     'dashboard.help.title': '¿Necesitas Ayuda?',
     'dashboard.help.description': 'Consulta nuestras FAQ para encontrar respuestas a tus preguntas más frecuentes.',
     'dashboard.help.viewFAQ': 'Ver FAQ',
-    
-    // Sidebar Navigation
     'nav.dashboard': 'Panel',
     'nav.googleReviews': 'Reseñas Google',
     'nav.games': 'Juegos',
@@ -411,14 +396,10 @@ const translations: Translations = {
     'nav.faq': 'FAQ',
     'nav.language': 'Idioma',
     'nav.logout': 'Cerrar sesión',
-
-    // Topbar
     'topbar.subtitle': 'Accesos rápidos y acciones',
     'topbar.actions.createGame': 'Crear juego',
     'topbar.actions.googleReviews': 'Reseñas Google',
     'topbar.actions.settings': 'Ajustes',
-
-    // Google Reviews (UI stub)
     'googleReviews.inbox.title': 'Reseñas Google',
     'googleReviews.inbox.subtitle': 'Sigue tu calificación y tus últimas reseñas de Google',
     'googleReviews.inbox.sync': 'Sincronizar',
@@ -436,8 +417,6 @@ const translations: Translations = {
     'googleReviews.autoReply.variablesHint': 'Variables disponibles: {name}',
     'googleReviews.autoReply.save': 'Guardar',
     'googleReviews.autoReply.saved': 'Guardado',
-    
-    // Games Page
     'games.title': 'Mis Juegos',
     'games.subtitle': 'Crea y gestiona tus juegos de ruleta',
     'games.createGame': 'Crear Juego',
@@ -450,47 +429,29 @@ const translations: Translations = {
     'games.view': 'Ver',
     'games.flyer': 'Volante',
     'games.analytics': 'Análisis',
-    
-    // Business Page
     'business.title': 'Información de la Empresa',
     'business.subtitle': 'Gestiona los detalles de tu empresa y la integración con Google My Business',
-    
-    // FAQ Page
     'faq.title': 'FAQ y Tutoriales',
     'faq.subtitle': 'Encuentra respuestas a preguntas comunes y aprende con nuestras guías de video',
-    
-    // Analytics Page
     'analytics.title': 'Panel de Análisis',
     'analytics.subtitle': 'Rastrea el rendimiento de tus juegos y las métricas de recolección de reseñas',
-    
-    // Settings Page
     'settings.title': 'Configuración de Cuenta',
     'settings.subtitle': 'Gestiona las preferencias de tu cuenta y configuración de seguridad',
-    
-    // Enterprise/Business
     'business.defaultLanguage': 'Idioma Predeterminado de Juegos',
     'business.defaultLanguageDesc': 'Este idioma se usará por defecto para todos los juegos nuevos',
     'business.logoRequirements': 'Requisitos del Logo',
     'business.logoRequirementsDesc': 'Los logos PNG deben tener fondos transparentes para mejores resultados',
     'business.logoFormatNote': 'Formato PNG con fondo transparente recomendado',
-    
-    // Game Editor
     'gameEditor.pageLanguage': 'Idioma de la Página',
     'gameEditor.pageLanguageDesc': 'Idioma para esta página de juego (anula el predeterminado)',
     'gameEditor.useDefault': 'Usar Predeterminado',
     'gameEditor.customLanguage': 'Idioma Personalizado',
-    
-    // Dashboard Motivational Message
     'dashboard.motivational.message': '🎯 ¡Solo {count} reseñas 5⭐ más para alcanzar la calificación perfecta de 5.0! ¡Sigue así! 🚀',
-    
-    // Dashboard Analysis Period
     'dashboard.period.label': 'Período de Análisis:',
     'dashboard.period.day': 'Día',
     'dashboard.period.week': 'Semana',
     'dashboard.period.month': 'Mes',
     'dashboard.period.year': 'Año',
-
-    // Game Form
     'game.form.firstName': 'Nombre',
     'game.form.phone': 'Número de teléfono',
     'game.form.email': 'Email',
