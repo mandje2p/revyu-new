@@ -389,7 +389,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }): JSX.Element
         email,
         password,
         options: {
-          emailRedirectTo: `${window.location.origin}/auth/callback`,
           data: {
             full_name: trimmedFullName,
             name: trimmedFullName,
@@ -403,20 +402,19 @@ export const AuthProvider = ({ children }: { children: ReactNode }): JSX.Element
       setSession(data.session ?? null);
       setUser(data.session?.user ?? null);
 
-      // Envoyer email de vérification custom (backup si Supabase échoue)
-      try {
-        await fetch("/api/send-verify-email", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            email,
-            confirmationUrl: `${window.location.origin}/auth/callback?token_hash=${data.user?.id ?? ""}&type=email`,
-            appName: "Revyu",
-          }),
-        });
-      } catch (emailError) {
-        console.warn("[signup] Failed to send verify email:", emailError);
-        // Don't throw - Supabase email should be sent anyway
+      // Envoyer email de vérification via Vercel + SMTP
+      const emailResponse = await fetch("/api/send-verify-email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email,
+          appName: "Revyu",
+        }),
+      });
+
+      if (!emailResponse.ok) {
+        const errorData = await emailResponse.json().catch(() => ({}));
+        throw new Error(errorData.error || "Impossible d'envoyer l'email de confirmation");
       }
 
       return { hasActiveSession: Boolean(data.session) };

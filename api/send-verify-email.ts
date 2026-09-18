@@ -32,13 +32,19 @@ export default async function handler(req: any, res: any) {
 
   const body = req.body as SendVerifyEmailRequestBody;
   const email = safeTrim(body.email);
-  const confirmationUrl = safeTrim(body.confirmationUrl);
+  let confirmationUrl = safeTrim(body.confirmationUrl);
   const appName = safeTrim(body.appName) || "Revyu";
 
-  if (!email || !confirmationUrl) {
+  if (!email) {
     return res.status(400).json({
-      error: "Missing email or confirmationUrl",
+      error: "Missing email",
     });
+  }
+
+  // Generate a confirmation URL if not provided
+  if (!confirmationUrl) {
+    const appOrigin = process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "https://app.revyu.co";
+    confirmationUrl = `${appOrigin}/#email_confirmed=true`;
   }
 
   try {
