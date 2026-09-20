@@ -100,6 +100,7 @@ export const AuthCallback = (): JSX.Element => {
   const navigate = useNavigate();
   const { exchangeCodeForSession, session, isLoading } = useAuth();
   const [error, setError] = useState<string | null>(null);
+  const [confirmationMessage, setConfirmationMessage] = useState<string | null>(null);
   const hasHandledRef = useRef(false);
 
   useEffect(() => {
@@ -165,14 +166,10 @@ export const AuthCallback = (): JSX.Element => {
         });
 
         if (freshEmailConfirmation) {
-          setPendingToast({
-            tone: "success",
-            message: "✓ Votre adresse e-mail a été confirmée avec succès! Veuillez vous connecter pour accéder à votre compte.",
-            durationMs: 6000,
-          });
+          setConfirmationMessage("✓ Votre adresse e-mail a été confirmée avec succès!");
           setTimeout(() => {
             navigate(AUTH_LOGIN_PATH, { replace: true });
-          }, 2500);
+          }, 3000);
           return;
         }
 
@@ -206,6 +203,20 @@ export const AuthCallback = (): JSX.Element => {
           >
             Revenir à l'espace de connexion
           </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (confirmationMessage) {
+    return (
+      <div className="min-h-screen bg-[linear-gradient(180deg,#FFFFFF_0%,#DED7EE_100%)] flex items-center justify-center">
+        <div className="text-center">
+          <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+            <span className="text-3xl text-green-600">✓</span>
+          </div>
+          <h2 className="text-2xl font-bold text-green-600 mb-2">{confirmationMessage}</h2>
+          <p className="text-[#6b7280] text-[14px]">Redirection vers la connexion...</p>
         </div>
       </div>
     );
