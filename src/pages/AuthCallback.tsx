@@ -167,8 +167,8 @@ export const AuthCallback = (): JSX.Element => {
         if (freshEmailConfirmation) {
           setPendingToast({
             tone: "success",
-            message: "Inscription confirmée. Veuillez vous connecter avec vos identifiants pour accéder à votre espace.",
-            durationMs: 12000,
+            message: "✓ Votre adresse e-mail a été confirmée avec succès! Veuillez vous connecter pour accéder à votre compte.",
+            durationMs: 5000,
           });
           navigate(AUTH_LOGIN_PATH, { replace: true });
           return;
