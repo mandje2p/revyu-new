@@ -26,16 +26,12 @@ export function buildVerifyEmailHtml(input: {
   newEmail: string;
   appName?: string | null;
 }): string {
-  const safeNewEmail = escapeHtml(input.newEmail.trim() || "votre nouvelle adresse");
-  const safeUrl = escapeHtml(input.confirmationUrl.trim());
-  const safeAppName = escapeHtml((input.appName ?? "Revyu").trim() || "Revyu");
-
   return `<!doctype html>
 <html lang="fr">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Confirmez votre nouvelle adresse e-mail — ${safeAppName}</title>
+    <title>Confirmez votre nouvelle adresse e-mail — Revyu</title>
   </head>
   <body style="font-family: Inter, Arial, sans-serif; background:#FDF1E6; margin:0; padding:24px; color:#3C2D2D;">
     <div style="max-width:620px; margin:0 auto; background:linear-gradient(180deg,#F5EFE7 0%,#FDF1E6 100%); border-radius:28px; padding:32px; border:1px solid #E8DCC8; box-shadow:0 8px 24px rgba(139,26,42,0.12);">
@@ -46,13 +42,13 @@ export function buildVerifyEmailHtml(input: {
       <p style="margin:0 0 6px; color:#5C3A3A; font-size:14px;">Bonjour,</p>
       <p style="margin:0 0 22px; color:#5C3A3A; font-size:14px;">
         Vous avez demandé le changement de votre adresse e-mail vers
-        <strong style="color:#8B1A2A;">${safeNewEmail}</strong>.
+        <strong style="color:#8B1A2A;">{{ .Email }}</strong>.
         Cliquez sur le bouton ci-dessous pour valider ce changement.
       </p>
       <div style="background:rgba(139,26,42,0.04); border:1px solid #E8DCC8; border-radius:24px; padding:24px; text-align:center;">
         <p style="margin:0 0 18px; color:#3C2D2D; font-size:15px; font-weight:600;">Le lien de confirmation est valable 24 heures.</p>
         <a
-          href="${safeUrl}"
+          href="{{ .ConfirmationURL }}"
           style="display:inline-block; padding:14px 28px; border-radius:999px; background:#8B1A2A; color:#FFFFFF; font-size:14px; font-weight:700; text-decoration:none;"
         >
           Confirmer mon adresse e-mail
@@ -62,10 +58,10 @@ export function buildVerifyEmailHtml(input: {
       <div style="margin-top:24px; padding:18px 20px; border-radius:20px; background:rgba(139,26,42,0.08); border:1px solid rgba(139,26,42,0.15);">
         <p style="margin:0 0 8px; color:#3C2D2D; font-size:14px; font-weight:600;">Lien de secours</p>
         <p style="margin:0 0 12px; color:#5C3A3A; font-size:13px;">Si le bouton ne s'affiche pas correctement, utilisez ce lien direct :</p>
-        <p style="margin:0; font-size:13px; word-break:break-all;"><a href="${safeUrl}" style="color:#8B1A2A; text-decoration:none;">${safeUrl}</a></p>
+        <p style="margin:0; font-size:13px; word-break:break-all;"><a href="{{ .ConfirmationURL }}" style="color:#8B1A2A; text-decoration:none;">{{ .ConfirmationURL }}</a></p>
       </div>
       <p style="margin:24px 0 0; color:#7B6B6B; font-size:12px; text-align:center;">
-        Cet e-mail a été envoyé par ${safeAppName}. Pour votre sécurité, ne transférez jamais ce lien à un tiers.
+        Cet e-mail a été envoyé par Revyu. Pour votre sécurité, ne transférez jamais ce lien à un tiers.
       </p>
     </div>
   </body>
