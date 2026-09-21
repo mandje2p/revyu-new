@@ -175,19 +175,14 @@ export const Settings = (): JSX.Element => {
     setBillingError("");
     setBillingMessage("");
     try {
-      if (billingSnapshot.stripeCustomerId) {
-        const result = await createCustomerPortalSession(session.access_token, { returnPath: "/settings" });
-        handleBillingRedirect(result.url);
-      } else {
-        const result = await createCheckoutSession(session.access_token, { returnPath: "/settings" });
-        handleBillingRedirect(result.url);
-      }
+      const result = await createCustomerPortalSession(session.access_token, { returnPath: "/settings" });
+      handleBillingRedirect(result.url);
     } catch (error) {
-      setBillingError(error instanceof Error ? error.message : "Impossible d'ouvrir Stripe.");
+      setBillingError(error instanceof Error ? error.message : "Impossible d'ouvrir le portail Stripe.");
     } finally {
       setIsPortalLoading(false);
     }
-  }, [billingSnapshot, handleBillingRedirect, session?.access_token]);
+  }, [handleBillingRedirect, session?.access_token]);
 
   const handleAvatarUpload = useCallback((event: React.ChangeEvent<HTMLInputElement>): void => {
     const file = event.target.files?.[0];
@@ -632,11 +627,7 @@ export const Settings = (): JSX.Element => {
                   className={`${actionButtonClassName} w-full`}
                 >
                   <ExternalLinkIcon className="mr-2 h-4 w-4" />
-                  {isPortalLoading
-                    ? "Ouverture du portail..."
-                    : billingSnapshot.stripeCustomerId
-                      ? "Gérer l’abonnement"
-                      : "Créer un abonnement"}
+                  {isPortalLoading ? "Ouverture du portail..." : "Gérer l’abonnement"}
                 </Button>
 
                 {billingMessage ? <p className="mt-2 text-[14px] text-[#2d2448]">{billingMessage}</p> : null}
