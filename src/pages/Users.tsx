@@ -609,7 +609,7 @@ export const Users = (): JSX.Element => {
                             <Button
                               type="button"
                               variant="outline"
-                              className="mt-3 h-auto min-h-[36px] rounded-[14px] px-2 py-2 text-[11px] text-[#b42318] hover:text-[#7a271a] flex items-center gap-1 whitespace-normal"
+                              className="mt-3 h-auto min-h-[36px] rounded-[14px] px-2 py-2 text-[11px] text-[#FDF1E6] hover:text-[#f5e8d8] flex items-center gap-1 whitespace-normal"
                               onClick={() => handleDeletePlayer(entry)}
                               disabled={deletingPlayerId === entry.id}
                               aria-label={`Supprimer ${entry.displayName}`}
@@ -667,7 +667,7 @@ export const Users = (): JSX.Element => {
                             <Button
                               type="button"
                               variant="outline"
-                              className="h-auto min-h-[36px] rounded-[14px] px-3 py-2 text-[12px] text-[#b42318] hover:text-[#7a271a]"
+                              className="h-auto min-h-[36px] rounded-[14px] px-3 py-2 text-[12px] text-[#FDF1E6] hover:text-[#f5e8d8]"
                               onClick={() => handleDeletePlayer(entry)}
                               disabled={deletingPlayerId === entry.id}
                               aria-label={`Supprimer ${entry.displayName}`}
