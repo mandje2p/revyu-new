@@ -563,7 +563,7 @@ export const LoyaltyCustomization = (): JSX.Element => {
                 pushToast({ message: "Erreur lors de l'enregistrement des paramètres.", tone: "error" });
               }
             }}
-            className="shrink-0 rounded-full bg-[#C9724C] px-4 py-2 text-[14px] font-semibold text-white"
+            className="shrink-0 rounded-full bg-[#C9724C] px-4 py-2 text-[14px] font-semibold text-white transition hover:bg-[#b05f3f]"
           >
             Enregistrer
           </button>
@@ -594,23 +594,23 @@ export const LoyaltyCustomization = (): JSX.Element => {
                   <div className="text-[13px] font-semibold text-[#2d2d2d] mb-2">Personnalisez votre roue</div>
                   <p className="text-[13px] text-[#6b7280]">Ajoutez votre logo au centre de la roue.</p>
                 </div>
-                <label className="flex cursor-pointer flex-col items-center justify-center gap-3 rounded-[18px] border border-dashed border-[#8B4545]/40 bg-[#fdf1e5] p-8 text-center">
+                <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-[18px] border border-dashed border-[#8B4545]/40 bg-[#fdf1e5] p-6 text-center transition hover:border-[#8B4545] hover:bg-[#f7e6d2]">
                   {logoDataUrl ? (
                     <>
                       <img src={logoDataUrl} alt="Logo" className="h-14 w-14 rounded-full border border-[#E8DFD4] bg-white object-contain" />
-                      <span className="block text-[13px] font-semibold text-[#8B4545]">REMPLACER LE LOGO</span>
+                      <span className="text-[13px] font-semibold text-[#8B4545]">REMPLACER LE LOGO</span>
                     </>
                   ) : (
                     <>
                       <UploadCloudIcon className="h-6 w-6 text-[#8B4545]" />
-                      <span className="block text-[13px] font-semibold text-[#8B4545]">SÉLECTIONNEZ VOTRE LOGO</span>
-                      <span className="block text-[10px] text-[#6b7280]">PNG, JPG, WebP ou GIF · 2 Mo max</span>
+                      <span className="text-[13px] font-semibold text-[#8B4545]">SÉLECTIONNEZ VOTRE LOGO</span>
+                      <span className="text-[10px] text-[#6b7280]">PNG, JPG, WebP ou GIF · 2 Mo max</span>
                     </>
                   )}
                   <input ref={logoInputRef} id="logo-file-input" data-testid="logo-file-input" type="file" accept="image/png,image/jpeg,image/webp,image/gif" className="sr-only" onChange={handleLogoFileChange} />
                 </label>
                 {logoDataUrl ? (
-                  <button type="button" onClick={handleRemoveLogo} className="w-full rounded-full border border-[#E8DFD4] px-4 py-2 text-[12px] font-medium text-[#8B4545]">
+                  <button type="button" onClick={handleRemoveLogo} className="w-full rounded-full border border-[#E8DFD4] px-4 py-2 text-[12px] font-medium text-[#8B4545] transition hover:bg-[#fdf1e5]">
                     Retirer le logo
                   </button>
                 ) : null}
