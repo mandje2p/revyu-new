@@ -1,7 +1,7 @@
 "use client";
 
 import React from 'react';
-import { cn } from '@/lib/utils';
+import { cn } from '../../lib/utils';
 
 const styles = {
   switch: `relative block cursor-pointer h-8 w-[52px]

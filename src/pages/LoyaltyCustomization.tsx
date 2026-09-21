@@ -540,9 +540,7 @@ export const LoyaltyCustomization = (): JSX.Element => {
       <div className="rounded-[28px] bg-[#fdf1e5] p-4 sm:p-5">
       <div className="space-y-4">
         <div className="flex items-center justify-between gap-4">
-          <div className="min-w-0">
-            <h2 className="text-[#2d2d2d] text-[20px] font-semibold">Jeu & personnalisation</h2>
-          </div>
+          <div />
           <button
             onClick={() => {
               if (!isSupabaseConfigured || !supabase || !remoteSnapshot) return;
@@ -613,7 +611,18 @@ export const LoyaltyCustomization = (): JSX.Element => {
               </div>
             </div>
 
-            <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-[1fr_200px]">
+            <div className="mt-3 grid grid-cols-1 gap-4 md:grid-cols-2">
+              <div className="flex flex-col items-center justify-center rounded-[18px] bg-white p-4">
+                <div className="text-[12px] font-semibold text-[#6b7280] mb-2">APERÇU</div>
+                <WheelMiniPreview
+                  segmentColor={segmentColor}
+                  lossSegmentColor={lossSegmentColor}
+                  pageTint={pageTint}
+                  bulbColor={bulbColor}
+                  outlineColor={outlineColor}
+                  logoDataUrl={logoDataUrl}
+                />
+              </div>
               <div className="flex flex-col gap-2">
                 <label
                   htmlFor="logo-file-input"
