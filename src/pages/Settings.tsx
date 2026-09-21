@@ -175,14 +175,19 @@ export const Settings = (): JSX.Element => {
     setBillingError("");
     setBillingMessage("");
     try {
-      const result = await createCustomerPortalSession(session.access_token, { returnPath: "/settings" });
-      handleBillingRedirect(result.url);
+      if (billingSnapshot.stripeCustomerId) {
+        const result = await createCustomerPortalSession(session.access_token, { returnPath: "/settings" });
+        handleBillingRedirect(result.url);
+      } else {
+        const result = await createCheckoutSession(session.access_token, { returnPath: "/settings" });
+        handleBillingRedirect(result.url);
+      }
     } catch (error) {
-      setBillingError(error instanceof Error ? error.message : "Impossible d'ouvrir le portail Stripe.");
+      setBillingError(error instanceof Error ? error.message : "Impossible d'ouvrir Stripe.");
     } finally {
       setIsPortalLoading(false);
     }
-  }, [handleBillingRedirect, session?.access_token]);
+  }, [billingSnapshot, handleBillingRedirect, session?.access_token]);
 
   const handleAvatarUpload = useCallback((event: React.ChangeEvent<HTMLInputElement>): void => {
     const file = event.target.files?.[0];
