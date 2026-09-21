@@ -414,504 +414,272 @@ export const Settings = (): JSX.Element => {
         }
       />
 
-      <div className="grid gap-3 xl:grid-cols-[minmax(0,1.12fr)_minmax(0,0.88fr)]">
-        <PremiumPanel className="p-3.5 sm:p-4 lg:p-5">
-          <div className="flex flex-col gap-2.5 lg:flex-row lg:items-start lg:justify-between">
+      <div className="rounded-[28px] bg-[#fdf1e5] p-4 sm:p-5 space-y-4">
+        {/* PROFILE SECTION */}
+        <PremiumPanel className="p-5">
+          <div className="flex items-start justify-between gap-4 mb-4">
             <div>
-              <h2 className="text-[20px] font-semibold" style={{ color: currentTheme.colors.label }}>Profil administrateur</h2>
-              <p className="mt-1 max-w-2xl text-[14px] leading-5" style={{ color: currentTheme.colors.labelSecondary }}>
-                Identité du compte et coordonnées visibles dans votre espace premium.
-              </p>
+              <h2 className="text-[18px] font-semibold text-[#2d2d2d]">Profil administrateur</h2>
+              <p className="text-[#6b7280] text-[12px] mt-1">Identité du compte et coordonnées visibles dans votre espace premium.</p>
             </div>
-            <Button className={`${actionButtonClassName} w-full sm:w-auto`}>Enregistrer les modifications</Button>
+            <Button className={`${actionButtonClassName} w-auto`}>Enregistrer</Button>
           </div>
 
-          <div className="mt-3 grid gap-3 lg:grid-cols-[240px_minmax(0,1fr)]">
-            <div className="flex flex-col items-center justify-start rounded-[20px] border p-4" style={{ backgroundColor: currentTheme.colors.inputBackground, borderColor: currentTheme.colors.inputBorder }}>
-              <div className="relative">
-                <div className="relative flex h-24 w-24 items-center justify-center overflow-hidden rounded-full shadow-[0_14px_28px_rgba(87,54,145,0.18)]" style={{ backgroundColor: currentTheme.colors.primaryLight }}>
-                  {avatarUrl ? (
-                    <img
-                      src={avatarUrl}
-                      alt="Avatar du compte"
-                      className="h-full w-full object-cover"
-                      referrerPolicy="no-referrer"
-                    />
-                  ) : (
-                    <UserIcon className="h-12 w-12" style={{ color: currentTheme.colors.text }} />
-                  )}
-                </div>
-                <input
-                  type="file"
-                  accept="image/*"
-                  className="hidden"
-                  onChange={handleAvatarUpload}
-                />
+          <div className="grid grid-cols-1 md:grid-cols-[140px_1fr] gap-5">
+            {/* Avatar */}
+            <div className="flex flex-col items-center gap-3">
+              <div className="relative flex h-[120px] w-[120px] items-center justify-center overflow-hidden rounded-full border-2 border-[#E8DFD4]" style={{ backgroundColor: "#F5F5F5" }}>
+                {avatarUrl ? (
+                  <img src={avatarUrl} alt="Avatar" className="h-full w-full object-cover" referrerPolicy="no-referrer" />
+                ) : (
+                  <UserIcon className="h-12 w-12 text-[#9ca3af]" />
+                )}
               </div>
-              <div className="mt-3 text-center">
-                <div className="text-[14px] font-semibold" style={{ color: currentTheme.colors.label }}>{profile.name || "Compte premium"}</div>
-                <div className="mt-1 text-[10px] font-semibold uppercase tracking-[0.24em]" style={{ color: currentTheme.colors.labelSecondary }}>Premium</div>
-              </div>
-              <div className="mt-3 flex w-full gap-2">
-                <label
-                  className={`${actionButtonClassName} flex-1 cursor-pointer text-center`}
-                >
+              <div className="flex gap-2 w-full">
+                <label className={`${actionButtonClassName} flex-1 cursor-pointer text-center !text-[11px]`}>
                   Téléverser
-                  <input
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    onChange={handleAvatarUpload}
-                  />
+                  <input type="file" accept="image/*" className="hidden" onChange={handleAvatarUpload} />
                 </label>
-                <Button
-                  type="button"
-                  onClick={handleAvatarRemove}
-                  disabled={!avatarUrl}
-                  className={`${actionButtonClassName} flex-1 px-3 disabled:cursor-not-allowed disabled:opacity-50`}
-                >
+                <Button type="button" onClick={handleAvatarRemove} disabled={!avatarUrl} className={`${actionButtonClassName} flex-1 !text-[11px] disabled:opacity-50`}>
                   Retirer
                 </Button>
               </div>
             </div>
 
-            <div className="grid gap-3">
-              <div className="rounded-[20px] border p-3.5 shadow-[0_10px_24px_rgba(87,54,145,0.06)]" style={{ backgroundColor: currentTheme.colors.panelBackground, borderColor: currentTheme.colors.inputBorder }}>
-                <h3 className="flex items-center gap-2 text-[14px] font-semibold" style={{ color: currentTheme.colors.label }}>
-                  <UserIcon className="h-4 w-4" />
-                  Informations du profil
-                </h3>
-                <p className="mt-1 text-[14px] leading-5" style={{ color: currentTheme.colors.labelSecondary }}>
-                  Conservez un compte à jour sans alourdir la navigation sur cette page.
-                </p>
-                <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                  <div>
-                    <label htmlFor="settings-full-name" className="mb-1.5 block text-[14px] font-medium uppercase tracking-[0.18em]" style={{ color: currentTheme.colors.labelSecondary }}>
-                      Nom complet
-                    </label>
-                    <input
-                      id="settings-full-name"
-                      type="text"
-                      value={profile.name}
-                      className="w-full rounded-[16px] border px-3.5 py-2.5 text-[13px] outline-none transition focus:ring-2"
-                      style={{
-                        backgroundColor: currentTheme.colors.inputBackground,
-                        borderColor: currentTheme.colors.inputBorder,
-                        color: currentTheme.colors.inputText,
-                        focusBorderColor: currentTheme.colors.inputBorderFocus,
-                      }}
-                      onChange={(event) => setProfile((prev) => ({ ...prev, name: event.target.value }))}
-                      onFocus={(e) => e.currentTarget.style.borderColor = currentTheme.colors.inputBorderFocus}
-                      onBlur={(e) => e.currentTarget.style.borderColor = currentTheme.colors.inputBorder}
-                    />
-                  </div>
-
-                  <div>
-                    <label htmlFor="settings-email" className="mb-1.5 block text-[14px] font-medium uppercase tracking-[0.18em]" style={{ color: currentTheme.colors.labelSecondary }}>
-                      Adresse e-mail
-                    </label>
-                    <input
-                      id="settings-email"
-                      type="email"
-                      value={profile.email}
-                      className="w-full rounded-[16px] border px-3.5 py-2.5 text-[13px] outline-none transition focus:ring-2"
-                      style={{
-                        backgroundColor: currentTheme.colors.inputBackground,
-                        borderColor: currentTheme.colors.inputBorder,
-                        color: currentTheme.colors.inputText,
-                        focusBorderColor: currentTheme.colors.inputBorderFocus,
-                      }}
-                      onChange={(event) => setProfile((prev) => ({ ...prev, email: event.target.value }))}
-                      onFocus={(e) => e.currentTarget.style.borderColor = currentTheme.colors.inputBorderFocus}
-                      onBlur={(e) => e.currentTarget.style.borderColor = currentTheme.colors.inputBorder}
-                    />
-                  </div>
+            {/* Info Fields */}
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label htmlFor="settings-full-name" className="block text-[12px] font-semibold text-[#6b7280] mb-2 uppercase">Nom complet</label>
+                  <input
+                    id="settings-full-name"
+                    type="text"
+                    value={profile.name}
+                    onChange={(event) => setProfile((prev) => ({ ...prev, name: event.target.value }))}
+                    className="w-full rounded-[14px] border border-[#E8DFD4] bg-white px-3 py-2 text-[13px] text-[#2d2d2d] outline-none focus:ring-2 focus:ring-[#8B1A2A]/20"
+                  />
                 </div>
-
-                <div className="mt-3 rounded-[16px] border p-3" style={{ backgroundColor: currentTheme.colors.inputBackground, borderColor: currentTheme.colors.inputBorder }}>
-                  <div className="flex items-center gap-2">
-                    <MailIcon className="h-4 w-4" style={{ color: currentTheme.colors.labelSecondary }} />
-                    <h4 className="text-[12px] font-semibold" style={{ color: currentTheme.colors.label }}>Changer d'adresse e-mail</h4>
-                  </div>
-                  <p className="mt-1 text-[14px] leading-5" style={{ color: currentTheme.colors.labelSecondary }}>
-                    Saisissez une nouvelle adresse : Supabase enverra un lien de confirmation à cette adresse pour valider le changement.
-                  </p>
-                  <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-center">
-                    <input
-                      type="email"
-                      inputMode="email"
-                      autoComplete="email"
-                      placeholder="nouvelle@adresse.fr"
-                      aria-label="Nouvelle adresse e-mail"
-                      data-testid="settings-new-email"
-                      value={newEmail}
-                      onChange={(event) => setNewEmail(event.target.value)}
-                      disabled={isUpdatingEmail}
-                      className="w-full flex-1 rounded-[14px] border px-3 py-2 text-[12px] outline-none transition disabled:opacity-60"
-                      style={{
-                        backgroundColor: currentTheme.colors.panelBackground,
-                        borderColor: currentTheme.colors.inputBorder,
-                        color: currentTheme.colors.inputText,
-                      }}
-                      onFocus={(e) => e.currentTarget.style.borderColor = currentTheme.colors.inputBorderFocus}
-                      onBlur={(e) => e.currentTarget.style.borderColor = currentTheme.colors.inputBorder}
-                    />
-                    <Button
-                      type="button"
-                      onClick={() => void handleUpdateEmail()}
-                      disabled={isUpdatingEmail || !newEmail.trim()}
-                      className={`${actionButtonClassName} w-full sm:w-auto`}
-                    >
-                      {isUpdatingEmail ? "Envoi..." : "Mettre à jour"}
-                    </Button>
-                  </div>
+                <div>
+                  <label htmlFor="settings-email" className="block text-[12px] font-semibold text-[#6b7280] mb-2 uppercase">Email</label>
+                  <input
+                    id="settings-email"
+                    type="email"
+                    value={profile.email}
+                    disabled
+                    className="w-full rounded-[14px] border border-[#E8DFD4] bg-gray-50 px-3 py-2 text-[13px] text-[#9ca3af] outline-none cursor-not-allowed"
+                  />
                 </div>
               </div>
 
-              <div className="rounded-[20px] border p-3.5 shadow-[0_10px_24px_rgba(87,54,145,0.06)]" style={{ backgroundColor: currentTheme.colors.panelBackground, borderColor: currentTheme.colors.inputBorder }}>
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <h3 className="flex items-center gap-2 text-[14px] font-semibold" style={{ color: currentTheme.colors.label }}>
-                      <CreditCardIcon className="h-4 w-4" />
-                      Abonnement Stripe
-                    </h3>
-                    <p className="mt-1 text-[14px] leading-5" style={{ color: currentTheme.colors.labelSecondary }}>
-                      Statut de l’abonnement et changement de plan en un coup d’œil.
-                    </p>
-                  </div>
-                  <span
-                    data-testid="settings-billing-status"
-                    className={`inline-flex shrink-0 rounded-full border px-3 py-1 text-[14px] font-medium ${statusBadgeClassName}`}
-                  >
-                    {billingAccess.isTrialExpired ? "Période d'essai expirée" : statusLabel}
-                  </span>
+              {/* Change Email Section */}
+              <div className="rounded-[14px] border border-[#E8DFD4] bg-white p-3">
+                <div className="flex items-center gap-2 mb-2">
+                  <MailIcon className="h-4 w-4 text-[#8B1A2A]" />
+                  <h4 className="text-[12px] font-semibold text-[#2d2d2d]">Changer d’adresse e-mail</h4>
                 </div>
-
-                <div className="mt-3 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-                  <div>
-                    <p className="text-[10px] uppercase tracking-[0.2em]" style={{ color: currentTheme.colors.labelSecondary }}>Offre actuelle</p>
-                    <p className="mt-1 text-[15px] font-semibold" style={{ color: currentTheme.colors.label }} data-testid="settings-current-offer">
-                      {billingAccess.isTrialExpired
-                        ? "Période d'essai expirée"
-                        : `${billingSnapshot.planName} · ${billingIntervalLabel}`}
-                    </p>
-                    <p className="mt-1 text-[14px]" style={{ color: currentTheme.colors.labelSecondary }}>
-                      {billingAccess.isTrialExpired
-                        ? "Votre essai gratuit de 7 jours est terminé. Souscrivez à un abonnement pour relancer votre jeu."
-                        : billingSnapshot.cancelAtPeriodEnd
-                          ? "Résiliation prévue en fin de période."
-                          : "Renouvellement automatique selon le plan choisi."}
-                    </p>
-                    {billingAccess.isTrialExpired ? (
-                      <div className="mt-3">
-                        <Button
-                          type="button"
-                          onClick={() => void handlePortal()}
-                          disabled={isPortalLoading || !hasPortalAccess}
-                          className={`${actionButtonClassName} w-full sm:w-auto`}
-                        >
-                          <ExternalLinkIcon className="mr-2 h-4 w-4" />
-                          {isPortalLoading ? "Ouverture du portail..." : "Changer d’abonnement via Stripe"}
-                        </Button>
-                      </div>
-                    ) : null}
-                  </div>
-
-                  {!billingAccess.isTrialExpired ? (
-                    <div className="flex flex-wrap gap-2" role="group" aria-label="Changer d’abonnement">
-                      {availableBillingPlans.map((plan) => {
-                        const isSelected = plan.code === selectedPlan;
-                        return (
-                          <button
-                            key={plan.code}
-                            type="button"
-                            onClick={() => {
-                              setSelectedPlan(plan.code);
-                              writeBillingPlanPreference(window.localStorage, plan.code);
-                            }}
-                            className={`rounded-full border px-3.5 py-2 text-[14px] font-medium transition ${
-                              isSelected
-                                ? "text-white shadow-[0_12px_24px_rgba(42,33,70,0.12)]"
-                                : "hover:opacity-80"
-                            }`}
-                            style={{
-                              borderColor: isSelected ? currentTheme.colors.primary : currentTheme.colors.inputBorder,
-                              backgroundColor: isSelected ? currentTheme.colors.primary : currentTheme.colors.panelBackground,
-                              color: isSelected ? '#FFFFFF' : currentTheme.colors.label,
-                            }}
-                            aria-pressed={isSelected}
-                          >
-                            {plan.label}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  ) : null}
+                <p className="text-[12px] text-[#6b7280] mb-2">Un lien de confirmation sera envoyé à la nouvelle adresse.</p>
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <input
+                    type="email"
+                    placeholder="nouvelle@adresse.fr"
+                    value={newEmail}
+                    onChange={(event) => setNewEmail(event.target.value)}
+                    disabled={isUpdatingEmail}
+                    className="flex-1 rounded-[12px] border border-[#E8DFD4] bg-white px-3 py-2 text-[12px] text-[#2d2d2d] outline-none focus:ring-2 focus:ring-[#8B1A2A]/20 disabled:opacity-60"
+                  />
+                  <Button type="button" onClick={() => void handleUpdateEmail()} disabled={isUpdatingEmail || !newEmail.trim()} className={`${actionButtonClassName} !text-[11px] w-full sm:w-auto`}>
+                    {isUpdatingEmail ? "Envoi..." : "Mettre à jour"}
+                  </Button>
                 </div>
-
-                {!billingAccess.isTrialExpired ? (
-                  <div className="mt-3">
-                    <Button
-                      type="button"
-                      onClick={() => void handlePortal()}
-                      disabled={isPortalLoading || !hasPortalAccess}
-                      className={`${actionButtonClassName} w-full sm:w-auto`}
-                    >
-                      <ExternalLinkIcon className="mr-2 h-4 w-4" />
-                      {isPortalLoading ? "Ouverture du portail..." : "Changer d’abonnement"}
-                    </Button>
-                  </div>
-                ) : null}
-
-                {billingMessage ? <p className="mt-2 text-[14px] text-[#2d2448]">{billingMessage}</p> : null}
-                {billingError ? <p className="mt-2 text-[14px] text-red-600">{billingError}</p> : null}
               </div>
             </div>
           </div>
         </PremiumPanel>
 
+        {/* SECURITY SECTION */}
         {userHasPassword ? (
-          <PremiumPanel className="p-3.5 sm:p-4">
-            <h3 className="flex items-center gap-2 text-[15px] font-semibold" style={{ color: currentTheme.colors.label }}>
-              <ShieldIcon className="h-4 w-4" />
+          <PremiumPanel className="p-5">
+            <h2 className="text-[18px] font-semibold text-[#2d2d2d] mb-1 flex items-center gap-2">
+              <ShieldIcon className="h-5 w-5 text-[#8B1A2A]" />
               Sécurité du mot de passe
-            </h3>
-            <p className="mt-1 text-[14px] leading-5" style={{ color: currentTheme.colors.labelSecondary }}>
-              Renforcez la sécurité du compte avec un mot de passe renouvelé et conforme.
-            </p>
+            </h2>
+            <p className="text-[#6b7280] text-[12px] mb-4">Renforcez la sécurité de votre compte avec un mot de passe renouvelé.</p>
 
-          <div className="mt-3 space-y-2.5">
-            <div>
-              <label htmlFor="settings-current-password" className="mb-1.5 block text-[14px] font-medium uppercase tracking-[0.18em]" style={{ color: currentTheme.colors.labelSecondary }}>
-                Mot de passe actuel
-              </label>
-              <div className="relative">
-                <input
-                  id="settings-current-password"
-                  type={showPasswords.current ? "text" : "password"}
-                  value={passwordData.currentPassword}
-                  className={`w-full rounded-[16px] border px-3.5 py-2.5 pr-12 text-[13px] outline-none transition focus:ring-2 ${
-                    passwordErrors.current ? "border-red-500" : ""
-                  }`}
-                  style={{
-                    backgroundColor: currentTheme.colors.panelBackground,
-                    borderColor: passwordErrors.current ? '#ef4444' : currentTheme.colors.inputBorder,
-                    color: currentTheme.colors.inputText,
-                  }}
-                  onChange={(event) => setPasswordData((prev) => ({ ...prev, currentPassword: event.target.value }))}
-                  placeholder="Saisissez le mot de passe actuel"
-                />
-                <button
-                  type="button"
-                  onClick={() => togglePasswordVisibility("current")}
-                  aria-label={getPasswordToggleLabel("current", showPasswords.current)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 transition"
-                  style={{ color: currentTheme.colors.labelSecondary }}
-                >
-                  {showPasswords.current ? <EyeOffIcon className="h-4 w-4" /> : <EyeIcon className="h-4 w-4" />}
-                </button>
+            <div className="grid grid-cols-1 gap-3">
+              <div>
+                <label htmlFor="settings-current-password" className="block text-[12px] font-semibold text-[#6b7280] mb-2 uppercase">Mot de passe actuel</label>
+                <div className="relative">
+                  <input
+                    id="settings-current-password"
+                    type={showPasswords.current ? "text" : "password"}
+                    value={passwordData.currentPassword}
+                    onChange={(event) => setPasswordData((prev) => ({ ...prev, currentPassword: event.target.value }))}
+                    className={`w-full rounded-[14px] border bg-white px-3 py-2 pr-10 text-[13px] text-[#2d2d2d] outline-none focus:ring-2 focus:ring-[#8B1A2A]/20 ${passwordErrors.current ? "border-red-500" : "border-[#E8DFD4]"}`}
+                  />
+                  <button type="button" onClick={() => togglePasswordVisibility("current")} className="absolute right-3 top-1/2 -translate-y-1/2 text-[#9ca3af]">
+                    {showPasswords.current ? <EyeOffIcon className="h-4 w-4" /> : <EyeIcon className="h-4 w-4" />}
+                  </button>
+                </div>
+                {passwordErrors.current ? <p className="text-[12px] text-red-600 mt-1">{passwordErrors.current}</p> : null}
               </div>
-              {passwordErrors.current ? <p className="mt-2 text-[14px] text-red-600">{passwordErrors.current}</p> : null}
+
+              <div>
+                <label htmlFor="settings-new-password" className="block text-[12px] font-semibold text-[#6b7280] mb-2 uppercase">Nouveau mot de passe</label>
+                <div className="relative">
+                  <input
+                    id="settings-new-password"
+                    type={showPasswords.new ? "text" : "password"}
+                    value={passwordData.newPassword}
+                    onChange={(event) => setPasswordData((prev) => ({ ...prev, newPassword: event.target.value }))}
+                    className={`w-full rounded-[14px] border bg-white px-3 py-2 pr-10 text-[13px] text-[#2d2d2d] outline-none focus:ring-2 focus:ring-[#8B1A2A]/20 ${passwordErrors.new ? "border-red-500" : "border-[#E8DFD4]"}`}
+                  />
+                  <button type="button" onClick={() => togglePasswordVisibility("new")} className="absolute right-3 top-1/2 -translate-y-1/2 text-[#9ca3af]">
+                    {showPasswords.new ? <EyeOffIcon className="h-4 w-4" /> : <EyeIcon className="h-4 w-4" />}
+                  </button>
+                </div>
+                {passwordErrors.new ? <p className="text-[12px] text-red-600 mt-1">{passwordErrors.new}</p> : null}
+              </div>
+
+              <div>
+                <label htmlFor="settings-confirm-password" className="block text-[12px] font-semibold text-[#6b7280] mb-2 uppercase">Confirmer le mot de passe</label>
+                <div className="relative">
+                  <input
+                    id="settings-confirm-password"
+                    type={showPasswords.confirm ? "text" : "password"}
+                    value={passwordData.confirmPassword}
+                    onChange={(event) => setPasswordData((prev) => ({ ...prev, confirmPassword: event.target.value }))}
+                    className={`w-full rounded-[14px] border bg-white px-3 py-2 pr-10 text-[13px] text-[#2d2d2d] outline-none focus:ring-2 focus:ring-[#8B1A2A]/20 ${passwordErrors.confirm ? "border-red-500" : "border-[#E8DFD4]"}`}
+                  />
+                  <button type="button" onClick={() => togglePasswordVisibility("confirm")} className="absolute right-3 top-1/2 -translate-y-1/2 text-[#9ca3af]">
+                    {showPasswords.confirm ? <EyeOffIcon className="h-4 w-4" /> : <EyeIcon className="h-4 w-4" />}
+                  </button>
+                </div>
+                {passwordErrors.confirm ? <p className="text-[12px] text-red-600 mt-1">{passwordErrors.confirm}</p> : null}
+              </div>
             </div>
 
-            <div>
-              <label htmlFor="settings-new-password" className="mb-1.5 block text-[14px] font-medium uppercase tracking-[0.18em]" style={{ color: currentTheme.colors.labelSecondary }}>
-                Nouveau mot de passe
-              </label>
-              <div className="relative">
-                <input
-                  id="settings-new-password"
-                  type={showPasswords.new ? "text" : "password"}
-                  value={passwordData.newPassword}
-                  className={`w-full rounded-[16px] border px-3.5 py-2.5 pr-12 text-[13px] outline-none transition focus:ring-2 ${
-                    passwordErrors.new ? "border-red-500" : ""
-                  }`}
-                  style={{
-                    backgroundColor: currentTheme.colors.panelBackground,
-                    borderColor: passwordErrors.new ? '#ef4444' : currentTheme.colors.inputBorder,
-                    color: currentTheme.colors.inputText,
-                  }}
-                  onChange={(event) => setPasswordData((prev) => ({ ...prev, newPassword: event.target.value }))}
-                  placeholder="Saisissez le nouveau mot de passe"
-                />
-                <button
-                  type="button"
-                  onClick={() => togglePasswordVisibility("new")}
-                  aria-label={getPasswordToggleLabel("new", showPasswords.new)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 transition"
-                  style={{ color: currentTheme.colors.labelSecondary }}
-                >
-                  {showPasswords.new ? <EyeOffIcon className="h-4 w-4" /> : <EyeIcon className="h-4 w-4" />}
-                </button>
-              </div>
-              {passwordErrors.new ? <p className="mt-2 text-[14px] text-red-600">{passwordErrors.new}</p> : null}
-            </div>
-
-            <div>
-              <label htmlFor="settings-confirm-password" className="mb-1.5 block text-[14px] font-medium uppercase tracking-[0.18em]" style={{ color: currentTheme.colors.labelSecondary }}>
-                Confirmer le nouveau mot de passe
-              </label>
-              <div className="relative">
-                <input
-                  id="settings-confirm-password"
-                  type={showPasswords.confirm ? "text" : "password"}
-                  value={passwordData.confirmPassword}
-                  className={`w-full rounded-[16px] border px-3.5 py-2.5 pr-12 text-[13px] outline-none transition focus:ring-2 ${
-                    passwordErrors.confirm ? "border-red-500" : ""
-                  }`}
-                  style={{
-                    backgroundColor: currentTheme.colors.panelBackground,
-                    borderColor: passwordErrors.confirm ? '#ef4444' : currentTheme.colors.inputBorder,
-                    color: currentTheme.colors.inputText,
-                  }}
-                  onChange={(event) => setPasswordData((prev) => ({ ...prev, confirmPassword: event.target.value }))}
-                  placeholder="Confirmez le nouveau mot de passe"
-                />
-                <button
-                  type="button"
-                  onClick={() => togglePasswordVisibility("confirm")}
-                  aria-label={getPasswordToggleLabel("confirm", showPasswords.confirm)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 transition"
-                  style={{ color: currentTheme.colors.labelSecondary }}
-                >
-                  {showPasswords.confirm ? <EyeOffIcon className="h-4 w-4" /> : <EyeIcon className="h-4 w-4" />}
-                </button>
-              </div>
-              {passwordErrors.confirm ? <p className="mt-2 text-[14px] text-red-600">{passwordErrors.confirm}</p> : null}
-            </div>
-
-            <div className="rounded-[18px] border p-3 text-[14px] leading-5" style={{ backgroundColor: currentTheme.colors.inputBackground, borderColor: currentTheme.colors.inputBorder, color: currentTheme.colors.labelSecondary }}>
-              <p className="font-medium" style={{ color: currentTheme.colors.label }}>Exigences du mot de passe :</p>
-              <ul className="mt-1.5 list-disc space-y-0.5 pl-5">
+            <div className="rounded-[14px] border border-[#FCD34D] bg-[#FFFBEB] p-3 mt-4">
+              <p className="text-[12px] font-semibold text-[#92400E]">Exigences du mot de passe:</p>
+              <ul className="text-[12px] text-[#92400E] mt-2 space-y-1 list-disc list-inside">
                 <li>8 caractères minimum</li>
-                <li>Au moins une majuscule et une minuscule</li>
+                <li>Au moins une majuscule et minuscule</li>
                 <li>Au moins un chiffre</li>
               </ul>
             </div>
 
-            {passwordSuccess ? (
-              <div className="rounded-[18px] border border-green-200 bg-green-50 p-3">
-                <p className="text-[14px] text-green-700">{passwordSuccess}</p>
-              </div>
-            ) : null}
+            {passwordSuccess ? <div className="rounded-[14px] border border-green-200 bg-green-50 p-3 mt-3"><p className="text-[12px] text-green-700">{passwordSuccess}</p></div> : null}
+            {passwordErrors.general ? <div className="rounded-[14px] border border-red-200 bg-red-50 p-3 mt-3"><p className="text-[12px] text-red-700">{passwordErrors.general}</p></div> : null}
 
-            {passwordErrors.general ? (
-              <div className="rounded-[18px] border border-red-200 bg-red-50 p-3">
-                <p className="text-[14px] text-red-700">{passwordErrors.general}</p>
-              </div>
-            ) : null}
-
-            <Button onClick={handlePasswordChange} className={`${actionButtonClassName} w-full`}>
+            <Button onClick={handlePasswordChange} className={`${actionButtonClassName} w-full mt-4`}>
               Mettre à jour le mot de passe
             </Button>
-          </div>
-        </PremiumPanel>
+          </PremiumPanel>
         ) : (
-          <PremiumPanel className="p-3.5 sm:p-4">
-            <h3 className="flex items-center gap-2 text-[15px] font-semibold" style={{ color: currentTheme.colors.label }}>
-              <ShieldIcon className="h-4 w-4" />
+          <PremiumPanel className="p-5">
+            <h2 className="text-[18px] font-semibold text-[#2d2d2d] mb-1 flex items-center gap-2">
+              <ShieldIcon className="h-5 w-5 text-[#8B1A2A]" />
               Définir un mot de passe
-            </h3>
-            <p className="mt-1 text-[14px] leading-5" style={{ color: currentTheme.colors.labelSecondary }}>
-              Votre compte a été créé via un service tiers (Google, Apple, etc.). Définissez un mot de passe pour pouvoir aussi vous connecter avec votre e-mail.
-            </p>
-
+            </h2>
+            <p className="text-[#6b7280] text-[12px] mb-4">Créez un mot de passe pour vous connecter avec votre email.</p>
             {!showSocialPasswordForm ? (
-              <Button
-                type="button"
-                onClick={() => {
-                  setShowSocialPasswordForm(true);
-                }}
-                className={`${actionButtonClassName} mt-3 w-full sm:w-auto`}
-              >
+              <Button type="button" onClick={() => setShowSocialPasswordForm(true)} className={`${actionButtonClassName} w-full sm:w-auto`}>
                 Définir un mot de passe
               </Button>
-            ) : null}
-
-            {showSocialPasswordForm ? (
-              <div className="mt-3 space-y-2.5">
+            ) : (
+              <div className="space-y-3">
                 <div>
-                  <label
-                    htmlFor="settings-social-password"
-                    className="mb-1.5 block text-[14px] font-medium uppercase tracking-[0.18em]"
-                    style={{ color: currentTheme.colors.labelSecondary }}
-                  >
-                    Nouveau mot de passe
-                  </label>
+                  <label htmlFor="settings-social-password" className="block text-[12px] font-semibold text-[#6b7280] mb-2 uppercase">Nouveau mot de passe</label>
                   <input
                     id="settings-social-password"
                     type="password"
                     autoComplete="new-password"
-                    data-testid="settings-social-password"
                     value={socialPasswordDraft.password}
-                    onChange={(event) =>
-                      setSocialPasswordDraft((prev) => ({ ...prev, password: event.target.value }))
-                    }
-                    placeholder="Saisissez le nouveau mot de passe"
-                    className="w-full rounded-[16px] border px-3.5 py-2.5 text-[13px] outline-none transition focus:ring-2"
-                    style={{
-                      backgroundColor: currentTheme.colors.panelBackground,
-                      borderColor: currentTheme.colors.inputBorder,
-                      color: currentTheme.colors.inputText,
-                    }}
-                    onFocus={(e) => e.currentTarget.style.borderColor = currentTheme.colors.inputBorderFocus}
-                    onBlur={(e) => e.currentTarget.style.borderColor = currentTheme.colors.inputBorder}
+                    onChange={(event) => setSocialPasswordDraft((prev) => ({ ...prev, password: event.target.value }))}
+                    className="w-full rounded-[14px] border border-[#E8DFD4] bg-white px-3 py-2 text-[13px] text-[#2d2d2d] outline-none focus:ring-2 focus:ring-[#8B1A2A]/20"
                   />
                 </div>
                 <div>
-                  <label
-                    htmlFor="settings-social-password-confirm"
-                    className="mb-1.5 block text-[14px] font-medium uppercase tracking-[0.18em]"
-                    style={{ color: currentTheme.colors.labelSecondary }}
-                  >
-                    Confirmer le mot de passe
-                  </label>
+                  <label htmlFor="settings-social-password-confirm" className="block text-[12px] font-semibold text-[#6b7280] mb-2 uppercase">Confirmer le mot de passe</label>
                   <input
                     id="settings-social-password-confirm"
                     type="password"
                     autoComplete="new-password"
-                    data-testid="settings-social-password-confirm"
                     value={socialPasswordDraft.confirm}
-                    onChange={(event) =>
-                      setSocialPasswordDraft((prev) => ({ ...prev, confirm: event.target.value }))
-                    }
-                    placeholder="Confirmez le nouveau mot de passe"
-                    className="w-full rounded-[16px] border px-3.5 py-2.5 text-[13px] outline-none transition focus:ring-2"
-                    style={{
-                      backgroundColor: currentTheme.colors.panelBackground,
-                      borderColor: currentTheme.colors.inputBorder,
-                      color: currentTheme.colors.inputText,
-                    }}
-                    onFocus={(e) => e.currentTarget.style.borderColor = currentTheme.colors.inputBorderFocus}
-                    onBlur={(e) => e.currentTarget.style.borderColor = currentTheme.colors.inputBorder}
+                    onChange={(event) => setSocialPasswordDraft((prev) => ({ ...prev, confirm: event.target.value }))}
+                    className="w-full rounded-[14px] border border-[#E8DFD4] bg-white px-3 py-2 text-[13px] text-[#2d2d2d] outline-none focus:ring-2 focus:ring-[#8B1A2A]/20"
                   />
                 </div>
-                <div className="flex flex-wrap gap-2">
-                  <Button
-                    type="button"
-                    onClick={() => void handleSetSocialPassword()}
-                    disabled={isSettingSocialPassword || !socialPasswordDraft.password || !socialPasswordDraft.confirm}
-                    className={`${actionButtonClassName} flex-1`}
-                  >
-                    {isSettingSocialPassword ? "Enregistrement..." : "Enregistrer le mot de passe"}
+                <div className="flex gap-2">
+                  <Button type="button" onClick={() => void handleSetSocialPassword()} disabled={isSettingSocialPassword || !socialPasswordDraft.password || !socialPasswordDraft.confirm} className={`${actionButtonClassName} flex-1`}>
+                    {isSettingSocialPassword ? "Enregistrement..." : "Enregistrer"}
                   </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    onClick={() => {
-                      setShowSocialPasswordForm(false);
-                      setSocialPasswordDraft({ password: "", confirm: "" });
-                    }}
-                    className="h-auto px-4 py-2 text-[12px]"
-                    style={{ color: currentTheme.colors.labelSecondary }}
-                  >
+                  <Button type="button" variant="ghost" onClick={() => { setShowSocialPasswordForm(false); setSocialPasswordDraft({ password: "", confirm: "" }); }} className="px-4 py-2 text-[12px] text-[#6b7280]">
                     Annuler
                   </Button>
                 </div>
               </div>
-            ) : null}
+            )}
           </PremiumPanel>
         )}
+
+        {/* BILLING SECTION */}
+        <PremiumPanel className="p-5">
+          <div className="flex items-start justify-between gap-4 mb-4">
+            <div>
+              <h2 className="text-[18px] font-semibold text-[#2d2d2d] flex items-center gap-2">
+                <CreditCardIcon className="h-5 w-5 text-[#8B1A2A]" />
+                Abonnement et facturation
+              </h2>
+              <p className="text-[#6b7280] text-[12px] mt-1">Gérez votre plan et votre facturation Stripe.</p>
+            </div>
+            <span className={`inline-flex rounded-full border px-3 py-1 text-[12px] font-medium ${statusBadgeClassName}`}>
+              {billingAccess.isTrialExpired ? "Essai expiré" : statusLabel}
+            </span>
+          </div>
+
+          <div className="space-y-4">
+            <div className="rounded-[14px] border border-[#E8DFD4] bg-white p-4">
+              <p className="text-[12px] font-semibold text-[#6b7280] uppercase">Plan actuel</p>
+              <p className="text-[16px] font-semibold text-[#2d2d2d] mt-2">{billingAccess.isTrialExpired ? "Période d'essai expirée" : `${billingSnapshot.planName} · ${billingIntervalLabel}`}</p>
+              <p className="text-[13px] text-[#6b7280] mt-2">
+                {billingAccess.isTrialExpired
+                  ? "Votre essai gratuit de 7 jours est terminé. Souscrivez à un abonnement pour relancer votre jeu."
+                  : billingSnapshot.cancelAtPeriodEnd
+                    ? "Résiliation prévue en fin de période."
+                    : "Renouvellement automatique selon le plan choisi."}
+              </p>
+            </div>
+
+            {!billingAccess.isTrialExpired ? (
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                {availableBillingPlans.map((plan) => {
+                  const isSelected = plan.code === selectedPlan;
+                  return (
+                    <button
+                      key={plan.code}
+                      type="button"
+                      onClick={() => {
+                        setSelectedPlan(plan.code);
+                        writeBillingPlanPreference(window.localStorage, plan.code);
+                      }}
+                      className={`rounded-[12px] border px-3 py-2 text-[12px] font-medium transition ${isSelected ? "border-[#8B1A2A] bg-[#8B1A2A] text-white shadow-md" : "border-[#E8DFD4] bg-white text-[#2d2d2d] hover:border-[#8B1A2A]"}`}
+                    >
+                      {plan.label}
+                    </button>
+                  );
+                })}
+              </div>
+            ) : null}
+
+            <Button type="button" onClick={() => void handlePortal()} disabled={isPortalLoading || !hasPortalAccess} className={`${actionButtonClassName} w-full`}>
+              <ExternalLinkIcon className="mr-2 h-4 w-4" />
+              {isPortalLoading ? "Ouverture..." : billingAccess.isTrialExpired ? "Changer d'abonnement" : "Gérer l'abonnement"}
+            </Button>
+
+            {billingMessage ? <div className="rounded-[14px] bg-green-50 border border-green-200 p-3"><p className="text-[12px] text-green-700">{billingMessage}</p></div> : null}
+            {billingError ? <div className="rounded-[14px] bg-red-50 border border-red-200 p-3"><p className="text-[12px] text-red-700">{billingError}</p></div> : null}
+          </div>
+        </PremiumPanel>
       </div>
     </PremiumPage>
   );
