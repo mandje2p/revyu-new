@@ -81,30 +81,30 @@ const translations: Translations = {
     'nav.logout': 'Log out',
 
     // Topbar
-    'topbar.subtitle': 'Accès rapide et actions clés',
-    'topbar.actions.createGame': 'Créer un jeu',
-    'topbar.actions.googleReviews': 'Avis Google',
-    'topbar.actions.settings': 'Paramètres',
+    'topbar.subtitle': 'Quick access and key actions',
+    'topbar.actions.createGame': 'Create a game',
+    'topbar.actions.googleReviews': 'Google Reviews',
+    'topbar.actions.settings': 'Settings',
 
     // Google Reviews (UI stub)
-    'googleReviews.inbox.title': 'Avis Google',
-    'googleReviews.inbox.subtitle': 'Suivez votre note et vos derniers avis Google',
-    'googleReviews.inbox.sync': 'Synchroniser',
-    'googleReviews.inbox.replied': 'Répondu',
-    'googleReviews.inbox.toReply': 'À répondre',
-    'googleReviews.inbox.reply': 'Répondre',
-    'googleReviews.inbox.openOnGoogle': 'Ouvrir sur Google',
-    'googleReviews.autoReply.title': 'Réponse automatique',
-    'googleReviews.autoReply.subtitle': 'Configurez une réponse standard pour gagner du temps',
-    'googleReviews.autoReply.enable': 'Activer la réponse auto',
-    'googleReviews.autoReply.enableHint': 'Répond automatiquement aux nouveaux avis éligibles (à brancher côté API)',
-    'googleReviews.autoReply.minRating': 'Seuil minimum',
-    'googleReviews.autoReply.minRatingValue': 'Avis ≥ {rating}★',
-    'googleReviews.autoReply.template': 'Modèle de réponse',
-    'googleReviews.autoReply.variablesHint': 'Variables disponibles : {name}',
-    'googleReviews.autoReply.save': 'Enregistrer',
-    'googleReviews.autoReply.saved': 'Enregistré',
-    
+    'googleReviews.inbox.title': 'Google Reviews',
+    'googleReviews.inbox.subtitle': 'Track your rating and latest Google reviews',
+    'googleReviews.inbox.sync': 'Sync',
+    'googleReviews.inbox.replied': 'Replied',
+    'googleReviews.inbox.toReply': 'To Reply',
+    'googleReviews.inbox.reply': 'Reply',
+    'googleReviews.inbox.openOnGoogle': 'Open on Google',
+    'googleReviews.autoReply.title': 'Auto Reply',
+    'googleReviews.autoReply.subtitle': 'Set up a standard response to save time',
+    'googleReviews.autoReply.enable': 'Enable auto reply',
+    'googleReviews.autoReply.enableHint': 'Automatically replies to new eligible reviews (API to be wired)',
+    'googleReviews.autoReply.minRating': 'Minimum threshold',
+    'googleReviews.autoReply.minRatingValue': 'Reviews ≥ {rating}★',
+    'googleReviews.autoReply.template': 'Reply template',
+    'googleReviews.autoReply.variablesHint': 'Available variables: {name}',
+    'googleReviews.autoReply.save': 'Save',
+    'googleReviews.autoReply.saved': 'Saved',
+
     // Games Page
     'games.title': 'My Games',
     'games.subtitle': 'Create and manage your spinning wheel games',
@@ -190,7 +190,7 @@ const translations: Translations = {
   },
   fr: {
     // Dashboard
-    'dashboard.title': 'Dashboard',
+    'dashboard.title': 'Tableau de bord',
     'dashboard.welcome': 'Bonjour Lingkan, bienvenue dans la gestion des tâches !',
     
     // Metrics
@@ -206,7 +206,7 @@ const translations: Translations = {
     // Analytics
     'dashboard.analytics.title': 'Aperçu des analyses de jeu',
     'dashboard.analytics.subtitle': 'Métriques de performance des 30 derniers jours',
-    'dashboard.analytics.totalScans': 'Total Scans',
+    'dashboard.analytics.totalScans': 'Scans Totaux',
     'dashboard.analytics.reviews': 'Avis',
     'dashboard.analytics.conversion': 'Conversion',
     'dashboard.analytics.avgRating': 'Note Moy.',
@@ -238,7 +238,7 @@ const translations: Translations = {
     'dashboard.help.viewFAQ': 'Voir la FAQ',
     
     // Sidebar Navigation
-    'nav.dashboard': 'Dashboard',
+    'nav.dashboard': 'Tableau de bord',
     'nav.googleReviews': 'Avis Google',
     'nav.games': 'Jeux',
     'nav.business': 'Entreprise',
