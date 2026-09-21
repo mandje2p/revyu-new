@@ -564,60 +564,75 @@ export const LoyaltyCustomization = (): JSX.Element => {
           </button>
         </div>
 
-        <Card style={{ backgroundColor: currentTheme.colors.cardBackground }}>
-          <CardContent className="p-4">
-            <div className="flex items-start gap-3">
-              <div>
-                <div className="text-[#2d2d2d] text-[14px] font-semibold">Choix du jeu</div>
-                <div className="text-[#6b7280] text-[12px] mt-1">
-                  Sélectionnez le jeu à diffuser à vos clients.
-                </div>
-              </div>
-            </div>
-
-            <div className="mt-3 rounded-[18px] border-0 border-solid border-black bg-white p-3">
-              {games.map((game) => (
-                <div key={game.id} className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-                  <div className="max-w-xl">
-                    <div className="text-[13px] font-semibold text-[#2d2d2d]">{game.title}</div>
-                    <div className="mt-1.5 text-[14px] leading-5 text-[#6b7280]">
-                      La roue de la fortune est actuellement le format diffusé à vos clients.
-                    </div>
-                  </div>
-                  <div className="flex shrink-0 justify-center md:justify-end">
-                    <div className="flex flex-col items-center justify-center rounded-[16px] bg-gray-50 px-4 py-3">
-                      {game.id === "wheel" ? (
-                        <WheelBWPreview
-                          logoDataUrl={logoDataUrl}
-                        />
-                      ) : (
-                        <img src={game.image} alt={game.title} className="h-[92px] w-[108px] object-contain" />
-                      )}
-                      <div className="mt-1.5 text-[10px] font-semibold text-[#2d2d2d] text-center">{game.title}</div>
-                    </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {/* LEFT CARD: Choix du jeu */}
+          <Card style={{ backgroundColor: currentTheme.colors.cardBackground }}>
+            <CardContent className="p-4">
+              <div className="flex items-start gap-3">
+                <div>
+                  <div className="text-[#2d2d2d] text-[14px] font-semibold">Choix du jeu</div>
+                  <div className="text-[#6b7280] text-[12px] mt-1">
+                    Sélectionnez le jeu à diffuser à vos clients.
                   </div>
                 </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
+              </div>
 
-        <Card style={{ backgroundColor: currentTheme.colors.cardBackground }}>
-          <CardContent className="p-4">
-            <div className="flex items-start gap-3">
-              <div>
-                <div className="text-[#2d2d2d] text-[14px] font-semibold">Personnalisez votre jeu</div>
-                <div className="text-[#6b7280] text-[12px] mt-1">
-                  Importez votre logo : il apparaîtra au centre de la roue qui tourne.
+              <div className="mt-3 rounded-[18px] border-0 border-solid border-black bg-white p-3">
+                {games.map((game) => (
+                  <div key={game.id} className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+                    <div className="max-w-xl">
+                      <div className="text-[13px] font-semibold text-[#2d2d2d]">{game.title}</div>
+                      <div className="mt-1.5 text-[14px] leading-5 text-[#6b7280]">
+                        La roue de la fortune est actuellement le format diffusé à vos clients.
+                      </div>
+                    </div>
+                    <div className="flex shrink-0 justify-center md:justify-end">
+                      <div className="flex flex-col items-center justify-center rounded-[16px] bg-gray-50 px-4 py-3">
+                        {game.id === "wheel" ? (
+                          <WheelBWPreview
+                            logoDataUrl={logoDataUrl}
+                          />
+                        ) : (
+                          <img src={game.image} alt={game.title} className="h-[92px] w-[108px] object-contain" />
+                        )}
+                        <div className="mt-1.5 text-[10px] font-semibold text-[#2d2d2d] text-center">{game.title}</div>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* RIGHT CARD: Personnalisez votre jeu */}
+          <Card style={{ backgroundColor: currentTheme.colors.cardBackground }}>
+            <CardContent className="p-4">
+              <div className="flex items-start gap-3">
+                <div>
+                  <div className="text-[#2d2d2d] text-[14px] font-semibold">Personnalisez votre jeu</div>
+                  <div className="text-[#6b7280] text-[12px] mt-1">
+                    Importez votre logo : il apparaîtra au centre de la roue qui tourne.
+                  </div>
                 </div>
               </div>
-            </div>
 
-            <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-[1fr_200px]">
-              <div className="flex flex-col gap-2">
+              <div className="mt-4 space-y-3">
+                {/* Wheel Preview - Larger */}
+                <div className="flex flex-col items-center justify-center rounded-[18px] bg-white p-6">
+                  <WheelMiniPreview
+                    segmentColor={segmentColor}
+                    lossSegmentColor={lossSegmentColor}
+                    pageTint={pageTint}
+                    bulbColor={bulbColor}
+                    outlineColor={outlineColor}
+                    logoDataUrl={logoDataUrl}
+                  />
+                </div>
+
+                {/* Logo Upload */}
                 <label
                   htmlFor="logo-file-input"
-                  className="flex h-[110px] cursor-pointer flex-col items-center justify-center gap-2 rounded-[18px] border border-dashed border-[#8B4545]/40 bg-[#fdf1e5] text-center transition hover:border-[#8B4545] hover:bg-[#f7e6d2]"
+                  className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-[18px] border border-dashed border-[#8B4545]/40 bg-[#fdf1e5] p-4 text-center transition hover:border-[#8B4545] hover:bg-[#f7e6d2]"
                 >
                   {logoDataUrl ? (
                     <>
@@ -645,29 +660,20 @@ export const LoyaltyCustomization = (): JSX.Element => {
                     onChange={handleLogoFileChange}
                   />
                 </label>
+
                 {logoDataUrl ? (
                   <button
                     type="button"
                     onClick={handleRemoveLogo}
-                    className="self-start rounded-full border border-[#E8DFD4] px-4 py-2 text-[14px] font-medium text-[#8B4545] transition hover:bg-[#fdf1e5]"
+                    className="w-full rounded-full border border-[#E8DFD4] px-4 py-2 text-[14px] font-medium text-[#8B4545] transition hover:bg-[#fdf1e5]"
                   >
                     Retirer le logo
                   </button>
                 ) : null}
               </div>
-
-              <div className="flex flex-col items-center justify-center rounded-[18px] border border-[#E8DFD4] bg-white p-3">
-                <div className="flex h-[160px] w-[160px] items-center justify-center rounded-full border border-[#E8DFD4] bg-transparent">
-                  {logoDataUrl ? (
-                    <img src={logoDataUrl} alt="Logo" className="h-full w-full object-cover rounded-full" />
-                  ) : (
-                    <span className="text-[12px] text-[#6b7280]">Aperçu</span>
-                  )}
-                </div>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+            </CardContent>
+          </Card>
+        </div>
       </div>
       </div>
     </PremiumPage>

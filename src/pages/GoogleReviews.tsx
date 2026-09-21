@@ -543,7 +543,12 @@ export const GoogleReviews = (): JSX.Element => {
 
           <Card style={{ backgroundColor: currentTheme.colors.cardBackground }}>
             <CardContent className="p-5">
-              <h2 className="text-[#2d2d2d] text-[16px] font-semibold mb-1">{t("googleReviews.autoReply.title")}</h2>
+              <div className="flex items-start justify-between gap-3 mb-3">
+                <h2 className="text-[#2d2d2d] text-[16px] font-semibold">{t("googleReviews.autoReply.title")}</h2>
+                <div className="inline-flex items-center rounded-full bg-[#FEF3C7] px-3 py-1 text-[11px] font-medium text-[#92400E] whitespace-nowrap">
+                  Bientôt disponible
+                </div>
+              </div>
               <p className="text-[#6b7280] text-[12px] mb-5">{t("googleReviews.autoReply.subtitle")}</p>
 
               <div className="space-y-4">
