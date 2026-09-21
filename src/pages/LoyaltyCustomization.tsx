@@ -563,7 +563,7 @@ export const LoyaltyCustomization = (): JSX.Element => {
                 pushToast({ message: "Erreur lors de l'enregistrement des paramètres.", tone: "error" });
               }
             }}
-            className="shrink-0 rounded-full bg-[#1A102F] px-4 py-2 text-[14px] font-semibold text-white"
+            className="shrink-0 rounded-full bg-[#791F1D] px-4 py-2 text-[14px] font-semibold text-white"
           >
             Enregistrer
           </button>
