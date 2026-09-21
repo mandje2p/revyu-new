@@ -159,12 +159,12 @@ export function GooglePlaceSearchInput({
                   key={place.placeId}
                   type="button"
                   role="option"
-                  className="w-full text-left px-3 py-2 hover:bg-gray-50 focus:bg-gray-50 outline-none"
+                  className="w-full text-left px-3 py-2 hover:bg-[#f3f4f6] focus:bg-[#f3f4f6] outline-none bg-white border-b border-gray-100 last:border-b-0 transition-colors"
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => handleSelect(place)}
                 >
-                  <div className="text-[12px] font-medium text-[#2d2d2d]">{place.name}</div>
-                  {place.address ? <div className="text-[14px] text-[#6b7280]">{place.address}</div> : null}
+                  <div className="text-[12px] font-semibold text-[#1f2937]">{place.name}</div>
+                  {place.address ? <div className="text-[11px] text-[#4b5563] mt-0.5">{place.address}</div> : null}
                 </button>
               ))
             : null}
