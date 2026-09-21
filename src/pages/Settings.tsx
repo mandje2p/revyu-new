@@ -622,7 +622,7 @@ export const Settings = (): JSX.Element => {
                 <Button
                   type="button"
                   onClick={() => void handlePortal()}
-                  disabled={isPortalLoading || !hasPortalAccess}
+                  disabled={isPortalLoading}
                   className={`${actionButtonClassName} w-full`}
                 >
                   <ExternalLinkIcon className="mr-2 h-4 w-4" />
