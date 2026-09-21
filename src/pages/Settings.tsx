@@ -106,6 +106,8 @@ export const Settings = (): JSX.Element => {
     confirm: "",
   });
   const [showSocialPasswordForm, setShowSocialPasswordForm] = useState(false);
+  const [showPlanModal, setShowPlanModal] = useState(false);
+  const [selectedCheckoutPlan, setSelectedCheckoutPlan] = useState<BillingPlanCode | null>(null);
 
   const userMetadata = (user?.user_metadata ?? {}) as Record<string, unknown>;
   const userDisplayName = (() => {
@@ -171,23 +173,42 @@ export const Settings = (): JSX.Element => {
       return;
     }
 
+    if (billingSnapshot.stripeCustomerId) {
+      setIsPortalLoading(true);
+      setBillingError("");
+      setBillingMessage("");
+      try {
+        const result = await createCustomerPortalSession(session.access_token, { returnPath: "/settings" });
+        handleBillingRedirect(result.url);
+      } catch (error) {
+        setBillingError(error instanceof Error ? error.message : "Impossible d'ouvrir le portail Stripe.");
+      } finally {
+        setIsPortalLoading(false);
+      }
+    } else {
+      setShowPlanModal(true);
+    }
+  }, [billingSnapshot.stripeCustomerId, handleBillingRedirect, session?.access_token]);
+
+  const handleSelectPlan = useCallback(async (plan: BillingPlanCode): Promise<void> => {
+    if (!session?.access_token) {
+      setBillingError("Session invalide ou expirée.");
+      return;
+    }
+
     setIsPortalLoading(true);
     setBillingError("");
     setBillingMessage("");
+    setShowPlanModal(false);
     try {
-      if (billingSnapshot.stripeCustomerId) {
-        const result = await createCustomerPortalSession(session.access_token, { returnPath: "/settings" });
-        handleBillingRedirect(result.url);
-      } else {
-        const result = await createCheckoutSession(session.access_token, { returnPath: "/settings" });
-        handleBillingRedirect(result.url);
-      }
+      const result = await createCheckoutSession(session.access_token, { returnPath: "/settings", plan });
+      handleBillingRedirect(result.url);
     } catch (error) {
       setBillingError(error instanceof Error ? error.message : "Impossible d'ouvrir Stripe.");
     } finally {
       setIsPortalLoading(false);
     }
-  }, [billingSnapshot, handleBillingRedirect, session?.access_token]);
+  }, [handleBillingRedirect, session?.access_token]);
 
   const handleAvatarUpload = useCallback((event: React.ChangeEvent<HTMLInputElement>): void => {
     const file = event.target.files?.[0];
@@ -883,6 +904,46 @@ export const Settings = (): JSX.Element => {
               </div>
             ) : null}
           </PremiumPanel>
+        )}
+
+        {showPlanModal && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+            <div className="w-full max-w-md rounded-[28px] bg-[#fdf1e5] p-6 space-y-4">
+              <h2 className="text-[20px] font-semibold text-[#2d2d2d]">Choisir un forfait</h2>
+              <p className="text-[14px] text-[#6b7280]">Sélectionnez le forfait qui vous convient:</p>
+
+              <div className="space-y-3">
+                {billingPlans.filter((p) => p.code !== "trial").map((plan) => (
+                  <button
+                    key={plan.code}
+                    onClick={() => void handleSelectPlan(plan.code)}
+                    disabled={isPortalLoading}
+                    className="w-full rounded-[18px] border-2 border-[#D9CCC0] bg-white p-4 text-left transition hover:border-[#791F1D] hover:bg-[#fdf1e5] disabled:opacity-50"
+                  >
+                    <div className="flex justify-between items-start">
+                      <div>
+                        <h3 className="text-[15px] font-semibold text-[#2d2d2d]">{plan.label}</h3>
+                        <p className="text-[13px] text-[#6b7280] mt-1">{plan.description}</p>
+                        <p className="text-[14px] font-medium text-[#791F1D] mt-2">{plan.priceLabel}</p>
+                      </div>
+                      {plan.badge && (
+                        <span className="ml-2 inline-flex rounded-full bg-[#FEF3C7] px-3 py-1 text-[12px] font-medium text-[#92400E]">
+                          {plan.badge}
+                        </span>
+                      )}
+                    </div>
+                  </button>
+                ))}
+              </div>
+
+              <button
+                onClick={() => setShowPlanModal(false)}
+                className="w-full rounded-[18px] border border-[#D9CCC0] bg-white px-4 py-2.5 text-[14px] font-medium text-[#6b7280] transition hover:bg-[#fdf1e5]"
+              >
+                Annuler
+              </button>
+            </div>
+          </div>
         )}
       </div>
     </PremiumPage>
