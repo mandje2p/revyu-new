@@ -195,6 +195,19 @@ const translations: Translations = {
     'game.popup.step2': 'Leave your Google review',
     'game.popup.step3': 'Come back to this page and enjoy your gift',
     'game.popup.leaveReview': 'Leave a review',
+
+    // Additional missing translations for pages and components
+    'pages.dashboard.title': 'Loyalty & Games',
+    'pages.googleReviews.title': 'Manage Reviews',
+    'pages.users.title': 'My Users',
+    'pages.business.title': 'Business',
+    'pages.account.title': 'Account',
+    'pages.communications.title': 'Client Communications',
+    'pages.loyaltyGameConfig.title': 'Game Configuration',
+    'pages.loyaltyActions.title': 'Actions to Perform',
+    'pages.loyaltyCustomization.title': 'Game & Customization',
+    'pages.loyaltyGains.title': 'Gains & Conditions',
+    'pages.loyaltyPreview.title': 'Preview & Test',
   },
   fr: {
     // Dashboard
@@ -369,6 +382,19 @@ const translations: Translations = {
     'game.popup.step2': 'Laissez votre avis Google',
     'game.popup.step3': 'Revenez sur cette page et profitez de votre cadeau',
     'game.popup.leaveReview': 'Laisser un avis',
+
+    // Additional missing translations for pages and components
+    'pages.dashboard.title': 'Fidélité & Jeux',
+    'pages.googleReviews.title': 'Gérer les avis',
+    'pages.users.title': 'Mes utilisateurs',
+    'pages.business.title': 'Entreprise',
+    'pages.account.title': 'Compte',
+    'pages.communications.title': 'Communications clients',
+    'pages.loyaltyGameConfig.title': 'Configuration du jeu',
+    'pages.loyaltyActions.title': 'Actions à réaliser',
+    'pages.loyaltyCustomization.title': 'Jeu & personnalisation',
+    'pages.loyaltyGains.title': 'Gains & Conditions',
+    'pages.loyaltyPreview.title': 'Aperçu & test',
   },
   es: {
     'dashboard.title': 'Panel de Control',
@@ -504,6 +530,19 @@ const translations: Translations = {
     'game.popup.step2': 'Deja tu reseña de Google',
     'game.popup.step3': 'Vuelve a esta página y disfruta de tu regalo',
     'game.popup.leaveReview': 'Dejar una reseña',
+
+    // Additional missing translations for pages and components
+    'pages.dashboard.title': 'Lealtad y Juegos',
+    'pages.googleReviews.title': 'Gestionar Reseñas',
+    'pages.users.title': 'Mis Usuarios',
+    'pages.business.title': 'Empresa',
+    'pages.account.title': 'Cuenta',
+    'pages.communications.title': 'Comunicaciones con Clientes',
+    'pages.loyaltyGameConfig.title': 'Configuración del Juego',
+    'pages.loyaltyActions.title': 'Acciones a Realizar',
+    'pages.loyaltyCustomization.title': 'Juego y Personalización',
+    'pages.loyaltyGains.title': 'Ganancias y Condiciones',
+    'pages.loyaltyPreview.title': 'Vista Previa y Prueba',
   }
 };
 
