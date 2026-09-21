@@ -175,7 +175,7 @@ export const Settings = (): JSX.Element => {
     setBillingError("");
     setBillingMessage("");
     try {
-      if (hasPortalAccess) {
+      if (billingSnapshot.stripeCustomerId) {
         const result = await createCustomerPortalSession(session.access_token, { returnPath: "/settings" });
         handleBillingRedirect(result.url);
       } else {
@@ -187,7 +187,7 @@ export const Settings = (): JSX.Element => {
     } finally {
       setIsPortalLoading(false);
     }
-  }, [hasPortalAccess, handleBillingRedirect, session?.access_token]);
+  }, [billingSnapshot, handleBillingRedirect, session?.access_token]);
 
   const handleAvatarUpload = useCallback((event: React.ChangeEvent<HTMLInputElement>): void => {
     const file = event.target.files?.[0];
@@ -634,7 +634,7 @@ export const Settings = (): JSX.Element => {
                   <ExternalLinkIcon className="mr-2 h-4 w-4" />
                   {isPortalLoading
                     ? "Ouverture du portail..."
-                    : hasPortalAccess
+                    : billingSnapshot.stripeCustomerId
                       ? "Gérer l’abonnement"
                       : "Créer un abonnement"}
                 </Button>
