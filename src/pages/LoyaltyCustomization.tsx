@@ -562,113 +562,55 @@ export const LoyaltyCustomization = (): JSX.Element => {
           </button>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {/* LEFT CARD: Choix du jeu */}
-          <Card style={{ backgroundColor: currentTheme.colors.cardBackground }}>
-            <CardContent className="p-4">
-              <div className="flex items-start gap-3">
+        <Card style={{ backgroundColor: currentTheme.colors.cardBackground }}>
+          <CardContent className="p-5">
+            <h2 className="text-[#2d2d2d] text-[16px] font-semibold mb-1">Jeu & personnalisation</h2>
+            <p className="text-[#6b7280] text-[12px] mb-5">Sélectionnez votre jeu et personnalisez votre roue avec votre logo.</p>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {/* LEFT: Game Selection & Preview */}
+              <div className="space-y-3">
                 <div>
-                  <div className="text-[#2d2d2d] text-[14px] font-semibold">Choix du jeu</div>
-                  <div className="text-[#6b7280] text-[12px] mt-1">
-                    Sélectionnez le jeu à diffuser à vos clients.
+                  <div className="text-[13px] font-semibold text-[#2d2d2d] mb-2">Roue de la fortune</div>
+                  <p className="text-[13px] text-[#6b7280]">Format actuellement diffusé à vos clients.</p>
+                </div>
+                <div className="flex justify-center rounded-[18px] bg-white p-6">
+                  <div className="scale-[2] origin-center">
+                    <WheelBWPreview logoDataUrl={logoDataUrl} />
                   </div>
                 </div>
               </div>
 
-              <div className="mt-3 rounded-[18px] border-0 border-solid border-black bg-white p-3">
-                {games.map((game) => (
-                  <div key={game.id} className="flex flex-col gap-4">
-                    <div>
-                      <div className="text-[13px] font-semibold text-[#2d2d2d]">{game.title}</div>
-                      <div className="mt-1.5 text-[14px] leading-5 text-[#6b7280]">
-                        La roue de la fortune est actuellement le format diffusé à vos clients.
-                      </div>
-                      {game.id === "wheel" && (
-                        <div className="mt-3 flex justify-center">
-                          <WheelBWPreview
-                            logoDataUrl={logoDataUrl}
-                          />
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* RIGHT CARD: Personnalisez votre jeu */}
-          <Card style={{ backgroundColor: currentTheme.colors.cardBackground }}>
-            <CardContent className="p-4">
-              <div className="flex items-start gap-3">
+              {/* RIGHT: Logo Upload */}
+              <div className="space-y-3">
                 <div>
-                  <div className="text-[#2d2d2d] text-[14px] font-semibold">Personnalisez votre jeu</div>
-                  <div className="text-[#6b7280] text-[12px] mt-1">
-                    Importez votre logo : il apparaîtra au centre de la roue qui tourne.
-                  </div>
+                  <div className="text-[13px] font-semibold text-[#2d2d2d] mb-2">Personnalisez votre roue</div>
+                  <p className="text-[13px] text-[#6b7280]">Ajoutez votre logo au centre de la roue.</p>
                 </div>
-              </div>
-
-              <div className="mt-4 space-y-3">
-                {/* Wheel Preview - Larger */}
-                <div className="flex flex-col items-center justify-center rounded-[18px] bg-white p-8">
-                  <div className="scale-[2.5] origin-center">
-                    <WheelMiniPreview
-                      segmentColor={segmentColor}
-                      lossSegmentColor={lossSegmentColor}
-                      pageTint={pageTint}
-                      bulbColor={bulbColor}
-                      outlineColor={outlineColor}
-                      logoDataUrl={logoDataUrl}
-                    />
-                  </div>
-                </div>
-
-                {/* Logo Upload */}
-                <label
-                  htmlFor="logo-file-input"
-                  className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-[18px] border border-dashed border-[#8B4545]/40 bg-[#fdf1e5] p-4 text-center transition hover:border-[#8B4545] hover:bg-[#f7e6d2]"
-                >
+                <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-[18px] border border-dashed border-[#8B4545]/40 bg-[#fdf1e5] p-6 text-center transition hover:border-[#8B4545] hover:bg-[#f7e6d2]">
                   {logoDataUrl ? (
                     <>
-                      <img
-                        src={logoDataUrl}
-                        alt="Logo sélectionné"
-                        className="h-12 w-12 rounded-full border border-[#E8DFD4] bg-white object-contain"
-                      />
-                      <span className="text-[14px] font-semibold text-[#8B4545]">REMPLACER LE LOGO</span>
+                      <img src={logoDataUrl} alt="Logo" className="h-14 w-14 rounded-full border border-[#E8DFD4] bg-white object-contain" />
+                      <span className="text-[13px] font-semibold text-[#8B4545]">REMPLACER LE LOGO</span>
                     </>
                   ) : (
                     <>
-                      <UploadCloudIcon className="h-6 w-6 text-[#8B4545]" aria-hidden="true" />
-                      <span className="text-[14px] font-semibold text-[#8B4545]">SÉLECTIONNEZ VOTRE LOGO</span>
+                      <UploadCloudIcon className="h-6 w-6 text-[#8B4545]" />
+                      <span className="text-[13px] font-semibold text-[#8B4545]">SÉLECTIONNEZ VOTRE LOGO</span>
                       <span className="text-[10px] text-[#6b7280]">PNG, JPG, WebP ou GIF · 2 Mo max</span>
                     </>
                   )}
-                  <input
-                    ref={logoInputRef}
-                    id="logo-file-input"
-                    data-testid="logo-file-input"
-                    type="file"
-                    accept="image/png,image/jpeg,image/webp,image/gif"
-                    className="sr-only"
-                    onChange={handleLogoFileChange}
-                  />
+                  <input ref={logoInputRef} id="logo-file-input" data-testid="logo-file-input" type="file" accept="image/png,image/jpeg,image/webp,image/gif" className="sr-only" onChange={handleLogoFileChange} />
                 </label>
-
                 {logoDataUrl ? (
-                  <button
-                    type="button"
-                    onClick={handleRemoveLogo}
-                    className="w-full rounded-full border border-[#E8DFD4] px-4 py-2 text-[14px] font-medium text-[#8B4545] transition hover:bg-[#fdf1e5]"
-                  >
+                  <button type="button" onClick={handleRemoveLogo} className="w-full rounded-full border border-[#E8DFD4] px-4 py-2 text-[12px] font-medium text-[#8B4545] transition hover:bg-[#fdf1e5]">
                     Retirer le logo
                   </button>
                 ) : null}
               </div>
-            </CardContent>
-          </Card>
-        </div>
+            </div>
+          </CardContent>
+        </Card>
       </div>
       </div>
     </PremiumPage>
