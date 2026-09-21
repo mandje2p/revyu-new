@@ -445,7 +445,7 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
               </Button>
               
               {showLanguageDropdown && (
-                <div className="absolute bottom-full left-0 right-0 z-50 mb-1 rounded-[18px] border border-white/10 bg-black/20 shadow-lg">
+                <div className="absolute bottom-full left-0 right-0 z-50 mb-1 rounded-[18px] border border-white/10 bg-black/80 shadow-lg">
                   {languages.map((language) => (
                     <button
                       key={language.code}
@@ -453,7 +453,7 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
                         e.stopPropagation();
                         handleLanguageSelect(language);
                       }}
-                      className="flex w-full items-center space-x-3 px-3 py-2 text-white first:rounded-t-[18px] last:rounded-b-[18px]"
+                      className="flex w-full items-center space-x-3 px-3 py-2 text-white first:rounded-t-[18px] last:rounded-b-[18px] hover:bg-white/10"
                     >
                       <span className="text-sm">{language.flag}</span>
                       <span className="text-[12px]">{language.name}</span>
