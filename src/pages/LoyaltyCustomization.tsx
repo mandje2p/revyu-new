@@ -577,24 +577,19 @@ export const LoyaltyCustomization = (): JSX.Element => {
 
               <div className="mt-3 rounded-[18px] border-0 border-solid border-black bg-white p-3">
                 {games.map((game) => (
-                  <div key={game.id} className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-                    <div className="max-w-xl">
+                  <div key={game.id} className="flex flex-col gap-4">
+                    <div>
                       <div className="text-[13px] font-semibold text-[#2d2d2d]">{game.title}</div>
                       <div className="mt-1.5 text-[14px] leading-5 text-[#6b7280]">
                         La roue de la fortune est actuellement le format diffusé à vos clients.
                       </div>
-                    </div>
-                    <div className="flex shrink-0 justify-center md:justify-end">
-                      <div className="flex flex-col items-center justify-center rounded-[16px] bg-gray-50 px-4 py-3">
-                        {game.id === "wheel" ? (
+                      {game.id === "wheel" && (
+                        <div className="mt-3 flex justify-center">
                           <WheelBWPreview
                             logoDataUrl={logoDataUrl}
                           />
-                        ) : (
-                          <img src={game.image} alt={game.title} className="h-[92px] w-[108px] object-contain" />
-                        )}
-                        <div className="mt-1.5 text-[10px] font-semibold text-[#2d2d2d] text-center">{game.title}</div>
-                      </div>
+                        </div>
+                      )}
                     </div>
                   </div>
                 ))}
@@ -616,15 +611,17 @@ export const LoyaltyCustomization = (): JSX.Element => {
 
               <div className="mt-4 space-y-3">
                 {/* Wheel Preview - Larger */}
-                <div className="flex flex-col items-center justify-center rounded-[18px] bg-white p-6">
-                  <WheelMiniPreview
-                    segmentColor={segmentColor}
-                    lossSegmentColor={lossSegmentColor}
-                    pageTint={pageTint}
-                    bulbColor={bulbColor}
-                    outlineColor={outlineColor}
-                    logoDataUrl={logoDataUrl}
-                  />
+                <div className="flex flex-col items-center justify-center rounded-[18px] bg-white p-8">
+                  <div className="scale-[2.5] origin-center">
+                    <WheelMiniPreview
+                      segmentColor={segmentColor}
+                      lossSegmentColor={lossSegmentColor}
+                      pageTint={pageTint}
+                      bulbColor={bulbColor}
+                      outlineColor={outlineColor}
+                      logoDataUrl={logoDataUrl}
+                    />
+                  </div>
                 </div>
 
                 {/* Logo Upload */}
