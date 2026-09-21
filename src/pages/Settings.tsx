@@ -617,51 +617,17 @@ export const Settings = (): JSX.Element => {
                     ) : null}
                   </div>
 
-                  {!billingAccess.isTrialExpired ? (
-                    <div className="flex flex-wrap gap-2" role="group" aria-label="Changer d’abonnement">
-                      {availableBillingPlans.map((plan) => {
-                        const isSelected = plan.code === selectedPlan;
-                        return (
-                          <button
-                            key={plan.code}
-                            type="button"
-                            onClick={() => {
-                              setSelectedPlan(plan.code);
-                              writeBillingPlanPreference(window.localStorage, plan.code);
-                            }}
-                            className={`rounded-full border px-3.5 py-2 text-[14px] font-medium transition ${
-                              isSelected
-                                ? "text-white shadow-[0_12px_24px_rgba(42,33,70,0.12)]"
-                                : "hover:opacity-80"
-                            }`}
-                            style={{
-                              borderColor: isSelected ? currentTheme.colors.primary : currentTheme.colors.inputBorder,
-                              backgroundColor: isSelected ? currentTheme.colors.primary : currentTheme.colors.panelBackground,
-                              color: isSelected ? '#FFFFFF' : currentTheme.colors.label,
-                            }}
-                            aria-pressed={isSelected}
-                          >
-                            {plan.label}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  ) : null}
-                </div>
-
-                {!billingAccess.isTrialExpired ? (
-                  <div className="mt-3">
-                    <Button
-                      type="button"
-                      onClick={() => void handlePortal()}
-                      disabled={isPortalLoading || !hasPortalAccess}
-                      className={`${actionButtonClassName} w-full sm:w-auto`}
-                    >
-                      <ExternalLinkIcon className="mr-2 h-4 w-4" />
-                      {isPortalLoading ? "Ouverture du portail..." : "Changer d’abonnement"}
-                    </Button>
                   </div>
-                ) : null}
+
+                <Button
+                  type="button"
+                  onClick={() => void handlePortal()}
+                  disabled={isPortalLoading || !hasPortalAccess}
+                  className={`${actionButtonClassName} w-full`}
+                >
+                  <ExternalLinkIcon className="mr-2 h-4 w-4" />
+                  {isPortalLoading ? "Ouverture du portail..." : "Gérer l’abonnement"}
+                </Button>
 
                 {billingMessage ? <p className="mt-2 text-[14px] text-[#2d2448]">{billingMessage}</p> : null}
                 {billingError ? <p className="mt-2 text-[14px] text-red-600">{billingError}</p> : null}
