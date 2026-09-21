@@ -297,9 +297,6 @@ export const LoyaltyPreview = (): JSX.Element => {
               >
                 Tester mon jeu
               </Button>
-              <Button variant="ghost" className="h-auto px-6 py-2 text-[12px] text-[#fdf2e6]">
-                Retour
-              </Button>
             </div>
           </CardContent>
         </Card>

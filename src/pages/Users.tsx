@@ -609,13 +609,13 @@ export const Users = (): JSX.Element => {
                             <Button
                               type="button"
                               variant="outline"
-                              className="mt-3 h-auto min-h-[36px] rounded-[14px] px-3 py-2 text-[12px] text-[#b42318] hover:text-[#7a271a]"
+                              className="mt-3 h-auto min-h-[36px] rounded-[14px] px-2 py-2 text-[11px] text-[#b42318] hover:text-[#7a271a] flex items-center gap-1 whitespace-normal"
                               onClick={() => handleDeletePlayer(entry)}
                               disabled={deletingPlayerId === entry.id}
                               aria-label={`Supprimer ${entry.displayName}`}
                             >
-                              <Trash2Icon className="mr-2 h-4 w-4" />
-                              {deletingPlayerId === entry.id ? "Suppression..." : "Supprimer"}
+                              <Trash2Icon className="h-4 w-4 flex-shrink-0" />
+                              <span>{deletingPlayerId === entry.id ? "Suppression..." : "Supprimer"}</span>
                             </Button>
                           </td>
                           <td className="px-3 py-4 align-top sm:px-4">
