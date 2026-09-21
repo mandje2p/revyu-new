@@ -571,10 +571,10 @@ export const LoyaltyActions = (): JSX.Element => {
 
       <div className="rounded-[28px] bg-[#fdf1e5] p-4 sm:p-6">
       <div className="space-y-6">
-        <div className="flex flex-col gap-3 min-[420px]:flex-row min-[420px]:items-center min-[420px]:justify-between">
-          <div className="min-w-0">
-            <h2 className="text-[18px] font-semibold text-[#2d2d2d] sm:text-[20px]">Actions à réaliser</h2>
-          </div>
+        <div className="rounded-[20px] bg-[#fef3f0] border border-[#f5d5cc] p-4">
+          <p className="text-[12px] leading-5 text-[#8B1A2A] font-medium">
+            ℹ️ Vous pouvez configurer un maximum de <strong>2 actions</strong> par jeu. {rows.length >= MAX_ACTIONS && <span>Limite atteinte.</span>}
+          </p>
         </div>
 
         <Card style={{ backgroundColor: currentTheme.colors.cardBackground }}>
@@ -594,6 +594,7 @@ export const LoyaltyActions = (): JSX.Element => {
                 }}
                 className="h-auto px-4 py-2 text-[12px]"
                 disabled={rows.length >= MAX_ACTIONS}
+                title={rows.length >= MAX_ACTIONS ? "Maximum de 2 actions atteint" : ""}
               >
                 Ajouter une action +
               </Button>

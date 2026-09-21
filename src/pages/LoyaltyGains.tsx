@@ -3,6 +3,7 @@ import { useTheme } from "../contexts/ThemeContext";
 import { Card, CardContent } from "../components/ui/card";
 import { Button } from "../components/ui/button";
 import { ToggleSwitch } from "../components/ui/toggle-switch";
+import { LiquidToggle, GooeyFilter } from "../components/ui/liquid-toggle";
 import { PremiumHero, PremiumPage } from "../components/PremiumPage";
 import { Spinner } from "../components/ui/spinner";
 import { Trash2Icon } from "lucide-react";
@@ -585,19 +586,23 @@ export const LoyaltyGains = (): JSX.Element => {
 
                 <div className="mt-4 grid gap-3 grid-cols-1 md:grid-cols-[1fr_max-content]">
                   <div>
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-4">
                       <span className="text-[18px] font-semibold text-[#2d2d2d]">Jeu 100% gagnant</span>
-                      <ToggleSwitch
-                        checked={alwaysWin}
-                        onCheckedChange={(checked) => {
-                          setAlwaysWin(checked);
-                          if (checked) {
-                            updateLossProbability(0);
-                          } else if (lossProbabilityPct === 0) {
-                            updateLossProbability(DEFAULT_LOSS_PROBABILITY_PCT);
-                          }
-                        }}
-                      />
+                      <div className="relative">
+                        <GooeyFilter />
+                        <LiquidToggle
+                          checked={alwaysWin}
+                          onCheckedChange={(checked) => {
+                            setAlwaysWin(checked);
+                            if (checked) {
+                              updateLossProbability(0);
+                            } else if (lossProbabilityPct === 0) {
+                              updateLossProbability(DEFAULT_LOSS_PROBABILITY_PCT);
+                            }
+                          }}
+                          variant="success"
+                        />
+                      </div>
                     </div>
                     <div className="text-[13px] leading-5 text-[#6b7280] mt-2">
                       Si décoché, une case "Perdu" sera automatiquement ajoutée au jeu.
