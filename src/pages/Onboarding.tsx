@@ -657,15 +657,12 @@ export const Onboarding = (): JSX.Element => {
 
   if (isBootstrapping || !draft) {
     return (
-      <div className="min-h-screen bg-[#F5EFE7] flex items-center justify-center p-4">
-        <div className="w-full max-w-xl rounded-[32px] border border-[#E8DFD4] bg-white p-10 shadow-[0_40px_120px_rgba(92,46,46,0.18)]">
-          <div className="mx-auto mb-6 flex h-14 w-14 items-center justify-center rounded-full bg-[#8B4545] text-white">
-            <SparklesIcon className="h-6 w-6" />
-          </div>
-          <div className="mx-auto h-10 w-10 animate-spin rounded-full border-2 border-[#E8DFD4] border-t-[#8B4545]" />
-          <p className="mt-5 text-center text-sm text-[#5C2E2E]">Préparation de votre espace Nina…</p>
-          {error ? <p className="mt-4 text-center text-sm text-red-600">{error}</p> : null}
-        </div>
+      <div className="min-h-screen bg-[#FDF1E6] flex items-center justify-center">
+        <img
+          src="/icons/ninalogo-head.png"
+          alt="Nina"
+          className="mx-auto h-auto w-[140px] object-contain animate-vibrate"
+        />
       </div>
     );
   }
