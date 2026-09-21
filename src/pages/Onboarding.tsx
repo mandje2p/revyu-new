@@ -468,11 +468,13 @@ export const Onboarding = (): JSX.Element => {
   // Auto-redirect to dashboard after billing confirmation (Bronze or Stripe)
   React.useEffect(() => {
     if (!isBillingConfirmed || stepIndex !== 5 || isBootstrapping || isProfileLoading) return;
-    const timer = setTimeout(() => {
+    const timer = setTimeout(async () => {
+      // Refresh profile one last time to ensure onboarding_completed_at is set before redirect
+      await refreshProfile();
       navigate(redirectPath, { replace: true });
     }, 1500);
     return () => clearTimeout(timer);
-  }, [isBillingConfirmed, stepIndex, isBootstrapping, isProfileLoading, navigate, redirectPath]);
+  }, [isBillingConfirmed, stepIndex, isBootstrapping, isProfileLoading, navigate, redirectPath, refreshProfile]);
 
   const stepProgress = ((stepIndex + 1) / STEPS.length) * 100;
   const totalProbability = React.useMemo(
@@ -554,6 +556,8 @@ export const Onboarding = (): JSX.Element => {
         });
         setStepIndex(5);
         setIsSubmitting(false);
+        // Refresh profile to update onboarding_completed_at before redirect
+        await refreshProfile();
         return;
       }
 
