@@ -35,10 +35,14 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
 
   if (isLoading || (isAuthenticated && isProfileLoading)) {
     return (
-      <div className="min-h-screen bg-[linear-gradient(180deg,#FFFFFF_0%,#DED7EE_100%)] flex items-center justify-center">
+      <div className="min-h-screen bg-[#FDF1E6] flex items-center justify-center">
         <div className="text-center">
-          <div className="w-8 h-8 border-2 border-[#C4BAD9] border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-          <p className="text-[#6b7280] text-[14px]">Loading...</p>
+          <img
+            src="/icons/ninalogo-head.png"
+            alt="Nina"
+            className="mx-auto h-auto w-[140px] object-contain animate-vibrate mb-6"
+          />
+          <p className="text-[#3C2D2D] text-[14px] font-medium">Préparation en cours…</p>
         </div>
       </div>
     );
