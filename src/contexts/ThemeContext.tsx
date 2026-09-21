@@ -269,6 +269,8 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     root.style.setProperty('--theme-label', colors.label);
     root.style.setProperty('--theme-label-secondary', colors.labelSecondary);
     root.style.setProperty('--theme-panel-background', colors.panelBackground);
+    root.style.setProperty('--theme-shell-button', colors.sidebar);
+    root.style.setProperty('--theme-shell-button-hover', colors.sidebarHover);
   }, [currentTheme]);
 
   const setTheme = (themeId: string) => {
