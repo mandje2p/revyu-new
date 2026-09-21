@@ -18,6 +18,7 @@ import { useAuth } from "../hooks/useAuth";
 import { hasPasswordProvider } from "../lib/authProviders";
 import {
   type BillingPlanCode,
+  createCheckoutSession,
   createCustomerPortalSession,
   DEFAULT_BILLING_SNAPSHOT,
   getAvailableBillingPlansForInterval,
@@ -174,14 +175,19 @@ export const Settings = (): JSX.Element => {
     setBillingError("");
     setBillingMessage("");
     try {
-      const result = await createCustomerPortalSession(session.access_token, { returnPath: "/settings" });
-      handleBillingRedirect(result.url);
+      if (hasPortalAccess) {
+        const result = await createCustomerPortalSession(session.access_token, { returnPath: "/settings" });
+        handleBillingRedirect(result.url);
+      } else {
+        const result = await createCheckoutSession(session.access_token, { returnPath: "/settings" });
+        handleBillingRedirect(result.url);
+      }
     } catch (error) {
-      setBillingError(error instanceof Error ? error.message : "Impossible d'ouvrir le portail client Stripe.");
+      setBillingError(error instanceof Error ? error.message : "Impossible d'ouvrir Stripe.");
     } finally {
       setIsPortalLoading(false);
     }
-  }, [handleBillingRedirect, session?.access_token]);
+  }, [hasPortalAccess, handleBillingRedirect, session?.access_token]);
 
   const handleAvatarUpload = useCallback((event: React.ChangeEvent<HTMLInputElement>): void => {
     const file = event.target.files?.[0];
@@ -626,7 +632,11 @@ export const Settings = (): JSX.Element => {
                   className={`${actionButtonClassName} w-full`}
                 >
                   <ExternalLinkIcon className="mr-2 h-4 w-4" />
-                  {isPortalLoading ? "Ouverture du portail..." : "Gérer l’abonnement"}
+                  {isPortalLoading
+                    ? "Ouverture du portail..."
+                    : hasPortalAccess
+                      ? "Gérer l’abonnement"
+                      : "Créer un abonnement"}
                 </Button>
 
                 {billingMessage ? <p className="mt-2 text-[14px] text-[#2d2448]">{billingMessage}</p> : null}

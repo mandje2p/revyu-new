@@ -3,6 +3,7 @@ import { useTheme } from "../contexts/ThemeContext";
 import { Card, CardContent } from "../components/ui/card";
 import { Button } from "../components/ui/button";
 import { PremiumHero, PremiumPage } from "../components/PremiumPage";
+import { useToast } from "../components/Toast";
 import { resolvePlayLink } from "../lib/playLink";
 import { UploadCloudIcon } from "lucide-react";
 import { loadSelectedGameSnapshot, saveThemeAndBranding, syncSnapshotToLocalStorage, type AdminGameSnapshot } from "../lib/adminGame";
@@ -299,6 +300,7 @@ const isAllowedLogoDataUrl = (value: unknown): value is string =>
  */
 export const LoyaltyCustomization = (): JSX.Element => {
   const { currentTheme } = useTheme();
+  const { pushToast } = useToast();
   const [segmentColor, setSegmentColor] = useState("#ff0000");
   const [lossSegmentColor, setLossSegmentColor] = useState("#ffffff");
   const [pageTint, setPageTint] = useState("#3d5afe");
@@ -542,19 +544,24 @@ export const LoyaltyCustomization = (): JSX.Element => {
         <div className="flex items-center justify-between gap-4">
           <div />
           <button
-            onClick={() => {
+            onClick={async () => {
               if (!isSupabaseConfigured || !supabase || !remoteSnapshot) return;
-              saveThemeAndBranding(supabase, window.localStorage, remoteSnapshot, {
-                theme: {
-                  wheel: bulbColor,
-                  segment: segmentColor,
-                  lossSegment: lossSegmentColor,
-                  page: pageTint,
-                  bulbs: bulbColor,
-                  outline: outlineColor,
-                },
-                branding: { logoDataUrl },
-              });
+              try {
+                await saveThemeAndBranding(supabase, window.localStorage, remoteSnapshot, {
+                  theme: {
+                    wheel: bulbColor,
+                    segment: segmentColor,
+                    lossSegment: lossSegmentColor,
+                    page: pageTint,
+                    bulbs: bulbColor,
+                    outline: outlineColor,
+                  },
+                  branding: { logoDataUrl },
+                });
+                pushToast({ message: "Paramètres enregistrés avec succès.", tone: "success" });
+              } catch (error) {
+                pushToast({ message: "Erreur lors de l'enregistrement des paramètres.", tone: "error" });
+              }
             }}
             className="shrink-0 rounded-full bg-[#C9724C] px-4 py-2 text-[14px] font-semibold text-white transition hover:bg-[#b05f3f]"
           >
