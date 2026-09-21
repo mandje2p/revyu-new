@@ -549,62 +549,10 @@ export const GoogleReviews = (): JSX.Element => {
                   Bientôt disponible
                 </div>
               </div>
-              <p className="text-[#6b7280] text-[12px] mb-5">{t("googleReviews.autoReply.subtitle")}</p>
-
-              <div className="space-y-4">
-                <label className="flex items-center justify-between gap-4">
-                  <div>
-                    <div className="text-[12px] font-medium text-[#2d2d2d]">
-                      {t("googleReviews.autoReply.enable")}
-                    </div>
-                    <div className="text-[14px] text-[#6b7280]">
-                      {t("googleReviews.autoReply.enableHint")}
-                    </div>
-                  </div>
-                  <ToggleSwitch
-                    checked={settings.enabled}
-                    onCheckedChange={(checked) => setSettings((s) => ({ ...s, enabled: checked }))}
-                  />
-                </label>
-
-                <div className="flex gap-2">
-                  <div className="text-[12px] font-medium text-[#2d2d2d] mb-2">
-                    {t("googleReviews.autoReply.minRating")}
-                  </div>
-                </div>
-                <div className="flex gap-2">
-                  {[4, 5].map((value) => (
-                    <button
-                      key={value}
-                      type="button"
-                      onClick={() => setSettings((s) => ({ ...s, minRating: value as 4 | 5 }))}
-                      className={getGoogleReviewsButtonClassName(settings.minRating !== value)}
-                    >
-                      {t("googleReviews.autoReply.minRatingValue").replace("{rating}", String(value))}
-                    </button>
-                  ))}
-                </div>
-                <div>
-                  <div className="text-[12px] font-medium text-[#2d2d2d] mb-2">
-                    {t("googleReviews.autoReply.template")}
-                  </div>
-                  <textarea
-                    value={settings.template}
-                    onChange={(e) => setSettings((s) => ({ ...s, template: e.target.value }))}
-                    rows={7}
-                    className="w-full rounded-[16px] border border-gray-200 bg-white px-3 py-2 text-[12px] text-[#2d2d2d] focus:outline-none focus:ring-2 focus:ring-[var(--theme-primary)]"
-                  />
-                  <p className="text-[10px] text-[#9ca3af] mt-2">
-                    {t("googleReviews.autoReply.variablesHint")}
-                  </p>
-                </div>
-
-                <Button
-                  onClick={handleSave}
-                  className={cn(getGoogleReviewsButtonClassName(), "w-full")}
-                >
-                  {saved ? t("googleReviews.autoReply.saved") : t("googleReviews.autoReply.save")}
-                </Button>
+              <div className="rounded-[14px] border border-[#FCD34D] bg-[#FFFBEB] p-4">
+                <p className="text-[13px] text-[#92400E]">
+                  Cette fonctionnalité sera bientôt disponible. Elle vous permettra de configurer des réponses automatiques pour vos avis Google.
+                </p>
               </div>
             </CardContent>
           </Card>
