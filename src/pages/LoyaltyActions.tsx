@@ -769,7 +769,7 @@ export const LoyaltyActions = (): JSX.Element => {
                   Choisissez une plateforme à ajouter. Si elle n'est pas encore active, elle sera activée automatiquement dans “Accueil &amp; performance”.
                 </div>
               </div>
-              <Button variant="ghost" onClick={closeModal} className="h-auto p-2 rounded-full hover:bg-gray-100" aria-label="Fermer">
+              <Button variant="ghost" onClick={closeModal} className="h-auto p-2 rounded-full" aria-label="Fermer">
                 <XIcon className="w-4 h-4 text-[#6b7280]" />
               </Button>
             </div>

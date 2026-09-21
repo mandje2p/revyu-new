@@ -4,20 +4,20 @@ import * as React from "react";
 import { cn } from "../../lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[18px] text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[18px] text-sm font-medium focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
   {
     variants: {
       variant: {
         default:
-          "bg-[#791F1D] text-[#F4E7D7] border-0",
+          "bg-[#C9724C] text-[#FFFFFF] border-0",
         destructive:
-          "bg-[#791F1D] text-[#F4E7D7] border-0",
+          "bg-[#C9724C] text-[#FFFFFF] border-0",
         outline:
-          "bg-[#791F1D] text-[#F4E7D7] border-0",
+          "bg-[#C9724C] text-[#FFFFFF] border-0",
         secondary:
-          "bg-[#791F1D] text-[#F4E7D7] border-0",
-        ghost: "bg-[#791F1D] text-[#F4E7D7] border-0",
-        link: "text-[#791F1D] underline-offset-4",
+          "bg-[#C9724C] text-[#FFFFFF] border-0",
+        ghost: "bg-[#C9724C] text-[#FFFFFF] border-0",
+        link: "text-[#C9724C] underline-offset-4",
       },
       size: {
         default: "h-9 px-4 py-2",
