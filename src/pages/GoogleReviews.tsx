@@ -401,8 +401,8 @@ export const GoogleReviews = (): JSX.Element => {
   return (
     <PremiumPage>
       <PremiumHero
-        title="Réputation Google"
-        description="Synchronisez la note, les avis récents et votre stratégie de réponse automatique dans une expérience alignée avec l'onboarding premium."
+        title={t("googleReviews.title")}
+        description={t("googleReviews.description")}
         actions={
           <div className="w-full max-w-[640px]">
             <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-end">
@@ -410,13 +410,13 @@ export const GoogleReviews = (): JSX.Element => {
                 {isPlaceIdLocked ? (
                   <div className="space-y-2">
                     <div className="rounded-[18px] border border-white/12 bg-white/10 px-4 py-3 text-white/88">
-                      <div className="text-[14px] text-white/60">Établissement configuré dans Business</div>
+                      <div className="text-[14px] text-white/60">{t("googleReviews.lockedPlaceLabel")}</div>
                       <div className="mt-1 break-all text-[12px] font-medium">{lockedPlaceId}</div>
                     </div>
                     <div className="flex items-center justify-between gap-3">
-                      <div className="text-[14px] text-white/68">Pour changer le Google Place ID, modifiez la fiche Business.</div>
+                      <div className="text-[14px] text-white/68">{t("googleReviews.changeInBusiness")}</div>
                       <Button asChild className={getGoogleReviewsButtonClassName(true)}>
-                        <Link to="/business">Ouvrir Business</Link>
+                        <Link to="/business">{t("googleReviews.openBusiness")}</Link>
                       </Button>
                     </div>
                   </div>
@@ -424,8 +424,8 @@ export const GoogleReviews = (): JSX.Element => {
                   <>
                     <GooglePlaceSearchInput
                       id="google-place-search"
-                      label="Rechercher un établissement"
-                      placeholder="Tapez un nom, une adresse…"
+                      label={t("googleReviews.searchLabel")}
+                      placeholder={t("googleReviews.searchPlaceholder")}
                       placeId={placeIdInput}
                       onPlaceIdChange={handlePlaceIdChange}
                     />
@@ -443,7 +443,7 @@ export const GoogleReviews = (): JSX.Element => {
                     .catch((error) => {
                       setIsSyncing(false);
                       setSyncPayload(null);
-                      setSyncError(error instanceof Error ? error.message : "Impossible de synchroniser Google Places");
+                      setSyncError(error instanceof Error ? error.message : t("googleReviews.syncing"));
                     })
                     .finally(() => {
                       setIsSyncing(false);
@@ -451,7 +451,7 @@ export const GoogleReviews = (): JSX.Element => {
                 }}
                 disabled={isSyncing}
               >
-                {isSyncing ? "Synchronisation…" : "Synchroniser"}
+                {isSyncing ? t("googleReviews.syncing") : t("googleReviews.sync")}
               </Button>
             </div>
           </div>
@@ -481,15 +481,15 @@ export const GoogleReviews = (): JSX.Element => {
             ) : syncPayload ? (
               <div className="space-y-4">
                 <div className="rounded-[18px] border border-gray-100 bg-white px-4 py-3">
-                  <div className="text-[10px] uppercase tracking-wide text-[#9ca3af]">Note Google</div>
+                  <div className="text-[10px] uppercase tracking-wide text-[#9ca3af]">{t("googleReviews.ratingLabel")}</div>
                   <div className="mt-2 flex items-center gap-3">
                     <div className="text-[22px] font-semibold text-[#2d2d2d]">
                       {typeof syncPayload.averageRating === "number" ? syncPayload.averageRating.toFixed(1) : "—"}
                     </div>
                     <div className="text-[12px] text-[#6b7280]">
                       {typeof syncPayload.totalReviewCount === "number"
-                        ? `${syncPayload.totalReviewCount} avis`
-                        : "Nombre d'avis indisponible"}
+                        ? t("googleReviews.reviewCount").replace("{count}", syncPayload.totalReviewCount.toString())
+                        : t("googleReviews.reviewCountUnavailable")}
                     </div>
                   </div>
                   {syncPayload.placeName || syncPayload.placeId ? (
@@ -500,7 +500,7 @@ export const GoogleReviews = (): JSX.Element => {
                 </div>
 
                 {syncPayload.reviews.length === 0 ? (
-                  <div className="text-[12px] text-[#6b7280]">Aucun avis récupéré.</div>
+                  <div className="text-[12px] text-[#6b7280]">{t("googleReviews.noReviewsMessage")}</div>
                 ) : (
                   <div className="space-y-3">
                     {syncPayload.reviews.map((review) => (
@@ -531,9 +531,9 @@ export const GoogleReviews = (): JSX.Element => {
             ) : (
               <div className="min-h-[220px] flex items-center justify-center">
                 <div className="text-center">
-                  <div className="text-[14px] font-semibold text-[#2d2d2d]">Aucune donnée synchronisée</div>
+                  <div className="text-[14px] font-semibold text-[#2d2d2d]">{t("googleReviews.emptyStateTitle")}</div>
                   <p className="text-[12px] text-[#6b7280] mt-2">
-                    Cliquez sur Synchroniser pour récupérer la note et les derniers avis Google.
+                    {t("googleReviews.emptyStateMessage")}
                   </p>
                 </div>
               </div>
@@ -546,12 +546,12 @@ export const GoogleReviews = (): JSX.Element => {
               <div className="flex items-start justify-between gap-3 mb-3">
                 <h2 className="text-[#2d2d2d] text-[16px] font-semibold">{t("googleReviews.autoReply.title")}</h2>
                 <div className="inline-flex items-center rounded-full bg-[#FEF3C7] px-3 py-1 text-[11px] font-medium text-[#92400E] whitespace-nowrap">
-                  Bientôt disponible
+                  {t("googleReviews.comingSoonBadge")}
                 </div>
               </div>
               <div className="rounded-[14px] border border-[#FCD34D] bg-[#FFFBEB] p-4">
                 <p className="text-[13px] text-[#92400E]">
-                  Cette fonctionnalité sera bientôt disponible. Elle vous permettra de configurer des réponses automatiques pour vos avis Google.
+                  {t("googleReviews.comingSoonMessage")}
                 </p>
               </div>
             </CardContent>

@@ -4,7 +4,9 @@ import { Card, CardContent } from "../components/ui/card";
 import { Button } from "../components/ui/button";
 import { BrandLogo } from "../components/BrandLogo";
 import { PremiumHero, PremiumPage } from "../components/PremiumPage";
+import { QuickActionsCarousel } from "../components/QuickActionsCarousel";
 import { useTheme } from "../contexts/ThemeContext";
+import { useLanguage } from "../contexts/LanguageContext";
 import { BadgeCheckIcon, ExternalLinkIcon, PlusIcon } from "lucide-react";
 import { getEnabledActions, setEnabledActions as persistEnabledActions, type LoyaltyActionSource } from "../lib/actionsEnabled";
 import { loadSelectedGameSnapshot, saveEnabledActions, syncSnapshotToLocalStorage, type AdminGameSnapshot } from "../lib/adminGame";
@@ -59,6 +61,7 @@ type ActionCard = {
 export const LoyaltyPerformance = (): JSX.Element => {
   const navigate = useNavigate();
   const { currentTheme } = useTheme();
+  const { t } = useLanguage();
   const [enabledActions, setEnabledActions] = useState<Set<LoyaltyActionSource>>(() => {
     if (typeof window === "undefined") return new Set(getEnabledActions());
     const configured = readConfiguredActionSourcesFromStorage();
@@ -206,27 +209,16 @@ export const LoyaltyPerformance = (): JSX.Element => {
           <div className="lg:col-span-3 space-y-6">
             <Card style={{ backgroundColor: currentTheme.colors.cardBackground }}>
               <CardContent className="p-6">
-                <div className="text-[#2d2d2d] text-[14px] font-semibold mb-4">Actions rapides</div>
-                <div className="space-y-2">
-                  {[
-                    { label: "Activer les réponses auto aux avis", hint: "Gagnez du temps", onClick: () => navigate("/google-reviews") },
-                    { label: "Générer mon QR code", hint: "À afficher en caisse", onClick: () => navigate("/loyalty/preview") },
-                    { label: "Ajouter une action", hint: "Avis, jeu, réseau social...", onClick: () => navigate("/loyalty/actions?addAction=1") },
-                    { label: "Contactez-nous", hint: "On répond vite", onClick: () => navigate("/faq") },
-                  ].map((action) => (
-                    <button
-                      key={action.label}
-                      type="button"
-                      onClick={action.onClick}
-                      className="w-full flex items-start gap-3 rounded-[16px] px-3 py-3 bg-transparent border-2 border-solid border-[#791F1D] text-left"
-                    >
-                      <div className="min-w-0">
-                        <div className="text-[12px] font-medium text-[#2d2d2d]">{action.label}</div>
-                        <div className="text-[10px] text-[#6b7280] mt-0.5">{action.hint}</div>
-                      </div>
-                    </button>
-                  ))}
-                </div>
+                <div className="text-[#2d2d2d] text-[14px] font-semibold mb-4">{t('loyalty.quickActions')}</div>
+                <QuickActionsCarousel
+                  actions={[
+                    { label: t('loyalty.autoReviewResponses'), hint: t('loyalty.saveTime'), onClick: () => navigate("/google-reviews") },
+                    { label: t('loyalty.generateQRCode'), hint: t('loyalty.displayAtCheckout'), onClick: () => navigate("/loyalty/preview") },
+                    { label: t('loyalty.addAction'), hint: t('loyalty.reviewGameSocial'), onClick: () => navigate("/loyalty/actions?addAction=1") },
+                    { label: t('loyalty.contactUs'), hint: t('loyalty.weReplyFast'), onClick: () => navigate("/faq") },
+                  ]}
+                  itemsPerPage={1}
+                />
               </CardContent>
             </Card>
           </div>
@@ -250,7 +242,7 @@ export const LoyaltyPerformance = (): JSX.Element => {
               </Button>
             </div>
 
-            <div className="mt-5 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="mt-5 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
               {actions.map((action) => {
                 const actionId = action.id as LoyaltyActionSource;
                 const isActive = enabledActions.has(actionId);

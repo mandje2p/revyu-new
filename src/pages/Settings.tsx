@@ -12,6 +12,7 @@ import {
 
 import { Button } from "../components/ui/button";
 import { useTheme } from "../contexts/ThemeContext";
+import { useLanguage } from "../contexts/LanguageContext";
 import { PremiumHero, PremiumPage, PremiumPanel } from "../components/PremiumPage";
 import { useToast } from "../components/Toast";
 import { useAuth } from "../hooks/useAuth";
@@ -41,21 +42,23 @@ const actionButtonClassName =
 
 /**
  * Retourne le libellé accessible du bouton d'affichage/masquage d'un mot de passe.
+ * Utilise la langue active pour générer le label aria-label approprié.
  *
  * @param {PasswordField} field Champ mot de passe concerné.
  * @param {boolean} isVisible Indique si la valeur est actuellement visible.
- * @returns {string} Texte d'aria-label en français adapté à l'état courant.
+ * @param {function} t Fonction de traduction.
+ * @returns {string} Texte d'aria-label adapté à l'état courant et à la langue.
  * @example
- * getPasswordToggleLabel("current", false);
+ * getPasswordToggleLabel("current", false, t);
  */
-const getPasswordToggleLabel = (field: PasswordField, isVisible: boolean): string => {
+const getPasswordToggleLabel = (field: PasswordField, isVisible: boolean, t: (key: string) => string): string => {
   const fieldLabels: Record<PasswordField, string> = {
-    current: "le mot de passe actuel",
-    new: "le nouveau mot de passe",
-    confirm: "la confirmation du nouveau mot de passe",
+    current: t("settings.password.current"),
+    new: t("settings.password.new"),
+    confirm: t("settings.password.confirm"),
   };
 
-  return `${isVisible ? "Masquer" : "Afficher"} ${fieldLabels[field]}`;
+  return `${isVisible ? t("common.hide") : t("common.show")} ${fieldLabels[field]}`;
 };
 
 /**
@@ -70,6 +73,7 @@ export const Settings = (): JSX.Element => {
   const { user, session } = useAuth();
   const { pushToast } = useToast();
   const { currentTheme } = useTheme();
+  const { t } = useLanguage();
   const billingPlans = useMemo(() => getBillingPlanOptions(), []);
   const [profile, setProfile] = useState({
     name: "",
@@ -139,7 +143,7 @@ export const Settings = (): JSX.Element => {
   const refreshBilling = useCallback(async (): Promise<void> => {
     if (!user || !isSupabaseConfigured || !supabase) {
       setBillingSnapshot(DEFAULT_BILLING_SNAPSHOT);
-      setBillingError(isSupabaseConfigured ? "" : "Supabase n'est pas configuré pour charger la facturation.");
+      setBillingError(isSupabaseConfigured ? "" : t("error.billingNotConfigured"));
       return;
     }
 
@@ -149,9 +153,9 @@ export const Settings = (): JSX.Element => {
       setBillingError("");
     } catch (error) {
       setBillingSnapshot(DEFAULT_BILLING_SNAPSHOT);
-      setBillingError(error instanceof Error ? error.message : "Impossible de charger la facturation.");
+      setBillingError(error instanceof Error ? error.message : t("error.billingLoadFailed"));
     }
-  }, [user]);
+  }, [user, t]);
 
   useEffect(() => {
     refreshBilling().catch(() => null);
@@ -169,7 +173,7 @@ export const Settings = (): JSX.Element => {
 
   const handlePortal = useCallback(async (): Promise<void> => {
     if (!session?.access_token) {
-      setBillingError("Session invalide ou expirée.");
+      setBillingError(t("error.sessionInvalid"));
       return;
     }
 
@@ -181,18 +185,18 @@ export const Settings = (): JSX.Element => {
         const result = await createCustomerPortalSession(session.access_token, { returnPath: "/settings" });
         handleBillingRedirect(result.url);
       } catch (error) {
-        setBillingError(error instanceof Error ? error.message : "Impossible d'ouvrir le portail Stripe.");
+        setBillingError(error instanceof Error ? error.message : t("error.stripPortalFailed"));
       } finally {
         setIsPortalLoading(false);
       }
     } else {
       setShowPlanModal(true);
     }
-  }, [billingSnapshot.stripeCustomerId, handleBillingRedirect, session?.access_token]);
+  }, [billingSnapshot.stripeCustomerId, handleBillingRedirect, session?.access_token, t]);
 
   const handleSelectPlan = useCallback(async (plan: BillingPlanCode): Promise<void> => {
     if (!session?.access_token) {
-      setBillingError("Session invalide ou expirée.");
+      setBillingError(t("error.sessionInvalid"));
       return;
     }
 
@@ -204,11 +208,11 @@ export const Settings = (): JSX.Element => {
       const result = await createCheckoutSession(session.access_token, { returnPath: "/settings", plan });
       handleBillingRedirect(result.url);
     } catch (error) {
-      setBillingError(error instanceof Error ? error.message : "Impossible d'ouvrir Stripe.");
+      setBillingError(error instanceof Error ? error.message : t("error.stripeCheckoutFailed"));
     } finally {
       setIsPortalLoading(false);
     }
-  }, [handleBillingRedirect, session?.access_token]);
+  }, [handleBillingRedirect, session?.access_token, t]);
 
   const handleAvatarUpload = useCallback((event: React.ChangeEvent<HTMLInputElement>): void => {
     const file = event.target.files?.[0];
@@ -217,34 +221,34 @@ export const Settings = (): JSX.Element => {
     reader.onload = () => {
       if (typeof reader.result === "string") {
         setAvatarUrl(reader.result);
-        setBillingMessage("Photo de profil prête à être enregistrée.");
+        setBillingMessage(t("settings.avatar.readyToSave"));
       }
     };
     reader.readAsDataURL(file);
     event.target.value = "";
-  }, []);
+  }, [t]);
 
   const handleAvatarRemove = useCallback((): void => {
     setAvatarUrl(null);
-    setBillingMessage("Photo de profil supprimée. Enregistrez pour confirmer.");
-  }, []);
+    setBillingMessage(t("settings.avatar.removed"));
+  }, [t]);
 
   const handleUpdateEmail = useCallback(async (): Promise<void> => {
     const trimmed = newEmail.trim().toLowerCase();
     if (!trimmed) {
-      pushToast({ message: "Veuillez saisir une adresse e-mail.", tone: "error" });
+      pushToast({ message: t("validation.emailRequired"), tone: "error" });
       return;
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
-      pushToast({ message: "Adresse e-mail invalide.", tone: "error" });
+      pushToast({ message: t("validation.emailInvalid"), tone: "error" });
       return;
     }
     if (trimmed === (user?.email ?? "").toLowerCase()) {
-      pushToast({ message: "Cette adresse est identique à votre e-mail actuel.", tone: "error" });
+      pushToast({ message: t("validation.emailSameAsCurrent"), tone: "error" });
       return;
     }
     if (!isSupabaseConfigured || !supabase) {
-      pushToast({ message: "Supabase n'est pas configuré.", tone: "error" });
+      pushToast({ message: t("error.supabaseNotConfigured"), tone: "error" });
       return;
     }
 
@@ -260,42 +264,42 @@ export const Settings = (): JSX.Element => {
         pushToast({
           tone: "error",
           message: isRateLimit
-            ? "Trop de tentatives. Supabase bloque les changements d'e-mail pendant ~1 heure. Réessaie plus tard ou utilise un autre navigateur."
-            : message || "Impossible de mettre à jour l'e-mail.",
+            ? t("error.emailRateLimit")
+            : message || t("error.emailUpdateFailed"),
         });
         return;
       }
       pushToast({
         tone: "success",
-        message: `E-mail de confirmation envoyé à ${trimmed}.`,
+        message: t("success.emailConfirmationSent").replace("{email}", trimmed),
       });
       setNewEmail("");
     } catch (error) {
       pushToast({
         tone: "error",
-        message: error instanceof Error ? error.message : "Erreur inattendue.",
+        message: error instanceof Error ? error.message : t("error.unexpected"),
       });
     } finally {
       setIsUpdatingEmail(false);
     }
-  }, [newEmail, user?.email, pushToast]);
+  }, [newEmail, user?.email, pushToast, t]);
 
   const handleSetSocialPassword = useCallback(async (): Promise<void> => {
     const { password, confirm } = socialPasswordDraft;
     if (password.length < 8) {
-      pushToast({ message: "Le mot de passe doit contenir au moins 8 caractères.", tone: "error" });
+      pushToast({ message: t("validation.passwordTooShort"), tone: "error" });
       return;
     }
     if (!/(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/.test(password)) {
-      pushToast({ message: "Le mot de passe doit contenir majuscule, minuscule et chiffre.", tone: "error" });
+      pushToast({ message: t("validation.passwordWeak"), tone: "error" });
       return;
     }
     if (password !== confirm) {
-      pushToast({ message: "Les mots de passe ne correspondent pas.", tone: "error" });
+      pushToast({ message: t("validation.passwordMismatch"), tone: "error" });
       return;
     }
     if (!isSupabaseConfigured || !supabase) {
-      pushToast({ message: "Supabase n'est pas configuré.", tone: "error" });
+      pushToast({ message: t("error.supabaseNotConfigured"), tone: "error" });
       return;
     }
 
@@ -305,22 +309,22 @@ export const Settings = (): JSX.Element => {
       if (error) {
         pushToast({
           tone: "error",
-          message: error.message || "Impossible de définir le mot de passe.",
+          message: error.message || t("settings.socialPassword.setSuccess"),
         });
         return;
       }
-      pushToast({ tone: "success", message: "Mot de passe défini. Vous pouvez maintenant vous connecter avec votre e-mail." });
+      pushToast({ tone: "success", message: t("settings.socialPassword.setSuccess") });
       setSocialPasswordDraft({ password: "", confirm: "" });
       setShowSocialPasswordForm(false);
     } catch (error) {
       pushToast({
         tone: "error",
-        message: error instanceof Error ? error.message : "Erreur inattendue.",
+        message: error instanceof Error ? error.message : t("error.unexpected"),
       });
     } finally {
       setIsSettingSocialPassword(false);
     }
-  }, [socialPasswordDraft, pushToast]);
+  }, [socialPasswordDraft, pushToast, t]);
 
   const handlePasswordChange = (): void => {
     setPasswordErrors({
@@ -334,7 +338,7 @@ export const Settings = (): JSX.Element => {
     if (!passwordData.currentPassword) {
       setPasswordErrors((prev) => ({
         ...prev,
-        current: "Le mot de passe actuel est requis",
+        current: t("settings.passwordSecurity.errors.currentRequired"),
       }));
       return;
     }
@@ -342,28 +346,28 @@ export const Settings = (): JSX.Element => {
     if (passwordData.newPassword.length < 8) {
       setPasswordErrors((prev) => ({
         ...prev,
-        new: "Le mot de passe doit contenir au moins 8 caractères",
+        new: t("settings.passwordSecurity.errors.tooShort"),
       }));
       return;
     }
     if (!/(?=.*[a-z])/.test(passwordData.newPassword)) {
       setPasswordErrors((prev) => ({
         ...prev,
-        new: "Le mot de passe doit contenir au moins une minuscule",
+        new: t("settings.passwordSecurity.errors.needsLowercase"),
       }));
       return;
     }
     if (!/(?=.*[A-Z])/.test(passwordData.newPassword)) {
       setPasswordErrors((prev) => ({
         ...prev,
-        new: "Le mot de passe doit contenir au moins une majuscule",
+        new: t("settings.passwordSecurity.errors.needsUppercase"),
       }));
       return;
     }
     if (!/(?=.*\d)/.test(passwordData.newPassword)) {
       setPasswordErrors((prev) => ({
         ...prev,
-        new: "Le mot de passe doit contenir au moins un chiffre",
+        new: t("settings.passwordSecurity.errors.needsDigit"),
       }));
       return;
     }
@@ -371,13 +375,13 @@ export const Settings = (): JSX.Element => {
     if (passwordData.newPassword !== passwordData.confirmPassword) {
       setPasswordErrors((prev) => ({
         ...prev,
-        confirm: "Les mots de passe ne correspondent pas",
+        confirm: t("settings.passwordSecurity.errors.mismatch"),
       }));
       return;
     }
 
     setTimeout(() => {
-      setPasswordSuccess("Mot de passe mis à jour avec succès.");
+      setPasswordSuccess(t("settings.passwordSecurity.success"));
       setPasswordData({
         currentPassword: "",
         newPassword: "",
@@ -392,6 +396,9 @@ export const Settings = (): JSX.Element => {
       [field]: !prev[field],
     }));
   };
+
+  const getToggleLabel = (field: PasswordField): string =>
+    getPasswordToggleLabel(field, showPasswords[field], t);
 
   const statusLabel = useMemo(() => getBillingStatusLabel(billingSnapshot.subscriptionStatus), [billingSnapshot.subscriptionStatus]);
   const statusTone = useMemo(() => getBillingStatusTone(billingSnapshot.subscriptionStatus), [billingSnapshot.subscriptionStatus]);
@@ -427,8 +434,8 @@ export const Settings = (): JSX.Element => {
   return (
     <PremiumPage>
       <PremiumHero
-        title="Paramètres du compte"
-        description="Gérez votre profil, votre sécurité et la facturation Stripe synchronisée dans Supabase."
+        title={t("settings.title")}
+        description={t("settings.description")}
         className="px-4 py-3 sm:px-5 sm:py-4"
         meta={
           <>
@@ -445,12 +452,12 @@ export const Settings = (): JSX.Element => {
         <PremiumPanel className="p-3.5 sm:p-4 lg:p-5">
           <div className="flex flex-col gap-2.5 lg:flex-row lg:items-start lg:justify-between">
             <div>
-              <h2 className="text-[20px] font-semibold" style={{ color: currentTheme.colors.label }}>Profil administrateur</h2>
+              <h2 className="text-[20px] font-semibold" style={{ color: currentTheme.colors.label }}>{t("settings.profileSection.title")}</h2>
               <p className="mt-1 max-w-2xl text-[14px] leading-5" style={{ color: currentTheme.colors.labelSecondary }}>
-                Identité du compte et coordonnées visibles dans votre espace premium.
+                {t("settings.profileSection.description")}
               </p>
             </div>
-            <Button className={`${actionButtonClassName} w-full sm:w-auto`}>Enregistrer les modifications</Button>
+            <Button className={`${actionButtonClassName} w-full sm:w-auto`}>{t("settings.profileSection.save")}</Button>
           </div>
 
           <div className="mt-3 grid gap-3 lg:grid-cols-[240px_minmax(0,1fr)]">
@@ -460,7 +467,7 @@ export const Settings = (): JSX.Element => {
                   {avatarUrl ? (
                     <img
                       src={avatarUrl}
-                      alt="Avatar du compte"
+                      alt={t("settings.profileSection.title")}
                       className="h-full w-full object-cover"
                       referrerPolicy="no-referrer"
                     />
@@ -476,14 +483,14 @@ export const Settings = (): JSX.Element => {
                 />
               </div>
               <div className="mt-3 text-center">
-                <div className="text-[14px] font-semibold" style={{ color: currentTheme.colors.label }}>{profile.name || "Compte premium"}</div>
-                <div className="mt-1 text-[10px] font-semibold uppercase tracking-[0.24em]" style={{ color: currentTheme.colors.labelSecondary }}>Premium</div>
+                <div className="text-[14px] font-semibold" style={{ color: currentTheme.colors.label }}>{profile.name || t("settings.profileSection.defaultName")}</div>
+                <div className="mt-1 text-[10px] font-semibold uppercase tracking-[0.24em]" style={{ color: currentTheme.colors.labelSecondary }}>{t("settings.profileSection.badge")}</div>
               </div>
               <div className="mt-3 flex w-full gap-2">
                 <label
                   className={`${actionButtonClassName} flex-1 cursor-pointer text-center`}
                 >
-                  Téléverser
+                  {t("settings.profileSection.upload")}
                   <input
                     type="file"
                     accept="image/*"
@@ -497,7 +504,7 @@ export const Settings = (): JSX.Element => {
                   disabled={!avatarUrl}
                   className={`${actionButtonClassName} flex-1 px-3 disabled:cursor-not-allowed disabled:opacity-50`}
                 >
-                  Retirer
+                  {t("settings.profileSection.remove")}
                 </Button>
               </div>
             </div>
@@ -506,15 +513,15 @@ export const Settings = (): JSX.Element => {
               <div className="rounded-[20px] border p-3.5 shadow-[0_10px_24px_rgba(87,54,145,0.06)]" style={{ backgroundColor: currentTheme.colors.panelBackground, borderColor: currentTheme.colors.inputBorder }}>
                 <h3 className="flex items-center gap-2 text-[14px] font-semibold" style={{ color: currentTheme.colors.label }}>
                   <UserIcon className="h-4 w-4" />
-                  Informations du profil
+                  {t("settings.profile.title")}
                 </h3>
                 <p className="mt-1 text-[14px] leading-5" style={{ color: currentTheme.colors.labelSecondary }}>
-                  Conservez un compte à jour sans alourdir la navigation sur cette page.
+                  {t("settings.profile.description")}
                 </p>
                 <div className="mt-3 grid gap-3 sm:grid-cols-2">
                   <div>
                     <label htmlFor="settings-full-name" className="mb-1.5 block text-[14px] font-medium uppercase tracking-[0.18em]" style={{ color: currentTheme.colors.labelSecondary }}>
-                      Nom complet
+                      {t("settings.profile.fullName")}
                     </label>
                     <input
                       id="settings-full-name"
@@ -535,7 +542,7 @@ export const Settings = (): JSX.Element => {
 
                   <div>
                     <label htmlFor="settings-email" className="mb-1.5 block text-[14px] font-medium uppercase tracking-[0.18em]" style={{ color: currentTheme.colors.labelSecondary }}>
-                      Adresse e-mail
+                      {t("settings.profile.email")}
                     </label>
                     <input
                       id="settings-email"
@@ -558,18 +565,18 @@ export const Settings = (): JSX.Element => {
                 <div className="mt-3 rounded-[16px] border p-3" style={{ backgroundColor: currentTheme.colors.inputBackground, borderColor: currentTheme.colors.inputBorder }}>
                   <div className="flex items-center gap-2">
                     <MailIcon className="h-4 w-4" style={{ color: currentTheme.colors.labelSecondary }} />
-                    <h4 className="text-[12px] font-semibold" style={{ color: currentTheme.colors.label }}>Changer d'adresse e-mail</h4>
+                    <h4 className="text-[12px] font-semibold" style={{ color: currentTheme.colors.label }}>{t("settings.email.title")}</h4>
                   </div>
                   <p className="mt-1 text-[14px] leading-5" style={{ color: currentTheme.colors.labelSecondary }}>
-                    Saisissez une nouvelle adresse : Supabase enverra un lien de confirmation à cette adresse pour valider le changement.
+                    {t("settings.email.description")}
                   </p>
                   <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-center">
                     <input
                       type="email"
                       inputMode="email"
                       autoComplete="email"
-                      placeholder="nouvelle@adresse.fr"
-                      aria-label="Nouvelle adresse e-mail"
+                      placeholder={t("settings.email.placeholder")}
+                      aria-label={t("settings.email.title")}
                       data-testid="settings-new-email"
                       value={newEmail}
                       onChange={(event) => setNewEmail(event.target.value)}
@@ -589,7 +596,7 @@ export const Settings = (): JSX.Element => {
                       disabled={isUpdatingEmail || !newEmail.trim()}
                       className={`${actionButtonClassName} w-full sm:w-auto`}
                     >
-                      {isUpdatingEmail ? "Envoi..." : "Mettre à jour"}
+                      {isUpdatingEmail ? t("settings.email.updating") : t("settings.email.update")}
                     </Button>
                   </div>
                 </div>
@@ -600,34 +607,34 @@ export const Settings = (): JSX.Element => {
                   <div>
                     <h3 className="flex items-center gap-2 text-[14px] font-semibold" style={{ color: currentTheme.colors.label }}>
                       <CreditCardIcon className="h-4 w-4" />
-                      Abonnement Stripe
+                      {t("settings.billing.title")}
                     </h3>
                     <p className="mt-1 text-[14px] leading-5" style={{ color: currentTheme.colors.labelSecondary }}>
-                      Statut de l’abonnement et changement de plan en un coup d’œil.
+                      {t("settings.billing.description")}
                     </p>
                   </div>
                   <span
                     data-testid="settings-billing-status"
                     className={`inline-flex shrink-0 rounded-full border px-3 py-1 text-[14px] font-medium ${statusBadgeClassName}`}
                   >
-                    {billingAccess.isTrialExpired ? "Période d'essai expirée" : statusLabel}
+                    {billingAccess.isTrialExpired ? t("settings.billing.trialExpired") : statusLabel}
                   </span>
                 </div>
 
                 <div className="mt-3 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                   <div>
-                    <p className="text-[10px] uppercase tracking-[0.2em]" style={{ color: currentTheme.colors.labelSecondary }}>Offre actuelle</p>
+                    <p className="text-[10px] uppercase tracking-[0.2em]" style={{ color: currentTheme.colors.labelSecondary }}>{t("settings.billing.currentOffer")}</p>
                     <p className="mt-1 text-[15px] font-semibold" style={{ color: currentTheme.colors.label }} data-testid="settings-current-offer">
                       {billingAccess.isTrialExpired
-                        ? "Période d'essai expirée"
+                        ? t("settings.billing.trialExpired")
                         : `${billingSnapshot.planName} · ${billingIntervalLabel}`}
                     </p>
                     <p className="mt-1 text-[14px]" style={{ color: currentTheme.colors.labelSecondary }}>
                       {billingAccess.isTrialExpired
-                        ? "Votre essai gratuit de 7 jours est terminé. Souscrivez à un abonnement pour relancer votre jeu."
+                        ? t("settings.billing.trialEndedMessage")
                         : billingSnapshot.cancelAtPeriodEnd
-                          ? "Résiliation prévue en fin de période."
-                          : "Renouvellement automatique selon le plan choisi."}
+                          ? t("settings.billing.cancelledAtPeriodEnd")
+                          : t("settings.billing.autoRenewal")}
                     </p>
                     {billingAccess.isTrialExpired ? (
                       <div className="mt-3">
@@ -638,7 +645,7 @@ export const Settings = (): JSX.Element => {
                           className={`${actionButtonClassName} w-full sm:w-auto`}
                         >
                           <ExternalLinkIcon className="mr-2 h-4 w-4" />
-                          {isPortalLoading ? "Ouverture du portail..." : "Changer d’abonnement via Stripe"}
+                          {isPortalLoading ? t("settings.billing.openingPortal") : t("settings.billing.changeSubscription")}
                         </Button>
                       </div>
                     ) : null}
@@ -653,7 +660,7 @@ export const Settings = (): JSX.Element => {
                   className={`${actionButtonClassName} w-full`}
                 >
                   <ExternalLinkIcon className="mr-2 h-4 w-4" />
-                  {isPortalLoading ? "Ouverture du portail..." : "Gérer l’abonnement"}
+                  {isPortalLoading ? t("settings.billing.openingPortal") : t("settings.billing.manageSubscription")}
                 </Button>
 
                 {billingMessage ? <p className="mt-2 text-[14px] text-[#2d2448]">{billingMessage}</p> : null}
@@ -667,16 +674,16 @@ export const Settings = (): JSX.Element => {
           <PremiumPanel className="p-3.5 sm:p-4">
             <h3 className="flex items-center gap-2 text-[15px] font-semibold" style={{ color: currentTheme.colors.label }}>
               <ShieldIcon className="h-4 w-4" />
-              Sécurité du mot de passe
+              {t("settings.passwordSecurity.title")}
             </h3>
             <p className="mt-1 text-[14px] leading-5" style={{ color: currentTheme.colors.labelSecondary }}>
-              Renforcez la sécurité du compte avec un mot de passe renouvelé et conforme.
+              {t("settings.passwordSecurity.description")}
             </p>
 
           <div className="mt-3 space-y-2.5">
             <div>
               <label htmlFor="settings-current-password" className="mb-1.5 block text-[14px] font-medium uppercase tracking-[0.18em]" style={{ color: currentTheme.colors.labelSecondary }}>
-                Mot de passe actuel
+                {t("settings.passwordSecurity.current")}
               </label>
               <div className="relative">
                 <input
@@ -692,12 +699,12 @@ export const Settings = (): JSX.Element => {
                     color: currentTheme.colors.inputText,
                   }}
                   onChange={(event) => setPasswordData((prev) => ({ ...prev, currentPassword: event.target.value }))}
-                  placeholder="Saisissez le mot de passe actuel"
+                  placeholder={t("settings.passwordSecurity.currentPlaceholder")}
                 />
                 <button
                   type="button"
                   onClick={() => togglePasswordVisibility("current")}
-                  aria-label={getPasswordToggleLabel("current", showPasswords.current)}
+                  aria-label={getToggleLabel("current")}
                   className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 transition"
                   style={{ color: currentTheme.colors.labelSecondary }}
                 >
@@ -709,7 +716,7 @@ export const Settings = (): JSX.Element => {
 
             <div>
               <label htmlFor="settings-new-password" className="mb-1.5 block text-[14px] font-medium uppercase tracking-[0.18em]" style={{ color: currentTheme.colors.labelSecondary }}>
-                Nouveau mot de passe
+                {t("settings.passwordSecurity.new")}
               </label>
               <div className="relative">
                 <input
@@ -725,12 +732,12 @@ export const Settings = (): JSX.Element => {
                     color: currentTheme.colors.inputText,
                   }}
                   onChange={(event) => setPasswordData((prev) => ({ ...prev, newPassword: event.target.value }))}
-                  placeholder="Saisissez le nouveau mot de passe"
+                  placeholder={t("settings.passwordSecurity.newPlaceholder")}
                 />
                 <button
                   type="button"
                   onClick={() => togglePasswordVisibility("new")}
-                  aria-label={getPasswordToggleLabel("new", showPasswords.new)}
+                  aria-label={getToggleLabel("new")}
                   className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 transition"
                   style={{ color: currentTheme.colors.labelSecondary }}
                 >
@@ -742,7 +749,7 @@ export const Settings = (): JSX.Element => {
 
             <div>
               <label htmlFor="settings-confirm-password" className="mb-1.5 block text-[14px] font-medium uppercase tracking-[0.18em]" style={{ color: currentTheme.colors.labelSecondary }}>
-                Confirmer le nouveau mot de passe
+                {t("settings.passwordSecurity.confirm")}
               </label>
               <div className="relative">
                 <input
@@ -758,12 +765,12 @@ export const Settings = (): JSX.Element => {
                     color: currentTheme.colors.inputText,
                   }}
                   onChange={(event) => setPasswordData((prev) => ({ ...prev, confirmPassword: event.target.value }))}
-                  placeholder="Confirmez le nouveau mot de passe"
+                  placeholder={t("settings.passwordSecurity.confirmPlaceholder")}
                 />
                 <button
                   type="button"
                   onClick={() => togglePasswordVisibility("confirm")}
-                  aria-label={getPasswordToggleLabel("confirm", showPasswords.confirm)}
+                  aria-label={getToggleLabel("confirm")}
                   className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 transition"
                   style={{ color: currentTheme.colors.labelSecondary }}
                 >
@@ -774,11 +781,11 @@ export const Settings = (): JSX.Element => {
             </div>
 
             <div className="rounded-[18px] border p-3 text-[14px] leading-5" style={{ backgroundColor: currentTheme.colors.inputBackground, borderColor: currentTheme.colors.inputBorder, color: currentTheme.colors.labelSecondary }}>
-              <p className="font-medium" style={{ color: currentTheme.colors.label }}>Exigences du mot de passe :</p>
+              <p className="font-medium" style={{ color: currentTheme.colors.label }}>{t("settings.passwordSecurity.requirements")}</p>
               <ul className="mt-1.5 list-disc space-y-0.5 pl-5">
-                <li>8 caractères minimum</li>
-                <li>Au moins une majuscule et une minuscule</li>
-                <li>Au moins un chiffre</li>
+                <li>{t("settings.passwordSecurity.req1")}</li>
+                <li>{t("settings.passwordSecurity.req2")}</li>
+                <li>{t("settings.passwordSecurity.req3")}</li>
               </ul>
             </div>
 
@@ -795,7 +802,7 @@ export const Settings = (): JSX.Element => {
             ) : null}
 
             <Button onClick={handlePasswordChange} className={`${actionButtonClassName} w-full`}>
-              Mettre à jour le mot de passe
+              {t("settings.passwordSecurity.update")}
             </Button>
           </div>
         </PremiumPanel>
@@ -803,10 +810,10 @@ export const Settings = (): JSX.Element => {
           <PremiumPanel className="p-3.5 sm:p-4">
             <h3 className="flex items-center gap-2 text-[15px] font-semibold" style={{ color: currentTheme.colors.label }}>
               <ShieldIcon className="h-4 w-4" />
-              Définir un mot de passe
+              {t("settings.socialPassword.title")}
             </h3>
             <p className="mt-1 text-[14px] leading-5" style={{ color: currentTheme.colors.labelSecondary }}>
-              Votre compte a été créé via un service tiers (Google, Apple, etc.). Définissez un mot de passe pour pouvoir aussi vous connecter avec votre e-mail.
+              {t("settings.socialPassword.description")}
             </p>
 
             {!showSocialPasswordForm ? (
@@ -817,7 +824,7 @@ export const Settings = (): JSX.Element => {
                 }}
                 className={`${actionButtonClassName} mt-3 w-full sm:w-auto`}
               >
-                Définir un mot de passe
+                {t("settings.socialPassword.save")}
               </Button>
             ) : null}
 
@@ -829,7 +836,7 @@ export const Settings = (): JSX.Element => {
                     className="mb-1.5 block text-[14px] font-medium uppercase tracking-[0.18em]"
                     style={{ color: currentTheme.colors.labelSecondary }}
                   >
-                    Nouveau mot de passe
+                    {t("settings.socialPassword.newPassword")}
                   </label>
                   <input
                     id="settings-social-password"
@@ -840,7 +847,7 @@ export const Settings = (): JSX.Element => {
                     onChange={(event) =>
                       setSocialPasswordDraft((prev) => ({ ...prev, password: event.target.value }))
                     }
-                    placeholder="Saisissez le nouveau mot de passe"
+                    placeholder={t("settings.socialPassword.newPlaceholder")}
                     className="w-full rounded-[16px] border px-3.5 py-2.5 text-[13px] outline-none transition focus:ring-2"
                     style={{
                       backgroundColor: currentTheme.colors.panelBackground,
@@ -857,7 +864,7 @@ export const Settings = (): JSX.Element => {
                     className="mb-1.5 block text-[14px] font-medium uppercase tracking-[0.18em]"
                     style={{ color: currentTheme.colors.labelSecondary }}
                   >
-                    Confirmer le mot de passe
+                    {t("settings.socialPassword.confirm")}
                   </label>
                   <input
                     id="settings-social-password-confirm"
@@ -868,7 +875,7 @@ export const Settings = (): JSX.Element => {
                     onChange={(event) =>
                       setSocialPasswordDraft((prev) => ({ ...prev, confirm: event.target.value }))
                     }
-                    placeholder="Confirmez le nouveau mot de passe"
+                    placeholder={t("settings.socialPassword.confirmPlaceholder")}
                     className="w-full rounded-[16px] border px-3.5 py-2.5 text-[13px] outline-none transition focus:ring-2"
                     style={{
                       backgroundColor: currentTheme.colors.panelBackground,
@@ -886,7 +893,7 @@ export const Settings = (): JSX.Element => {
                     disabled={isSettingSocialPassword || !socialPasswordDraft.password || !socialPasswordDraft.confirm}
                     className={`${actionButtonClassName} flex-1`}
                   >
-                    {isSettingSocialPassword ? "Enregistrement..." : "Enregistrer le mot de passe"}
+                    {isSettingSocialPassword ? t("settings.socialPassword.saving") : t("settings.socialPassword.save")}
                   </Button>
                   <Button
                     type="button"
@@ -898,7 +905,7 @@ export const Settings = (): JSX.Element => {
                     className="h-auto px-4 py-2 text-[12px]"
                     style={{ color: currentTheme.colors.labelSecondary }}
                   >
-                    Annuler
+                    {t("common.cancel")}
                   </Button>
                 </div>
               </div>
@@ -909,8 +916,8 @@ export const Settings = (): JSX.Element => {
         {showPlanModal && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
             <div className="w-full max-w-md rounded-[28px] bg-[#fdf1e5] p-6 space-y-4">
-              <h2 className="text-[20px] font-semibold text-[#2d2d2d]">Choisir un forfait</h2>
-              <p className="text-[14px] text-[#6b7280]">Sélectionnez le forfait qui vous convient:</p>
+              <h2 className="text-[20px] font-semibold text-[#2d2d2d]">{t("settings.planModal.title")}</h2>
+              <p className="text-[14px] text-[#6b7280]">{t("settings.planModal.description")}</p>
 
               <div className="space-y-3">
                 {billingPlans.filter((p) => p.code !== "trial").map((plan) => (
@@ -940,7 +947,7 @@ export const Settings = (): JSX.Element => {
                 onClick={() => setShowPlanModal(false)}
                 className="w-full rounded-[18px] border border-[#D9CCC0] bg-white px-4 py-2.5 text-[14px] font-medium text-[#6b7280] transition hover:bg-[#fdf1e5]"
               >
-                Annuler
+                {t("common.cancel")}
               </button>
             </div>
           </div>

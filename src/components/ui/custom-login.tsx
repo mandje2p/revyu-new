@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { Eye, EyeOff, X } from "lucide-react";
+import { useLanguage } from "../../contexts/LanguageContext";
 import { normalizePhoneNumber } from "../../lib/phoneVerification";
 
 type AuthMode = "signin" | "signup";
@@ -26,6 +27,7 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
   logo = "/revyulogo.png",
   appName = "Application",
 }) => {
+  const { t } = useLanguage();
   const [mode, setMode] = useState<AuthMode>(initialMode);
   const [step, setStep] = useState<AuthStep>(initialMode === "signin" ? "email" : "signup-name");
   const [fullName, setFullName] = useState("");
@@ -74,7 +76,7 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
 
     if (step === "email") {
       if (!email) {
-        setError("Veuillez renseigner votre adresse e-mail.");
+        setError(t("validation.emailRequired"));
         return;
       }
       handleNext();
@@ -83,7 +85,7 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
 
     if (step === "password") {
       if (!password) {
-        setError("Veuillez renseigner votre mot de passe.");
+        setError(t("auth.passwordRequired"));
         return;
       }
 
@@ -91,7 +93,7 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
       try {
         await onSignIn(email, password, rememberMe);
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Impossible de finaliser votre connexion pour le moment.");
+        setError(err instanceof Error ? err.message : t("error.signinFailed"));
       } finally {
         setIsLoading(false);
       }
@@ -105,7 +107,7 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
 
     if (step === "signup-name") {
       if (!fullName.trim()) {
-        setError("Veuillez renseigner votre nom complet.");
+        setError(t("validation.fullNameRequired"));
         return;
       }
       handleNext();
@@ -114,12 +116,12 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
 
     if (step === "signup-phone") {
       if (!phone) {
-        setError("Veuillez renseigner votre numéro de téléphone.");
+        setError(t("validation.phoneRequired"));
         return;
       }
       const normalizedPhone = normalizePhoneNumber(phone);
       if (!normalizedPhone) {
-        setError("Le numéro de téléphone renseigné est invalide.");
+        setError(t("validation.phoneInvalid"));
         return;
       }
       handleNext();
@@ -128,7 +130,7 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
 
     if (step === "signup-email") {
       if (!email) {
-        setError("Veuillez renseigner votre adresse e-mail.");
+        setError(t("validation.emailRequired"));
         return;
       }
       handleNext();
@@ -137,7 +139,7 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
 
     if (step === "signup-password") {
       if (!password) {
-        setError("Veuillez renseigner votre mot de passe.");
+        setError(t("auth.passwordRequired"));
         return;
       }
       handleNext();
@@ -146,12 +148,12 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
 
     if (step === "signup-confirm") {
       if (!confirmPassword) {
-        setError("Veuillez confirmer votre mot de passe.");
+        setError(t("auth.passwordRequired"));
         return;
       }
 
       if (password !== confirmPassword) {
-        setError("Les mots de passe saisis ne correspondent pas.");
+        setError(t("auth.passwordMismatch"));
         return;
       }
 
@@ -159,12 +161,12 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
       try {
         const normalizedPhone = normalizePhoneNumber(phone);
         if (!normalizedPhone) {
-          throw new Error("Le numéro de téléphone renseigné est invalide.");
+          throw new Error(t("validation.phoneInvalid"));
         }
         await onSignUp(email, password, normalizedPhone, fullName.trim());
-        setSuccess("Compte créé avec succès. Confirmez maintenant votre numéro pour finaliser l'accès à l'espace admin.");
+        setSuccess(t("auth.signupSuccess"));
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Impossible de créer votre compte pour le moment.");
+        setError(err instanceof Error ? err.message : t("error.signupFailed"));
       } finally {
         setIsLoading(false);
       }
@@ -179,7 +181,7 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
     try {
       await onGoogleSignIn();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Erreur de connexion Google");
+      setError(err instanceof Error ? err.message : t("error.googleSigninFailed"));
     } finally {
       setIsLoading(false);
     }
@@ -187,7 +189,7 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
 
   const handleResetPassword = async () => {
     if (!email) {
-      setError("Veuillez renseigner votre adresse e-mail.");
+      setError(t("validation.emailRequired"));
       setSuccess("");
       return;
     }
@@ -198,9 +200,9 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
 
     try {
       await onResetPassword(email);
-      setSuccess("Nous venons de vous envoyer un lien de réinitialisation à cette adresse.");
+      setSuccess(t("auth.resetPasswordSent"));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Impossible d'envoyer le lien de réinitialisation pour le moment.");
+      setError(err instanceof Error ? err.message : t("error.resetPasswordFailed"));
     } finally {
       setIsLoading(false);
     }
@@ -228,7 +230,7 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
             <button
               type="button"
               className="text-gray-400 hover:text-gray-600 transition-colors"
-              aria-label="Fermer"
+              aria-label={t("common.close")}
             >
               <X className="w-6 h-6" />
             </button>
@@ -247,7 +249,7 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
 
             {/* Title */}
             <h1 className="text-2xl font-semibold text-center text-gray-900 mb-8">
-              {mode === "signin" ? "Connexion" : "Inscription"}
+              {mode === "signin" ? t("auth.signin") : t("auth.signup")}
             </h1>
 
             {/* Form */}
@@ -261,7 +263,7 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
                   {step === "email" && (
                     <div>
                       <label htmlFor="signin-email" className="block text-sm font-medium text-gray-700 mb-2">
-                        Adresse e-mail
+                        {t("auth.email")}
                       </label>
                       <input
                         id="signin-email"
@@ -269,7 +271,7 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         className="w-full rounded-lg border border-gray-300 bg-gray-50 px-4 py-3 text-gray-900 placeholder-gray-500 transition-all focus:border-transparent focus:outline-none focus:ring-2 focus:ring-[#8B4545]"
-                        placeholder="vous@exemple.com"
+                        placeholder={t("auth.emailPlaceholder")}
                         autoComplete="email"
                         required
                       />
@@ -283,7 +285,7 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
                       </div>
                       <div>
                         <label htmlFor="signin-password" className="block text-sm font-medium text-gray-700 mb-2">
-                          Mot de passe
+                          {t("auth.password")}
                         </label>
                         <div className="relative">
                           <input
@@ -292,7 +294,7 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}
                             className="w-full rounded-lg border border-gray-300 bg-gray-50 px-4 py-3 pr-11 text-gray-900 placeholder-gray-500 transition-all focus:border-transparent focus:outline-none focus:ring-2 focus:ring-[#8B4545]"
-                            placeholder="Votre mot de passe"
+                            placeholder={t("auth.passwordPlaceholder")}
                             autoComplete="current-password"
                             required
                           />
@@ -300,7 +302,7 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
                             type="button"
                             onClick={() => setShowPassword(!showPassword)}
                             className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
-                            aria-label={showPassword ? "Masquer" : "Afficher"}
+                            aria-label={showPassword ? t("common.hide") : t("common.show")}
                           >
                             {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                           </button>
@@ -315,7 +317,7 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
                             onChange={(e) => setRememberMe(e.target.checked)}
                             className="w-4 h-4 rounded border-gray-300 text-[#8B4545] focus:ring-[#8B4545]"
                           />
-                          <span className="text-sm">Rester connecté</span>
+                          <span className="text-sm">{t("auth.rememberMe")}</span>
                         </label>
                         <button
                           type="button"
@@ -323,7 +325,7 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
                           className="text-sm font-medium text-[#8B4545] hover:text-[#5C2E2E] transition-colors"
                           disabled={isLoading}
                         >
-                          Mot de passe oublié ?
+                          {t("auth.forgotPassword")}
                         </button>
                       </div>
                     </>
@@ -337,7 +339,7 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
                   {step === "signup-name" && (
                     <div>
                       <label htmlFor="signup-name" className="block text-sm font-medium text-gray-700 mb-2">
-                        Nom complet
+                        {t("auth.fullName")}
                       </label>
                       <input
                         id="signup-name"
@@ -345,7 +347,7 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
                         value={fullName}
                         onChange={(e) => setFullName(e.target.value)}
                         className="w-full rounded-lg border border-gray-300 bg-gray-50 px-4 py-3 text-gray-900 placeholder-gray-500 transition-all focus:border-transparent focus:outline-none focus:ring-2 focus:ring-[#8B4545]"
-                        placeholder="Camille Martin"
+                        placeholder={t("auth.namePlaceholder")}
                         autoComplete="name"
                         required
                       />
@@ -359,7 +361,7 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
                       </div>
                       <div>
                         <label htmlFor="signup-phone" className="block text-sm font-medium text-gray-700 mb-2">
-                          Téléphone
+                          {t("auth.phone")}
                         </label>
                         <input
                           id="signup-phone"
@@ -367,7 +369,7 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
                           value={phone}
                           onChange={(e) => setPhone(e.target.value)}
                           className="w-full rounded-lg border border-gray-300 bg-gray-50 px-4 py-3 text-gray-900 placeholder-gray-500 transition-all focus:border-transparent focus:outline-none focus:ring-2 focus:ring-[#8B4545]"
-                          placeholder="+33 6 12 34 56 78"
+                          placeholder={t("auth.phonePlaceholder")}
                           autoComplete="tel"
                           required
                         />
@@ -382,7 +384,7 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
                       </div>
                       <div>
                         <label htmlFor="signup-email" className="block text-sm font-medium text-gray-700 mb-2">
-                          Adresse e-mail
+                          {t("auth.email")}
                         </label>
                         <input
                           id="signup-email"
@@ -390,7 +392,7 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
                           value={email}
                           onChange={(e) => setEmail(e.target.value)}
                           className="w-full rounded-lg border border-gray-300 bg-gray-50 px-4 py-3 text-gray-900 placeholder-gray-500 transition-all focus:border-transparent focus:outline-none focus:ring-2 focus:ring-[#8B4545]"
-                          placeholder="vous@exemple.com"
+                          placeholder={t("auth.emailPlaceholder")}
                           autoComplete="email"
                           required
                         />
@@ -405,7 +407,7 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
                       </div>
                       <div>
                         <label htmlFor="signup-password" className="block text-sm font-medium text-gray-700 mb-2">
-                          Mot de passe
+                          {t("auth.password")}
                         </label>
                         <div className="relative">
                           <input
@@ -414,7 +416,7 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}
                             className="w-full rounded-lg border border-gray-300 bg-gray-50 px-4 py-3 pr-11 text-gray-900 placeholder-gray-500 transition-all focus:border-transparent focus:outline-none focus:ring-2 focus:ring-[#8B4545]"
-                            placeholder="Créez un mot de passe"
+                            placeholder={t("auth.createPasswordPlaceholder")}
                             autoComplete="new-password"
                             required
                           />
@@ -422,7 +424,7 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
                             type="button"
                             onClick={() => setShowPassword(!showPassword)}
                             className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
-                            aria-label={showPassword ? "Masquer" : "Afficher"}
+                            aria-label={showPassword ? t("common.hide") : t("common.show")}
                           >
                             {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                           </button>
@@ -438,7 +440,7 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
                       </div>
                       <div>
                         <label htmlFor="signup-confirm" className="block text-sm font-medium text-gray-700 mb-2">
-                          Confirmer le mot de passe
+                          {t("auth.confirmPassword")}
                         </label>
                         <div className="relative">
                           <input
@@ -447,7 +449,7 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
                             value={confirmPassword}
                             onChange={(e) => setConfirmPassword(e.target.value)}
                             className="w-full rounded-lg border border-gray-300 bg-gray-50 px-4 py-3 pr-11 text-gray-900 placeholder-gray-500 transition-all focus:border-transparent focus:outline-none focus:ring-2 focus:ring-[#8B4545]"
-                            placeholder="Confirmez le mot de passe"
+                            placeholder={t("auth.confirmPasswordPlaceholder")}
                             autoComplete="new-password"
                             required
                           />
@@ -455,7 +457,7 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
                             type="button"
                             onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                             className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
-                            aria-label={showConfirmPassword ? "Masquer" : "Afficher"}
+                            aria-label={showConfirmPassword ? t("common.hide") : t("common.show")}
                           >
                             {showConfirmPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                           </button>
@@ -485,14 +487,14 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
                 disabled={isLoading}
                 className="w-full rounded-[30px] bg-[#8B4545] px-4 py-3 text-white font-medium transition-all hover:bg-[#5C2E2E] disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {isLoading ? (mode === "signin" ? "Connexion..." : "Création...") :
-                  step === "email" ? "Continuer" :
-                  step === "password" ? "Se connecter" :
-                  step === "signup-name" ? "Continuer" :
-                  step === "signup-phone" ? "Continuer" :
-                  step === "signup-email" ? "Continuer" :
-                  step === "signup-password" ? "Continuer" :
-                  "Créer mon compte"}
+                {isLoading ? (mode === "signin" ? t("auth.signingIn") : t("auth.creating")) :
+                  step === "email" ? t("auth.continue") :
+                  step === "password" ? t("auth.signin") :
+                  step === "signup-name" ? t("auth.continue") :
+                  step === "signup-phone" ? t("auth.continue") :
+                  step === "signup-email" ? t("auth.continue") :
+                  step === "signup-password" ? t("auth.continue") :
+                  t("auth.createAccount")}
               </button>
 
               {/* Google Sign In */}
@@ -508,7 +510,7 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
                   <path fill="currentColor" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" />
                   <path fill="currentColor" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" />
                 </svg>
-                <span>{mode === "signin" ? "Continuer avec Google" : "Créer avec Google"}</span>
+                <span>{mode === "signin" ? t("auth.continueWithGoogle") : t("auth.createWithGoogle")}</span>
               </button>
             </form>
 
@@ -516,24 +518,24 @@ export const CustomLogin: React.FC<CustomLoginProps> = ({
             <div className="mt-6 text-center">
               {mode === "signin" ? (
                 <>
-                  <span className="text-gray-600 text-sm">Pas encore de compte ? </span>
+                  <span className="text-gray-600 text-sm">{t("auth.noAccount")}</span>
                   <button
                     type="button"
                     onClick={() => switchMode("signup")}
                     className="text-sm font-medium text-[#8B4545] hover:text-[#5C2E2E] transition-colors"
                   >
-                    S'inscrire
+                    {t("auth.signup")}
                   </button>
                 </>
               ) : (
                 <>
-                  <span className="text-gray-600 text-sm">Vous avez déjà un compte ? </span>
+                  <span className="text-gray-600 text-sm">{t("auth.hasAccount")}</span>
                   <button
                     type="button"
                     onClick={() => switchMode("signin")}
                     className="text-sm font-medium text-[#8B4545] hover:text-[#5C2E2E] transition-colors"
                   >
-                    Se connecter
+                    {t("auth.signin")}
                   </button>
                 </>
               )}

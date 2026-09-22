@@ -136,7 +136,7 @@ export const FAQ = (): JSX.Element => {
           }`}
         >
           <HelpCircleIcon className="w-4 h-4" />
-          <span>FAQ</span>
+          <span>{t('faq.faqTab')}</span>
         </button>
         <button
           onClick={() => setActiveTab('tutorials')}
@@ -147,7 +147,7 @@ export const FAQ = (): JSX.Element => {
           }`}
         >
           <VideoIcon className="w-4 h-4" />
-          <span>Tutoriels vidéo</span>
+          <span>{t('faq.tutorialsTab')}</span>
         </button>
       </div>
       </div>
@@ -230,12 +230,12 @@ export const FAQ = (): JSX.Element => {
                         <span className="text-[#aeafae] text-[14px] font-medium bg-gray-100 px-2 py-1 rounded">
                           {tutorial.category}
                         </span>
-                        <Button 
-                          variant="ghost" 
+                        <Button
+                          variant="ghost"
                           size="sm"
                           className="text-theme-icon hover:bg-theme-primary hover:text-theme-text text-[12px] px-3 py-1 opacity-0 group-hover:opacity-100 transition-all duration-200"
                         >
-                          Voir le tuto
+                          {t('faq.seeVideo')}
                         </Button>
                       </div>
                     </div>

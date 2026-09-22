@@ -221,7 +221,7 @@ export default function Business(): JSX.Element {
           className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-white/12 bg-white/10 px-5 py-3 text-sm font-medium text-white transition hover:bg-white/16"
         >
           <Edit3 className="h-4 w-4" />
-          Modifier
+          {t("business.edit")}
         </button>
       ) : (
         <>
@@ -232,7 +232,7 @@ export default function Business(): JSX.Element {
             className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-white px-5 py-3 text-sm font-medium text-[#241b3f] transition hover:bg-[#f6f2ff] disabled:cursor-not-allowed disabled:opacity-60"
           >
             <Save className="h-4 w-4" />
-            {isSaving ? "Sauvegarde…" : "Sauvegarder"}
+            {isSaving ? t("business.saving") : t("business.save")}
           </button>
           <button
             type="button"
@@ -243,7 +243,7 @@ export default function Business(): JSX.Element {
             className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-white/12 bg-white/10 px-5 py-3 text-sm font-medium text-white transition hover:bg-white/16"
           >
             <X className="h-4 w-4" />
-            Annuler
+            {t("business.cancel")}
           </button>
         </>
       )}
@@ -253,8 +253,8 @@ export default function Business(): JSX.Element {
   return (
     <PremiumPage>
       <PremiumHero
-        title="Mon entreprise"
-        description="Centralisez ici les informations métier qui alimentent les avis Google, les actions fidélité et les écrans premium du produit."
+        title={t("business.myBusiness")}
+        description={t("business.description")}
         actions={heroActions}
       >
       </PremiumHero>
@@ -263,24 +263,24 @@ export default function Business(): JSX.Element {
           <PremiumPanel elevated className="p-5 sm:p-6">
             <div className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <h2 className="text-[20px] font-semibold text-[#1f1838]">Identité de l'établissement</h2>
-                <p className="mt-1 text-sm" style={{ color: "#000000" }}>Les champs essentiels restent regroupés pour éviter les doublons entre vos modules premium.</p>
+                <h2 className="text-[20px] font-semibold text-[#1f1838]">{t("business.identity")}</h2>
+                <p className="mt-1 text-sm" style={{ color: "#000000" }}>{t("business.identityDesc")}</p>
               </div>
               <span className="inline-flex rounded-full bg-[#791F1D] px-3 py-1 text-[14px] font-medium text-[#fdf2e6]">
-                Fiche centralisée
+                {t("business.centralizedRecord")}
               </span>
             </div>
 
             <div className="grid gap-5 md:grid-cols-2">
               <div className="md:col-span-2">
-                <label className="mb-2 block text-sm font-medium text-[#3f3757]">Nom de l'Entreprise</label>
+                <label className="mb-2 block text-sm font-medium text-[#3f3757]">{t("business.companyName")}</label>
                 {isEditing ? (
                   <input
                     type="text"
                     value={businessInfo.name}
                     onChange={(event) => setBusinessInfo((prev) => ({ ...prev, name: event.target.value }))}
                     className={inputClassName}
-                    placeholder="Nom de votre entreprise"
+                    placeholder={t("business.companyNamePlaceholder")}
                   />
                 ) : (
                   <div className="rounded-[18px] border border-[#ece4f8] px-4 py-3 text-sm" style={{ backgroundColor: "#791f1d", color: "#f4e8d7" }}>{businessInfo.name}</div>
@@ -288,14 +288,14 @@ export default function Business(): JSX.Element {
               </div>
 
               <div className="md:col-span-2">
-                <label className="mb-2 block text-sm font-medium text-[#3f3757]">Adresse de l'Entreprise</label>
+                <label className="mb-2 block text-sm font-medium text-[#3f3757]">{t("business.address")}</label>
                 {isEditing ? (
                   <textarea
                     value={businessInfo.address}
                     onChange={(event) => setBusinessInfo((prev) => ({ ...prev, address: event.target.value }))}
                     rows={3}
                     className={inputClassName}
-                    placeholder="Adresse complète de votre entreprise"
+                    placeholder={t("business.addressPlaceholder")}
                   />
                 ) : (
                   <div className="rounded-[18px] border border-[#ece4f8] bg-[#faf8ff] px-4 py-3 text-sm text-[#1f1838]">{businessInfo.address}</div>
@@ -303,14 +303,14 @@ export default function Business(): JSX.Element {
               </div>
 
               <div>
-                <label className="mb-2 block text-sm font-medium text-[#3f3757]">Numéro de Téléphone</label>
+                <label className="mb-2 block text-sm font-medium text-[#3f3757]">{t("business.phone")}</label>
                 {isEditing ? (
                   <input
                     type="tel"
                     value={businessInfo.phone}
                     onChange={(event) => setBusinessInfo((prev) => ({ ...prev, phone: event.target.value }))}
                     className={inputClassName}
-                    placeholder="+33 1 23 45 67 89"
+                    placeholder={t("business.phonePlaceholder")}
                   />
                 ) : (
                   <div className="flex items-center gap-2 rounded-[18px] border border-[#ece4f8] bg-[#faf8ff] px-4 py-3 text-sm text-[#1f1838]">
@@ -345,19 +345,19 @@ export default function Business(): JSX.Element {
 
           <PremiumPanel elevated className="p-5 sm:p-6">
             <div className="mb-6">
-              <h2 className="text-[20px] font-semibold text-[#1f1838]">Réputation & collecte</h2>
-              <p className="mt-1 text-sm text-[#6c6485]">Connectez ici votre établissement Google et l'URL d'avis utilisée dans les parcours d'acquisition.</p>
+              <h2 className="text-[20px] font-semibold text-[#1f1838]">{t("business.reputation")}</h2>
+              <p className="mt-1 text-sm text-[#6c6485]">{t("business.reputationDesc")}</p>
             </div>
 
             <div className="grid gap-5 lg:grid-cols-2">
               <div>
-                <label className="mb-2 block text-sm font-medium text-[#3f3757]">Google Place ID</label>
-                <p className="mb-3 text-[14px] leading-5 text-[#847b9d]">Optionnel : permet de synchroniser automatiquement votre fiche Google Places.</p>
+                <label className="mb-2 block text-sm font-medium text-[#3f3757]">{t("business.googlePlaceId")}</label>
+                <p className="mb-3 text-[14px] leading-5 text-[#847b9d]">{t("business.googlePlaceIdHint")}</p>
                 {isEditing ? (
                   <GooglePlaceSearchInput
                     id="business-google-place-search"
-                    label="Rechercher un établissement"
-                    placeholder="Tapez un nom, une adresse…"
+                    label={t("googleReviews.searchLabel")}
+                    placeholder={t("googleReviews.searchPlaceholder")}
                     placeId={businessInfo.googlePlaceId}
                     onPlaceIdChange={(placeId) => setBusinessInfo((prev) => ({ ...prev, googlePlaceId: placeId }))}
                   />
@@ -367,8 +367,8 @@ export default function Business(): JSX.Element {
               </div>
 
               <div>
-                <label className="mb-2 block text-sm font-medium text-[#3f3757]">URL d'avis Google</label>
-                <p className="mb-3 text-[14px] leading-5 text-[#847b9d]">Réutilisée automatiquement pour guider vos clients vers le dépôt d'avis.</p>
+                <label className="mb-2 block text-sm font-medium text-[#3f3757]">{t("business.googleReviewUrl")}</label>
+                <p className="mb-3 text-[14px] leading-5 text-[#847b9d]">{t("business.googleReviewUrlHint")}</p>
                 {isEditing ? (
                   <input
                     type="url"
@@ -387,11 +387,11 @@ export default function Business(): JSX.Element {
           <PremiumPanel elevated className="p-5 sm:p-6">
             <div className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <h2 className="text-[20px] font-semibold text-[#1f1838]">Réseaux sociaux & plateformes</h2>
-                <p className="mt-1 text-sm text-[#6c6485]">Ces liens servent à préremplir vos actions et à homogénéiser la présence de votre établissement.</p>
+                <h2 className="text-[20px] font-semibold text-[#1f1838]">{t("business.socialPlatforms")}</h2>
+                <p className="mt-1 text-sm text-[#6c6485]">{t("business.socialPlatformsDesc")}</p>
               </div>
               <span className="inline-flex rounded-full bg-[#791F1D] px-3 py-1 text-[14px] font-medium text-[#fdf2e6]">
-                {connectedPlatforms} connecté{connectedPlatforms > 1 ? "s" : ""}
+                {connectedPlatforms} {t("business.connected")}{connectedPlatforms > 1 ? "s" : ""}
               </span>
             </div>
 
