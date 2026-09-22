@@ -49,10 +49,10 @@ export const QuickActionsCarousel: React.FC<QuickActionsCarouselProps> = ({
               key={idx}
               type="button"
               onClick={action.onClick}
-              className="flex flex-col items-start gap-3 rounded-[16px] border-2 border-[#791F1D] bg-transparent px-5 py-4 text-left hover:bg-[#791F1D]/5 transition min-h-[110px] justify-start"
+              className="flex flex-col items-start gap-4 rounded-[16px] border-2 border-[#791F1D] bg-transparent px-5 py-6 text-left hover:bg-[#791F1D]/5 transition min-h-[150px] justify-start"
             >
-              <span className="text-[14px] font-medium text-[#2d2d2d] leading-snug line-clamp-2">{action.label}</span>
-              <span className="text-[12px] text-[#6b7280] leading-snug">{action.hint}</span>
+              <span className="text-[15px] font-medium text-[#2d2d2d] leading-tight line-clamp-3">{action.label}</span>
+              <span className="text-[13px] text-[#6b7280] leading-tight">{action.hint}</span>
             </button>
           ))}
         </div>
