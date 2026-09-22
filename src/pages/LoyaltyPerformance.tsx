@@ -146,16 +146,13 @@ export const LoyaltyPerformance = (): JSX.Element => {
   return (
     <PremiumPage>
       <PremiumHero
-        title="Cockpit fidélité"
+        title="Accueil & performance"
         description="Pilotez l'activation des plateformes, la performance de votre jeu et les points de friction de mesure depuis un cockpit unifié."
       />
 
       <div className="rounded-[28px] bg-[#fdf1e5] p-4 sm:p-6">
       <div className="space-y-6">
         <div className="flex items-center justify-between gap-4">
-          <div className="min-w-0">
-            <h2 className="text-[#2d2d2d] text-[20px] font-semibold">Accueil &amp; performance</h2>
-          </div>
           {reviewUrl ? (
             <Button
               variant="outline"
@@ -176,7 +173,6 @@ export const LoyaltyPerformance = (): JSX.Element => {
                 { title: "Nouveaux contacts", value: String(kpis.gainsDistributed) },
                 { title: "Gains distribués", value: String(kpis.gainsDistributed) },
                 { title: "Cadeaux récupérés", value: String(kpis.giftsRedeemed) },
-                { title: "Total follows/abonnés", value: `+${kpis.follows}`, wide: true, showIcons: true },
               ].map((kpi) => (
                 <Card
                   key={kpi.title}
@@ -205,98 +201,6 @@ export const LoyaltyPerformance = (): JSX.Element => {
                 </Card>
               ))}
             </div>
-
-            {followersBlocked ? (
-              <div className="rounded-[18px] border border-amber-200 bg-amber-50 px-4 py-3 text-[12px] text-amber-800">
-                Le compteur followers/abonnés reste bloqué sans API Meta/TikTok connectée. Les actions sociales fonctionnent,
-                mais la mesure automatique des abonnés n’est pas encore disponible.
-              </div>
-            ) : null}
-
-            <Card style={{ backgroundColor: currentTheme.colors.cardBackground }}>
-              <CardContent className="p-6">
-                <div className="flex items-start justify-between gap-4">
-                  <div>
-                    <div className="text-[#2d2d2d] text-[14px] font-semibold">Actions disponibles</div>
-                    <div className="text-[#6b7280] text-[12px] mt-1">
-                      Ajoutez des actions à votre programme. Les liens saisis dans Business sont réutilisés automatiquement ici.
-                    </div>
-                  </div>
-                  <Button
-                    onClick={() => navigate("/loyalty/actions?addAction=1")}
-                    className="rounded-[18px] px-4 py-2 h-auto text-[12px]"
-                  >
-                    <PlusIcon className="w-4 h-4 mr-2" />
-                    Ajouter une action
-                  </Button>
-                </div>
-
-                <div className="mt-5 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                  {actions.map((action) => {
-                    const actionId = action.id as LoyaltyActionSource;
-                    const isActive = enabledActions.has(actionId);
-                    const icon = actionIcons[action.id] ?? { bg: "#f3f4f6", color: "#111827", icon: <PlusIcon className="w-4 h-4" /> };
-                    return (
-                      <div
-                        key={action.id}
-                        className="bg-transparent rounded-[16px] border-2 border-solid border-[#791F1D] p-4 flex flex-col justify-between min-h-[112px]"
-                      >
-                        <div>
-                          <div className="flex items-center justify-between gap-2">
-                            <div className="flex items-center gap-2 min-w-0">
-                              <div
-                                className="w-7 h-7 rounded-full flex items-center justify-center text-[14px] font-semibold shrink-0"
-                                style={{ backgroundColor: icon.bg, color: icon.color }}
-                              >
-                                {icon.icon}
-                              </div>
-                              <div className="text-[12px] font-semibold text-[#2d2d2d] truncate">{action.title}</div>
-                            </div>
-                            {isActive && <BadgeCheckIcon className="w-4 h-4 text-green-600" />}
-                          </div>
-                          <div className="text-[14px] text-[#6b7280] mt-1">{action.subtitle}</div>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (isActive) {
-                              navigate("/loyalty/actions");
-                              return;
-                            }
-
-                            const nextEnabled = [...new Set([...enabledActions, actionId])];
-                            persistEnabledActions(nextEnabled);
-                            setEnabledActions(new Set(nextEnabled));
-                            if (remoteSnapshot && isSupabaseConfigured && supabase && typeof window !== "undefined") {
-                              saveEnabledActions(supabase, window.localStorage, remoteSnapshot, nextEnabled)
-                                .then((snapshot) => {
-                                  if (!snapshot) return;
-                                  setRemoteSnapshot(snapshot);
-                                  const merged = [...new Set([...snapshot.enabledActions, ...snapshot.actions.map((action) => action.source)])];
-                                  persistEnabledActions(merged);
-                                  setEnabledActions(new Set(merged));
-                                  setKpis({
-                                    plays: snapshot.performance.plays,
-                                    contacts: snapshot.performance.contacts,
-                                    gainsDistributed: snapshot.performance.gainsDistributed,
-                                    giftsRedeemed: snapshot.performance.giftsRedeemed,
-                                    follows: snapshot.performance.follows,
-                                  });
-                                })
-                                .catch(() => null);
-                            }
-                            navigate(`/loyalty/actions?addAction=1&source=${actionId}`);
-                          }}
-                          className={`mt-3 text-[14px] font-medium text-left ${isActive ? "text-green-700" : "text-black underline"}`}
-                        >
-                          {isActive ? "Actif" : "Activer"}
-                        </button>
-                      </div>
-                    );
-                  })}
-                </div>
-              </CardContent>
-            </Card>
           </div>
 
           <div className="lg:col-span-3 space-y-6">
@@ -327,6 +231,91 @@ export const LoyaltyPerformance = (): JSX.Element => {
             </Card>
           </div>
         </div>
+
+        <Card style={{ backgroundColor: currentTheme.colors.cardBackground }}>
+          <CardContent className="p-6">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <div className="text-[#2d2d2d] text-[14px] font-semibold">Actions disponibles</div>
+                <div className="text-[#6b7280] text-[12px] mt-1">
+                  Ajoutez des actions à votre programme. Les liens saisis dans Business sont réutilisés automatiquement ici.
+                </div>
+              </div>
+              <Button
+                onClick={() => navigate("/loyalty/actions?addAction=1")}
+                className="rounded-[18px] px-4 py-2 h-auto text-[12px]"
+              >
+                <PlusIcon className="w-4 h-4 mr-2" />
+                Ajouter une action
+              </Button>
+            </div>
+
+            <div className="mt-5 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+              {actions.map((action) => {
+                const actionId = action.id as LoyaltyActionSource;
+                const isActive = enabledActions.has(actionId);
+                const icon = actionIcons[action.id] ?? { bg: "#f3f4f6", color: "#111827", icon: <PlusIcon className="w-4 h-4" /> };
+                return (
+                  <div
+                    key={action.id}
+                    className="bg-transparent rounded-[16px] border-2 border-solid border-[#791F1D] p-4 flex flex-col justify-between min-h-[112px]"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <div
+                            className="w-7 h-7 rounded-full flex items-center justify-center text-[14px] font-semibold shrink-0"
+                            style={{ backgroundColor: icon.bg, color: icon.color }}
+                          >
+                            {icon.icon}
+                          </div>
+                          <div className="text-[12px] font-semibold text-[#2d2d2d] truncate">{action.title}</div>
+                        </div>
+                        {isActive && <BadgeCheckIcon className="w-4 h-4 text-green-600" />}
+                      </div>
+                      <div className="text-[14px] text-[#6b7280] mt-1">{action.subtitle}</div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (isActive) {
+                          navigate("/loyalty/actions");
+                          return;
+                        }
+
+                        const nextEnabled = [...new Set([...enabledActions, actionId])];
+                        persistEnabledActions(nextEnabled);
+                        setEnabledActions(new Set(nextEnabled));
+                        if (remoteSnapshot && isSupabaseConfigured && supabase && typeof window !== "undefined") {
+                          saveEnabledActions(supabase, window.localStorage, remoteSnapshot, nextEnabled)
+                            .then((snapshot) => {
+                              if (!snapshot) return;
+                              setRemoteSnapshot(snapshot);
+                              const merged = [...new Set([...snapshot.enabledActions, ...snapshot.actions.map((action) => action.source)])];
+                              persistEnabledActions(merged);
+                              setEnabledActions(new Set(merged));
+                              setKpis({
+                                plays: snapshot.performance.plays,
+                                contacts: snapshot.performance.contacts,
+                                gainsDistributed: snapshot.performance.gainsDistributed,
+                                giftsRedeemed: snapshot.performance.giftsRedeemed,
+                                follows: snapshot.performance.follows,
+                              });
+                            })
+                            .catch(() => null);
+                        }
+                        navigate(`/loyalty/actions?addAction=1&source=${actionId}`);
+                      }}
+                      className={`mt-3 text-[14px] font-medium text-left ${isActive ? "text-green-700" : "text-black underline"}`}
+                    >
+                      {isActive ? "Actif" : "Activer"}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </CardContent>
+        </Card>
       </div>
       </div>
     </PremiumPage>

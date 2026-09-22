@@ -327,24 +327,6 @@ export const Dashboard = (): JSX.Element => {
               className="rounded-[30px] border-2 border-solid border-[#791F1D] p-5"
               style={{ backgroundColor: "transparent" }}
             >
-              <div className="flex items-center gap-2 mb-3">
-                <span
-                  className="w-8 h-8 rounded-full border flex items-center justify-center"
-                  style={{ borderColor: currentTheme.colors.primary + "30" }}
-                >
-                  <BrandLogo domain="google.com" alt="Google" className="w-4 h-4" />
-                </span>
-                <div className="text-[15px] font-semibold" style={{ color: currentTheme.colors.label }}>Blocages de mesure</div>
-              </div>
-              <p className="text-[12px] leading-5" style={{ color: currentTheme.colors.labelSecondary }}>
-                {socialActionsEnabled
-                  ? "Le suivi des followers/abonnés reste bloqué tant qu'aucune API Meta ou TikTok n'est connectée. Les compteurs restent donc informatifs uniquement."
-                  : "Aucun blocage actif sur les followers : ajoutez d'abord une action sociale si vous souhaitez suivre ce besoin."}
-              </p>
-              <div className="mt-3 flex items-center gap-2 text-[14px]" style={{ color: currentTheme.colors.labelSecondary }}>
-                <CalendarIcon className="w-4 h-4" />
-                <span>Période : session courante</span>
-              </div>
             </div>
           </div>
         </div>
