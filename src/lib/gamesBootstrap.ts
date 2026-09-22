@@ -261,7 +261,7 @@ export async function seedPublicGameConfig(
   try {
     const { data: game, error } = await client
       .from("games")
-      .select("config, prizes, actions, branding")
+      .select("config")
       .eq("id", trimmedGameId)
       .maybeSingle();
 
@@ -271,9 +271,11 @@ export async function seedPublicGameConfig(
     }
 
     const config = game.config as Record<string, unknown> | null;
-    const prizes = Array.isArray(game.prizes) ? game.prizes : config?.prizes;
-    const actions = Array.isArray(game.actions) ? game.actions : config?.actions;
-    const branding = game.branding as Record<string, unknown> | null;
+    if (!config || typeof config !== "object") return;
+
+    const prizes = config.prizes;
+    const actions = config.actions;
+    const branding = config.branding;
 
     if (Array.isArray(prizes) && prizes.length > 0) {
       try {
