@@ -372,13 +372,6 @@ export const Users = (): JSX.Element => {
 
       <div className="rounded-[28px] bg-[#fdf1e5] p-4 sm:p-6">
       <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-        <div>
-          <h2 className="text-[18px] font-semibold text-[#2d2d2d] sm:text-[20px]">{t('users.title')}</h2>
-          <p className="text-[#6b7280] text-[12px] mt-1">
-            {t('users.subtitle')}
-          </p>
-        </div>
-
         <div className="grid w-full grid-cols-1 gap-2 min-[420px]:grid-cols-2 lg:flex lg:w-auto lg:items-center lg:gap-3">
           <Button
             variant="outline"

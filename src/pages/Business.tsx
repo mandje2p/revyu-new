@@ -253,31 +253,10 @@ export default function Business(): JSX.Element {
   return (
     <PremiumPage>
       <PremiumHero
-        title="Une fiche entreprise claire, unique et réutilisable"
+        title="Mon entreprise"
         description="Centralisez ici les informations métier qui alimentent les avis Google, les actions fidélité et les écrans premium du produit."
         actions={heroActions}
-        meta={
-          <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/8 px-3 py-1.5">
-            <ShieldCheck className="h-3.5 w-3.5" />
-            Une seule source de vérité pour le dashboard, les avis et la fidélité
-          </span>
-        }
       >
-        <div className="flex flex-wrap items-center gap-3 text-xs text-white/75">
-          <span className="inline-flex items-center gap-2 rounded-full border border-white/12 bg-white/10 px-3 py-1.5">
-            <Phone className="h-3.5 w-3.5" />
-            Téléphone public : {businessInfo.phone || "—"}
-          </span>
-          <span className="inline-flex items-center gap-2 rounded-full border border-white/12 bg-white/10 px-3 py-1.5">
-            Avis : {businessInfo.googlePlaceId || businessInfo.reviewUrl ? "configurés" : "à connecter"}
-          </span>
-          <span className="inline-flex items-center gap-2 rounded-full border border-white/12 bg-white/10 px-3 py-1.5">
-            Canaux : {connectedPlatforms} connecté{connectedPlatforms > 1 ? "s" : ""}
-          </span>
-          <span className="inline-flex items-center gap-2 rounded-full border border-white/12 bg-white/10 px-3 py-1.5">
-            {completionPercent}% complété
-          </span>
-        </div>
       </PremiumHero>
 
       <div className="space-y-5">

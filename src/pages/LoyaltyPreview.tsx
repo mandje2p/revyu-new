@@ -204,12 +204,6 @@ export const LoyaltyPreview = (): JSX.Element => {
 
       <div className="rounded-[28px] bg-[#fdf1e5] p-4 sm:p-6">
       <div className="space-y-6">
-        <div className="flex items-center justify-between gap-4">
-          <div className="min-w-0">
-            <h2 className="text-[#2d2d2d] text-[20px] font-semibold">Aperçu & test</h2>
-          </div>
-        </div>
-
         <Card style={{ backgroundColor: currentTheme.colors.cardBackground }}>
           <CardContent className="p-6 space-y-4">
             <div>
