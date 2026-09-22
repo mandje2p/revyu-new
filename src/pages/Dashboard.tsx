@@ -2,16 +2,15 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "../components/ui/button";
 import {
-  BotIcon,
   CalendarIcon,
   ExternalLinkIcon,
-  PlusIcon,
-  QrCodeIcon,
   StarIcon,
 } from "lucide-react";
 import { BrandLogo } from "../components/BrandLogo";
 import { PremiumHero, PremiumPage } from "../components/PremiumPage";
+import { QuickActionsCarousel } from "../components/QuickActionsCarousel";
 import { useTheme } from "../contexts/ThemeContext";
+import { useLanguage } from "../contexts/LanguageContext";
 import { getSelectedGameId, loadSelectedGameSnapshot, syncSnapshotToLocalStorage, type AdminGameSnapshot } from "../lib/adminGame";
 import {
   buildGoogleReviewUrl,
@@ -82,6 +81,7 @@ function readGooglePlacesSummary(gameId?: string | null): GooglePlacesSummary | 
 export const Dashboard = (): JSX.Element => {
   const navigate = useNavigate();
   const { currentTheme } = useTheme();
+  const { t } = useLanguage();
   const [interactionTab, setInteractionTab] = useState<"participants" | "reviews">("participants");
   const [snapshot, setSnapshot] = useState<AdminGameSnapshot | null>(null);
   const [businessConfigs, setBusinessConfigs] = useState<OrgBusinessConfigs | null>(null);
@@ -257,26 +257,6 @@ export const Dashboard = (): JSX.Element => {
               </div>
             </div>
 
-            <div
-              className="rounded-[30px] border-0 border-solid border-black p-5"
-              style={{ backgroundColor: "transparent" }}
-            >
-              <div className="text-[15px] font-semibold mb-4" style={{ color: currentTheme.colors.label }}>Canaux configurés</div>
-              <div className="space-y-2">
-                {interactionSources.map((source) => (
-                  <div
-                    key={source.id}
-                    className="flex items-center justify-between gap-3 rounded-[14px] border-2 border-solid px-3 py-2"
-                    style={{ borderColor: "#8a3a3b" }}
-                  >
-                    <div className="text-[13px]" style={{ color: currentTheme.colors.label }}>{source.label}</div>
-                    <span className="text-[14px] font-medium px-2.5 py-1 rounded-full border bg-green-50 text-green-700 border-green-200">
-                      Actif
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
           </div>
 
           <div className="lg:col-span-3 space-y-4">
@@ -284,49 +264,15 @@ export const Dashboard = (): JSX.Element => {
               className="rounded-[30px] border-0 border-solid border-black p-5"
               style={{ backgroundColor: "transparent" }}
             >
-              <div className="text-[15px] font-semibold mb-4" style={{ color: currentTheme.colors.label }}>Actions rapides</div>
-              <div className="space-y-2">
-                {[
-                  {
-                    label: "Activer les réponses auto aux avis",
-                    hint: "Gagnez du temps",
-                    icon: <BotIcon className="w-4 h-4" />,
-                    onClick: () => navigate("/google-reviews"),
-                  },
-                  {
-                    label: "Générer mon QR code",
-                    hint: "À afficher en caisse",
-                    icon: <QrCodeIcon className="w-4 h-4" />,
-                    onClick: () => navigate("/loyalty/preview"),
-                  },
-                  {
-                    label: "Ajouter une action",
-                    hint: "Avis, jeu, réseau social...",
-                    icon: <PlusIcon className="w-4 h-4" />,
-                    onClick: () => navigate("/loyalty/actions?addAction=1"),
-                  },
-                ].map((action) => (
-                  <button
-                    key={action.label}
-                    type="button"
-                    onClick={action.onClick}
-                    className="w-full flex items-start gap-3 rounded-[14px] border-2 border-solid px-3 py-3 text-left transition-colors"
-                    style={{ borderColor: "#8a3a3b" }}
-                  >
-                    <div className="mt-0.5" style={{ color: currentTheme.colors.primary }}>{action.icon}</div>
-                    <div className="min-w-0">
-                      <div className="text-[13px] font-medium" style={{ color: currentTheme.colors.label }}>{action.label}</div>
-                      <div className="text-[14px] mt-0.5" style={{ color: currentTheme.colors.labelSecondary }}>{action.hint}</div>
-                    </div>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div
-              className="rounded-[30px] border-2 border-solid border-[#791F1D] p-5"
-              style={{ backgroundColor: "transparent" }}
-            >
+              <div className="text-[15px] font-semibold mb-4" style={{ color: currentTheme.colors.label }}>{t('loyalty.quickActions')}</div>
+              <QuickActionsCarousel
+                actions={[
+                  { label: t('loyalty.autoReviewResponses'), hint: t('loyalty.saveTime'), onClick: () => navigate("/google-reviews") },
+                  { label: t('loyalty.generateQRCode'), hint: t('loyalty.displayAtCheckout'), onClick: () => navigate("/loyalty/preview") },
+                  { label: t('loyalty.addAction'), hint: t('loyalty.reviewGameSocial'), onClick: () => navigate("/loyalty/actions?addAction=1") },
+                ]}
+                itemsPerPage={1}
+              />
             </div>
           </div>
         </div>

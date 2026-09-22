@@ -90,7 +90,6 @@ const translations: Translations = {
     'nav.settings': 'Settings',
     'nav.manageReviews': 'Manage Reviews',
     'nav.prospection': 'Prospection',
-    'nav.dashboard': 'Dashboard',
 
     // Topbar
     'topbar.subtitle': 'Quick access and key actions',
@@ -543,7 +542,6 @@ const translations: Translations = {
     'nav.settings': 'Paramètres',
     'nav.manageReviews': 'Gérer les avis (réputation)',
     'nav.prospection': 'Prospection',
-    'nav.dashboard': 'Tableau de bord',
 
     // Topbar
     'topbar.subtitle': 'Accès rapide et actions clés',
@@ -981,7 +979,8 @@ const translations: Translations = {
     'nav.settings': 'Configuración',
     'nav.manageReviews': 'Gestionar Reseñas',
     'nav.prospection': 'Prospección',
-    'nav.dashboard': 'Panel',
+
+    // Topbar
     'topbar.subtitle': 'Accesos rápidos y acciones',
     'topbar.actions.createGame': 'Crear juego',
     'topbar.actions.googleReviews': 'Reseñas Google',
