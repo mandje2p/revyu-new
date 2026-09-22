@@ -544,34 +544,6 @@ export const LoyaltyCustomization = (): JSX.Element => {
 
       <div className="rounded-[28px] bg-[#fdf1e5] p-4 sm:p-5">
       <div className="space-y-4">
-        <div className="flex items-center justify-between gap-4">
-          <div />
-          <button
-            onClick={async () => {
-              if (!isSupabaseConfigured || !supabase || !remoteSnapshot) return;
-              try {
-                await saveThemeAndBranding(supabase, window.localStorage, remoteSnapshot, {
-                  theme: {
-                    wheel: bulbColor,
-                    segment: segmentColor,
-                    lossSegment: lossSegmentColor,
-                    page: pageTint,
-                    bulbs: bulbColor,
-                    outline: outlineColor,
-                  },
-                  branding: { logoDataUrl },
-                });
-                pushToast({ message: t("customization.savedSuccess"), tone: "success" });
-              } catch (error) {
-                pushToast({ message: t("customization.savedError"), tone: "error" });
-              }
-            }}
-            className="shrink-0 rounded-full bg-[#791F1D] px-4 py-2 text-[14px] font-semibold text-white"
-          >
-            {t("customization.save")}
-          </button>
-        </div>
-
         <Card style={{ backgroundColor: currentTheme.colors.cardBackground }}>
           <CardContent className="p-8">
             <h2 className="text-[#2d2d2d] text-[16px] font-semibold mb-1">{t("customization.title")}</h2>
@@ -618,6 +590,33 @@ export const LoyaltyCustomization = (): JSX.Element => {
                   </button>
                 ) : null}
               </div>
+            </div>
+
+            <div className="flex justify-end pt-6 border-t border-[#e5e7eb]">
+              <button
+                onClick={async () => {
+                  if (!isSupabaseConfigured || !supabase || !remoteSnapshot) return;
+                  try {
+                    await saveThemeAndBranding(supabase, window.localStorage, remoteSnapshot, {
+                      theme: {
+                        wheel: bulbColor,
+                        segment: segmentColor,
+                        lossSegment: lossSegmentColor,
+                        page: pageTint,
+                        bulbs: bulbColor,
+                        outline: outlineColor,
+                      },
+                      branding: { logoDataUrl },
+                    });
+                    pushToast({ message: t("customization.savedSuccess"), tone: "success" });
+                  } catch (error) {
+                    pushToast({ message: t("customization.savedError"), tone: "error" });
+                  }
+                }}
+                className="rounded-full bg-[#791F1D] px-6 py-2 text-[14px] font-semibold text-white"
+              >
+                {t("customization.save")}
+              </button>
             </div>
           </CardContent>
         </Card>
