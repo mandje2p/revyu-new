@@ -73,6 +73,7 @@ const translations: Translations = {
     
     // Sidebar Navigation
     'nav.dashboard': 'Dashboard',
+    'nav.myDashboard': 'My Dashboard',
     'nav.googleReviews': 'Google Reviews',
     'nav.games': 'Games',
     'nav.business': 'Business',
@@ -83,6 +84,7 @@ const translations: Translations = {
     'nav.account': 'Account',
     'nav.loyaltyPerformance': 'Performance',
     'nav.loyaltyPerformanceMenu': 'Performance',
+    'nav.loyaltyPerformanceSubmenu': 'Performance',
     'nav.loyaltyActions': 'Actions',
     'nav.loyaltyCustomization': 'Customization',
     'nav.loyaltyGains': 'Gains',
@@ -525,6 +527,7 @@ const translations: Translations = {
     
     // Sidebar Navigation
     'nav.dashboard': 'Tableau de bord',
+    'nav.myDashboard': 'Mon tableau de bord',
     'nav.googleReviews': 'Avis Google',
     'nav.games': 'Jeux',
     'nav.business': 'Entreprise',
@@ -535,6 +538,7 @@ const translations: Translations = {
     'nav.account': 'Compte',
     'nav.loyaltyPerformance': 'Performance',
     'nav.loyaltyPerformanceMenu': 'Performance',
+    'nav.loyaltyPerformanceSubmenu': 'Performance',
     'nav.loyaltyActions': 'Actions à réaliser',
     'nav.loyaltyCustomization': 'Jeu & personnalisation',
     'nav.loyaltyGains': 'Gains & Conditions',
@@ -970,8 +974,10 @@ const translations: Translations = {
     'nav.logout': 'Cerrar sesión',
     'nav.users': 'Usuarios',
     'nav.account': 'Cuenta',
-    'nav.loyaltyPerformance': 'Performance',
-    'nav.loyaltyPerformanceMenu': 'Performance',
+    'nav.myDashboard': 'Mi Panel',
+    'nav.loyaltyPerformance': 'Desempeño',
+    'nav.loyaltyPerformanceMenu': 'Desempeño',
+    'nav.loyaltyPerformanceSubmenu': 'Desempeño',
     'nav.loyaltyActions': 'Acciones a Realizar',
     'nav.loyaltyCustomization': 'Juego y Personalización',
     'nav.loyaltyGains': 'Ganancias y Condiciones',

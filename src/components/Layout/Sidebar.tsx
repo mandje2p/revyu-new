@@ -295,11 +295,11 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
                 className={`w-full ${isCollapsed ? 'justify-center px-2.5' : 'justify-start px-4'} relative h-auto py-3 text-white ${
                   isActive(DASHBOARD_PATH) ? "rounded-[20px] bg-[#fdf1e5] text-black" : ""
                 }`}
-                title={isCollapsed ? "Mon tableau de bord" : undefined}
+                title={isCollapsed ? t('nav.myDashboard') : undefined}
               >
                 <Link to={DASHBOARD_PATH} onClick={() => onMobileClose?.()}>
                   <LayoutDashboardIcon className={`h-5 w-5 ${isCollapsed ? '' : 'mr-3'} ${isActive(DASHBOARD_PATH) ? 'text-black' : ''}`} />
-                  {!isCollapsed && <span className="text-[13px] font-medium">Mon tableau de bord</span>}
+                  {!isCollapsed && <span className="text-[13px] font-medium">{t('nav.myDashboard')}</span>}
                 </Link>
               </Button>
             ) : null}

@@ -540,46 +540,47 @@ export const LoyaltyGains = (): JSX.Element => {
 
       <div className="rounded-[28px] bg-[#fdf1e5] p-4 sm:p-6">
       <div className="space-y-6">
-        <div className="flex flex-col gap-3 min-[420px]:flex-row min-[420px]:items-center min-[420px]:justify-between">
-          <div className="flex flex-wrap items-center gap-2 min-[420px]:justify-end lg:gap-3">
-            {saveStatus === "saving" ? (
-              <div className="inline-flex items-center gap-2 text-[12px] text-[#6b7280]" aria-live="polite">
-                <Spinner size="sm" className="!w-3.5 !h-3.5 !border-2" />
-                Enregistrement…
-              </div>
-            ) : null}
-            {saveStatus === "saved" ? <div className="text-[12px] text-[#6b7280]">Enregistré</div> : null}
-            {saveStatus === "error" ? (
-              <div
-                className="inline-flex items-center gap-2 text-[12px] text-red-600"
-                aria-live="polite"
-                title={saveError ?? undefined}
-              >
-                Erreur d&apos;enregistrement
-                <button type="button" className="underline" onClick={handleSave}>
-                  Réessayer
-                </button>
-              </div>
-            ) : null}
-            <Button
-              variant="outline"
-              className="h-auto min-h-[42px] px-4 py-2 text-[12px]"
-              onClick={handleSave}
-              disabled={saveStatus === "saving"}
-            >
-              Enregistrer
-            </Button>
-          </div>
-        </div>
-
         <Card style={{ backgroundColor: currentTheme.colors.cardBackground }}>
           <CardContent className="p-4 sm:p-6">
-            <div className="flex items-start gap-3">
+            <div className="flex items-start justify-between gap-4 mb-6">
               <div>
                 <div className="text-[#2d2d2d] text-[14px] font-semibold">Choix des gains</div>
                 <div className="text-[#6b7280] text-[12px] mt-1">
                   Choisissez les récompenses que vos clients pourront remporter en jouant.
                 </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 flex-shrink-0">
+                {saveStatus === "saving" ? (
+                  <div className="inline-flex items-center gap-2 text-[12px] text-[#6b7280]" aria-live="polite">
+                    <Spinner size="sm" className="!w-3.5 !h-3.5 !border-2" />
+                    Enregistrement…
+                  </div>
+                ) : null}
+                {saveStatus === "saved" ? <div className="text-[12px] text-[#6b7280]">Enregistré</div> : null}
+                {saveStatus === "error" ? (
+                  <div
+                    className="inline-flex items-center gap-2 text-[12px] text-red-600"
+                    aria-live="polite"
+                    title={saveError ?? undefined}
+                  >
+                    Erreur d&apos;enregistrement
+                    <button type="button" className="underline" onClick={handleSave}>
+                      Réessayer
+                    </button>
+                  </div>
+                ) : null}
+                <Button
+                  variant="outline"
+                  className="h-auto min-h-[42px] px-4 py-2 text-[12px]"
+                  onClick={handleSave}
+                  disabled={saveStatus === "saving"}
+                >
+                  Enregistrer
+                </Button>
+              </div>
+            </div>
+            <div className="flex items-start gap-3">
+              <div className="w-full">
 
                 <div className="mt-4 grid gap-3 grid-cols-1 md:grid-cols-[1fr_max-content]">
                   <div>
