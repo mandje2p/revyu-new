@@ -572,7 +572,7 @@ export const LoyaltyCustomization = (): JSX.Element => {
         </div>
 
         <Card style={{ backgroundColor: currentTheme.colors.cardBackground }}>
-          <CardContent className="p-5">
+          <CardContent className="p-8">
             <h2 className="text-[#2d2d2d] text-[16px] font-semibold mb-1">{t("customization.title")}</h2>
             <p className="text-[#6b7280] text-[12px] mb-5">{t("customization.instructions")}</p>
 
@@ -583,8 +583,8 @@ export const LoyaltyCustomization = (): JSX.Element => {
                   <div className="text-[13px] font-semibold text-[#2d2d2d] mb-2">{t("game.wheel.name")}</div>
                   <p className="text-[13px] text-[#6b7280]">{t("customization.previewDesc")}</p>
                 </div>
-                <div className="flex justify-center rounded-[18px] bg-white p-8">
-                  <div className="scale-[2.5] origin-center mt-6">
+                <div className="flex justify-center rounded-[18px] bg-white p-12">
+                  <div className="scale-[2.5] origin-center mt-12">
                     <WheelBWPreview logoDataUrl={logoDataUrl} />
                   </div>
                 </div>
