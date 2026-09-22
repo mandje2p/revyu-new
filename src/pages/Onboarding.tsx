@@ -652,7 +652,14 @@ export const Onboarding = (): JSX.Element => {
       setContext({ ...context, snapshot: nextSnapshot, gameId: nextSnapshot.gameId });
       writeBillingPlanPreference(window.localStorage, draft.billingPlan);
       clearPersistedOnboardingDraft(window.localStorage, user.id, context);
-      await refreshProfile();
+
+      try {
+        await refreshProfile();
+      } catch (refreshError) {
+        console.error("Erreur lors de refreshProfile:", refreshError);
+      }
+
+      console.log("Navigation vers:", redirectPath);
       navigate(redirectPath, { replace: true });
     } catch (nextError) {
       setError(nextError instanceof Error ? nextError.message : "Une erreur empêche de continuer l'onboarding.");
