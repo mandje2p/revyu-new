@@ -49,7 +49,7 @@ export const QuickActionsCarousel: React.FC<QuickActionsCarouselProps> = ({
               key={idx}
               type="button"
               onClick={action.onClick}
-              className="flex flex-col items-start gap-4 rounded-[16px] border-2 border-[#791F1D] bg-transparent px-5 py-6 text-left hover:bg-[#791F1D]/5 transition min-h-[150px] justify-start"
+              className="flex flex-col items-start gap-3 text-left hover:opacity-80 transition"
             >
               <span className="text-[15px] font-medium text-[#2d2d2d] leading-tight line-clamp-3">{action.label}</span>
               <span className="text-[13px] text-[#6b7280] leading-tight">{action.hint}</span>
