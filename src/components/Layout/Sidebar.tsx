@@ -328,7 +328,7 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
                   onClick={() => setShowLoyaltyMenu((value) => !value)}
                   className="flex w-full items-center justify-between rounded-[20px] px-4 py-3 text-white"
                 >
-                  <span className="text-[13px] font-medium">Fidélité & Jeux</span>
+                  <span className="text-[13px] font-medium">{t('nav.loyaltyPerformanceMenu')}</span>
                   {showLoyaltyMenu ? <ChevronUpIcon className="h-4 w-4" /> : <ChevronDownIcon className="h-4 w-4" />}
                 </button>
 
