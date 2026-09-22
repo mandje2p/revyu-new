@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useTheme } from "../contexts/ThemeContext";
+import { useLanguage } from "../contexts/LanguageContext";
 import { Card, CardContent } from "../components/ui/card";
 import { Button } from "../components/ui/button";
 import { BrandLogo } from "../components/BrandLogo";
@@ -267,6 +268,7 @@ const writeWheelActions = (actions: StoredAction[]) => {
  */
 export const LoyaltyActions = (): JSX.Element => {
   const { currentTheme } = useTheme();
+  const { t } = useLanguage();
   const [searchParams, setSearchParams] = useSearchParams();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -565,15 +567,15 @@ export const LoyaltyActions = (): JSX.Element => {
   return (
     <PremiumPage>
       <PremiumHero
-        title="Actions à réaliser"
-        description="Configurez les actions demandées à vos clients avec des cibles préremplies depuis Business, sans perdre la persistance locale ni la synchro temps réel."
+        title={t('loyaltyActions.title')}
+        description={t('loyaltyActions.description')}
       />
 
       <div className="rounded-[28px] bg-[#fdf1e5] p-4 sm:p-6">
       <div className="space-y-6">
         <div className="rounded-[20px] bg-[#fef3f0] border border-[#f5d5cc] p-4">
           <p className="text-[12px] leading-5 text-[#8B1A2A] font-medium">
-            ℹ️ Vous pouvez configurer un maximum de <strong>2 actions</strong> par jeu. {rows.length >= MAX_ACTIONS && <span>Limite atteinte.</span>}
+            ℹ️ {t('loyaltyActions.maxActionsWarning', { max: MAX_ACTIONS })}
           </p>
         </div>
 
@@ -582,9 +584,9 @@ export const LoyaltyActions = (): JSX.Element => {
             <div className="grid gap-4 min-[460px]:grid-cols-[minmax(0,1fr)_max-content] min-[460px]:items-start lg:flex lg:items-start lg:justify-between">
               <div className="flex items-start gap-3">
                 <div>
-                <div className="text-[#2d2d2d] text-[14px] font-semibold">Choix de l’action</div>
+                <div className="text-[#2d2d2d] text-[14px] font-semibold">{t('loyaltyActions.choiceTitle')}</div>
                   <div className="mt-1 text-[12px] leading-5 text-[#6b7280]">
-                    Définissez l’ordre et les actions à réaliser par vos clients pour maximiser l’engagement.
+                    {t('loyaltyActions.choiceDesc')}
                   </div>
                 </div>
               </div>
@@ -594,9 +596,9 @@ export const LoyaltyActions = (): JSX.Element => {
                 }}
                 className="h-auto px-4 py-2 text-[12px]"
                 disabled={rows.length >= MAX_ACTIONS}
-                title={rows.length >= MAX_ACTIONS ? "Maximum de 2 actions atteint" : ""}
+                title={rows.length >= MAX_ACTIONS ? t('loyaltyActions.limitReached', { max: MAX_ACTIONS }) : ""}
               >
-                Ajouter une action +
+                {t('loyaltyActions.addActionBtn')}
               </Button>
             </div>
 
@@ -604,9 +606,9 @@ export const LoyaltyActions = (): JSX.Element => {
               <table className="w-full table-fixed text-left">
                 <thead className="bg-gray-50">
                   <tr className="text-[14px] text-[#6b7280]">
-                    <th className="w-[92px] px-3 py-3 font-medium sm:px-4">Ordre</th>
-                    <th className="w-[116px] px-3 py-3 font-medium sm:px-4">Action</th>
-                    <th className="px-3 py-3 font-medium sm:px-4">Cible</th>
+                    <th className="w-[92px] px-3 py-3 font-medium sm:px-4">{t('loyaltyActions.orderHeader')}</th>
+                    <th className="w-[116px] px-3 py-3 font-medium sm:px-4">{t('loyaltyActions.actionHeader')}</th>
+                    <th className="px-3 py-3 font-medium sm:px-4">{t('loyaltyActions.targetHeader')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -637,7 +639,7 @@ export const LoyaltyActions = (): JSX.Element => {
                                 title="Modifier le lien"
                               >
                                 <PencilIcon className="w-3.5 h-3.5" />
-                                Modifier
+                                {t('loyaltyActions.editBtn')}
                               </button>
                               <button
                                 type="button"
@@ -665,7 +667,7 @@ export const LoyaltyActions = (): JSX.Element => {
                           className="text-[12px] text-black underline inline-flex items-center gap-2"
                         >
                           <PlusIcon className="w-4 h-4" />
-                          Ajouter une action
+                          {t('loyaltyActions.addActionBtn')}
                         </button>
                       </td>
                     </tr>
@@ -678,9 +680,9 @@ export const LoyaltyActions = (): JSX.Element => {
               <table className="w-full text-left border border-gray-200 rounded-[14px] overflow-hidden bg-white">
                 <thead className="bg-gray-50">
                   <tr className="text-[14px] text-[#6b7280]">
-                    <th className="px-4 py-3 font-medium">Ordre des actions</th>
-                    <th className="px-4 py-3 font-medium">Action</th>
-                    <th className="px-4 py-3 font-medium">Cible</th>
+                    <th className="px-4 py-3 font-medium">{t('loyaltyActions.orderHeader')}</th>
+                    <th className="px-4 py-3 font-medium">{t('loyaltyActions.actionHeader')}</th>
+                    <th className="px-4 py-3 font-medium">{t('loyaltyActions.targetHeader')}</th>
                     <th className="px-4 py-3 font-medium text-right"> </th>
                   </tr>
                 </thead>
@@ -711,7 +713,7 @@ export const LoyaltyActions = (): JSX.Element => {
                               title="Modifier le lien"
                             >
                               <PencilIcon className="w-3.5 h-3.5" />
-                              Modifier
+                              {t('loyaltyActions.editBtn')}
                             </button>
                           </div>
                         </td>
@@ -740,7 +742,7 @@ export const LoyaltyActions = (): JSX.Element => {
                           className="text-[12px] text-black underline inline-flex items-center gap-2"
                         >
                           <PlusIcon className="w-4 h-4" />
-                          Ajouter une action
+                          {t('loyaltyActions.addActionBtn')}
                         </button>
                       </td>
                     </tr>
@@ -751,7 +753,7 @@ export const LoyaltyActions = (): JSX.Element => {
 
             {rows.length >= MAX_ACTIONS ? (
               <div className="mt-3 text-[14px] leading-5 text-[#6b7280]">
-                Limite atteinte : vous pouvez configurer jusqu’à {MAX_ACTIONS} actions.
+                {t('loyaltyActions.limitReached', { max: MAX_ACTIONS })}
               </div>
             ) : null}
           </CardContent>
@@ -859,7 +861,7 @@ export const LoyaltyActions = (): JSX.Element => {
             <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-gray-100">
               <div>
                 <div className="text-[#2d2d2d] text-[14px] font-semibold">Modifier le lien</div>
-                <div className="text-[#6b7280] text-[12px] mt-1">Mettez à jour l’URL associée à cette action.</div>
+                <div className="text-[#6b7280] text-[12px] mt-1">Mettez à jour l'URL associée à cette action.</div>
               </div>
               <Button
                 variant="ghost"
