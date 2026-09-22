@@ -546,17 +546,45 @@ export const LoyaltyCustomization = (): JSX.Element => {
       <div className="space-y-4">
         <Card style={{ backgroundColor: currentTheme.colors.cardBackground }}>
           <CardContent className="p-8">
-            <h2 className="text-[#2d2d2d] text-[16px] font-semibold mb-1">{t("customization.title")}</h2>
-            <p className="text-[#6b7280] text-[12px] mb-5">{t("customization.instructions")}</p>
+            <div className="flex items-start justify-between mb-4">
+              <div>
+                <h2 className="text-[#2d2d2d] text-[16px] font-semibold mb-1">{t("customization.title")}</h2>
+                <p className="text-[#6b7280] text-[12px] mb-0">{t("customization.instructions")}</p>
+              </div>
+              <button
+                onClick={async () => {
+                  if (!isSupabaseConfigured || !supabase || !remoteSnapshot) return;
+                  try {
+                    await saveThemeAndBranding(supabase, window.localStorage, remoteSnapshot, {
+                      theme: {
+                        wheel: bulbColor,
+                        segment: segmentColor,
+                        lossSegment: lossSegmentColor,
+                        page: pageTint,
+                        bulbs: bulbColor,
+                        outline: outlineColor,
+                      },
+                      branding: { logoDataUrl },
+                    });
+                    pushToast({ message: t("customization.savedSuccess"), tone: "success" });
+                  } catch (error) {
+                    pushToast({ message: t("customization.savedError"), tone: "error" });
+                  }
+                }}
+                className="ml-4 rounded-full bg-[#791F1D] px-6 py-2 text-[14px] font-semibold text-white whitespace-nowrap"
+              >
+                {t("customization.save")}
+              </button>
+            </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:items-start">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:items-start">
               {/* LEFT: Game Selection & Preview */}
-              <div className="space-y-3">
+              <div className="space-y-2">
                 <div>
-                  <div className="text-[13px] font-semibold text-[#2d2d2d] mb-2">{t("game.wheel.name")}</div>
-                  <p className="text-[13px] text-[#6b7280]">{t("customization.previewDesc")}</p>
+                  <div className="text-[13px] font-semibold text-[#2d2d2d] mb-1">{t("game.wheel.name")}</div>
+                  <p className="text-[13px] text-[#6b7280] text-xs">{t("customization.previewDesc")}</p>
                 </div>
-                <div className="flex justify-center rounded-[18px] bg-white p-8 pb-8">
+                <div className="flex justify-center rounded-[18px] bg-white p-6 pb-6">
                   <div>
                     <WheelPreview snapshot={remoteSnapshot} logoDataUrl={logoDataUrl} />
                   </div>
@@ -564,10 +592,10 @@ export const LoyaltyCustomization = (): JSX.Element => {
               </div>
 
               {/* RIGHT: Logo Upload */}
-              <div className="space-y-3 flex flex-col">
+              <div className="space-y-2 flex flex-col">
                 <div>
-                  <div className="text-[13px] font-semibold text-[#2d2d2d] mb-2">{t("customization.personalizeTitle")}</div>
-                  <p className="text-[13px] text-[#6b7280]">{t("customization.personalizeDesc")}</p>
+                  <div className="text-[13px] font-semibold text-[#2d2d2d] mb-1">{t("customization.personalizeTitle")}</div>
+                  <p className="text-[13px] text-[#6b7280] text-xs">{t("customization.personalizeDesc")}</p>
                 </div>
                 <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-[18px] border border-dashed border-[#8B4545]/40 bg-[#fdf1e5] p-6 text-center transition hover:border-[#8B4545] hover:bg-[#f7e6d2]">
                   {logoDataUrl ? (
@@ -590,33 +618,6 @@ export const LoyaltyCustomization = (): JSX.Element => {
                   </button>
                 ) : null}
               </div>
-            </div>
-
-            <div className="flex justify-end pt-6 border-t border-[#e5e7eb]">
-              <button
-                onClick={async () => {
-                  if (!isSupabaseConfigured || !supabase || !remoteSnapshot) return;
-                  try {
-                    await saveThemeAndBranding(supabase, window.localStorage, remoteSnapshot, {
-                      theme: {
-                        wheel: bulbColor,
-                        segment: segmentColor,
-                        lossSegment: lossSegmentColor,
-                        page: pageTint,
-                        bulbs: bulbColor,
-                        outline: outlineColor,
-                      },
-                      branding: { logoDataUrl },
-                    });
-                    pushToast({ message: t("customization.savedSuccess"), tone: "success" });
-                  } catch (error) {
-                    pushToast({ message: t("customization.savedError"), tone: "error" });
-                  }
-                }}
-                className="rounded-full bg-[#791F1D] px-6 py-2 text-[14px] font-semibold text-white"
-              >
-                {t("customization.save")}
-              </button>
             </div>
           </CardContent>
         </Card>
