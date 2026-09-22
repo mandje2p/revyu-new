@@ -89,20 +89,21 @@ export const WheelPreview: React.FC<WheelPreviewProps> = ({ snapshot, logoDataUr
 
       {/* Textes des gains */}
       {paths.map(({ segment, labelX, labelY, midAngleDeg, i }) => (
-        <text
-          key={`label-${i}`}
-          x={labelX}
-          y={labelY}
-          textAnchor="middle"
-          dominantBaseline="middle"
-          fontFamily="Patrick Hand, Caveat, cursive"
-          fontSize={size * 0.06}
-          fontWeight="700"
-          fill={segment.win ? "#111827" : "#F5F5F5"}
-          transform={`rotate(${midAngleDeg} ${labelX} ${labelY})`}
-        >
-          {segment.label}
-        </text>
+        <g key={`label-${i}`} transform={`rotate(${midAngleDeg} ${centerX} ${centerY})`}>
+          <text
+            x={labelX}
+            y={labelY}
+            textAnchor="middle"
+            dominantBaseline="middle"
+            fontFamily="Arial, sans-serif"
+            fontSize={size * 0.045}
+            fontWeight="bold"
+            fill={segment.win ? "#111827" : "#F5F5F5"}
+            letterSpacing="0.5"
+          >
+            {segment.label}
+          </text>
+        </g>
       ))}
 
       {/* Logo au centre */}
