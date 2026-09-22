@@ -1543,7 +1543,7 @@
         // Curseur pointe vers le haut (top: -20px)
         // Segments générés avec midpoint à: i * segmentAngle + segmentAngle/2 - π/2
         // Pour amener le segment i au curseur (haut), rotation = -(i + 0.5) * segmentAngle - π
-        const baseRotation = -prizeIndex * segmentAngle + segmentAngle / 2;
+        const baseRotation = -(prizeIndex + 0.5) * segmentAngle;
         const spinRotations = 10;
         const totalFinalAngle = wheelAngle + spinRotations * (2 * Math.PI) + baseRotation;
         const spinDuration = 4800; // ms — plus long pour une deceleration fluide
