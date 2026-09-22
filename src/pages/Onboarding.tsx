@@ -410,9 +410,15 @@ export const Onboarding = (): JSX.Element => {
         let nextStepIndex = firstIncompleteStepIndex >= 4 ? 4 : firstIncompleteStepIndex;
         let nextBillingConfirmed = false;
 
-        // After Stripe payment success, always jump to summary (step 5) to show recap
-        if (firstIncompleteStepIndex >= 4 && stripeCallbackStatus === "success") {
-          nextStepIndex = 5;
+        // After Stripe payment success, jump to requested step or default to summary (step 5)
+        if (stripeCallbackStatus === "success") {
+          if (stripeRequestedStep === "summary") {
+            nextStepIndex = 5;
+          } else if (stripeRequestedStep === "plans") {
+            nextStepIndex = 4;
+          } else if (firstIncompleteStepIndex >= 4) {
+            nextStepIndex = 5;
+          }
           const billingSync = await loadOnboardingBillingSnapshotWithRetry(supabaseClient, user, [0]);
           nextBillingConfirmed = billingSync.isReady;
         }
