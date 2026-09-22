@@ -1538,7 +1538,7 @@
       /* Phase 3 : ready-to-stop → spinning (fast spin) */
       function performFastSpin() {
         prizeIndex = selectRandomPrize();
-        const segmentCount = CONFIG.segments.length;
+        const segmentCount = 8; // Always 8 segments (normalized to alternating black/white)
         const segmentAngle = (2 * Math.PI) / segmentCount;
         // Curseur pointe vers le haut (top: -20px)
         // Segments générés avec midpoint à: i * segmentAngle + segmentAngle/2 - π/2
