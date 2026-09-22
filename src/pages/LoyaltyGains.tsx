@@ -541,9 +541,6 @@ export const LoyaltyGains = (): JSX.Element => {
       <div className="rounded-[28px] bg-[#fdf1e5] p-4 sm:p-6">
       <div className="space-y-6">
         <div className="flex flex-col gap-3 min-[420px]:flex-row min-[420px]:items-center min-[420px]:justify-between">
-          <div className="min-w-0">
-            <h2 className="text-[18px] font-semibold text-[#2d2d2d] sm:text-[20px]">Gains &amp; conditions</h2>
-          </div>
           <div className="flex flex-wrap items-center gap-2 min-[420px]:justify-end lg:gap-3">
             {saveStatus === "saving" ? (
               <div className="inline-flex items-center gap-2 text-[12px] text-[#6b7280]" aria-live="polite">
@@ -600,7 +597,7 @@ export const LoyaltyGains = (): JSX.Element => {
                               updateLossProbability(DEFAULT_LOSS_PROBABILITY_PCT);
                             }
                           }}
-                          variant="success"
+                          variant="default"
                         />
                       </div>
                     </div>

@@ -581,8 +581,8 @@ export const LoyaltyCustomization = (): JSX.Element => {
                   <div className="text-[13px] font-semibold text-[#2d2d2d] mb-2">Roue de la fortune</div>
                   <p className="text-[13px] text-[#6b7280]">Format actuellement diffusé à vos clients.</p>
                 </div>
-                <div className="flex justify-center rounded-[18px] bg-white p-6">
-                  <div className="scale-[2] origin-center">
+                <div className="flex justify-center rounded-[18px] bg-white p-8">
+                  <div className="scale-[2.5] origin-center mt-6">
                     <WheelBWPreview logoDataUrl={logoDataUrl} />
                   </div>
                 </div>
