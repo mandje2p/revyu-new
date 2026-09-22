@@ -577,7 +577,7 @@ export const LoyaltyCustomization = (): JSX.Element => {
             <h2 className="text-[#2d2d2d] text-[16px] font-semibold mb-1">{t("customization.title")}</h2>
             <p className="text-[#6b7280] text-[12px] mb-5">{t("customization.instructions")}</p>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:items-start">
               {/* LEFT: Game Selection & Preview */}
               <div className="space-y-3">
                 <div>
@@ -592,7 +592,7 @@ export const LoyaltyCustomization = (): JSX.Element => {
               </div>
 
               {/* RIGHT: Logo Upload */}
-              <div className="space-y-3">
+              <div className="space-y-3 flex flex-col">
                 <div>
                   <div className="text-[13px] font-semibold text-[#2d2d2d] mb-2">{t("customization.personalizeTitle")}</div>
                   <p className="text-[13px] text-[#6b7280]">{t("customization.personalizeDesc")}</p>
