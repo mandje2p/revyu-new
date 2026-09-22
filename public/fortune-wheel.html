@@ -1495,7 +1495,8 @@
                   : labelUp === "YOUTUBE"
                     ? "ALLEZ SUR"
                     : "SUIVEZ-NOUS SUR";
-              actionText.textContent = `${verb} ${labelUp}`;
+              const displayLabel = labelUp === "GOOGLE" ? "AVIS" : labelUp;
+              actionText.textContent = `${verb} ${displayLabel}`;
             }
           }
           // Met le logo du jeu dans le cercle du loader
