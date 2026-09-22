@@ -584,9 +584,9 @@ export const LoyaltyCustomization = (): JSX.Element => {
                   <div className="text-[13px] font-semibold text-[#2d2d2d] mb-2">{t("game.wheel.name")}</div>
                   <p className="text-[13px] text-[#6b7280]">{t("customization.previewDesc")}</p>
                 </div>
-                <div className="flex justify-center rounded-[18px] bg-white p-12 pb-16">
-                  <div className="mt-8">
-                    <WheelPreview snapshot={remoteSnapshot} logoDataUrl={logoDataUrl} size={280} />
+                <div className="flex justify-center rounded-[18px] bg-white p-8 pb-8">
+                  <div>
+                    <WheelPreview snapshot={remoteSnapshot} logoDataUrl={logoDataUrl} />
                   </div>
                 </div>
               </div>

@@ -7,7 +7,7 @@ interface WheelPreviewProps {
   size?: number;
 }
 
-export const WheelPreview: React.FC<WheelPreviewProps> = ({ snapshot, logoDataUrl, size = 420 }) => {
+export const WheelPreview: React.FC<WheelPreviewProps> = ({ snapshot, logoDataUrl, size = 480 }) => {
   const wheelData = useMemo(() => {
     if (!snapshot) return null;
 
@@ -104,8 +104,6 @@ export const WheelPreview: React.FC<WheelPreviewProps> = ({ snapshot, logoDataUr
         <circle cx={centerX} cy={centerY} r={size * 0.08} fill="#e5e7eb" />
       )}
 
-      {/* Pointer en haut */}
-      <polygon points={`${centerX},${size * 0.02} ${centerX - size * 0.02},${size * 0.08} ${centerX + size * 0.02},${size * 0.08}`} fill="#791F1D" />
     </svg>
   );
 };
