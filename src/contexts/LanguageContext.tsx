@@ -475,6 +475,19 @@ const translations: Translations = {
     'loyalty.reviewGameSocial': 'Review, game, social network...',
     'loyalty.contactUs': 'Contact us',
     'loyalty.weReplyFast': 'We reply fast',
+
+    // Loyalty Actions Page
+    'loyaltyActions.title': 'Actions to Perform',
+    'loyaltyActions.description': 'Configure the actions required from your customers with pre-filled targets from Business, without losing local persistence or real-time sync.',
+    'loyaltyActions.maxActionsWarning': 'You can configure a maximum of {max} actions per game. Limit reached.',
+    'loyaltyActions.choiceTitle': 'Action Choice',
+    'loyaltyActions.choiceDesc': 'Define the order and actions to be performed by your customers to maximize engagement.',
+    'loyaltyActions.orderHeader': 'Action Order',
+    'loyaltyActions.actionHeader': 'Action',
+    'loyaltyActions.targetHeader': 'Target',
+    'loyaltyActions.addActionBtn': 'Add an action +',
+    'loyaltyActions.editBtn': 'Edit',
+    'loyaltyActions.limitReached': 'Limit reached: you can configure up to {max} actions.',
   },
   fr: {
     // Dashboard
@@ -929,6 +942,19 @@ const translations: Translations = {
     'loyalty.reviewGameSocial': 'Avis, jeu, réseau social...',
     'loyalty.contactUs': 'Contactez-nous',
     'loyalty.weReplyFast': 'On répond vite',
+
+    // Loyalty Actions Page
+    'loyaltyActions.title': 'Actions à réaliser',
+    'loyaltyActions.description': 'Configurez les actions demandées à vos clients avec des cibles préremplies depuis Business, sans perdre la persistance locale ni la synchro temps réel.',
+    'loyaltyActions.maxActionsWarning': 'Vous pouvez configurer un maximum de {max} actions par jeu. Limite atteinte.',
+    'loyaltyActions.choiceTitle': 'Choix de l\'action',
+    'loyaltyActions.choiceDesc': 'Définissez l\'ordre et les actions à réaliser par vos clients pour maximiser l\'engagement.',
+    'loyaltyActions.orderHeader': 'Ordre des actions',
+    'loyaltyActions.actionHeader': 'Action',
+    'loyaltyActions.targetHeader': 'Cible',
+    'loyaltyActions.addActionBtn': 'Ajouter une action +',
+    'loyaltyActions.editBtn': 'Modifier',
+    'loyaltyActions.limitReached': 'Limite atteinte : vous pouvez configurer jusqu\'à {max} actions.',
   },
   es: {
     'dashboard.title': 'Panel de Control',
@@ -1346,6 +1372,19 @@ const translations: Translations = {
     'loyalty.reviewGameSocial': 'Reseña, juego, red social...',
     'loyalty.contactUs': 'Contáctenos',
     'loyalty.weReplyFast': 'Respondemos rápido',
+
+    // Loyalty Actions Page
+    'loyaltyActions.title': 'Acciones a Realizar',
+    'loyaltyActions.description': 'Configure las acciones requeridas de sus clientes con destinos prellenados desde Business, sin perder la persistencia local ni la sincronización en tiempo real.',
+    'loyaltyActions.maxActionsWarning': 'Puede configurar un máximo de {max} acciones por juego. Límite alcanzado.',
+    'loyaltyActions.choiceTitle': 'Elección de Acción',
+    'loyaltyActions.choiceDesc': 'Defina el orden y las acciones a realizar por sus clientes para maximizar el compromiso.',
+    'loyaltyActions.orderHeader': 'Orden de Acciones',
+    'loyaltyActions.actionHeader': 'Acción',
+    'loyaltyActions.targetHeader': 'Destino',
+    'loyaltyActions.addActionBtn': 'Agregar una acción +',
+    'loyaltyActions.editBtn': 'Editar',
+    'loyaltyActions.limitReached': 'Límite alcanzado: puede configurar hasta {max} acciones.',
   }
 };
 
