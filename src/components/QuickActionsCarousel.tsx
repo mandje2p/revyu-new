@@ -34,7 +34,7 @@ export const QuickActionsCarousel: React.FC<QuickActionsCarouselProps> = ({
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex items-center justify-center gap-3">
         <button
           onClick={handlePrev}
           className="flex-shrink-0 rounded-full border border-[#791F1D] p-2 text-[#791F1D] hover:bg-[#791F1D]/10"
@@ -43,16 +43,16 @@ export const QuickActionsCarousel: React.FC<QuickActionsCarouselProps> = ({
           <ChevronLeftIcon className="h-5 w-5" />
         </button>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 flex-1">
+        <div className="w-[160px]">
           {visibleActions.map((action, idx) => (
             <button
               key={idx}
               type="button"
               onClick={action.onClick}
-              className="flex w-full flex-col items-start justify-start gap-3 text-left hover:opacity-80 transition p-4"
+              className="flex w-full flex-col items-start justify-start gap-3 text-left hover:opacity-80 transition p-3"
             >
-              <span className="text-[15px] font-medium text-[#2d2d2d] leading-snug line-clamp-3">{action.label}</span>
-              <span className="text-[13px] text-[#6b7280] leading-snug">{action.hint}</span>
+              <span className="text-[14px] font-medium text-[#2d2d2d] leading-snug line-clamp-2">{action.label}</span>
+              <span className="text-[12px] text-[#6b7280] leading-snug line-clamp-2">{action.hint}</span>
             </button>
           ))}
         </div>
