@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTheme } from "../contexts/ThemeContext";
 import { useLanguage } from "../contexts/LanguageContext";
+import { useToast } from "../components/Toast";
 import { Card, CardContent } from "../components/ui/card";
 import { Button } from "../components/ui/button";
 import { ToggleSwitch } from "../components/ui/toggle-switch";
@@ -298,6 +299,7 @@ const writeWheelPrizes = (prizes: GainRow[], lossProbabilityPct: number) => {
 export const LoyaltyGains = (): JSX.Element => {
   const { currentTheme } = useTheme();
   const { t } = useLanguage();
+  const { pushToast } = useToast();
   const [lossProbabilityPct, setLossProbabilityPct] = useState(() => {
     if (typeof window === "undefined") return DEFAULT_LOSS_PROBABILITY_PCT;
     return readLossProbabilityPctForSelectedGame();
@@ -451,7 +453,8 @@ export const LoyaltyGains = (): JSX.Element => {
       if (!hasNewerLocalChanges) {
         setGains(nextSnapshot.prizes);
         setLossProbabilityPct(nextSnapshot.wheel.lossProbabilityPct);
-        setSaveStatus("saved");
+        setSaveStatus("idle");
+        pushToast({ tone: "success", message: t('loyaltyGains.saved') });
       } else {
         setSaveStatus("idle");
       }
@@ -511,7 +514,8 @@ export const LoyaltyGains = (): JSX.Element => {
     writeWheelPrizes(gains, lossProbabilityPct);
     setSaveError(null);
     if (!remoteSnapshot || !isSupabaseConfigured || !supabase || typeof window === "undefined") {
-      setSaveStatus("saved");
+      setSaveStatus("idle");
+      pushToast({ tone: "success", message: t('loyaltyGains.saved') });
       return;
     }
     void runRemoteSave();
@@ -558,7 +562,6 @@ export const LoyaltyGains = (): JSX.Element => {
                     {t('loyaltyGains.saving')}
                   </div>
                 ) : null}
-                {saveStatus === "saved" ? <div className="text-[12px] text-[#6b7280]">{t('loyaltyGains.saved')}</div> : null}
                 {saveStatus === "error" ? (
                   <div
                     className="inline-flex items-center gap-2 text-[12px] text-red-600"
