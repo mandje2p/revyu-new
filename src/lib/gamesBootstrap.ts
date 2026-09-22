@@ -259,24 +259,21 @@ export async function seedPublicGameConfig(
   if (!trimmedGameId) return;
 
   try {
-    const { data: game, error } = await client
-      .from("games")
-      .select("config")
-      .eq("id", trimmedGameId)
-      .maybeSingle();
+    const { data: payload, error } = await client.rpc("get_public_game_payload", {
+      p_game_id: trimmedGameId,
+    });
 
-    if (error || !game) {
-      console.error("[seedPublicGameConfig] Failed to load game config:", error?.message);
+    if (error || !payload) {
+      console.error("[seedPublicGameConfig] Failed to load game payload:", error?.message);
       return;
     }
 
-    const config = game.config as Record<string, unknown> | null;
-    if (!config || typeof config !== "object") return;
+    if (!payload || typeof payload !== "object") return;
 
-    const prizes = config.prizes;
-    const actions = config.actions;
-    const branding = config.branding as Record<string, unknown> | null;
-    const display = config.display as Record<string, unknown> | null;
+    const prizes = (payload as any).prizes;
+    const actions = (payload as any).actions;
+    const branding = (payload as any).branding as Record<string, unknown> | null;
+    const display = (payload as any).display as Record<string, unknown> | null;
 
     if (Array.isArray(prizes) && prizes.length > 0) {
       try {
