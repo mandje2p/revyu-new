@@ -354,6 +354,17 @@ export const Onboarding = (): JSX.Element => {
   const [isBootstrapping, setIsBootstrapping] = React.useState(true);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [isBillingConfirmed, setIsBillingConfirmed] = React.useState(false);
+  const [showEmailConfirmationBanner, setShowEmailConfirmationBanner] = React.useState<boolean>(
+    (location.state as { emailJustConfirmed?: boolean } | null)?.emailJustConfirmed ?? false
+  );
+
+  React.useEffect(() => {
+    if (!showEmailConfirmationBanner) return;
+    const timer = setTimeout(() => {
+      setShowEmailConfirmationBanner(false);
+    }, 3000);
+    return () => clearTimeout(timer);
+  }, [showEmailConfirmationBanner]);
 
   React.useEffect(() => {
     if (isProfileLoading) return;
@@ -715,6 +726,26 @@ export const Onboarding = (): JSX.Element => {
         </aside>
 
         <main className="flex min-h-0 flex-1 flex-col rounded-[28px] bg-white p-4 md:p-6">
+          {showEmailConfirmationBanner && (
+            <div className="mb-4 flex items-center justify-between gap-4 rounded-[18px] border border-emerald-200 bg-emerald-50 px-4 py-3">
+              <div className="flex items-center gap-3">
+                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-100">
+                  <span className="text-lg font-bold text-emerald-600">✓</span>
+                </div>
+                <p className="text-sm font-medium text-emerald-700">Votre adresse e-mail a été confirmée avec succès!</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowEmailConfirmationBanner(false)}
+                className="text-emerald-600 hover:text-emerald-700 transition"
+                aria-label="Fermer le message"
+              >
+                <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+          )}
           <div className="mb-4 flex items-center justify-between gap-4">
             <div>
               <p className="text-xs uppercase tracking-[0.32em] text-[#7b7396]">Activation premium</p>

@@ -168,7 +168,7 @@ export const AuthCallback = (): JSX.Element => {
         if (freshEmailConfirmation) {
           setConfirmationMessage("✓ Votre adresse e-mail a été confirmée avec succès!");
           setTimeout(() => {
-            navigate(AUTH_LOGIN_PATH, { replace: true });
+            navigate(ONBOARDING_PATH, { replace: true, state: { emailJustConfirmed: true } });
           }, 3000);
           return;
         }
