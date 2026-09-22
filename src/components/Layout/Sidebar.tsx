@@ -103,19 +103,19 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
     ? [
         {
           icon: LayoutDashboardIcon,
-          label: "Tableau de bord",
+          label: t('nav.dashboard'),
           path: SUPER_ADMIN_PATH,
           isCurrent: location.pathname === SUPER_ADMIN_PATH,
         },
         {
           icon: UserIcon,
-          label: "Utilisateurs",
+          label: t('nav.users'),
           path: SUPER_ADMIN_USERS_PATH,
           isCurrent: location.pathname === SUPER_ADMIN_USERS_PATH,
         },
         {
           icon: Building2Icon,
-          label: "Prospection",
+          label: t('nav.prospection'),
           path: SUPER_ADMIN_PROSPECTION_PATH,
           isCurrent: location.pathname === SUPER_ADMIN_PROSPECTION_PATH,
         },
@@ -125,18 +125,18 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
   const navigationItems: NavItem[] = isAdminShell
     ? []
     : [
-        { icon: StarIcon, label: "Gérer les avis (réputation)", path: "/google-reviews" },
-        { icon: UserIcon, label: "Mes utilisateurs", path: "/users" },
+        { icon: StarIcon, label: t('nav.manageReviews'), path: "/google-reviews" },
+        { icon: UserIcon, label: t('nav.users'), path: "/users" },
         { icon: Building2Icon, label: t('nav.business'), path: "/business" },
         { icon: HelpCircleIcon, label: t('nav.faq'), path: "/faq" },
       ];
 
   const loyaltyItems: Array<{ label: string; path: string }> = [
-    { label: "Accueil & performance", path: "/loyalty/performance" },
-    { label: "Actions à réaliser", path: "/loyalty/actions" },
-    { label: "Jeu & personnalisation", path: "/loyalty/customization" },
-    { label: "Gains & Conditions", path: "/loyalty/gains" },
-    { label: "Aperçu & test", path: "/loyalty/preview" },
+    { label: t('nav.loyaltyPerformance'), path: "/loyalty/performance" },
+    { label: t('nav.loyaltyActions'), path: "/loyalty/actions" },
+    { label: t('nav.loyaltyCustomization'), path: "/loyalty/customization" },
+    { label: t('nav.loyaltyGains'), path: "/loyalty/gains" },
+    { label: t('nav.loyaltyPreview'), path: "/loyalty/preview" },
   ];
 
   /**

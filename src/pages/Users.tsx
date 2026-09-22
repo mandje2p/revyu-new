@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { SearchIcon, RefreshCwIcon, TrophyIcon, UsersIcon, GiftIcon, Trash2Icon } from "lucide-react";
 import { useTheme } from "../contexts/ThemeContext";
+import { useLanguage } from "../contexts/LanguageContext";
 import { useAuth } from "../hooks/useAuth";
 import { Card, CardContent } from "../components/ui/card";
 import { Button } from "../components/ui/button";
@@ -17,20 +18,7 @@ import {
   type UserWithGains,
 } from "../lib/users";
 
-const gainFilterOptions: Array<{ value: UserGainFilter; label: string }> = [
-  { value: "all", label: "Tous les utilisateurs" },
-  { value: "withGains", label: "Avec gains" },
-  { value: "withoutGains", label: "Sans gain" },
-  { value: "redeemed", label: "Gains remis" },
-];
-
 type JoinedAtPeriodPreset = "currentMonth" | "previousMonth" | "custom";
-
-const joinedAtPeriodOptions: Array<{ value: JoinedAtPeriodPreset; label: string }> = [
-  { value: "currentMonth", label: "Mois courant" },
-  { value: "previousMonth", label: "Mois précédent" },
-  { value: "custom", label: "Personnalisé" },
-];
 
 const USERS_PER_PAGE = 25;
 
@@ -180,6 +168,7 @@ const buildDeletePlayerConfirmationMessage = (user: UserWithGains): string =>
  */
 export const Users = (): JSX.Element => {
   const { currentTheme } = useTheme();
+  const { t } = useLanguage();
   const { user } = useAuth();
   const [users, setUsers] = useState<UserWithGains[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
@@ -264,6 +253,25 @@ export const Users = (): JSX.Element => {
     window.addEventListener("resize", updateViewport);
     return () => window.removeEventListener("resize", updateViewport);
   }, []);
+
+  const gainFilterOptions = useMemo(
+    () => [
+      { value: "all" as const, label: t('users.filterAll') },
+      { value: "withGains" as const, label: t('users.filterWithGains') },
+      { value: "withoutGains" as const, label: t('users.filterWithoutGains') },
+      { value: "redeemed" as const, label: t('users.filterRedeemed') },
+    ],
+    [t]
+  );
+
+  const joinedAtPeriodOptions = useMemo(
+    () => [
+      { value: "currentMonth" as const, label: t('users.periodCurrent') },
+      { value: "previousMonth" as const, label: t('users.periodPrevious') },
+      { value: "custom" as const, label: t('users.periodCustom') },
+    ],
+    [t]
+  );
 
   const joinedAtRange = useMemo<JoinedAtDateRange | null>(() => {
     const now = new Date();
@@ -358,16 +366,16 @@ export const Users = (): JSX.Element => {
   return (
     <PremiumPage>
       <PremiumHero
-        title="Mes utilisateurs"
-        description="Recherche, segmentation et export de la base joueurs connectée à Supabase, sans casser la pagination ni les filtres métier."
+        title={t('users.title')}
+        description={t('users.subtitle')}
       />
 
       <div className="rounded-[28px] bg-[#fdf1e5] p-4 sm:p-6">
       <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div>
-          <h2 className="text-[18px] font-semibold text-[#2d2d2d] sm:text-[20px]">Mes utilisateurs</h2>
+          <h2 className="text-[18px] font-semibold text-[#2d2d2d] sm:text-[20px]">{t('users.title')}</h2>
           <p className="text-[#6b7280] text-[12px] mt-1">
-            Recherche, filtres et suivi des gains synchronisés depuis Supabase.
+            {t('users.subtitle')}
           </p>
         </div>
 
@@ -381,7 +389,7 @@ export const Users = (): JSX.Element => {
             }}
           >
             <RefreshCwIcon className="w-4 h-4 mr-2" />
-            Actualiser
+            {t('users.refresh')}
           </Button>
 
           <Button
@@ -394,7 +402,7 @@ export const Users = (): JSX.Element => {
               downloadCsv(filename, csv);
             }}
           >
-            Exporter CSV
+            {t('users.export')}
           </Button>
         </div>
       </div>
@@ -634,12 +642,12 @@ export const Users = (): JSX.Element => {
                   <table className="w-full text-left border border-gray-200 rounded-[18px] overflow-hidden bg-white">
                     <thead className="bg-gray-50">
                       <tr className="text-[14px] text-[#6b7280]">
-                        <th className="px-4 py-3 font-medium">Nom</th>
-                        <th className="px-4 py-3 font-medium">Email</th>
-                        <th className="px-4 py-3 font-medium">Téléphone</th>
-                        <th className="px-4 py-3 font-medium">Gain (dernier)</th>
-                        <th className="px-4 py-3 font-medium">Statut récupéré</th>
-                        <th className="px-4 py-3 font-medium text-right">Actions</th>
+                        <th className="px-4 py-3 font-medium">{t('users.name')}</th>
+                        <th className="px-4 py-3 font-medium">{t('users.email')}</th>
+                        <th className="px-4 py-3 font-medium">{t('users.phone')}</th>
+                        <th className="px-4 py-3 font-medium">{t('users.lastGain')}</th>
+                        <th className="px-4 py-3 font-medium">{t('users.recoveryStatus')}</th>
+                        <th className="px-4 py-3 font-medium text-right">{t('users.actions')}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -647,7 +655,7 @@ export const Users = (): JSX.Element => {
                         <tr key={entry.id} className="border-t border-gray-100 text-[12px] text-[#2d2d2d]">
                           <td className="px-4 py-4">
                             <div className="font-semibold">{entry.displayName}</div>
-                            <div className="text-[#6b7280] mt-1">Inscription : {formatDateLabel(entry.joinedAt)}</div>
+                            <div className="text-[#6b7280] mt-1">{t('users.joinedAt')} {formatDateLabel(entry.joinedAt)}</div>
                           </td>
                           <td className="px-4 py-4">
                             <div className="text-[#6b7280]">{entry.email || "—"}</div>
