@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTheme } from "../contexts/ThemeContext";
+import { useLanguage } from "../contexts/LanguageContext";
 import { Card, CardContent } from "../components/ui/card";
 import { Button } from "../components/ui/button";
 import { PremiumHero, PremiumPage } from "../components/PremiumPage";
@@ -28,6 +29,7 @@ import { useAuth } from "../hooks/useAuth";
  */
 export const LoyaltyPreview = (): JSX.Element => {
   const { currentTheme } = useTheme();
+  const { t } = useLanguage();
   const { user, session } = useAuth();
   const [copied, setCopied] = useState(false);
   const [qrCodeDataUrl, setQrCodeDataUrl] = useState<string | null>(null);
@@ -198,8 +200,8 @@ export const LoyaltyPreview = (): JSX.Element => {
   return (
     <PremiumPage>
       <PremiumHero
-        title="Aperçu & test"
-        description="Partagez votre lien de jeu, téléchargez le QR code et vérifiez l'expérience finale dans le même langage visuel que l'onboarding premium."
+        title={t('loyaltyPreview.title')}
+        description={t('loyaltyPreview.description')}
       />
 
       <div className="rounded-[28px] bg-[#fdf1e5] p-4 sm:p-6">
@@ -207,17 +209,17 @@ export const LoyaltyPreview = (): JSX.Element => {
         <Card style={{ backgroundColor: currentTheme.colors.cardBackground }}>
           <CardContent className="p-6 space-y-4">
             <div>
-              <div className="text-[#2d2d2d] text-[13px] font-semibold">Votre jeu est prêt !</div>
+              <div className="text-[#2d2d2d] text-[13px] font-semibold">{t('loyaltyPreview.gameReady')}</div>
               <div className="text-[#6b7280] text-[12px] mt-1">
-                Voici un aperçu en temps réel de votre jeu personnalisé. C’est ce que vos clients verront quand ils scanneront votre flyer ou votre PLV.
+                {t('loyaltyPreview.shareDesc')}
               </div>
             </div>
 
             <div className="border-0 border-solid border-black bg-[#f4e8d7] text-[#791F1D] rounded-[16px] p-4">
               <div className="text-[#2d2d2d] text-[12px] font-medium">
-                Cliquez directement sur le lien ci-dessous pour ouvrir le jeu :
+                {t('loyaltyPreview.clickLink')}
               </div>
-              <div className="text-[#6b7280] text-[14px] mt-2">Lien du jeu</div>
+              <div className="text-[#6b7280] text-[14px] mt-2">{t('loyaltyPreview.gameLink')}</div>
               <div className="mt-2 flex items-center gap-2 bg-white border border-gray-200 rounded-[12px] px-3 py-2">
                 <div className="text-[14px] text-[#2d2d2d] truncate flex-1 font-mono">{link}</div>
                 <button
@@ -231,7 +233,7 @@ export const LoyaltyPreview = (): JSX.Element => {
                   <CopyIcon className="w-4 h-4 text-[#6b7280]" />
                 </button>
               </div>
-              {copied && <div className="text-[14px] text-green-700 mt-2">Lien copié</div>}
+              {copied && <div className="text-[14px] text-green-700 mt-2">{t('loyaltyPreview.linkCopied')}</div>}
             </div>
 
             <div className="border-0 border-solid border-black bg-[#f4e7d7] text-[#791F1D] rounded-[16px] p-4 flex items-center justify-between gap-4">
@@ -244,7 +246,7 @@ export const LoyaltyPreview = (): JSX.Element => {
                   )}
                 </div>
                 <div>
-                  <div className="text-[12px] font-medium text-[#2d2d2d]">Vous pouvez télécharger votre QR Code ici</div>
+                  <div className="text-[12px] font-medium text-[#2d2d2d]">{t('loyaltyPreview.downloadQr')}</div>
                   {qrCodeError ? <div className="text-[14px] text-red-600 mt-1">{qrCodeError}</div> : null}
                 </div>
               </div>
@@ -279,7 +281,7 @@ export const LoyaltyPreview = (): JSX.Element => {
                     className="app-shell-button mt-3 h-auto w-full px-6 py-2 text-[12px]"
                   >
                     <ExternalLinkIcon className="mr-2 h-4 w-4" />
-                    {isPortalLoading ? "Ouverture du portail..." : "Changer d'abonnement via Stripe"}
+                    {isPortalLoading ? t('loyaltyPreview.portalOpening') : "Changer d'abonnement via Stripe"}
                   </Button>
                 </div>
               ) : null}
@@ -289,7 +291,7 @@ export const LoyaltyPreview = (): JSX.Element => {
                 className="app-shell-button h-auto w-full max-w-[420px] px-10 py-3 disabled:opacity-50 disabled:cursor-not-allowed"
                 title={isTrialExpired ? "Indisponible pendant l'essai expiré" : undefined}
               >
-                Tester mon jeu
+                {t('loyaltyPreview.testGame')}
               </Button>
             </div>
           </CardContent>

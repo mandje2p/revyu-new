@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTheme } from "../contexts/ThemeContext";
+import { useLanguage } from "../contexts/LanguageContext";
 import { Card, CardContent } from "../components/ui/card";
 import { Button } from "../components/ui/button";
 import { ToggleSwitch } from "../components/ui/toggle-switch";
@@ -296,6 +297,7 @@ const writeWheelPrizes = (prizes: GainRow[], lossProbabilityPct: number) => {
  */
 export const LoyaltyGains = (): JSX.Element => {
   const { currentTheme } = useTheme();
+  const { t } = useLanguage();
   const [lossProbabilityPct, setLossProbabilityPct] = useState(() => {
     if (typeof window === "undefined") return DEFAULT_LOSS_PROBABILITY_PCT;
     return readLossProbabilityPctForSelectedGame();
@@ -534,8 +536,8 @@ export const LoyaltyGains = (): JSX.Element => {
   return (
     <PremiumPage>
       <PremiumHero
-        title="Catalogue des gains"
-        description="Cadrez la promesse client avec une configuration de gains plus premium, tout en conservant la logique de stocks, probabilités et preview publique."
+        title={t('loyaltyGains.title')}
+        description={t('loyaltyGains.description')}
       />
 
       <div className="rounded-[28px] bg-[#fdf1e5] p-4 sm:p-6">
@@ -544,28 +546,28 @@ export const LoyaltyGains = (): JSX.Element => {
           <CardContent className="p-4 sm:p-6">
             <div className="flex items-start justify-between gap-4 mb-6">
               <div>
-                <div className="text-[#2d2d2d] text-[14px] font-semibold">Choix des gains</div>
+                <div className="text-[#2d2d2d] text-[14px] font-semibold">{t('loyaltyGains.prizeChoice')}</div>
                 <div className="text-[#6b7280] text-[12px] mt-1">
-                  Choisissez les récompenses que vos clients pourront remporter en jouant.
+                  {t('loyaltyGains.prizeDesc')}
                 </div>
               </div>
               <div className="flex flex-wrap items-center gap-2 flex-shrink-0">
                 {saveStatus === "saving" ? (
                   <div className="inline-flex items-center gap-2 text-[12px] text-[#6b7280]" aria-live="polite">
                     <Spinner size="sm" className="!w-3.5 !h-3.5 !border-2" />
-                    Enregistrement…
+                    {t('loyaltyGains.saving')}
                   </div>
                 ) : null}
-                {saveStatus === "saved" ? <div className="text-[12px] text-[#6b7280]">Enregistré</div> : null}
+                {saveStatus === "saved" ? <div className="text-[12px] text-[#6b7280]">{t('loyaltyGains.saved')}</div> : null}
                 {saveStatus === "error" ? (
                   <div
                     className="inline-flex items-center gap-2 text-[12px] text-red-600"
                     aria-live="polite"
                     title={saveError ?? undefined}
                   >
-                    Erreur d&apos;enregistrement
+                    {t('loyaltyGains.savingError')}
                     <button type="button" className="underline" onClick={handleSave}>
-                      Réessayer
+                      {t('loyaltyGains.retry')}
                     </button>
                   </div>
                 ) : null}
@@ -575,7 +577,7 @@ export const LoyaltyGains = (): JSX.Element => {
                   onClick={handleSave}
                   disabled={saveStatus === "saving"}
                 >
-                  Enregistrer
+                  {t('loyaltyGains.save')}
                 </Button>
               </div>
             </div>
@@ -585,7 +587,7 @@ export const LoyaltyGains = (): JSX.Element => {
                 <div className="mt-4 grid gap-3 grid-cols-1 md:grid-cols-[1fr_max-content]">
                   <div>
                     <div className="flex items-center gap-4">
-                      <span className="text-[18px] font-semibold text-[#2d2d2d]">Jeu 100% gagnant</span>
+                      <span className="text-[18px] font-semibold text-[#2d2d2d]">{t('loyaltyGains.winAll')}</span>
                       <div className="relative">
                         <GooeyFilter />
                         <LiquidToggle
@@ -603,14 +605,14 @@ export const LoyaltyGains = (): JSX.Element => {
                       </div>
                     </div>
                     <div className="text-[13px] leading-5 text-[#6b7280] mt-2">
-                      Si décoché, une case "Perdu" sera automatiquement ajoutée au jeu.
+                      {t('loyaltyGains.lossDesc')}
                     </div>
                   </div>
                 </div>
 
                 {!alwaysWin ? (
                   <div className="mt-4 grid gap-3 min-[460px]:grid-cols-[minmax(0,1fr)_112px] min-[460px]:items-center lg:flex lg:flex-wrap lg:items-center">
-                    <div className="text-[12px] font-medium text-[#2d2d2d]">Probabilité "PERDU" (%)</div>
+                    <div className="text-[12px] font-medium text-[#2d2d2d]">{t('loyaltyGains.lossProbability')}</div>
                     <input
                       type="number"
                       min={0}
@@ -621,23 +623,23 @@ export const LoyaltyGains = (): JSX.Element => {
                         updateLossProbability(Number.isFinite(parsed) ? parsed : DEFAULT_LOSS_PROBABILITY_PCT);
                       }}
                       className="w-full rounded-[12px] border border-gray-200 bg-white px-3 py-2 text-[12px] text-[#2d2d2d]"
-                      aria-label="Probabilité PERDU"
+                      aria-label={t('loyaltyGains.lossProbability')}
                     />
-                    <div className="text-[14px] leading-5 text-[#6b7280]">Définit la chance de tomber sur une case "PERDU".</div>
+                    <div className="text-[14px] leading-5 text-[#6b7280]">{t('loyaltyGains.lossProbDesc')}</div>
                   </div>
                 ) : null}
 
                 <div className="mt-5 grid grid-cols-1 gap-2 min-[420px]:grid-cols-2 lg:flex lg:items-center lg:justify-end">
                   <Button asChild variant="outline" className="h-auto min-h-[42px] px-4 py-2 text-[12px]">
                     <a href={playLink} target="_blank" rel="noopener noreferrer">
-                      Lancer le tirage au sort
+                      {t('loyaltyGains.drawBtn')}
                     </a>
                   </Button>
                   <Button
                     onClick={() => {
                       const next: GainRow = {
                         id: `p-${Date.now()}`,
-                        name: "Nouveau gain",
+                        name: t('loyaltyGains.newGain'),
                         category: "Autre",
                         probability: 0,
                         stockInitial: "-",
@@ -647,7 +649,7 @@ export const LoyaltyGains = (): JSX.Element => {
                     }}
                     className="app-shell-button h-auto min-h-[42px] px-4 py-2 text-[12px]"
                   >
-                    Ajouter un gain +
+                    {t('loyaltyGains.addGainBtn')}
                   </Button>
                 </div>
 
@@ -655,8 +657,8 @@ export const LoyaltyGains = (): JSX.Element => {
                   <table className="w-full table-fixed text-left">
                     <thead className="bg-gray-50">
                       <tr className="text-[14px] text-[#6b7280]">
-                        <th className="px-3 py-3 font-medium sm:px-4">Nom du gain</th>
-                        <th className="w-[112px] px-3 py-3 font-medium sm:px-4">Probabilité (%)</th>
+                        <th className="px-3 py-3 font-medium sm:px-4">{t('loyaltyGains.gainName')}</th>
+                        <th className="w-[112px] px-3 py-3 font-medium sm:px-4">{t('loyaltyGains.probability')}</th>
                         <th className="w-[52px] px-3 py-3 text-right font-medium sm:px-4"> </th>
                       </tr>
                     </thead>

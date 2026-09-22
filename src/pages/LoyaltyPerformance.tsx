@@ -149,8 +149,8 @@ export const LoyaltyPerformance = (): JSX.Element => {
   return (
     <PremiumPage>
       <PremiumHero
-        title="Accueil & performance"
-        description="Pilotez l'activation des plateformes, la performance de votre jeu et les points de friction de mesure depuis un cockpit unifié."
+        title={t('loyaltyPerformance.title')}
+        description={t('loyaltyPerformance.description')}
       />
 
       <div className="rounded-[28px] bg-[#fdf1e5] p-4 sm:p-6">
@@ -163,7 +163,7 @@ export const LoyaltyPerformance = (): JSX.Element => {
               onClick={() => window.open(reviewUrl, "_blank", "noopener,noreferrer")}
             >
               <ExternalLinkIcon className="w-4 h-4 mr-2" />
-              Ouvrir l’URL d’avis
+              {t('loyaltyPerformance.openReviewUrl')}
             </Button>
           ) : null}
         </div>
@@ -172,10 +172,10 @@ export const LoyaltyPerformance = (): JSX.Element => {
           <div className="lg:col-span-9 space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {[
-                { title: "Parties jouées", value: String(kpis.plays) },
-                { title: "Nouveaux contacts", value: String(kpis.gainsDistributed) },
-                { title: "Gains distribués", value: String(kpis.gainsDistributed) },
-                { title: "Cadeaux récupérés", value: String(kpis.giftsRedeemed) },
+                { title: t('loyaltyPerformance.playedGames'), value: String(kpis.plays) },
+                { title: t('loyaltyPerformance.newContacts'), value: String(kpis.gainsDistributed) },
+                { title: t('loyaltyPerformance.gainsDistributed'), value: String(kpis.gainsDistributed) },
+                { title: t('loyaltyPerformance.giftsRedeemed'), value: String(kpis.giftsRedeemed) },
               ].map((kpi) => (
                 <Card
                   key={kpi.title}
@@ -228,9 +228,9 @@ export const LoyaltyPerformance = (): JSX.Element => {
           <CardContent className="p-6">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <div className="text-[#2d2d2d] text-[14px] font-semibold">Actions disponibles</div>
+                <div className="text-[#2d2d2d] text-[14px] font-semibold">{t('loyaltyPerformance.availableActions')}</div>
                 <div className="text-[#6b7280] text-[12px] mt-1">
-                  Ajoutez des actions à votre programme. Les liens saisis dans Business sont réutilisés automatiquement ici.
+                  {t('loyaltyPerformance.availableActionsDesc')}
                 </div>
               </div>
               <Button
@@ -238,7 +238,7 @@ export const LoyaltyPerformance = (): JSX.Element => {
                 className="rounded-[18px] px-4 py-2 h-auto text-[12px]"
               >
                 <PlusIcon className="w-4 h-4 mr-2" />
-                Ajouter une action
+                {t('loyaltyPerformance.addAction')}
               </Button>
             </div>
 
@@ -300,7 +300,7 @@ export const LoyaltyPerformance = (): JSX.Element => {
                       }}
                       className={`mt-3 text-[14px] font-medium text-left ${isActive ? "text-green-700" : "text-black underline"}`}
                     >
-                      {isActive ? "Actif" : "Activer"}
+                      {isActive ? t('loyaltyPerformance.active') : t('loyaltyPerformance.activate')}
                     </button>
                   </div>
                 );
