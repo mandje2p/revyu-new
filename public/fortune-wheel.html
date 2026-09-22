@@ -1542,8 +1542,9 @@
         const segmentAngle = (2 * Math.PI) / segmentCount;
         // Curseur pointe vers le haut (top: -20px)
         // Segments générés avec midpoint à: i * segmentAngle + segmentAngle/2 - π/2
-        // Pour amener le segment i au curseur (haut), rotation = -(i + 0.5) * segmentAngle - π
-        const baseRotation = (4.5 - prizeIndex) * segmentAngle;
+        // Pour amener le segment i au curseur (haut), rotation = -(i + 0.5) * segmentAngle
+        const baseRotation = -(prizeIndex + 0.5) * segmentAngle;
+        console.log(`🎯 Prize Index: ${prizeIndex}, Segment: "${CONFIG.segments[prizeIndex]?.label || '?'}", Base Rotation: ${(baseRotation * 180 / Math.PI).toFixed(2)}°`);
         const spinRotations = 10;
         const totalFinalAngle = wheelAngle + spinRotations * (2 * Math.PI) + baseRotation;
         const spinDuration = 4800; // ms — plus long pour une deceleration fluide
