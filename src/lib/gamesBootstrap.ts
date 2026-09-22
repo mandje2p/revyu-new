@@ -275,7 +275,8 @@ export async function seedPublicGameConfig(
 
     const prizes = config.prizes;
     const actions = config.actions;
-    const branding = config.branding;
+    const branding = config.branding as Record<string, unknown> | null;
+    const display = config.display as Record<string, unknown> | null;
 
     if (Array.isArray(prizes) && prizes.length > 0) {
       try {
@@ -293,9 +294,15 @@ export async function seedPublicGameConfig(
       }
     }
 
-    if (branding && typeof branding === "object") {
+    // Store branding with display info (gameTitle, gameSubtitle)
+    if ((branding && typeof branding === "object") || (display && typeof display === "object")) {
+      const brandingToStore = {
+        ...branding,
+        gameTitle: typeof display?.gameTitle === "string" ? display.gameTitle : undefined,
+        gameSubtitle: typeof display?.gameSubtitle === "string" ? display.gameSubtitle : undefined,
+      };
       try {
-        storage.setItem("revyu.wheelBranding.v1", JSON.stringify(branding));
+        storage.setItem("revyu.wheelBranding.v1", JSON.stringify(brandingToStore));
       } catch {
         // ignore storage error
       }
