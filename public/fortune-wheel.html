@@ -155,9 +155,9 @@
 
       .wheel-pointer {
         position: absolute;
-        top: -20px;
+        bottom: -20px;
         left: 50%;
-        transform: translateX(-50%);
+        transform: translateX(-50%) rotate(180deg);
         z-index: 6;
         filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.3));
         pointer-events: none;
@@ -1543,7 +1543,7 @@
 
         state = "spinning";
         setBtnDisabled(true);
-        setSubtitle("La roue tourne... bon chance !");
+        setSubtitle("La roue tourne... petit point, petit point, petit point. Bonne chance !");
 
         wheelElement = document.querySelector(".wheel-svg-container");
         if (wheelElement) {
