@@ -239,3 +239,66 @@ export function seedGamesStorage(storage: Storage, gameId: string, options: Seed
     writeCurrentOrgIdToStorage(storage, normalizedOrgId);
   }
 }
+
+/**
+ * Charge et stocke la configuration du jeu (prizes, actions, branding) depuis Supabase
+ * pour la page publique `/play`.
+ *
+ * @param {SupabaseClient} client Client Supabase initialisé.
+ * @param {Storage} storage Web Storage cible.
+ * @param {string} gameId UUID du jeu à charger.
+ * @returns {Promise<void>} Complète quand la config est stockée (ou échoue silencieusement).
+ * @throws {never} Ne lève pas d'erreur - erreurs absorbées.
+ */
+export async function seedPublicGameConfig(
+  client: SupabaseClient,
+  storage: Storage,
+  gameId: string
+): Promise<void> {
+  const trimmedGameId = String(gameId ?? "").trim();
+  if (!trimmedGameId) return;
+
+  try {
+    const { data: game, error } = await client
+      .from("games")
+      .select("config, prizes, actions, branding")
+      .eq("id", trimmedGameId)
+      .maybeSingle();
+
+    if (error || !game) {
+      console.error("[seedPublicGameConfig] Failed to load game config:", error?.message);
+      return;
+    }
+
+    const config = game.config as Record<string, unknown> | null;
+    const prizes = Array.isArray(game.prizes) ? game.prizes : config?.prizes;
+    const actions = Array.isArray(game.actions) ? game.actions : config?.actions;
+    const branding = game.branding as Record<string, unknown> | null;
+
+    if (Array.isArray(prizes) && prizes.length > 0) {
+      try {
+        storage.setItem("revyu.wheelPrizes.v1", JSON.stringify(prizes));
+      } catch {
+        // ignore storage error
+      }
+    }
+
+    if (Array.isArray(actions) && actions.length > 0) {
+      try {
+        storage.setItem("revyu.wheelActions.v1", JSON.stringify(actions));
+      } catch {
+        // ignore storage error
+      }
+    }
+
+    if (branding && typeof branding === "object") {
+      try {
+        storage.setItem("revyu.wheelBranding.v1", JSON.stringify(branding));
+      } catch {
+        // ignore storage error
+      }
+    }
+  } catch (err) {
+    console.error("[seedPublicGameConfig] Error:", err);
+  }
+}

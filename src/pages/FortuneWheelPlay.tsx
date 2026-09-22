@@ -1,7 +1,8 @@
 import { useEffect, useMemo } from "react";
 import { useLocation } from "react-router-dom";
-import { seedGamesStorage } from "../lib/gamesBootstrap";
+import { seedGamesStorage, seedPublicGameConfig } from "../lib/gamesBootstrap";
 import { normalizePublicGameId, seedPublicSupabaseRuntime } from "../lib/playLink";
+import { createClient } from "@supabase/supabase-js";
 
 /**
  * Page `/play` : affiche le jeu en iframe plein écran, basé sur un HTML standalone (`/fortune-wheel.html`).
@@ -44,7 +45,19 @@ export const FortuneWheelPlay = (): JSX.Element => {
     const params = new URLSearchParams(location.search ?? "");
     const gameId = normalizePublicGameId(params.get("gameId"));
     if (!gameId) return;
+
     seedGamesStorage(window.localStorage, gameId);
+
+    // Load game config (prizes, actions, branding) from Supabase for public play
+    const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined;
+    const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
+
+    if (supabaseUrl && supabaseAnonKey) {
+      const supabase = createClient(supabaseUrl, supabaseAnonKey);
+      seedPublicGameConfig(supabase, window.localStorage, gameId).catch(() => {
+        // Silently ignore errors
+      });
+    }
   }, [location.search]);
 
   return (
