@@ -7,7 +7,7 @@ interface WheelPreviewProps {
   size?: number;
 }
 
-export const WheelPreview: React.FC<WheelPreviewProps> = ({ snapshot, logoDataUrl, size = 280 }) => {
+export const WheelPreview: React.FC<WheelPreviewProps> = ({ snapshot, logoDataUrl, size = 420 }) => {
   const wheelData = useMemo(() => {
     if (!snapshot) return null;
 
@@ -87,24 +87,6 @@ export const WheelPreview: React.FC<WheelPreviewProps> = ({ snapshot, logoDataUr
         />
       ))}
 
-      {/* Textes des gains */}
-      {paths.map(({ segment, labelX, labelY, midAngleDeg, i }) => (
-        <g key={`label-${i}`} transform={`rotate(${midAngleDeg} ${centerX} ${centerY})`}>
-          <text
-            x={labelX}
-            y={labelY}
-            textAnchor="middle"
-            dominantBaseline="middle"
-            fontFamily="Arial, sans-serif"
-            fontSize={size * 0.045}
-            fontWeight="bold"
-            fill={segment.win ? "#111827" : "#F5F5F5"}
-            letterSpacing="0.5"
-          >
-            {segment.label}
-          </text>
-        </g>
-      ))}
 
       {/* Logo au centre */}
       <circle cx={centerX} cy={centerY} r={size * 0.12} fill="white" stroke="#111827" strokeWidth="2" />
