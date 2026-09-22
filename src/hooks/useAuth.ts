@@ -402,21 +402,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }): JSX.Element
       setSession(data.session ?? null);
       setUser(data.session?.user ?? null);
 
-      // Envoyer email de vérification via Vercel + SMTP
-      const emailResponse = await fetch("/api/send-verify-email", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          email,
-          appName: "Revyu",
-        }),
-      });
-
-      if (!emailResponse.ok) {
-        const errorData = await emailResponse.json().catch(() => ({}));
-        throw new Error(errorData.error || "Impossible d'envoyer l'email de confirmation");
-      }
-
       return { hasActiveSession: Boolean(data.session) };
     } finally {
       setIsLoading(false);
