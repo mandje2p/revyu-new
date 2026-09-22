@@ -5,6 +5,7 @@ import { Card, CardContent } from "../components/ui/card";
 import { Button } from "../components/ui/button";
 import { PremiumHero, PremiumPage } from "../components/PremiumPage";
 import { useToast } from "../components/Toast";
+import { WheelPreview } from "../components/WheelPreview";
 import { resolvePlayLink } from "../lib/playLink";
 import { UploadCloudIcon } from "lucide-react";
 import { loadSelectedGameSnapshot, saveThemeAndBranding, syncSnapshotToLocalStorage, type AdminGameSnapshot } from "../lib/adminGame";
@@ -584,8 +585,8 @@ export const LoyaltyCustomization = (): JSX.Element => {
                   <p className="text-[13px] text-[#6b7280]">{t("customization.previewDesc")}</p>
                 </div>
                 <div className="flex justify-center rounded-[18px] bg-white p-12 pb-16">
-                  <div className="scale-[2.5] origin-center mt-12">
-                    <WheelBWPreview logoDataUrl={logoDataUrl} />
+                  <div className="mt-8">
+                    <WheelPreview snapshot={remoteSnapshot} logoDataUrl={logoDataUrl} size={280} />
                   </div>
                 </div>
               </div>
