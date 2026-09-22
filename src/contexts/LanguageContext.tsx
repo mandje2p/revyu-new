@@ -737,7 +737,7 @@ const translations: Translations = {
     'game.result.close': 'Fermer',
     'game.popup.beforePlaying': 'Avant de jouer...',
     'game.popup.step1': 'Cliquez sur le bouton "Laisser un avis"',
-    'game.popup.step2': 'Laissez-nous un avis',
+    'game.popup.step2': 'Laissez-nous un avis Google',
     'game.popup.step3': 'Revenez sur cette page et profitez de votre cadeau',
     'game.popup.leaveReview': 'Laisser un avis',
 

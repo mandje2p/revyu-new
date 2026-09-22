@@ -155,9 +155,9 @@
 
       .wheel-pointer {
         position: absolute;
-        bottom: -20px;
+        top: -20px;
         left: 50%;
-        transform: translateX(-50%) rotate(180deg);
+        transform: translateX(-50%);
         z-index: 6;
         filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.3));
         pointer-events: none;
@@ -1533,10 +1533,10 @@
         prizeIndex = selectRandomPrize();
         const segmentCount = CONFIG.segments.length;
         const segmentAngle = (2 * Math.PI) / segmentCount;
-        // Curseur pointe vers le bas (angle 3π/2)
+        // Curseur pointe vers le haut (top: -20px)
         // Segments générés avec midpoint à: i * segmentAngle + segmentAngle/2 - π/2
-        // Pour amener le segment i au curseur (bas), rotation = -(i + 0.5) * segmentAngle
-        const baseRotation = -(prizeIndex + 0.5) * segmentAngle;
+        // Pour amener le segment i au curseur (haut), rotation = -(i + 0.5) * segmentAngle - π
+        const baseRotation = -(prizeIndex + 0.5) * segmentAngle - Math.PI;
         const spinRotations = 10;
         const totalFinalAngle = wheelAngle + spinRotations * (2 * Math.PI) + baseRotation;
         const spinDuration = 4800; // ms — plus long pour une deceleration fluide
