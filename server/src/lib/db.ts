@@ -14,8 +14,8 @@ const pool = mysql.createPool({
   queueLimit: 0,
 });
 
-pool.on("error", (err) => {
-  console.error("❌ MySQL Pool Error:", err.message);
+pool.on("error" as any, (err: any) => {
+  console.error("❌ MySQL Pool Error:", err?.message || err);
 });
 
 export async function query(sql: string, values?: any[]) {

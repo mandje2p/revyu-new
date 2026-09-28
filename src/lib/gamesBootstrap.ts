@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { PublicGameData } from "./apiClient";
 
 const GAMES_STORAGE_KEY = "revyu.games.v1";
 const SELECTED_GAME_ID_KEY = "revyu.games.selectedId";
@@ -241,31 +242,43 @@ export function seedGamesStorage(storage: Storage, gameId: string, options: Seed
 }
 
 /**
- * Charge et stocke la configuration du jeu (prizes, actions, branding) depuis Supabase
+ * Charge et stocke la configuration du jeu (prizes, actions, branding) depuis l'API ou Supabase
  * pour la page publique `/play`.
  *
- * @param {SupabaseClient} client Client Supabase initialisé.
+ * @param {PublicGameData | SupabaseClient} clientOrPayload Données publiques du jeu de l'API ou Client Supabase (legacy).
  * @param {Storage} storage Web Storage cible.
- * @param {string} gameId UUID du jeu à charger.
+ * @param {string} [gameId] UUID du jeu à charger (utilisé uniquement si premier arg est SupabaseClient).
  * @returns {Promise<void>} Complète quand la config est stockée (ou échoue silencieusement).
  * @throws {never} Ne lève pas d'erreur - erreurs absorbées.
  */
 export async function seedPublicGameConfig(
-  client: SupabaseClient,
+  clientOrPayload: PublicGameData | SupabaseClient,
   storage: Storage,
-  gameId: string
+  gameId?: string
 ): Promise<void> {
-  const trimmedGameId = String(gameId ?? "").trim();
-  if (!trimmedGameId) return;
-
   try {
-    const { data: payload, error } = await client.rpc("get_public_game_payload", {
-      p_game_id: trimmedGameId,
-    });
+    // Check if this is PublicGameData (has gameId property) or SupabaseClient
+    let payload: any;
 
-    if (error || !payload) {
-      console.error("[seedPublicGameConfig] Failed to load game payload:", error?.message);
-      return;
+    if ((clientOrPayload as any).gameId) {
+      // This is PublicGameData from API
+      payload = clientOrPayload;
+    } else {
+      // This is SupabaseClient (legacy path)
+      const client = clientOrPayload as SupabaseClient;
+      const trimmedGameId = String(gameId ?? "").trim();
+      if (!trimmedGameId) return;
+
+      const { data: rpcPayload, error } = await client.rpc("get_public_game_payload", {
+        p_game_id: trimmedGameId,
+      });
+
+      if (error || !rpcPayload) {
+        console.error("[seedPublicGameConfig] Failed to load game payload:", error?.message);
+        return;
+      }
+
+      payload = rpcPayload;
     }
 
     if (!payload || typeof payload !== "object") return;

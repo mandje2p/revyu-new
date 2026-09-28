@@ -1,8 +1,8 @@
 import { useEffect, useMemo } from "react";
 import { useLocation } from "react-router-dom";
 import { seedGamesStorage, seedPublicGameConfig } from "../lib/gamesBootstrap";
-import { normalizePublicGameId, seedPublicSupabaseRuntime } from "../lib/playLink";
-import { createClient } from "@supabase/supabase-js";
+import { normalizePublicGameId } from "../lib/playLink";
+import { gamesAPI } from "../lib/apiClient";
 
 /**
  * Page `/play` : affiche le jeu en iframe plein écran, basé sur un HTML standalone (`/fortune-wheel.html`).
@@ -33,13 +33,6 @@ export const FortuneWheelPlay = (): JSX.Element => {
     return query ? `/fortune-wheel.html?${query}` : "/fortune-wheel.html";
   }, [location.search]);
 
-  if (typeof window !== "undefined") {
-    seedPublicSupabaseRuntime(window.localStorage, {
-      sbUrl: (import.meta.env.VITE_SUPABASE_URL as string | undefined) ?? null,
-      sbAnonKey: (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined) ?? null,
-    });
-  }
-
   useEffect(() => {
     if (typeof window === "undefined") return;
     const params = new URLSearchParams(location.search ?? "");
@@ -48,16 +41,17 @@ export const FortuneWheelPlay = (): JSX.Element => {
 
     seedGamesStorage(window.localStorage, gameId);
 
-    // Load game config (prizes, actions, branding) from Supabase for public play
-    const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined;
-    const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
-
-    if (supabaseUrl && supabaseAnonKey) {
-      const supabase = createClient(supabaseUrl, supabaseAnonKey);
-      seedPublicGameConfig(supabase, window.localStorage, gameId).catch(() => {
+    // Load game config (prizes, actions, branding) from API for public play
+    gamesAPI
+      .getPublicGame(gameId)
+      .then((gameData) => {
+        if (typeof window !== "undefined") {
+          seedPublicGameConfig(gameData, window.localStorage);
+        }
+      })
+      .catch(() => {
         // Silently ignore errors
       });
-    }
   }, [location.search]);
 
   return (

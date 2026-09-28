@@ -2,6 +2,10 @@ import express from "express";
 import cors from "cors";
 import authRoutes from "./routes/auth.js";
 import gamesRoutes from "./routes/games.js";
+import configsRoutes from "./routes/configs.js";
+import prizesRoutes from "./routes/prizes.js";
+import actionsRoutes from "./routes/actions.js";
+import spinsRoutes from "./routes/spins.js";
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -15,6 +19,10 @@ app.use(cors({
 // Routes
 app.use("/api/auth", authRoutes);
 app.use("/api/games", gamesRoutes);
+app.use("/api/games", configsRoutes);
+app.use("/api/games", prizesRoutes);
+app.use("/api/games", spinsRoutes);
+app.use("/api/orgs", actionsRoutes);
 
 // Health check
 app.get("/health", (req, res) => {

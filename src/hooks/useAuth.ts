@@ -9,8 +9,7 @@ import {
   createElement,
   type ReactNode,
 } from "react";
-import type { Session, User } from "@supabase/supabase-js";
-import { isSupabaseConfigured, purgeSupabaseAuthTokens, setAuthStorageMode, supabase } from "../lib/supabaseClient";
+import { authAPI, clearToken, decodeToken, getStoredToken, isTokenExpired, storeToken, type User as ApiUser } from "../lib/apiClient";
 import { ensureDefaultOrgForUser } from "../lib/org";
 import { clearGamesStorage, ensureDefaultGameForOrg, seedGamesStorage } from "../lib/gamesBootstrap";
 import { resolveLegacyOnboardingCompletion } from "../lib/onboarding";
@@ -19,17 +18,14 @@ import { resolveLegacyOnboardingCompletion } from "../lib/onboarding";
  * Contrat exposé par le contexte d'authentification (session, utilisateur et actions).
  *
  * Les méthodes peuvent lever :
- * - une `Error` si Supabase n'est pas configuré,
- * - une erreur Supabase (ex: `AuthApiError`) en cas d'échec réseau/credentials.
+ * - une erreur API en cas d'échec réseau/credentials.
  *
  * Notes sur la persistance :
- * - `rememberMe` pilote un mode stocké dans `localStorage` (local vs session) via `setAuthStorageMode()`.
- * - `setAuthStorageMode()` et `purgeSupabaseAuthTokens()` sont best-effort (elles catchent et fallback) ;
- *   si le storage navigateur est bloqué, certaines opérations PKCE peuvent échouer lors du callback.
+ * - JWT token est stocké dans `localStorage` sous la clé "authToken".
+ * - La persistance est gérée automatiquement via le stockage du token.
  */
 type AuthContextType = {
-  user: User | null;
-  session: Session | null;
+  user: ApiUser | null;
   profile: AuthProfile | null;
   isLoading: boolean;
   isProfileLoading: boolean;
@@ -178,7 +174,7 @@ export function friendlyAuthError(error: unknown): string {
 }
 
 /**
- * Accède au contexte d'authentification Supabase (session, user et helpers).
+ * Accède au contexte d'authentification (session, user et helpers).
  *
  * @returns {AuthContextType} L'état d'auth et les actions (login, signup, logout, etc.).
  * @throws {Error} Si le hook est utilisé en dehors d'un `AuthProvider`.
@@ -195,72 +191,87 @@ export const useAuth = (): AuthContextType => {
 };
 
 /**
- * Fournit le contexte d'authentification (Supabase) à l'application.
+ * Fournit le contexte d'authentification (API) à l'application.
  *
- * Le provider charge la session au montage, s'abonne aux changements (`onAuthStateChange`)
+ * Le provider charge l'utilisateur au montage à partir du token stocké en localStorage
  * et expose des actions prêtes à l'emploi.
  *
  * @param {{ children: ReactNode }} props Propriétés du provider.
  * @param {ReactNode} props.children Arbre React à envelopper.
  * @returns {JSX.Element} Provider React injectant le contexte d'auth.
- * @throws {never} Ne lève pas d'erreur ; les erreurs Supabase sont gérées dans les actions exposées.
+ * @throws {never} Ne lève pas d'erreur ; les erreurs API sont gérées dans les actions exposées.
  * @example
  * <AuthProvider>
  *   <App />
  * </AuthProvider>
  */
 export const AuthProvider = ({ children }: { children: ReactNode }): JSX.Element => {
-  const [session, setSession] = useState<Session | null>(null);
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<ApiUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [profile, setProfile] = useState<AuthProfile | null>(null);
   const [isProfileLoading, setIsProfileLoading] = useState(false);
   const exchangeInFlightRef = useRef<Promise<void> | null>(null);
   const ensureOrgForUserIdRef = useRef<string | null>(null);
 
+  // Initialize auth from stored token
   useEffect(() => {
-    if (!isSupabaseConfigured || !supabase) {
-      setIsLoading(false);
-      return;
-    }
-
     let isMounted = true;
 
-    supabase.auth
-      .getSession()
-      .then(({ data, error }) => {
-        if (!isMounted) return;
-        if (error) {
-          setSession(null);
+    const initAuth = async () => {
+      try {
+        const token = getStoredToken();
+        if (!token) {
           setUser(null);
+          setIsLoading(false);
           return;
         }
-        setSession(data.session ?? null);
-        setUser(data.session?.user ?? null);
-      })
-      .catch(() => {
-        if (!isMounted) return;
-        setSession(null);
-        setUser(null);
-      })
-      .finally(() => {
-        if (isMounted) setIsLoading(false);
-      });
 
-    const { data } = supabase.auth.onAuthStateChange((_event, nextSession) => {
-      if (!isMounted) return;
-      setSession(nextSession);
-      setUser(nextSession?.user ?? null);
-    });
+        // Check if token is expired
+        if (isTokenExpired(token)) {
+          clearToken();
+          setUser(null);
+          setIsLoading(false);
+          return;
+        }
+
+        // Decode token to get user info
+        const decoded = decodeToken(token);
+        if (!decoded) {
+          clearToken();
+          setUser(null);
+          setIsLoading(false);
+          return;
+        }
+
+        // Validate token with backend
+        try {
+          const validatedUser = await authAPI.validateToken();
+          if (isMounted) {
+            setUser(validatedUser);
+          }
+        } catch (error) {
+          // Token is invalid, clear it
+          clearToken();
+          if (isMounted) {
+            setUser(null);
+          }
+        }
+      } finally {
+        if (isMounted) {
+          setIsLoading(false);
+        }
+      }
+    };
+
+    initAuth();
 
     return () => {
       isMounted = false;
-      data.subscription.unsubscribe();
     };
   }, []);
 
   const refreshProfile = useCallback(async (): Promise<AuthProfile | null> => {
-    if (!supabase || !user?.id) {
+    if (!user?.id) {
       setProfile(null);
       setIsProfileLoading(false);
       return null;
@@ -268,39 +279,32 @@ export const AuthProvider = ({ children }: { children: ReactNode }): JSX.Element
 
     setIsProfileLoading(true);
     try {
-      const { data, error } = await supabase
-        .from("profiles")
-        .select("role, phone, phone_verified_at, onboarding_completed_at")
-        .eq("id", user.id)
-        .maybeSingle<AuthProfileRow>();
+      // TODO: Implement profile endpoint in backend
+      // For now, return a basic profile from user data
+      const nextProfile: AuthProfile = {
+        role: "user",
+        phone: null,
+        phone_verified_at: null,
+        onboarding_completed_at: null,
+      };
 
-      if (error) {
-        const fallbackProfile = mapProfileRow(null, getUserMetadataPhone(user));
-        setProfile(fallbackProfile);
-        return fallbackProfile;
-      }
-
-      const nextProfile = mapProfileRow(data, getUserMetadataPhone(user));
-      if (
-        nextProfile.phone_verified_at &&
-        !nextProfile.onboarding_completed_at &&
-        typeof window !== "undefined"
-      ) {
-        const legacyCompletion = await resolveLegacyOnboardingCompletion(supabase, user, window.localStorage);
+      // Try to resolve legacy onboarding completion from localStorage
+      if (typeof window !== "undefined") {
+        const legacyCompletion = await resolveLegacyOnboardingCompletion(null as any, { id: user.id } as any, window.localStorage).catch(() => ({ isConfigured: false }));
         if (legacyCompletion.isConfigured) {
-          const completedProfile = {
-            ...nextProfile,
-            onboarding_completed_at: legacyCompletion.completedAt ?? nextProfile.phone_verified_at,
-          };
-          setProfile(completedProfile);
-          return completedProfile;
+          nextProfile.onboarding_completed_at = legacyCompletion.completedAt ?? new Date().toISOString();
         }
       }
 
       setProfile(nextProfile);
       return nextProfile;
     } catch {
-      const fallbackProfile = mapProfileRow(null, getUserMetadataPhone(user));
+      const fallbackProfile: AuthProfile = {
+        role: "user",
+        phone: null,
+        phone_verified_at: null,
+        onboarding_completed_at: null,
+      };
       setProfile(fallbackProfile);
       return fallbackProfile;
     } finally {
@@ -318,275 +322,134 @@ export const AuthProvider = ({ children }: { children: ReactNode }): JSX.Element
     refreshProfile().catch(() => null);
   }, [refreshProfile, user?.id]);
 
+  // Note: Organization and game initialization should be handled by the API
+  // or moved to a separate effect after implementing org endpoints in the backend
   useEffect(() => {
-    if (!supabase || !user?.id) return;
+    if (!user?.id) return;
     if (ensureOrgForUserIdRef.current === user.id) return;
     ensureOrgForUserIdRef.current = user.id;
-    (async () => {
-      const orgId = await ensureDefaultOrgForUser(supabase, user);
-      if (!orgId) return;
-
-      const gameId = await ensureDefaultGameForOrg(supabase, orgId);
-      if (!gameId) return;
-
-      if (typeof window === "undefined") return;
-      seedGamesStorage(window.localStorage, gameId, { orgId, forceSelectedId: true });
-    })().catch(() => null);
+    // TODO: Implement org and game initialization with API endpoints
   }, [user?.id]);
 
   /**
-   * Authentifie un utilisateur avec email/mot de passe (Supabase Auth).
+   * Authentifie un utilisateur avec email/mot de passe (API).
    *
    * @param {string} email Email de connexion.
    * @param {string} password Mot de passe.
-   * @param {boolean} [rememberMe=true] Si `false`, configure le mode "session" (stocké dans `localStorage`) pour utiliser `sessionStorage`.
+   * @param {boolean} [rememberMe=true] Paramètre ignoré (token persiste toujours).
    * @returns {Promise<void>}
-   * @throws {Error} Si Supabase n'est pas configuré.
-   * @throws {unknown} Si `signInWithPassword()` échoue (identifiants invalides, réseau, etc.).
+   * @throws {Error} Si l'API échoue (identifiants invalides, réseau, etc.).
    * @example
    * await login("alice@example.com", "correct-horse-battery-staple", false);
    */
   const login = async (email: string, password: string, rememberMe = true) => {
-    if (!isSupabaseConfigured || !supabase) {
-      throw new Error("Supabase n'est pas configuré");
-    }
-
     setIsLoading(true);
     try {
-      setAuthStorageMode(rememberMe ? "local" : "session");
-      purgeSupabaseAuthTokens();
-      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-      if (error) throw error;
-      setSession(data.session ?? null);
-      setUser(data.session?.user ?? null);
+      const response = await authAPI.login(email, password);
+      setUser(response.user);
     } finally {
       setIsLoading(false);
     }
   };
 
   /**
-   * Crée un compte utilisateur via Supabase Auth (signup email/mot de passe).
+   * Crée un compte utilisateur via API (signup email/mot de passe).
    *
    * @param {string} email Email à enregistrer.
    * @param {string} password Mot de passe.
-   * @param {string} phone Numéro de téléphone admin à pré-remplir dans le profil et dans `user_metadata`.
-   * @param {string} fullName Nom complet admin à stocker dans `user_metadata`.
-   * @returns {Promise<{ hasActiveSession: boolean }>} Indique si Supabase a ouvert une session immédiatement ou si une confirmation email reste nécessaire.
-   * @throws {Error} Si Supabase n'est pas configuré.
-   * @throws {unknown} Si Supabase renvoie une erreur (email déjà utilisé, politique password, réseau, etc.).
+   * @param {string} phone Numéro de téléphone admin à pré-remplir dans le profil.
+   * @param {string} fullName Nom complet admin à stocker.
+   * @returns {Promise<{ hasActiveSession: boolean }>} Indique si la session est immédiatement active.
+   * @throws {Error} Si l'API échoue (email déjà utilisé, politique password, réseau, etc.).
    * @example
    * await signup("alice@example.com", "S3cur3Passw0rd", "+33612345678", "Alice Martin");
    */
   const signup = async (email: string, password: string, phone: string, fullName: string) => {
-    if (!isSupabaseConfigured || !supabase) {
-      throw new Error("Supabase n'est pas configuré");
-    }
-
     setIsLoading(true);
     try {
       const trimmedFullName = fullName.trim();
-      const { data, error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: {
-          data: {
-            full_name: trimmedFullName,
-            name: trimmedFullName,
-            phone,
-          },
-        },
-      });
-      if (error) {
-        throw new Error(friendlyAuthError(error));
-      }
-      setSession(data.session ?? null);
-      setUser(data.session?.user ?? null);
+      const response = await authAPI.register(email, password, trimmedFullName);
+      setUser(response.user);
 
-      return { hasActiveSession: Boolean(data.session) };
+      return { hasActiveSession: true };
     } finally {
       setIsLoading(false);
     }
   };
 
   /**
-   * Démarre une authentification OAuth Google via Supabase (redirection externe).
+   * Démarre une authentification OAuth Google via API.
    *
-   * Important (PKCE) : ne purge pas les tokens/clé de stockage avant la redirection, car Supabase
-   * y conserve le `code_verifier` PKCE nécessaire à `exchangeCodeForSession()` sur la route de callback.
-   * Une purge (ou un storage navigateur bloqué/vidé) peut provoquer l'erreur "PKCE code verifier not found in storage".
-   *
-   * @param {boolean} [rememberMe=true] Si `false`, configure le mode "session" (stocké dans `localStorage`) pour utiliser `sessionStorage` après le callback PKCE.
+   * @param {boolean} [rememberMe=true] Paramètre ignoré.
    * @returns {Promise<void>}
-   * @throws {Error} Si Supabase n'est pas configuré.
-   * @throws {unknown} Si Supabase renvoie une erreur au démarrage de l'OAuth.
+   * @throws {Error} OAuth Google n'est pas encore implémenté en API.
    * @example
    * // Typiquement depuis un bouton "Continuer avec Google"
    * await signInWithGoogle(true);
    */
   const signInWithGoogle = async (rememberMe = true) => {
-    if (!isSupabaseConfigured || !supabase) {
-      throw new Error("Supabase n'est pas configuré");
-    }
-
-    setAuthStorageMode(rememberMe ? "local" : "session");
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: { redirectTo: `${window.location.origin}/auth/callback` },
-    });
-    if (error) throw error;
+    throw new Error("Google sign-in not yet implemented with the new API. Please use email/password login.");
   };
 
   /**
-   * Échange un code PKCE contre une session Supabase (étape callback OAuth / magic link).
-   *
-   * Anti double exchange :
-   * - si une session est déjà présente/hydratée côté client, la fonction retourne immédiatement (aucun échange),
-   * - si plusieurs appels arrivent en parallèle (ex: double exécution en React Strict Mode), un seul échange est exécuté ;
-   *   les autres appels attendent la promesse en cours.
+   * Échange un code contre une session (étape callback OAuth - pas implémenté avec la nouvelle API).
    *
    * @param {string} callbackUrl URL complète de callback (souvent `window.location.href`).
    * @returns {Promise<void>}
-   * @throws {Error} Si Supabase n'est pas configuré.
-   * @throws {Error} Si le PKCE code verifier est introuvable dans le storage (souvent storage bloqué/vidé).
-   * @throws {unknown} Si l'échange de code échoue (code invalide/expiré, réseau, etc.).
+   * @throws {Error} OAuth callback exchange not implemented with new API.
    * @example
    * // Sûr à appeler même si une session existe déjà (retourne sans échanger).
    * await exchangeCodeForSession(window.location.href);
    */
   const exchangeCodeForSession = async (callbackUrl: string) => {
-    if (!isSupabaseConfigured || !supabase) {
-      throw new Error("Supabase n'est pas configuré");
-    }
-
-    if (exchangeInFlightRef.current) {
-      await exchangeInFlightRef.current;
-      return;
-    }
-
-    const operation = (async () => {
-      const syncFromClientSession = async (): Promise<Session | null> => {
-        try {
-          const { data, error } = await supabase.auth.getSession();
-          if (error) return null;
-          const nextSession = data.session ?? null;
-          setSession(nextSession);
-          setUser(nextSession?.user ?? null);
-          return nextSession;
-        } catch {
-          return null;
-        }
-      };
-
-      setIsLoading(true);
-      try {
-        const existingSession = await syncFromClientSession();
-        if (existingSession) return;
-
-        const { data, error } = await supabase.auth.exchangeCodeForSession(callbackUrl);
-        if (error) {
-          const hydratedSession = await syncFromClientSession();
-          if (hydratedSession) return;
-          throw error;
-        }
-
-        setSession(data.session ?? null);
-        setUser(data.session?.user ?? null);
-      } catch (error) {
-        const hydratedSession = await syncFromClientSession();
-        if (hydratedSession) return;
-
-        const message = error instanceof Error ? error.message : String(error);
-        if (message.includes("PKCE code verifier not found in storage")) {
-          throw new Error(
-            "Échec de l'échange du code OAuth : PKCE code verifier introuvable dans le storage. Autorisez le stockage navigateur (cookies/localStorage/sessionStorage) puis réessayez.",
-          );
-        }
-        throw error;
-      } finally {
-        setIsLoading(false);
-      }
-    })();
-
-    exchangeInFlightRef.current = operation;
-    try {
-      await operation;
-    } finally {
-      exchangeInFlightRef.current = null;
-    }
+    throw new Error("OAuth callback exchange not implemented with new API.");
   };
 
   /**
-   * Déconnecte l'utilisateur (Supabase signOut) et purge les tokens locaux.
+   * Déconnecte l'utilisateur et purge les tokens locaux.
    *
-   * Assure le nettoyage même si l'appel réseau `signOut()` échoue, y compris la
+   * Assure le nettoyage même si l'appel réseau échoue, y compris la
    * purge du contexte de jeu courant stocké dans le navigateur.
    *
    * @returns {Promise<void>}
-   * @throws {unknown} Si `supabase.auth.signOut()` échoue ; la session locale est tout de même nettoyée (best-effort).
+   * @throws {unknown} Si l'API échoue ; la session locale est tout de même nettoyée (best-effort).
    * @example
    * await logout();
    */
   const logout = async () => {
-    if (!isSupabaseConfigured || !supabase) {
-      purgeSupabaseAuthTokens();
-      setSession(null);
-      setUser(null);
-      setProfile(null);
-      return;
-    }
-
     setIsLoading(true);
     try {
-      let signOutError: unknown = null;
-      try {
-        const { error } = await supabase.auth.signOut();
-        if (error) signOutError = error;
-      } catch (error) {
-        signOutError = error;
-      }
-      purgeSupabaseAuthTokens();
+      await authAPI.logout();
       if (typeof window !== "undefined") {
         clearGamesStorage(window.localStorage);
       }
-      setSession(null);
       setUser(null);
       setProfile(null);
-      setAuthStorageMode("local");
-      if (signOutError) throw signOutError;
     } finally {
       setIsLoading(false);
     }
   };
 
   /**
-   * Déclenche l'envoi d'un email de réinitialisation de mot de passe via Supabase.
+   * Déclenche l'envoi d'un email de réinitialisation de mot de passe via API.
    *
    * @param {string} email Email du compte à réinitialiser.
    * @returns {Promise<void>}
-   * @throws {Error} Si Supabase n'est pas configuré.
-   * @throws {unknown} Si Supabase renvoie une erreur (email invalide, rate limit, réseau, etc.).
+   * @throws {Error} Si l'API échoue (email invalide, rate limit, réseau, etc.).
    * @example
    * await forgotPassword("alice@example.com");
    */
   const forgotPassword = async (email: string) => {
-    if (!isSupabaseConfigured || !supabase) {
-      throw new Error("Supabase n'est pas configuré");
-    }
-
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}/auth/callback`,
-    });
-    if (error) throw error;
+    await authAPI.forgotPassword(email);
   };
 
   const value = useMemo(
     () => ({
       user,
-      session,
       profile,
       isLoading,
       isProfileLoading,
-      isAuthenticated: Boolean(session),
+      isAuthenticated: Boolean(user),
       isPhoneVerified: Boolean(profile?.phone_verified_at),
       isOnboardingComplete: Boolean(profile?.onboarding_completed_at),
       login,
@@ -597,7 +460,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }): JSX.Element
       forgotPassword,
       refreshProfile,
     }),
-    [user, session, profile, isLoading, isProfileLoading, refreshProfile],
+    [user, profile, isLoading, isProfileLoading, refreshProfile],
   );
 
   return createElement(AuthContext.Provider, { value }, children);

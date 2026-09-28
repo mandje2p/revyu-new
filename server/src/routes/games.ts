@@ -70,6 +70,10 @@ router.post("/", authMiddleware, async (req, res) => {
     const user = (req as AuthRequest).user!;
     const { name, orgId } = req.body;
 
+    if (!orgId) {
+      return res.status(400).json({ error: "orgId is required" });
+    }
+
     // Verify user is member of org
     const membership = await queryOne(
       "SELECT * FROM memberships WHERE org_id = ? AND user_id = ?",
@@ -85,10 +89,78 @@ router.post("/", authMiddleware, async (req, res) => {
       [gameId, orgId, name || "New Game"]
     );
 
-    res.json({ id: gameId, name: name || "New Game" });
+    res.status(201).json({ id: gameId, name: name || "New Game", orgId });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Failed to create game" });
+  }
+});
+
+// Get single game (authenticated)
+router.get("/:id", authMiddleware, async (req, res) => {
+  try {
+    const user = (req as AuthRequest).user!;
+    const { id } = req.params;
+
+    const game = await queryOne(
+      `SELECT g.* FROM games g
+       JOIN memberships m ON g.org_id = m.org_id
+       WHERE g.id = ? AND m.user_id = ?`,
+      [id, user.id]
+    ) as any;
+
+    if (!game) {
+      return res.status(404).json({ error: "Game not found" });
+    }
+
+    // Fetch latest config
+    const config = await queryOne(
+      "SELECT data FROM configs WHERE game_id = ? ORDER BY version DESC LIMIT 1",
+      [id]
+    ) as any;
+
+    // Fetch prizes
+    const prizes = await query(
+      "SELECT id, label, value, emoji, probability, quantity FROM prizes WHERE game_id = ? AND is_active = true ORDER BY created_at ASC",
+      [id]
+    );
+
+    res.json({
+      ...game,
+      config: config ? JSON.parse(config.data) : null,
+      prizes,
+    });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Failed to load game" });
+  }
+});
+
+// Delete game (authenticated)
+router.delete("/:id", authMiddleware, async (req, res) => {
+  try {
+    const user = (req as AuthRequest).user!;
+    const { id } = req.params;
+
+    // Verify user owns this game's org
+    const game = await queryOne(
+      `SELECT g.* FROM games g
+       JOIN memberships m ON g.org_id = m.org_id
+       WHERE g.id = ? AND m.user_id = ? AND m.role = 'owner'`,
+      [id, user.id]
+    ) as any;
+
+    if (!game) {
+      return res.status(403).json({ error: "Not authorized to delete this game" });
+    }
+
+    // Soft delete by marking inactive
+    await query("UPDATE games SET is_active = false WHERE id = ?", [id]);
+
+    res.json({ success: true, message: "Game deleted" });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Failed to delete game" });
   }
 });
 
