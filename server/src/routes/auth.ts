@@ -1,7 +1,7 @@
 import { Router } from "express";
 import bcrypt from "bcryptjs";
 import { query, queryOne } from "../lib/db.js";
-import { generateToken } from "../middleware/auth.js";
+import { generateToken, authMiddleware, AuthRequest } from "../middleware/auth.js";
 import { randomUUID } from "crypto";
 
 const router = Router();
@@ -79,6 +79,31 @@ router.post("/login", async (req, res) => {
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Login failed" });
+  }
+});
+
+router.get("/validate", authMiddleware, async (req, res) => {
+  try {
+    const user = (req as AuthRequest).user!;
+
+    // Fetch full user data
+    const userData = await queryOne(
+      "SELECT id, email, display_name FROM users WHERE id = ?",
+      [user.id]
+    ) as any;
+
+    if (!userData) {
+      return res.status(401).json({ error: "User not found" });
+    }
+
+    res.json({
+      id: userData.id,
+      email: userData.email,
+      name: userData.display_name,
+    });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Validation failed" });
   }
 });
 

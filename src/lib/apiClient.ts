@@ -247,6 +247,23 @@ export const gamesAPI = {
       body: JSON.stringify({ prizes }),
     });
   },
+
+  /**
+   * Get game actions
+   */
+  getActions: async (gameId: string): Promise<any[]> => {
+    return apiRequest<any[]>(`/api/games/${gameId}/actions`);
+  },
+
+  /**
+   * Save game actions
+   */
+  saveActions: async (gameId: string, actions: any[]): Promise<any> => {
+    return apiRequest(`/api/games/${gameId}/actions`, {
+      method: "POST",
+      body: JSON.stringify({ actions }),
+    });
+  },
 };
 
 /**

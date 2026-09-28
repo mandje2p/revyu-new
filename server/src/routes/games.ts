@@ -164,4 +164,202 @@ router.delete("/:id", authMiddleware, async (req, res) => {
   }
 });
 
+// Save game configuration (authenticated)
+router.post("/:id/config", authMiddleware, async (req, res) => {
+  try {
+    const user = (req as AuthRequest).user!;
+    const { id } = req.params;
+    const { data } = req.body;
+
+    if (!data) {
+      return res.status(400).json({ error: "config data is required" });
+    }
+
+    // Verify user has access to this game
+    const game = await queryOne(
+      `SELECT g.* FROM games g
+       JOIN memberships m ON g.org_id = m.org_id
+       WHERE g.id = ? AND m.user_id = ?`,
+      [id, user.id]
+    ) as any;
+
+    if (!game) {
+      return res.status(403).json({ error: "Not authorized" });
+    }
+
+    // Get latest version
+    const latestVersion = await queryOne(
+      "SELECT version FROM configs WHERE game_id = ? ORDER BY version DESC LIMIT 1",
+      [id]
+    ) as any;
+
+    const nextVersion = (latestVersion?.version || 0) + 1;
+
+    // Insert new config
+    await query(
+      "INSERT INTO configs (id, game_id, version, data, created_at) VALUES (?, ?, ?, ?, NOW())",
+      [randomUUID(), id, nextVersion, JSON.stringify(data)]
+    );
+
+    res.json({ success: true, version: nextVersion });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Failed to save config" });
+  }
+});
+
+// Get game prizes (authenticated)
+router.get("/:id/prizes", authMiddleware, async (req, res) => {
+  try {
+    const user = (req as AuthRequest).user!;
+    const { id } = req.params;
+
+    // Verify user has access to this game
+    const game = await queryOne(
+      `SELECT g.* FROM games g
+       JOIN memberships m ON g.org_id = m.org_id
+       WHERE g.id = ? AND m.user_id = ?`,
+      [id, user.id]
+    ) as any;
+
+    if (!game) {
+      return res.status(403).json({ error: "Not authorized" });
+    }
+
+    const prizes = await query(
+      "SELECT id, label, value, emoji, probability, quantity FROM prizes WHERE game_id = ? AND is_active = true ORDER BY created_at ASC",
+      [id]
+    );
+
+    res.json(prizes);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Failed to load prizes" });
+  }
+});
+
+// Save game prizes (authenticated)
+router.post("/:id/prizes", authMiddleware, async (req, res) => {
+  try {
+    const user = (req as AuthRequest).user!;
+    const { id } = req.params;
+    const { prizes } = req.body;
+
+    if (!Array.isArray(prizes)) {
+      return res.status(400).json({ error: "prizes must be an array" });
+    }
+
+    // Verify user has access to this game
+    const game = await queryOne(
+      `SELECT g.* FROM games g
+       JOIN memberships m ON g.org_id = m.org_id
+       WHERE g.id = ? AND m.user_id = ?`,
+      [id, user.id]
+    ) as any;
+
+    if (!game) {
+      return res.status(403).json({ error: "Not authorized" });
+    }
+
+    // Mark all existing prizes as inactive
+    await query("UPDATE prizes SET is_active = false WHERE game_id = ?", [id]);
+
+    // Insert new prizes
+    for (const prize of prizes) {
+      await query(
+        "INSERT INTO prizes (id, game_id, label, value, emoji, probability, quantity, is_active, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, true, NOW())",
+        [randomUUID(), id, prize.label, prize.value, prize.emoji, prize.probability, prize.quantity]
+      );
+    }
+
+    res.json({ success: true, count: prizes.length });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Failed to save prizes" });
+  }
+});
+
+// Get game actions (authenticated)
+router.get("/:id/actions", authMiddleware, async (req, res) => {
+  try {
+    const user = (req as AuthRequest).user!;
+    const { id } = req.params;
+
+    // Verify user has access to this game
+    const game = await queryOne(
+      `SELECT g.* FROM games g
+       JOIN memberships m ON g.org_id = m.org_id
+       WHERE g.id = ? AND m.user_id = ?`,
+      [id, user.id]
+    ) as any;
+
+    if (!game) {
+      return res.status(403).json({ error: "Not authorized" });
+    }
+
+    const actions = await query(
+      "SELECT id, `key` as source, url as target FROM actions WHERE org_id = ? AND enabled = true ORDER BY created_at ASC",
+      [game.org_id]
+    );
+
+    res.json(actions);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Failed to load actions" });
+  }
+});
+
+// Save game actions (authenticated)
+router.post("/:id/actions", authMiddleware, async (req, res) => {
+  try {
+    const user = (req as AuthRequest).user!;
+    const { id } = req.params;
+    const { actions } = req.body;
+
+    if (!Array.isArray(actions)) {
+      return res.status(400).json({ error: "actions must be an array" });
+    }
+
+    // Verify user has access to this game
+    const game = await queryOne(
+      `SELECT g.* FROM games g
+       JOIN memberships m ON g.org_id = m.org_id
+       WHERE g.id = ? AND m.user_id = ?`,
+      [id, user.id]
+    ) as any;
+
+    if (!game) {
+      return res.status(403).json({ error: "Not authorized" });
+    }
+
+    // Disable all existing actions for this org
+    await query("UPDATE actions SET enabled = false WHERE org_id = ?", [game.org_id]);
+
+    // Insert new actions
+    for (const action of actions) {
+      const existing = await queryOne(
+        "SELECT id FROM actions WHERE org_id = ? AND `key` = ?",
+        [game.org_id, action.source]
+      );
+
+      if (existing) {
+        await query(
+          "UPDATE actions SET url = ?, enabled = true WHERE org_id = ? AND `key` = ?",
+          [action.target, game.org_id, action.source]
+        );
+      } else {
+        await query(
+          "INSERT INTO actions (id, org_id, `key`, url, enabled, created_at) VALUES (?, ?, ?, ?, true, NOW())",
+          [randomUUID(), game.org_id, action.source, action.target]
+        );
+      }
+    }
+
+    res.json({ success: true, count: actions.length });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Failed to save actions" });
+  }
+});
+
 export default router;
