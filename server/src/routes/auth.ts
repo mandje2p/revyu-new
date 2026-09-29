@@ -8,7 +8,7 @@ const router = Router();
 
 router.post("/register", async (req, res) => {
   try {
-    const { email, password, name } = req.body;
+    const { email, password, name, phone } = req.body;
 
     if (!email || !password) {
       return res.status(400).json({ error: "Email and password required" });
@@ -42,8 +42,8 @@ router.post("/register", async (req, res) => {
 
     // Update default org in profile
     await query(
-      "INSERT INTO profiles (id, role, default_org_id, created_at) VALUES (?, ?, ?, NOW()) ON DUPLICATE KEY UPDATE default_org_id = ?",
-      [userId, "user", orgId, orgId]
+      "INSERT INTO profiles (id, role, default_org_id, full_name, phone, phone_verified_at, created_at) VALUES (?, ?, ?, ?, ?, NOW(), NOW()) ON DUPLICATE KEY UPDATE default_org_id = ?",
+      [userId, "user", orgId, name || null, typeof phone === "string" && phone.trim() ? phone.trim() : null, orgId]
     );
 
     const token = generateToken(userId, email);
@@ -104,6 +104,33 @@ router.get("/validate", authMiddleware, async (req, res) => {
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Validation failed" });
+  }
+});
+
+// Mise à jour de l'e-mail et/ou du mot de passe de l'utilisateur connecté
+router.post("/update", authMiddleware, async (req, res) => {
+  try {
+    const user = (req as AuthRequest).user!;
+    const { email, password } = req.body ?? {};
+
+    if (typeof email === "string" && email.trim()) {
+      const nextEmail = email.trim().toLowerCase();
+      const taken = await queryOne("SELECT id FROM users WHERE email = ? AND id <> ?", [nextEmail, user.id]);
+      if (taken) return res.status(400).json({ error: "Email already exists" });
+      await query("UPDATE users SET email = ? WHERE id = ?", [nextEmail, user.id]);
+    }
+
+    if (typeof password === "string" && password) {
+      if (password.length < 6) return res.status(400).json({ error: "Password too short" });
+      await query("UPDATE users SET password = ? WHERE id = ?", [await bcrypt.hash(password, 10), user.id]);
+    }
+
+    const userData = (await queryOne("SELECT id, email, display_name FROM users WHERE id = ?", [user.id])) as any;
+    const token = generateToken(userData.id, userData.email);
+    res.json({ token, user: { id: userData.id, email: userData.email, name: userData.display_name } });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Update failed" });
   }
 });
 

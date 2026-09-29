@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { API_BASE_URL } from "../lib/apiClient";
 
 export type GooglePlaceSearchResult = {
   placeId: string;
@@ -57,7 +58,7 @@ export function GooglePlaceSearchInput({
     setError(null);
 
     const timeout = globalThis.setTimeout(() => {
-      fetch("/api/google-places-search", {
+      fetch(`${API_BASE_URL}/api/google-places-search`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ query: trimmed }),

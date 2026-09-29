@@ -14,6 +14,7 @@ import { loadGooglePlaceIdForOrg, loadOrgBusinessConfigsForOrg, saveGooglePlaceI
 import { GooglePlaceSearchInput } from "../components/GooglePlaceSearchInput";
 import { Link } from "react-router-dom";
 import { cn } from "../lib/utils";
+import { API_BASE_URL } from "../lib/apiClient";
 
 type Review = {
   id: string;
@@ -321,7 +322,7 @@ export const GoogleReviews = (): JSX.Element => {
       if (placeIdToUse) setPlaceIdInput(placeIdToUse);
     }
 
-    const response = await fetch("/api/google-places-details", {
+    const response = await fetch(`${API_BASE_URL}/api/google-places-details`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",

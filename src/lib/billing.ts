@@ -1,6 +1,7 @@
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 
 import { ensureDefaultOrgForUser } from "./org";
+import { API_BASE_URL } from "./apiClient";
 
 export type BillingRow = {
   org_id: string;
@@ -708,7 +709,7 @@ export async function createCustomerPortalSession(
 export async function startBronzeTrial(
   accessToken: string,
 ): Promise<{ orgId: string; bronzeTrialEndsAt: string; currentPeriodEnd: string }> {
-  const response = await fetch("/api/start-bronze-trial", {
+  const response = await fetch(`${API_BASE_URL}/api/start-bronze-trial`, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${accessToken}`,

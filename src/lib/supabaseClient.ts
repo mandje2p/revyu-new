@@ -1,4 +1,5 @@
-import { createClient, type SupportedStorage } from "@supabase/supabase-js";
+import { type SupabaseClient, type SupportedStorage } from "@supabase/supabase-js";
+import { createApiDbClient } from "./apiDbClient";
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
@@ -362,41 +363,9 @@ const dynamicStorage: SupportedStorage = {
 };
 
 /**
- * Indique si l'application est correctement configurée pour utiliser Supabase (URL + anon key).
- *
- * @type {boolean}
- * @example
- * if (!isSupabaseConfigured) {
- *   // Afficher un écran de configuration / fallback
- * }
+ * L'app tourne désormais sur le backend Express + MySQL : `supabase` est un client compatible
+ * (même API `from/select/eq/rpc/auth`) qui interroge `VITE_API_URL` au lieu de Supabase.
  */
-export const isSupabaseConfigured = Boolean(supabaseUrl && supabaseAnonKey);
+export const isSupabaseConfigured = true;
 
-/**
- * Client Supabase configuré pour le flux PKCE avec un storage dynamique (local/session).
- *
- * Le storage est sélectionné dynamiquement en fonction du mode (clé {@link AUTH_STORAGE_MODE_KEY} dans
- * `localStorage`). Les accès aux storages navigateur sont encapsulés avec des `try/catch` et retombent
- * sur un fallback afin d'éviter de casser l'application quand `localStorage`/`sessionStorage` sont bloqués.
- *
- * Stockage PKCE (portée limitée) : les valeurs strictement nécessaires au flux PKCE (ex. `code_verifier`,
- * `oauth_state` / `oauth-state`) sont gérées de façon multi-storages (lecture localStorage → sessionStorage →
- * cookie, écriture localStorage + sessionStorage + cookie) afin de permettre de finaliser un redirect OAuth
- * même si un storage est indisponible ou si le mode de persistance change. Le cookie `revyu_pkce_*` est créé
- * avec `Max-Age=600` (10 minutes), `SameSite=Lax`, `Path=/` et `Secure` si HTTPS. Les tokens de session Supabase
- * ne sont pas censés être persistés via ce mécanisme.
- *
- * Peut être `null` si les variables d'environnement `VITE_SUPABASE_URL` ou `VITE_SUPABASE_ANON_KEY`
- * ne sont pas fournies.
- *
- * @type {import("@supabase/supabase-js").SupabaseClient | null}
- * @example
- * if (supabase) {
- *   const { data } = await supabase.from("profiles").select("*").limit(1);
- * }
- */
-export const supabase = isSupabaseConfigured
-  ? createClient(supabaseUrl, supabaseAnonKey, {
-      auth: { storage: dynamicStorage, persistSession: true, autoRefreshToken: true, flowType: "pkce" },
-    })
-  : null;
+export const supabase = createApiDbClient() as unknown as SupabaseClient;

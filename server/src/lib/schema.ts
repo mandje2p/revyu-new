@@ -1,0 +1,79 @@
+import { query } from "./db.js";
+
+/**
+ * Met à niveau le schéma MySQL au démarrage (idempotent) : crée les tables et
+ * colonnes attendues par le frontend qui manquent au schéma initial (001_init.sql).
+ */
+
+type ColumnSpec = [table: string, column: string, definition: string];
+
+const TABLES: string[] = [
+  `CREATE TABLE IF NOT EXISTS org_billing_subscriptions (
+    id CHAR(36) PRIMARY KEY,
+    org_id CHAR(36) NOT NULL UNIQUE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (org_id) REFERENCES orgs(id) ON DELETE CASCADE
+  )`,
+  `CREATE TABLE IF NOT EXISTS prospect_imports (
+    id CHAR(36) PRIMARY KEY,
+    email VARCHAR(255) NOT NULL UNIQUE,
+    full_name VARCHAR(255),
+    phone VARCHAR(50),
+    company VARCHAR(255),
+    notes TEXT,
+    contacted BOOLEAN DEFAULT false,
+    merged_user_id CHAR(36),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+  )`,
+];
+
+const COLUMNS: ColumnSpec[] = [
+  ["configs", "key", "VARCHAR(100) NULL"],
+  ["profiles", "phone", "VARCHAR(50) NULL"],
+  ["profiles", "phone_verified_at", "TIMESTAMP NULL"],
+  ["profiles", "full_name", "VARCHAR(255) NULL"],
+  ["players", "full_name", "VARCHAR(255) NULL"],
+  ["players", "phone", "VARCHAR(50) NULL"],
+  ["players", "tel", "VARCHAR(50) NULL"],
+  ["players", "prenom", "VARCHAR(255) NULL"],
+  ["players", "nom", "VARCHAR(255) NULL"],
+  ["org_billing_subscriptions", "stripe_customer_id", "VARCHAR(100) NULL"],
+  ["org_billing_subscriptions", "stripe_subscription_id", "VARCHAR(100) NULL"],
+  ["org_billing_subscriptions", "stripe_checkout_session_id", "VARCHAR(255) NULL"],
+  ["org_billing_subscriptions", "stripe_price_id", "VARCHAR(100) NULL"],
+  ["org_billing_subscriptions", "stripe_product_id", "VARCHAR(100) NULL"],
+  ["org_billing_subscriptions", "plan_name", "VARCHAR(100) NULL"],
+  ["org_billing_subscriptions", "subscription_status", "VARCHAR(50) NULL"],
+  ["org_billing_subscriptions", "amount_cents", "INT NULL"],
+  ["org_billing_subscriptions", "currency", "VARCHAR(10) NULL"],
+  ["org_billing_subscriptions", "billing_interval", "VARCHAR(20) NULL"],
+  ["org_billing_subscriptions", "cancel_at_period_end", "BOOLEAN DEFAULT false"],
+  ["org_billing_subscriptions", "current_period_end", "TIMESTAMP NULL"],
+  ["org_billing_subscriptions", "next_billing_at", "TIMESTAMP NULL"],
+  ["org_billing_subscriptions", "checkout_completed_at", "TIMESTAMP NULL"],
+  ["org_billing_subscriptions", "latest_invoice_status", "VARCHAR(50) NULL"],
+  ["org_billing_subscriptions", "last_webhook_received_at", "TIMESTAMP NULL"],
+];
+
+export async function ensureSchema(): Promise<void> {
+  for (const sql of TABLES) {
+    await query(sql);
+  }
+
+  const existing = (await query(
+    "SELECT TABLE_NAME AS t, COLUMN_NAME AS c FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE()"
+  )) as { t: string; c: string }[];
+  const present = new Set(existing.map((row) => `${row.t}.${row.c}`));
+
+  for (const [table, column, definition] of COLUMNS) {
+    if (present.has(`${table}.${column}`)) continue;
+    await query(`ALTER TABLE \`${table}\` ADD COLUMN \`${column}\` ${definition}`);
+    console.log(`🛠️  Added column ${table}.${column}`);
+  }
+
+  // Les probabilités sont stockées en fraction (0..1) mais DECIMAL(5,4) est trop juste.
+  await query("ALTER TABLE prizes MODIFY probability DECIMAL(7,4) NULL");
+  // Les configs d'organisation n'ont pas forcément de jeu associé.
+  await query("ALTER TABLE configs MODIFY game_id CHAR(36) NULL");
+}

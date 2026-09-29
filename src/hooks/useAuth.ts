@@ -13,6 +13,7 @@ import { authAPI, clearToken, decodeToken, getStoredToken, isTokenExpired, store
 import { ensureDefaultOrgForUser } from "../lib/org";
 import { clearGamesStorage, ensureDefaultGameForOrg, seedGamesStorage } from "../lib/gamesBootstrap";
 import { resolveLegacyOnboardingCompletion } from "../lib/onboarding";
+import { supabase } from "../lib/supabaseClient";
 
 /**
  * Contrat exposé par le contexte d'authentification (session, utilisateur et actions).
@@ -26,6 +27,7 @@ import { resolveLegacyOnboardingCompletion } from "../lib/onboarding";
  */
 type AuthContextType = {
   user: ApiUser | null;
+  session: { access_token: string; user: ApiUser } | null;
   profile: AuthProfile | null;
   isLoading: boolean;
   isProfileLoading: boolean;
@@ -279,18 +281,18 @@ export const AuthProvider = ({ children }: { children: ReactNode }): JSX.Element
 
     setIsProfileLoading(true);
     try {
-      // TODO: Implement profile endpoint in backend
-      // For now, return a basic profile from user data
-      const nextProfile: AuthProfile = {
-        role: "user",
-        phone: null,
-        phone_verified_at: null,
-        onboarding_completed_at: null,
-      };
+      const { data: row } = await supabase
+        .from("profiles")
+        .select("role, phone, phone_verified_at, onboarding_completed_at")
+        .eq("id", user.id)
+        .maybeSingle<AuthProfileRow>();
+      const nextProfile: AuthProfile = mapProfileRow(row, null);
+      if (!nextProfile.role) nextProfile.role = "user";
 
-      // Try to resolve legacy onboarding completion from localStorage
-      if (typeof window !== "undefined") {
-        const legacyCompletion = await resolveLegacyOnboardingCompletion(null as any, { id: user.id } as any, window.localStorage).catch(() => ({ isConfigured: false }));
+      if (!nextProfile.onboarding_completed_at && typeof window !== "undefined") {
+        const legacyCompletion = await resolveLegacyOnboardingCompletion(supabase, { id: user.id, email: user.email } as any, window.localStorage).catch(
+          () => ({ isConfigured: false, completedAt: null }),
+        );
         if (legacyCompletion.isConfigured) {
           nextProfile.onboarding_completed_at = legacyCompletion.completedAt ?? new Date().toISOString();
         }
@@ -328,7 +330,15 @@ export const AuthProvider = ({ children }: { children: ReactNode }): JSX.Element
     if (!user?.id) return;
     if (ensureOrgForUserIdRef.current === user.id) return;
     ensureOrgForUserIdRef.current = user.id;
-    // TODO: Implement org and game initialization with API endpoints
+    const currentUser = { id: user.id, email: user.email } as any;
+    (async () => {
+      const orgId = await ensureDefaultOrgForUser(supabase, currentUser);
+      if (!orgId) return;
+      const gameId = await ensureDefaultGameForOrg(supabase, orgId);
+      if (gameId && typeof window !== "undefined") {
+        seedGamesStorage(window.localStorage, gameId, { orgId });
+      }
+    })().catch(() => null);
   }, [user?.id]);
 
   /**
@@ -368,7 +378,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }): JSX.Element
     setIsLoading(true);
     try {
       const trimmedFullName = fullName.trim();
-      const response = await authAPI.register(email, password, trimmedFullName);
+      const response = await authAPI.register(email, password, trimmedFullName, phone);
       setUser(response.user);
 
       return { hasActiveSession: true };
@@ -443,9 +453,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }): JSX.Element
     await authAPI.forgotPassword(email);
   };
 
+  const token = user ? getStoredToken() : null;
+  const session = user && token ? { access_token: token, user } : null;
+
   const value = useMemo(
     () => ({
       user,
+      session,
       profile,
       isLoading,
       isProfileLoading,
@@ -460,7 +474,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }): JSX.Element
       forgotPassword,
       refreshProfile,
     }),
-    [user, profile, isLoading, isProfileLoading, refreshProfile],
+    [user, session?.access_token, profile, isLoading, isProfileLoading, refreshProfile],
   );
 
   return createElement(AuthContext.Provider, { value }, children);

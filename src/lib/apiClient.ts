@@ -3,7 +3,7 @@
  * Handles authentication with JWT tokens and API requests with automatic token injection
  */
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:3001";
+export const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:3001";
 const AUTH_TOKEN_KEY = "authToken";
 
 export interface User {
@@ -121,10 +121,10 @@ export const authAPI = {
   /**
    * Register a new user
    */
-  register: async (email: string, password: string, name?: string): Promise<AuthResponse> => {
+  register: async (email: string, password: string, name?: string, phone?: string): Promise<AuthResponse> => {
     const response = await apiRequest<AuthResponse>("/api/auth/register", {
       method: "POST",
-      body: JSON.stringify({ email, password, name }),
+      body: JSON.stringify({ email, password, name, phone }),
     });
     storeToken(response.token);
     return response;
