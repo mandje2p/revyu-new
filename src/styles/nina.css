@@ -1,0 +1,116 @@
+/* ============================================================
+   Nina — refonte graphique (espace établissement + connexion)
+   Tokens de couleur / rayon : voir `nina` dans tailwind.config.js.
+   ============================================================ */
+
+:root {
+  --nina-bg: #f3e7d7;
+  --nina-card: #fbf4eb;
+  --nina-sand: #ebd9c2;
+  --nina-bordeaux: #7b1f1f;
+  --nina-ink: #201e1d;
+  --nina-muted: #6b5f55;
+  --nina-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.nina-scope {
+  font-family: "Figtree", ui-sans-serif, system-ui, sans-serif;
+  color: var(--nina-ink);
+}
+
+.nina-scope :focus-visible {
+  outline: 2px solid var(--nina-bordeaux);
+  outline-offset: 2px;
+}
+
+/* Apparition décalée des blocs (useStaggeredReveal). */
+@keyframes nina-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.nina-reveal {
+  animation: nina-reveal 480ms var(--nina-ease) both;
+  animation-delay: calc(var(--nina-i, 0) * 50ms);
+}
+
+/* Barres de progression qui se remplissent. */
+@keyframes nina-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+.nina-fill {
+  transform-origin: left center;
+  animation: nina-fill 800ms var(--nina-ease) both;
+}
+
+/* Modale. */
+@keyframes nina-modal-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes nina-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.nina-modal {
+  animation: nina-modal-in 220ms var(--nina-ease) both;
+}
+.nina-backdrop {
+  animation: nina-fade-in 180ms ease-out both;
+}
+
+/* Accordéon : ouverture animée via grid-template-rows. */
+.nina-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 320ms var(--nina-ease);
+}
+.nina-collapse[data-open="true"] {
+  grid-template-rows: 1fr;
+}
+.nina-collapse > * {
+  overflow: hidden;
+  min-height: 0;
+}
+
+/* Champs numériques sans flèches. */
+.nina-scope input[type="number"]::-webkit-outer-spin-button,
+.nina-scope input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.nina-scope input[type="number"] {
+  -moz-appearance: textfield;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nina-reveal,
+  .nina-fill,
+  .nina-modal,
+  .nina-backdrop {
+    animation: none !important;
+  }
+  .nina-collapse {
+    transition: none;
+  }
+}

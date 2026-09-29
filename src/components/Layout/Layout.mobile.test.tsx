@@ -42,7 +42,7 @@ describe("Layout mobile shell", () => {
     expect(screen.getByTestId("authenticated-shell-scroll-region").className).not.toContain("pr-1");
 
     await user.click(screen.getByRole("button", { name: "Ouvrir le menu" }));
-    expect(screen.getByText("Gérer les avis (réputation)")).toBeInTheDocument();
+    expect(screen.getByText("Avis & réputation")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Entreprise" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "FAQ" })).toBeInTheDocument();
     expect(screen.getByTestId("authenticated-shell-overlay").className).toContain("opacity-100");

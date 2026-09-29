@@ -1,15 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Button } from "../components/ui/button";
-import {
-  CalendarIcon,
-  ExternalLinkIcon,
-  StarIcon,
-} from "lucide-react";
-import { BrandLogo } from "../components/BrandLogo";
-import { PremiumHero, PremiumPage } from "../components/PremiumPage";
-import { QuickActionsCarousel } from "../components/QuickActionsCarousel";
-import { useTheme } from "../contexts/ThemeContext";
+import { ChevronRightIcon, ExternalLinkIcon, PlusIcon, QrCodeIcon, StarIcon } from "lucide-react";
+import { Button, Card, CardTitle, KpiCard, ListRow, NinaPage, PageHeader, ProgressBar, Stars } from "../components/nina";
+import { useStaggeredReveal } from "../hooks/useStaggeredReveal";
 import { useLanguage } from "../contexts/LanguageContext";
 import { getSelectedGameId, loadSelectedGameSnapshot, syncSnapshotToLocalStorage, type AdminGameSnapshot } from "../lib/adminGame";
 import {
@@ -71,18 +64,17 @@ function readGooglePlacesSummary(gameId?: string | null): GooglePlacesSummary | 
 }
 
 /**
- * Affiche le cockpit premium du shell connecté avec KPIs, progression et raccourcis métier.
+ * Tableau de bord de l'espace établissement : KPIs, parcours client et actions rapides.
  *
  * @returns {JSX.Element} Vue dashboard enrichie avec données Business, Loyalty et Google Places.
- * @throws {Error} Si le composant est rendu hors `Router` ou `ThemeProvider`.
+ * @throws {Error} Si le composant est rendu hors `Router`.
  * @example
  * <Route path="/dashboard" element={<Dashboard />} />
  */
 export const Dashboard = (): JSX.Element => {
   const navigate = useNavigate();
-  const { currentTheme } = useTheme();
   const { t } = useLanguage();
-  const [interactionTab, setInteractionTab] = useState<"participants" | "reviews">("participants");
+  const reveal = useStaggeredReveal();
   const [snapshot, setSnapshot] = useState<AdminGameSnapshot | null>(null);
   const [businessConfigs, setBusinessConfigs] = useState<OrgBusinessConfigs | null>(null);
   const [googleSummary, setGoogleSummary] = useState<GooglePlacesSummary | null>(null);
@@ -114,24 +106,7 @@ export const Dashboard = (): JSX.Element => {
   }, []);
 
   const reviewUrl = businessConfigs?.reviewUrl ?? googleSummary?.url ?? buildGoogleReviewUrl(businessConfigs?.placeId) ?? null;
-  const socialActionsEnabled = useMemo(
-    () => (snapshot?.actions ?? []).some((action) => action.source === "instagram" || action.source === "facebook" || action.source === "tiktok"),
-    [snapshot],
-  );
-
-  const interactionSources = useMemo(() => {
-    const sourceMap = new Map<string, { id: string; label: string }>([
-      ["google", { id: "google", label: "Avis Google" }],
-      ["instagram", { id: "instagram", label: "Instagram" }],
-      ["facebook", { id: "facebook", label: "Facebook" }],
-      ["tiktok", { id: "tiktok", label: "TikTok" }],
-      ["tripadvisor", { id: "tripadvisor", label: "Tripadvisor" }],
-    ]);
-
-    const configured = snapshot?.actions ?? [];
-    if (configured.length === 0) return [{ id: "google", label: "Avis Google" }];
-    return configured.map((action) => sourceMap.get(action.source) ?? { id: action.source, label: action.source });
-  }, [snapshot]);
+  const placeName = businessConfigs?.name ?? googleSummary?.placeName ?? null;
 
   const kpis = useMemo(() => {
     const progressChecks = [
@@ -146,137 +121,118 @@ export const Dashboard = (): JSX.Element => {
       participants: snapshot?.performance.contacts ?? 0,
       reviewsCollected: googleSummary?.totalReviewCount ?? 0,
       rating: googleSummary?.averageRating ?? null,
+      progressChecks,
       progressDone: progressChecks.filter(Boolean).length,
       progressTotal: progressChecks.length,
     };
   }, [businessConfigs, googleSummary, reviewUrl, snapshot]);
 
+  const journey = [
+    { label: "Contacts captés", value: snapshot?.performance.contacts ?? 0 },
+    { label: "Parties jouées", value: snapshot?.performance.plays ?? 0 },
+    { label: "Gains distribués", value: snapshot?.performance.gainsDistributed ?? 0 },
+    { label: "Cadeaux récupérés", value: snapshot?.performance.giftsRedeemed ?? 0 },
+  ];
+  const journeyMax = Math.max(1, ...journey.map((item) => item.value));
+
+  const quickActions = [
+    { icon: StarIcon, label: t('loyalty.autoReviewResponses'), hint: t('loyalty.saveTime'), onClick: () => navigate("/google-reviews") },
+    { icon: PlusIcon, label: t('loyalty.addAction'), hint: t('loyalty.reviewGameSocial'), onClick: () => navigate("/loyalty/actions?addAction=1") },
+    { icon: QrCodeIcon, label: t('loyalty.generateQRCode'), hint: t('loyalty.displayAtCheckout'), onClick: () => navigate("/loyalty/preview") },
+  ];
+
   return (
-    <PremiumPage>
-      <PremiumHero
+    <NinaPage>
+      <PageHeader
+        {...reveal()}
+        eyebrow={placeName ?? undefined}
         title="Tableau de bord"
-        description="Suivi des interactions, de la réputation Google et de la progression de votre dispositif d'onboarding premium."
+        description="Suivi des interactions, de votre réputation Google et de la progression de votre dispositif."
         actions={
           reviewUrl ? (
-            <Button
-              variant="outline"
-              className="rounded-full border-white/30 bg-white/10 px-4 py-2 text-[12px] text-white hover:bg-white/16 hover:text-white"
-              onClick={() => window.open(reviewUrl, "_blank", "noopener,noreferrer")}
-            >
-              <ExternalLinkIcon className="w-4 h-4 mr-2" />
+            <Button variant="secondary" onClick={() => window.open(reviewUrl, "_blank", "noopener,noreferrer")}>
+              <ExternalLinkIcon className="h-4 w-4" strokeWidth={2.5} />
               Ouvrir l'URL d'avis
             </Button>
           ) : (
-            <Button
-              variant="outline"
-              className="rounded-full border-white/30 bg-white/10 px-4 py-2 text-[12px] text-white hover:bg-white/16 hover:text-white"
-              onClick={() => navigate("/business")}
-            >
-              <StarIcon className="w-4 h-4 mr-2" />
+            <Button variant="secondary" onClick={() => navigate("/business")}>
+              <StarIcon className="h-4 w-4" strokeWidth={2.5} />
               Paramétrer les avis
             </Button>
           )
         }
-      >
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          {[
-            { label: "Participants", value: kpis.participants, hint: "Contacts captés dans l'écosystème loyalty" },
-            { label: "Avis collectés", value: kpis.reviewsCollected, hint: googleSummary?.placeName ?? "Google Places" },
-            { label: "Note Google", value: typeof kpis.rating === "number" ? kpis.rating.toFixed(1) : "—", hint: "Moyenne publique détectée" },
-            { label: "Progression", value: `${kpis.progressDone}/${kpis.progressTotal}`, hint: "Étapes business, avis, actions et gains" },
-          ].map((item) => (
-            <div
-              key={item.label}
-              className="rounded-[20px] border border-white/25 bg-white/10 px-5 py-5"
-            >
-              <div className="text-[14px] font-semibold uppercase tracking-[0.28em] text-white/70">{item.label}</div>
-              <div className="mt-3 text-[30px] font-semibold leading-none text-white">{item.value}</div>
-              <div className="mt-2 text-[12px] leading-5 text-white/80">{item.hint}</div>
+      />
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <KpiCard {...reveal()} tone="bordeaux" label="Participants" value={kpis.participants} hint="Contacts captés dans l'écosystème" />
+        <KpiCard
+          {...reveal()}
+          label="Avis collectés"
+          value={kpis.reviewsCollected}
+          hint={placeName ? `Sur la fiche Google ${placeName}` : "Sur votre fiche Google"}
+        />
+        <KpiCard
+          {...reveal()}
+          label="Note Google"
+          value={
+            <>
+              {typeof kpis.rating === "number" ? kpis.rating.toFixed(1) : "—"}
+              {typeof kpis.rating === "number" ? <Stars value={kpis.rating} size={16} /> : null}
+            </>
+          }
+          hint="Moyenne publique détectée"
+        />
+        <KpiCard
+          {...reveal()}
+          label="Progression"
+          value={`${kpis.progressDone}/${kpis.progressTotal}`}
+          extra={
+            <div className="mt-3 flex gap-1.5" aria-hidden="true">
+              {kpis.progressChecks.map((done, index) => (
+                <span key={index} className={`h-1.5 flex-1 rounded-full ${done ? "bg-nina-sage" : "bg-nina-track"}`} />
+              ))}
             </div>
-          ))}
-        </div>
-      </PremiumHero>
-
-      <div className="rounded-[28px] bg-[#fdf1e5] p-4 sm:p-6">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-          <div className="lg:col-span-9 space-y-4">
-            <div
-              className="rounded-[30px] border-0 border-solid border-black p-5"
-              style={{ backgroundColor: "transparent" }}
-            >
-              <div className="flex items-center justify-between gap-4">
-                <div className="text-[15px] font-semibold" style={{ color: currentTheme.colors.label }}>Interactions clients</div>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    className={`text-[12px] px-3 py-2 rounded-full border-2 border-solid transition-colors ${
-                      interactionTab === "participants"
-                        ? "text-white"
-                        : "bg-white text-black"
-                    }`}
-                    style={interactionTab === "participants"
-                      ? { backgroundColor: currentTheme.colors.primary, borderColor: currentTheme.colors.primary }
-                      : { borderColor: currentTheme.colors.primary + "30" }}
-                    onClick={() => setInteractionTab("participants")}
-                  >
-                    Participants
-                  </button>
-                  <button
-                    type="button"
-                    className={`text-[12px] px-3 py-2 rounded-full border-2 border-solid transition-colors ${
-                      interactionTab === "reviews"
-                        ? "text-white"
-                        : "bg-white text-black"
-                    }`}
-                    style={interactionTab === "reviews"
-                      ? { backgroundColor: currentTheme.colors.primary, borderColor: currentTheme.colors.primary }
-                      : { borderColor: currentTheme.colors.primary + "30" }}
-                    onClick={() => setInteractionTab("reviews")}
-                  >
-                    Avis collectés
-                  </button>
-                </div>
-              </div>
-
-              <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-3">
-                {[
-                  { label: interactionTab === "participants" ? "Contacts captés" : "Avis publics", value: interactionTab === "participants" ? snapshot?.performance.contacts ?? 0 : googleSummary?.totalReviewCount ?? 0 },
-                  { label: "Parties jouées", value: snapshot?.performance.plays ?? 0 },
-                  { label: "Gains distribués", value: snapshot?.performance.gainsDistributed ?? 0 },
-                  { label: "Cadeaux récupérés", value: snapshot?.performance.giftsRedeemed ?? 0 },
-                ].map((item) => (
-                  <div
-                    key={item.label}
-                    className="rounded-[30px] border-2 border-solid p-4"
-                    style={{ borderColor: "#791F1D" }}
-                  >
-                    <div className="text-[14px] uppercase tracking-wide" style={{ color: currentTheme.colors.labelSecondary }}>{item.label}</div>
-                    <div className="mt-2 text-[24px] font-semibold" style={{ color: currentTheme.colors.label }}>{item.value}</div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-          </div>
-
-          <div className="lg:col-span-3 space-y-4">
-            <div
-              className="rounded-[30px] border-0 border-solid border-black p-5"
-              style={{ backgroundColor: "transparent" }}
-            >
-              <div className="text-[15px] font-semibold mb-4" style={{ color: currentTheme.colors.label }}>{t('loyalty.quickActions')}</div>
-              <QuickActionsCarousel
-                actions={[
-                  { label: t('loyalty.autoReviewResponses'), hint: t('loyalty.saveTime'), onClick: () => navigate("/google-reviews") },
-                  { label: t('loyalty.generateQRCode'), hint: t('loyalty.displayAtCheckout'), onClick: () => navigate("/loyalty/preview") },
-                  { label: t('loyalty.addAction'), hint: t('loyalty.reviewGameSocial'), onClick: () => navigate("/loyalty/actions?addAction=1") },
-                ]}
-                itemsPerPage={1}
-              />
-            </div>
-          </div>
-        </div>
+          }
+          hint="Business, avis, actions, gains et jeu"
+        />
       </div>
-    </PremiumPage>
+
+      <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <Card {...reveal("lg:col-span-7")}>
+          <CardTitle aside={<span className="text-[13px] font-semibold text-nina-muted">Depuis le lancement</span>}>
+            Parcours client
+          </CardTitle>
+          <div className="flex flex-col gap-5">
+            {journey.map((item) => (
+              <div key={item.label} className="grid grid-cols-[140px_1fr_40px] items-center gap-4 sm:grid-cols-[170px_1fr_48px]">
+                <div className="text-[15px] font-bold">{item.label}</div>
+                <ProgressBar value={item.value / journeyMax} />
+                <div className="text-right font-display text-[20px]">{item.value}</div>
+              </div>
+            ))}
+          </div>
+        </Card>
+
+        <Card {...reveal("lg:col-span-5")}>
+          <CardTitle>{t('loyalty.quickActions')}</CardTitle>
+          <div className="flex flex-col gap-2">
+            {quickActions.map((action) => (
+              <ListRow
+                key={action.label}
+                onClick={action.onClick}
+                leading={
+                  <span className="grid h-10 w-10 place-items-center rounded-full bg-nina-bordeaux text-nina-card">
+                    <action.icon className="h-[18px] w-[18px]" strokeWidth={2.5} />
+                  </span>
+                }
+                title={action.label}
+                subtitle={action.hint}
+                trailing={<ChevronRightIcon className="h-5 w-5 text-nina-bordeaux" strokeWidth={2.75} />}
+              />
+            ))}
+          </div>
+        </Card>
+      </div>
+    </NinaPage>
   );
 };

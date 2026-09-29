@@ -37,28 +37,28 @@ describe("Sidebar", () => {
     );
 
     // Libellés visibles en mode étendu
-    expect(screen.getByText("Mon tableau de bord")).toBeInTheDocument();
-    expect(screen.getByText("Gérer les avis (réputation)")).toBeInTheDocument();
+    expect(screen.getByText("Tableau de bord")).toBeInTheDocument();
+    expect(screen.getByText("Avis & réputation")).toBeInTheDocument();
     expect(screen.getByText("Fidélité & Jeux")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Entreprise" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "FAQ" })).toBeInTheDocument();
     expect(screen.queryByText("Premium onboarding")).not.toBeInTheDocument();
     expect(screen.queryByText("Pilotage")).not.toBeInTheDocument();
-    expect(screen.getByText("Accueil & performance")).toBeInTheDocument();
+    expect(screen.getByText("Vue d'ensemble")).toBeInTheDocument();
     expect(screen.getByText("Jeu & personnalisation")).toBeInTheDocument();
-    expect(screen.getByText("Gains & Conditions")).toBeInTheDocument();
+    expect(screen.getByText("Gains & conditions")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Collapse sidebar" }));
 
     expect(onCollapseChange).toHaveBeenCalledWith(true);
 
     // Les libellés ne sont plus rendus (sidebar icon-only)
-    expect(screen.queryByText("Gérer les avis (réputation)")).not.toBeInTheDocument();
+    expect(screen.queryByText("Avis & réputation")).not.toBeInTheDocument();
     expect(screen.queryByText("Fidélité & Jeux")).not.toBeInTheDocument();
-    expect(screen.queryByText("Accueil & performance")).not.toBeInTheDocument();
+    expect(screen.queryByText("Vue d'ensemble")).not.toBeInTheDocument();
 
     // Le label reste disponible via l'attribut title (tooltip)
-    expect(screen.getByTitle("Mon tableau de bord")).toBeInTheDocument();
+    expect(screen.getByTitle("Tableau de bord")).toBeInTheDocument();
 
     // Le bouton de toggle reflète l'état
     expect(screen.getByRole("button", { name: "Expand sidebar" })).toBeInTheDocument();
@@ -108,7 +108,7 @@ describe("Sidebar", () => {
     expect(screen.getByText("ADMIN")).toBeInTheDocument();
     expect(screen.queryByText("Fidélité & Jeux")).not.toBeInTheDocument();
     expect(screen.queryByText("Mes utilisateurs")).not.toBeInTheDocument();
-    expect(screen.queryByText("Gérer les avis (réputation)")).not.toBeInTheDocument();
+    expect(screen.queryByText("Avis & réputation")).not.toBeInTheDocument();
     expect(screen.queryByText("Entreprise")).not.toBeInTheDocument();
     expect(screen.queryByText("FAQ")).not.toBeInTheDocument();
   });
@@ -148,7 +148,7 @@ describe("Sidebar", () => {
       </AuthProvider>,
     );
 
-    expect(screen.getByText("Mon tableau de bord")).toBeInTheDocument();
+    expect(screen.getByText("Tableau de bord")).toBeInTheDocument();
     expect(screen.getByText("Fidélité & Jeux")).toBeInTheDocument();
     expect(screen.getByText("Mes utilisateurs")).toBeInTheDocument();
     expect(screen.getByText("Entreprise")).toBeInTheDocument();

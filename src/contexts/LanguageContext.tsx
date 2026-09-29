@@ -73,7 +73,7 @@ const translations: Translations = {
     
     // Sidebar Navigation
     'nav.dashboard': 'Dashboard',
-    'nav.myDashboard': 'My Dashboard',
+    'nav.myDashboard': 'Dashboard',
     'nav.googleReviews': 'Google Reviews',
     'nav.games': 'Games',
     'nav.business': 'Business',
@@ -82,7 +82,7 @@ const translations: Translations = {
     'nav.logout': 'Log out',
     'nav.users': 'Users',
     'nav.account': 'Account',
-    'nav.loyaltyPerformance': 'Performance',
+    'nav.loyaltyPerformance': 'Overview',
     'nav.loyaltyPerformanceMenu': 'Performance',
     'nav.loyaltyPerformanceSubmenu': 'Performance',
     'nav.loyaltyActions': 'Actions',
@@ -90,7 +90,7 @@ const translations: Translations = {
     'nav.loyaltyGains': 'Gains',
     'nav.loyaltyPreview': 'Preview & Test',
     'nav.settings': 'Settings',
-    'nav.manageReviews': 'Manage Reviews',
+    'nav.manageReviews': 'Reviews & reputation',
     'nav.prospection': 'Prospection',
 
     // Topbar
@@ -586,7 +586,7 @@ const translations: Translations = {
     
     // Sidebar Navigation
     'nav.dashboard': 'Tableau de bord',
-    'nav.myDashboard': 'Mon tableau de bord',
+    'nav.myDashboard': 'Tableau de bord',
     'nav.googleReviews': 'Avis Google',
     'nav.games': 'Jeux',
     'nav.business': 'Entreprise',
@@ -595,15 +595,15 @@ const translations: Translations = {
     'nav.logout': 'Se déconnecter',
     'nav.users': 'Utilisateurs',
     'nav.account': 'Compte',
-    'nav.loyaltyPerformance': 'Performance',
+    'nav.loyaltyPerformance': "Vue d'ensemble",
     'nav.loyaltyPerformanceMenu': 'Performance',
     'nav.loyaltyPerformanceSubmenu': 'Performance',
     'nav.loyaltyActions': 'Actions à réaliser',
     'nav.loyaltyCustomization': 'Jeu & personnalisation',
-    'nav.loyaltyGains': 'Gains & Conditions',
+    'nav.loyaltyGains': 'Gains & conditions',
     'nav.loyaltyPreview': 'Aperçu & test',
     'nav.settings': 'Paramètres',
-    'nav.manageReviews': 'Gérer les avis (réputation)',
+    'nav.manageReviews': 'Avis & réputation',
     'nav.prospection': 'Prospection',
 
     // Topbar
@@ -1092,8 +1092,8 @@ const translations: Translations = {
     'nav.logout': 'Cerrar sesión',
     'nav.users': 'Usuarios',
     'nav.account': 'Cuenta',
-    'nav.myDashboard': 'Mi Panel',
-    'nav.loyaltyPerformance': 'Desempeño',
+    'nav.myDashboard': 'Panel',
+    'nav.loyaltyPerformance': 'Resumen',
     'nav.loyaltyPerformanceMenu': 'Desempeño',
     'nav.loyaltyPerformanceSubmenu': 'Desempeño',
     'nav.loyaltyActions': 'Acciones a Realizar',
@@ -1101,7 +1101,7 @@ const translations: Translations = {
     'nav.loyaltyGains': 'Ganancias y Condiciones',
     'nav.loyaltyPreview': 'Vista Previa y Prueba',
     'nav.settings': 'Configuración',
-    'nav.manageReviews': 'Gestionar Reseñas',
+    'nav.manageReviews': 'Reseñas y reputación',
     'nav.prospection': 'Prospección',
 
     // Topbar

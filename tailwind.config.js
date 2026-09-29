@@ -7,6 +7,26 @@ module.exports = {
   theme: {
     extend: {
       colors: {
+        nina: {
+          bg: "#F3E7D7",
+          card: "#FBF4EB",
+          field: "#F3E7D7",
+          sand: "#EBD9C2",
+          "sand-hover": "#E3CCB0",
+          track: "#F0E2CF",
+          bordeaux: "#7B1F1F",
+          "bordeaux-hover": "#691A1A",
+          "bordeaux-ink": "#5F1717",
+          tint: "#F6E4DF",
+          ink: "#201e1d",
+          muted: "#6B5F55",
+          "sage-bg": "#E1E8D2",
+          "sage-ink": "#4A5636",
+          sage: "#7a8a5e",
+          gold: "#E8C98F",
+          star: "#D99A2B",
+          dash: "#DDC6A8",
+        },
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",
@@ -42,11 +62,16 @@ module.exports = {
         },
       },
       borderRadius: {
+        card: "28px",
+        row: "20px",
+        modal: "32px",
         lg: "var(--radius)",
         md: "calc(var(--radius) - 2px)",
         sm: "calc(var(--radius) - 4px)",
       },
       fontFamily: {
+        display: ["Caprasimo", "Georgia", "serif"],
+        figtree: ["Figtree", "ui-sans-serif", "system-ui", "sans-serif"],
         sans: [
           "ui-sans-serif",
           "system-ui",

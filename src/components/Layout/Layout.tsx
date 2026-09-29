@@ -2,7 +2,6 @@ import { MenuIcon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { Sidebar } from "./Sidebar";
-import { useTheme } from "../../contexts/ThemeContext";
 import { DASHBOARD_PATH } from "../../lib/routes";
 
 const MOBILE_ROUTE_TITLES: Array<{ match: (pathname: string) => boolean; label: string }> = [
@@ -41,7 +40,6 @@ export const Layout = (): JSX.Element => {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const location = useLocation();
-  const { currentTheme } = useTheme();
   const mobileTitle = useMemo(
     () => MOBILE_ROUTE_TITLES.find((entry) => entry.match(location.pathname))?.label ?? "Revyu",
     [location.pathname],
@@ -58,8 +56,8 @@ export const Layout = (): JSX.Element => {
   return (
     <div
       data-testid="authenticated-shell"
-      className="relative h-screen w-full overflow-hidden bg-[#ECE8F3]"
-      style={{ backgroundColor: isDashboardRoute ? "#F5EFE7" : (currentTheme.colors.contentBackground || "#ECE8F3") }}
+      className="relative h-screen w-full overflow-hidden bg-nina-bg"
+      style={{ backgroundColor: isDashboardRoute ? "#F5EFE7" : "#F3E7D7" }}
     >
       <div
         data-testid="authenticated-shell-overlay"
@@ -80,7 +78,7 @@ export const Layout = (): JSX.Element => {
 
       <div
         className={`flex h-screen flex-col overflow-hidden transition-all duration-300 ease-in-out ${
-          isDashboardRoute ? "" : `lg:px-6 lg:py-4 ${sidebarCollapsed ? "lg:ml-[112px]" : "lg:ml-[294px]"}`
+          isDashboardRoute ? "" : `lg:pl-8 lg:pr-8 ${sidebarCollapsed ? "lg:ml-[104px]" : "lg:ml-[288px]"}`
         }`}
       >
         {!isDashboardRoute && (
@@ -92,7 +90,7 @@ export const Layout = (): JSX.Element => {
               <button
                 type="button"
                 aria-label="Ouvrir le menu"
-                className="inline-flex h-11 w-11 items-center justify-center text-[#C9724C]"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-nina-card text-nina-bordeaux"
                 onClick={() => {
                   setSidebarCollapsed(false);
                   setMobileSidebarOpen(true);
@@ -125,12 +123,12 @@ export const Layout = (): JSX.Element => {
         {isDashboardRoute ? (
           <Outlet />
         ) : (
-          <div className="flex-1 min-h-0 overflow-hidden p-4 pb-[calc(env(safe-area-inset-bottom)+2rem)] sm:p-5 lg:px-0 lg:pb-4 lg:pt-2">
+          <div className="flex-1 min-h-0 overflow-hidden p-4 pb-[calc(env(safe-area-inset-bottom)+2rem)] sm:p-5 lg:px-0 lg:pb-0 lg:pt-0">
             <div
               data-testid="authenticated-shell-scroll-region"
-              className="mx-auto h-full max-w-[1500px] overflow-y-auto overscroll-contain"
+              className="mx-auto h-full max-w-[1500px] overflow-y-auto overscroll-contain lg:pt-8"
             >
-              <div key={location.pathname} className="animate-page-fade-in min-h-full pb-[15px]">
+              <div key={location.pathname} className="min-h-full pb-[15px]">
                 <Outlet />
               </div>
             </div>

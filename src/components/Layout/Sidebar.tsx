@@ -1,4 +1,5 @@
 import {
+  BarChart3Icon,
   Building2Icon,
   ChevronLeftIcon,
   ChevronRightIcon,
@@ -16,10 +17,8 @@ import {
 } from "lucide-react";
 import React, { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Button } from "../ui/button";
 import { useLanguage } from "../../contexts/LanguageContext";
 import { useAuth } from "../../hooks/useAuth";
-import { useTheme } from "../../contexts/ThemeContext";
 import {
   AUTH_ENTRY_PATH,
   DASHBOARD_PATH,
@@ -71,7 +70,6 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
   const navigate = useNavigate();
   const { language, setLanguage, t } = useLanguage();
   const { logout, user } = useAuth();
-  const { currentTheme } = useTheme();
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [showLanguageDropdown, setShowLanguageDropdown] = useState(false);
   const [showLoyaltyMenu, setShowLoyaltyMenu] = useState(true);
@@ -233,275 +231,250 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
     },
   ];
 
+  const navItemClass = (active: boolean) =>
+    `flex h-[46px] w-full flex-none items-center gap-3 rounded-full ${
+      isCollapsed ? "justify-center px-0" : "px-[14px]"
+    } text-left text-[15px] font-semibold transition-colors duration-200 ${
+      active ? "bg-nina-card text-nina-bordeaux" : "text-nina-tint hover:bg-white/[0.07]"
+    }`;
+
+  const avatar = (size: string) => (
+    <div className={`flex ${size} shrink-0 items-center justify-center overflow-hidden rounded-full bg-nina-card font-display text-[16px] text-nina-bordeaux`}>
+      {userAvatarUrl ? (
+        <img src={userAvatarUrl} alt="Avatar" className="h-full w-full object-cover" referrerPolicy="no-referrer" />
+      ) : userDisplayName && userDisplayName !== "Compte" ? (
+        userDisplayName.trim().charAt(0).toUpperCase()
+      ) : (
+        <UserIcon className="h-4 w-4" strokeWidth={2.5} />
+      )}
+    </div>
+  );
+
   return (
     <div
-      className={`fixed bottom-0 left-0 top-0 z-50 w-[280px] transition-all duration-300 lg:left-6 lg:top-6 lg:bottom-6 ${
+      className={`nina-scope fixed bottom-0 left-0 top-0 z-50 w-[280px] transition-all duration-300 lg:bottom-4 lg:left-4 lg:top-4 ${
         isMobileOpen ? "translate-x-0" : "-translate-x-full"
-      } ${isCollapsed ? "lg:w-[86px]" : "lg:w-[268px]"} lg:translate-x-0`}
+      } ${isCollapsed ? "lg:w-[88px]" : "lg:w-[272px]"} lg:translate-x-0`}
     >
-      <nav className="flex h-full w-full flex-col border-r shadow-[0_28px_90px_rgba(139,58,58,0.15)] lg:rounded-[30px] lg:border" style={{
-        backgroundColor: currentTheme.colors.sidebar,
-        borderColor: currentTheme.colors.sidebarHover,
-      }}>
-        <div
-          className="flex items-center gap-4"
-          style={{ paddingTop: "11px", paddingBottom: "11px", paddingLeft: 0, paddingRight: 0, height: "71px", marginTop: "5px", marginBottom: "5px", marginLeft: "11px", marginRight: "11px" }}
-        >
-          {!isCollapsed && (
-            <>
-              <img
-            className="h-[63px] w-[140px] object-contain"
-                alt="Logo"
-                src="/icons/ninalogo-png.png"
-              />
-            </>
+      <nav className="flex h-full w-full flex-col gap-1 overflow-y-auto bg-nina-bordeaux px-[14px] pb-4 pt-5 text-nina-tint lg:rounded-[28px]">
+        <div className={`flex flex-none items-center ${isCollapsed ? "flex-col gap-3" : "justify-between"} px-1 pb-4`}>
+          {!isCollapsed ? (
+            <img className="h-[52px] w-[150px] object-contain object-left" alt="Logo" src="/icons/ninalogo-png.png" />
+          ) : (
+            <img className="mx-auto h-auto w-[56px] object-contain animate-vibrate" alt="Logo Icon" src="/icons/ninalogo-head.png" />
           )}
-          {isCollapsed && (
-            <img
-            className="mx-auto h-auto w-[128px] object-contain animate-vibrate"
-              alt="Logo Icon"
-              src="/icons/ninalogo-head.png"
-            />
-          )}
-          <Button
-            variant="ghost"
-            size="sm"
-            className="ml-auto h-auto rounded-full border border-white/10 bg-white/5 p-2 text-white lg:hidden"
+          <button
+            type="button"
+            className="grid h-[34px] w-[34px] flex-none place-items-center rounded-full bg-nina-card/[0.12] text-nina-card hover:bg-nina-card/[0.22] lg:hidden"
             onClick={() => onMobileClose?.()}
             aria-label="Fermer le menu"
           >
-            <XIcon className="w-4 h-4" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            className={`${isCollapsed ? 'mx-auto' : 'ml-auto mr-2'} hidden h-auto rounded-full border border-white/10 bg-[#fdf2e6] p-2 text-black lg:inline-flex`}
+            <XIcon className="h-4 w-4" strokeWidth={2.75} />
+          </button>
+          <button
+            type="button"
+            className="hidden h-[34px] w-[34px] flex-none place-items-center rounded-full bg-nina-card/[0.12] text-nina-card hover:bg-nina-card/[0.22] lg:grid"
             onClick={handleToggleCollapse}
             aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
           >
             {isCollapsed ? (
-              <ChevronRightIcon className="h-3 w-3 text-black" />
+              <ChevronRightIcon className="h-4 w-4" strokeWidth={2.75} />
             ) : (
-              <ChevronLeftIcon className="h-3 w-3 text-black" />
+              <ChevronLeftIcon className="h-4 w-4" strokeWidth={2.75} />
             )}
-          </Button>
+          </button>
         </div>
-        <div className="flex-1 overflow-y-auto px-4">
-          <div className="space-y-1.5">
-            {!isAdminShell ? (
-              <Button
-                asChild
-                variant="ghost"
-                className={`w-full ${isCollapsed ? 'justify-center px-2.5' : 'justify-start px-4'} relative h-auto py-3 text-white ${
-                  isActive(DASHBOARD_PATH) ? "rounded-[20px] bg-[#fdf1e5] text-black" : ""
-                }`}
-                title={isCollapsed ? t('nav.myDashboard') : undefined}
-              >
-                <Link to={DASHBOARD_PATH} onClick={() => onMobileClose?.()}>
-                  <LayoutDashboardIcon className={`h-5 w-5 ${isCollapsed ? '' : 'mr-3'} ${isActive(DASHBOARD_PATH) ? 'text-black' : ''}`} />
-                  {!isCollapsed && <span className="text-[13px] font-medium">{t('nav.myDashboard')}</span>}
-                </Link>
-              </Button>
-            ) : null}
 
-            {primaryNavigationItems.map((item) => (
-              <Button
-                asChild
-                key={item.label}
-                variant="ghost"
-                className={`w-full ${isCollapsed ? 'justify-center px-2.5' : 'justify-start px-4'} relative h-auto py-3 text-white ${
-                  item.isCurrent ? "rounded-[20px] bg-[#fdf1e5] text-black" : ""
-                }`}
-                title={isCollapsed ? item.label : undefined}
-              >
-                <Link to={item.path} onClick={() => onMobileClose?.()}>
-                  <item.icon className={`h-5 w-5 ${isCollapsed ? '' : 'mr-3'} ${item.isCurrent ? 'text-black' : ''}`} />
-                  {!isCollapsed && <span className="text-[13px]">{item.label}</span>}
-                </Link>
-              </Button>
-            ))}
+        {!isAdminShell ? (
+          <Link
+            to={DASHBOARD_PATH}
+            onClick={() => onMobileClose?.()}
+            className={navItemClass(isActive(DASHBOARD_PATH))}
+            title={isCollapsed ? t('nav.myDashboard') : undefined}
+          >
+            <LayoutDashboardIcon className="h-[18px] w-[18px] shrink-0" strokeWidth={2.5} />
+            {!isCollapsed && <span>{t('nav.myDashboard')}</span>}
+          </Link>
+        ) : null}
 
-            {!isCollapsed && !isAdminShell && (
-              <div className="mt-2">
+        {primaryNavigationItems.map((item) => (
+          <Link
+            key={item.label}
+            to={item.path}
+            onClick={() => onMobileClose?.()}
+            className={navItemClass(Boolean(item.isCurrent))}
+            title={isCollapsed ? item.label : undefined}
+          >
+            <item.icon className="h-[18px] w-[18px] shrink-0" />
+            {!isCollapsed && <span>{item.label}</span>}
+          </Link>
+        ))}
+
+        {!isCollapsed && !isAdminShell && (
+          <div className="flex-none">
+            <button
+              type="button"
+              onClick={() => setShowLoyaltyMenu((value) => !value)}
+              aria-expanded={showLoyaltyMenu}
+              className="flex h-[46px] w-full items-center gap-3 rounded-full px-[14px] text-left text-[15px] font-semibold text-nina-tint hover:bg-white/[0.07]"
+            >
+              <BarChart3Icon className="h-[18px] w-[18px]" strokeWidth={2.5} />
+              <span className="flex-1">{t('nav.loyaltyPerformanceMenu')}</span>
+              {showLoyaltyMenu ? <ChevronUpIcon className="h-4 w-4" strokeWidth={2.75} /> : <ChevronDownIcon className="h-4 w-4" strokeWidth={2.75} />}
+            </button>
+
+            {showLoyaltyMenu && (
+              <div className="ml-[23px] mt-1 flex flex-col gap-1 border-l-2 border-nina-card/20 py-1 pl-3">
+                {loyaltyItems.map((item) => (
+                  <Link
+                    key={item.path}
+                    to={item.path}
+                    onClick={() => onMobileClose?.()}
+                    className={`flex h-[38px] flex-none items-center rounded-full px-[14px] text-[14px] font-bold transition-colors duration-200 ${
+                      isActive(item.path) ? "bg-nina-card text-nina-bordeaux" : "text-nina-tint hover:bg-white/[0.07]"
+                    }`}
+                  >
+                    {item.label}
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {navigationItems.map((item) => (
+          <Link
+            key={item.label}
+            to={item.path}
+            onClick={() => onMobileClose?.()}
+            className={navItemClass(isActive(item.path))}
+            title={isCollapsed ? item.label : undefined}
+          >
+            <item.icon className="h-[18px] w-[18px] shrink-0" />
+            {!isCollapsed && <span>{item.label}</span>}
+          </Link>
+        ))}
+
+        <div className="min-h-4 flex-1" />
+
+        {isSuperAdmin && activeImpersonation && !isCollapsed ? (
+          <div className="flex flex-none items-start justify-between gap-3 rounded-[22px] bg-black/20 p-3.5">
+            <div className="min-w-0">
+              <div className="text-[11px] font-bold uppercase tracking-[0.18em] text-nina-tint/90">Impersonation active</div>
+              <div className="mt-1 truncate text-[13px] font-bold text-nina-card">
+                {activeImpersonation.orgName ?? activeImpersonation.accountEmail ?? "Tenant"}
+              </div>
+              <div className="mt-0.5 truncate text-[13px] text-nina-tint">{activeImpersonation.gameName ?? "Jeu principal"}</div>
+            </div>
+            <button
+              type="button"
+              className="grid h-9 w-9 flex-none place-items-center rounded-full bg-nina-card/[0.12] text-nina-card hover:bg-nina-card/[0.22]"
+              onClick={handleStopImpersonation}
+              aria-label="Quitter l'impersonation"
+              title="Quitter l'impersonation"
+            >
+              <Undo2Icon className="h-4 w-4" />
+            </button>
+          </div>
+        ) : null}
+
+        {!isCollapsed ? (
+          <>
+            <div className="mt-2 flex flex-none items-center gap-3 rounded-[22px] bg-white/[0.08] p-2.5 pr-2">
+              {avatar("h-10 w-10")}
+              <div className="min-w-0 flex-1 text-left">
+                <div className="truncate text-[13px] font-bold text-nina-card">{userDisplayName}</div>
+                <span className="mt-0.5 inline-block rounded-full bg-nina-gold px-2 py-0.5 text-[10px] font-extrabold tracking-[0.1em] text-nina-bordeaux-ink">
+                  {isAdminShell ? "ADMIN" : "PREMIUM"}
+                </span>
+              </div>
+              <Link
+                to="/settings"
+                onClick={() => onMobileClose?.()}
+                title="Ouvrir les paramètres"
+                aria-label="Ouvrir les paramètres"
+                className={`grid h-9 w-9 flex-none place-items-center rounded-full transition-colors ${
+                  isActive("/settings") ? "bg-nina-card text-nina-bordeaux" : "text-nina-card hover:bg-white/[0.12]"
+                }`}
+              >
+                <SettingsIcon className="h-4 w-4" strokeWidth={2.5} />
+              </Link>
+            </div>
+
+            <div className="mt-2 flex flex-none items-center gap-2">
+              <div className="relative flex-1">
                 <button
                   type="button"
-                  onClick={() => setShowLoyaltyMenu((value) => !value)}
-                  className="flex w-full items-center justify-between rounded-[20px] px-4 py-3 text-white"
+                  onClick={() => setShowLanguageDropdown(!showLanguageDropdown)}
+                  className="flex h-10 w-full items-center gap-2 rounded-full bg-white/[0.08] px-3.5 text-[13px] font-bold text-nina-card hover:bg-white/[0.12]"
                 >
-                  <span className="text-[13px] font-medium">{t('nav.loyaltyPerformanceMenu')}</span>
-                  {showLoyaltyMenu ? <ChevronUpIcon className="h-4 w-4" /> : <ChevronDownIcon className="h-4 w-4" />}
+                  <GlobeIcon className="h-4 w-4" strokeWidth={2.5} />
+                  <span>{(() => {
+                    const currentLang = languages.find(lang => lang.code === language) || languages[1];
+                    return `${currentLang.flag} ${currentLang.name}`;
+                  })()}</span>
+                  <ChevronDownIcon className="ml-auto h-4 w-4" strokeWidth={2.75} />
                 </button>
 
-                {showLoyaltyMenu && (
-                  <div className="mt-1 space-y-1.5 pl-2">
-                    {loyaltyItems.map((item) => (
-                      <Link
-                        key={item.path}
-                        to={item.path}
-                        onClick={() => onMobileClose?.()}
-                        className={`block w-full rounded-[18px] px-4 py-3 text-left text-[12px] ${
-                          isActive(item.path) ? "bg-[#fdf1e5] text-black" : "text-white"
-                        }`}
+                {showLanguageDropdown && (
+                  <div className="absolute bottom-full left-0 right-0 z-50 mb-2 overflow-hidden rounded-[18px] bg-nina-card p-1 text-nina-ink">
+                    {languages.map((language) => (
+                      <button
+                        type="button"
+                        key={language.code}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleLanguageSelect(language);
+                        }}
+                        className="flex w-full items-center gap-3 rounded-full px-3 py-2 text-[13px] font-bold hover:bg-nina-field"
                       >
-                        {item.label}
-                      </Link>
+                        <span>{language.flag}</span>
+                        <span>{language.name}</span>
+                      </button>
                     ))}
                   </div>
                 )}
               </div>
-            )}
-
-            {navigationItems.map((item) => (
-              <Button
-                asChild
+              {bottomItems.map((item) => (
+                <button
+                  type="button"
+                  key={item.label}
+                  onClick={handleLogout}
+                  className="grid h-10 w-10 flex-none place-items-center rounded-full bg-white/[0.08] text-nina-card hover:bg-white/[0.14]"
+                  title={item.label}
+                  aria-label={item.label}
+                >
+                  <item.icon className="h-4 w-4" />
+                </button>
+              ))}
+            </div>
+          </>
+        ) : (
+          <div className="flex flex-none flex-col items-center gap-2 pt-2">
+            {avatar("h-10 w-10")}
+            <Link
+              to="/settings"
+              onClick={() => onMobileClose?.()}
+              title="Ouvrir les paramètres"
+              aria-label="Ouvrir les paramètres"
+              className="grid h-10 w-10 place-items-center rounded-full bg-white/[0.08] text-nina-card hover:bg-white/[0.14]"
+            >
+              <SettingsIcon className="h-4 w-4" strokeWidth={2.5} />
+            </Link>
+            {bottomItems.map((item) => (
+              <button
+                type="button"
                 key={item.label}
-                variant="ghost"
-                className={`w-full ${isCollapsed ? 'justify-center px-2.5' : 'justify-start px-4'} relative h-auto py-3 text-white ${
-                  isActive(item.path) ? "rounded-[20px] bg-[#fdf1e5] text-black" : ""
-                }`}
-                title={isCollapsed ? item.label : undefined}
+                onClick={handleLogout}
+                className="grid h-10 w-10 place-items-center rounded-full bg-white/[0.08] text-nina-card hover:bg-white/[0.14]"
+                title={item.label}
+                aria-label={item.label}
               >
-                <Link to={item.path} onClick={() => onMobileClose?.()}>
-                  <item.icon className={`h-5 w-5 ${isCollapsed ? '' : 'mr-3'} ${isActive(item.path) ? 'text-black' : ''}`} />
-                  {!isCollapsed && <span className="text-[13px]">{item.label}</span>}
-                </Link>
-              </Button>
+                <item.icon className="h-4 w-4" />
+              </button>
             ))}
           </div>
-        </div>
-
-        {!isCollapsed ? (
-          <div className="space-y-3 px-4 pb-4">
-            {isSuperAdmin && activeImpersonation ? (
-              <div className="rounded-[24px] border border-white/20 bg-[#2a1d48] p-3.5 shadow-[0_18px_40px_rgba(0,0,0,0.16)]">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <div className="text-[10px] font-semibold uppercase tracking-[0.24em] text-white/90">
-                      Impersonation active
-                    </div>
-                    <div className="mt-1 text-[12px] font-medium text-white">
-                      {activeImpersonation.orgName ?? activeImpersonation.accountEmail ?? "Tenant"}
-                    </div>
-                    <div className="mt-1 text-[14px] text-white">{activeImpersonation.gameName ?? "Jeu principal"}</div>
-                  </div>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    className="h-auto rounded-full border border-white/10 bg-white/5 p-2 text-white"
-                    onClick={handleStopImpersonation}
-                    aria-label="Quitter l'impersonation"
-                    title="Quitter l'impersonation"
-                  >
-                    <Undo2Icon className="h-4 w-4" />
-                  </Button>
-                </div>
-              </div>
-            ) : null}
-
-            <div className="relative">
-              <div className="flex items-center space-x-3 rounded-[24px] border border-white/10 bg-[linear-gradient(135deg,rgba(255,255,255,0.12),rgba(255,255,255,0.06))] p-3.5 shadow-[0_18px_40px_rgba(0,0,0,0.16)]">
-                <div className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-white/30">
-                  {userAvatarUrl ? (
-                    <img
-                      src={userAvatarUrl}
-                      alt="Avatar"
-                      className="w-full h-full object-cover"
-                      referrerPolicy="no-referrer"
-                    />
-                  ) : (
-                    <UserIcon className="h-4 w-4 text-[#2d2d2d]" />
-                  )}
-                </div>
-                <div className="flex-1 text-left">
-                  <div className="text-[12px] font-medium text-white">{userDisplayName}</div>
-                  <div className="text-[10px] uppercase tracking-[0.2em] text-white">{isAdminShell ? "ADMIN" : "PREMIUM"}</div>
-                </div>
-                <Button
-                  asChild
-                  variant="ghost"
-                  className="h-auto rounded-full p-1.5"
-                  title="Ouvrir les paramètres"
-                  aria-label="Ouvrir les paramètres"
-                >
-                  <Link to="/settings" onClick={() => onMobileClose?.()}>
-                    <SettingsIcon className="h-4 w-4 text-white" />
-                  </Link>
-                </Button>
-              </div>
-            </div>
-
-            <div className="relative">
-              <Button
-                variant="ghost"
-                onClick={() => setShowLanguageDropdown(!showLanguageDropdown)}
-                className="w-full justify-start rounded-[18px] border border-white/10 bg-white/4 px-3 py-2.5 text-white"
-              >
-                <GlobeIcon className="mr-3 h-4 w-4" />
-                <span className="text-[12px]">{(() => {
-                  const currentLang = languages.find(lang => lang.code === language) || languages[1];
-                  return `${currentLang.flag} ${currentLang.name}`;
-                })()}</span>
-                <ChevronDownIcon className="ml-auto h-3 w-3" />
-              </Button>
-              
-              {showLanguageDropdown && (
-                <div className="absolute bottom-full left-0 right-0 z-50 mb-1 rounded-[18px] border border-white/10 bg-black/80 shadow-lg">
-                  {languages.map((language) => (
-                    <button
-                      key={language.code}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleLanguageSelect(language);
-                      }}
-                      className="flex w-full items-center space-x-3 px-3 py-2 text-white first:rounded-t-[18px] last:rounded-b-[18px] hover:bg-white/10"
-                    >
-                      <span className="text-sm">{language.flag}</span>
-                      <span className="text-[12px]">{language.name}</span>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-        ) : (
-          <div className="px-2 pb-4">
-            <div className="flex justify-center">
-              <div className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full bg-white/30">
-                {userAvatarUrl ? (
-                  <img
-                    src={userAvatarUrl}
-                    alt="Avatar"
-                    className="w-full h-full object-cover"
-                    referrerPolicy="no-referrer"
-                  />
-                ) : (
-                  <UserIcon className="h-4 w-4 text-[#2d2d2d]" />
-                )}
-              </div>
-            </div>
-          </div>
         )}
-
-        <div className="mx-4 mb-2 border-t border-white/10"></div>
-
-        <div className="px-2 pb-[calc(env(safe-area-inset-bottom)+0.5rem)] space-y-0 relative">
-          {bottomItems.map((item) => (
-            <Button
-              key={item.label}
-              variant="ghost"
-              onClick={handleLogout}
-              className={`w-full ${isCollapsed ? 'justify-center px-2' : 'justify-start px-3'} h-auto py-2.5 text-white/80`}
-              title={isCollapsed ? item.label : undefined}
-            >
-              <item.icon className={`h-5 w-5 ${isCollapsed ? '' : 'mr-4'}`} />
-              {!isCollapsed && (
-                <span className="text-[12.7px] font-normal tracking-[0] leading-[normal]">
-                  {t('nav.logout')}
-                </span>
-              )}
-            </Button>
-          ))}
-        </div>
       </nav>
     </div>
   );
