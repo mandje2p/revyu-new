@@ -40,10 +40,13 @@ import { useAuth } from "./hooks/useAuth";
 
 // Landing publique chargée à part : les visiteurs ne téléchargent pas le code de l'app.
 const LandingPage = lazy(() => import("./landing/LandingPage"));
+const LegalPage = lazy(() => import("./landing/LegalPage"));
 import {
   AUTH_ALIAS_PATH,
   AUTH_CALLBACK_PATH,
   LANDING_PATH,
+  LEGAL_PATHS,
+  type LegalPageKey,
   AUTH_FORGOT_PASSWORD_PATH,
   AUTH_RESET_PASSWORD_PATH,
   VERIFY_EMAIL_PATH,
@@ -107,6 +110,17 @@ function App() {
                   </Suspense>
                 }
               />
+              {(Object.keys(LEGAL_PATHS) as LegalPageKey[]).map((key) => (
+                <Route
+                  key={key}
+                  path={LEGAL_PATHS[key]}
+                  element={
+                    <Suspense fallback={<div className="min-h-screen bg-nina-bg" />}>
+                      <LegalPage page={key} />
+                    </Suspense>
+                  }
+                />
+              ))}
               <Route
                 path={AUTH_ALIAS_PATH}
                 element={

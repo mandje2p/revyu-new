@@ -2,6 +2,13 @@
  * Landing page publique (racine du domaine).
  */
 export const LANDING_PATH = "/";
+/** Pages légales publiques (contenu dans `src/landing/legal.ts`). */
+export const LEGAL_PATHS = {
+  mentionsLegales: "/mentions-legales",
+  confidentialite: "/confidentialite",
+  cgv: "/cgv",
+} as const;
+export type LegalPageKey = keyof typeof LEGAL_PATHS;
 
 /**
  * Chemin public principal affichant les écrans d'authentification.

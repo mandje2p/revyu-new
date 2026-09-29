@@ -5,7 +5,7 @@
  * la copy, il suffit d'éditer ce fichier (les composants ne contiennent aucun texte).
  */
 
-import { AUTH_LOGIN_PATH, AUTH_SIGNUP_PATH, DASHBOARD_PATH } from "../lib/routes";
+import { AUTH_LOGIN_PATH, AUTH_SIGNUP_PATH, DASHBOARD_PATH, LEGAL_PATHS } from "../lib/routes";
 
 /** Adresse de contact (démo, questions). TODO : confirmer l'adresse définitive. */
 const CONTACT_EMAIL = "contact@revyu.co";
@@ -130,11 +130,10 @@ export const finalCta = {
 
 export const footer = {
   copyright: `© ${new Date().getFullYear()} Nina`,
-  // TODO : pages Mentions légales, Confidentialité et CGV à créer ; liens en attente.
   links: [
-    { label: "Mentions légales", href: "#" },
-    { label: "Confidentialité", href: "#" },
-    { label: "CGV", href: "#" },
+    { label: "Mentions légales", href: LEGAL_PATHS.mentionsLegales },
+    { label: "Confidentialité", href: LEGAL_PATHS.confidentialite },
+    { label: "CGV", href: LEGAL_PATHS.cgv },
     { label: "Contact", href: landingLinks.contact },
   ],
 };

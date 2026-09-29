@@ -220,9 +220,15 @@ export const LandingFooter = (): JSX.Element => (
     <ul className="m-0 flex list-none flex-wrap gap-5 p-0">
       {footer.links.map((link) => (
         <li key={link.label}>
-          <a href={link.href} className="text-nina-muted transition-colors hover:text-nina-bordeaux">
-            {link.label}
-          </a>
+          {link.href.startsWith("/") ? (
+            <Link to={link.href} className="text-nina-muted transition-colors hover:text-nina-bordeaux">
+              {link.label}
+            </Link>
+          ) : (
+            <a href={link.href} className="text-nina-muted transition-colors hover:text-nina-bordeaux">
+              {link.label}
+            </a>
+          )}
         </li>
       ))}
     </ul>

@@ -18,7 +18,12 @@ function hasActiveSession(): boolean {
 const linkClass =
   "inline-flex h-[42px] items-center rounded-full px-4 text-[14px] font-semibold text-nina-tint transition-colors hover:bg-nina-card/10 hover:text-nina-card";
 
-export const LandingNav = (): JSX.Element => {
+type LandingNavProps = {
+  /** Préfixe des ancres (`/` depuis une page légale pour revenir aux sections de la landing). */
+  anchorBase?: string;
+};
+
+export const LandingNav = ({ anchorBase = "" }: LandingNavProps): JSX.Element => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
 
@@ -29,12 +34,13 @@ export const LandingNav = (): JSX.Element => {
   return (
     <nav aria-label="Navigation principale" className="sticky top-4 z-20 mx-auto max-w-[1240px]">
       <div className="flex h-[68px] items-center justify-between gap-2 rounded-full bg-nina-bordeaux pl-4 pr-2.5 text-nina-card sm:gap-4 sm:pl-5 sm:pr-3">
-        <a href="#top" aria-label="Nina, retour en haut de page">
-          <Logo nameClassName="max-[419px]:sr-only" />
+        <a href={`${anchorBase}#top`} aria-label="Nina, retour en haut de page" className="shrink-0">
+          <Logo className="max-[419px]:hidden" />
+          <Logo showName={false} className="min-[420px]:hidden" />
         </a>
         <div className="hidden flex-wrap items-center gap-1 md:flex">
           {nav.links.map((link) => (
-            <a key={link.href} href={link.href} className={linkClass}>
+            <a key={link.href} href={`${anchorBase}${link.href}`} className={linkClass}>
               {link.label}
             </a>
           ))}
@@ -68,7 +74,7 @@ export const LandingNav = (): JSX.Element => {
       {isMenuOpen ? (
         <div id="landing-mobile-menu" className="mt-2 flex flex-col gap-1 rounded-[28px] bg-nina-bordeaux p-3 md:hidden">
           {nav.links.map((link) => (
-            <a key={link.href} href={link.href} onClick={() => setIsMenuOpen(false)} className={`${linkClass} h-12 text-[16px]`}>
+            <a key={link.href} href={`${anchorBase}${link.href}`} onClick={() => setIsMenuOpen(false)} className={`${linkClass} h-12 text-[16px]`}>
               {link.label}
             </a>
           ))}

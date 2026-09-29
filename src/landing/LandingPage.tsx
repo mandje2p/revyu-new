@@ -17,6 +17,9 @@ export const LandingPage = (): JSX.Element => {
   useEffect(() => {
     const previousTitle = document.title;
     document.title = seo.title;
+    // Arrivée depuis une page légale (`/#fonctionnalites`…) : la page est chargée à la demande, on rejoue l'ancre.
+    const target = window.location.hash ? document.getElementById(window.location.hash.slice(1)) : null;
+    target?.scrollIntoView();
     return () => {
       document.title = previousTitle;
     };
