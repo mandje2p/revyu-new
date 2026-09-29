@@ -1,8 +1,7 @@
 import { useState } from "react";
-import { Card, CardContent } from "../components/ui/card";
-import { ChevronDownIcon, ChevronUpIcon, PlayIcon, ClockIcon, HelpCircleIcon, VideoIcon } from "lucide-react";
-import { Button } from "../components/ui/button";
-import { PremiumHero, PremiumPage } from "../components/PremiumPage";
+import { ChevronDownIcon, PlayIcon, ClockIcon } from "lucide-react";
+import { Card, NinaPage, PageHeader, SegmentedControl, Tag } from "../components/nina";
+import { useStaggeredReveal } from "../hooks/useStaggeredReveal";
 import { useLanguage } from "../contexts/LanguageContext";
 
 /**
@@ -15,7 +14,8 @@ import { useLanguage } from "../contexts/LanguageContext";
  */
 export const FAQ = (): JSX.Element => {
   const { t } = useLanguage();
-  const [expandedItems, setExpandedItems] = useState<number[]>([]);
+  const reveal = useStaggeredReveal();
+  const [openIndex, setOpenIndex] = useState<number | null>(0);
   const [activeTab, setActiveTab] = useState<'faq' | 'tutorials'>('faq');
   
   const faqItems = [
@@ -91,162 +91,101 @@ export const FAQ = (): JSX.Element => {
   ];
 
   const toggleExpanded = (index: number) => {
-    setExpandedItems(prev => 
-      prev.includes(index) 
-        ? prev.filter(i => i !== index)
-        : [...prev, index]
-    );
+    // Une seule question ouverte à la fois.
+    setOpenIndex((current) => (current === index ? null : index));
   };
 
-  const getDifficultyColor = (difficulty: string) => {
+  const difficultyTone = (difficulty: string) => {
     switch (difficulty) {
-      case "Débutant": return "text-green-600 bg-green-100";
-      case "Intermédiaire": return "text-orange-600 bg-orange-100";
-      case "Avancé": return "text-red-600 bg-red-100";
-      default: return "text-gray-600 bg-gray-100";
+      case "Débutant":
+        return "sage" as const;
+      case "Intermédiaire":
+        return "gold" as const;
+      default:
+        return "tint" as const;
     }
   };
 
   return (
-    <PremiumPage>
-      <PremiumHero
+    <NinaPage>
+      <PageHeader
+        {...reveal()}
+        eyebrow="Aide"
         title={t('faq.title')}
         description={t('faq.subtitle')}
+        actions={
+          <SegmentedControl
+            ariaLabel="Type de contenu"
+            value={activeTab}
+            onChange={setActiveTab}
+            options={[
+              { value: "faq", label: t('faq.faqTab') },
+              { value: "tutorials", label: t('faq.tutorialsTab') },
+            ]}
+          />
+        }
       />
 
-      <div className="rounded-[28px] bg-[#fdf1e5] p-4 sm:p-6">
-        <header className="mb-6">
-          <h2 className="text-[#595959] text-[22px] font-montserrat font-medium tracking-[0] leading-[normal] mb-2 transition-all duration-200">
-            {t('faq.title')}
-          </h2>
-          <p className="text-[#aeafae] text-[13.5px] [font-family:'Inter',Helvetica] font-normal tracking-[0] leading-[normal]">
-            {t('faq.subtitle')}
-          </p>
-        </header>
-
-      {/* Tab Navigation */}
-      <div className="flex items-center justify-center mb-6">
-        <div className="flex items-center space-x-1 bg-gray-100 rounded-lg p-1">
-        <button
-          onClick={() => setActiveTab('faq')}
-          className={`flex items-center space-x-2 px-4 py-2 rounded-md text-[14px] font-medium transition-all duration-200 ${
-            activeTab === 'faq'
-              ? 'bg-white text-[#2d2d2d] shadow-sm'
-              : 'text-[#6b7280] hover:text-[#2d2d2d]'
-          }`}
-        >
-          <HelpCircleIcon className="w-4 h-4" />
-          <span>{t('faq.faqTab')}</span>
-        </button>
-        <button
-          onClick={() => setActiveTab('tutorials')}
-          className={`flex items-center space-x-2 px-4 py-2 rounded-md text-[14px] font-medium transition-all duration-200 ${
-            activeTab === 'tutorials'
-              ? 'bg-white text-[#2d2d2d] shadow-sm'
-              : 'text-[#6b7280] hover:text-[#2d2d2d]'
-          }`}
-        >
-          <VideoIcon className="w-4 h-4" />
-          <span>{t('faq.tutorialsTab')}</span>
-        </button>
-      </div>
-      </div>
-
-      <div className="h-[calc(100%-140px)] overflow-y-auto">
-        {activeTab === 'faq' && (
-          <div className="space-y-3">
-            {faqItems.map((item, index) => (
-              <Card key={index} className="bg-white">
-                <CardContent className="p-0">
-                  <button
-                    onClick={() => toggleExpanded(index)}
-                    className="w-full p-4 text-left flex items-center justify-between hover:bg-gray-50 transition-colors"
+      {activeTab === 'faq' ? (
+        <div className="flex max-w-[880px] flex-col gap-2">
+          {faqItems.map((item, index) => {
+            const isOpen = openIndex === index;
+            return (
+              <Card key={index} padded={false} {...reveal()}>
+                <button
+                  type="button"
+                  onClick={() => toggleExpanded(index)}
+                  aria-expanded={isOpen}
+                  className="flex w-full items-center justify-between gap-4 rounded-[28px] px-6 py-5 text-left"
+                >
+                  <h3 className="text-[16px] font-bold leading-snug">{item.question}</h3>
+                  <span
+                    className={`grid h-8 w-8 shrink-0 place-items-center rounded-full transition-colors ${
+                      isOpen ? "bg-nina-bordeaux text-nina-card" : "bg-nina-sand text-nina-bordeaux"
+                    }`}
                   >
-                    <h3 className="text-[#595959] text-[14px] [font-family:'Inter',Helvetica] font-medium pr-4">
-                      {item.question}
-                    </h3>
-                    {expandedItems.includes(index) ? (
-                      <ChevronUpIcon className="w-5 h-5 text-[#aeafae] flex-shrink-0" />
-                    ) : (
-                      <ChevronDownIcon className="w-5 h-5 text-[#aeafae] flex-shrink-0" />
-                    )}
-                  </button>
-                  
-                  {expandedItems.includes(index) && (
-                    <div className="px-4 pb-4 border-t border-[#f0f0f0]">
-                      <p className="text-[#aeafae] text-[12px] [font-family:'Inter',Helvetica] font-normal leading-relaxed pt-3">
-                        {item.answer}
-                      </p>
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        )}
-
-        {activeTab === 'tutorials' && (
-          <div className="grid grid-cols-2 gap-6">
-            {tutorials.map((tutorial) => (
-              <Card key={tutorial.id} className="bg-white hover:shadow-xl transition-all duration-300 cursor-pointer group overflow-hidden">
-                <CardContent className="p-0">
-                  {/* Large Video Thumbnail */}
-                  <div className="relative h-48 bg-gradient-to-br from-[#ECE8F3] to-[#C4BAD9] flex items-center justify-center overflow-hidden">
-                    <img 
-                      src={tutorial.thumbnail} 
-                      alt={tutorial.title}
-                      className="w-full h-full object-cover"
-                    />
-                    <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-30 transition-all duration-300 flex items-center justify-center">
-                      <div className="w-16 h-16 bg-white bg-opacity-90 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-300 transform scale-75 group-hover:scale-100">
-                        <PlayIcon className="w-8 h-8 text-[#2d2d2d] ml-1" />
-                      </div>
-                    </div>
-                    
-                    {/* Duration Badge */}
-                    <div className="absolute bottom-3 right-3 bg-black bg-opacity-75 text-white px-2 py-1 rounded text-[12px] font-medium flex items-center space-x-1">
-                      <ClockIcon className="w-3 h-3" />
-                      <span>{tutorial.duration}</span>
-                    </div>
-                    
-                    {/* Difficulty Badge */}
-                    <div className={`absolute top-3 left-3 px-2 py-1 rounded text-[14px] font-medium ${getDifficultyColor(tutorial.difficulty)}`}>
-                      {tutorial.difficulty}
-                    </div>
+                    <ChevronDownIcon className={`h-4 w-4 transition-transform duration-300 ${isOpen ? "rotate-180" : ""}`} strokeWidth={2.75} />
+                  </span>
+                </button>
+                <div className="nina-collapse" data-open={isOpen}>
+                  <div>
+                    <p className="px-6 pb-6 text-[15px] leading-relaxed text-nina-muted">{item.answer}</p>
                   </div>
-                  
-                  {/* Video Info */}
-                  <div className="p-4">
-                    <h3 className="text-[#2d2d2d] text-[16px] [font-family:'Inter',Helvetica] font-semibold mb-2 line-clamp-2 group-hover:text-theme-icon transition-colors duration-200">
-                      {tutorial.title}
-                    </h3>
-                    
-                    <p className="text-[#6b7280] text-[13px] [font-family:'Inter',Helvetica] font-normal line-clamp-2 leading-relaxed">
-                      {tutorial.description}
-                    </p>
-                    
-                    <div className="mt-3 pt-3 border-t border-gray-100">
-                      <div className="flex items-center justify-between">
-                        <span className="text-[#aeafae] text-[14px] font-medium bg-gray-100 px-2 py-1 rounded">
-                          {tutorial.category}
-                        </span>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="text-theme-icon hover:bg-theme-primary hover:text-theme-text text-[12px] px-3 py-1 opacity-0 group-hover:opacity-100 transition-all duration-200"
-                        >
-                          {t('faq.seeVideo')}
-                        </Button>
-                      </div>
-                    </div>
-                  </div>
-                </CardContent>
+                </div>
               </Card>
-            ))}
-          </div>
-        )}
-      </div>
-      </div>
-    </PremiumPage>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          {tutorials.map((tutorial) => (
+            <Card key={tutorial.id} padded={false} {...reveal("group cursor-pointer overflow-hidden")}>
+              <div className="relative h-48 overflow-hidden bg-nina-sand">
+                <img src={tutorial.thumbnail} alt={tutorial.title} className="h-full w-full object-cover" />
+                <div className="absolute inset-0 grid place-items-center">
+                  <span className="grid h-14 w-14 place-items-center rounded-full bg-nina-card text-nina-bordeaux transition-transform duration-300 group-hover:scale-110">
+                    <PlayIcon className="ml-0.5 h-6 w-6" fill="currentColor" strokeWidth={2.5} />
+                  </span>
+                </div>
+                <Tag tone={difficultyTone(tutorial.difficulty)} className="absolute left-3 top-3">
+                  {tutorial.difficulty}
+                </Tag>
+                <Tag tone="neutral" className="absolute bottom-3 right-3 bg-nina-card" icon={<ClockIcon className="h-3 w-3" strokeWidth={2.75} />}>
+                  {tutorial.duration}
+                </Tag>
+              </div>
+              <div className="p-6">
+                <h3 className="line-clamp-2 text-[17px] font-bold">{tutorial.title}</h3>
+                <p className="mt-1 line-clamp-2 text-[14px] leading-relaxed text-nina-muted">{tutorial.description}</p>
+                <div className="mt-4 flex items-center justify-between">
+                  <Tag tone="neutral">{tutorial.category}</Tag>
+                  <span className="text-[14px] font-bold text-nina-bordeaux">{t('faq.seeVideo')}</span>
+                </div>
+              </div>
+            </Card>
+          ))}
+        </div>
+      )}
+    </NinaPage>
   );
 };

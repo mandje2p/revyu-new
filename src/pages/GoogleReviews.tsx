@@ -1,10 +1,8 @@
 import { useEffect, useState } from "react";
-import { Card, CardContent } from "../components/ui/card";
-import { Button } from "../components/ui/button";
-import { ToggleSwitch } from "../components/ui/toggle-switch";
 import { BrandLogo } from "../components/BrandLogo";
-import { PremiumHero, PremiumPage } from "../components/PremiumPage";
-import { useTheme } from "../contexts/ThemeContext";
+import { Button, Card, CardTitle, EmptyState, NinaPage, PageHeader, Stars, Tag, Toggle, ninaButtonClasses } from "../components/nina";
+import { useStaggeredReveal } from "../hooks/useStaggeredReveal";
+import { ExternalLinkIcon, RefreshCwIcon, StarIcon } from "lucide-react";
 import { useLanguage } from "../contexts/LanguageContext";
 import { getSelectedGameId } from "../lib/adminGame";
 import { ensureDefaultGameForOrg, seedGamesStorage } from "../lib/gamesBootstrap";
@@ -13,7 +11,6 @@ import { isDbConfigured, db } from "../lib/dbClient";
 import { loadGooglePlaceIdForOrg, loadOrgBusinessConfigsForOrg, saveGooglePlaceIdForOrg } from "../lib/orgConfigs";
 import { GooglePlaceSearchInput } from "../components/GooglePlaceSearchInput";
 import { Link } from "react-router-dom";
-import { cn } from "../lib/utils";
 import { API_BASE_URL } from "../lib/apiClient";
 
 type Review = {
@@ -109,22 +106,6 @@ function getGooglePlacesSyncScope(gameId?: string | null): string {
 }
 
 /**
- * Retourne la classe commune utilisée pour uniformiser les boutons visibles de la page.
- *
- * @param {boolean} [isMuted=false] Indique si le bouton doit apparaître dans un état secondaire.
- * @returns {string} Classes Tailwind compatibles avec le style "Tester mon jeu".
- * @throws {never}
- * @example
- * getGoogleReviewsButtonClassName(true);
- */
-function getGoogleReviewsButtonClassName(isMuted = false): string {
-  return cn(
-    "app-shell-button h-auto min-h-[44px] rounded-[30px] px-5 py-3 text-[12px] font-medium normal-case",
-    isMuted ? "opacity-65 hover:opacity-80" : "",
-  );
-}
-
-/**
  * Lit l'état de synchronisation Google persisté dans `localStorage`.
  *
  * @returns {StoredPlacesSyncState} Cache indexé par portée (`gameId` ou fallback).
@@ -206,8 +187,8 @@ export const parseStoredSettings = (value: string | null): AutoReplySettings | n
  * <Route path="/google-reviews" element={<GoogleReviews />} />
  */
 export const GoogleReviews = (): JSX.Element => {
-  const { currentTheme } = useTheme();
   const { t } = useLanguage();
+  const reveal = useStaggeredReveal();
   const [syncError, setSyncError] = useState<string | null>(null);
   const [isSyncing, setIsSyncing] = useState(false);
   const [syncPayload, setSyncPayload] = useState<PlacesSyncPayload | null>(null);
@@ -399,166 +380,148 @@ export const GoogleReviews = (): JSX.Element => {
     window.setTimeout(() => setSaved(false), 2000);
   };
 
+  const runSync = () => {
+    setSyncError(null);
+    setIsSyncing(true);
+    syncGooglePlaces()
+      .catch((error) => {
+        setIsSyncing(false);
+        setSyncPayload(null);
+        setSyncError(error instanceof Error ? error.message : t("googleReviews.syncing"));
+      })
+      .finally(() => {
+        setIsSyncing(false);
+      });
+  };
+
   return (
-    <PremiumPage>
-      <PremiumHero
+    <NinaPage>
+      <PageHeader
+        {...reveal()}
+        eyebrow={t("nav.manageReviews")}
         title={t("googleReviews.title")}
         description={t("googleReviews.description")}
         actions={
-          <div className="w-full max-w-[640px]">
-            <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-end">
-              <div className="min-w-0 flex-1">
-                {isPlaceIdLocked ? (
-                  <div className="space-y-2">
-                    <div className="rounded-[18px] border border-white/12 bg-white/10 px-4 py-3 text-white/88">
-                      <div className="text-[14px] text-white/60">{t("googleReviews.lockedPlaceLabel")}</div>
-                      <div className="mt-1 break-all text-[12px] font-medium">{lockedPlaceId}</div>
-                    </div>
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="text-[14px] text-white/68">{t("googleReviews.changeInBusiness")}</div>
-                      <Button asChild className={getGoogleReviewsButtonClassName(true)}>
-                        <Link to="/business">{t("googleReviews.openBusiness")}</Link>
-                      </Button>
-                    </div>
-                  </div>
-                ) : (
-                  <>
-                    <GooglePlaceSearchInput
-                      id="google-place-search"
-                      label={t("googleReviews.searchLabel")}
-                      placeholder={t("googleReviews.searchPlaceholder")}
-                      placeId={placeIdInput}
-                      onPlaceIdChange={handlePlaceIdChange}
-                    />
-                    {placeIdSaveError ? <div className="mt-2 text-[14px] text-red-200">{placeIdSaveError}</div> : null}
-                  </>
-                )}
-              </div>
-
-              <Button
-                className={getGoogleReviewsButtonClassName()}
-                onClick={() => {
-                  setSyncError(null);
-                  setIsSyncing(true);
-                  syncGooglePlaces()
-                    .catch((error) => {
-                      setIsSyncing(false);
-                      setSyncPayload(null);
-                      setSyncError(error instanceof Error ? error.message : t("googleReviews.syncing"));
-                    })
-                    .finally(() => {
-                      setIsSyncing(false);
-                    });
-                }}
-                disabled={isSyncing}
-              >
-                {isSyncing ? t("googleReviews.syncing") : t("googleReviews.sync")}
-              </Button>
-            </div>
-          </div>
+          <>
+            <Link to="/business" className={ninaButtonClasses("secondary")}>
+              <ExternalLinkIcon className="h-4 w-4" strokeWidth={2.5} />
+              {t("googleReviews.openBusiness")}
+            </Link>
+            <Button onClick={runSync} disabled={isSyncing}>
+              <RefreshCwIcon className={`h-4 w-4 ${isSyncing ? "animate-spin" : ""}`} strokeWidth={2.5} />
+              {isSyncing ? t("googleReviews.syncing") : t("googleReviews.sync")}
+            </Button>
+          </>
         }
       />
 
-      <div className="rounded-[28px] bg-[#fdf1e5] p-4 sm:p-5">
-        <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.7fr)_minmax(300px,0.9fr)]">
-          <Card style={{ backgroundColor: currentTheme.colors.cardBackground }}>
-            <CardContent className="p-5">
-            <div className="flex items-start justify-between mb-4">
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="w-7 h-7 rounded-full bg-white border border-gray-100 flex items-center justify-center">
-                    <BrandLogo domain="google.com" alt="Google" className="w-4 h-4" />
-                  </span>
-                  <h2 className="text-[#2d2d2d] text-[16px] font-semibold">{t("googleReviews.inbox.title")}</h2>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <div className="flex flex-col gap-4 lg:col-span-8">
+          <Card {...reveal()}>
+            {syncPayload ? (
+              <div className="flex flex-wrap items-center gap-6">
+                <div className="font-display text-[64px] leading-none text-nina-bordeaux">
+                  {typeof syncPayload.averageRating === "number" ? syncPayload.averageRating.toFixed(1) : "—"}
                 </div>
-                <p className="text-[#6b7280] text-[12px]">{t("googleReviews.inbox.subtitle")}</p>
-              </div>
-            </div>
-
-            {syncError ? (
-              <div className="rounded-[16px] border border-red-100 bg-red-50 px-4 py-3 text-[12px] text-red-700">
-                {syncError}
-              </div>
-            ) : syncPayload ? (
-              <div className="space-y-4">
-                <div className="rounded-[18px] border border-gray-100 bg-white px-4 py-3">
-                  <div className="text-[10px] uppercase tracking-wide text-[#9ca3af]">{t("googleReviews.ratingLabel")}</div>
-                  <div className="mt-2 flex items-center gap-3">
-                    <div className="text-[22px] font-semibold text-[#2d2d2d]">
-                      {typeof syncPayload.averageRating === "number" ? syncPayload.averageRating.toFixed(1) : "—"}
-                    </div>
-                    <div className="text-[12px] text-[#6b7280]">
-                      {typeof syncPayload.totalReviewCount === "number"
-                        ? t("googleReviews.reviewCount").replace("{count}", syncPayload.totalReviewCount.toString())
-                        : t("googleReviews.reviewCountUnavailable")}
-                    </div>
+                <div className="min-w-0">
+                  {typeof syncPayload.averageRating === "number" ? <Stars value={syncPayload.averageRating} size={20} /> : null}
+                  <div className="mt-1 text-[16px] font-bold">
+                    {typeof syncPayload.totalReviewCount === "number"
+                      ? t("googleReviews.reviewCount").replace("{count}", syncPayload.totalReviewCount.toString())
+                      : t("googleReviews.reviewCountUnavailable")}
+                    {syncPayload.placeName ? (
+                      <>
+                        {" · "}
+                        <span>{syncPayload.placeName}</span>
+                      </>
+                    ) : null}
                   </div>
-                  {syncPayload.placeName || syncPayload.placeId ? (
-                    <div className="mt-2 text-[14px] text-[#9ca3af] break-all">
-                      {syncPayload.placeName ? syncPayload.placeName : syncPayload.placeId}
+                  {lockedPlaceId || syncPayload.placeId ? (
+                    <div className="mt-1 break-all text-[13px] text-nina-muted">
+                      Place ID {lockedPlaceId ?? syncPayload.placeId}
+                      {isPlaceIdLocked ? ` · ${t("googleReviews.changeInBusiness")}` : ""}
                     </div>
                   ) : null}
                 </div>
-
-                {syncPayload.reviews.length === 0 ? (
-                  <div className="text-[12px] text-[#6b7280]">{t("googleReviews.noReviewsMessage")}</div>
-                ) : (
-                  <div className="space-y-3">
-                    {syncPayload.reviews.map((review) => (
-                      <div key={review.id} className="bg-transparent rounded-[16px] border-2 border-solid border-[#791F1D] p-4">
-                        <div className="flex items-start justify-between gap-4">
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-2">
-                              <span className="text-[#2d2d2d] text-[13px] font-semibold truncate">{review.author}</span>
-                              <span className="rounded-full bg-[#f3f4f6] px-2 py-1 text-[10px] font-medium text-[#6b7280]">
-                                Google
-                              </span>
-                              <span className="text-[#ffac00] text-[12px]">
-                                {"★".repeat(review.rating)}
-                                <span className="text-[#e5e7eb]">{"★".repeat(5 - review.rating)}</span>
-                              </span>
-                            </div>
-                            <p className="text-[#6b7280] text-[12px] mt-1 whitespace-pre-line">{review.comment || "—"}</p>
-                          </div>
-                          <div className="flex flex-col items-end gap-2 shrink-0">
-                            <span className="text-[10px] text-[#9ca3af]">{formatReviewDate(review.createdAt)}</span>
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
               </div>
             ) : (
-              <div className="min-h-[220px] flex items-center justify-center">
-                <div className="text-center">
-                  <div className="text-[14px] font-semibold text-[#2d2d2d]">{t("googleReviews.emptyStateTitle")}</div>
-                  <p className="text-[12px] text-[#6b7280] mt-2">
-                    {t("googleReviews.emptyStateMessage")}
-                  </p>
+              <div>
+                <div className="flex items-center gap-3">
+                  <span className="grid h-10 w-10 place-items-center rounded-full bg-nina-field">
+                    <BrandLogo domain="google.com" alt="Google" className="h-5 w-5" />
+                  </span>
+                  <div>
+                    <div className="text-[16px] font-bold">{t("googleReviews.emptyStateTitle")}</div>
+                    <p className="text-[14px] text-nina-muted">{t("googleReviews.emptyStateMessage")}</p>
+                  </div>
                 </div>
+                {isPlaceIdLocked ? (
+                  <div className="mt-4 rounded-[20px] bg-nina-field px-4 py-3 text-[13px] text-nina-muted">
+                    <span className="font-bold text-nina-ink">{t("googleReviews.lockedPlaceLabel")}</span>{" "}
+                    <span className="break-all">{lockedPlaceId}</span> · {t("googleReviews.changeInBusiness")}
+                  </div>
+                ) : null}
               </div>
             )}
-            </CardContent>
+            {!isPlaceIdLocked ? (
+              <div className="mt-5">
+                <GooglePlaceSearchInput
+                  id="google-place-search"
+                  label={t("googleReviews.searchLabel")}
+                  placeholder={t("googleReviews.searchPlaceholder")}
+                  placeId={placeIdInput}
+                  onPlaceIdChange={handlePlaceIdChange}
+                />
+                {placeIdSaveError ? <div className="mt-2 text-[14px] font-semibold text-nina-bordeaux">{placeIdSaveError}</div> : null}
+              </div>
+            ) : null}
+            {syncError ? (
+              <div className="mt-4 rounded-[20px] bg-nina-tint px-4 py-3 text-[14px] font-semibold text-nina-bordeaux">{syncError}</div>
+            ) : null}
           </Card>
 
-          <Card style={{ backgroundColor: currentTheme.colors.cardBackground }}>
-            <CardContent className="p-5">
-              <div className="flex items-start justify-between gap-3 mb-3">
-                <h2 className="text-[#2d2d2d] text-[16px] font-semibold">{t("googleReviews.autoReply.title")}</h2>
-                <div className="inline-flex items-center rounded-full bg-[#FEF3C7] px-3 py-1 text-[11px] font-medium text-[#92400E] whitespace-nowrap">
-                  {t("googleReviews.comingSoonBadge")}
-                </div>
+          <Card {...reveal()}>
+            <CardTitle>{t("googleReviews.inbox.title")}</CardTitle>
+            {!syncPayload ? (
+              <EmptyState
+                icon={<StarIcon className="h-5 w-5" strokeWidth={2.5} />}
+                title={t("googleReviews.emptyStateTitle")}
+                description={t("googleReviews.inbox.subtitle")}
+              />
+            ) : syncPayload.reviews.length === 0 ? (
+              <EmptyState icon={<StarIcon className="h-5 w-5" strokeWidth={2.5} />} title={t("googleReviews.noReviewsMessage")} />
+            ) : (
+              <div className="flex flex-col gap-2">
+                {syncPayload.reviews.map((review) => (
+                  <div key={review.id} className="flex gap-4 rounded-[20px] bg-nina-field p-4">
+                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-nina-bordeaux text-[15px] font-bold text-nina-card">
+                      {(review.author || "?").trim().charAt(0).toUpperCase()}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                        <span className="truncate text-[16px] font-bold">{review.author}</span>
+                        <Stars value={review.rating} size={13} />
+                        <span className="ml-auto text-[13px] text-nina-muted">{formatReviewDate(review.createdAt)}</span>
+                      </div>
+                      <p className="mt-1 whitespace-pre-line text-[14px] leading-relaxed text-nina-ink">{review.comment || "—"}</p>
+                    </div>
+                  </div>
+                ))}
               </div>
-              <div className="rounded-[14px] border border-[#FCD34D] bg-[#FFFBEB] p-4">
-                <p className="text-[13px] text-[#92400E]">
-                  {t("googleReviews.comingSoonMessage")}
-                </p>
-              </div>
-            </CardContent>
+            )}
           </Card>
         </div>
+
+        <Card {...reveal("lg:col-span-4 self-start lg:sticky lg:top-0")} tone="sand">
+          <Tag tone="neutral" className="bg-nina-card text-nina-bordeaux">{t("googleReviews.comingSoonBadge")}</Tag>
+          <h2 className="mt-4 font-display text-[22px] font-normal leading-tight">{t("googleReviews.autoReply.title")}</h2>
+          <p className="mt-2 text-[14px] leading-relaxed text-nina-muted">{t("googleReviews.comingSoonMessage")}</p>
+          <div className="mt-5 flex items-center justify-between rounded-[20px] bg-nina-card px-4 py-3">
+            <span className="text-[15px] font-bold text-nina-muted">Activer</span>
+            <Toggle checked={false} onChange={() => undefined} disabled label="Activer la réponse automatique" />
+          </div>
+        </Card>
       </div>
-    </PremiumPage>
+    </NinaPage>
   );
 };

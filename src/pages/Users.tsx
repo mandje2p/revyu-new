@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { SearchIcon, RefreshCwIcon, TrophyIcon, UsersIcon, GiftIcon, Trash2Icon } from "lucide-react";
-import { useTheme } from "../contexts/ThemeContext";
+import type React from "react";
+import { CheckIcon, DownloadIcon, SearchIcon, RefreshCwIcon, TrophyIcon, UsersIcon, GiftIcon, Trash2Icon } from "lucide-react";
 import { useLanguage } from "../contexts/LanguageContext";
 import { useAuth } from "../hooks/useAuth";
-import { Card, CardContent } from "../components/ui/card";
-import { Button } from "../components/ui/button";
-import { PremiumHero, PremiumPage } from "../components/PremiumPage";
+import { Button, Card, EmptyState, Input, NinaPage, PageHeader, Select, Tag, ninaInputClasses } from "../components/nina";
+import { useStaggeredReveal } from "../hooks/useStaggeredReveal";
 import { Spinner } from "../components/ui/spinner";
 import { isDbConfigured, db } from "../lib/dbClient";
 import {
@@ -167,8 +166,8 @@ const buildDeletePlayerConfirmationMessage = (user: UserWithGains): string =>
  * <Users />
  */
 export const Users = (): JSX.Element => {
-  const { currentTheme } = useTheme();
   const { t } = useLanguage();
+  const reveal = useStaggeredReveal();
   const { user } = useAuth();
   const [users, setUsers] = useState<UserWithGains[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
@@ -363,357 +362,207 @@ export const Users = (): JSX.Element => {
     [refreshUsers, user?.id],
   );
 
+  const kpiIcon = (icon: React.ReactNode) => (
+    <span className="grid h-11 w-11 place-items-center rounded-full bg-nina-field text-nina-bordeaux">{icon}</span>
+  );
+  const rowGrid = "lg:grid lg:grid-cols-[1.3fr_1.4fr_1.2fr_1.2fr_44px] lg:items-center lg:gap-4";
+
   return (
-    <PremiumPage>
-      <PremiumHero
+    <NinaPage>
+      <PageHeader
+        {...reveal()}
+        eyebrow="Base joueurs"
         title={t('users.title')}
         description={t('users.subtitle')}
+        actions={
+          <>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setActionErrorMessage(null);
+                refreshUsers().catch(() => null);
+              }}
+            >
+              <RefreshCwIcon className="h-4 w-4" strokeWidth={2.5} />
+              {t('users.refresh')}
+            </Button>
+            <Button
+              disabled={visibleUsers.length === 0}
+              onClick={() => {
+                const csv = usersToCsv(visibleUsers);
+                const filename = `revyu-utilisateurs-${new Date().toISOString().slice(0, 10)}.csv`;
+                downloadCsv(filename, csv);
+              }}
+            >
+              <DownloadIcon className="h-4 w-4" strokeWidth={2.5} />
+              {t('users.export')}
+            </Button>
+          </>
+        }
       />
 
-      <div className="rounded-[28px] bg-[#fdf1e5] p-4 sm:p-6">
-      <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-        <div className="grid w-full grid-cols-1 gap-2 min-[420px]:grid-cols-2 lg:flex lg:w-auto lg:items-center lg:gap-3">
-          <Button
-            variant="outline"
-            className="h-auto min-h-[42px] rounded-[18px] px-4 py-2 text-[12px]"
-            onClick={() => {
-              setActionErrorMessage(null);
-              refreshUsers().catch(() => null);
-            }}
-          >
-            <RefreshCwIcon className="w-4 h-4 mr-2" />
-            {t('users.refresh')}
-          </Button>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        {[
+          { label: "Utilisateurs", value: metrics.totalUsers, icon: <UsersIcon className="h-5 w-5" strokeWidth={2.5} /> },
+          { label: "Avec gains", value: metrics.usersWithGains, icon: <GiftIcon className="h-5 w-5" strokeWidth={2.5} /> },
+          { label: "Gains remis", value: metrics.redeemedGains, icon: <TrophyIcon className="h-5 w-5" strokeWidth={2.5} /> },
+        ].map((kpi) => (
+          <Card key={kpi.label} {...reveal("flex items-start justify-between p-6")}>
+            <div>
+              <div className="text-[13px] font-bold text-nina-muted">{kpi.label}</div>
+              <div className="mt-1 font-display text-[44px] leading-none">{kpi.value}</div>
+            </div>
+            {kpiIcon(kpi.icon)}
+          </Card>
+        ))}
+      </div>
 
-          <Button
-            variant="outline"
-            className="h-auto min-h-[42px] rounded-[18px] px-4 py-2 text-[12px]"
-            disabled={visibleUsers.length === 0}
-            onClick={() => {
-              const csv = usersToCsv(visibleUsers);
-              const filename = `revyu-utilisateurs-${new Date().toISOString().slice(0, 10)}.csv`;
-              downloadCsv(filename, csv);
-            }}
-          >
-            {t('users.export')}
-          </Button>
+      <Card {...reveal("mt-4")}>
+        <div className="mb-5 flex flex-col gap-2 lg:flex-row lg:items-center">
+          <div className="relative flex-1">
+            <SearchIcon className="pointer-events-none absolute left-5 top-1/2 h-4 w-4 -translate-y-1/2 text-nina-muted" strokeWidth={2.5} />
+            <input
+              type="search"
+              value={searchTerm}
+              onChange={(event) => setSearchTerm(event.target.value)}
+              placeholder="Rechercher par nom, e-mail, téléphone ou gain"
+              className={`${ninaInputClasses()} pl-12`}
+            />
+          </div>
+          <div className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2 lg:flex">
+            <Select
+              value={joinedAtPreset}
+              onChange={(event) => setJoinedAtPreset(event.target.value as JoinedAtPeriodPreset)}
+              aria-label="Filtrer par période d'inscription"
+              className="lg:w-[190px]"
+            >
+              {joinedAtPeriodOptions.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </Select>
+            <Select
+              value={gainFilter}
+              onChange={(event) => setGainFilter(event.target.value as UserGainFilter)}
+              aria-label="Filtrer les utilisateurs"
+              className="lg:w-[220px]"
+            >
+              {gainFilterOptions.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </Select>
+          </div>
         </div>
-      </div>
 
-      <div className="mb-6 grid grid-cols-1 gap-4 min-[420px]:grid-cols-2 md:grid-cols-3">
-        <Card style={{ backgroundColor: currentTheme.colors.cardBackground }}>
-          <CardContent className="p-5">
-            <div className="flex items-center justify-between">
-              <div>
-                <div className="text-[12px] text-[#6b7280]">Utilisateurs</div>
-                <div className="mt-2 text-[22px] font-semibold text-[#2d2d2d]">{metrics.totalUsers}</div>
+        {joinedAtPreset === "custom" ? (
+          <div className="mb-5 grid grid-cols-1 gap-2 min-[420px]:grid-cols-2 lg:max-w-[460px]">
+            <Input type="date" value={customStart} onChange={(event) => setCustomStart(event.target.value)} aria-label="Date de début" />
+            <Input type="date" value={customEnd} onChange={(event) => setCustomEnd(event.target.value)} aria-label="Date de fin" />
+          </div>
+        ) : null}
+
+        {periodWarning ? <div className="-mt-2 mb-4 text-[13px] text-nina-muted">{periodWarning}</div> : null}
+        {actionErrorMessage ? (
+          <div className="mb-4 rounded-[20px] bg-nina-tint px-4 py-3 text-[14px] font-semibold text-nina-bordeaux">{actionErrorMessage}</div>
+        ) : null}
+
+        {isLoading ? (
+          <div className="flex min-h-[200px] items-center justify-center gap-3 text-[14px] text-nina-muted">
+            <Spinner size="sm" />
+            Chargement des utilisateurs…
+          </div>
+        ) : errorMessage ? (
+          <EmptyState icon={<UsersIcon className="h-5 w-5" strokeWidth={2.5} />} title="Connexion requise" description={errorMessage} />
+        ) : visibleUsers.length === 0 ? (
+          <EmptyState
+            icon={<SearchIcon className="h-5 w-5" strokeWidth={2.5} />}
+            title="Aucun utilisateur trouvé"
+            description="Ajustez la recherche ou les filtres pour afficher un autre segment."
+          />
+        ) : (
+          <>
+            {isDesktopViewport ? (
+              <div className={`${rowGrid} mb-2 px-4 text-[13px] font-bold text-nina-muted`}>
+                <span>{t('users.name')}</span>
+                <span>Contact</span>
+                <span>{t('users.lastGain')}</span>
+                <span>{t('users.recoveryStatus')}</span>
+                <span className="sr-only">{t('users.actions')}</span>
               </div>
-              <UsersIcon className="w-5 h-5 text-[#6b7280]" />
-            </div>
-          </CardContent>
-        </Card>
+            ) : null}
+            <ul className="flex flex-col gap-2">
+              {paginatedUsers.map((entry) => (
+                <li key={entry.id} className={`${rowGrid} flex flex-col gap-3 rounded-[20px] bg-nina-field p-4`}>
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-nina-bordeaux text-[15px] font-bold text-nina-card">
+                      {(entry.displayName || "?").trim().charAt(0).toUpperCase()}
+                    </span>
+                    <div className="min-w-0">
+                      <div className="truncate text-[15px] font-bold">{entry.displayName}</div>
+                      <div className="text-[13px] text-nina-muted">
+                        {t('users.joinedAt')} {formatDateLabel(entry.joinedAt)}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="min-w-0 text-[14px]">
+                    <div className="truncate font-bold">{entry.email || "—"}</div>
+                    <div className="truncate text-[13px] text-nina-muted">{entry.phone || "—"}</div>
+                  </div>
+                  <div className="min-w-0 text-[14px]">
+                    <div className="truncate font-bold">{entry.lastGainLabel}</div>
+                    <div className="text-[13px] text-nina-muted">{formatDateTimeLabel(entry.lastGainAt)}</div>
+                  </div>
+                  <div className="min-w-0">
+                    {entry.lastGainRedeemed ? (
+                      <Tag tone="sage" icon={<CheckIcon className="h-3.5 w-3.5" strokeWidth={3} />}>Récupéré</Tag>
+                    ) : entry.totalGains > 0 ? (
+                      <Tag tone="gold">Non récupéré</Tag>
+                    ) : (
+                      <Tag tone="neutral" className="bg-nina-card">Aucun gain</Tag>
+                    )}
+                    {entry.lastGainRedeemedAt ? (
+                      <div className="mt-1 text-[13px] text-nina-muted">{formatDateTimeLabel(entry.lastGainRedeemedAt)}</div>
+                    ) : null}
+                  </div>
+                  <div className="flex justify-end">
+                    <Button
+                      variant="icon"
+                      onClick={() => handleDeletePlayer(entry)}
+                      disabled={deletingPlayerId === entry.id}
+                      aria-label={`Supprimer ${entry.displayName}`}
+                      title={deletingPlayerId === entry.id ? "Suppression..." : "Supprimer"}
+                    >
+                      {deletingPlayerId === entry.id ? <Spinner size="sm" /> : <Trash2Icon className="h-4 w-4" strokeWidth={2.5} />}
+                    </Button>
+                  </div>
+                </li>
+              ))}
+            </ul>
 
-        <Card style={{ backgroundColor: currentTheme.colors.cardBackground }}>
-          <CardContent className="p-5">
-            <div className="flex items-center justify-between">
-              <div>
-                <div className="text-[12px] text-[#6b7280]">Avec gains</div>
-                <div className="mt-2 text-[22px] font-semibold text-[#2d2d2d]">{metrics.usersWithGains}</div>
+            {visibleUsers.length > USERS_PER_PAGE ? (
+              <div className="mt-4 flex items-center justify-end gap-2 text-[13px] font-semibold text-nina-muted">
+                <span className="mr-1">
+                  Page {Math.min(currentPage, totalPages)} / {totalPages}
+                </span>
+                <Button variant="secondary" size="sm" disabled={currentPage <= 1} onClick={() => setCurrentPage((page) => Math.max(1, page - 1))}>
+                  Précédent
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={currentPage >= totalPages}
+                  onClick={() => setCurrentPage((page) => Math.min(totalPages, page + 1))}
+                >
+                  Suivant
+                </Button>
               </div>
-              <GiftIcon className="w-5 h-5 text-[#6b7280]" />
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="min-[420px]:col-span-2 md:col-span-1" style={{ backgroundColor: currentTheme.colors.cardBackground }}>
-          <CardContent className="p-5">
-            <div className="flex items-center justify-between">
-              <div>
-                <div className="text-[12px] text-[#6b7280]">Gains remis</div>
-                <div className="mt-2 text-[22px] font-semibold text-[#2d2d2d]">{metrics.redeemedGains}</div>
-              </div>
-              <TrophyIcon className="w-5 h-5 text-[#6b7280]" />
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      <Card style={{ backgroundColor: currentTheme.colors.cardBackground }}>
-        <CardContent className="p-4 sm:p-6">
-          {!isDesktopViewport ? (
-            <div className="mb-5 grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 xl:grid-cols-4">
-              <div className="relative min-[420px]:col-span-2">
-                <SearchIcon className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2" style={{ color: "#791f1d" }} />
-                <input
-                  type="search"
-                  value={searchTerm}
-                  onChange={(event) => setSearchTerm(event.target.value)}
-                  placeholder="Rechercher par nom, email, téléphone ou gain"
-                  className="w-full rounded-[18px] border border-gray-200 bg-white pl-10 pr-4 py-3 text-[12px] focus:outline-none focus:ring-2 focus:ring-[var(--theme-primary)] placeholder:text-[#000000]"
-                  style={{ borderWidth: "1px", borderStyle: "solid", borderColor: "#791f1d", color: "#000000" }}
-                />
-              </div>
-
-              <select
-                value={joinedAtPreset}
-                onChange={(event) => setJoinedAtPreset(event.target.value as JoinedAtPeriodPreset)}
-                className="rounded-[18px] border border-gray-200 bg-white px-4 py-3 text-[12px] text-[#2d2d2d] focus:outline-none focus:ring-2 focus:ring-[var(--theme-primary)]"
-                aria-label="Filtrer par période d'inscription"
-              >
-                {joinedAtPeriodOptions.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-
-              <select
-                value={gainFilter}
-                onChange={(event) => setGainFilter(event.target.value as UserGainFilter)}
-                className="rounded-[18px] border border-gray-200 bg-white px-4 py-3 text-[12px] text-[#2d2d2d] focus:outline-none focus:ring-2 focus:ring-[var(--theme-primary)]"
-                aria-label="Filtrer les utilisateurs"
-                style={{ borderWidth: "1px", borderStyle: "solid", borderColor: "#791f1d" }}
-              >
-                {gainFilterOptions.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-
-              {joinedAtPreset === "custom" ? (
-                <div className="grid grid-cols-1 gap-2 min-[420px]:col-span-2 min-[420px]:grid-cols-2">
-                  <input
-                    type="date"
-                    value={customStart}
-                    onChange={(event) => setCustomStart(event.target.value)}
-                    className="rounded-[18px] border border-gray-200 bg-white px-4 py-3 text-[12px] text-[#2d2d2d] focus:outline-none focus:ring-2 focus:ring-[var(--theme-primary)]"
-                    aria-label="Date de début"
-                  />
-                  <input
-                    type="date"
-                    value={customEnd}
-                    onChange={(event) => setCustomEnd(event.target.value)}
-                    className="rounded-[18px] border border-gray-200 bg-white px-4 py-3 text-[12px] text-[#2d2d2d] focus:outline-none focus:ring-2 focus:ring-[var(--theme-primary)]"
-                    aria-label="Date de fin"
-                  />
-                </div>
-              ) : null}
-            </div>
-          ) : (
-            <div className="mb-5 flex flex-row items-center justify-between gap-3">
-              <div className="relative flex-1">
-                <SearchIcon className="w-4 h-4 text-[#9ca3af] absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  type="search"
-                  value={searchTerm}
-                  onChange={(event) => setSearchTerm(event.target.value)}
-                  placeholder="Rechercher par nom, email, téléphone ou gain"
-                  className="w-full rounded-[18px] border border-gray-200 bg-white pl-10 pr-4 py-3 text-[12px] text-[#2d2d2d] focus:outline-none focus:ring-2 focus:ring-[var(--theme-primary)]"
-                />
-              </div>
-
-              <select
-                value={joinedAtPreset}
-                onChange={(event) => setJoinedAtPreset(event.target.value as JoinedAtPeriodPreset)}
-                className="rounded-[18px] border border-gray-200 bg-white px-4 py-3 text-[12px] text-[#2d2d2d] focus:outline-none focus:ring-2 focus:ring-[var(--theme-primary)]"
-                aria-label="Filtrer par période d'inscription"
-              >
-                {joinedAtPeriodOptions.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-
-              {joinedAtPreset === "custom" ? (
-                <div className="flex flex-col gap-2 xl:flex-row">
-                  <input
-                    type="date"
-                    value={customStart}
-                    onChange={(event) => setCustomStart(event.target.value)}
-                    className="rounded-[18px] border border-gray-200 bg-white px-4 py-3 text-[12px] text-[#2d2d2d] focus:outline-none focus:ring-2 focus:ring-[var(--theme-primary)]"
-                    aria-label="Date de début"
-                  />
-                  <input
-                    type="date"
-                    value={customEnd}
-                    onChange={(event) => setCustomEnd(event.target.value)}
-                    className="rounded-[18px] border border-gray-200 bg-white px-4 py-3 text-[12px] text-[#2d2d2d] focus:outline-none focus:ring-2 focus:ring-[var(--theme-primary)]"
-                    aria-label="Date de fin"
-                  />
-                </div>
-              ) : null}
-
-              <select
-                value={gainFilter}
-                onChange={(event) => setGainFilter(event.target.value as UserGainFilter)}
-                className="rounded-[18px] border border-gray-200 bg-white px-4 py-3 text-[12px] text-[#2d2d2d] focus:outline-none focus:ring-2 focus:ring-[var(--theme-primary)]"
-                aria-label="Filtrer les utilisateurs"
-              >
-                {gainFilterOptions.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
-
-          {periodWarning ? <div className="text-[14px] text-[#9ca3af] -mt-3 mb-4">{periodWarning}</div> : null}
-          {actionErrorMessage ? <div className="mb-4 text-[12px] font-medium text-[#b42318]">{actionErrorMessage}</div> : null}
-
-          {isLoading ? (
-            <div className="min-h-[220px] flex items-center justify-center">
-              <div className="flex items-center gap-3 text-[12px] text-[#6b7280]">
-                <Spinner size="sm" />
-                Chargement des utilisateurs…
-              </div>
-            </div>
-          ) : errorMessage ? (
-            <div className="min-h-[220px] flex items-center justify-center">
-              <div className="text-center">
-                <div className="text-[14px] font-semibold text-[#2d2d2d]">Connexion requise</div>
-                <p className="text-[12px] text-[#6b7280] mt-2">{errorMessage}</p>
-              </div>
-            </div>
-          ) : visibleUsers.length === 0 ? (
-            <div className="min-h-[220px] flex items-center justify-center">
-              <div className="text-center">
-                <div className="text-[14px] font-semibold text-[#2d2d2d]">Aucun utilisateur trouvé</div>
-                <p className="text-[12px] text-[#6b7280] mt-2">
-                  Ajustez la recherche ou les filtres pour afficher un autre segment.
-                </p>
-              </div>
-            </div>
-          ) : (
-            <>
-              {!isDesktopViewport ? (
-                <div className="overflow-hidden rounded-[18px] border border-gray-200 bg-white">
-                  <table className="w-full table-fixed text-left">
-                    <thead className="bg-gray-50">
-                      <tr className="text-[14px] text-[#6b7280]">
-                        <th className="w-1/2 px-3 py-3 font-medium sm:px-4">Utilisateur</th>
-                        <th className="w-1/2 px-3 py-3 font-medium sm:px-4">Dernier gain</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {paginatedUsers.map((entry) => (
-                        <tr key={entry.id} className="border-t border-gray-100 text-[12px] text-[#2d2d2d]">
-                          <td className="px-3 py-4 align-top sm:px-4">
-                            <div className="font-semibold">{entry.displayName}</div>
-                            <div className="text-[#6b7280] mt-1">Inscription : {formatDateLabel(entry.joinedAt)}</div>
-                            <div className="mt-2 space-y-1 text-[#6b7280]">
-                              <div>{entry.email || "—"}</div>
-                              <div>{entry.phone || "—"}</div>
-                            </div>
-                            <Button
-                              type="button"
-                              variant="outline"
-                              className="mt-3 h-auto min-h-[36px] rounded-[14px] px-2 py-2 text-[11px] text-[#FDF1E6] hover:text-[#f5e8d8] flex items-center gap-1 whitespace-normal"
-                              onClick={() => handleDeletePlayer(entry)}
-                              disabled={deletingPlayerId === entry.id}
-                              aria-label={`Supprimer ${entry.displayName}`}
-                            >
-                              <Trash2Icon className="h-4 w-4 flex-shrink-0" />
-                              <span>{deletingPlayerId === entry.id ? "Suppression..." : "Supprimer"}</span>
-                            </Button>
-                          </td>
-                          <td className="px-3 py-4 align-top sm:px-4">
-                            <div className="font-medium">{entry.lastGainLabel}</div>
-                            <div className="mt-1 text-[#6b7280]">{formatDateTimeLabel(entry.lastGainAt)}</div>
-                            <div className="mt-2 font-medium">{entry.lastGainRedeemed ? "Récupéré : Oui" : "Récupéré : Non"}</div>
-                            <div className="mt-1 text-[#6b7280]">{formatDateTimeLabel(entry.lastGainRedeemedAt)}</div>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left border border-gray-200 rounded-[18px] overflow-hidden bg-white">
-                    <thead className="bg-gray-50">
-                      <tr className="text-[14px] text-[#6b7280]">
-                        <th className="px-4 py-3 font-medium">{t('users.name')}</th>
-                        <th className="px-4 py-3 font-medium">{t('users.email')}</th>
-                        <th className="px-4 py-3 font-medium">{t('users.phone')}</th>
-                        <th className="px-4 py-3 font-medium">{t('users.lastGain')}</th>
-                        <th className="px-4 py-3 font-medium">{t('users.recoveryStatus')}</th>
-                        <th className="px-4 py-3 font-medium text-right">{t('users.actions')}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {paginatedUsers.map((entry) => (
-                        <tr key={entry.id} className="border-t border-gray-100 text-[12px] text-[#2d2d2d]">
-                          <td className="px-4 py-4">
-                            <div className="font-semibold">{entry.displayName}</div>
-                            <div className="text-[#6b7280] mt-1">{t('users.joinedAt')} {formatDateLabel(entry.joinedAt)}</div>
-                          </td>
-                          <td className="px-4 py-4">
-                            <div className="text-[#6b7280]">{entry.email || "—"}</div>
-                          </td>
-                          <td className="px-4 py-4">
-                            <div className="text-[#6b7280]">{entry.phone || "—"}</div>
-                          </td>
-                          <td className="px-4 py-4">
-                            <div className="font-medium">{entry.lastGainLabel}</div>
-                            <div className="text-[#6b7280] mt-1">{formatDateTimeLabel(entry.lastGainAt)}</div>
-                          </td>
-                          <td className="px-4 py-4">
-                            <div className="font-medium">{entry.lastGainRedeemed ? "Oui" : "Non"}</div>
-                            <div className="text-[#6b7280] mt-1">{formatDateTimeLabel(entry.lastGainRedeemedAt)}</div>
-                          </td>
-                          <td className="px-4 py-4 text-right">
-                            <Button
-                              type="button"
-                              variant="outline"
-                              className="h-auto min-h-[36px] rounded-[14px] px-3 py-2 text-[12px] text-[#FDF1E6] hover:text-[#f5e8d8]"
-                              onClick={() => handleDeletePlayer(entry)}
-                              disabled={deletingPlayerId === entry.id}
-                              aria-label={`Supprimer ${entry.displayName}`}
-                            >
-                              <Trash2Icon className="mr-2 h-4 w-4" />
-                              {deletingPlayerId === entry.id ? "Suppression..." : "Supprimer"}
-                            </Button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-
-              {visibleUsers.length > USERS_PER_PAGE ? (
-                <div className="mt-4 flex items-center justify-end gap-3 text-[12px] text-[#6b7280]">
-                  <span>
-                    Page {Math.min(currentPage, totalPages)} / {totalPages}
-                  </span>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="rounded-[14px] px-3 py-1 h-auto text-[12px]"
-                    disabled={currentPage <= 1}
-                    onClick={() => setCurrentPage((page) => Math.max(1, page - 1))}
-                  >
-                    Précédent
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="rounded-[14px] px-3 py-1 h-auto text-[12px]"
-                    disabled={currentPage >= totalPages}
-                    onClick={() => setCurrentPage((page) => Math.min(totalPages, page + 1))}
-                  >
-                    Suivant
-                  </Button>
-                </div>
-              ) : null}
-            </>
-          )}
-        </CardContent>
+            ) : null}
+          </>
+        )}
       </Card>
-      </div>
-    </PremiumPage>
+    </NinaPage>
   );
 };

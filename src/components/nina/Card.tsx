@@ -52,7 +52,7 @@ type KpiProps = {
 export const KpiCard = ({ label, value, hint, tone = "cream", extra, className, style }: KpiProps): JSX.Element => {
   const inverted = tone === "bordeaux";
   return (
-    <Card tone={tone} className={cn("flex min-h-[184px] flex-col p-6", className)} style={style}>
+    <Card tone={tone} className={cn("flex min-h-[140px] flex-col p-6 sm:min-h-[184px]", className)} style={style}>
       <div className={cn("text-[13px] font-bold", inverted ? "text-nina-tint" : "text-nina-muted")}>{label}</div>
       <div className="mt-1 flex items-baseline gap-2 font-display text-[48px] leading-[1.05]">{value}</div>
       {extra}

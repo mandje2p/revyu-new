@@ -1,6 +1,7 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { MemoryRouter } from "react-router-dom";
 
 import { ThemeProvider } from "../contexts/ThemeContext";
 import { LanguageProvider } from "../contexts/LanguageContext";
@@ -72,7 +73,9 @@ describe("GoogleReviews", () => {
     render(
       <ThemeProvider>
         <LanguageProvider>
-          <GoogleReviews />
+          <MemoryRouter>
+            <GoogleReviews />
+          </MemoryRouter>
         </LanguageProvider>
       </ThemeProvider>,
     );
@@ -134,7 +137,9 @@ describe("GoogleReviews", () => {
     render(
       <ThemeProvider>
         <LanguageProvider>
-          <GoogleReviews />
+          <MemoryRouter>
+            <GoogleReviews />
+          </MemoryRouter>
         </LanguageProvider>
       </ThemeProvider>,
     );
@@ -167,7 +172,9 @@ describe("GoogleReviews", () => {
     render(
       <ThemeProvider>
         <LanguageProvider>
-          <GoogleReviews />
+          <MemoryRouter>
+            <GoogleReviews />
+          </MemoryRouter>
         </LanguageProvider>
       </ThemeProvider>,
     );
@@ -197,7 +204,9 @@ describe("GoogleReviews", () => {
     const view = render(
       <ThemeProvider>
         <LanguageProvider>
-          <GoogleReviews />
+          <MemoryRouter>
+            <GoogleReviews />
+          </MemoryRouter>
         </LanguageProvider>
       </ThemeProvider>,
     );
@@ -214,7 +223,9 @@ describe("GoogleReviews", () => {
     render(
       <ThemeProvider>
         <LanguageProvider>
-          <GoogleReviews />
+          <MemoryRouter>
+            <GoogleReviews />
+          </MemoryRouter>
         </LanguageProvider>
       </ThemeProvider>,
     );
@@ -231,7 +242,9 @@ describe("GoogleReviews", () => {
     render(
       <ThemeProvider>
         <LanguageProvider>
-          <GoogleReviews />
+          <MemoryRouter>
+            <GoogleReviews />
+          </MemoryRouter>
         </LanguageProvider>
       </ThemeProvider>,
     );

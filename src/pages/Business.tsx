@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
-import { Edit3, Phone, Save, ShieldCheck, X } from "lucide-react";
+import type React from "react";
+import { Edit3, Phone, Save, X } from "lucide-react";
 
+import { BrandLogo } from "../components/BrandLogo";
 import { GooglePlaceSearchInput } from "../components/GooglePlaceSearchInput";
-import { PremiumHero, PremiumPage, PremiumPanel } from "../components/PremiumPage";
+import { Button, Card, CardTitle, Field, Input, NinaPage, PageHeader, Select, Tag } from "../components/nina";
+import { useStaggeredReveal } from "../hooks/useStaggeredReveal";
 import { useLanguage } from "../contexts/LanguageContext";
 import { getSelectedGameId } from "../lib/adminGame";
 import { ensureDefaultGameForOrg, seedGamesStorage } from "../lib/gamesBootstrap";
@@ -22,9 +25,6 @@ type BusinessFormState = {
   tiktokUrl: string;
   tripadvisorUrl: string;
 };
-
-const inputClassName =
-  "w-full rounded-[18px] border border-[#ece4f8] bg-[#791f1d] px-4 py-3 text-sm text-[#f4e8d7] outline-none transition placeholder:text-[#f4e8d7]/60 focus:border-[#c4bad9] focus:bg-[#791f1d]";
 
 /**
  * Normalise l'affichage d'un lien externe dans la fiche Business.
@@ -50,6 +50,7 @@ const readLinkState = (value: string): string => {
  */
 export default function Business(): JSX.Element {
   const { t, availableLanguages } = useLanguage();
+  const reveal = useStaggeredReveal();
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -206,223 +207,222 @@ export default function Business(): JSX.Element {
   );
   const completionPercent = Math.round((completionChecks.filter(Boolean).length / completionChecks.length) * 100);
   const socialPlatforms = [
-    { key: "instagramUrl", label: "Instagram", placeholder: "https://instagram.com/votre-compte" },
-    { key: "facebookUrl", label: "Facebook", placeholder: "https://facebook.com/votre-page" },
-    { key: "tiktokUrl", label: "TikTok", placeholder: "https://tiktok.com/@votre-compte" },
-    { key: "tripadvisorUrl", label: "Tripadvisor", placeholder: "https://tripadvisor.com/..." },
+    { key: "instagramUrl", label: "Instagram", domain: "instagram.com", placeholder: "https://instagram.com/votre-compte" },
+    { key: "facebookUrl", label: "Facebook", domain: "facebook.com", placeholder: "https://facebook.com/votre-page" },
+    { key: "tiktokUrl", label: "TikTok", domain: "tiktok.com", placeholder: "https://tiktok.com/@votre-compte" },
+    { key: "tripadvisorUrl", label: "Tripadvisor", domain: "tripadvisor.com", placeholder: "https://tripadvisor.com/..." },
   ] as const;
 
-  const heroActions = (
+  const heroActions = !isEditing ? (
+    <Button onClick={() => setIsEditing(true)}>
+      <Edit3 className="h-4 w-4" strokeWidth={2.5} />
+      {t("business.edit")}
+    </Button>
+  ) : (
     <>
-      {!isEditing ? (
-        <button
-          type="button"
-          onClick={() => setIsEditing(true)}
-          className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-white/12 bg-white/10 px-5 py-3 text-sm font-medium text-white transition hover:bg-white/16"
-        >
-          <Edit3 className="h-4 w-4" />
-          {t("business.edit")}
-        </button>
-      ) : (
-        <>
-          <button
-            type="button"
-            onClick={handleSave}
-            disabled={isSaving}
-            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-white px-5 py-3 text-sm font-medium text-[#241b3f] transition hover:bg-[#f6f2ff] disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            <Save className="h-4 w-4" />
-            {isSaving ? t("business.saving") : t("business.save")}
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setSaveError(null);
-              setIsEditing(false);
-            }}
-            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-white/12 bg-white/10 px-5 py-3 text-sm font-medium text-white transition hover:bg-white/16"
-          >
-            <X className="h-4 w-4" />
-            {t("business.cancel")}
-          </button>
-        </>
-      )}
+      <Button
+        variant="secondary"
+        onClick={() => {
+          setSaveError(null);
+          setIsEditing(false);
+        }}
+      >
+        <X className="h-4 w-4" strokeWidth={2.5} />
+        {t("business.cancel")}
+      </Button>
+      <Button onClick={handleSave} disabled={isSaving}>
+        <Save className="h-4 w-4" strokeWidth={2.5} />
+        {isSaving ? t("business.saving") : t("business.save")}
+      </Button>
     </>
   );
 
+  const readValue = (value: React.ReactNode, mono = false) => (
+    <div className={`flex min-h-12 items-center break-all rounded-full bg-nina-field px-5 py-2.5 text-[14px] font-semibold text-nina-ink ${mono ? "font-mono" : ""}`}>
+      {value}
+    </div>
+  );
+  const currentLanguage = availableLanguages.find((language) => language.code === businessInfo.defaultLanguage);
+
   return (
-    <PremiumPage>
-      <PremiumHero
+    <NinaPage>
+      <PageHeader
+        {...reveal()}
+        eyebrow={t("business.centralizedRecord")}
         title={t("business.myBusiness")}
         description={t("business.description")}
         actions={heroActions}
-      >
-      </PremiumHero>
+      />
 
-      <div className="space-y-5">
-          <PremiumPanel elevated className="p-5 sm:p-6">
-            <div className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <h2 className="text-[20px] font-semibold text-[#1f1838]">{t("business.identity")}</h2>
-                <p className="mt-1 text-sm" style={{ color: "#000000" }}>{t("business.identityDesc")}</p>
+      {saveError ? (
+        <div className="mb-4 rounded-[20px] bg-nina-tint px-4 py-3 text-[14px] font-semibold text-nina-bordeaux">{saveError}</div>
+      ) : null}
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <Card {...reveal()}>
+          <CardTitle className="mb-1">{t("business.identity")}</CardTitle>
+          <p className="mb-5 text-[14px] text-nina-muted">{t("business.identityDesc")}</p>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label={t("business.companyName")} htmlFor="business-name" className="sm:col-span-2">
+              {isEditing ? (
+                <Input
+                  id="business-name"
+                  value={businessInfo.name}
+                  onChange={(event) => setBusinessInfo((prev) => ({ ...prev, name: event.target.value }))}
+                  placeholder={t("business.companyNamePlaceholder")}
+                />
+              ) : (
+                readValue(businessInfo.name || "—")
+              )}
+            </Field>
+            <Field label={t("business.address")} htmlFor="business-address" className="sm:col-span-2">
+              {isEditing ? (
+                <Input
+                  id="business-address"
+                  value={businessInfo.address}
+                  onChange={(event) => setBusinessInfo((prev) => ({ ...prev, address: event.target.value }))}
+                  placeholder={t("business.addressPlaceholder")}
+                />
+              ) : (
+                readValue(businessInfo.address || "—")
+              )}
+            </Field>
+            <Field label={t("business.phone")} htmlFor="business-phone">
+              {isEditing ? (
+                <Input
+                  id="business-phone"
+                  type="tel"
+                  value={businessInfo.phone}
+                  onChange={(event) => setBusinessInfo((prev) => ({ ...prev, phone: event.target.value }))}
+                  placeholder={t("business.phonePlaceholder")}
+                />
+              ) : (
+                readValue(
+                  <span className="inline-flex items-center gap-2">
+                    <Phone className="h-4 w-4 text-nina-muted" strokeWidth={2.5} />
+                    {businessInfo.phone || "—"}
+                  </span>,
+                )
+              )}
+            </Field>
+            <Field label={t("business.defaultLanguage")} htmlFor="business-language">
+              {isEditing ? (
+                <Select
+                  id="business-language"
+                  value={businessInfo.defaultLanguage}
+                  onChange={(event) =>
+                    setBusinessInfo((prev) => ({ ...prev, defaultLanguage: event.target.value as BusinessFormState["defaultLanguage"] }))
+                  }
+                >
+                  {availableLanguages.map((language) => (
+                    <option key={language.code} value={language.code}>
+                      {language.flag} {language.name}
+                    </option>
+                  ))}
+                </Select>
+              ) : (
+                readValue(`${currentLanguage?.flag ?? ""} ${currentLanguage?.name ?? "—"}`)
+              )}
+            </Field>
+          </div>
+        </Card>
+
+        <Card {...reveal()}>
+          <div className="mb-1 flex items-center gap-3">
+            <span className="grid h-9 w-9 place-items-center rounded-full bg-nina-field">
+              <BrandLogo domain="google.com" alt="Google" className="h-4 w-4" />
+            </span>
+            <h2 className="font-display text-[22px] font-normal leading-tight">{t("business.reputation")}</h2>
+          </div>
+          <p className="mb-5 text-[14px] text-nina-muted">{t("business.reputationDesc")}</p>
+          <div className="flex flex-col gap-4">
+            <div className="flex flex-col gap-2">
+              <div className="text-[13px] font-bold">
+                {t("business.googlePlaceId")} <span className="font-semibold text-nina-muted">· {t("business.googlePlaceIdHint")}</span>
               </div>
-              <span className="inline-flex rounded-full bg-[#791F1D] px-3 py-1 text-[14px] font-medium text-[#fdf2e6]">
-                {t("business.centralizedRecord")}
-              </span>
+              {isEditing ? (
+                <GooglePlaceSearchInput
+                  id="business-google-place-search"
+                  label={t("googleReviews.searchLabel")}
+                  placeholder={t("googleReviews.searchPlaceholder")}
+                  placeId={businessInfo.googlePlaceId}
+                  onPlaceIdChange={(placeId) => setBusinessInfo((prev) => ({ ...prev, googlePlaceId: placeId }))}
+                />
+              ) : (
+                readValue(businessInfo.googlePlaceId || "—", Boolean(businessInfo.googlePlaceId))
+              )}
             </div>
-
-            <div className="grid gap-5 md:grid-cols-2">
-              <div className="md:col-span-2">
-                <label className="mb-2 block text-sm font-medium text-[#3f3757]">{t("business.companyName")}</label>
-                {isEditing ? (
-                  <input
-                    type="text"
-                    value={businessInfo.name}
-                    onChange={(event) => setBusinessInfo((prev) => ({ ...prev, name: event.target.value }))}
-                    className={inputClassName}
-                    placeholder={t("business.companyNamePlaceholder")}
-                  />
-                ) : (
-                  <div className="rounded-[18px] border border-[#ece4f8] px-4 py-3 text-sm" style={{ backgroundColor: "#791f1d", color: "#f4e8d7" }}>{businessInfo.name}</div>
-                )}
-              </div>
-
-              <div className="md:col-span-2">
-                <label className="mb-2 block text-sm font-medium text-[#3f3757]">{t("business.address")}</label>
-                {isEditing ? (
-                  <textarea
-                    value={businessInfo.address}
-                    onChange={(event) => setBusinessInfo((prev) => ({ ...prev, address: event.target.value }))}
-                    rows={3}
-                    className={inputClassName}
-                    placeholder={t("business.addressPlaceholder")}
-                  />
-                ) : (
-                  <div className="rounded-[18px] border border-[#ece4f8] bg-[#faf8ff] px-4 py-3 text-sm text-[#1f1838]">{businessInfo.address}</div>
-                )}
-              </div>
-
-              <div>
-                <label className="mb-2 block text-sm font-medium text-[#3f3757]">{t("business.phone")}</label>
-                {isEditing ? (
-                  <input
-                    type="tel"
-                    value={businessInfo.phone}
-                    onChange={(event) => setBusinessInfo((prev) => ({ ...prev, phone: event.target.value }))}
-                    className={inputClassName}
-                    placeholder={t("business.phonePlaceholder")}
-                  />
-                ) : (
-                  <div className="flex items-center gap-2 rounded-[18px] border border-[#ece4f8] bg-[#faf8ff] px-4 py-3 text-sm text-[#1f1838]">
-                    <Phone className="h-4 w-4 text-[#6c6485]" />
-                    {businessInfo.phone}
-                  </div>
-                )}
-              </div>
-
-              <div>
-                <label className="mb-2 block text-sm font-medium text-[#3f3757]">{t("business.defaultLanguage")}</label>
-                {isEditing ? (
-                  <select
-                    value={businessInfo.defaultLanguage}
-                    onChange={(event) => setBusinessInfo((prev) => ({ ...prev, defaultLanguage: event.target.value as BusinessFormState["defaultLanguage"] }))}
-                    className={inputClassName}
-                  >
-                    {availableLanguages.map((language) => (
-                      <option key={language.code} value={language.code}>
-                        {language.flag} {language.name}
-                      </option>
-                    ))}
-                  </select>
-                ) : (
-                  <div className="rounded-[18px] border border-[#ece4f8] bg-[#faf8ff] px-4 py-3 text-sm text-[#1f1838]">
-                    {availableLanguages.find((language) => language.code === businessInfo.defaultLanguage)?.flag} {availableLanguages.find((language) => language.code === businessInfo.defaultLanguage)?.name}
-                  </div>
-                )}
-              </div>
+            <div className="flex flex-col gap-2">
+              <label htmlFor="business-review-url" className="text-[13px] font-bold">
+                {t("business.googleReviewUrl")} <span className="font-semibold text-nina-muted">· {t("business.googleReviewUrlHint")}</span>
+              </label>
+              {isEditing ? (
+                <Input
+                  id="business-review-url"
+                  type="url"
+                  value={businessInfo.reviewUrl}
+                  onChange={(event) => setBusinessInfo((prev) => ({ ...prev, reviewUrl: event.target.value }))}
+                  placeholder="https://search.google.com/local/writereview?placeid=..."
+                />
+              ) : (
+                readValue(<span className="truncate">{readLinkState(businessInfo.reviewUrl)}</span>)
+              )}
             </div>
-          </PremiumPanel>
+          </div>
+        </Card>
+      </div>
 
-          <PremiumPanel elevated className="p-5 sm:p-6">
-            <div className="mb-6">
-              <h2 className="text-[20px] font-semibold text-[#1f1838]">{t("business.reputation")}</h2>
-              <p className="mt-1 text-sm text-[#6c6485]">{t("business.reputationDesc")}</p>
-            </div>
-
-            <div className="grid gap-5 lg:grid-cols-2">
-              <div>
-                <label className="mb-2 block text-sm font-medium text-[#3f3757]">{t("business.googlePlaceId")}</label>
-                <p className="mb-3 text-[14px] leading-5 text-[#847b9d]">{t("business.googlePlaceIdHint")}</p>
-                {isEditing ? (
-                  <GooglePlaceSearchInput
-                    id="business-google-place-search"
-                    label={t("googleReviews.searchLabel")}
-                    placeholder={t("googleReviews.searchPlaceholder")}
-                    placeId={businessInfo.googlePlaceId}
-                    onPlaceIdChange={(placeId) => setBusinessInfo((prev) => ({ ...prev, googlePlaceId: placeId }))}
-                  />
-                ) : (
-                  <div className="rounded-[18px] border border-[#ece4f8] bg-[#faf8ff] px-4 py-3 text-sm text-[#1f1838] break-all">{businessInfo.googlePlaceId || "—"}</div>
-                )}
-              </div>
-
-              <div>
-                <label className="mb-2 block text-sm font-medium text-[#3f3757]">{t("business.googleReviewUrl")}</label>
-                <p className="mb-3 text-[14px] leading-5 text-[#847b9d]">{t("business.googleReviewUrlHint")}</p>
-                {isEditing ? (
-                  <input
-                    type="url"
-                    value={businessInfo.reviewUrl}
-                    onChange={(event) => setBusinessInfo((prev) => ({ ...prev, reviewUrl: event.target.value }))}
-                    className={inputClassName}
-                    placeholder="https://search.google.com/local/writereview?placeid=..."
-                  />
-                ) : (
-                  <div className="rounded-[18px] border border-[#ece4f8] bg-[#faf8ff] px-4 py-3 text-sm text-[#1f1838] break-all">{readLinkState(businessInfo.reviewUrl)}</div>
-                )}
-              </div>
-            </div>
-          </PremiumPanel>
-
-          <PremiumPanel elevated className="p-5 sm:p-6">
-            <div className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <h2 className="text-[20px] font-semibold text-[#1f1838]">{t("business.socialPlatforms")}</h2>
-                <p className="mt-1 text-sm text-[#6c6485]">{t("business.socialPlatformsDesc")}</p>
-              </div>
-              <span className="inline-flex rounded-full bg-[#791F1D] px-3 py-1 text-[14px] font-medium text-[#fdf2e6]">
-                {connectedPlatforms} {t("business.connected")}{connectedPlatforms > 1 ? "s" : ""}
-              </span>
-            </div>
-
-            <div className="grid gap-5 md:grid-cols-2">
-              {socialPlatforms.map((platform) => (
-                <div key={platform.key}>
-                  <label className="mb-2 block text-sm font-medium text-[#3f3757]">{platform.label}</label>
+      <Card {...reveal("mt-4")}>
+        <CardTitle
+          className="mb-1"
+          aside={
+            <Tag tone={connectedPlatforms > 0 ? "sage" : "neutral"} className="px-3 py-1.5 text-[13px]">
+              {connectedPlatforms} {t("business.connected")}
+              {connectedPlatforms > 1 ? "s" : ""}
+            </Tag>
+          }
+        >
+          {t("business.socialPlatforms")}
+        </CardTitle>
+        <p className="mb-5 text-[14px] text-nina-muted">{t("business.socialPlatformsDesc")}</p>
+        <div className="grid grid-cols-1 gap-2 md:grid-cols-2 2xl:grid-cols-4">
+          {socialPlatforms.map((platform) => {
+            const value = businessInfo[platform.key];
+            const filled = Boolean(value.trim());
+            return (
+              <div key={platform.key} className="flex min-w-0 items-center gap-3 rounded-[22px] bg-nina-field py-2 pl-2 pr-4">
+                <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-full ${filled ? "bg-nina-bordeaux" : "bg-nina-sand"}`}>
+                  <BrandLogo domain={platform.domain} alt={platform.label} className="h-4 w-4" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <label htmlFor={`business-${platform.key}`} className="block text-[12px] font-bold text-nina-muted">
+                    {platform.label}
+                  </label>
                   {isEditing ? (
                     <input
+                      id={`business-${platform.key}`}
                       type="url"
-                      value={businessInfo[platform.key]}
+                      value={value}
                       onChange={(event) =>
                         setBusinessInfo((prev) => ({
                           ...prev,
                           [platform.key]: event.target.value,
                         }))
                       }
-                      className={inputClassName}
                       placeholder={platform.placeholder}
+                      className="h-8 w-full rounded-full bg-nina-card px-3 text-[13px] font-semibold text-nina-ink outline-none placeholder:text-nina-muted/70 focus:ring-2 focus:ring-nina-bordeaux"
                     />
                   ) : (
-                    <div className="rounded-[18px] border border-[#ece4f8] bg-[#faf8ff] px-4 py-3 text-sm text-[#1f1838] break-all">
-                      {readLinkState(businessInfo[platform.key])}
+                    <div className={`truncate text-[14px] font-bold ${filled ? "text-nina-ink" : "text-nina-muted"}`} title={filled ? value : undefined}>
+                      {filled ? value.trim() : "Non renseigné"}
                     </div>
                   )}
                 </div>
-              ))}
-            </div>
-            {saveError ? <div className="mt-5 rounded-[18px] border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{saveError}</div> : null}
-          </PremiumPanel>
-      </div>
-    </PremiumPage>
+              </div>
+            );
+          })}
+        </div>
+      </Card>
+    </NinaPage>
   );
 }

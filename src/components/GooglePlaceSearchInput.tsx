@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { API_BASE_URL } from "../lib/apiClient";
+import { ninaInputClasses } from "./nina/Field";
 
 export type GooglePlaceSearchResult = {
   placeId: string;
@@ -115,7 +116,7 @@ export function GooglePlaceSearchInput({
 
   return (
     <div className="relative">
-      <label htmlFor={id} className="block text-[14px] font-medium text-[#6b7280] mb-1">
+      <label htmlFor={id} className="mb-2 block text-[13px] font-bold text-nina-ink">
         {label}
       </label>
       <input
@@ -135,11 +136,11 @@ export function GooglePlaceSearchInput({
         }}
         disabled={disabled}
         placeholder={placeholder}
-        className="w-full rounded-[14px] border border-gray-200 bg-white px-3 py-2 text-[12px] text-[#2d2d2d] focus:outline-none focus:ring-2 focus:ring-[var(--theme-primary)] disabled:opacity-60"
+        className={ninaInputClasses()}
         autoComplete="off"
         aria-describedby={`${id}-place-id`}
       />
-      <div id={`${id}-place-id`} className="mt-1 text-[10px] text-[#9ca3af] break-all">
+      <div id={`${id}-place-id`} className="mt-1.5 break-all pl-5 text-[12px] text-nina-muted">
         PlaceId sélectionné : {resolvedPlaceIdLabel}
       </div>
 
@@ -147,12 +148,12 @@ export function GooglePlaceSearchInput({
         <div
           role="listbox"
           aria-label="Suggestions d'établissements"
-          className="absolute z-20 mt-2 w-full rounded-[14px] border border-gray-100 bg-white shadow-lg overflow-hidden"
+          className="absolute z-20 mt-2 w-full overflow-hidden rounded-[20px] bg-nina-card p-1 ring-2 ring-nina-sand"
         >
-          {isLoading ? <div className="px-3 py-2 text-[12px] text-[#6b7280]">Recherche…</div> : null}
-          {error ? <div className="px-3 py-2 text-[12px] text-red-700 bg-red-50">{error}</div> : null}
+          {isLoading ? <div className="px-4 py-2.5 text-[13px] text-nina-muted">Recherche…</div> : null}
+          {error ? <div className="rounded-[16px] bg-nina-tint px-4 py-2.5 text-[13px] font-semibold text-nina-bordeaux">{error}</div> : null}
           {!isLoading && !error && results.length === 0 ? (
-            <div className="px-3 py-2 text-[12px] text-[#6b7280]">Aucun résultat</div>
+            <div className="px-4 py-2.5 text-[13px] text-nina-muted">Aucun résultat</div>
           ) : null}
           {!isLoading && !error
             ? results.map((place) => (
@@ -160,12 +161,12 @@ export function GooglePlaceSearchInput({
                   key={place.placeId}
                   type="button"
                   role="option"
-                  className="w-full text-left px-3 py-2 hover:bg-[#f3f4f6] focus:bg-[#f3f4f6] outline-none bg-white border-b border-gray-100 last:border-b-0 transition-colors"
+                  className="w-full rounded-[16px] px-4 py-2.5 text-left outline-none transition-colors hover:bg-nina-field focus:bg-nina-field"
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => handleSelect(place)}
                 >
-                  <div className="text-[12px] font-semibold text-[#1f2937]">{place.name}</div>
-                  {place.address ? <div className="text-[11px] text-[#4b5563] mt-0.5">{place.address}</div> : null}
+                  <div className="text-[14px] font-bold text-nina-ink">{place.name}</div>
+                  {place.address ? <div className="mt-0.5 text-[12px] text-nina-muted">{place.address}</div> : null}
                 </button>
               ))
             : null}
