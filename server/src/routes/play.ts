@@ -4,7 +4,6 @@ import nodemailer from "nodemailer";
 import QRCode from "qrcode";
 import type { PoolConnection, RowDataPacket } from "mysql2/promise";
 import { pool, query, queryOne } from "../lib/db.js";
-import { verifyToken } from "../middleware/auth.js";
 import { buildGainEmailHtml, buildGainEmailText } from "./vendor/gainEmail.js";
 
 /**
@@ -478,14 +477,17 @@ router.post("/send-gain-email", async (req, res) => {
       );
     }
 
+    // Le QR code encode l'URL de validation : le scanner valide le gain (usage unique).
+    // Les liens cliquables de l'email mènent à la page d'affichage (view=1), qui ne consomme rien.
     const redeemUrl = `${origin}/redeem?token=${encodeURIComponent(token)}`;
+    const voucherUrl = `${redeemUrl}&view=1`;
     const qrDataUrl = await QRCode.toDataURL(redeemUrl, { errorCorrectionLevel: "M", margin: 1, width: 360 });
     const prizeLabel = trim(win.prize_label) ?? trim(asObject(win.metadata).prize_label) ?? "Votre gain";
     const orgConfigs = await latestOrgConfigs(win.org_id);
     const orgRow = (await queryOne("SELECT name FROM orgs WHERE id = ?", [win.org_id])) as { name: string } | null;
     const businessName = trim(orgConfigs.name) ?? trim(orgRow?.name) ?? "Votre commerce";
 
-    const template = { fullName: trim(body.fullName), prizeLabel, businessName, gameName: "Roue de la fortune", redeemUrl, qrDataUrl };
+    const template = { fullName: trim(body.fullName), prizeLabel, businessName, gameName: "Roue de la fortune", redeemUrl: voucherUrl, qrDataUrl };
     const transport = nodemailer.createTransport({
       host: smtp.host,
       port: smtp.port,
@@ -547,17 +549,20 @@ router.post("/functions/redeem", async (req, res) => {
       return res.json({ ok: true, mode: "read", status: alreadyRedeemedAt ? "redeemed" : "pending", redeemedAt: alreadyRedeemedAt, ...info });
     }
 
-    // La validation en caisse exige un compte connecté au dashboard.
-    const bearer = req.headers.authorization?.split(" ")[1];
-    if (!bearer || !verifyToken(bearer)) return res.status(401).json({ error: "Authentification requise.", ...info });
-
+    // Pas d'authentification : le scan du QR code suffit, mais il n'est valable qu'une fois.
     if (alreadyRedeemedAt || redemption.win_status === "redeemed") {
       return res.status(409).json({ error: "Already redeemed", redeemedAt: alreadyRedeemedAt, ...info });
     }
     if (redemption.win_status === "canceled") return res.status(409).json({ error: "Win already redeemed" });
 
+    // Mise à jour conditionnelle : si deux scans arrivent en même temps, un seul l'emporte.
     const now = new Date();
-    await query("UPDATE win_redemptions SET redeemed_at = ? WHERE id = ? AND redeemed_at IS NULL", [now, redemption.id]);
+    const result = (await query("UPDATE win_redemptions SET redeemed_at = ? WHERE id = ? AND redeemed_at IS NULL", [now, redemption.id])) as {
+      affectedRows?: number;
+    };
+    if (!result?.affectedRows) {
+      return res.status(409).json({ error: "Already redeemed", redeemedAt: now.toISOString(), ...info });
+    }
     await query("UPDATE wins SET redeemed_at = ?, status = 'redeemed' WHERE id = ?", [now, redemption.win_id]);
     res.json({ ok: true, mode: "validate", redeemedAt: now.toISOString(), ...info });
   } catch (error) {

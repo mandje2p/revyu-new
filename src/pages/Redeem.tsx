@@ -1,5 +1,6 @@
 import { AlertTriangle, Gift, LoaderCircle, Mail, Phone, ShieldCheck, UserRound } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import QRCode from "qrcode";
 import { useSearchParams } from "react-router-dom";
 import { isDbConfigured, db } from "../lib/dbClient";
 
@@ -148,6 +149,20 @@ const PALETTE = {
 export const Redeem = (): JSX.Element => {
   const [params] = useSearchParams();
   const token = useMemo(() => params.get("token")?.trim() ?? "", [params]);
+  // `view=1` : lien de l'email → on affiche le QR code sans le consommer.
+  // Sans `view` : c'est le scan du QR code en caisse → validation immédiate (usage unique).
+  const isViewMode = useMemo(() => params.get("view") === "1", [params]);
+  const [qrImage, setQrImage] = useState<string | null>(null);
+  // Le scan ne doit déclencher qu'une validation, même si l'effet est rejoué (StrictMode, re-render).
+  const startedForTokenRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!isViewMode || !token || typeof window === "undefined") return;
+    const scanUrl = `${window.location.origin}/redeem?token=${encodeURIComponent(token)}`;
+    QRCode.toDataURL(scanUrl, { errorCorrectionLevel: "M", margin: 1, width: 360 })
+      .then(setQrImage)
+      .catch(() => setQrImage(null));
+  }, [isViewMode, token]);
   const [state, setState] = useState<RedeemState>({ status: "idle" });
   const formattedRedeemedAt =
     state.status === "success"
@@ -182,58 +197,9 @@ export const Redeem = (): JSX.Element => {
       return;
     }
 
-    // db.functions.invoke n'envoie PAS automatiquement le JWT utilisateur.
-    // On le récupère via getSession() et on le passe explicitement dans les headers
-    // pour que l'edge function `redeem` puisse authentifier l'appel en mode "validate".
-    let accessToken: string | null = null;
-    if (action === "validate") {
-      // Diagnostic : on inspecte le storage AVANT getSession() pour comprendre
-      // pourquoi la session peut être introuvable (sub-domaine différent, mode "session", etc.)
-      if (typeof window !== "undefined") {
-        const localKeys: string[] = [];
-        try {
-          for (let i = 0; i < localStorage.length; i++) {
-            const k = localStorage.key(i);
-            if (k) localKeys.push(k);
-          }
-        } catch {}
-        const sessionKeys: string[] = [];
-        try {
-          for (let i = 0; i < sessionStorage.length; i++) {
-            const k = sessionStorage.key(i);
-            if (k) sessionKeys.push(k);
-          }
-        } catch {}
-        console.error("[redeem] diag storage", {
-          origin: window.location.origin,
-          host: window.location.host,
-          href: window.location.href,
-          localStorageKeys: localKeys,
-          sessionStorageKeys: sessionKeys,
-        });
-      }
-
-      const { data: sessionData, error: sessionError } = await db.auth.getSession();
-      accessToken = sessionData.session?.access_token ?? null;
-      console.error("[redeem] validate: session lookup", {
-        hasSession: Boolean(sessionData.session),
-        hasAccessToken: Boolean(accessToken),
-        sessionError: sessionError?.message ?? null,
-        tokenPrefix: accessToken ? accessToken.slice(0, 20) : "<absent>",
-        expiresAt: sessionData.session?.expires_at ?? null,
-      });
-      if (!accessToken) {
-        setState({
-          status: "error",
-          message: "Vous devez être connecté au dashboard Nina pour valider ce gain. Reconnectez-vous puis réessayez.",
-        });
-        return;
-      }
-    }
-
+    // La validation n'exige pas de connexion : le QR code est à usage unique,
+    // le premier scan valide le gain et les suivants sont refusés.
     const headers: Record<string, string> = { "Content-Type": "application/json" };
-    if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
-    console.error("[redeem] invoke headers", { action, hasAuth: Boolean(accessToken), authPrefix: accessToken?.slice(0, 20) ?? "<absent>" });
 
     const invoke = db.functions.invoke("redeem", {
       body: { token, action },
@@ -242,6 +208,25 @@ export const Redeem = (): JSX.Element => {
     const response = await invoke;
     const { data, error } = response;
     if (error) {
+      const context = (error as { context?: { status?: number; text?: () => Promise<string> } })?.context;
+      if (context?.status === 409 && typeof context.text === "function") {
+        try {
+          const body = JSON.parse(await context.text());
+          if (isRecord(body) && body.error === "Already redeemed") {
+            setState({
+              status: "redeemed",
+              redeemedAt: typeof body.redeemedAt === "string" ? body.redeemedAt : null,
+              prizeLabel: safeTrim(body.prizeLabel),
+              businessName: safeTrim(body.businessName),
+              logoDataUrl: safeTrim(body.logoDataUrl),
+              client: parseRedeemClientInfo(body.client),
+            });
+            return;
+          }
+        } catch {
+          // on retombe sur le message d'erreur générique
+        }
+      }
       let detail = error.message || (action === "read" ? "Impossible de lire ce QR code." : "Impossible de valider ce QR code.");
       const responseBody = (error as { context?: Response })?.context;
       if (responseBody && typeof responseBody.text === "function") {
@@ -294,14 +279,25 @@ export const Redeem = (): JSX.Element => {
       setState({ status: "error", message: "QR code invalide : token manquant." });
       return;
     }
-    setState({ status: "loading" });
-    runRedeem("read").catch((err) => {
-      console.error("[redeem] network error:", err);
-      setState({ status: "error", message: "Impossible de lire ce QR code." });
+    const runKey = `${isViewMode ? "view" : "scan"}:${token}`;
+    if (startedForTokenRef.current === runKey) return;
+    startedForTokenRef.current = runKey;
+    if (isViewMode) {
+      setState({ status: "loading" });
+      runRedeem("read").catch((err) => {
+        console.error("[redeem] network error:", err);
+        setState({ status: "error", message: "Impossible de lire ce QR code." });
+      });
+      return;
+    }
+    setState({ status: "validating" });
+    runRedeem("validate").catch((err) => {
+      console.error("[redeem] validate network error:", err);
+      setState({ status: "error", message: "Impossible de valider ce QR code." });
     });
     // runRedeem lit `token` au moment de l'appel ; on le capture dans le tableau de deps.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token]);
+  }, [token, isViewMode]);
 
   const handleValidate = () => {
     setState({ status: "validating" });
@@ -554,25 +550,33 @@ export const Redeem = (): JSX.Element => {
                         </div>
                       </div>
 
-                      <button
-                        type="button"
-                        onClick={handleValidate}
-                        disabled={isValidating}
-                        data-testid="redeem-validate-button"
-                        className="mt-2 inline-flex items-center justify-center gap-2 rounded-[20px] border-2 px-5 py-4 text-[15px] font-semibold uppercase tracking-[0.16em] text-white transition-colors"
-                        style={{
-                          backgroundColor: PALETTE.primary,
-                          borderColor: PALETTE.primary,
-                          opacity: isValidating ? 0.6 : 1,
-                        }}
-                      >
-                        <ShieldCheck className="h-5 w-5" />
-                        Valider la remise
-                      </button>
-
-                      <p className="text-[12px] leading-5 text-black/70">
-                        Réservé aux membres de l'organisation. En cas d'échec, reconnectez-vous au dashboard Nina puis réessayez.
-                      </p>
+                      {isViewMode ? (
+                        <div className="flex flex-col items-center gap-3 rounded-[20px] border border-black/10 bg-white p-5 text-center">
+                          {qrImage ? (
+                            <img src={qrImage} alt="QR code à présenter en caisse" className="h-56 w-56" data-testid="redeem-qr" />
+                          ) : null}
+                          <p className="text-[14px] font-semibold text-black">Présentez ce QR code en caisse.</p>
+                          <p className="text-[12px] leading-5 text-black/70">
+                            Il sera validé dès qu'il sera scanné et ne pourra être utilisé qu'une seule fois.
+                          </p>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={handleValidate}
+                          disabled={isValidating}
+                          data-testid="redeem-validate-button"
+                          className="mt-2 inline-flex items-center justify-center gap-2 rounded-[20px] border-2 px-5 py-4 text-[15px] font-semibold uppercase tracking-[0.16em] text-white transition-colors"
+                          style={{
+                            backgroundColor: PALETTE.primary,
+                            borderColor: PALETTE.primary,
+                            opacity: isValidating ? 0.6 : 1,
+                          }}
+                        >
+                          <ShieldCheck className="h-5 w-5" />
+                          Valider la remise
+                        </button>
+                      )}
                     </div>
                   </div>
                 ) : null}
