@@ -1,8 +1,10 @@
 import { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
 
+export type TokenPayload = { id: string; email: string; /** Super admin ayant ouvert cette session (prise en main). */ imp?: string };
+
 export interface AuthRequest extends Request {
-  user?: { id: string; email: string };
+  user?: TokenPayload;
 }
 
 const JWT_SECRET = process.env.JWT_SECRET || "dev-secret-key-change-me";
@@ -11,9 +13,15 @@ export function generateToken(userId: string, email: string): string {
   return jwt.sign({ id: userId, email }, JWT_SECRET, { expiresIn: "7d" });
 }
 
-export function verifyToken(token: string) {
+/** Jeton de prise en main d'un compte client par un super admin (courte durée, traçable via `imp`). */
+export function generateImpersonationToken(userId: string, email: string, impersonatorId: string): string {
+  return jwt.sign({ id: userId, email, imp: impersonatorId }, JWT_SECRET, { expiresIn: "2h" });
+}
+
+export function verifyToken(token: string): TokenPayload | null {
   try {
-    return jwt.verify(token, JWT_SECRET) as { id: string; email: string };
+    const decoded = jwt.verify(token, JWT_SECRET) as TokenPayload;
+    return { id: decoded.id, email: decoded.email, ...(decoded.imp ? { imp: decoded.imp } : {}) };
   } catch {
     return null;
   }

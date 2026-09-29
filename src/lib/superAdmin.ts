@@ -197,8 +197,12 @@ export function isSuperAdminEmail(email: string | null | undefined): boolean {
  * @example
  * const allowed = isSuperAdminUser(user);
  */
-export function isSuperAdminUser(user: Pick<AuthUser, "email"> | null | undefined): boolean {
-  return isSuperAdminEmail(user?.email);
+export function isSuperAdminUser(
+  user: (Pick<AuthUser, "email"> & { isSuperAdmin?: boolean; impersonatedBy?: string | null }) | null | undefined,
+): boolean {
+  // Le serveur décide (profiles.role = 'admin') ; une session de prise en main n'est jamais admin.
+  if (!user || user.impersonatedBy) return false;
+  return user.isSuperAdmin === true || isSuperAdminEmail(user.email);
 }
 
 /**

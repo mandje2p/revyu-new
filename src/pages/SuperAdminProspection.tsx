@@ -1,23 +1,7 @@
-import { Dashboard } from "../components/dashboard";
-import { useAuth } from "../hooks/useAuth";
-import { useNavigate } from "react-router-dom";
+import { Navigate } from "react-router-dom";
+import { SUPER_ADMIN_USERS_PATH } from "../lib/routes";
 
-export function SuperAdminProspection() {
-  const { user, logout } = useAuth();
-  const navigate = useNavigate();
-
-  const handleLogout = async () => {
-    await logout();
-    navigate("/auth/login");
-  };
-
-  return (
-    <Dashboard
-      logo="/revyulogo.png"
-      appName="REVYU"
-      userEmail={user?.email || "admin@revyu.co"}
-      userName={user?.email?.split("@")[0] || "admin"}
-      onLogout={handleLogout}
-    />
-  );
+/** L'ancienne page de prospection (données de démonstration) renvoie vers la liste des clients. */
+export function SuperAdminProspection(): JSX.Element {
+  return <Navigate to={SUPER_ADMIN_USERS_PATH} replace />;
 }

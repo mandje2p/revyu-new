@@ -13,6 +13,10 @@ export interface User {
   name: string;
   /** `false` tant que l'adresse n'a pas été confirmée via le lien reçu par e-mail. */
   emailVerified?: boolean;
+  /** Compte administrateur de la plateforme (profiles.role = 'admin'). */
+  isSuperAdmin?: boolean;
+  /** E-mail du super admin quand la session est une prise en main de ce compte. */
+  impersonatedBy?: string | null;
 }
 
 export interface AuthResponse {

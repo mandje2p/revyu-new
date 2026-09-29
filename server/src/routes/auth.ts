@@ -5,6 +5,7 @@ import { generateToken, authMiddleware, AuthRequest } from "../middleware/auth.j
 import { createHash, randomBytes, randomUUID } from "crypto";
 import { resolveFrontendOrigin, sendMail } from "../lib/mailer.js";
 import { buildResetPasswordEmail, buildVerifyEmail } from "../emails/auth.js";
+import { isSuperAdminAccount } from "../lib/superAdmin.js";
 
 const router = Router();
 
@@ -52,8 +53,18 @@ async function sendVerificationEmail(userId: string, email: string, headers: Hea
   console.log(`📧 Verification email sent to ${email}`);
 }
 
-function userPayload(row: { id: string; email: string; display_name: string | null; email_verified_at?: unknown }) {
-  return { id: row.id, email: row.email, name: row.display_name, emailVerified: Boolean(row.email_verified_at) };
+function userPayload(
+  row: { id: string; email: string; display_name: string | null; email_verified_at?: unknown },
+  extra: { isSuperAdmin?: boolean; impersonatedBy?: string | null } = {},
+) {
+  return {
+    id: row.id,
+    email: row.email,
+    name: row.display_name,
+    emailVerified: Boolean(row.email_verified_at),
+    isSuperAdmin: Boolean(extra.isSuperAdmin),
+    impersonatedBy: extra.impersonatedBy ?? null,
+  };
 }
 
 router.post("/register", async (req, res) => {
@@ -131,8 +142,9 @@ router.post("/login", async (req, res) => {
       return res.status(401).json({ error: "Invalid credentials" });
     }
 
-    const token = generateToken(user.id, email);
-    res.json({ token, user: userPayload(user) });
+    const token = generateToken(user.id, user.email);
+    await query("UPDATE users SET last_login_at = NOW() WHERE id = ?", [user.id]).catch(() => null);
+    res.json({ token, user: userPayload(user, { isSuperAdmin: await isSuperAdminAccount(user.id, user.email) }) });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Login failed" });
@@ -153,7 +165,14 @@ router.get("/validate", authMiddleware, async (req, res) => {
       return res.status(401).json({ error: "User not found" });
     }
 
-    res.json(userPayload(userData));
+    // Session de prise en main : on indique qui l'a ouverte, et elle n'a jamais les droits super admin.
+    let impersonatedBy: string | null = null;
+    if (user.imp) {
+      const admin = (await queryOne("SELECT email FROM users WHERE id = ?", [user.imp])) as { email?: string } | null;
+      impersonatedBy = admin?.email ?? "super admin";
+    }
+    const isSuperAdmin = !user.imp && (await isSuperAdminAccount(userData.id, userData.email));
+    res.json(userPayload(userData, { isSuperAdmin, impersonatedBy }));
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Validation failed" });
@@ -163,6 +182,9 @@ router.get("/validate", authMiddleware, async (req, res) => {
 // Mise à jour de l'e-mail et/ou du mot de passe de l'utilisateur connecté
 router.post("/update", authMiddleware, async (req, res) => {
   try {
+    if ((req as AuthRequest).user?.imp) {
+      return res.status(403).json({ error: "Modification des identifiants impossible pendant une prise en main." });
+    }
     const user = (req as AuthRequest).user!;
     const { email, password } = req.body ?? {};
 
@@ -185,7 +207,7 @@ router.post("/update", authMiddleware, async (req, res) => {
 
     const userData = (await queryOne("SELECT id, email, display_name, email_verified_at FROM users WHERE id = ?", [user.id])) as any;
     const token = generateToken(userData.id, userData.email);
-    res.json({ token, user: userPayload(userData) });
+    res.json({ token, user: userPayload(userData, { isSuperAdmin: await isSuperAdminAccount(userData.id, userData.email) }) });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Update failed" });
@@ -201,7 +223,7 @@ router.post("/verify-email", async (req, res) => {
     if (!userId) return res.status(400).json({ error: "Ce lien de confirmation est invalide ou a expiré." });
     await query("UPDATE users SET email_verified_at = COALESCE(email_verified_at, NOW()) WHERE id = ?", [userId]);
     const userData = (await queryOne("SELECT id, email, display_name, email_verified_at FROM users WHERE id = ?", [userId])) as any;
-    res.json({ token: generateToken(userData.id, userData.email), user: userPayload(userData) });
+    res.json({ token: generateToken(userData.id, userData.email), user: userPayload(userData, { isSuperAdmin: await isSuperAdminAccount(userData.id, userData.email) }) });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Verification failed" });
@@ -267,7 +289,7 @@ router.post("/reset-password", async (req, res) => {
       userId,
     ]);
     const userData = (await queryOne("SELECT id, email, display_name, email_verified_at FROM users WHERE id = ?", [userId])) as any;
-    res.json({ token: generateToken(userData.id, userData.email), user: userPayload(userData) });
+    res.json({ token: generateToken(userData.id, userData.email), user: userPayload(userData, { isSuperAdmin: await isSuperAdminAccount(userData.id, userData.email) }) });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Reset failed" });

@@ -1,0 +1,174 @@
+import { API_BASE_URL, getStoredToken, storeToken } from "./apiClient";
+import { clearGamesStorage } from "./gamesBootstrap";
+
+/** Compte client tel que renvoyé par `GET /api/admin/accounts`. */
+export type AdminAccount = {
+  id: string;
+  email: string;
+  display_name: string | null;
+  full_name: string | null;
+  phone: string | null;
+  role: string | null;
+  created_at: string | null;
+  email_verified_at: string | null;
+  phone_verified_at: string | null;
+  onboarding_completed_at: string | null;
+  last_login_at: string | null;
+  org_id: string | null;
+  org_name: string | null;
+  business_name: string | null;
+  plan_name: string | null;
+  subscription_status: string | null;
+  billing_interval: string | null;
+  amount_cents: number | null;
+  currency: string | null;
+  current_period_end: string | null;
+  next_billing_at: string | null;
+  cancel_at_period_end: boolean;
+  stripe_customer_id: string | null;
+  stripe_subscription_id: string | null;
+  latest_invoice_status: string | null;
+  games_count: number | null;
+  players_count: number | null;
+  spins_count: number | null;
+  wins_count: number | null;
+  redeemed_count: number | null;
+  last_spin_at: string | null;
+};
+
+export type AdminAccountDetail = {
+  account: AdminAccount;
+  business: Record<string, unknown> | null;
+  games: Array<{ id: string; name: string | null; is_active: boolean | number | null; created_at: string | null }>;
+};
+
+/** Clé où l'on garde la session super admin pendant une prise en main. */
+const ADMIN_RETURN_TOKEN_KEY = "revyu.adminReturnToken";
+
+async function adminRequest<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    ...init,
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${getStoredToken() ?? ""}`,
+      ...(init?.headers ?? {}),
+    },
+  });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(typeof payload?.error === "string" ? payload.error : `Erreur ${response.status}`);
+  }
+  return payload as T;
+}
+
+export async function fetchAdminAccounts(): Promise<AdminAccount[]> {
+  const { accounts } = await adminRequest<{ accounts: AdminAccount[] }>("/api/admin/accounts");
+  return accounts ?? [];
+}
+
+export function fetchAdminAccount(id: string): Promise<AdminAccountDetail> {
+  return adminRequest<AdminAccountDetail>(`/api/admin/accounts/${encodeURIComponent(id)}`);
+}
+
+/**
+ * Prend la main sur un compte client : garde la session admin de côté, ouvre une session
+ * de 2 h sur le compte ciblé et recharge l'application sur son tableau de bord.
+ */
+export async function startImpersonation(userId: string): Promise<void> {
+  const adminToken = getStoredToken();
+  const { token } = await adminRequest<{ token: string }>("/api/admin/impersonate", {
+    method: "POST",
+    body: JSON.stringify({ userId }),
+  });
+  if (adminToken) window.localStorage.setItem(ADMIN_RETURN_TOKEN_KEY, adminToken);
+  clearGamesStorage(window.localStorage);
+  storeToken(token);
+  window.location.assign("/dashboard");
+}
+
+export function hasAdminReturnToken(): boolean {
+  try {
+    return Boolean(window.localStorage.getItem(ADMIN_RETURN_TOKEN_KEY));
+  } catch {
+    return false;
+  }
+}
+
+/** Termine la prise en main et restaure la session super admin. */
+export function stopImpersonation(): void {
+  const adminToken = window.localStorage.getItem(ADMIN_RETURN_TOKEN_KEY);
+  window.localStorage.removeItem(ADMIN_RETURN_TOKEN_KEY);
+  clearGamesStorage(window.localStorage);
+  if (adminToken) {
+    storeToken(adminToken);
+    window.location.assign("/super-admin");
+  } else {
+    window.location.assign("/login");
+  }
+}
+
+/** Oublie la session admin mise de côté (appelé à la déconnexion). */
+export function forgetAdminReturnToken(): void {
+  try {
+    window.localStorage.removeItem(ADMIN_RETURN_TOKEN_KEY);
+  } catch {
+    // ignore
+  }
+}
+
+/* ─────────────────────────── Présentation ─────────────────────────── */
+
+export type SubscriptionBucket = "active" | "trial" | "trial_expired" | "at_risk" | "canceled" | "none";
+
+/** Classe un compte selon l'état de son abonnement Stripe. */
+export function subscriptionBucket(account: Pick<AdminAccount, "subscription_status" | "current_period_end">, now = Date.now()): SubscriptionBucket {
+  const status = (account.subscription_status ?? "").trim();
+  if (!status) return "none";
+  if (status === "active") return "active";
+  if (status === "trialing") {
+    const end = account.current_period_end ? Date.parse(account.current_period_end) : NaN;
+    return Number.isFinite(end) && end <= now ? "trial_expired" : "trial";
+  }
+  if (["past_due", "unpaid", "incomplete", "incomplete_expired"].includes(status)) return "at_risk";
+  if (status === "canceled") return "canceled";
+  return "none";
+}
+
+export const SUBSCRIPTION_BUCKET_LABELS: Record<SubscriptionBucket, string> = {
+  active: "Abonnement actif",
+  trial: "Essai en cours",
+  trial_expired: "Essai expiré",
+  at_risk: "Paiement en échec",
+  canceled: "Résilié",
+  none: "Sans abonnement",
+};
+
+/** Revenu mensuel récurrent estimé d'un compte (en centimes). */
+export function monthlyRevenueCents(account: Pick<AdminAccount, "subscription_status" | "amount_cents" | "billing_interval">): number {
+  if (account.subscription_status !== "active" || !account.amount_cents) return 0;
+  return account.billing_interval === "year" ? Math.round(account.amount_cents / 12) : account.amount_cents;
+}
+
+export function formatEuros(cents: number | null | undefined, currency = "eur"): string {
+  if (cents == null) return "—";
+  return new Intl.NumberFormat("fr-FR", { style: "currency", currency: (currency || "eur").toUpperCase() }).format(cents / 100);
+}
+
+export function formatAdminDate(value: string | null | undefined, withTime = false): string {
+  if (!value) return "—";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "—";
+  return new Intl.DateTimeFormat("fr-FR", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    ...(withTime ? { hour: "2-digit", minute: "2-digit" } : {}),
+  }).format(date);
+}
+
+/** Étape du parcours client (inscription → e-mail → onboarding). */
+export function accountStage(account: Pick<AdminAccount, "email_verified_at" | "onboarding_completed_at">): string {
+  if (!account.email_verified_at) return "E-mail non confirmé";
+  if (!account.onboarding_completed_at) return "Onboarding en cours";
+  return "Compte configuré";
+}

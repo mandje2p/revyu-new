@@ -1,0 +1,128 @@
+import { Router, type NextFunction, type Response } from "express";
+import { query, queryOne } from "../lib/db.js";
+import { authMiddleware, generateImpersonationToken, type AuthRequest } from "../middleware/auth.js";
+import { isSuperAdminAccount } from "../lib/superAdmin.js";
+
+/**
+ * Espace super admin : liste de tous les comptes clients du SaaS (infos, établissement,
+ * abonnement Stripe, activité) et prise en main d'un compte pour le débogage.
+ */
+const router = Router();
+
+/** Réservé aux super admins, et jamais depuis une session de prise en main. */
+async function requireSuperAdmin(req: AuthRequest, res: Response, next: NextFunction) {
+  const user = req.user;
+  if (!user || user.imp) return res.status(403).json({ error: "Accès réservé au super admin" });
+  try {
+    if (!(await isSuperAdminAccount(user.id, user.email))) {
+      return res.status(403).json({ error: "Accès réservé au super admin" });
+    }
+    next();
+  } catch (error) {
+    next(error);
+  }
+}
+
+router.use("/admin", authMiddleware, (req, res, next) => void requireSuperAdmin(req as AuthRequest, res, next));
+
+type AccountRow = Record<string, unknown> & { id: string; org_id: string | null };
+
+// Une ligne par compte : son organisation principale (première adhésion), l'abonnement
+// de cette organisation et quelques compteurs d'activité.
+const ACCOUNTS_SQL = `
+  SELECT
+    u.id, u.email, u.display_name, u.created_at, u.email_verified_at, u.last_login_at,
+    p.role, p.full_name, p.phone, p.phone_verified_at, p.onboarding_completed_at,
+    m.org_id, o.name AS org_name, o.created_at AS org_created_at,
+    b.plan_name, b.subscription_status, b.billing_interval, b.amount_cents, b.currency,
+    b.current_period_end, b.next_billing_at, b.cancel_at_period_end, b.stripe_customer_id,
+    b.stripe_subscription_id, b.latest_invoice_status, b.last_webhook_received_at,
+    (SELECT COUNT(*) FROM games g WHERE g.org_id = m.org_id) AS games_count,
+    (SELECT COUNT(*) FROM players pl WHERE pl.org_id = m.org_id) AS players_count,
+    (SELECT COUNT(*) FROM spins s WHERE s.org_id = m.org_id) AS spins_count,
+    (SELECT COUNT(*) FROM wins w WHERE w.org_id = m.org_id) AS wins_count,
+    (SELECT COUNT(*) FROM wins w WHERE w.org_id = m.org_id AND w.redeemed_at IS NOT NULL) AS redeemed_count,
+    (SELECT MAX(s.created_at) FROM spins s WHERE s.org_id = m.org_id) AS last_spin_at
+  FROM users u
+  LEFT JOIN profiles p ON p.id = u.id
+  LEFT JOIN memberships m ON m.id = (
+    SELECT m2.id FROM memberships m2 WHERE m2.user_id = u.id ORDER BY m2.created_at ASC, m2.id ASC LIMIT 1
+  )
+  LEFT JOIN orgs o ON o.id = m.org_id
+  LEFT JOIN org_billing_subscriptions b ON b.org_id = m.org_id
+`;
+
+function normalizeAccount(row: AccountRow) {
+  const numbers = ["amount_cents", "games_count", "players_count", "spins_count", "wins_count", "redeemed_count"];
+  const next: Record<string, unknown> = { ...row };
+  for (const key of numbers) next[key] = row[key] == null ? null : Number(row[key]);
+  next.cancel_at_period_end = Boolean(row.cancel_at_period_end);
+  return next;
+}
+
+/** Lit la fiche établissement (clé `orgConfigs` la plus récente) d'une organisation. */
+async function loadBusinessConfig(orgId: string | null) {
+  if (!orgId) return null;
+  const row = (await queryOne(
+    "SELECT data FROM configs WHERE org_id = ? AND `key` = 'orgConfigs' ORDER BY version DESC, created_at DESC LIMIT 1",
+    [orgId],
+  )) as { data?: unknown } | null;
+  if (!row?.data) return null;
+  try {
+    return typeof row.data === "string" ? JSON.parse(row.data) : row.data;
+  } catch {
+    return null;
+  }
+}
+
+router.get("/admin/accounts", async (_req, res) => {
+  try {
+    const rows = (await query(`${ACCOUNTS_SQL} ORDER BY u.created_at DESC`)) as AccountRow[];
+    const accounts = await Promise.all(
+      rows.map(async (row) => {
+        const business = await loadBusinessConfig(row.org_id);
+        return { ...normalizeAccount(row), business_name: business?.name ?? null };
+      }),
+    );
+    res.json({ accounts });
+  } catch (error) {
+    console.error("admin/accounts", error);
+    res.status(500).json({ error: "Impossible de charger les comptes" });
+  }
+});
+
+router.get("/admin/accounts/:id", async (req, res) => {
+  try {
+    const row = (await queryOne(`${ACCOUNTS_SQL} WHERE u.id = ?`, [req.params.id])) as AccountRow | null;
+    if (!row) return res.status(404).json({ error: "Compte introuvable" });
+    const [business, games] = await Promise.all([
+      loadBusinessConfig(row.org_id),
+      row.org_id
+        ? query("SELECT id, name, is_active, created_at FROM games WHERE org_id = ? ORDER BY created_at ASC", [row.org_id])
+        : Promise.resolve([]),
+    ]);
+    res.json({ account: { ...normalizeAccount(row), business_name: business?.name ?? null }, business, games });
+  } catch (error) {
+    console.error("admin/accounts/:id", error);
+    res.status(500).json({ error: "Impossible de charger le compte" });
+  }
+});
+
+/** Ouvre une session de 2 h sur le compte client ; le jeton garde la trace du super admin (`imp`). */
+router.post("/admin/impersonate", async (req, res) => {
+  try {
+    const admin = (req as AuthRequest).user!;
+    const userId = typeof req.body?.userId === "string" ? req.body.userId : "";
+    const target = (await queryOne("SELECT id, email FROM users WHERE id = ?", [userId])) as { id: string; email: string } | null;
+    if (!target) return res.status(404).json({ error: "Compte introuvable" });
+    if (target.id === admin.id) return res.status(400).json({ error: "Vous êtes déjà connecté à ce compte" });
+
+    console.log(`[admin] ${admin.email} prend la main sur ${target.email}`);
+    res.json({ token: generateImpersonationToken(target.id, target.email, admin.id), user: { id: target.id, email: target.email } });
+  } catch (error) {
+    console.error("admin/impersonate", error);
+    res.status(500).json({ error: "Impossible de prendre la main sur ce compte" });
+  }
+});
+
+export default router;
