@@ -15,6 +15,7 @@ import {
   VERIFY_PHONE_PATH,
   sanitizeInternalRedirectPath,
 } from "../lib/routes";
+import { NinaLoader } from "../components/NinaLoader";
 
 /**
  * Page de vérification OTP du téléphone requise pour sécuriser l'accès aux écrans privés admin.
@@ -176,18 +177,11 @@ export const VerifyPhone = (): JSX.Element => {
   };
 
   if (isProfileLoading && !profile) {
-    return (
-      <div className="min-h-screen bg-[linear-gradient(180deg,#FFFFFF_0%,#DED7EE_100%)] flex items-center justify-center">
-        <div className="text-center">
-          <div className="w-8 h-8 border-2 border-[#C4BAD9] border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-          <p className="text-[#6b7280] text-[14px]">Préparation de votre espace sécurisé...</p>
-        </div>
-      </div>
-    );
+    return <NinaLoader />;
   }
 
   return (
-    <div className="min-h-screen bg-[linear-gradient(180deg,#FFFFFF_0%,#DED7EE_100%)] flex items-center justify-center p-4">
+    <div className="min-h-screen bg-nina-bg flex items-center justify-center p-4">
       <div className="w-full max-w-md bg-white rounded-3xl shadow-2xl overflow-hidden p-10">
         <div className="flex justify-center mb-8">
           <img src="/revyulogo.png" alt="Revyu Logo" className="h-12 w-auto object-contain" />

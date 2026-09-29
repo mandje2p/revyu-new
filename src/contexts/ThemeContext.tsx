@@ -228,6 +228,11 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   // Load saved theme from localStorage on mount
   useEffect(() => {
     const savedThemeId = localStorage.getItem('selectedTheme');
+    // L'UI Nina n'existe qu'en bordeaux : on ignore un ancien thème (violet…) resté dans le navigateur.
+    if (savedThemeId && savedThemeId !== 'bordeaux') {
+      localStorage.removeItem('selectedTheme');
+      return;
+    }
     if (savedThemeId) {
       const savedTheme = themes.find(theme => theme.id === savedThemeId);
       if (savedTheme) {

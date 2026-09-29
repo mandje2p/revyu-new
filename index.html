@@ -9,7 +9,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Nina" />
     <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="theme-color" content="#212121" />
+    <meta name="theme-color" content="#F3E7D7" />
     <meta name="description" content="Vos clients scannent un QR code, laissent un avis ou s'abonnent à vos réseaux, puis tournent la roue pour gagner un cadeau à récupérer chez vous." />
     <meta property="og:title" content="Nina · Plus d'avis Google et de clients fidèles, en un scan" />
     <meta property="og:description" content="Vos clients scannent un QR code, laissent un avis ou s'abonnent à vos réseaux, puis tournent la roue pour gagner un cadeau à récupérer chez vous." />
@@ -27,13 +27,39 @@
       @import url("https://fonts.googleapis.com/css2?family=Caprasimo&family=Figtree:wght@400;600;700;800&display=swap");
     </style>
     <link href="/tailwind.css" rel="stylesheet" />
+    <style>
+      /* Avant le démarrage de React : fond beige Nina + tête de Nina (même rendu que NinaLoader). */
+      html,
+      body {
+        background: #f3e7d7;
+      }
+      .boot-loader {
+        display: flex;
+        min-height: 100vh;
+        min-height: 100dvh;
+        align-items: center;
+        justify-content: center;
+      }
+      .boot-loader img {
+        width: 140px;
+        height: auto;
+        animation: boot-vibrate 1.6s ease-in-out infinite;
+      }
+      @keyframes boot-vibrate {
+        0%, 100% { transform: translateX(0) translateY(0) rotate(0); }
+        20% { transform: translateX(-1px) translateY(0.5px) rotate(-1.5deg); }
+        40% { transform: translateX(1px) translateY(-0.5px) rotate(1.5deg); }
+        60% { transform: translateX(-0.5px) translateY(0.5px) rotate(-1deg); }
+        80% { transform: translateX(0.5px) translateY(-0.5px) rotate(1deg); }
+      }
+    </style>
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" type="image/jpg" sizes="192x192" href="/icons/nina-192.jpg" />
     <link rel="icon" type="image/jpg" sizes="512x512" href="/icons/nina-512.jpg" />
     <link rel="apple-touch-icon" href="/icons/nina-192.jpg" />
   </head>
   <body>
-    <div id="app"></div>
+    <div id="app"><div class="boot-loader" aria-label="Chargement"><img src="/icons/ninalogo-head.png" alt="" /></div></div>
     <script type="module" src="/src/index.tsx"></script>
   </body>
 </html>

@@ -3,6 +3,7 @@ import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { AUTH_ENTRY_PATH, ONBOARDING_PATH, VERIFY_EMAIL_PATH } from '../lib/routes';
 import { isSuperAdminUser } from '../lib/superAdmin';
+import { NinaLoader } from './NinaLoader';
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -34,15 +35,7 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
   const isSuperAdmin = isSuperAdminUser(user);
 
   if (isLoading || (isAuthenticated && (isProfileLoading || isWorkspaceLoading))) {
-    return (
-      <div className="min-h-screen bg-[#FDF1E6] flex items-center justify-center">
-        <img
-          src="/icons/ninalogo-head.png"
-          alt="Nina"
-          className="mx-auto h-auto w-[140px] object-contain animate-vibrate"
-        />
-      </div>
-    );
+    return <NinaLoader />;
   }
 
   if (!isAuthenticated) {

@@ -1,6 +1,7 @@
 import React from "react";
 import { Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
+import { NinaLoader } from "./NinaLoader";
 import {
   AUTH_ALIAS_PATH,
   AUTH_CALLBACK_PATH,
@@ -48,14 +49,7 @@ export const PublicAuthRoute = ({ children }: PublicAuthRouteProps): JSX.Element
   });
 
   if (isLoading || (isAuthenticated && isProfileLoading)) {
-    return (
-      <div className="min-h-screen bg-[linear-gradient(180deg,#FFFFFF_0%,#DED7EE_100%)] flex items-center justify-center">
-        <div className="text-center">
-          <div className="w-8 h-8 border-2 border-[#C4BAD9] border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-          <p className="text-[#6b7280] text-[14px]">Loading...</p>
-        </div>
-      </div>
-    );
+    return <NinaLoader />;
   }
 
   if (!isAuthenticated) {

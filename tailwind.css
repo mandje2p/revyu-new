@@ -4,27 +4,26 @@
 
 /* Theme CSS Variables */
 :root {
-  --theme-primary: #C4BAD9;
-  --theme-primary-hover: #B8A8D1;
-  --theme-primary-light: #ECE8F3;
-  --theme-secondary: #9C27B0;
-  --theme-accent: #7C3AED;
-  --theme-background: linear-gradient(180deg,#FFFFFF_0%,#DED7EE_100%);
-  --theme-background-gradient: linear-gradient(180deg, #ECE8F3 0%, #C4BAD9 100%);
-  --theme-background-gradient-dark: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  --theme-page-background: linear-gradient(180deg, #ECE8F3 0%, #C4BAD9 100%);
-  --theme-content-background: #ECE8F3;
-  --theme-chart-color: #C4BAD9;
-  --theme-chart-color-secondary: #B8A8D1;
-  --theme-icon-color: #C4BAD9;
-  --theme-card-background: #F4F4F4;
+  /* Valeurs par défaut = thème Nina (bordeaux / beige), appliquées avant même le démarrage de React. */
+  --theme-primary: #791F1D;
+  --theme-primary-hover: #5C1614;
+  --theme-primary-light: #FDF2E6;
+  --theme-secondary: #791F1D;
+  --theme-accent: #791F1D;
+  --theme-background: #F3E7D7;
+  --theme-background-gradient: #F3E7D7;
+  --theme-background-gradient-dark: #791F1D;
+  --theme-page-background: #F3E7D7;
+  --theme-content-background: #F3E7D7;
+  --theme-chart-color: #791F1D;
+  --theme-chart-color-secondary: #5C1614;
+  --theme-icon-color: #791F1D;
+  --theme-card-background: transparent;
   --theme-text: #2d2d2d;
   --theme-text-secondary: #6b7280;
-  --theme-border: #e0e0e0;
-  --theme-sidebar: #212121;
-  --theme-sidebar-hover: #323231;
-  --theme-shell-button: #24173f;
-  --theme-shell-button-hover: #1a102f;
+  --theme-border: #D9CCC0;
+  --theme-sidebar: #791F1D;
+  --theme-sidebar-hover: #5C1614;
 }
 
 /* Theme-aware utility classes */
