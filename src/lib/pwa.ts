@@ -17,6 +17,19 @@ export function registerPwaServiceWorker(): void {
   if (typeof navigator === "undefined") return;
   if (!("serviceWorker" in navigator) || typeof navigator.serviceWorker?.register !== "function") return;
 
+  // En dev, un SW met en cache un index.html sans le préambule Vite/React
+  // (page blanche "can't detect preamble") : on désinscrit et on purge.
+  if (import.meta.env.DEV && import.meta.env.MODE !== "test") {
+    navigator.serviceWorker
+      .getRegistrations?.()
+      .then((regs) => regs.forEach((r) => r.unregister()))
+      .catch(() => {});
+    if (typeof caches !== "undefined") {
+      caches.keys().then((keys) => keys.forEach((k) => caches.delete(k))).catch(() => {});
+    }
+    return;
+  }
+
   const register = () => {
     navigator.serviceWorker
       .register("/sw.js", { scope: "/" })
