@@ -223,10 +223,16 @@ export const useAuth = (): AuthContextType => {
  *   <App />
  * </AuthProvider>
  */
+/** Délai max de préparation de l'espace avant d'afficher quand même l'application. */
+const WORKSPACE_READY_TIMEOUT_MS = 8000;
+
 export const AuthProvider = ({ children }: { children: ReactNode }): JSX.Element => {
   const [user, setUser] = useState<ApiUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [workspaceReadyFor, setWorkspaceReadyFor] = useState<string | null>(null);
+  // Comptes dont l'espace (org + jeu sélectionné) est prêt. Un ensemble plutôt qu'un seul id : si la session change
+  // pendant la préparation (ex. lien de confirmation ouvert dans un navigateur déjà connecté à un autre compte),
+  // la fin de la préparation de l'ancien compte ne doit pas bloquer le nouveau.
+  const [workspaceReadyIds, setWorkspaceReadyIds] = useState<ReadonlySet<string>>(() => new Set());
   const [profile, setProfile] = useState<AuthProfile | null>(null);
   const [isProfileLoading, setIsProfileLoading] = useState(false);
   const exchangeInFlightRef = useRef<Promise<void> | null>(null);
@@ -349,6 +355,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }): JSX.Element
     ensureOrgForUserIdRef.current = user.id;
     const currentUser = { id: user.id, email: user.email } as any;
     const userId = user.id;
+    const markReady = () =>
+      setWorkspaceReadyIds((ids) => (ids.has(userId) ? ids : new Set(ids).add(userId)));
+    // Filet de sécurité : si l'API ne répond pas, on n'immobilise pas l'écran de chargement indéfiniment.
+    const safetyTimer = window.setTimeout(markReady, WORKSPACE_READY_TIMEOUT_MS);
     (async () => {
       const orgId = await ensureDefaultOrgForUser(db, currentUser);
       if (!orgId) return;
@@ -368,7 +378,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }): JSX.Element
     })()
       .catch(() => null)
       // Les pages lisent le jeu sélectionné au montage : on ne les affiche qu'une fois l'espace prêt.
-      .finally(() => setWorkspaceReadyFor(userId));
+      .finally(() => {
+        window.clearTimeout(safetyTimer);
+        markReady();
+      });
   }, [user?.id]);
 
   /**
@@ -516,7 +529,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }): JSX.Element
       profile,
       isLoading,
       isProfileLoading,
-      isWorkspaceLoading: Boolean(user?.id) && workspaceReadyFor !== user?.id,
+      isWorkspaceLoading: Boolean(user?.id) && !workspaceReadyIds.has(user?.id ?? ""),
       isAuthenticated: Boolean(user),
       isPhoneVerified: Boolean(profile?.phone_verified_at),
       isOnboardingComplete: Boolean(profile?.onboarding_completed_at),
@@ -533,7 +546,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }): JSX.Element
       forgotPassword,
       refreshProfile,
     }),
-    [user, session?.access_token, profile, isLoading, isProfileLoading, workspaceReadyFor, refreshProfile],
+    [user, session?.access_token, profile, isLoading, isProfileLoading, workspaceReadyIds, refreshProfile],
   );
 
   return createElement(AuthContext.Provider, { value }, children);

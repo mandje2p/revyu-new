@@ -1,4 +1,5 @@
-const CACHE_NAME = "revyu-app-shell-v3";
+// v4 : purge les anciens caches, qui contenaient des réponses d'API (données périmées après confirmation d'e-mail, etc.).
+const CACHE_NAME = "revyu-app-shell-v4";
 const APP_SHELL = ["/", "/index.html", "/manifest.webmanifest", "/fortune-wheel.html", "/icons/icon-192.png", "/icons/icon-512.png"];
 
 self.addEventListener("install", (event) => {
@@ -36,6 +37,9 @@ self.addEventListener("fetch", (event) => {
 
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+  // Jamais de cache pour l'API : les réponses dépendent du compte connecté et doivent toujours être fraîches.
+  if (url.pathname.startsWith("/api/")) return;
+  if (request.headers.has("Authorization")) return;
 
   if (request.mode === "navigate") {
     event.respondWith(
@@ -53,6 +57,9 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  // Seuls les fichiers statiques sont mis en cache (bundles versionnés, images, polices, icônes).
+  if (!isStaticAsset(url.pathname)) return;
+
   event.respondWith(
     caches.match(request).then((cachedResponse) => {
       const networkRequest = fetch(request)
@@ -69,3 +76,7 @@ self.addEventListener("fetch", (event) => {
     }),
   );
 });
+
+function isStaticAsset(pathname) {
+  return pathname.startsWith("/assets/") || /\.(?:js|css|png|jpe?g|webp|svg|gif|ico|woff2?|ttf|webmanifest)$/i.test(pathname);
+}
