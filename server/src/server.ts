@@ -9,6 +9,7 @@ import actionsRoutes from "./routes/actions.js";
 import spinsRoutes from "./routes/spins.js";
 import dbRoutes from "./routes/db.js";
 import billingRoutes from "./routes/billing.js";
+import stripeRoutes, { stripeWebhookRouter } from "./routes/stripe.js";
 import googlePlacesSearch from "./routes/vendor/google-places-search.js";
 import googlePlacesDetails from "./routes/vendor/google-places-details.js";
 import { pool } from "./lib/db.js";
@@ -17,6 +18,8 @@ import { ensureSchema } from "./lib/schema.js";
 const app = express();
 const PORT = process.env.PORT || 3001;
 
+// Le webhook Stripe a besoin du corps brut : monté avant le parseur JSON.
+app.use("/api", stripeWebhookRouter);
 app.use(express.json({ limit: "10mb" }));
 app.use(cors({
   origin: process.env.CORS_ORIGINS ? process.env.CORS_ORIGINS.split(",") : ["http://localhost:3000", "http://localhost:5173", "https://app.revyu.co"],
@@ -32,6 +35,7 @@ app.use("/api/games", spinsRoutes);
 app.use("/api/orgs", actionsRoutes);
 app.use("/api/db", dbRoutes);
 app.use("/api", billingRoutes);
+app.use("/api", stripeRoutes);
 app.post("/api/google-places-search", (req, res) => googlePlacesSearch(req as any, res as any));
 app.post("/api/google-places-details", (req, res) => googlePlacesDetails(req as any, res as any));
 

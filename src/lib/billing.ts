@@ -169,7 +169,7 @@ async function postBillingAction(
   accessToken: string,
   payload: { returnPath?: string; cancelPath?: string; plan?: BillingPlanCode },
 ): Promise<{ url: string }> {
-  const response = await fetch(path, {
+  const response = await fetch(`${API_BASE_URL}${path}`, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${accessToken}`,

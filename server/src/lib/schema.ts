@@ -54,6 +54,10 @@ const COLUMNS: ColumnSpec[] = [
   ["org_billing_subscriptions", "checkout_completed_at", "TIMESTAMP NULL"],
   ["org_billing_subscriptions", "latest_invoice_status", "VARCHAR(50) NULL"],
   ["org_billing_subscriptions", "last_webhook_received_at", "TIMESTAMP NULL"],
+  ["org_billing_subscriptions", "current_period_start", "TIMESTAMP NULL"],
+  ["org_billing_subscriptions", "latest_invoice_id", "VARCHAR(100) NULL"],
+  ["org_billing_subscriptions", "last_webhook_event_id", "VARCHAR(100) NULL"],
+  ["org_billing_subscriptions", "last_webhook_event_type", "VARCHAR(100) NULL"],
 ];
 
 export async function ensureSchema(): Promise<void> {
