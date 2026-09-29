@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="_ds/organic-3dfdc0fc-ed79-47bc-94ec-e9c7541a4f43/styles.css">
+<script src="_ds/organic-3dfdc0fc-ed79-47bc-94ec-e9c7541a4f43/_ds_bundle.js"></script>
+<style>body{margin:0;background:#F3E7D7;color:#201e1d;font-family:Figtree,system-ui,sans-serif}a{color:#7B1F1F}a:hover{color:#5F1717}input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}input[type=number]{-moz-appearance:textfield}button{font-family:Figtree,system-ui,sans-serif}</style>
+</helmet>
+<div style="display:flex;align-items:flex-start;min-height:100vh;background:#F3E7D7">
+
+<aside style="position:sticky;top:16px;flex:none;width:272px;height:calc(100vh - 32px);margin:16px;background:#7B1F1F;border-radius:28px;padding:20px 14px 16px;display:flex;flex-direction:column;gap:4px;overflow-y:auto;color:#F6E4DF">
+  <div style="display:flex;align-items:center;justify-content:space-between;flex:none;padding:4px 8px 20px">
+    <div style="display:flex;align-items:center;gap:10px">
+      <div style="width:40px;height:40px;border-radius:50%;background:#FBF4EB;display:grid;place-items:center;color:#7B1F1F;font-family:Caprasimo,serif;font-size:20px">N</div>
+      <span style="font-family:Caprasimo,serif;font-size:26px;color:#FBF4EB;line-height:1">Nina</span>
+    </div>
+    <button style="width:34px;height:34px;border-radius:50%;border:0;background:rgba(251,244,235,.12);color:#FBF4EB;display:grid;place-items:center;cursor:pointer" style-hover="background:rgba(251,244,235,.22)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"></path></svg></button>
+  </div>
+
+  <button onClick="{{ go.dash }}" style="display:flex;align-items:center;gap:12px;flex:none;height:46px;padding:0 14px;border:0;border-radius:999px;cursor:pointer;font-size:15px;font-weight:600;text-align:left;background:{{ nb.dash }};color:{{ nc.dash }};transition:background .2s,color .2s" style-hover="box-shadow:inset 0 0 0 999px rgba(255,255,255,.07)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect></svg>Tableau de bord</button>
+
+  <button onClick="{{ togglePerf }}" style="display:flex;align-items:center;gap:12px;flex:none;height:46px;padding:0 14px;border:0;border-radius:999px;cursor:pointer;font-size:15px;font-weight:600;background:transparent;color:#F6E4DF" style-hover="background:rgba(255,255,255,.07)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"></path><path d="M18 17V9"></path><path d="M13 17V5"></path><path d="M8 17v-3"></path></svg><span style="flex:1;text-align:left">Performance</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round" style="transform:{{ perfChevron }};transition:transform .25s"><path d="m6 9 6 6 6-6"></path></svg></button>
+
+  <sc-if value="{{ perfOpen }}" hint-placeholder-val="{{ true }}">
+    <div style="display:flex;flex-direction:column;flex:none;gap:2px;margin:0 0 6px 23px;padding-left:12px;border-left:2px solid rgba(251,244,235,.16)">
+      <button onClick="{{ go.perf }}" style="height:38px;padding:0 14px;border:0;border-radius:999px;cursor:pointer;font-size:14px;font-weight:600;text-align:left;background:{{ nb.perf }};color:{{ nc.perf }};transition:background .2s" style-hover="box-shadow:inset 0 0 0 999px rgba(255,255,255,.07)">Vue d'ensemble</button>
+      <button onClick="{{ go.actions }}" style="height:38px;padding:0 14px;border:0;border-radius:999px;cursor:pointer;font-size:14px;font-weight:600;text-align:left;background:{{ nb.actions }};color:{{ nc.actions }};transition:background .2s" style-hover="box-shadow:inset 0 0 0 999px rgba(255,255,255,.07)">Actions à réaliser</button>
+      <button onClick="{{ go.jeu }}" style="height:38px;padding:0 14px;border:0;border-radius:999px;cursor:pointer;font-size:14px;font-weight:600;text-align:left;background:{{ nb.jeu }};color:{{ nc.jeu }};transition:background .2s" style-hover="box-shadow:inset 0 0 0 999px rgba(255,255,255,.07)">Jeu &amp; personnalisation</button>
+      <button onClick="{{ go.gains }}" style="height:38px;padding:0 14px;border:0;border-radius:999px;cursor:pointer;font-size:14px;font-weight:600;text-align:left;background:{{ nb.gains }};color:{{ nc.gains }};transition:background .2s" style-hover="box-shadow:inset 0 0 0 999px rgba(255,255,255,.07)">Gains &amp; conditions</button>
+      <button onClick="{{ go.apercu }}" style="height:38px;padding:0 14px;border:0;border-radius:999px;cursor:pointer;font-size:14px;font-weight:600;text-align:left;background:{{ nb.apercu }};color:{{ nc.apercu }};transition:background .2s" style-hover="box-shadow:inset 0 0 0 999px rgba(255,255,255,.07)">Aperçu &amp; test</button>
+    </div>
+  </sc-if>
+
+  <button onClick="{{ go.avis }}" style="display:flex;align-items:center;gap:12px;flex:none;height:46px;padding:0 14px;border:0;border-radius:999px;cursor:pointer;font-size:15px;font-weight:600;text-align:left;background:{{ nb.avis }};color:{{ nc.avis }};transition:background .2s" style-hover="box-shadow:inset 0 0 0 999px rgba(255,255,255,.07)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>Avis &amp; réputation</button>
+  <button onClick="{{ go.users }}" style="display:flex;align-items:center;gap:12px;flex:none;height:46px;padding:0 14px;border:0;border-radius:999px;cursor:pointer;font-size:15px;font-weight:600;text-align:left;background:{{ nb.users }};color:{{ nc.users }};transition:background .2s" style-hover="box-shadow:inset 0 0 0 999px rgba(255,255,255,.07)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"></circle><path d="M4 21a8 8 0 0 1 16 0"></path></svg>Utilisateurs</button>
+  <button onClick="{{ go.company }}" style="display:flex;align-items:center;gap:12px;flex:none;height:46px;padding:0 14px;border:0;border-radius:999px;cursor:pointer;font-size:15px;font-weight:600;text-align:left;background:{{ nb.company }};color:{{ nc.company }};transition:background .2s" style-hover="box-shadow:inset 0 0 0 999px rgba(255,255,255,.07)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"></rect><path d="M9 22v-4h6v4"></path><path d="M8 6h.01M12 6h.01M16 6h.01M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01"></path></svg>Entreprise</button>
+  <button onClick="{{ go.faq }}" style="display:flex;align-items:center;gap:12px;flex:none;height:46px;padding:0 14px;border:0;border-radius:999px;cursor:pointer;font-size:15px;font-weight:600;text-align:left;background:{{ nb.faq }};color:{{ nc.faq }};transition:background .2s" style-hover="box-shadow:inset 0 0 0 999px rgba(255,255,255,.07)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><path d="M12 17h.01"></path></svg>FAQ</button>
+
+  <div style="margin-top:auto;flex:none;display:flex;flex-direction:column;gap:8px;padding-top:20px">
+    <div style="display:flex;align-items:center;gap:10px;padding:10px;border-radius:20px;background:rgba(251,244,235,.1)">
+      <div style="width:38px;height:38px;border-radius:50%;background:#FBF4EB;color:#7B1F1F;display:grid;place-items:center;font-weight:700;font-size:14px;flex:none">M</div>
+      <div style="flex:1;min-width:0">
+        <div style="font-size:13px;font-weight:600;color:#FBF4EB;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">mandje@heyjoy.fr</div>
+        <div style="display:inline-block;margin-top:3px;font-size:10px;font-weight:700;letter-spacing:.08em;padding:2px 8px;border-radius:999px;background:#E8C98F;color:#5F1717">PREMIUM</div>
+      </div>
+      <button title="Paramètres du compte" onClick="{{ go.settings }}" style="width:34px;height:34px;flex:none;border-radius:50%;border:0;background:{{ nb.settings }};color:{{ gearFg }};display:grid;place-items:center;cursor:pointer;transition:background .2s,transform .3s" style-hover="box-shadow:inset 0 0 0 999px rgba(255,255,255,.12);transform:rotate(45deg)"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"></path><circle cx="12" cy="12" r="3"></circle></svg></button>
+    </div>
+    <div style="display:flex;gap:6px">
+      <button style="flex:1;display:flex;align-items:center;gap:8px;height:40px;padding:0 14px;border:0;border-radius:999px;background:rgba(251,244,235,.1);color:#FBF4EB;font-size:13px;font-weight:600;cursor:pointer" style-hover="background:rgba(251,244,235,.18)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M2 12h20"></path><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg><span style="flex:1;text-align:left">Français</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"></path></svg></button>
+      <button title="Se déconnecter" onClick="{{ go.login }}" style="width:40px;height:40px;border-radius:50%;border:0;background:rgba(251,244,235,.1);color:#FBF4EB;display:grid;place-items:center;cursor:pointer" style-hover="background:rgba(251,244,235,.18)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><path d="m16 17 5-5-5-5"></path><path d="M21 12H9"></path></svg></button>
+    </div>
+  </div>
+</aside>
+
+<main ref="{{ mainRef }}" style="flex:1;min-width:0;padding:40px 40px 56px 16px">
+<div style="max-width:1240px">
+
+<!-- ========== TABLEAU DE BORD ========== -->
+<sc-if value="{{ is.dash }}" hint-placeholder-val="{{ true }}">
+  <header data-anim="" style="display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap;margin-bottom:28px">
+    <div style="max-width:640px">
+      <div style="font-size:13px;font-weight:700;color:#7B1F1F;margin-bottom:8px">Nomad</div>
+      <h1 style="font-family:Caprasimo,serif;font-weight:400;font-size:42px;line-height:1.08;margin:0 0 10px;letter-spacing:-.01em">Tableau de bord</h1>
+      <p style="margin:0;font-size:15px;color:#6B5F55;text-wrap:pretty">Suivi des interactions, de votre réputation Google et de la progression de votre dispositif.</p>
+    </div>
+    <button style="display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 20px;border:0;border-radius:999px;background:#EBD9C2;color:#7B1F1F;font-size:14px;font-weight:700;cursor:pointer;transition:background .15s" style-hover="background:#E3CCB0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>Ouvrir l'URL d'avis</button>
+  </header>
+
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-bottom:16px">
+    <div data-anim="" style="background:{{ hl.bg }};color:{{ hl.fg }};border-radius:28px;padding:24px;display:flex;flex-direction:column;gap:4px;min-height:164px">
+      <div style="font-size:13px;font-weight:700;opacity:.8">Participants</div>
+      <div style="font-family:Caprasimo,serif;font-size:52px;line-height:1.05">2</div>
+      <div style="margin-top:auto;font-size:13px;opacity:.8">Contacts captés dans l'écosystème</div>
+    </div>
+    <div data-anim="" style="background:#FBF4EB;border-radius:28px;padding:24px;display:flex;flex-direction:column;gap:4px;min-height:164px">
+      <div style="font-size:13px;font-weight:700;color:#6B5F55">Avis collectés</div>
+      <div style="font-family:Caprasimo,serif;font-size:52px;line-height:1.05;color:#201e1d">314</div>
+      <div style="margin-top:auto;font-size:13px;color:#6B5F55">Sur la fiche Google Nomad</div>
+    </div>
+    <div data-anim="" style="background:#FBF4EB;border-radius:28px;padding:24px;display:flex;flex-direction:column;gap:4px;min-height:164px">
+      <div style="font-size:13px;font-weight:700;color:#6B5F55">Note Google</div>
+      <div style="display:flex;align-items:baseline;gap:10px"><span style="font-family:Caprasimo,serif;font-size:52px;line-height:1.05">5.0</span><span style="color:#D99A2B;font-size:18px;letter-spacing:2px">★★★★★</span></div>
+      <div style="margin-top:auto;font-size:13px;color:#6B5F55">Moyenne publique détectée</div>
+    </div>
+    <div data-anim="" style="background:#FBF4EB;border-radius:28px;padding:24px;display:flex;flex-direction:column;gap:4px;min-height:164px">
+      <div style="font-size:13px;font-weight:700;color:#6B5F55">Progression</div>
+      <div style="font-family:Caprasimo,serif;font-size:52px;line-height:1.05">5/5</div>
+      <div style="margin-top:auto;display:flex;flex-direction:column;gap:8px">
+        <div style="display:flex;gap:4px"><span style="flex:1;height:6px;border-radius:999px;background:#7a8a5e"></span><span style="flex:1;height:6px;border-radius:999px;background:#7a8a5e"></span><span style="flex:1;height:6px;border-radius:999px;background:#7a8a5e"></span><span style="flex:1;height:6px;border-radius:999px;background:#7a8a5e"></span><span style="flex:1;height:6px;border-radius:999px;background:#7a8a5e"></span></div>
+        <div style="font-size:13px;color:#6B5F55">Business, avis, actions, gains et jeu</div>
+      </div>
+    </div>
+  </div>
+
+  <div style="display:flex;flex-wrap:wrap;gap:16px;align-items:stretch">
+    <section data-anim="" style="flex:2 1 520px;background:#FBF4EB;border-radius:28px;padding:28px">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:22px">
+        <h2 style="font-family:Caprasimo,serif;font-weight:400;font-size:22px;margin:0">Parcours client</h2>
+        <span style="font-size:13px;color:#6B5F55">30 derniers jours</span>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:14px">
+        <sc-for list="{{ funnel }}" as="f" hint-placeholder-count="4">
+          <div style="display:grid;grid-template-columns:160px minmax(0,1fr) 40px;gap:16px;align-items:center">
+            <span style="font-size:14px;font-weight:600">{{ f.label }}</span>
+            <div style="height:14px;border-radius:999px;background:#F0E2CF;overflow:hidden"><div data-grow="" style="height:100%;border-radius:999px;background:#7B1F1F;width:{{ f.w }};transform-origin:left"></div></div>
+            <span style="font-family:Caprasimo,serif;font-size:20px;text-align:right">{{ f.value }}</span>
+          </div>
+        </sc-for>
+      </div>
+    </section>
+    <section data-anim="" style="flex:1 1 300px;background:#FBF4EB;border-radius:28px;padding:28px">
+      <h2 style="font-family:Caprasimo,serif;font-weight:400;font-size:22px;margin:0 0 16px">Actions rapides</h2>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <sc-for list="{{ quick }}" as="q" hint-placeholder-count="3">
+          <button onClick="{{ q.go }}" style="display:flex;align-items:center;gap:14px;padding:12px 12px 12px 14px;border:0;border-radius:20px;background:#F3E7D7;cursor:pointer;text-align:left;transition:background .15s,transform .15s" style-hover="background:#EEDCC5;transform:translateX(2px)">
+            <span style="width:38px;height:38px;border-radius:50%;background:#7B1F1F;color:#FBF4EB;display:grid;place-items:center;flex:none"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"></path></svg></span>
+            <span style="flex:1;min-width:0"><span style="display:block;font-size:14px;font-weight:700;color:#201e1d">{{ q.title }}</span><span style="display:block;font-size:13px;color:#6B5F55">{{ q.sub }}</span></span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7B1F1F" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"></path></svg>
+          </button>
+        </sc-for>
+      </div>
+    </section>
+  </div>
+</sc-if>
+
+<!-- ========== PERFORMANCE ========== -->
+<sc-if value="{{ is.perf }}" hint-placeholder-val="{{ false }}">
+  <header data-anim="" style="display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap;margin-bottom:28px">
+    <div style="max-width:640px">
+      <div style="font-size:13px;font-weight:700;color:#7B1F1F;margin-bottom:8px">Performance</div>
+      <h1 style="font-family:Caprasimo,serif;font-weight:400;font-size:42px;line-height:1.08;margin:0 0 10px">Vue d'ensemble</h1>
+      <p style="margin:0;font-size:15px;color:#6B5F55;text-wrap:pretty">Pilotez l'activation des plateformes et la performance de votre jeu depuis un seul écran.</p>
+    </div>
+    <button style="display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 20px;border:0;border-radius:999px;background:#EBD9C2;color:#7B1F1F;font-size:14px;font-weight:700;cursor:pointer" style-hover="background:#E3CCB0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>Ouvrir l'URL d'avis</button>
+  </header>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-bottom:16px">
+    <sc-for list="{{ perfKpis }}" as="k" hint-placeholder-count="4">
+      <div data-anim="" style="background:#FBF4EB;border-radius:28px;padding:24px;display:flex;flex-direction:column;gap:6px">
+        <div style="font-size:13px;font-weight:700;color:#6B5F55">{{ k.label }}</div>
+        <div style="font-family:Caprasimo,serif;font-size:44px;line-height:1.05">{{ k.value }}</div>
+      </div>
+    </sc-for>
+  </div>
+  <section data-anim="" style="background:#FBF4EB;border-radius:28px;padding:28px">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:22px">
+      <div>
+        <h2 style="font-family:Caprasimo,serif;font-weight:400;font-size:22px;margin:0 0 4px">Plateformes</h2>
+        <p style="margin:0;font-size:14px;color:#6B5F55">Les liens saisis dans Business sont réutilisés automatiquement.</p>
+      </div>
+      <button onClick="{{ go.actions }}" style="display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 20px;border:0;border-radius:999px;background:#7B1F1F;color:#FBF4EB;font-size:14px;font-weight:700;cursor:pointer" style-hover="background:#691A1A"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5v14"></path></svg>Ajouter une action</button>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px">
+      <sc-for list="{{ platforms }}" as="p" hint-placeholder-count="5">
+        <div data-anim="" style="background:#F3E7D7;border-radius:22px;padding:18px;display:flex;flex-direction:column;gap:14px;min-height:150px">
+          <div style="display:flex;align-items:center;gap:10px">
+            <span style="width:36px;height:36px;border-radius:50%;background:#FBF4EB;color:#7B1F1F;display:grid;place-items:center;font-size:13px;font-weight:800">{{ p.short }}</span>
+            <span style="font-size:15px;font-weight:700">{{ p.name }}</span>
+          </div>
+          <div style="font-size:14px;color:#6B5F55">{{ p.goal }}</div>
+          <sc-if value="{{ p.active }}" hint-placeholder-val="{{ false }}">
+            <span style="margin-top:auto;align-self:flex-start;display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 14px;border-radius:999px;background:#E1E8D2;color:#4A5636;font-size:13px;font-weight:700"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg>Actif</span>
+          </sc-if>
+          <sc-if value="{{ p.inactive }}" hint-placeholder-val="{{ true }}">
+            <button onClick="{{ p.toggle }}" style="margin-top:auto;align-self:flex-start;height:32px;padding:0 16px;border:0;border-radius:999px;background:#FBF4EB;color:#7B1F1F;font-size:13px;font-weight:700;cursor:pointer" style-hover="background:#7B1F1F;color:#FBF4EB">Activer</button>
+          </sc-if>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+</sc-if>
+
+<!-- ========== ACTIONS ========== -->
+<sc-if value="{{ is.actions }}" hint-placeholder-val="{{ false }}">
+  <header data-anim="" style="display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap;margin-bottom:28px">
+    <div style="max-width:640px">
+      <div style="font-size:13px;font-weight:700;color:#7B1F1F;margin-bottom:8px">Performance</div>
+      <h1 style="font-family:Caprasimo,serif;font-weight:400;font-size:42px;line-height:1.08;margin:0 0 10px">Actions à réaliser</h1>
+      <p style="margin:0;font-size:15px;color:#6B5F55;text-wrap:pretty">Définissez l'ordre des actions demandées à vos clients avant qu'ils jouent. Les cibles sont préremplies depuis Business.</p>
+    </div>
+    <button onClick="{{ openModal }}" style="display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 20px;border:0;border-radius:999px;background:#7B1F1F;color:#FBF4EB;font-size:14px;font-weight:700;cursor:pointer;opacity:{{ actionsAddOpacity }}" style-hover="background:#691A1A"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5v14"></path></svg>Ajouter une action</button>
+  </header>
+  <div style="display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start">
+    <section data-anim="" style="flex:2 1 560px;background:#FBF4EB;border-radius:28px;padding:28px">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px">
+        <h2 style="font-family:Caprasimo,serif;font-weight:400;font-size:22px;margin:0">Ordre des actions</h2>
+        <span style="display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:#6B5F55"><span style="display:flex;gap:3px"><sc-for list="{{ slots }}" as="s" hint-placeholder-count="3"><span style="width:18px;height:6px;border-radius:999px;background:{{ s.c }}"></span></sc-for></span>{{ actionsCount }}</span>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <sc-for list="{{ actionRows }}" as="a" hint-placeholder-count="1">
+          <div data-anim="" style="display:grid;grid-template-columns:20px 36px 40px minmax(0,1fr) auto;gap:12px;align-items:center;background:#F3E7D7;border-radius:20px;padding:12px 12px 12px 10px">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="#A8977F" style="cursor:grab"><circle cx="9" cy="6" r="1.6"></circle><circle cx="9" cy="12" r="1.6"></circle><circle cx="9" cy="18" r="1.6"></circle><circle cx="15" cy="6" r="1.6"></circle><circle cx="15" cy="12" r="1.6"></circle><circle cx="15" cy="18" r="1.6"></circle></svg>
+            <span style="width:32px;height:32px;border-radius:50%;background:#7B1F1F;color:#FBF4EB;display:grid;place-items:center;font-family:Caprasimo,serif;font-size:15px">{{ a.n }}</span>
+            <span style="width:40px;height:40px;border-radius:50%;background:#FBF4EB;color:#7B1F1F;display:grid;place-items:center;font-size:13px;font-weight:800">{{ a.short }}</span>
+            <div style="min-width:0">
+              <div style="font-size:15px;font-weight:700">{{ a.name }}</div>
+              <div style="font-size:13px;color:#6B5F55;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ a.url }}</div>
+            </div>
+            <div style="display:flex;gap:4px">
+              <button title="Modifier" style="width:38px;height:38px;border-radius:50%;border:0;background:transparent;color:#7B1F1F;display:grid;place-items:center;cursor:pointer" style-hover="background:#FBF4EB"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"></path></svg></button>
+              <button title="Supprimer" onClick="{{ a.remove }}" style="width:38px;height:38px;border-radius:50%;border:0;background:transparent;color:#7B1F1F;display:grid;place-items:center;cursor:pointer" style-hover="background:#FBF4EB"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"></path><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"></path><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg></button>
+            </div>
+          </div>
+        </sc-for>
+        <sc-if value="{{ canAddAction }}" hint-placeholder-val="{{ true }}">
+          <button onClick="{{ openModal }}" style="display:flex;align-items:center;justify-content:center;gap:8px;height:56px;border:2px dashed #DDC6A8;border-radius:20px;background:transparent;color:#7B1F1F;font-size:14px;font-weight:700;cursor:pointer" style-hover="background:#F3E7D7;border-color:#7B1F1F"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5v14"></path></svg>Ajouter une action</button>
+        </sc-if>
+        <sc-if value="{{ limitReached }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;align-items:center;gap:10px;padding:14px 18px;border-radius:20px;background:#F6E4DF;color:#5F1717;font-size:14px;font-weight:600"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg>Limite atteinte : 3 actions maximum par jeu.</div>
+        </sc-if>
+      </div>
+    </section>
+    <aside data-anim="" style="flex:1 1 280px;background:#EBD9C2;border-radius:28px;padding:28px">
+      <h2 style="font-family:Caprasimo,serif;font-weight:400;font-size:20px;margin:0 0 18px;color:#5F1717">Ce que vit votre client</h2>
+      <div style="display:flex;flex-direction:column;gap:0">
+        <sc-for list="{{ clientFlow }}" as="c" hint-placeholder-count="3">
+          <div style="display:flex;gap:14px">
+            <div style="display:flex;flex-direction:column;align-items:center"><span style="width:28px;height:28px;border-radius:50%;background:#FBF4EB;color:#7B1F1F;display:grid;place-items:center;font-size:13px;font-weight:800;flex:none">{{ c.n }}</span><span style="flex:1;width:2px;background:#DDC6A8;min-height:18px;opacity:{{ c.line }}"></span></div>
+            <div style="padding:4px 0 18px;font-size:14px;font-weight:600;color:#3a2a22">{{ c.label }}</div>
+          </div>
+        </sc-for>
+      </div>
+    </aside>
+  </div>
+</sc-if>
+
+<!-- ========== JEU ========== -->
+<sc-if value="{{ is.jeu }}" hint-placeholder-val="{{ false }}">
+  <header data-anim="" style="display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap;margin-bottom:28px">
+    <div style="max-width:640px">
+      <div style="font-size:13px;font-weight:700;color:#7B1F1F;margin-bottom:8px">Performance</div>
+      <h1 style="font-family:Caprasimo,serif;font-weight:400;font-size:42px;line-height:1.08;margin:0 0 10px">Jeu &amp; personnalisation</h1>
+      <p style="margin:0;font-size:15px;color:#6B5F55;text-wrap:pretty">Choisissez votre jeu et appliquez votre branding pour que l'expérience client vous ressemble.</p>
+    </div>
+    <button onClick="{{ save }}" style="display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 22px;border:0;border-radius:999px;background:#7B1F1F;color:#FBF4EB;font-size:14px;font-weight:700;cursor:pointer" style-hover="background:#691A1A">{{ saveLabel }}</button>
+  </header>
+  <div style="display:flex;flex-wrap:wrap;gap:16px;align-items:stretch">
+    <section data-anim="" style="flex:1 1 440px;background:#FBF4EB;border-radius:28px;padding:36px 28px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px">
+      <div style="position:relative;width:360px;max-width:100%;aspect-ratio:1">
+        <div style="position:absolute;left:50%;top:-6px;margin-left:-14px;width:0;height:0;border-left:14px solid transparent;border-right:14px solid transparent;border-top:24px solid #201e1d;z-index:2"></div>
+        <div ref="{{ wheelRef }}" style="position:absolute;inset:0;border-radius:50%;background:{{ wheelBg }};box-shadow:0 0 0 10px {{ wheelColor }}">
+          <sc-for list="{{ wheelLabels }}" as="w" hint-placeholder-count="6">
+            <div style="position:absolute;left:50%;top:0;width:90px;margin-left:-45px;height:50%;transform-origin:50% 100%;transform:{{ w.t }};display:flex;justify-content:center;padding-top:34px;font-size:13px;font-weight:800;color:{{ w.c }};text-align:center">{{ w.label }}</div>
+          </sc-for>
+          <div style="position:absolute;left:50%;top:50%;width:92px;height:92px;margin:-46px 0 0 -46px;border-radius:50%;background:#FBF4EB;display:grid;place-items:center;box-shadow:0 0 0 6px {{ wheelColor }}"><span style="font-family:Caprasimo,serif;font-size:30px;color:{{ wheelColor }}">N</span></div>
+        </div>
+      </div>
+      <button onClick="{{ spin }}" style="display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 22px;border:0;border-radius:999px;background:#EBD9C2;color:#7B1F1F;font-size:14px;font-weight:700;cursor:pointer" style-hover="background:#E3CCB0"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 3 20 12 6 21 6 3"></polygon></svg>Faire tourner</button>
+    </section>
+    <div style="flex:1 1 360px;display:flex;flex-direction:column;gap:16px">
+      <section data-anim="" style="background:#FBF4EB;border-radius:28px;padding:28px">
+        <h2 style="font-family:Caprasimo,serif;font-weight:400;font-size:20px;margin:0 0 14px">Type de jeu</h2>
+        <div style="display:flex;gap:4px;padding:4px;border-radius:999px;background:#F0E2CF">
+          <sc-for list="{{ gameTypes }}" as="g" hint-placeholder-count="2">
+            <button onClick="{{ g.pick }}" style="flex:1;display:flex;align-items:center;justify-content:center;gap:8px;height:40px;border:0;border-radius:999px;font-size:14px;font-weight:700;cursor:{{ g.cursor }};background:{{ g.bg }};color:{{ g.fg }};transition:background .2s,color .2s">{{ g.label }}<sc-if value="{{ g.soon }}" hint-placeholder-val="{{ false }}"><span style="font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;background:#FBF4EB;color:#7B1F1F">Bientôt</span></sc-if></button>
+          </sc-for>
+        </div>
+      </section>
+      <section data-anim="" style="background:#FBF4EB;border-radius:28px;padding:28px">
+        <h2 style="font-family:Caprasimo,serif;font-weight:400;font-size:20px;margin:0 0 4px">Logo</h2>
+        <p style="margin:0 0 16px;font-size:14px;color:#6B5F55">Affiché au centre de la roue.</p>
+        <div style="display:flex;align-items:center;gap:16px;padding:14px;border-radius:22px;background:#F3E7D7">
+          <div style="width:64px;height:64px;border-radius:50%;background:#FBF4EB;display:grid;place-items:center;font-family:Caprasimo,serif;font-size:26px;color:#7B1F1F;flex:none">N</div>
+          <div style="flex:1;min-width:0"><div style="font-size:14px;font-weight:700">nina-logo.png</div><div style="font-size:13px;color:#6B5F55">PNG ou SVG, 512 px conseillé</div></div>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:12px">
+          <button style="flex:1;display:inline-flex;align-items:center;justify-content:center;gap:8px;height:42px;border:0;border-radius:999px;background:#7B1F1F;color:#FBF4EB;font-size:14px;font-weight:700;cursor:pointer" style-hover="background:#691A1A"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="m17 8-5-5-5 5"></path><path d="M12 3v12"></path></svg>Remplacer</button>
+          <button style="flex:1;height:42px;border:0;border-radius:999px;background:#F0E2CF;color:#7B1F1F;font-size:14px;font-weight:700;cursor:pointer" style-hover="background:#E3CCB0">Retirer</button>
+        </div>
+      </section>
+    </div>
+  </div>
+</sc-if>
+
+<!-- ========== GAINS ========== -->
+<sc-if value="{{ is.gains }}" hint-placeholder-val="{{ false }}">
+  <header data-anim="" style="display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap;margin-bottom:28px">
+    <div style="max-width:640px">
+      <div style="font-size:13px;font-weight:700;color:#7B1F1F;margin-bottom:8px">Performance</div>
+      <h1 style="font-family:Caprasimo,serif;font-weight:400;font-size:42px;line-height:1.08;margin:0 0 10px">Gains &amp; conditions</h1>
+      <p style="margin:0;font-size:15px;color:#6B5F55;text-wrap:pretty">Choisissez les récompenses que vos clients peuvent remporter et leurs probabilités.</p>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button style="display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 20px;border:0;border-radius:999px;background:#EBD9C2;color:#7B1F1F;font-size:14px;font-weight:700;cursor:pointer" style-hover="background:#E3CCB0">Lancer le tirage au sort</button>
+      <button onClick="{{ save }}" style="display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 22px;border:0;border-radius:999px;background:#7B1F1F;color:#FBF4EB;font-size:14px;font-weight:700;cursor:pointer" style-hover="background:#691A1A">{{ saveLabel }}</button>
+    </div>
+  </header>
+  <div style="display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start">
+    <section data-anim="" style="flex:2 1 540px;background:#FBF4EB;border-radius:28px;padding:28px">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px">
+        <h2 style="font-family:Caprasimo,serif;font-weight:400;font-size:22px;margin:0">Catalogue des gains</h2>
+        <span style="height:30px;display:inline-flex;align-items:center;padding:0 12px;border-radius:999px;font-size:13px;font-weight:700;background:{{ total.bg }};color:{{ total.fg }}">{{ total.label }}</span>
+      </div>
+      <div style="display:flex;height:14px;border-radius:999px;overflow:hidden;background:#F0E2CF;gap:3px;margin-bottom:22px">
+        <sc-for list="{{ gainSegs }}" as="s" hint-placeholder-count="3">
+          <div style="height:100%;width:{{ s.w }};background:{{ s.c }};border-radius:999px;transition:width .35s cubic-bezier(.2,.7,.2,1)"></div>
+        </sc-for>
+      </div>
+      <div style="display:grid;grid-template-columns:14px minmax(0,1fr) 110px 40px;gap:12px;padding:0 8px 8px 16px;font-size:12px;font-weight:700;color:#6B5F55"><span></span><span>Nom du gain</span><span style="text-align:right;padding-right:14px">Probabilité</span><span></span></div>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <sc-for list="{{ gainRows }}" as="g" hint-placeholder-count="3">
+          <div style="display:grid;grid-template-columns:14px minmax(0,1fr) 110px 40px;gap:12px;align-items:center;background:#F3E7D7;border-radius:20px;padding:8px 8px 8px 16px">
+            <span style="width:12px;height:12px;border-radius:50%;background:{{ g.color }}"></span>
+            <input value="{{ g.name }}" onChange="{{ g.onName }}" style="border:0;background:transparent;font:600 15px Figtree,sans-serif;color:#201e1d;outline:none;min-width:0;height:40px">
+            <div style="display:flex;align-items:center;gap:2px;background:#FBF4EB;border-radius:999px;padding:0 14px;height:40px"><input type="number" value="{{ g.prob }}" onChange="{{ g.onProb }}" style="width:100%;border:0;background:transparent;font:700 15px Figtree,sans-serif;color:#201e1d;outline:none;text-align:right"><span style="font-size:14px;font-weight:700;color:#6B5F55">%</span></div>
+            <button title="Supprimer" onClick="{{ g.remove }}" style="width:38px;height:38px;border-radius:50%;border:0;background:transparent;color:#7B1F1F;display:grid;place-items:center;cursor:pointer" style-hover="background:#FBF4EB"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"></path><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"></path><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg></button>
+          </div>
+        </sc-for>
+        <button onClick="{{ addGain }}" style="display:flex;align-items:center;justify-content:center;gap:8px;height:56px;border:2px dashed #DDC6A8;border-radius:20px;background:transparent;color:#7B1F1F;font-size:14px;font-weight:700;cursor:pointer" style-hover="background:#F3E7D7;border-color:#7B1F1F"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5v14"></path></svg>Ajouter un gain</button>
+      </div>
+    </section>
+    <section data-anim="" style="flex:1 1 300px;background:#FBF4EB;border-radius:28px;padding:28px;display:flex;flex-direction:column;gap:16px">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+        <h2 style="font-family:Caprasimo,serif;font-weight:400;font-size:20px;margin:0">Jeu 100 % gagnant</h2>
+        <button onClick="{{ toggleAllWin }}" style="flex:none;width:52px;height:30px;border-radius:999px;border:0;padding:3px;cursor:pointer;background:{{ tg.bg }};transition:background .2s"><span style="display:block;width:24px;height:24px;border-radius:50%;background:#FBF4EB;transform:{{ tg.x }};transition:transform .25s cubic-bezier(.2,.7,.2,1)"></span></button>
+      </div>
+      <p style="margin:0;font-size:14px;color:#6B5F55;text-wrap:pretty">{{ allWinText }}</p>
+      <sc-if value="{{ showLose }}" hint-placeholder-val="{{ true }}">
+        <div style="display:flex;flex-direction:column;gap:8px;padding:16px;border-radius:20px;background:#F3E7D7">
+          <label style="font-size:13px;font-weight:700">Probabilité « Perdu »</label>
+          <div style="display:flex;align-items:center;gap:2px;background:#FBF4EB;border-radius:999px;padding:0 16px;height:44px"><input type="number" value="{{ lose }}" onChange="{{ onLose }}" style="width:100%;border:0;background:transparent;font:700 15px Figtree,sans-serif;color:#201e1d;outline:none"><span style="font-size:14px;font-weight:700;color:#6B5F55">%</span></div>
+          <span style="font-size:13px;color:#6B5F55">Chance de tomber sur une case « Perdu ».</span>
+        </div>
+      </sc-if>
+    </section>
+  </div>
+</sc-if>
+
+<!-- ========== APERÇU ========== -->
+<sc-if value="{{ is.apercu }}" hint-placeholder-val="{{ false }}">
+  <header data-anim="" style="display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap;margin-bottom:28px">
+    <div style="max-width:640px">
+      <div style="font-size:13px;font-weight:700;color:#7B1F1F;margin-bottom:8px">Performance</div>
+      <h1 style="font-family:Caprasimo,serif;font-weight:400;font-size:42px;line-height:1.08;margin:0 0 10px">Aperçu &amp; test</h1>
+      <p style="margin:0;font-size:15px;color:#6B5F55;text-wrap:pretty">Partagez le lien de votre jeu, téléchargez le QR code et vérifiez l'expérience finale.</p>
+    </div>
+  </header>
+  <div style="display:flex;flex-wrap:wrap;gap:16px;align-items:stretch">
+    <div style="flex:3 1 480px;display:flex;flex-direction:column;gap:16px">
+      <section data-anim="" style="background:#7B1F1F;color:#FBF4EB;border-radius:28px;padding:28px;display:flex;align-items:center;gap:16px">
+        <span style="width:48px;height:48px;border-radius:50%;background:#FBF4EB;color:#7B1F1F;display:grid;place-items:center;flex:none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg></span>
+        <div><h2 style="font-family:Caprasimo,serif;font-weight:400;font-size:24px;margin:0 0 2px">Votre jeu est prêt</h2><p style="margin:0;font-size:14px;opacity:.85">C'est ce que vos clients verront en scannant votre flyer ou votre PLV.</p></div>
+      </section>
+      <section data-anim="" style="background:#FBF4EB;border-radius:28px;padding:28px">
+        <h2 style="font-family:Caprasimo,serif;font-weight:400;font-size:20px;margin:0 0 14px">Lien du jeu</h2>
+        <div style="display:flex;align-items:center;gap:8px;background:#F3E7D7;border-radius:999px;padding:6px 6px 6px 20px">
+          <span style="flex:1;min-width:0;font:500 14px ui-monospace,Menlo,monospace;color:#3a2a22;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">https://app.revyu.co/play?gameId=63516d32-5b5b-41df-966f-34255f0722a4</span>
+          <button onClick="{{ copy }}" style="display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 16px;border:0;border-radius:999px;background:#7B1F1F;color:#FBF4EB;font-size:13px;font-weight:700;cursor:pointer;flex:none" style-hover="background:#691A1A"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="14" height="14" rx="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg>{{ copyLabel }}</button>
+        </div>
+      </section>
+      <section data-anim="" style="background:#FBF4EB;border-radius:28px;padding:28px;display:flex;align-items:center;gap:24px;flex-wrap:wrap">
+        <div style="padding:12px;background:#fff;border-radius:18px;flex:none"><div style="display:grid;grid-template-columns:repeat(25,5px);grid-auto-rows:5px;gap:0"><sc-for list="{{ qr }}" as="q" hint-placeholder-count="0"><span style="background:{{ q }}"></span></sc-for></div></div>
+        <div style="flex:1;min-width:200px">
+          <h2 style="font-family:Caprasimo,serif;font-weight:400;font-size:20px;margin:0 0 4px">QR code</h2>
+          <p style="margin:0 0 16px;font-size:14px;color:#6B5F55">À imprimer sur vos supports en boutique.</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button style="display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 18px;border:0;border-radius:999px;background:#EBD9C2;color:#7B1F1F;font-size:14px;font-weight:700;cursor:pointer" style-hover="background:#E3CCB0"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="m7 10 5 5 5-5"></path><path d="M12 15V3"></path></svg>PNG</button>
+            <button style="display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 18px;border:0;border-radius:999px;background:#EBD9C2;color:#7B1F1F;font-size:14px;font-weight:700;cursor:pointer" style-hover="background:#E3CCB0"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="m7 10 5 5 5-5"></path><path d="M12 15V3"></path></svg>PDF</button>
+          </div>
+        </div>
+      </section>
+    </div>
+    <section data-anim="" style="flex:2 1 320px;background:#EBD9C2;border-radius:28px;padding:28px;display:flex;flex-direction:column;align-items:center;gap:20px">
+      <div style="width:250px;height:500px;border-radius:40px;background:#201e1d;padding:10px;flex:none">
+        <div style="height:100%;border-radius:32px;background:#F3E7D7;display:flex;flex-direction:column;align-items:center;padding:28px 18px 18px;gap:18px">
+          <div style="display:flex;align-items:center;gap:8px"><span style="width:28px;height:28px;border-radius:50%;background:#7B1F1F;color:#FBF4EB;display:grid;place-items:center;font-family:Caprasimo,serif;font-size:14px">N</span><span style="font-family:Caprasimo,serif;font-size:18px">Nomad</span></div>
+          <div style="font-family:Caprasimo,serif;font-size:20px;text-align:center;line-height:1.15">Tournez la roue et gagnez</div>
+          <div style="position:relative;width:180px;height:180px;border-radius:50%;background:{{ wheelBg }};box-shadow:0 0 0 6px {{ wheelColor }}"><div style="position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;background:#FBF4EB;box-shadow:0 0 0 4px {{ wheelColor }}"></div></div>
+          <div style="margin-top:auto;width:100%;height:44px;border-radius:999px;background:#7B1F1F;color:#FBF4EB;display:grid;place-items:center;font-size:14px;font-weight:700">Jouer</div>
+        </div>
+      </div>
+      <button style="display:inline-flex;align-items:center;gap:8px;height:48px;padding:0 28px;border:0;border-radius:999px;background:#7B1F1F;color:#FBF4EB;font-size:15px;font-weight:700;cursor:pointer" style-hover="background:#691A1A"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 3 20 12 6 21 6 3"></polygon></svg>Tester mon jeu</button>
+    </section>
+  </div>
+</sc-if>
+
+<!-- ========== AVIS ========== -->
+<sc-if value="{{ is.avis }}" hint-placeholder-val="{{ false }}">
+  <header data-anim="" style="display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap;margin-bottom:28px">
+    <div style="max-width:560px">
+      <div style="font-size:13px;font-weight:700;color:#7B1F1F;margin-bottom:8px">Avis &amp; réputation</div>
+      <h1 style="font-family:Caprasimo,serif;font-weight:400;font-size:42px;line-height:1.08;margin:0 0 10px">Réputation Google</h1>
+      <p style="margin:0;font-size:15px;color:#6B5F55;text-wrap:pretty">Votre note, vos avis récents et votre stratégie de réponse automatique.</p>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button style="display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 20px;border:0;border-radius:999px;background:#EBD9C2;color:#7B1F1F;font-size:14px;font-weight:700;cursor:pointer" style-hover="background:#E3CCB0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>Ouvrir Business</button>
+      <button onClick="{{ sync }}" style="display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 20px;border:0;border-radius:999px;background:#7B1F1F;color:#FBF4EB;font-size:14px;font-weight:700;cursor:pointer" style-hover="background:#691A1A"><svg ref="{{ syncRef }}" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 15-6.7L21 8"></path><path d="M21 3v5h-5"></path><path d="M21 12a9 9 0 0 1-15 6.7L3 16"></path><path d="M8 16H3v5"></path></svg>Synchroniser</button>
+    </div>
+  </header>
+  <div style="display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start">
+    <div style="flex:2 1 540px;display:flex;flex-direction:column;gap:16px">
+      <section data-anim="" style="background:#FBF4EB;border-radius:28px;padding:28px;display:flex;align-items:center;gap:28px;flex-wrap:wrap">
+        <div style="font-family:Caprasimo,serif;font-size:72px;line-height:1;color:#7B1F1F">5.0</div>
+        <div style="flex:1;min-width:200px">
+          <div style="color:#D99A2B;font-size:22px;letter-spacing:3px">★★★★★</div>
+          <div style="font-size:15px;font-weight:700;margin-top:4px">314 avis · Nomad</div>
+          <div style="font-size:13px;color:#6B5F55;margin-top:2px">Place ID ChIJ5YIR1XnVwkcRfrDCvkaaLB4 · modifiable dans Business</div>
+        </div>
+      </section>
+      <section data-anim="" style="background:#FBF4EB;border-radius:28px;padding:28px">
+        <h2 style="font-family:Caprasimo,serif;font-weight:400;font-size:22px;margin:0 0 18px">Derniers avis</h2>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <sc-for list="{{ reviews }}" as="r" hint-placeholder-count="5">
+            <article data-anim="" style="display:grid;grid-template-columns:40px minmax(0,1fr);gap:14px;padding:18px;border-radius:22px;background:#F3E7D7">
+              <span style="width:40px;height:40px;border-radius:50%;background:#7B1F1F;color:#FBF4EB;display:grid;place-items:center;font-weight:800;font-size:15px">{{ r.initial }}</span>
+              <div style="min-width:0">
+                <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px">
+                  <span style="font-size:15px;font-weight:700">{{ r.name }}</span>
+                  <span style="color:#D99A2B;font-size:13px;letter-spacing:1px">★★★★★</span>
+                  <span style="margin-left:auto;font-size:13px;color:#6B5F55">{{ r.date }}</span>
+                </div>
+                <p style="margin:0;font-size:14px;line-height:1.55;color:#3a2a22;text-wrap:pretty">{{ r.text }}</p>
+              </div>
+            </article>
+          </sc-for>
+        </div>
+      </section>
+    </div>
+    <section data-anim="" style="flex:1 1 300px;position:sticky;top:24px;background:#EBD9C2;border-radius:28px;padding:28px;display:flex;flex-direction:column;gap:14px">
+      <span style="align-self:flex-start;height:28px;display:inline-flex;align-items:center;padding:0 12px;border-radius:999px;background:#FBF4EB;color:#7B1F1F;font-size:12px;font-weight:700">Bientôt disponible</span>
+      <h2 style="font-family:Caprasimo,serif;font-weight:400;font-size:22px;margin:0;color:#5F1717">Réponse automatique</h2>
+      <p style="margin:0;font-size:14px;color:#5a4636;text-wrap:pretty">Configurez des réponses automatiques à vos avis Google pour gagner du temps.</p>
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-radius:20px;background:#FBF4EB;opacity:.6">
+        <span style="font-size:14px;font-weight:700">Activer</span>
+        <span style="width:52px;height:30px;border-radius:999px;background:#DDC6A8;padding:3px"><span style="display:block;width:24px;height:24px;border-radius:50%;background:#FBF4EB"></span></span>
+      </div>
+    </section>
+  </div>
+</sc-if>
+
+<!-- ========== UTILISATEURS ========== -->
+<sc-if value="{{ is.users }}" hint-placeholder-val="{{ false }}">
+  <header data-anim="" style="display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap;margin-bottom:28px">
+    <div style="max-width:640px">
+      <div style="font-size:13px;font-weight:700;color:#7B1F1F;margin-bottom:8px">Base joueurs</div>
+      <h1 style="font-family:Caprasimo,serif;font-weight:400;font-size:42px;line-height:1.08;margin:0 0 10px">Utilisateurs</h1>
+      <p style="margin:0;font-size:15px;color:#6B5F55;text-wrap:pretty">Recherchez, segmentez et exportez les joueurs de votre établissement.</p>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button onClick="{{ refresh }}" style="display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 20px;border:0;border-radius:999px;background:#EBD9C2;color:#7B1F1F;font-size:14px;font-weight:700;cursor:pointer" style-hover="background:#E3CCB0"><svg ref="{{ refreshRef }}" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 15-6.7L21 8"></path><path d="M21 3v5h-5"></path><path d="M21 12a9 9 0 0 1-15 6.7L3 16"></path><path d="M8 16H3v5"></path></svg>Actualiser</button>
+      <button style="display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 20px;border:0;border-radius:999px;background:#7B1F1F;color:#FBF4EB;font-size:14px;font-weight:700;cursor:pointer" style-hover="background:#691A1A"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="m7 10 5 5 5-5"></path><path d="M12 15V3"></path></svg>Exporter CSV</button>
+    </div>
+  </header>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-bottom:16px">
+    <sc-for list="{{ userKpis }}" as="k" hint-placeholder-count="3">
+      <div data-anim="" style="background:#FBF4EB;border-radius:28px;padding:24px;display:flex;align-items:flex-start;justify-content:space-between;gap:12px">
+        <div><div style="font-size:13px;font-weight:700;color:#6B5F55">{{ k.label }}</div><div style="font-family:Caprasimo,serif;font-size:44px;line-height:1.1">{{ k.value }}</div></div>
+        <span style="width:44px;height:44px;border-radius:50%;background:#F3E7D7;color:#7B1F1F;display:grid;place-items:center;font-size:18px;font-weight:800">{{ k.glyph }}</span>
+      </div>
+    </sc-for>
+  </div>
+  <section data-anim="" style="background:#FBF4EB;border-radius:28px;padding:24px">
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px">
+      <label style="flex:1 1 320px;display:flex;align-items:center;gap:10px;height:48px;padding:0 18px;border-radius:999px;background:#F3E7D7;color:#6B5F55"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg><input value="{{ userQuery }}" onChange="{{ onUserQuery }}" placeholder="Rechercher par nom, e-mail, téléphone ou gain" style="flex:1;min-width:0;border:0;background:transparent;outline:none;font:500 15px Figtree,sans-serif;color:#201e1d"></label>
+      <select style="height:48px;padding:0 40px 0 18px;border:0;border-radius:999px;background:#F3E7D7 url(&quot;data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%237B1F1F' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E&quot;) no-repeat right 16px center;appearance:none;font:700 14px Figtree,sans-serif;color:#201e1d;cursor:pointer"><option>Mois courant</option><option>Mois dernier</option><option>Depuis le début</option></select>
+      <select style="height:48px;padding:0 40px 0 18px;border:0;border-radius:999px;background:#F3E7D7 url(&quot;data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%237B1F1F' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E&quot;) no-repeat right 16px center;appearance:none;font:700 14px Figtree,sans-serif;color:#201e1d;cursor:pointer"><option>Tous les utilisateurs</option><option>Avec gain</option><option>Gain non récupéré</option></select>
+    </div>
+    <div style="overflow-x:auto">
+      <div style="min-width:760px">
+        <div style="display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1.4fr) minmax(0,1.3fr) minmax(0,1.2fr) 44px;gap:16px;padding:0 16px 10px;font-size:12px;font-weight:700;color:#6B5F55"><span>Nom</span><span>Contact</span><span>Dernier gain</span><span>Statut</span><span></span></div>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <sc-for list="{{ userRows }}" as="u" hint-placeholder-count="1">
+            <div data-anim="" style="display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1.4fr) minmax(0,1.3fr) minmax(0,1.2fr) 44px;gap:16px;align-items:center;padding:14px 16px;border-radius:20px;background:#F3E7D7">
+              <div style="display:flex;align-items:center;gap:12px;min-width:0"><span style="width:38px;height:38px;flex:none;border-radius:50%;background:#7B1F1F;color:#FBF4EB;display:grid;place-items:center;font-weight:800">{{ u.initial }}</span><div style="min-width:0"><div style="font-size:15px;font-weight:700">{{ u.name }}</div><div style="font-size:13px;color:#6B5F55">{{ u.joined }}</div></div></div>
+              <div style="min-width:0"><div style="font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis">{{ u.email }}</div><div style="font-size:13px;color:#6B5F55">{{ u.phone }}</div></div>
+              <div><div style="font-size:14px;font-weight:700">{{ u.gain }}</div><div style="font-size:13px;color:#6B5F55">{{ u.gainDate }}</div></div>
+              <div><span style="display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px;border-radius:999px;background:#E1E8D2;color:#4A5636;font-size:12px;font-weight:700"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.25" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg>Récupéré</span><div style="font-size:13px;color:#6B5F55;margin-top:4px">{{ u.claimDate }}</div></div>
+              <button title="Supprimer" onClick="{{ u.remove }}" style="width:38px;height:38px;border-radius:50%;border:0;background:transparent;color:#7B1F1F;display:grid;place-items:center;cursor:pointer" style-hover="background:#FBF4EB"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"></path><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"></path><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg></button>
+            </div>
+          </sc-for>
+          <sc-if value="{{ noUsers }}" hint-placeholder-val="{{ false }}">
+            <div style="padding:36px 16px;border-radius:20px;background:#F3E7D7;text-align:center;font-size:14px;color:#6B5F55">Aucun utilisateur ne correspond à votre recherche.</div>
+          </sc-if>
+        </div>
+      </div>
+    </div>
+  </section>
+</sc-if>
+
+<!-- ========== ENTREPRISE ========== -->
+<sc-if value="{{ is.company }}" hint-placeholder-val="{{ false }}">
+  <header data-anim="" style="display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap;margin-bottom:28px">
+    <div style="max-width:640px">
+      <div style="font-size:13px;font-weight:700;color:#7B1F1F;margin-bottom:8px">Fiche centralisée</div>
+      <h1 style="font-family:Caprasimo,serif;font-weight:400;font-size:42px;line-height:1.08;margin:0 0 10px">Mon entreprise</h1>
+      <p style="margin:0;font-size:15px;color:#6B5F55;text-wrap:pretty">Ces informations alimentent vos avis Google, vos actions et votre jeu. Une seule saisie, réutilisée partout.</p>
+    </div>
+    <div style="display:flex;gap:8px">
+      <sc-if value="{{ editing }}" hint-placeholder-val="{{ false }}"><button onClick="{{ cancelEdit }}" style="height:44px;padding:0 20px;border:0;border-radius:999px;background:#EBD9C2;color:#7B1F1F;font-size:14px;font-weight:700;cursor:pointer" style-hover="background:#E3CCB0">Annuler</button></sc-if>
+      <button onClick="{{ toggleEdit }}" style="display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 22px;border:0;border-radius:999px;background:#7B1F1F;color:#FBF4EB;font-size:14px;font-weight:700;cursor:pointer" style-hover="background:#691A1A"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"></path></svg>{{ editLabel }}</button>
+    </div>
+  </header>
+  <div style="display:flex;flex-wrap:wrap;gap:16px;align-items:stretch;margin-bottom:16px">
+    <section data-anim="" style="flex:1 1 420px;background:#FBF4EB;border-radius:28px;padding:28px">
+      <h2 style="font-family:Caprasimo,serif;font-weight:400;font-size:20px;margin:0 0 4px">Identité de l'établissement</h2>
+      <p style="margin:0 0 18px;font-size:14px;color:#6B5F55">Nom, adresse et coordonnées affichés à vos clients.</p>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px">
+        <label style="display:flex;flex-direction:column;gap:6px;grid-column:1/-1"><span style="font-size:13px;font-weight:700">Nom de l'entreprise</span><input value="{{ cf.name.v }}" onChange="{{ cf.name.set }}" readOnly="{{ ro }}" style="height:48px;padding:0 18px;border:0;border-radius:999px;background:{{ fieldBg }};box-shadow:{{ fieldRing }};outline:none;font:600 15px Figtree,sans-serif;color:#201e1d;transition:background .2s,box-shadow .2s"></label>
+        <label style="display:flex;flex-direction:column;gap:6px;grid-column:1/-1"><span style="font-size:13px;font-weight:700">Adresse</span><input value="{{ cf.address.v }}" onChange="{{ cf.address.set }}" readOnly="{{ ro }}" style="height:48px;padding:0 18px;border:0;border-radius:999px;background:{{ fieldBg }};box-shadow:{{ fieldRing }};outline:none;font:600 15px Figtree,sans-serif;color:#201e1d;transition:background .2s,box-shadow .2s"></label>
+        <label style="display:flex;flex-direction:column;gap:6px"><span style="font-size:13px;font-weight:700">Téléphone</span><input value="{{ cf.phone.v }}" onChange="{{ cf.phone.set }}" readOnly="{{ ro }}" style="height:48px;padding:0 18px;border:0;border-radius:999px;background:{{ fieldBg }};box-shadow:{{ fieldRing }};outline:none;font:600 15px Figtree,sans-serif;color:#201e1d;transition:background .2s,box-shadow .2s"></label>
+        <label style="display:flex;flex-direction:column;gap:6px"><span style="font-size:13px;font-weight:700">Langue par défaut des jeux</span><input value="{{ cf.lang.v }}" onChange="{{ cf.lang.set }}" readOnly="{{ ro }}" style="height:48px;padding:0 18px;border:0;border-radius:999px;background:{{ fieldBg }};box-shadow:{{ fieldRing }};outline:none;font:600 15px Figtree,sans-serif;color:#201e1d;transition:background .2s,box-shadow .2s"></label>
+      </div>
+    </section>
+    <section data-anim="" style="flex:1 1 420px;background:#FBF4EB;border-radius:28px;padding:28px">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:4px"><span style="width:28px;height:28px;border-radius:50%;background:#F3E7D7;color:#7B1F1F;display:grid;place-items:center;font-size:12px;font-weight:800">G</span><h2 style="font-family:Caprasimo,serif;font-weight:400;font-size:20px;margin:0">Réputation Google</h2></div>
+      <p style="margin:0 0 18px;font-size:14px;color:#6B5F55">Votre fiche Google et l'URL d'avis utilisée dans vos parcours.</p>
+      <div style="display:flex;flex-direction:column;gap:14px">
+        <label style="display:flex;flex-direction:column;gap:6px"><span style="font-size:13px;font-weight:700">Google Place ID <span style="font-weight:500;color:#6B5F55">· optionnel, synchronise votre fiche</span></span><input value="{{ cf.placeId.v }}" onChange="{{ cf.placeId.set }}" readOnly="{{ ro }}" style="height:48px;padding:0 18px;border:0;border-radius:999px;background:{{ fieldBg }};box-shadow:{{ fieldRing }};outline:none;font:600 14px ui-monospace,Menlo,monospace;color:#201e1d;transition:background .2s,box-shadow .2s"></label>
+        <label style="display:flex;flex-direction:column;gap:6px"><span style="font-size:13px;font-weight:700">URL d'avis Google <span style="font-weight:500;color:#6B5F55">· guide vos clients vers le dépôt d'avis</span></span><input value="{{ cf.reviewUrl.v }}" onChange="{{ cf.reviewUrl.set }}" readOnly="{{ ro }}" style="height:48px;padding:0 18px;border:0;border-radius:999px;background:{{ fieldBg }};box-shadow:{{ fieldRing }};outline:none;font:600 14px Figtree,sans-serif;color:#201e1d;text-overflow:ellipsis;transition:background .2s,box-shadow .2s"></label>
+      </div>
+    </section>
+  </div>
+  <section data-anim="" style="background:#FBF4EB;border-radius:28px;padding:28px">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:18px;flex-wrap:wrap">
+      <div><h2 style="font-family:Caprasimo,serif;font-weight:400;font-size:20px;margin:0 0 4px">Réseaux sociaux &amp; plateformes</h2><p style="margin:0;font-size:14px;color:#6B5F55">Ces liens préremplissent vos actions à réaliser.</p></div>
+      <span style="height:30px;display:inline-flex;align-items:center;padding:0 12px;border-radius:999px;background:#E1E8D2;color:#4A5636;font-size:13px;font-weight:700">{{ connectedLabel }}</span>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px">
+      <sc-for list="{{ socials }}" as="so" hint-placeholder-count="4">
+        <label style="display:flex;align-items:center;gap:12px;padding:8px 8px 8px 10px;border-radius:999px;background:{{ fieldBg }};box-shadow:{{ fieldRing }};transition:background .2s,box-shadow .2s">
+          <span style="width:36px;height:36px;flex:none;border-radius:50%;background:{{ so.dotBg }};color:{{ so.dotFg }};display:grid;place-items:center;font-size:12px;font-weight:800">{{ so.short }}</span>
+          <span style="flex:1;min-width:0;display:flex;flex-direction:column"><span style="font-size:12px;font-weight:700;color:#6B5F55">{{ so.name }}</span><input value="{{ so.v }}" onChange="{{ so.set }}" readOnly="{{ ro }}" placeholder="Non renseigné" style="border:0;background:transparent;outline:none;padding:0;font:600 14px Figtree,sans-serif;color:#201e1d;min-width:0;text-overflow:ellipsis"></span>
+        </label>
+      </sc-for>
+    </div>
+  </section>
+</sc-if>
+
+<!-- ========== FAQ ========== -->
+<sc-if value="{{ is.faq }}" hint-placeholder-val="{{ false }}">
+  <header data-anim="" style="display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap;margin-bottom:28px">
+    <div style="max-width:640px">
+      <div style="font-size:13px;font-weight:700;color:#7B1F1F;margin-bottom:8px">Aide</div>
+      <h1 style="font-family:Caprasimo,serif;font-weight:400;font-size:42px;line-height:1.08;margin:0 0 10px">FAQ &amp; tutoriels</h1>
+      <p style="margin:0;font-size:15px;color:#6B5F55;text-wrap:pretty">Trouvez des réponses aux questions courantes et apprenez avec nos guides vidéo.</p>
+    </div>
+    <div style="display:flex;gap:4px;padding:4px;border-radius:999px;background:#EBD9C2">
+      <sc-for list="{{ faqTabs }}" as="t" hint-placeholder-count="2">
+        <button onClick="{{ t.pick }}" style="height:40px;padding:0 20px;border:0;border-radius:999px;font-size:14px;font-weight:700;cursor:pointer;background:{{ t.bg }};color:{{ t.fg }};transition:background .2s,color .2s">{{ t.label }}</button>
+      </sc-for>
+    </div>
+  </header>
+  <sc-if value="{{ faqIsFaq }}" hint-placeholder-val="{{ true }}">
+    <div style="display:flex;flex-direction:column;gap:8px;max-width:880px">
+      <sc-for list="{{ faqs }}" as="q" hint-placeholder-count="6">
+        <div data-anim="" style="background:#FBF4EB;border-radius:24px;overflow:hidden">
+          <button onClick="{{ q.toggle }}" style="width:100%;display:flex;align-items:center;gap:16px;padding:20px 20px 20px 24px;border:0;background:transparent;cursor:pointer;text-align:left" style-hover="background:#F7EDE0">
+            <span style="flex:1;font-size:16px;font-weight:700;color:#201e1d">{{ q.q }}</span>
+            <span style="width:32px;height:32px;flex:none;border-radius:50%;background:{{ q.iconBg }};color:{{ q.iconFg }};display:grid;place-items:center;transition:background .2s"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="transform:{{ q.rot }};transition:transform .3s"><path d="m6 9 6 6 6-6"></path></svg></span>
+          </button>
+          <div style="display:grid;grid-template-rows:{{ q.rows }};transition:grid-template-rows .35s cubic-bezier(.2,.7,.2,1)"><div style="overflow:hidden"><p style="margin:0;padding:0 72px 22px 24px;font-size:15px;line-height:1.6;color:#5a4636;text-wrap:pretty">{{ q.a }}</p></div></div>
+        </div>
+      </sc-for>
+    </div>
+  </sc-if>
+  <sc-if value="{{ faqIsVideo }}" hint-placeholder-val="{{ false }}">
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px">
+      <sc-for list="{{ tutorials }}" as="v" hint-placeholder-count="4">
+        <article data-anim="" style="background:#FBF4EB;border-radius:28px;padding:12px 12px 20px;display:flex;flex-direction:column;gap:14px;cursor:pointer;transition:transform .2s" style-hover="transform:translateY(-3px)">
+          <div style="aspect-ratio:16/10;border-radius:20px;background:#EBD9C2;display:grid;place-items:center"><span style="width:52px;height:52px;border-radius:50%;background:#7B1F1F;color:#FBF4EB;display:grid;place-items:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><polygon points="7 4 20 12 7 20 7 4"></polygon></svg></span></div>
+          <div style="padding:0 8px"><div style="font-size:15px;font-weight:700">{{ v.title }}</div><div style="font-size:13px;color:#6B5F55;margin-top:2px">{{ v.sub }}</div></div>
+        </article>
+      </sc-for>
+    </div>
+  </sc-if>
+</sc-if>
+
+<!-- ========== PARAMÈTRES ========== -->
+<sc-if value="{{ is.settings }}" hint-placeholder-val="{{ false }}">
+  <header data-anim="" style="display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap;margin-bottom:28px">
+    <div style="max-width:640px">
+      <div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap"><span style="height:26px;display:inline-flex;align-items:center;padding:0 11px;border-radius:999px;background:#E8C98F;color:#5F1717;font-size:12px;font-weight:700">Plan Premium annuel</span><span style="height:26px;display:inline-flex;align-items:center;padding:0 11px;border-radius:999px;background:#E1E8D2;color:#4A5636;font-size:12px;font-weight:700">Abonnement actif</span></div>
+      <h1 style="font-family:Caprasimo,serif;font-weight:400;font-size:42px;line-height:1.08;margin:0 0 10px">Paramètres du compte</h1>
+      <p style="margin:0;font-size:15px;color:#6B5F55;text-wrap:pretty">Gérez votre profil, votre sécurité et votre abonnement.</p>
+    </div>
+    <button onClick="{{ save }}" style="display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 22px;border:0;border-radius:999px;background:#7B1F1F;color:#FBF4EB;font-size:14px;font-weight:700;cursor:pointer" style-hover="background:#691A1A">{{ saveLabel }}</button>
+  </header>
+  <div style="display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start">
+    <section data-anim="" style="flex:3 1 520px;background:#FBF4EB;border-radius:28px;padding:28px;display:flex;flex-direction:column;gap:22px">
+      <div style="display:flex;align-items:center;gap:18px;flex-wrap:wrap">
+        <div style="width:80px;height:80px;border-radius:50%;background:#7B1F1F;color:#FBF4EB;display:grid;place-items:center;font-family:Caprasimo,serif;font-size:32px;flex:none">M</div>
+        <div style="flex:1;min-width:160px"><h2 style="font-family:Caprasimo,serif;font-weight:400;font-size:20px;margin:0 0 2px">Profil administrateur</h2><p style="margin:0;font-size:14px;color:#6B5F55">Photo, nom et e-mail de connexion.</p></div>
+        <div style="display:flex;gap:8px"><button style="height:40px;padding:0 18px;border:0;border-radius:999px;background:#7B1F1F;color:#FBF4EB;font-size:14px;font-weight:700;cursor:pointer" style-hover="background:#691A1A">Téléverser</button><button style="height:40px;padding:0 18px;border:0;border-radius:999px;background:#F0E2CF;color:#7B1F1F;font-size:14px;font-weight:700;cursor:pointer" style-hover="background:#E3CCB0">Retirer</button></div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px">
+        <label style="display:flex;flex-direction:column;gap:6px"><span style="font-size:13px;font-weight:700">Nom complet</span><input value="{{ fullName }}" onChange="{{ onFullName }}" placeholder="Votre nom" style="height:48px;padding:0 18px;border:0;border-radius:999px;background:#F3E7D7;outline:none;font:600 15px Figtree,sans-serif;color:#201e1d"></label>
+        <label style="display:flex;flex-direction:column;gap:6px"><span style="font-size:13px;font-weight:700">Adresse e-mail</span><input value="mandje@heyjoy.fr" readOnly="{{ true }}" style="height:48px;padding:0 18px;border:0;border-radius:999px;background:#F3E7D7;outline:none;font:600 15px Figtree,sans-serif;color:#6B5F55"></label>
+      </div>
+      <div style="padding:20px;border-radius:22px;background:#F3E7D7;display:flex;flex-direction:column;gap:12px">
+        <div><div style="font-size:15px;font-weight:700">Changer d'adresse e-mail</div><div style="font-size:13px;color:#6B5F55">La nouvelle adresse deviendra votre identifiant de connexion.</div></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><input value="{{ newEmail }}" onChange="{{ onNewEmail }}" placeholder="nouvelle@adresse.fr" style="flex:1 1 220px;height:46px;padding:0 18px;border:0;border-radius:999px;background:#FBF4EB;outline:none;font:600 15px Figtree,sans-serif;color:#201e1d"><button style="height:46px;padding:0 20px;border:0;border-radius:999px;background:#7B1F1F;color:#FBF4EB;font-size:14px;font-weight:700;cursor:pointer;opacity:{{ emailBtnOpacity }}" style-hover="background:#691A1A">Mettre à jour</button></div>
+      </div>
+    </section>
+    <div style="flex:2 1 320px;display:flex;flex-direction:column;gap:16px">
+      <section data-anim="" style="background:#7B1F1F;color:#FBF4EB;border-radius:28px;padding:28px;display:flex;flex-direction:column;gap:14px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><span style="font-size:13px;font-weight:700;opacity:.8">Abonnement Stripe</span><span style="height:26px;display:inline-flex;align-items:center;padding:0 11px;border-radius:999px;background:#E1E8D2;color:#4A5636;font-size:12px;font-weight:700">Actif</span></div>
+        <div><div style="font-family:Caprasimo,serif;font-size:28px;line-height:1.1">Premium annuel</div><div style="font-size:14px;opacity:.85;margin-top:4px">Renouvellement automatique selon le plan choisi.</div></div>
+        <button style="display:inline-flex;align-items:center;justify-content:center;gap:8px;height:46px;border:0;border-radius:999px;background:#FBF4EB;color:#7B1F1F;font-size:14px;font-weight:700;cursor:pointer" style-hover="background:#F3E7D7"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>Gérer l'abonnement</button>
+      </section>
+      <section data-anim="" style="background:#FBF4EB;border-radius:28px;padding:28px;display:flex;flex-direction:column;gap:12px">
+        <h2 style="font-family:Caprasimo,serif;font-weight:400;font-size:20px;margin:0">Mot de passe</h2>
+        <p style="margin:0;font-size:14px;color:#6B5F55;text-wrap:pretty">Votre compte a été créé via un service tiers (Google, Apple…). Définissez un mot de passe pour vous connecter aussi avec votre e-mail.</p>
+        <input type="password" placeholder="Nouveau mot de passe" style="height:46px;padding:0 18px;border:0;border-radius:999px;background:#F3E7D7;outline:none;font:600 15px Figtree,sans-serif;color:#201e1d">
+        <input type="password" placeholder="Confirmer le mot de passe" style="height:46px;padding:0 18px;border:0;border-radius:999px;background:#F3E7D7;outline:none;font:600 15px Figtree,sans-serif;color:#201e1d">
+        <button style="height:46px;border:0;border-radius:999px;background:#EBD9C2;color:#7B1F1F;font-size:14px;font-weight:700;cursor:pointer" style-hover="background:#E3CCB0">Enregistrer le mot de passe</button>
+      </section>
+    </div>
+  </div>
+</sc-if>
+
+<!-- ========== LOGIN ========== -->
+<sc-if value="{{ is.login }}" hint-placeholder-val="{{ false }}">
+  <div style="position:fixed;inset:0;z-index:40;display:flex;flex-wrap:wrap;background:#FBF4EB;overflow-y:auto">
+    <div style="flex:1 1 480px;min-height:320px;background:#7B1F1F;display:flex;flex-direction:column;justify-content:space-between;padding:40px 48px;color:#FBF4EB">
+      <span style="font-size:13px;font-weight:700;opacity:.75">Espace établissement</span>
+      <div data-anim="" style="display:flex;flex-direction:column;align-items:flex-start;gap:28px">
+        <div style="width:min(420px,100%);aspect-ratio:2.6;border-radius:999px;border:2px dashed rgba(251,244,235,.4);display:grid;place-items:center;text-align:center;font-size:13px;font-weight:700;color:rgba(251,244,235,.8);padding:0 24px">Logo Nina existant (fille + wordmark)</div>
+        <p style="margin:0;max-width:380px;font-family:Caprasimo,serif;font-size:30px;line-height:1.15;text-wrap:pretty">Plus d'avis, plus de clients fidèles, en un scan.</p>
+      </div>
+      <span style="font-size:13px;opacity:.6">© 2026 Nina</span>
+    </div>
+    <div style="flex:1 1 480px;display:flex;align-items:center;justify-content:center;padding:48px 32px">
+      <form onSubmit="{{ loginSubmit }}" style="width:100%;max-width:400px;display:flex;flex-direction:column;gap:18px">
+        <div data-anim="">
+          <h1 style="font-family:Caprasimo,serif;font-weight:400;font-size:40px;line-height:1.1;margin:0 0 8px">Connectez-vous</h1>
+          <p style="margin:0;font-size:15px;color:#6B5F55">Pas encore de compte ? <a href="#" style="font-weight:700;color:#7B1F1F">Créer un compte</a></p>
+        </div>
+        <label data-anim="" style="display:flex;flex-direction:column;gap:6px"><span style="font-size:13px;font-weight:700">Adresse e-mail</span><input type="email" placeholder="vous@exemple.com" style="height:52px;padding:0 20px;border:0;border-radius:999px;background:#F3E7D7;outline:none;font:600 15px Figtree,sans-serif;color:#201e1d" style-focus="box-shadow:inset 0 0 0 2px #7B1F1F"></label>
+        <label data-anim="" style="display:flex;flex-direction:column;gap:6px"><span style="font-size:13px;font-weight:700">Mot de passe</span>
+          <span style="display:flex;align-items:center;height:52px;padding:0 6px 0 20px;border-radius:999px;background:#F3E7D7"><input type="{{ pwdType }}" placeholder="Votre mot de passe" style="flex:1;min-width:0;border:0;background:transparent;outline:none;font:600 15px Figtree,sans-serif;color:#201e1d"><button type="button" onClick="{{ togglePwd }}" title="Afficher" style="width:40px;height:40px;border-radius:50%;border:0;background:transparent;color:#7B1F1F;display:grid;place-items:center;cursor:pointer" style-hover="background:#EBD9C2"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path><circle cx="12" cy="12" r="3"></circle></svg></button></span>
+        </label>
+        <div data-anim="" style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+          <button type="button" onClick="{{ toggleRemember }}" style="display:flex;align-items:center;gap:10px;border:0;background:transparent;padding:0;cursor:pointer;font-size:14px;font-weight:600;color:#201e1d"><span style="width:22px;height:22px;border-radius:8px;background:{{ checkBg }};box-shadow:{{ checkRing }};color:#FBF4EB;display:grid;place-items:center;transition:background .15s"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg></span>Rester connecté</button>
+          <a href="#" style="font-size:14px;font-weight:700;color:#7B1F1F">Mot de passe oublié ?</a>
+        </div>
+        <button data-anim="" type="submit" style="height:52px;border:0;border-radius:999px;background:#7B1F1F;color:#FBF4EB;font-size:15px;font-weight:700;cursor:pointer" style-hover="background:#691A1A">Se connecter</button>
+        <div data-anim="" style="display:flex;align-items:center;gap:12px;font-size:13px;font-weight:600;color:#6B5F55"><span style="flex:1;height:2px;border-radius:2px;background:#EBD9C2"></span>ou<span style="flex:1;height:2px;border-radius:2px;background:#EBD9C2"></span></div>
+        <button data-anim="" type="button" onClick="{{ go.dash }}" style="display:flex;align-items:center;justify-content:center;gap:10px;height:52px;border:0;border-radius:999px;background:#EBD9C2;color:#201e1d;font-size:15px;font-weight:700;cursor:pointer" style-hover="background:#E3CCB0"><span style="width:26px;height:26px;border-radius:50%;background:#FBF4EB;color:#7B1F1F;display:grid;place-items:center;font-size:13px;font-weight:800">G</span>Continuer avec Google</button>
+      </form>
+    </div>
+  </div>
+</sc-if>
+
+<!-- ========== MODALE AJOUT ACTION ========== -->
+<sc-if value="{{ modalOpen }}" hint-placeholder-val="{{ false }}">
+  <div onClick="{{ closeModal }}" style="position:fixed;inset:0;z-index:50;background:rgba(32,30,29,.42);display:grid;place-items:center;padding:24px">
+    <div ref="{{ modalRef }}" onClick="{{ stop }}" style="width:100%;max-width:560px;background:#FBF4EB;border-radius:32px;padding:32px;display:flex;flex-direction:column;gap:20px">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
+        <div><h2 style="font-family:Caprasimo,serif;font-weight:400;font-size:26px;margin:0 0 4px">Ajouter une action</h2><p style="margin:0;font-size:14px;color:#6B5F55">Choisissez la plateforme. La cible est préremplie depuis Entreprise.</p></div>
+        <button onClick="{{ closeModal }}" title="Fermer" style="width:38px;height:38px;flex:none;border-radius:50%;border:0;background:#F0E2CF;color:#7B1F1F;display:grid;place-items:center;cursor:pointer" style-hover="background:#E3CCB0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"></path></svg></button>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
+        <sc-for list="{{ modalOpts }}" as="m" hint-placeholder-count="4">
+          <button onClick="{{ m.pick }}" style="display:flex;align-items:center;gap:12px;padding:12px;border:0;border-radius:20px;background:{{ m.bg }};box-shadow:{{ m.ring }};cursor:pointer;text-align:left;transition:background .15s,box-shadow .15s">
+            <span style="width:38px;height:38px;flex:none;border-radius:50%;background:#FBF4EB;color:#7B1F1F;display:grid;place-items:center;font-size:12px;font-weight:800">{{ m.short }}</span>
+            <span style="min-width:0"><span style="display:block;font-size:14px;font-weight:700;color:#201e1d">{{ m.name }}</span><span style="display:block;font-size:12px;color:#6B5F55">{{ m.goal }}</span></span>
+          </button>
+        </sc-for>
+      </div>
+      <label style="display:flex;flex-direction:column;gap:6px"><span style="font-size:13px;font-weight:700">Cible (URL)</span><input value="{{ mUrl }}" onChange="{{ onMUrl }}" placeholder="https://" style="height:48px;padding:0 18px;border:0;border-radius:999px;background:#F3E7D7;outline:none;font:600 14px Figtree,sans-serif;color:#201e1d"><span style="font-size:12px;font-weight:600;color:{{ mHintColor }}">{{ mHint }}</span></label>
+      <div style="display:flex;justify-content:flex-end;gap:8px">
+        <button onClick="{{ closeModal }}" style="height:46px;padding:0 22px;border:0;border-radius:999px;background:#F0E2CF;color:#7B1F1F;font-size:14px;font-weight:700;cursor:pointer" style-hover="background:#E3CCB0">Annuler</button>
+        <button onClick="{{ confirmModal }}" style="height:46px;padding:0 24px;border:0;border-radius:999px;background:#7B1F1F;color:#FBF4EB;font-size:14px;font-weight:700;cursor:pointer" style-hover="background:#691A1A">Ajouter l'action</button>
+      </div>
+    </div>
+  </div>
+</sc-if>
+
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;animations&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;},&quot;startScreen&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;dash&quot;,&quot;options&quot;:[&quot;login&quot;,&quot;dash&quot;,&quot;perf&quot;,&quot;actions&quot;,&quot;jeu&quot;,&quot;gains&quot;,&quot;apercu&quot;,&quot;avis&quot;,&quot;users&quot;,&quot;company&quot;,&quot;faq&quot;,&quot;settings&quot;],&quot;tsType&quot;:&quot;string&quot;},&quot;kpiHighlight&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;}}">
+class Component extends DCLogic {
+  state = {
+    screen: this.props.startScreen ?? 'dash',
+    perfOpen: true,
+    gains: [{ id: 1, name: 'Boisson', prob: 30 }, { id: 2, name: '-10 %', prob: 50 }, { id: 3, name: 'Dessert', prob: 20 }],
+    allWin: false, lose: 10,
+    actions: [{ id: 1, name: 'Avis Google', short: 'G', url: 'https://www.google.com/maps/search/?api=1&query=Google&query_place_id=ChIJ5YIR1XnVwkcRfrDCvkaaLB4' }],
+    active: { google: true },
+    gameType: 'roue', wheelColor: '#7B1F1F', copied: false, saved: false,
+    modal: false, mPick: null, mUrl: '',
+    users: [{ id: 1, name: 'Mandje', joined: 'Inscription : 29 sept. 2026', email: 'mandje@2points.fr', phone: '0659404514', gain: 'Dessert offert', gainDate: '29 sept. 2026 à 14:52', claimDate: '29 sept. 2026 à 14:53' }],
+    userQuery: '',
+    company: { name: 'Nomad', address: '75 rue de Wazemmes - Lille', phone: '0659404514', lang: 'Français', placeId: 'ChIJ5YIR1XnVwkcRfrDCvkaaLB4', reviewUrl: 'https://search.google.com/local/writereview?placeid=ChIJ5YIR1XnVwkcRfrDCvkaaLB4', instagram: 'https://www.instagram.com/nomad_lille', facebook: '', tiktok: '', tripadvisor: '' },
+    editing: false, faqTab: 'faq', faqOpen: 0, fullName: '', newEmail: ''
+  };
+  modalRef = React.createRef();
+  refreshRef = React.createRef();
+  onKey = e => { if (e.key === 'Escape' && this.state.modal) this.setState({ modal: false }); };
+  componentWillUnmount() { window.removeEventListener('keydown', this.onKey); }
+  mainRef = React.createRef();
+  wheelRef = React.createRef();
+  syncRef = React.createRef();
+  angle = 0;
+
+  componentDidMount() { this.animate(); window.addEventListener('keydown', this.onKey); }
+  componentDidUpdate(pp, ps) {
+    if (ps.screen !== this.state.screen || ps.faqTab !== this.state.faqTab) { if (ps.screen !== this.state.screen) window.scrollTo({ top: 0 }); requestAnimationFrame(() => this.animate()); }
+    if (!ps.modal && this.state.modal && this.props.animations !== false) requestAnimationFrame(() => this.modalRef.current?.animate([{ opacity: 0, transform: 'translateY(16px) scale(.97)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.2,.7,.2,1)' }));
+  }
+
+  animate() {
+    if (this.props.animations === false) return;
+    const root = this.mainRef.current; if (!root) return;
+    const ease = 'cubic-bezier(.2,.7,.2,1)';
+    root.querySelectorAll('[data-anim]').forEach((el, i) => el.animate(
+      [{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }],
+      { duration: 480, delay: Math.min(i, 14) * 50, easing: ease, fill: 'backwards' }));
+    root.querySelectorAll('[data-grow]').forEach((el, i) => el.animate(
+      [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }],
+      { duration: 800, delay: 250 + i * 90, easing: ease, fill: 'backwards' }));
+  }
+
+  go(s) { this.setState({ screen: s }); }
+
+  spin = () => {
+    const el = this.wheelRef.current; if (!el) return;
+    const from = this.angle; this.angle += 1440 + Math.floor(Math.random() * 360);
+    el.animate([{ transform: `rotate(${from}deg)` }, { transform: `rotate(${this.angle}deg)` }],
+      { duration: 3200, easing: 'cubic-bezier(.15,.85,.2,1)', fill: 'forwards' });
+  };
+
+  renderVals() {
+    const s = this.state, B = '#7B1F1F', CREAM = '#FBF4EB';
+    const keys = ['dash', 'perf', 'actions', 'jeu', 'gains', 'apercu', 'avis', 'users', 'company', 'faq', 'settings', 'login'];
+    const go = {}, nb = {}, nc = {}, is = {};
+    keys.forEach(k => { go[k] = () => this.go(k); nb[k] = s.screen === k ? CREAM : 'transparent'; nc[k] = s.screen === k ? B : '#F6E4DF'; is[k] = s.screen === k; });
+
+    const fData = [['Contacts captés', 2], ['Parties jouées', 2], ['Gains distribués', 2], ['Cadeaux récupérés', 0]];
+    const fMax = Math.max(...fData.map(f => f[1]), 1);
+    const funnel = fData.map(([label, value]) => ({ label, value, w: (value / fMax * 100) + '%' }));
+
+    const quick = [
+      { title: 'Activer les réponses auto aux avis', sub: 'Gagnez du temps', go: go.avis },
+      { title: 'Ajouter Instagram à vos actions', sub: 'Gagnez des abonnés', go: go.perf },
+      { title: 'Télécharger votre QR code', sub: 'À afficher en boutique', go: go.apercu }
+    ];
+    const perfKpis = [{ label: 'Parties jouées', value: 2 }, { label: 'Nouveaux contacts', value: 2 }, { label: 'Gains distribués', value: 2 }, { label: 'Cadeaux récupérés', value: 0 }];
+    const pl = [['google', 'G', 'Avis Google', 'Collectez des avis'], ['instagram', 'IG', 'Instagram', 'Gagnez des abonnés'], ['tiktok', 'TT', 'TikTok', 'Gagnez des abonnés'], ['facebook', 'f', 'Facebook', 'Gagnez des abonnés'], ['tripadvisor', 'TA', 'Tripadvisor', 'Collectez des avis']];
+    const platforms = pl.map(([id, short, name, goal]) => ({ short, name, goal, active: !!s.active[id], inactive: !s.active[id], toggle: () => this.setState(st => ({ active: { ...st.active, [id]: true } })) }));
+
+    const MAX = 3, pool = pl.slice(1);
+    const actionRows = s.actions.map((a, i) => ({ ...a, n: i + 1, remove: () => this.setState(st => ({ actions: st.actions.filter(x => x.id !== a.id) })) }));
+    const addAction = () => this.setState(st => {
+      if (st.actions.length >= MAX) return null;
+      const used = st.actions.map(a => a.name), p = pool.find(p => !used.includes(p[2])) || pool[0];
+      return { actions: [...st.actions, { id: Date.now(), name: p[2], short: p[1], url: 'https://' + p[0] + '.com/nomad' }] };
+    });
+    const slots = Array.from({ length: MAX }, (_, i) => ({ c: i < s.actions.length ? B : '#E3CCB0' }));
+    const flowLabels = [...s.actions.map(a => a.name), 'Tourner la roue', 'Récupérer son gain'];
+    const clientFlow = flowLabels.map((label, i) => ({ n: i + 1, label, line: i === flowLabels.length - 1 ? 0 : 1 }));
+
+    const colors = [B, '#7a8a5e', '#C67139', '#A8866A', '#56633f', '#D99A2B'];
+    const total = s.gains.reduce((a, g) => a + (Number(g.prob) || 0), 0);
+    const upd = (id, patch) => this.setState(st => ({ gains: st.gains.map(g => g.id === id ? { ...g, ...patch } : g) }));
+    const gainRows = s.gains.map((g, i) => ({ ...g, color: colors[i % colors.length],
+      onName: e => upd(g.id, { name: e.target.value }), onProb: e => upd(g.id, { prob: e.target.value }),
+      remove: () => this.setState(st => ({ gains: st.gains.filter(x => x.id !== g.id) })) }));
+    const gainSegs = s.gains.map((g, i) => ({ w: (Math.max(0, Number(g.prob) || 0) / Math.max(total, 100) * 100) + '%', c: colors[i % colors.length] }));
+    const ok = total === 100;
+
+    const wc = s.wheelColor;
+    const labels = [...s.gains.map(g => g.name), ...(s.allWin ? [] : ['Perdu'])];
+    let segs = labels.length ? labels : ['—'];
+    while (segs.length < 6) segs = [...segs, ...segs];
+    const n = segs.length, step = 360 / n;
+    const wheelBg = 'conic-gradient(' + segs.map((_, i) => `${i % 2 ? CREAM : wc} ${i * step}deg ${(i + 1) * step}deg`).join(',') + ')';
+    const wheelLabels = segs.map((label, i) => ({ label, t: `rotate(${(i + 0.5) * step}deg)`, c: i % 2 ? wc : CREAM }));
+    const sw = [[B, 'Bordeaux'], ['#7a8a5e', 'Sauge'], ['#C67139', 'Terracotta'], ['#201e1d', 'Encre']];
+    const swatches = sw.map(([c, name]) => ({ c, name, ring: c === wc ? `0 0 0 3px ${CREAM}, 0 0 0 6px ${c}` : 'none', pick: () => this.setState({ wheelColor: c }) }));
+    const gameTypes = [['roue', 'Roue de la fortune', false], ['carte', 'Carte à gratter', true]].map(([id, label, soon]) => ({ label, soon, cursor: soon ? 'not-allowed' : 'pointer', bg: s.gameType === id ? B : 'transparent', fg: soon ? '#9A8872' : (s.gameType === id ? CREAM : B), pick: soon ? undefined : () => this.setState({ gameType: id }) }));
+
+    const usedNames = s.actions.map(a => a.name);
+    const avail = pl.filter(p => !usedNames.includes(p[2]));
+    const openModal = () => { if (s.actions.length >= MAX || !avail.length) return; const f = avail[0]; this.setState({ modal: true, mPick: f[0], mUrl: s.company[f[0]] || '' }); };
+    const modalOpts = avail.map(([id, short, name, goal]) => ({ short, name, goal, bg: s.mPick === id ? '#F6E4DF' : '#F3E7D7', ring: s.mPick === id ? `inset 0 0 0 2px ${B}` : 'none', pick: () => this.setState({ mPick: id, mUrl: s.company[id] || '' }) }));
+    const pickP = pl.find(p => p[0] === s.mPick);
+    const confirmModal = () => { if (!pickP) return; this.setState(st => ({ modal: false, actions: [...st.actions, { id: Date.now(), name: pickP[2], short: pickP[1], url: st.mUrl || 'URL à renseigner' }] })); };
+    const prefilled = s.mPick && s.company[s.mPick];
+
+    const q = s.userQuery.trim().toLowerCase();
+    const userRows = s.users.filter(u => !q || [u.name, u.email, u.phone, u.gain].join(' ').toLowerCase().includes(q)).map(u => ({ ...u, initial: u.name[0], remove: () => this.setState(st => ({ users: st.users.filter(x => x.id !== u.id) })) }));
+    const userKpis = [{ label: 'Utilisateurs', value: s.users.length, glyph: '#' }, { label: 'Avec gains', value: s.users.filter(u => u.gain).length, glyph: '★' }, { label: 'Gains remis', value: s.users.filter(u => u.claimDate).length, glyph: '✓' }];
+
+    const cf = {}; Object.keys(s.company).forEach(k => { cf[k] = { v: s.company[k], set: e => { const v = e.target.value; this.setState(st => ({ company: { ...st.company, [k]: v } })); } }; });
+    const socials = [['instagram', 'IG', 'Instagram'], ['facebook', 'f', 'Facebook'], ['tiktok', 'TT', 'TikTok'], ['tripadvisor', 'TA', 'Tripadvisor']].map(([k, short, name]) => ({ short, name, v: s.company[k], set: cf[k].set, dotBg: s.company[k] ? B : '#EBD9C2', dotFg: s.company[k] ? CREAM : B }));
+    const nConn = socials.filter(x => x.v).length;
+
+    const faqs = [
+      ["Qu'est-ce que Revyu et comment la plateforme fonctionne-t-elle ?", "Vos clients scannent un QR code, réalisent une action (avis Google, abonnement…) puis jouent pour remporter un gain que vous avez défini."],
+      ['Combien coûte Revyu ?', "Le détail des offres et de votre plan actuel est disponible dans Paramètres du compte, rubrique Abonnement."],
+      ["Est-ce légal d'encourager l'engagement client de cette manière ?", "Le jeu récompense la participation, pas le contenu de l'avis. Le client reste libre de sa note et de son commentaire."],
+      ['Puis-je personnaliser les jeux aux couleurs de mon établissement ?', "Oui. Dans Jeu & personnalisation, ajoutez votre logo au centre de la roue et choisissez le type de jeu."],
+      ["Quels types d'établissements utilisent le mieux Revyu ?", "Restaurants, bars, commerces et lieux de loisirs : tout établissement qui accueille des clients sur place."],
+      ['En combien de temps puis-je voir les premiers résultats ?', "Dès les premières parties : les contacts, avis et gains apparaissent en temps réel dans votre tableau de bord."]
+    ].map(([qq, a], i) => { const open = s.faqOpen === i; return { q: qq, a, rows: open ? '1fr' : '0fr', rot: open ? 'rotate(180deg)' : 'none', iconBg: open ? B : '#F0E2CF', iconFg: open ? CREAM : B, toggle: () => this.setState(st => ({ faqOpen: st.faqOpen === i ? -1 : i })) }; });
+    const faqTabs = [['faq', 'FAQ'], ['video', 'Tutoriels vidéo']].map(([id, label]) => ({ label, bg: s.faqTab === id ? B : 'transparent', fg: s.faqTab === id ? CREAM : B, pick: () => this.setState({ faqTab: id }) }));
+    const tutorials = [['Configurer votre premier jeu', 'Jeu & personnalisation'], ['Ajouter des actions', 'Actions à réaliser'], ['Définir vos gains', 'Gains & conditions'], ['Imprimer votre QR code', 'Aperçu & test']].map(([title, sub]) => ({ title, sub }));
+
+    let seed = 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+    const finder = (r, c) => { for (const [fr, fc] of [[0, 0], [0, 18], [18, 0]]) { const y = r - fr, x = c - fc; if (y >= 0 && y < 7 && x >= 0 && x < 7) return (y === 0 || y === 6 || x === 0 || x === 6 || (y > 1 && y < 5 && x > 1 && x < 5)) ? 1 : 0; if (y >= -1 && y <= 7 && x >= -1 && x <= 7) return 0; } return -1; };
+    const qr = []; for (let r = 0; r < 25; r++) for (let c = 0; c < 25; c++) { const f = finder(r, c); qr.push((f === -1 ? rnd() > 0.52 : f) ? '#201e1d' : '#fff'); }
+
+    const reviews = [
+      ['chicha_ trip', '17 mars 2022', "De passage à Lille nous avons été très bien accueillis, ambiance cosy, déco avec soin. Les chichas sont bien préparées avec un conseil sur le goût et le type de chicha. La simplicité des plats qui sont bons. On recommande ! IG : @chicha_trip"],
+      ['Mortadha Brabra', '17 nov. 2025', "c'est un bon service vraiment et le chicha c'est lorrrd"],
+      ['Arielle Bossuyt', '4 janv. 2020', "Bon endroit pour se détendre. Personnel sympa et qui conseille bien en plus le thé à la menthe est très bon ! Tarif correct, chicha à 13 euros et 10 euros avant 19 h. Je recommande !"],
+      ['Ilian Lialy', '12 avr. 2023', "Les sièges sont confortables, le service et le personnel sont juste parfait, les chicha sont très bonne et il y a une énorme variété de goût. Très bon endroit pour regardé les matchs qui sont tous diffusé. Je recommande vivement."],
+      ['bachir chirba', '6 mars 2022', "Excellent accueil, ambiance cosy, musique variée. Chicha de très bonne qualité. Personnel accueillant et disponible. What else?"]
+    ].map(([name, date, text]) => ({ name, date, text, initial: name.trim()[0].toUpperCase() }));
+
+    const hlOn = this.props.kpiHighlight !== false;
+    return {
+      gearFg: s.screen === 'settings' ? B : CREAM,
+      showPwd: s.showPwd, pwdType: s.showPwd ? 'text' : 'password', togglePwd: () => this.setState(st => ({ showPwd: !st.showPwd })),
+      remember: s.remember, checkBg: s.remember ? B : '#FBF4EB', checkRing: s.remember ? 'none' : 'inset 0 0 0 2px #DDC6A8', toggleRemember: () => this.setState(st => ({ remember: !st.remember })),
+      loginSubmit: e => { e.preventDefault(); this.go('dash'); },
+      openModal, modalOpen: s.modal, modalOpts, modalRef: this.modalRef, closeModal: () => this.setState({ modal: false }), stop: e => e.stopPropagation(),
+      mUrl: s.mUrl, onMUrl: e => this.setState({ mUrl: e.target.value }), confirmModal,
+      mHint: prefilled ? 'Prérempli depuis Entreprise' : "Non renseigné dans Entreprise : saisissez l'URL", mHintColor: prefilled ? '#4A5636' : '#7B1F1F',
+      userRows, userKpis, noUsers: userRows.length === 0, userQuery: s.userQuery, onUserQuery: e => this.setState({ userQuery: e.target.value }),
+      refreshRef: this.refreshRef, refresh: () => this.refreshRef.current?.animate([{ transform: 'rotate(0)' }, { transform: 'rotate(360deg)' }], { duration: 700, easing: 'ease-in-out' }),
+      cf, socials, connectedLabel: `${nConn} connecté${nConn > 1 ? 's' : ''}`, editing: s.editing, ro: !s.editing,
+      editLabel: s.editing ? 'Enregistrer' : 'Modifier',
+      toggleEdit: () => { if (!s.editing) this._snap = s.company; this.setState(st => ({ editing: !st.editing })); },
+      cancelEdit: () => this.setState({ editing: false, company: this._snap || s.company }),
+      fieldBg: s.editing ? '#FFFBF5' : '#F3E7D7', fieldRing: s.editing ? 'inset 0 0 0 2px #E3CCB0' : 'none',
+      faqs, faqTabs, faqIsFaq: s.faqTab === 'faq', faqIsVideo: s.faqTab === 'video', tutorials,
+      fullName: s.fullName, onFullName: e => this.setState({ fullName: e.target.value }),
+      newEmail: s.newEmail, onNewEmail: e => this.setState({ newEmail: e.target.value }), emailBtnOpacity: s.newEmail.includes('@') ? 1 : 0.45,
+      go, nb, nc, is, mainRef: this.mainRef, wheelRef: this.wheelRef, syncRef: this.syncRef,
+      perfOpen: s.perfOpen, perfChevron: s.perfOpen ? 'rotate(180deg)' : 'none',
+      togglePerf: () => this.setState(st => ({ perfOpen: !st.perfOpen })),
+      hl: { bg: hlOn ? B : CREAM, fg: hlOn ? CREAM : '#201e1d' },
+      funnel, quick, perfKpis, platforms,
+      actionRows, addAction, slots, clientFlow, actionsCount: `${s.actions.length} / ${MAX}`,
+      canAddAction: s.actions.length < MAX, limitReached: s.actions.length >= MAX, actionsAddOpacity: s.actions.length >= MAX ? 0.45 : 1,
+      gainRows, gainSegs, addGain: () => this.setState(st => ({ gains: [...st.gains, { id: Date.now(), name: 'Nouveau gain', prob: 0 }] })),
+      total: { label: ok ? 'Total 100 %' : `Total ${total} % · visez 100 %`, bg: ok ? '#E1E8D2' : '#F6E4DF', fg: ok ? '#4A5636' : '#5F1717' },
+      tg: { bg: s.allWin ? '#7a8a5e' : '#DDC6A8', x: s.allWin ? 'translateX(22px)' : 'none' },
+      toggleAllWin: () => this.setState(st => ({ allWin: !st.allWin })),
+      allWinText: s.allWin ? 'Chaque partie donne un gain. Aucune case « Perdu » sur la roue.' : 'Désactivé : une case « Perdu » est ajoutée automatiquement au jeu.',
+      showLose: !s.allWin, lose: s.lose, onLose: e => this.setState({ lose: e.target.value }),
+      wheelBg, wheelLabels, wheelColor: wc, swatches, gameTypes, spin: this.spin,
+      save: () => { this.setState({ saved: true }); clearTimeout(this._st); this._st = setTimeout(() => this.setState({ saved: false }), 1600); },
+      saveLabel: s.saved ? 'Enregistré ✓' : 'Enregistrer',
+      qr, copy: () => { navigator.clipboard?.writeText('https://app.revyu.co/play?gameId=63516d32-5b5b-41df-966f-34255f0722a4').catch(() => {}); this.setState({ copied: true }); clearTimeout(this._ct); this._ct = setTimeout(() => this.setState({ copied: false }), 1600); },
+      copyLabel: s.copied ? 'Copié' : 'Copier',
+      reviews,
+      sync: () => this.syncRef.current?.animate([{ transform: 'rotate(0)' }, { transform: 'rotate(360deg)' }], { duration: 800, easing: 'ease-in-out' })
+    };
+  }
+}
+</script>
+</body>
+</html>
