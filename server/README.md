@@ -18,7 +18,7 @@ Migration from Supabase to self-hosted MySQL backend.
 3. **Setup MySQL Database**
    ```bash
    # Connect to MySQL and run the schema
-   mysql -h srv331.hstgr.io -u u520314665_nina -p u520314665_nina < migrations/001_init.sql
+   mysql -h srv1585.hstgr.io -u u443176900_nina -p u443176900_nina < migrations/001_init.sql
    ```
 
 4. **Build & Start**
