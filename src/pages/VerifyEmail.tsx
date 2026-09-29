@@ -74,7 +74,7 @@ export const VerifyEmail = (): JSX.Element => {
         <p>{message}</p>
       ) : (
         <p>
-          Nous avons envoyé un lien de confirmation à <strong>{user?.email}</strong>. Cliquez dessus pour accéder à la
+          Nous avons envoyé un lien de confirmation à <strong className="text-nina-ink">{user?.email}</strong>. Cliquez dessus pour accéder à la
           configuration de votre établissement.
         </p>
       )}
@@ -86,24 +86,24 @@ export const VerifyEmail = (): JSX.Element => {
             onClick={handleResend}
             disabled={isSending}
             className={authPrimaryButtonClass}
-            style={{ backgroundColor: "#791F1D" }}
+           
             data-testid="resend-verification"
           >
             {isSending ? "Envoi…" : "Renvoyer l'e-mail"}
           </button>
           {status !== "error" ? (
-            <button type="button" onClick={handleCheck} className={authSecondaryButtonClass} style={{ borderColor: "#791F1D", color: "#791F1D" }}>
+            <button type="button" onClick={handleCheck} className={authSecondaryButtonClass}>
               J'ai confirmé mon adresse
             </button>
           ) : null}
           {status !== "error" && message ? <p data-testid="verify-message">{message}</p> : null}
           {status === "error" && message && message.startsWith("E-mail renvoyé") ? <p>{message}</p> : null}
-          <button type="button" onClick={() => logout()} className="text-[13px] underline">
+          <button type="button" onClick={() => logout()} className="text-[14px] font-bold text-nina-bordeaux underline underline-offset-4">
             Se déconnecter
           </button>
         </>
       ) : (
-        <a href={AUTH_ENTRY_PATH} className={authPrimaryButtonClass} style={{ backgroundColor: "#791F1D" }}>
+        <a href={AUTH_ENTRY_PATH} className={authPrimaryButtonClass}>
           Se connecter
         </a>
       )}

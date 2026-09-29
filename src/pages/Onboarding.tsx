@@ -1,8 +1,8 @@
 import React from "react";
-import { CheckCircle2Icon, ChevronLeftIcon, ChevronRightIcon, SparklesIcon, Trash2Icon } from "lucide-react";
+import { CheckCircle2Icon, CheckIcon, ChevronLeftIcon, ChevronRightIcon, Trash2Icon, XIcon } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { GooglePlaceSearchInput } from "../components/GooglePlaceSearchInput";
-import { Progress } from "../components/ui/progress";
+import { Button, Field, Input, Select, Tag, Toggle } from "../components/nina";
 import { useAuth } from "../hooks/useAuth";
 import { useToast } from "../components/Toast";
 import {
@@ -103,48 +103,6 @@ function getOnboardingPlanTier(planCode: BillingPlanCode): "Bronze" | "Silver" |
 }
 
 /**
- * Retourne les classes visuelles dédiées aux cartes plans de l'onboarding.
- *
- * @param {BillingPlanCode} planCode Code du plan premium courant.
- * @returns {{ accent: string; surface: string; border: string; badge: string }} Variantes Tailwind cohérentes pour la carte.
- * @throws {never} Ne lève pas d'erreur.
- * @example
- * getOnboardingPlanStyles("monthly_intro");
- */
-function getOnboardingPlanStyles(planCode: BillingPlanCode): { accent: string; surface: string; border: string; badge: string } {
-  switch (planCode) {
-    case "trial":
-      return {
-        accent: "text-[#8a5b2f]",
-        surface: "bg-[linear-gradient(180deg,#fff8f1_0%,#ffffff_100%)]",
-        border: "border-[#edd9c7]",
-        badge: "bg-[#f6e5d5] text-[#8a5b2f]",
-      };
-    case "monthly_intro":
-      return {
-        accent: "text-[#56657f]",
-        surface: "bg-[linear-gradient(180deg,#f5f7fb_0%,#ffffff_100%)]",
-        border: "border-[#d7dfec]",
-        badge: "bg-[#e7edf8] text-[#56657f]",
-      };
-    case "yearly":
-      return {
-        accent: "text-[#9a6c14]",
-        surface: "bg-[linear-gradient(180deg,#fff9e8_0%,#ffffff_100%)]",
-        border: "border-[#f0ddb0]",
-        badge: "bg-[#fbefc9] text-[#9a6c14]",
-      };
-    default:
-      return {
-        accent: "text-[#4d3f77]",
-        surface: "bg-[#faf8ff]",
-        border: "border-[#e6dff2]",
-        badge: "bg-[#efe9ff] text-[#4d3f77]",
-      };
-  }
-}
-
-/**
  * Attend la synchronisation Stripe de l'abonnement onboarding avec quelques nouvelles tentatives.
  *
  * @param {number} delayMs Durée d'attente avant la tentative suivante.
@@ -234,19 +192,6 @@ function getBillingSyncDescription(isBillingConfirmed: boolean): string {
  */
 function getFinalStepButtonLabel(isBillingConfirmed: boolean): string {
   return isBillingConfirmed ? "Accéder à Revyu" : "Vérifier l'activation puis accéder à Revyu";
-}
-
-/**
- * Retourne la microcopie d'état affichée sur les cartes plans.
- *
- * @param {boolean} isActive Indique si la carte est actuellement sélectionnée.
- * @returns {string} Texte court de statut.
- * @throws {never} Ne lève pas d'erreur.
- * @example
- * getPlanCardStatusLabel(true);
- */
-function getPlanCardStatusLabel(isActive: boolean): string {
-  return isActive ? "Sélectionné pour Stripe Checkout" : "Cliquer pour sélectionner";
 }
 
 /**
@@ -671,168 +616,114 @@ export const Onboarding = (): JSX.Element => {
 
   if (isBootstrapping || !draft) {
     return (
-      <div className="min-h-screen bg-[#FDF1E6] flex items-center justify-center">
-        <img
-          src="/icons/ninalogo-head.png"
-          alt="Nina"
-          className="mx-auto h-auto w-[140px] object-contain animate-vibrate"
-        />
+      <div className="flex min-h-screen items-center justify-center bg-nina-bg">
+        <img src="/icons/ninalogo-head.png" alt="Nina" className="mx-auto h-auto w-[140px] object-contain animate-vibrate" />
       </div>
     );
   }
 
+  const setBusiness = (patch: Partial<OnboardingDraft["business"]>) =>
+    setDraft((current) => (current ? { ...current, business: { ...current.business, ...patch } } : current));
+
+  const PLAN_TIER_TONES = { Bronze: "sand", Silver: "neutral", Or: "gold" } as const;
+
   return (
-    <div className="h-screen overflow-hidden bg-[#F5EFE7] p-3 md:p-4">
-      <div className="mx-auto flex h-[calc(100vh-1.5rem)] max-w-7xl flex-col gap-4 overflow-hidden rounded-[36px] border border-[#E8DFD4] bg-white p-4 shadow-[0_40px_120px_rgba(92,46,46,0.18)] md:flex-row md:p-5">
-        <aside className="w-full shrink-0 rounded-[28px] bg-gradient-to-br from-[#8B4545] via-[#7A3A3A] to-[#5C2E2E] p-5 text-white md:w-[300px]">
-          <div className="mb-6">
-            <img src="/icons/ninalogo-png.png" alt="Nina" className="h-12 w-auto object-contain drop-shadow-lg" />
-            <p className="mt-4 text-sm leading-6 text-white/80">
-              Finalisez maintenant l'activation premium pour débloquer votre tableau de bord admin, même pendant le bypass temporaire de la vérification téléphone.
+    <div className="nina-scope min-h-screen bg-nina-bg p-3 md:h-screen md:overflow-hidden md:p-4">
+      <div className="mx-auto flex max-w-7xl flex-col gap-4 md:h-[calc(100vh-2rem)] md:flex-row">
+        {/* Colonne gauche : marque + étapes */}
+        <aside className="flex w-full shrink-0 flex-col rounded-[28px] bg-nina-bordeaux p-6 text-nina-card md:w-[300px] md:overflow-y-auto">
+          <img src="/icons/ninalogo-png.png" alt="Nina" className="h-12 w-auto self-start object-contain" />
+          <p className="mt-4 text-[14px] leading-relaxed text-nina-tint">
+            Quelques étapes pour configurer votre établissement et lancer votre premier jeu.
+          </p>
+
+          <div className="mt-6">
+            <div className="h-2 w-full overflow-hidden rounded-full bg-white/15">
+              <div className="h-full rounded-full bg-nina-card transition-all duration-500" style={{ width: `${stepProgress}%` }} />
+            </div>
+            <p className="mt-2 text-[12px] font-bold uppercase tracking-[0.18em] text-nina-tint/80">
+              Étape {stepIndex + 1} / {STEPS.length}
             </p>
           </div>
 
-          <Progress className="mb-3 h-2 bg-white/20 [&>div]:bg-white" value={stepProgress} />
-          <p className="mb-6 text-xs uppercase tracking-[0.32em] text-white/70">
-            Étape {stepIndex + 1} / {STEPS.length}
-          </p>
-
-          <div className="space-y-2.5">
+          <ol className="mt-5 flex flex-col gap-1.5">
             {STEPS.map((step, index) => {
               const isActive = stepIndex === index;
               const isDone = stepIndex > index;
-
               return (
-                <div
+                <li
                   key={step.id}
-                  className={`rounded-[20px] border px-4 py-3 transition-all duration-200 ${
-                    isActive ? "border-white/40 bg-white/15" : "border-white/10 bg-white/5"
-                  }`}
+                  className={`flex items-center gap-3 rounded-[20px] px-3 py-2.5 transition-colors ${isActive ? "bg-nina-card text-nina-bordeaux" : "text-nina-tint"}`}
                 >
-                  <div className="flex items-start gap-3">
-                    <div
-                      className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${
-                        isDone ? "bg-white text-[#5C2E2E]" : isActive ? "bg-white text-[#5C2E2E]" : "bg-white/10 text-white/80"
-                      }`}
-                    >
-                      {isDone ? <CheckCircle2Icon className="h-4 w-4" /> : index + 1}
-                    </div>
-                    <div>
-                      <p className="font-medium text-white">{step.title}</p>
-                      <p className="mt-1 text-sm leading-5 text-white/70">{step.subtitle}</p>
-                    </div>
-                  </div>
-                </div>
+                  <span
+                    className={`grid h-8 w-8 shrink-0 place-items-center rounded-full text-[13px] font-bold ${
+                      isActive ? "bg-nina-bordeaux text-nina-card" : isDone ? "bg-nina-card text-nina-bordeaux" : "bg-white/10 text-nina-tint"
+                    }`}
+                  >
+                    {isDone ? <CheckIcon className="h-4 w-4" strokeWidth={3} /> : index + 1}
+                  </span>
+                  <span className="text-[15px] font-bold">{step.title}</span>
+                </li>
               );
             })}
-          </div>
+          </ol>
         </aside>
 
-        <main className="flex min-h-0 flex-1 flex-col rounded-[28px] bg-white p-4 md:p-6">
+        {/* Colonne droite : étape courante */}
+        <main className="flex min-h-0 flex-1 flex-col rounded-[28px] bg-nina-card p-5 md:p-8">
           {showEmailConfirmationBanner && (
-            <div className="mb-4 flex items-center justify-between gap-4 rounded-[18px] border border-emerald-200 bg-emerald-50 px-4 py-3">
-              <div className="flex items-center gap-3">
-                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-100">
-                  <span className="text-lg font-bold text-emerald-600">✓</span>
-                </div>
-                <p className="text-sm font-medium text-emerald-700">Votre adresse e-mail a été confirmée avec succès!</p>
+            <div className="mb-4 flex items-center justify-between gap-4 rounded-[20px] bg-nina-sage-bg px-4 py-3 text-nina-sage-ink">
+              <div className="flex items-center gap-3 text-[14px] font-bold">
+                <CheckCircle2Icon className="h-5 w-5" strokeWidth={2.5} />
+                Votre adresse e-mail a été confirmée avec succès !
               </div>
               <button
                 type="button"
                 onClick={() => setShowEmailConfirmationBanner(false)}
-                className="text-emerald-600 hover:text-emerald-700 transition"
+                className="grid h-8 w-8 place-items-center rounded-full hover:bg-white/50"
                 aria-label="Fermer le message"
               >
-                <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                </svg>
+                <XIcon className="h-4 w-4" strokeWidth={2.75} />
               </button>
             </div>
           )}
-          <div className="mb-4 flex items-center justify-between gap-4">
-            <div>
-              <p className="text-xs uppercase tracking-[0.32em] text-[#7b7396]">Activation premium</p>
-              <h1 className="mt-2 text-3xl font-semibold text-[#1f1838]">{STEPS[stepIndex]?.title}</h1>
-              <p className="mt-2 text-sm leading-6 text-[#625c7d]">{STEPS[stepIndex]?.subtitle}</p>
-            </div>
-            <div className="rounded-full bg-white px-4 py-2 text-xs font-medium text-[#5c5477] shadow-sm">
-              Ouverture de l'accès administrateur après validation finale
-            </div>
+
+          <div key={stepIndex} className="nina-reveal mb-5">
+            <div className="text-[13px] font-bold text-nina-bordeaux">Activation</div>
+            <h1 className="mt-1 font-display text-[32px] font-normal leading-tight sm:text-[40px]">{STEPS[stepIndex]?.title}</h1>
+            <p className="mt-1 text-[15px] text-nina-muted">{STEPS[stepIndex]?.subtitle}</p>
           </div>
 
-          <div className="flex min-h-0 flex-1 flex-col rounded-[28px] border border-white bg-white p-5 shadow-[0_24px_60px_rgba(62,42,120,0.08)] md:p-6">
-            <div className="min-h-0 flex-1 overflow-y-auto pr-1">
+          <div className="min-h-0 flex-1 overflow-y-auto pr-1">
             {stepIndex === 0 ? (
-              <div className="grid gap-5 md:grid-cols-2">
-                <div className="md:col-span-2">
-                  <label htmlFor="business-name" className="mb-2 block text-sm font-medium text-[#3f3757]">
-                    Nom de l'établissement
-                  </label>
-                  <input
-                    id="business-name"
-                    value={draft.business.name}
-                    onChange={(event) => setDraft((current) => current ? { ...current, business: { ...current.business, name: event.target.value } } : current)}
-                    className="w-full rounded-[18px] border border-[#ece4f8] bg-[#791f1d] px-4 py-3 text-sm text-[#f4e8d7] outline-none transition placeholder:text-[#f4e8d7]/60 focus:border-[#c4bad9] focus:bg-[#791f1d]"
-                    placeholder="Ex: Café Revyu République"
-                  />
-                </div>
-                <div className="md:col-span-2">
-                  <label htmlFor="business-address" className="mb-2 block text-sm font-medium text-[#3f3757]">
-                    Adresse
-                  </label>
-                  <textarea
-                    id="business-address"
-                    rows={3}
-                    value={draft.business.address}
-                    onChange={(event) => setDraft((current) => current ? { ...current, business: { ...current.business, address: event.target.value } } : current)}
-                    className="w-full rounded-[18px] border border-[#ece4f8] bg-[#791f1d] px-4 py-3 text-sm text-[#f4e8d7] outline-none transition placeholder:text-[#f4e8d7]/60 focus:border-[#c4bad9] focus:bg-[#791f1d]"
-                    placeholder="Ex: 12 rue de la Paix, 75002 Paris"
-                  />
-                </div>
-                <div>
-                  <label htmlFor="business-phone" className="mb-2 block text-sm font-medium text-[#3f3757]">
-                    Téléphone public
-                  </label>
-                  <input
-                    id="business-phone"
-                    value={draft.business.phone}
-                    onChange={(event) => setDraft((current) => current ? { ...current, business: { ...current.business, phone: event.target.value } } : current)}
-                    className="w-full rounded-[18px] border border-[#ece4f8] bg-[#791f1d] px-4 py-3 text-sm text-[#f4e8d7] outline-none transition placeholder:text-[#f4e8d7]/60 focus:border-[#c4bad9] focus:bg-[#791f1d]"
-                    placeholder="+33 6 12 34 56 78"
-                  />
-                </div>
-                <div>
-                  <label htmlFor="business-language" className="mb-2 block text-sm font-medium text-[#3f3757]">
-                    Langue par défaut
-                  </label>
-                  <select
+              <div className="grid gap-4 md:grid-cols-2">
+                <Field label="Nom de l'établissement" htmlFor="business-name" className="md:col-span-2">
+                  <Input id="business-name" value={draft.business.name} onChange={(event) => setBusiness({ name: event.target.value })} placeholder="Ex : Café Nina République" />
+                </Field>
+                <Field label="Adresse" htmlFor="business-address" className="md:col-span-2">
+                  <Input id="business-address" value={draft.business.address} onChange={(event) => setBusiness({ address: event.target.value })} placeholder="Ex : 12 rue de la Paix, 75002 Paris" />
+                </Field>
+                <Field label="Téléphone public" htmlFor="business-phone">
+                  <Input id="business-phone" value={draft.business.phone} onChange={(event) => setBusiness({ phone: event.target.value })} placeholder="+33 6 12 34 56 78" />
+                </Field>
+                <Field label="Langue par défaut" htmlFor="business-language">
+                  <Select
                     id="business-language"
                     value={draft.business.defaultLanguage}
-                    onChange={(event) =>
-                      setDraft((current) =>
-                        current
-                          ? {
-                              ...current,
-                              business: { ...current.business, defaultLanguage: event.target.value as OnboardingDraft["business"]["defaultLanguage"] },
-                            }
-                          : current,
-                      )
-                    }
-                    className="w-full rounded-[18px] border border-[#ece4f8] bg-[#791f1d] px-4 py-3 text-sm text-[#f4e8d7] outline-none transition placeholder:text-[#f4e8d7]/60 focus:border-[#c4bad9] focus:bg-[#791f1d]"
+                    onChange={(event) => setBusiness({ defaultLanguage: event.target.value as OnboardingDraft["business"]["defaultLanguage"] })}
                   >
-                    <option value="fr">Français</option>
-                    <option value="en">English</option>
-                    <option value="es">Español</option>
-                  </select>
-                </div>
+                    <option value="fr">🇫🇷 Français</option>
+                    <option value="en">🇺🇸 English</option>
+                    <option value="es">🇪🇸 Español</option>
+                  </Select>
+                </Field>
               </div>
             ) : null}
 
             {stepIndex === 1 ? (
-              <div className="space-y-5">
-                <div className="rounded-[22px] border border-[#ede6f9] bg-[#f7f1ff] p-4 text-sm leading-6 text-[#5f5678]">
-                  Revyu peut générer automatiquement votre lien d'avis si vous fournissez un Google Place ID. Vous
-                  pouvez également renseigner une URL d'avis manuelle.
+              <div className="flex flex-col gap-4">
+                <div className="rounded-[20px] bg-nina-sand px-4 py-3 text-[14px] leading-relaxed text-nina-ink">
+                  Recherchez votre établissement : Nina génère automatiquement votre lien d'avis Google. Vous pouvez aussi coller une URL d'avis manuellement.
                 </div>
                 <GooglePlaceSearchInput
                   id="onboarding-google-place"
@@ -855,77 +746,52 @@ export const Onboarding = (): JSX.Element => {
                   }
                   disabled={isSubmitting}
                 />
-                <div>
-                  <label htmlFor="google-review-url" className="mb-2 block text-sm font-medium text-[#3f3757]">
-                    URL d'avis Google
-                  </label>
-                  <input
+                <Field label="URL d'avis Google" htmlFor="google-review-url">
+                  <Input
                     id="google-review-url"
                     value={draft.google.reviewUrl}
-                    onChange={(event) => setDraft((current) => current ? { ...current, google: { ...current.google, reviewUrl: event.target.value } } : current)}
-                    className="w-full rounded-[18px] border border-[#ece4f8] bg-[#791f1d] px-4 py-3 text-sm text-[#f4e8d7] outline-none transition placeholder:text-[#f4e8d7]/60 focus:border-[#c4bad9] focus:bg-[#791f1d]"
+                    onChange={(event) => setDraft((current) => (current ? { ...current, google: { ...current.google, reviewUrl: event.target.value } } : current))}
                     placeholder="https://search.google.com/local/writereview?placeid=..."
                   />
-                </div>
+                </Field>
               </div>
             ) : null}
 
             {stepIndex === 2 ? (
-              <div className="grid gap-5 md:grid-cols-2">
+              <div className="grid gap-4 md:grid-cols-2">
                 {[
                   ["Instagram", "instagramUrl", "https://instagram.com/votre-marque"],
                   ["Facebook", "facebookUrl", "https://facebook.com/votre-page"],
                   ["TikTok", "tiktokUrl", "https://tiktok.com/@votrecompte"],
                   ["Tripadvisor", "tripadvisorUrl", "https://tripadvisor.com/..."],
                 ].map(([label, key, placeholder]) => (
-                  <div key={key}>
-                    <label htmlFor={key} className="mb-2 block text-sm font-medium text-[#3f3757]">
-                      {label}
-                    </label>
-                    <input
+                  <Field key={key} label={label} htmlFor={key}>
+                    <Input
                       id={key}
                       value={draft.social[key as keyof OnboardingDraft["social"]]}
                       onChange={(event) =>
-                        setDraft((current) =>
-                          current
-                            ? {
-                                ...current,
-                                social: {
-                                  ...current.social,
-                                  [key]: event.target.value,
-                                },
-                              }
-                            : current,
-                        )
+                        setDraft((current) => (current ? { ...current, social: { ...current.social, [key]: event.target.value } } : current))
                       }
-                      className="w-full rounded-[18px] border border-[#ece4f8] bg-[#791f1d] px-4 py-3 text-sm text-[#f4e8d7] outline-none transition placeholder:text-[#f4e8d7]/60 focus:border-[#c4bad9] focus:bg-[#791f1d]"
                       placeholder={placeholder}
                     />
-                  </div>
+                  </Field>
                 ))}
               </div>
             ) : null}
 
             {stepIndex === 3 ? (
-              <div className="space-y-6">
-                <div className="grid gap-5 md:grid-cols-[2fr_1fr]">
-                  <div>
-                    <label htmlFor="wheel-game-name" className="mb-2 block text-sm font-medium text-[#3f3757]">
-                      Nom de la campagne
-                    </label>
-                    <input
+              <div className="flex flex-col gap-4">
+                <div className="grid gap-4 md:grid-cols-[2fr_1fr]">
+                  <Field label="Nom de la campagne" htmlFor="wheel-game-name">
+                    <Input
                       id="wheel-game-name"
                       value={draft.wheel.gameName}
-                      onChange={(event) => setDraft((current) => current ? { ...current, wheel: { ...current.wheel, gameName: event.target.value } } : current)}
-                      className="w-full rounded-[18px] border border-[#ece4f8] bg-[#791f1d] px-4 py-3 text-sm text-[#f4e8d7] outline-none transition placeholder:text-[#f4e8d7]/60 focus:border-[#c4bad9] focus:bg-[#791f1d]"
-                      placeholder="Ex: Roue été 2026"
+                      onChange={(event) => setDraft((current) => (current ? { ...current, wheel: { ...current.wheel, gameName: event.target.value } } : current))}
+                      placeholder="Ex : Roue été 2026"
                     />
-                  </div>
-                  <div>
-                    <label htmlFor="loss-probability" className="mb-2 block text-sm font-medium text-[#3f3757]">
-                      Probabilité sans gain
-                    </label>
-                    <input
+                  </Field>
+                  <Field label="Probabilité « Perdu » (%)" htmlFor="loss-probability">
+                    <Input
                       id="loss-probability"
                       type="number"
                       min={0}
@@ -934,109 +800,87 @@ export const Onboarding = (): JSX.Element => {
                       onChange={(event) =>
                         setDraft((current) =>
                           current
-                            ? {
-                                ...current,
-                                wheel: {
-                                  ...current.wheel,
-                                  lossProbabilityPct: Math.max(0, Math.min(100, Number(event.target.value) || 0)),
-                                },
-                              }
+                            ? { ...current, wheel: { ...current.wheel, lossProbabilityPct: Math.max(0, Math.min(100, Number(event.target.value) || 0)) } }
                             : current,
                         )
                       }
-                      className="w-full rounded-[18px] border border-[#ece4f8] bg-[#791f1d] px-4 py-3 text-sm text-[#f4e8d7] outline-none transition placeholder:text-[#f4e8d7]/60 focus:border-[#c4bad9] focus:bg-[#791f1d]"
                     />
-                  </div>
+                  </Field>
                 </div>
 
-                <div className="rounded-[22px] border border-[#ede6f9] bg-[#faf8ff] p-4 text-sm text-[#625c7d]">
-                  Probabilité cumulée des gains : <span className="font-semibold text-[#1f1838]">{formatProbabilityTotal(totalProbability)}</span>
+                <div className="flex items-center justify-between rounded-[20px] bg-nina-field px-4 py-3 text-[14px]">
+                  <span className="text-nina-muted">Probabilité cumulée des gains</span>
+                  <Tag tone={Math.round(totalProbability) === 100 ? "sage" : "tint"} className="px-3 py-1.5 text-[13px]">
+                    {formatProbabilityTotal(totalProbability)}
+                  </Tag>
                 </div>
 
-                <div className="space-y-4">
+                <div className="flex flex-col gap-2">
                   {draft.wheel.prizes.map((prize, prizeIndex) => (
-                    <div key={prize.id} className="rounded-[22px] border border-[#ede6f9] bg-[#faf8ff] p-4">
-                      <div className="mb-4 flex items-center justify-between gap-3">
-                        <p className="text-sm font-semibold text-[#2d2448]">Gain {prizeIndex + 1}</p>
-                        <button
-                          type="button"
+                    <div key={prize.id} className="rounded-[22px] bg-nina-field p-4">
+                      <div className="mb-3 flex items-center justify-between gap-3">
+                        <p className="text-[15px] font-bold">Gain {prizeIndex + 1}</p>
+                        <Button
+                          variant="icon"
                           onClick={() => removePrize(prizeIndex)}
                           disabled={draft.wheel.prizes.length <= 1}
-                          className="inline-flex items-center gap-2 rounded-full border border-[#eadffb] px-3 py-2 text-xs font-medium text-[#6b6286] transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-50"
+                          aria-label="Supprimer"
+                          title="Supprimer"
                         >
-                          <Trash2Icon className="h-4 w-4" />
-                          Supprimer
-                        </button>
+                          <Trash2Icon className="h-4 w-4" strokeWidth={2.5} />
+                        </Button>
                       </div>
-
-                      <div className="grid gap-4 md:grid-cols-4">
-                        <div className="md:col-span-2">
-                          <label className="mb-2 block text-sm font-medium text-[#3f3757]">Nom du gain</label>
-                          <input
-                            value={prize.name}
-                            onChange={(event) => updatePrize(prizeIndex, { name: event.target.value })}
-                            className="w-full rounded-[16px] border border-[#e6dff2] bg-white px-4 py-3 text-sm text-[#1f1838] outline-none transition focus:border-[#c4bad9]"
-                            placeholder="Ex: Café offert"
-                          />
-                        </div>
-                        <div>
-                          <label className="mb-2 block text-sm font-medium text-[#3f3757]">Probabilité</label>
-                          <input
+                      <div className="grid gap-3 md:grid-cols-4">
+                        <Field label="Nom du gain" className="md:col-span-2">
+                          <Input surface="card" value={prize.name} onChange={(event) => updatePrize(prizeIndex, { name: event.target.value })} placeholder="Ex : Café offert" />
+                        </Field>
+                        <Field label="Probabilité (%)">
+                          <Input
+                            surface="card"
                             type="number"
                             min={1}
                             max={100}
                             value={prize.probability}
                             onChange={(event) => updatePrize(prizeIndex, { probability: Math.max(1, Number(event.target.value) || 1) })}
-                            className="w-full rounded-[16px] border border-[#e6dff2] bg-white px-4 py-3 text-sm text-[#1f1838] outline-none transition focus:border-[#c4bad9]"
                           />
-                        </div>
-                        <div>
-                          <label className="mb-2 block text-sm font-medium text-[#3f3757]">Stock</label>
-                          <input
+                        </Field>
+                        <Field label="Stock">
+                          <Input
+                            surface="card"
                             value={prize.stockInitial}
                             onChange={(event) => updatePrize(prizeIndex, { stockInitial: event.target.value })}
                             disabled={prize.stockUnlimited}
-                            className="w-full rounded-[16px] border border-[#e6dff2] bg-white px-4 py-3 text-sm text-[#1f1838] outline-none transition focus:border-[#c4bad9] disabled:opacity-50"
                             placeholder="20"
                           />
-                        </div>
+                        </Field>
                       </div>
-
-                      <label className="mt-4 inline-flex items-center gap-3 text-sm text-[#5a5274]">
-                        <input
-                          type="checkbox"
+                      <div className="mt-3 flex items-center gap-3 text-[14px] font-bold">
+                        <Toggle
+                          label="Stock illimité"
                           checked={prize.stockUnlimited}
-                          onChange={(event) =>
+                          onChange={(checked) =>
                             updatePrize(prizeIndex, {
-                              stockUnlimited: event.target.checked,
-                              stockInitial: event.target.checked ? "-" : prize.stockInitial === "-" ? "20" : prize.stockInitial,
+                              stockUnlimited: checked,
+                              stockInitial: checked ? "-" : prize.stockInitial === "-" ? "20" : prize.stockInitial,
                             })
                           }
-                          className="h-4 w-4 rounded border-[#d9cce8] text-[#2a2146]"
                         />
                         Stock illimité
-                      </label>
+                      </div>
                     </div>
                   ))}
-
                 </div>
               </div>
             ) : null}
 
             {stepIndex === 4 ? (
-              <div className="flex h-full min-h-0 flex-col gap-6 pt-6 md:pt-10">
-                <div className="max-w-3xl">
-                  <p className="text-xs uppercase tracking-[0.32em] text-[#7b7396]">Étape Plans</p>
-                  <h2 className="mt-3 text-2xl font-semibold text-[#1f1838]">Choisissez votre plan</h2>
-                  <p className="mt-2 text-sm leading-6 text-[#625c7d]">
-                    Bronze démarre votre essai <strong>sans carte bancaire</strong>. Silver et Gold ouvrent Stripe Checkout au clic sur Valider.
-                  </p>
-                </div>
-
-                <div data-testid="onboarding-plans-grid" className="grid flex-1 items-stretch gap-4 md:grid-cols-3">
+              <div className="flex h-full min-h-0 flex-col gap-5">
+                <p className="text-[14px] text-nina-muted">
+                  Bronze démarre votre essai <strong className="text-nina-ink">sans carte bancaire</strong>. Silver et Or ouvrent le paiement sécurisé Stripe au clic sur Valider.
+                </p>
+                <div data-testid="onboarding-plans-grid" className="grid flex-1 items-stretch gap-3 md:grid-cols-3">
                   {billingPlans.map((plan) => {
                     const isActive = draft.billingPlan === plan.code;
-                    const styles = getOnboardingPlanStyles(plan.code);
                     const tierLabel = getOnboardingPlanTier(plan.code);
                     const isBronze = isBronzePlanCode(plan.code);
                     return (
@@ -1048,67 +892,27 @@ export const Onboarding = (): JSX.Element => {
                         aria-pressed={isActive}
                         aria-label={isBronze ? `${tierLabel} — sans carte bancaire, 7 jours d'essai` : tierLabel}
                         disabled={isSubmitting}
-                        className={`flex h-full min-h-[340px] flex-col rounded-[28px] border p-5 text-left transition ${
-                          isActive
-                            ? "border-[#2a2146] bg-[#2a2146] text-white shadow-[0_22px_48px_rgba(42,33,70,0.18)]"
-                            : `${styles.border} ${styles.surface} text-[#2d2448] hover:border-[#c4bad9] hover:bg-white`
-                        } disabled:cursor-not-allowed disabled:opacity-70`}
+                        className={`flex h-full min-h-[300px] flex-col rounded-[28px] p-6 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-70 ${
+                          isActive ? "bg-nina-bordeaux text-nina-card" : "bg-nina-field text-nina-ink hover:bg-nina-sand"
+                        }`}
                       >
-                        <div className="flex items-center justify-between gap-3">
-                          <span
-                            className={`rounded-full px-3 py-1 text-[14px] font-semibold ${
-                              isActive ? "bg-white/14 text-white" : styles.badge
-                            }`}
-                          >
-                            {tierLabel}
-                          </span>
-                          <div className="flex items-center gap-2">
-                            {isBronze ? (
-                              <span
-                                data-testid="onboarding-plan-no-card-badge"
-                                className={`rounded-full border px-3 py-1 text-[14px] font-bold uppercase tracking-[0.12em] ${
-                                  isActive
-                                    ? "border-emerald-200/60 bg-emerald-200/20 text-emerald-50"
-                                    : "border-emerald-300 bg-emerald-50 text-emerald-700"
-                                }`}
-                              >
-                                Sans CB
-                              </span>
-                            ) : null}
-                            <span
-                              className={`rounded-full px-3 py-1 text-[14px] font-medium ${
-                                isActive ? "border border-white/10 bg-white/10 text-white/80" : "border border-transparent bg-[#fdf1e5] text-[#7a7293]"
-                              }`}
-                            >
-                              {plan.badge}
-                            </span>
-                          </div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Tag tone={isActive ? "neutral" : PLAN_TIER_TONES[tierLabel]} className={isActive ? "bg-nina-card text-nina-bordeaux" : ""}>
+                            {plan.badge}
+                          </Tag>
+                          {isBronze ? (
+                            <Tag data-testid="onboarding-plan-no-card-badge" tone="sage">
+                              Sans CB
+                            </Tag>
+                          ) : null}
                         </div>
-
-                        <div className="mt-8">
-                          <p className={`text-3xl font-semibold ${isActive ? "text-white" : styles.accent}`}>{tierLabel}</p>
-                          <p className={`mt-3 text-sm font-medium ${isActive ? "text-white/84" : "text-[#2d2448]"}`}>{plan.label}</p>
-                          <p className={`mt-3 text-sm leading-6 ${isActive ? "text-white/74" : "text-[#625c7d]"}`}>
-                            {getOnboardingPlanCaption(plan)}
-                          </p>
-                        </div>
-
-                        <div className="mt-auto pt-12">
-                          <div className="flex items-center justify-between gap-3">
-                            <span className={`text-[14px] font-medium uppercase tracking-[0.24em] ${isActive ? "text-white/62" : "text-[#8c84a6]"}`}>
-                              Plan
-                            </span>
-                            <span className={`text-[14px] font-medium ${isActive ? "text-white/70" : "text-[#7a7293]"}`}>
-                              {isActive ? "Sélectionné" : "Disponible"}
-                            </span>
-                          </div>
-                          <p className={`mt-3 text-lg font-semibold ${isActive ? "text-white" : "text-[#1f1838]"}`}>{plan.priceLabel}</p>
-                          <p className={`mt-3 text-xs leading-5 ${isActive ? "text-white/80" : "text-[#7b7396]"}`}>
-                            {isActive
-                              ? isBronze
-                                ? "Valider pour activer Bronze (sans CB)"
-                                : "Valider pour ouvrir Stripe Checkout"
-                              : "Cliquer pour sélectionner"}
+                        <p className="mt-6 font-display text-[34px] leading-none">{tierLabel}</p>
+                        <p className={`mt-2 text-[15px] font-bold ${isActive ? "text-nina-card" : "text-nina-ink"}`}>{plan.label}</p>
+                        <p className={`mt-2 text-[14px] leading-relaxed ${isActive ? "text-nina-tint" : "text-nina-muted"}`}>{getOnboardingPlanCaption(plan)}</p>
+                        <div className="mt-auto pt-6">
+                          <p className="text-[17px] font-extrabold leading-snug">{plan.priceLabel}</p>
+                          <p className={`mt-1 text-[13px] font-bold ${isActive ? "text-nina-tint" : "text-nina-bordeaux"}`}>
+                            {isActive ? (isBronze ? "Sélectionné · activation sans CB" : "Sélectionné · paiement Stripe") : "Choisir ce plan"}
                           </p>
                         </div>
                       </button>
@@ -1119,93 +923,71 @@ export const Onboarding = (): JSX.Element => {
             ) : null}
 
             {stepIndex === 5 ? (
-              <div className="flex h-full min-h-0 flex-col gap-4">
-                <div className="rounded-[24px] border border-emerald-200 bg-[linear-gradient(135deg,#e9fff5_0%,#ffffff_100%)] p-5">
-                  <p className="text-xs uppercase tracking-[0.32em] text-emerald-700">
-                    {isBronzePlanCode(selectedPlan.code) ? "Activation Bronze" : "Retour Stripe"}
-                  </p>
-                  <h2 className="mt-3 text-2xl font-semibold text-[#1f1838]">
-                    {stripeCallbackStatus === "success" && isBillingConfirmed ? "Abonnement confirmé" : "Finalisez votre activation"}
-                  </h2>
-                  <p className="mt-2 text-sm leading-6 text-[#5d5675]">
-                    Votre plan <span className="font-semibold text-[#1f1838]">{getOnboardingPlanTier(selectedPlan.code)}</span> est prêt.
-                    Le récap reste compact pour clôturer l'activation puis ouvrir le dashboard.
-                  </p>
+              <div className="flex flex-col gap-3">
+                <div className="flex items-center gap-4 rounded-[28px] bg-nina-bordeaux p-6 text-nina-card">
+                  <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-nina-card text-nina-bordeaux">
+                    <CheckIcon className="h-5 w-5" strokeWidth={3} />
+                  </span>
+                  <div>
+                    <div className="text-[12px] font-bold uppercase tracking-[0.14em] text-nina-tint">
+                      {isBronzePlanCode(selectedPlan.code) ? "Activation Bronze" : "Retour Stripe"}
+                    </div>
+                    <div className="font-display text-[26px] leading-tight">
+                      {stripeCallbackStatus === "success" && isBillingConfirmed ? "Abonnement confirmé" : "Finalisez votre activation"}
+                    </div>
+                    <div className="mt-1 text-[14px] text-nina-tint">
+                      Votre plan <span className="font-bold text-nina-card">{getOnboardingPlanTier(selectedPlan.code)}</span> est prêt.
+                    </div>
+                  </div>
                 </div>
 
                 <div
                   data-testid="onboarding-billing-sync-card"
-                  className={`rounded-[22px] border p-4 ${isBillingConfirmed ? "border-[#dff2e7] bg-[#f5fdf8]" : "border-[#efe5bf] bg-[#fff9e9]"}`}
+                  className={`rounded-[20px] px-4 py-3 ${isBillingConfirmed ? "bg-nina-sage-bg text-nina-sage-ink" : "bg-nina-gold/40 text-nina-bordeaux-ink"}`}
                 >
-                  <p className={`text-sm font-semibold ${isBillingConfirmed ? "text-[#24613f]" : "text-[#8a6512]"}`}>{getBillingSyncLabel(isBillingConfirmed)}</p>
-                  <p className={`mt-2 text-sm ${isBillingConfirmed ? "text-[#4a6a58]" : "text-[#7b631f]"}`}>{getBillingSyncDescription(isBillingConfirmed)}</p>
-                  <p className="mt-3 text-xs leading-5 text-[#64816f]">
-                    {isBronzePlanCode(selectedPlan.code)
-                      ? "Bronze est activé sans carte bancaire : vous accédez directement à votre espace."
-                      : "Le callback Stripe vous ramène bien sur l'étape 6 avant l'ouverture de l'espace admin."}
-                  </p>
+                  <p className="text-[14px] font-bold">{getBillingSyncLabel(isBillingConfirmed)}</p>
+                  <p className="mt-1 text-[13px]">{getBillingSyncDescription(isBillingConfirmed)}</p>
                 </div>
 
-                <div data-testid="onboarding-summary-grid" className="grid w-full flex-1 gap-3 md:grid-cols-2">
-                  <div className="rounded-[22px] border border-[#ede6f9] bg-[#faf8ff] p-4">
-                    <p className="text-sm font-semibold text-[#2d2448]">Établissement</p>
-                    <p className="mt-3 text-sm text-[#61597a]">{draft.business.name}</p>
-                    <p className="mt-1 text-sm text-[#61597a]">{draft.business.address}</p>
-                    <p className="mt-1 text-sm text-[#61597a]">{draft.business.phone}</p>
+                <div data-testid="onboarding-summary-grid" className="grid w-full gap-3 md:grid-cols-2">
+                  <div className="rounded-[20px] bg-nina-field p-4">
+                    <p className="text-[12px] font-extrabold uppercase tracking-[0.08em] text-nina-bordeaux">Établissement</p>
+                    <p className="mt-2 text-[15px] font-bold">{draft.business.name}</p>
+                    <p className="text-[14px] text-nina-muted">{draft.business.address}</p>
+                    <p className="text-[14px] text-nina-muted">{draft.business.phone}</p>
                   </div>
-                  <div className="rounded-[22px] border border-[#ede6f9] bg-[#faf8ff] p-4">
-                    <p className="text-sm font-semibold text-[#2d2448]">Acquisition</p>
-                    <p className="mt-3 break-all text-sm text-[#61597a]">{draft.google.reviewUrl || draft.google.placeId}</p>
-                    <p className="mt-3 text-sm text-[#61597a]">{socialChannelsLabel}</p>
+                  <div className="rounded-[20px] bg-nina-field p-4">
+                    <p className="text-[12px] font-extrabold uppercase tracking-[0.08em] text-nina-bordeaux">Avis & réseaux</p>
+                    <p className="mt-2 break-all text-[14px] text-nina-muted">{draft.google.reviewUrl || draft.google.placeId}</p>
+                    <p className="mt-1 text-[14px] font-bold">{socialChannelsLabel}</p>
                   </div>
-                  <div className="rounded-[22px] border border-[#ede6f9] bg-[#faf8ff] p-4">
-                    <p className="text-sm font-semibold text-[#2d2448]">Roue premium</p>
-                    <p className="mt-3 text-sm text-[#61597a]">Probabilité sans gain : {draft.wheel.lossProbabilityPct}%</p>
-                    <p className="mt-1 text-sm text-[#61597a]">Gains configurés : {draft.wheel.prizes.length}</p>
-                    <p className="mt-1 text-sm text-[#61597a]">Probabilité totale : {formatProbabilityTotal(totalProbability)}</p>
+                  <div className="rounded-[20px] bg-nina-field p-4">
+                    <p className="text-[12px] font-extrabold uppercase tracking-[0.08em] text-nina-bordeaux">Roue</p>
+                    <p className="mt-2 text-[14px] text-nina-muted">Probabilité « Perdu » : {draft.wheel.lossProbabilityPct} %</p>
+                    <p className="text-[14px] text-nina-muted">Gains configurés : {draft.wheel.prizes.length}</p>
+                    <p className="text-[14px] text-nina-muted">Probabilité totale : {formatProbabilityTotal(totalProbability)}</p>
                   </div>
-                  <div className="rounded-[22px] border border-[#ede6f9] bg-[#faf8ff] p-4">
+                  <div className="rounded-[20px] bg-nina-field p-4">
                     <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <p className="text-sm font-semibold text-[#2d2448]">Plan retenu</p>
-                        <p className="mt-2 text-sm text-[#61597a]">{selectedPlan.label}</p>
-                      </div>
-                      <span className="rounded-full bg-[#efe9ff] px-3 py-1 text-[14px] font-semibold text-[#4d3f77]">
-                        {selectedPlan.badge}
-                      </span>
+                      <p className="text-[12px] font-extrabold uppercase tracking-[0.08em] text-nina-bordeaux">Plan retenu</p>
+                      <Tag tone="gold">{selectedPlan.badge}</Tag>
                     </div>
-                    <p className="mt-3 text-sm text-[#61597a]">{selectedPlan.priceLabel}</p>
-                    <p className="mt-1 text-sm text-[#61597a]">{selectedPlan.description}</p>
+                    <p className="mt-2 text-[15px] font-bold">{selectedPlan.label}</p>
+                    <p className="text-[14px] text-nina-muted">{selectedPlan.priceLabel}</p>
                   </div>
                 </div>
               </div>
             ) : null}
-            </div>
           </div>
 
-          {error ? (
-            <div className="mt-5 rounded-[18px] border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-              {error}
-            </div>
-          ) : null}
+          {error ? <div className="mt-4 rounded-[20px] bg-nina-tint px-4 py-3 text-[14px] font-semibold text-nina-bordeaux">{error}</div> : null}
 
-          <div className="mt-4 flex flex-col-reverse items-stretch justify-between gap-3 md:flex-row md:items-center">
-            <button
-              type="button"
-              onClick={handleBack}
-              disabled={stepIndex === 0 || isSubmitting}
-              className="inline-flex items-center justify-center gap-2 rounded-full border border-[#dacdee] bg-white px-5 py-3 text-sm font-medium text-[#5d5675] transition hover:bg-[#faf8ff] disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <ChevronLeftIcon className="h-4 w-4" />
+          <div className="mt-5 flex flex-col-reverse items-stretch justify-between gap-3 md:flex-row md:items-center">
+            <Button variant="secondary" onClick={handleBack} disabled={stepIndex === 0 || isSubmitting}>
+              <ChevronLeftIcon className="h-4 w-4" strokeWidth={2.75} />
               Retour
-            </button>
-
-            <button
-              type="button"
-              onClick={stepIndex === 4 ? () => void handlePlanCheckout(selectedPlan.code) : handleNext}
-              disabled={isSubmitting}
-              className="inline-flex items-center justify-center gap-2 rounded-full bg-[#791f1d] px-6 py-3 text-sm font-medium text-[#f4e8d7] transition hover:bg-[#5C2E2E] disabled:cursor-not-allowed disabled:opacity-60"
-            >
+            </Button>
+            <Button onClick={stepIndex === 4 ? () => void handlePlanCheckout(selectedPlan.code) : handleNext} disabled={isSubmitting}>
               {isSubmitting
                 ? stepIndex === 4
                   ? "Activation..."
@@ -1217,8 +999,8 @@ export const Onboarding = (): JSX.Element => {
                   : stepIndex === 5
                     ? getFinalStepButtonLabel(isBillingConfirmed)
                     : "Continuer"}
-              <ChevronRightIcon className="h-4 w-4" />
-            </button>
+              <ChevronRightIcon className="h-4 w-4" strokeWidth={2.75} />
+            </Button>
           </div>
         </main>
       </div>

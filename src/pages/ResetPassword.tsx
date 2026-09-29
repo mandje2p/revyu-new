@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { AuthCard, authPrimaryButtonClass } from "../components/auth/AuthCard";
+import { AuthCard, authPrimaryButtonClass, authInputClass } from "../components/auth/AuthCard";
 import { useAuth } from "../hooks/useAuth";
 import { AUTH_ENTRY_PATH, DASHBOARD_PATH } from "../lib/routes";
 
@@ -19,7 +19,7 @@ export const ResetPassword = (): JSX.Element => {
     return (
       <AuthCard title="Lien invalide">
         <p>Ce lien de réinitialisation est incomplet. Refaites une demande depuis « Mot de passe oublié ».</p>
-        <a href={AUTH_ENTRY_PATH} className={authPrimaryButtonClass} style={{ backgroundColor: "#791F1D" }}>
+        <a href={AUTH_ENTRY_PATH} className={authPrimaryButtonClass}>
           Retour à la connexion
         </a>
       </AuthCard>
@@ -42,11 +42,11 @@ export const ResetPassword = (): JSX.Element => {
     }
   };
 
-  const inputClass = "w-full rounded-[12px] border-2 px-3 py-3 text-[14px] text-black";
+  const inputClass = `${authInputClass} mt-2`;
   return (
     <AuthCard title="Nouveau mot de passe">
       <form onSubmit={handleSubmit} className="space-y-3 text-left">
-        <label className="block text-[13px]">
+        <label className="block text-[13px] font-bold text-nina-ink">
           Nouveau mot de passe
           <input
             type="password"
@@ -54,11 +54,11 @@ export const ResetPassword = (): JSX.Element => {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             className={inputClass}
-            style={{ borderColor: "#791F1D", backgroundColor: "#FFFFFF" }}
+           
             data-testid="reset-password"
           />
         </label>
-        <label className="block text-[13px]">
+        <label className="block text-[13px] font-bold text-nina-ink">
           Confirmer le mot de passe
           <input
             type="password"
@@ -66,12 +66,12 @@ export const ResetPassword = (): JSX.Element => {
             value={confirm}
             onChange={(e) => setConfirm(e.target.value)}
             className={inputClass}
-            style={{ borderColor: "#791F1D", backgroundColor: "#FFFFFF" }}
+           
             data-testid="reset-password-confirm"
           />
         </label>
-        {error ? <p className="text-[13px]" style={{ color: "#791F1D" }}>{error}</p> : null}
-        <button type="submit" disabled={isSaving} className={authPrimaryButtonClass} style={{ backgroundColor: "#791F1D" }}>
+        {error ? <p className="rounded-[20px] bg-nina-tint px-4 py-3 text-[14px] font-semibold text-nina-bordeaux">{error}</p> : null}
+        <button type="submit" disabled={isSaving} className={authPrimaryButtonClass}>
           {isSaving ? "Enregistrement…" : "Enregistrer le mot de passe"}
         </button>
       </form>

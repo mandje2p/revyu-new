@@ -452,14 +452,17 @@ router.post("/send-gain-email", async (req, res) => {
     const orgRow = (await queryOne("SELECT name FROM orgs WHERE id = ?", [win.org_id])) as { name: string } | null;
     const businessName = trim(orgConfigs.name) ?? trim(orgRow?.name) ?? "Votre commerce";
 
-    const template = { fullName: trim(body.fullName), prizeLabel, businessName, gameName: "Roue de la fortune", redeemUrl: voucherUrl, qrDataUrl };
+    // Le QR code est joint en image intégrée (cid) : Gmail bloque les images data: dans le HTML.
+    const qrPng = await QRCode.toBuffer(redeemUrl, { errorCorrectionLevel: "M", margin: 1, width: 440 });
+    const template = { fullName: trim(body.fullName), prizeLabel, businessName, gameName: "Roue de la fortune", redeemUrl: voucherUrl, qrDataUrl: "cid:gain-qr" };
     const transport = createMailTransport(smtp);
     const mail = await transport.sendMail({
       from: smtp.from,
       to: email,
-      subject: `Roue de la fortune • ${prizeLabel}`,
+      subject: `🎉 Votre gain : ${prizeLabel}`,
       html: buildGainEmailHtml(template),
       text: buildGainEmailText(template),
+      attachments: [{ filename: "qr-code.png", content: qrPng, contentType: "image/png", cid: "gain-qr" }],
     });
     console.log(`📧 Gain email sent to ${email} (${prizeLabel})`);
 

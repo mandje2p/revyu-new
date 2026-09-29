@@ -1,17 +1,35 @@
 import type { ReactNode } from "react";
+import { cn } from "../../lib/utils";
+import { ninaButtonClasses, ninaInputClasses } from "../nina";
 
-/** Carte centrée (fond crème plein, bordure bordeaux) pour les écrans d'authentification simples. */
+/**
+ * Écran d'authentification simple (confirmation d'e-mail, nouveau mot de passe) au style Nina :
+ * aplat bordeaux avec le logo à gauche, carte crème à droite (comme la page de connexion).
+ */
 export const AuthCard = ({ title, children }: { title: string; children: ReactNode }): JSX.Element => (
-  <div className="flex min-h-screen w-full items-center justify-center px-4 py-8 text-black" style={{ minHeight: "100dvh", backgroundColor: "#F4E7D7" }}>
-    <div className="w-full max-w-md rounded-[18px] border-2 p-6 text-center" style={{ borderColor: "#791F1D", backgroundColor: "#FDF1E5" }}>
-      <img src="/icons/ninalogo-head.png" alt="Nina" className="mx-auto h-14 w-14 object-contain" />
-      <h1 className="mt-3 text-[24px] font-bold leading-tight">{title}</h1>
-      <div className="mt-3 space-y-4 text-[14px]">{children}</div>
+  <div className="nina-scope flex min-h-screen w-full flex-col bg-nina-card lg:flex-row" style={{ minHeight: "100dvh" }}>
+    <div className="hidden flex-col justify-between bg-nina-bordeaux p-12 text-nina-card lg:flex lg:w-1/2">
+      <div className="text-[13px] font-bold text-nina-tint">Espace établissement</div>
+      <div className="max-w-[440px]">
+        <img src="/icons/ninalogo-png.png" alt="Nina" className="mb-8 h-[10.4rem] w-auto object-contain" />
+        <p className="font-display text-[30px] leading-[1.2]">Plus d'avis, plus de clients fidèles, en un scan.</p>
+      </div>
+      <div className="text-[13px] text-nina-tint/80">© {new Date().getFullYear()} Nina</div>
+    </div>
+    <div className="flex flex-1 items-center justify-center px-6 py-10">
+      <div className="nina-reveal w-full max-w-[400px] text-center">
+        <div className="mb-6 flex justify-center lg:hidden">
+          <div className="rounded-[22px] bg-nina-bordeaux px-6 py-3">
+            <img src="/icons/ninalogo-png.png" alt="Nina" className="h-12 w-auto" />
+          </div>
+        </div>
+        <h1 className="font-display text-[34px] font-normal leading-tight">{title}</h1>
+        <div className="mt-4 space-y-4 text-[15px] text-nina-muted">{children}</div>
+      </div>
     </div>
   </div>
 );
 
-export const authPrimaryButtonClass =
-  "inline-flex w-full items-center justify-center rounded-[14px] px-5 py-3 text-[14px] font-semibold text-white disabled:opacity-60";
-export const authSecondaryButtonClass =
-  "inline-flex w-full items-center justify-center rounded-[14px] border-2 px-5 py-3 text-[14px] font-semibold disabled:opacity-60";
+export const authPrimaryButtonClass = cn(ninaButtonClasses("primary"), "h-12 w-full text-[15px]");
+export const authSecondaryButtonClass = cn(ninaButtonClasses("secondary"), "h-12 w-full text-[15px]");
+export const authInputClass = ninaInputClasses();
