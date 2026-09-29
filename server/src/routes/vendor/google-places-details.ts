@@ -168,6 +168,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
     const status = safeTrim(payload.status) ?? "UNKNOWN";
     if (status !== "OK") {
       const message = safeTrim(payload.error_message) ?? `Google Places status: ${status}`;
+      console.error("❌ google-places-details:", status, message);
       res.status(502).json({ error: message });
       return;
     }

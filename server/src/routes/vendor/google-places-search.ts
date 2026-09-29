@@ -79,7 +79,13 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
     });
 
     if (!response.ok) {
-      res.status(502).json({ error: `Google Places API error (HTTP ${response.status})` });
+      // Remonte le message de Google (clé restreinte, API non activée…) pour faciliter le diagnostic.
+      const detail = await response
+        .json()
+        .then((body: any) => (typeof body?.error?.message === "string" ? body.error.message : null))
+        .catch(() => null);
+      console.error("❌ google-places-search:", response.status, detail);
+      res.status(502).json({ error: `Google Places API error (HTTP ${response.status})${detail ? ` : ${detail}` : ""}` });
       return;
     }
 
