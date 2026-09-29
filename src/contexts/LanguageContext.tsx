@@ -5,7 +5,7 @@ type LanguageCode = "en" | "fr" | "es";
 interface LanguageContextType {
   language: LanguageCode;
   setLanguage: (lang: LanguageCode) => void;
-  t: (key: string) => string;
+  t: (key: string, params?: Record<string, string | number>) => string;
   getLanguageInfo: (code: LanguageCode) => { name: string; flag: string; code: string };
   availableLanguages: Array<{ code: LanguageCode; name: string; flag: string }>;
 }
@@ -479,7 +479,7 @@ const translations: Translations = {
     // Loyalty Actions Page
     'loyaltyActions.title': 'Actions to Perform',
     'loyaltyActions.description': 'Configure the actions required from your customers with pre-filled targets from Business, without losing local persistence or real-time sync.',
-    'loyaltyActions.maxActionsWarning': 'You can configure a maximum of {max} actions per game. Limit reached.',
+    'loyaltyActions.maxActionsWarning': 'You can configure a maximum of {max} actions per game.',
     'loyaltyActions.choiceTitle': 'Action Choice',
     'loyaltyActions.choiceDesc': 'Define the order and actions to be performed by your customers to maximize engagement.',
     'loyaltyActions.orderHeader': 'Action Order',
@@ -992,7 +992,7 @@ const translations: Translations = {
     // Loyalty Actions Page
     'loyaltyActions.title': 'Actions à réaliser',
     'loyaltyActions.description': 'Configurez les actions demandées à vos clients avec des cibles préremplies depuis Business, sans perdre la persistance locale ni la synchro temps réel.',
-    'loyaltyActions.maxActionsWarning': 'Vous pouvez configurer un maximum de {max} actions par jeu. Limite atteinte.',
+    'loyaltyActions.maxActionsWarning': 'Vous pouvez configurer un maximum de {max} actions par jeu.',
     'loyaltyActions.choiceTitle': 'Choix de l\'action',
     'loyaltyActions.choiceDesc': 'Définissez l\'ordre et les actions à réaliser par vos clients pour maximiser l\'engagement.',
     'loyaltyActions.orderHeader': 'Ordre des actions',
@@ -1468,7 +1468,7 @@ const translations: Translations = {
     // Loyalty Actions Page
     'loyaltyActions.title': 'Acciones a Realizar',
     'loyaltyActions.description': 'Configure las acciones requeridas de sus clientes con destinos prellenados desde Business, sin perder la persistencia local ni la sincronización en tiempo real.',
-    'loyaltyActions.maxActionsWarning': 'Puede configurar un máximo de {max} acciones por juego. Límite alcanzado.',
+    'loyaltyActions.maxActionsWarning': 'Puede configurar un máximo de {max} acciones por juego.',
     'loyaltyActions.choiceTitle': 'Elección de Acción',
     'loyaltyActions.choiceDesc': 'Defina el orden y las acciones a realizar por sus clientes para maximizar el compromiso.',
     'loyaltyActions.orderHeader': 'Orden de Acciones',
@@ -1554,8 +1554,10 @@ export const LanguageProvider: React.FC<{ children: ReactNode }> = ({ children }
     } catch {}
   }, [language]);
 
-  const t = (key: string): string => {
-    return translations[language][key] || key;
+  const t = (key: string, params?: Record<string, string | number>): string => {
+    const text = translations[language][key] || key;
+    if (!params) return text;
+    return text.replace(/\{(\w+)\}/g, (match, name) => (name in params ? String(params[name]) : match));
   };
 
   const getLanguageInfo = (code: 'en' | 'fr' | 'es') => {
