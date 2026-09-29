@@ -87,5 +87,14 @@ export function createMailTransport(smtp: SmtpConfig = readSmtp()) {
 export async function sendMail(message: { to: string; subject: string; html: string; text: string }): Promise<void> {
   const smtp = readSmtp();
   if (!isSmtpConfigured(smtp)) throw new Error("Missing IONOS_SMTP_HOST/USER/PASSWORD/FROM configuration");
-  await createMailTransport(smtp).sendMail({ from: smtp.from ?? undefined, ...message });
+  const info = await createMailTransport(smtp).sendMail({ from: smtp.from ?? undefined, ...message });
+  // Trace de livraison (visible dans les logs Vercel) : « accepté » ne veut dire que « pris en charge par IONOS ».
+  // Si le destinataire ne reçoit rien alors qu'il figure dans `accepted`, c'est le domaine d'envoi
+  // (SPF / DKIM / DMARC) ou le filtre anti-spam du destinataire qui est en cause, pas l'application.
+  console.log(
+    `📨 SMTP from=${smtp.from} to=${message.to} accepted=${JSON.stringify(info.accepted ?? [])} rejected=${JSON.stringify(info.rejected ?? [])} response=${info.response ?? "-"}`,
+  );
+  if (Array.isArray(info.rejected) && info.rejected.length > 0) {
+    throw new Error(`Adresse refusée par le serveur d'envoi : ${info.rejected.join(", ")}`);
+  }
 }
