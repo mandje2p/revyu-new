@@ -2,6 +2,7 @@ import { Router } from "express";
 import { randomUUID } from "crypto";
 import { query, queryOne } from "../lib/db.js";
 import { verifyToken } from "../middleware/auth.js";
+import { buildPublicGamePayload } from "./play.js";
 
 /**
  * Endpoint générique utilisé par le client "supabase-compatible" du frontend
@@ -356,42 +357,9 @@ async function ensureDefaultGame(ctx: Ctx, orgId: string): Promise<string> {
   return gameId;
 }
 
-async function publicGamePayload(gameId: string): Promise<unknown> {
-  const game = (await queryOne("SELECT id, org_id, name, is_active FROM games WHERE id = ?", [gameId])) as
-    | { id: string; org_id: string; name: string; is_active: number }
-    | null;
-  if (!game) return null;
-  const config = (await queryOne(
-    "SELECT data FROM configs WHERE game_id = ? AND `key` IS NULL ORDER BY version DESC, created_at DESC LIMIT 1",
-    [gameId],
-  )) as { data: unknown } | null;
-  let data: Record<string, unknown> = {};
-  if (config?.data) {
-    data = typeof config.data === "string" ? JSON.parse(config.data) : (config.data as Record<string, unknown>);
-  }
-  const prizes = ((await query(
-    "SELECT id, label, value, probability, quantity, is_active FROM prizes WHERE game_id = ? AND is_active = 1 ORDER BY created_at ASC",
-    [gameId],
-  )) as Record<string, unknown>[]).map((p) => fromDbRow(TABLES.prizes, p));
-  const actions = ((await query("SELECT id, `key`, label, enabled, points FROM actions WHERE org_id = ? AND enabled = 1 ORDER BY created_at ASC", [
-    game.org_id,
-  ])) as Record<string, unknown>[]).map((a) => fromDbRow(TABLES.actions, a));
-  return {
-    game_id: game.id,
-    gameId: game.id,
-    org_id: game.org_id,
-    name: game.name,
-    is_active: Boolean(game.is_active),
-    config: data,
-    ...data,
-    prizes,
-    actions,
-  };
-}
-
 async function runRpc(fn: string, args: Record<string, unknown>, ctx: Ctx | null): Promise<unknown> {
   if (fn === "get_public_game_payload") {
-    return publicGamePayload(String(args.p_game_id ?? ""));
+    return buildPublicGamePayload(String(args.p_game_id ?? ""));
   }
   if (!ctx) throw new DbError("Not authenticated", 401, "401");
   switch (fn) {

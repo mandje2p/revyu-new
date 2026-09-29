@@ -2,7 +2,7 @@ import { useEffect, useMemo } from "react";
 import { useLocation } from "react-router-dom";
 import { seedGamesStorage, seedPublicGameConfig } from "../lib/gamesBootstrap";
 import { normalizePublicGameId } from "../lib/playLink";
-import { gamesAPI } from "../lib/apiClient";
+import { API_BASE_URL, gamesAPI } from "../lib/apiClient";
 
 /**
  * Page `/play` : affiche le jeu en iframe plein écran, basé sur un HTML standalone (`/fortune-wheel.html`).
@@ -23,9 +23,10 @@ export const FortuneWheelPlay = (): JSX.Element => {
     const nextParams = new URLSearchParams();
 
     if (gameId) nextParams.set("gameId", gameId);
+    nextParams.set("api", API_BASE_URL);
 
     for (const [key, value] of params.entries()) {
-      if (key === "gameId" || key === "sbUrl" || key === "sbAnonKey") continue;
+      if (key === "gameId" || key === "sbUrl" || key === "sbAnonKey" || key === "api") continue;
       nextParams.append(key, value);
     }
 

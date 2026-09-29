@@ -2,45 +2,16 @@ import { Router } from "express";
 import { query, queryOne } from "../lib/db.js";
 import { authMiddleware, AuthRequest } from "../middleware/auth.js";
 import { randomUUID } from "crypto";
+import { buildPublicGamePayload } from "./play.js";
 
 const router = Router();
 
 // Get public game payload (no auth needed - for game links)
 router.get("/public/:gameId", async (req, res) => {
   try {
-    const { gameId } = req.params;
-
-    const game = await queryOne(
-      "SELECT g.*, c.data as config FROM games g LEFT JOIN configs c ON g.id = c.game_id WHERE g.id = ? AND g.is_active = true ORDER BY c.version DESC LIMIT 1",
-      [gameId]
-    ) as any;
-
-    if (!game) {
-      return res.status(404).json({ error: "Game not found" });
-    }
-
-    const prizes = await query(
-      "SELECT id, CAST(label AS CHAR) as name, value, probability, quantity as stockInitial FROM prizes WHERE game_id = ? AND is_active = true ORDER BY created_at ASC",
-      [gameId]
-    );
-
-    const actions = await query(
-      "SELECT id, `key` as source, '' as target FROM actions WHERE org_id = ? AND enabled = true AND `key` IN ('google', 'instagram', 'tiktok', 'facebook', 'tripadvisor') ORDER BY created_at ASC",
-      [game.org_id]
-    );
-
-    const config = game.config ? JSON.parse(game.config) : {};
-
-    res.json({
-      gameId: game.id,
-      name: game.name,
-      theme: config.theme || {},
-      branding: config.branding || {},
-      display: config.display || {},
-      wheel: config.wheel || {},
-      prizes,
-      actions,
-    });
+    const payload = await buildPublicGamePayload(req.params.gameId);
+    if (!payload) return res.status(404).json({ error: "Game not found" });
+    res.json(payload);
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Failed to load game" });

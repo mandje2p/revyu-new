@@ -937,6 +937,18 @@
         })();
       }
 
+      // URL du backend Express/MySQL (passée par /play via ?api=..., sinon même origine).
+      function getRuntimeApiBase() {
+        const raw = getUrlParam("api") || window.__API_BASE || (function () {
+          try {
+            return localStorage.getItem("revyu.public.apiBase");
+          } catch {
+            return null;
+          }
+        })();
+        return raw ? String(raw).replace(/\/+$/, "") : "";
+      }
+
       function getRuntimeSbUrl() {
         return getUrlParam("sbUrl") || window.__SB_URL || (function () {
           try {
@@ -1728,7 +1740,7 @@
             const gameId = getRuntimeGameId();
             console.log("[claim] calling send-gain-email gameId=", gameId, "externalId=", externalId, "winId=", winId);
             try {
-              const emailResp = await fetch("/api/send-gain-email", {
+              const emailResp = await fetch(`${getRuntimeApiBase()}/api/send-gain-email`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
@@ -1916,7 +1928,7 @@
 
         console.log("[trackWin] FULL PAYLOAD:", JSON.stringify(edgeFunctionPayload));
 
-        return fetch(`/api/log-spin`, {
+        return fetch(`${getRuntimeApiBase()}/api/log-spin`, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
@@ -1969,20 +1981,7 @@
         const gameId = getRuntimeGameId();
         if (!gameId) return Promise.resolve(null);
 
-        const sbUrl = getRuntimeSbUrl();
-        const sbAnonKey = getRuntimeSbAnonKey();
-
-        if (!sbUrl || !sbAnonKey) return Promise.resolve(null);
-
-        return fetch(`${sbUrl.replace(/\/+$/, "")}/rest/v1/rpc/get_public_game_payload`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            apikey: sbAnonKey,
-            Authorization: `Bearer ${sbAnonKey}`,
-          },
-          body: JSON.stringify({ p_game_id: gameId }),
-        })
+        return fetch(`${getRuntimeApiBase()}/api/games/public/${encodeURIComponent(gameId)}`)
           .then((response) => (response.ok ? response.json().catch(() => null) : null))
           .catch(() => null);
       }

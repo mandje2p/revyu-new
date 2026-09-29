@@ -28,6 +28,21 @@ const TABLES: string[] = [
   )`,
 ];
 
+TABLES.push(`CREATE TABLE IF NOT EXISTS win_redemptions (
+    id CHAR(36) PRIMARY KEY,
+    org_id CHAR(36) NOT NULL,
+    win_id CHAR(36) NOT NULL,
+    token VARCHAR(100) NOT NULL UNIQUE,
+    issued_to_email VARCHAR(255) NULL,
+    issued_to_full_name VARCHAR(255) NULL,
+    issued_to_phone VARCHAR(50) NULL,
+    issued_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    redeemed_at TIMESTAMP NULL,
+    INDEX idx_win_id (win_id),
+    FOREIGN KEY (org_id) REFERENCES orgs(id) ON DELETE CASCADE,
+    FOREIGN KEY (win_id) REFERENCES wins(id) ON DELETE CASCADE
+  )`);
+
 const COLUMNS: ColumnSpec[] = [
   ["configs", "key", "VARCHAR(100) NULL"],
   ["profiles", "phone", "VARCHAR(50) NULL"],

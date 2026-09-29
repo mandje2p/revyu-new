@@ -287,8 +287,28 @@ export function createApiDbClient() {
     },
     auth,
     functions: {
-      async invoke(name: string) {
-        return { data: null, error: { message: `La fonction "${name}" n'est pas encore disponible sur le backend MySQL.` } };
+      // Équivalent de `supabase.functions.invoke` : POST /api/functions/:name sur le backend.
+      async invoke(name: string, options?: { body?: unknown; headers?: Record<string, string> }) {
+        const headers: Record<string, string> = { "Content-Type": "application/json", ...(options?.headers ?? {}) };
+        const token = getStoredToken();
+        if (token && !headers.Authorization) headers.Authorization = `Bearer ${token}`;
+        try {
+          const response = await fetch(`${API_BASE_URL}/api/functions/${encodeURIComponent(name)}`, {
+            method: "POST",
+            headers,
+            body: JSON.stringify(options?.body ?? {}),
+          });
+          const text = await response.text();
+          if (!response.ok) {
+            return {
+              data: null,
+              error: { message: `HTTP ${response.status}`, context: { text: async () => text, status: response.status } },
+            };
+          }
+          return { data: text ? JSON.parse(text) : null, error: null };
+        } catch (e) {
+          return { data: null, error: { message: e instanceof Error ? e.message : "Network error" } };
+        }
       },
     },
   };
