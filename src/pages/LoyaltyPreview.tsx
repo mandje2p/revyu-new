@@ -245,9 +245,10 @@ export const LoyaltyPreview = (): JSX.Element => {
         description={t('loyaltyPreview.description')}
       />
 
-      <div className="flex flex-col gap-4">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-stretch">
+        <div className="flex flex-col gap-4 lg:col-span-7">
         {isTrialExpired ? (
-          <Card {...reveal()} tone="field" role="alert" data-testid="trial-expired-banner" className="bg-nina-tint">
+          <Card {...reveal("bg-nina-tint")} tone="field" role="alert" data-testid="trial-expired-banner">
             <p className="text-[16px] font-bold text-nina-bordeaux">Période d'essai expirée</p>
             <p className="mt-1 text-[14px] leading-relaxed text-nina-muted">
               Vos 7 jours d'essai sont terminés. Pour relancer votre jeu, copier le lien ou télécharger le QR code, souscrivez à un abonnement via le portail Stripe ci-dessous.
@@ -259,7 +260,7 @@ export const LoyaltyPreview = (): JSX.Element => {
             </Button>
           </Card>
         ) : (
-          <Card {...reveal()} tone="bordeaux" className="flex items-center gap-4 py-6">
+          <Card {...reveal("flex items-center gap-4 py-6")} tone="bordeaux">
             <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-nina-card text-nina-bordeaux">
               <CheckIcon className="h-5 w-5" strokeWidth={3} />
             </span>
@@ -287,7 +288,7 @@ export const LoyaltyPreview = (): JSX.Element => {
           </div>
         </Card>
 
-        <Card {...reveal()} className="flex flex-col items-start gap-6 sm:flex-row sm:items-center">
+        <Card {...reveal("flex flex-col items-start gap-6 sm:flex-row sm:items-center")}>
           <div className="grid h-[150px] w-[150px] shrink-0 place-items-center rounded-[22px] bg-white">
             {qrCodeDataUrl ? (
               <img src={qrCodeDataUrl} alt="QR code du jeu" className="h-[128px] w-[128px] object-contain" />
@@ -324,16 +325,18 @@ export const LoyaltyPreview = (): JSX.Element => {
           </div>
         </Card>
 
-        <Card {...reveal()} tone="sand" className="flex flex-col items-center gap-6 py-8">
-          <div className="w-[250px] rounded-[40px] bg-nina-ink p-2.5">
-            <div className="flex min-h-[470px] flex-col items-center rounded-[32px] bg-nina-field px-4 pb-4 pt-6">
+        </div>
+
+        <Card {...reveal("lg:col-span-5 flex flex-col items-center justify-center gap-5 py-6")} tone="sand">
+          <div className="w-[230px] rounded-[38px] bg-nina-ink p-2.5">
+            <div className="flex min-h-[420px] flex-col items-center rounded-[30px] bg-nina-field px-4 pb-4 pt-5">
               <div className="flex items-center gap-2">
                 <span className="grid h-7 w-7 place-items-center rounded-full bg-nina-bordeaux font-display text-[14px] text-nina-card">N</span>
                 <span className="font-display text-[16px]">{placeName ?? "Votre établissement"}</span>
               </div>
-              <div className="mt-5 text-center font-display text-[19px] leading-tight">Tournez la roue et gagnez</div>
-              <div className="mt-4 w-full">
-                <WheelSpinPreview snapshot={previewSnapshot} logoDataUrl={previewSnapshot?.branding.logoDataUrl ?? null} size={210} showSpinButton={false} />
+              <div className="mt-4 text-center font-display text-[18px] leading-tight">Tournez la roue et gagnez</div>
+              <div className="mt-3 w-full">
+                <WheelSpinPreview snapshot={previewSnapshot} logoDataUrl={previewSnapshot?.branding.logoDataUrl ?? null} size={190} showSpinButton={false} />
               </div>
               <div className="mt-auto flex h-11 w-full items-center justify-center rounded-full bg-nina-bordeaux text-[14px] font-bold text-nina-card">
                 Jouer
