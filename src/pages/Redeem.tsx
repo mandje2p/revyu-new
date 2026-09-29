@@ -314,415 +314,135 @@ export const Redeem = (): JSX.Element => {
   const isRedeemed = state.status === "redeemed";
   const isSuccess = state.status === "success";
 
+  const logoDataUrl =
+    state.status === "success" || state.status === "pending" || state.status === "redeemed" ? state.logoDataUrl : null;
+
+  // Bandeau d'état : une seule information principale, lisible d'un coup d'œil en caisse.
+  const statusView = (() => {
+    if (isLoading || isValidating) {
+      return {
+        icon: <LoaderCircle className="h-7 w-7 animate-spin" />,
+        tone: "neutral" as const,
+        title: isValidating ? "Validation en cours…" : "Chargement…",
+        subtitle: null as string | null,
+      };
+    }
+    if (isSuccess) {
+      return { icon: <ShieldCheck className="h-7 w-7" />, tone: "success" as const, title: "Gain validé", subtitle: formattedRedeemedAt ? `Remis le ${formattedRedeemedAt}` : null };
+    }
+    if (isRedeemed) {
+      return {
+        icon: <AlertTriangle className="h-7 w-7" />,
+        tone: "warning" as const,
+        title: "Déjà utilisé",
+        subtitle: formattedRedeemedAt ? `Ce gain a été remis le ${formattedRedeemedAt}.` : "Ce gain a déjà été remis.",
+      };
+    }
+    if (isPending) {
+      return { icon: <Gift className="h-7 w-7" />, tone: "neutral" as const, title: "Votre gain", subtitle: "Présentez ce QR code en caisse." };
+    }
+    return {
+      icon: <AlertTriangle className="h-7 w-7" />,
+      tone: "error" as const,
+      title: "QR code invalide",
+      subtitle: isError ? (state as { message: string }).message : null,
+    };
+  })();
+
+  const toneColors = {
+    neutral: { bg: "#FDF1E5", fg: PALETTE.primary },
+    success: { bg: "#E7F4EA", fg: "#1E6B34" },
+    warning: { bg: "#FDECEA", fg: PALETTE.primary },
+    error: { bg: "#FDECEA", fg: PALETTE.primary },
+  }[statusView.tone];
+
+  const hasDetails = isSuccess || isRedeemed || isPending;
+
   return (
     <div
       data-testid="redeem-shell"
-      className="min-h-screen w-full p-4 text-black sm:p-6"
-      style={{
-        minHeight: "100dvh",
-        backgroundColor: PALETTE.background,
-        paddingTop: "calc(env(safe-area-inset-top) + 1rem)",
-        paddingRight: "calc(env(safe-area-inset-right) + 1rem)",
-        paddingBottom: "calc(env(safe-area-inset-bottom) + 1rem)",
-        paddingLeft: "calc(env(safe-area-inset-left) + 1rem)",
-      }}
+      className="flex min-h-screen w-full justify-center px-4 py-6 text-black"
+      style={{ minHeight: "100dvh", backgroundColor: PALETTE.background }}
     >
-      <div className="mx-auto flex h-full w-full max-w-6xl">
-        <div
-          className="relative flex h-full w-full flex-col overflow-hidden rounded-[32px] border-2 bg-white"
-          style={{ borderColor: PALETTE.primary }}
-        >
-          <div
-            className="relative flex items-center justify-between gap-4 border-b-2 px-6 py-5 sm:px-8"
-            style={{ borderColor: PALETTE.primary, backgroundColor: PALETTE.primaryLight }}
-          >
-            <div>
-              <div
-                className="inline-flex items-center gap-2 rounded-full border-2 px-4 py-2 text-[12px] font-bold uppercase tracking-[0.24em]"
-                style={{ borderColor: PALETTE.primary, color: PALETTE.primary, backgroundColor: "#FFFFFF" }}
-              >
-                <span className="h-2 w-2 rounded-full" style={{ backgroundColor: PALETTE.primary }} />
-                Validation sécurisée
-              </div>
-              <p className="mt-3 text-[13px] font-semibold uppercase tracking-[0.2em] text-black">
-                Expérience de remise
-              </p>
-            </div>
-
-            {state.status === "success" || state.status === "pending" || state.status === "redeemed" ? (
-              <div
-                className="flex items-center gap-3 rounded-[24px] border-2 bg-white px-4 py-3"
-                style={{ borderColor: PALETTE.primary }}
-              >
-                {state.logoDataUrl ? (
-                  <img
-                    src={state.logoDataUrl}
-                    alt={`Logo ${businessName}`}
-                    className="h-12 w-12 rounded-[16px] border-2 bg-white object-contain p-2"
-                    style={{ borderColor: PALETTE.border }}
-                  />
-                ) : (
-                  <div
-                    className="flex h-12 w-12 items-center justify-center rounded-[16px] border-2 text-[18px] font-semibold text-black"
-                    style={{ borderColor: PALETTE.primary, backgroundColor: PALETTE.primaryLight }}
-                  >
-                    {businessName.slice(0, 1).toUpperCase()}
-                  </div>
-                )}
-                <div className="text-right">
-                  <p className="text-[12px] font-semibold uppercase tracking-[0.18em] text-black">Commerce</p>
-                  <p className="mt-1 text-[16px] font-semibold text-black">{businessName}</p>
-                </div>
-              </div>
-            ) : null}
+      <div className="w-full max-w-md space-y-4">
+        {/* En-tête : commerce */}
+        <div className="flex items-center gap-3 rounded-[18px] border-2 px-4 py-3" style={{ borderColor: PALETTE.primary, backgroundColor: "#FDF1E5" }}>
+          <img
+            src={logoDataUrl || "/icons/ninalogo-head.png"}
+            alt=""
+            className="h-11 w-11 shrink-0 rounded-full border object-contain"
+            style={{ borderColor: PALETTE.border, backgroundColor: "#FDF1E5" }}
+          />
+          <div className="min-w-0">
+            <div className="text-[12px]">Commerce</div>
+            <div className="truncate text-[17px] font-semibold">{businessName}</div>
           </div>
-
-          <div className="relative grid min-h-0 flex-1 gap-6 px-6 py-6 sm:px-8 sm:py-8 lg:grid-cols-[1.05fr_0.95fr]">
-            <section className="flex min-h-0 flex-col justify-center">
-              <h1 className="max-w-xl text-[30px] font-semibold leading-[1.05] text-black sm:text-[42px]">
-                {isLoading && "Validation sécurisée de votre QR code"}
-                {isError && "Remise impossible"}
-                {isPending && "Gain prêt à être remis"}
-                {isValidating && "Validation en cours…"}
-                {isRedeemed && "Gain déjà remis"}
-                {isSuccess && "Gain remis avec succès"}
-              </h1>
-
-              <p className="mt-4 max-w-xl text-[15px] leading-7 text-black sm:text-[16px]">
-                {isLoading && "Nous vérifions le token et préparons les informations de remise du client ainsi que du commerce."}
-                {isError && "Le QR code n'a pas pu être validé. Vérifiez le lien reçu par email ou demandez une nouvelle émission si besoin."}
-                {isPending && "Vérifiez l'identité du client puis confirmez la remise pour valider définitivement ce gain."}
-                {isValidating && "Confirmation de la remise en cours, ne fermez pas cette page."}
-                {isRedeemed && formattedRedeemedAt && `Ce gain a déjà été remis le ${formattedRedeemedAt}.`}
-                {isRedeemed && !formattedRedeemedAt && "Ce gain a déjà été remis."}
-                {isSuccess && "La remise est confirmée. Vous pouvez identifier immédiatement le client et le lot sans changer de vue."}
-              </p>
-
-              <div
-                className="mt-8 rounded-[28px] border-2 bg-white p-5 sm:p-6"
-                style={{ borderColor: PALETTE.primary }}
-              >
-                <div className="text-[12px] font-semibold uppercase tracking-[0.2em] text-black">Lot concerné</div>
-                <div className="mt-4 flex items-start gap-4">
-                  <div
-                    className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[18px]"
-                    style={{ backgroundColor: PALETTE.primaryLight, color: PALETTE.primary }}
-                  >
-                    <Gift className="h-6 w-6" />
-                  </div>
-                  <div>
-                    <p className="text-[24px] font-semibold leading-tight text-black">
-                      {prizeLabel ?? "Validation du gain en cours"}
-                    </p>
-                    <p className="mt-2 text-[14px] leading-6 text-black">
-                      {isSuccess && formattedRedeemedAt
-                        ? `Confirmé le ${formattedRedeemedAt}.`
-                        : isSuccess
-                          ? "La validation a bien été enregistrée."
-                          : isRedeemed && formattedRedeemedAt
-                            ? `Remis le ${formattedRedeemedAt}.`
-                            : isPending
-                              ? "Le lot apparaît ici et reste disponible tant que la remise n'est pas confirmée."
-                              : "Le lot et les détails associés apparaissent dès que la vérification est terminée."}
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </section>
-
-            <section aria-live="polite" className="flex min-h-0">
-              <div
-                className="flex h-full w-full flex-col rounded-[28px] border-2 bg-white p-6 sm:p-8"
-                style={{ borderColor: PALETTE.primary }}
-              >
-                {isLoading ? (
-                  <div className="flex h-full flex-col justify-between">
-                    <div className="flex items-center gap-4">
-                      <div
-                        className="flex h-16 w-16 items-center justify-center rounded-[22px]"
-                        style={{ backgroundColor: PALETTE.primaryLight, color: PALETTE.primary }}
-                      >
-                        <LoaderCircle className="h-8 w-8 animate-spin" />
-                      </div>
-                      <div>
-                        <p className="text-[13px] font-semibold uppercase tracking-[0.22em] text-black">
-                          Validation en cours…
-                        </p>
-                        <h2 className="mt-2 text-[24px] font-semibold text-black">Analyse du token</h2>
-                      </div>
-                    </div>
-
-                    <div
-                      className="mt-8 rounded-[24px] border-2 bg-white p-5"
-                      style={{ borderColor: PALETTE.border }}
-                    >
-                      <div
-                        className="h-2 overflow-hidden rounded-full"
-                        style={{ backgroundColor: PALETTE.border }}
-                      >
-                        <div
-                          className="h-full w-2/3 animate-pulse rounded-full"
-                          style={{ backgroundColor: PALETTE.primary }}
-                        />
-                      </div>
-                      <p className="mt-4 text-[14px] leading-6 text-black">
-                        Veuillez patienter pendant la vérification du QR code et la préparation des informations client.
-                      </p>
-                    </div>
-                  </div>
-                ) : null}
-
-                {isError ? (
-                  <div className="flex h-full flex-col justify-between">
-                    <div className="flex items-center gap-4">
-                      <div
-                        className="flex h-16 w-16 items-center justify-center rounded-[22px]"
-                        style={{ backgroundColor: PALETTE.primaryLight, color: PALETTE.primary }}
-                      >
-                        <AlertTriangle className="h-8 w-8" />
-                      </div>
-                      <div>
-                        <p className="text-[13px] font-semibold uppercase tracking-[0.22em] text-black">
-                          Contrôle refusé
-                        </p>
-                        <h2 className="mt-2 text-[24px] font-semibold text-black">Remise impossible</h2>
-                      </div>
-                    </div>
-
-                    <div
-                      className="mt-8 rounded-[24px] border-2 bg-white p-5"
-                      style={{ borderColor: PALETTE.primary }}
-                    >
-                      <div
-                        className="text-[12px] font-semibold uppercase tracking-[0.18em]"
-                        style={{ color: PALETTE.primary }}
-                      >
-                        Détail
-                      </div>
-                      <p className="mt-3 text-[15px] leading-7 text-black">{state.message}</p>
-                    </div>
-
-                    <div
-                      className="mt-5 rounded-[24px] border-2 bg-white p-5 text-[14px] leading-7 text-black"
-                      style={{ borderColor: PALETTE.border }}
-                    >
-                      Si le problème persiste, ouvrez à nouveau le lien reçu dans l'email de gain ou contactez le commerce pour régénérer le QR code.
-                    </div>
-                  </div>
-                ) : null}
-
-                {isPending ? (
-                  <div className="flex h-full flex-col justify-between">
-                    <div className="flex items-center gap-4">
-                      <div
-                        className="flex h-16 w-16 items-center justify-center rounded-[22px]"
-                        style={{ backgroundColor: PALETTE.primaryLight, color: PALETTE.primary }}
-                      >
-                        <ShieldCheck className="h-8 w-8" />
-                      </div>
-                      <div>
-                        <p className="text-[13px] font-semibold uppercase tracking-[0.22em] text-black">
-                          Prêt à valider
-                        </p>
-                        <h2 className="mt-2 text-[24px] font-semibold text-black">Identité à confirmer</h2>
-                      </div>
-                    </div>
-
-                    <div className="mt-8 grid gap-3">
-                      <div
-                        className="rounded-[24px] border-2 bg-white p-5"
-                        style={{ borderColor: PALETTE.primary }}
-                      >
-                        <div className="text-[12px] font-semibold uppercase tracking-[0.18em] text-black">Client</div>
-                        <div className="mt-4 grid gap-3">
-                          <div className="flex items-center gap-3 text-[15px] text-black">
-                            <UserRound className="h-4 w-4" style={{ color: PALETTE.primary }} />
-                            <span>{clientName}</span>
-                          </div>
-                          <div className="flex items-center gap-3 text-[15px] text-black">
-                            <Mail className="h-4 w-4" style={{ color: PALETTE.primary }} />
-                            <span>{clientEmail}</span>
-                          </div>
-                          <div className="flex items-center gap-3 text-[15px] text-black">
-                            <Phone className="h-4 w-4" style={{ color: PALETTE.primary }} />
-                            <span>{clientPhone}</span>
-                          </div>
-                        </div>
-                      </div>
-
-                      {isViewMode ? (
-                        <div className="flex flex-col items-center gap-3 rounded-[20px] border border-black/10 bg-white p-5 text-center">
-                          {qrImage ? (
-                            <img src={qrImage} alt="QR code à présenter en caisse" className="h-56 w-56" data-testid="redeem-qr" />
-                          ) : null}
-                          <p className="text-[14px] font-semibold text-black">Présentez ce QR code en caisse.</p>
-                          <p className="text-[12px] leading-5 text-black/70">
-                            Il sera validé dès qu'il sera scanné et ne pourra être utilisé qu'une seule fois.
-                          </p>
-                        </div>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={handleValidate}
-                          disabled={isValidating}
-                          data-testid="redeem-validate-button"
-                          className="mt-2 inline-flex items-center justify-center gap-2 rounded-[20px] border-2 px-5 py-4 text-[15px] font-semibold uppercase tracking-[0.16em] text-white transition-colors"
-                          style={{
-                            backgroundColor: PALETTE.primary,
-                            borderColor: PALETTE.primary,
-                            opacity: isValidating ? 0.6 : 1,
-                          }}
-                        >
-                          <ShieldCheck className="h-5 w-5" />
-                          Valider la remise
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                ) : null}
-
-                {isValidating ? (
-                  <div className="flex h-full flex-col justify-between">
-                    <div className="flex items-center gap-4">
-                      <div
-                        className="flex h-16 w-16 items-center justify-center rounded-[22px]"
-                        style={{ backgroundColor: PALETTE.primaryLight, color: PALETTE.primary }}
-                      >
-                        <LoaderCircle className="h-8 w-8 animate-spin" />
-                      </div>
-                      <div>
-                        <p className="text-[13px] font-semibold uppercase tracking-[0.22em] text-black">
-                          Validation en cours…
-                        </p>
-                        <h2 className="mt-2 text-[24px] font-semibold text-black">Confirmation serveur</h2>
-                      </div>
-                    </div>
-
-                    <div
-                      className="mt-8 rounded-[24px] border-2 bg-white p-5"
-                      style={{ borderColor: PALETTE.border }}
-                    >
-                      <p className="text-[14px] leading-6 text-black">
-                        Ne fermez pas cette page tant que la confirmation du serveur n'est pas reçue.
-                      </p>
-                    </div>
-                  </div>
-                ) : null}
-
-                {isRedeemed ? (
-                  <div className="flex h-full flex-col justify-between">
-                    <div className="flex items-center gap-4">
-                      <div
-                        className="flex h-16 w-16 items-center justify-center rounded-[22px]"
-                        style={{ backgroundColor: PALETTE.primaryLight, color: PALETTE.primary }}
-                      >
-                        <ShieldCheck className="h-8 w-8" />
-                      </div>
-                      <div>
-                        <p className="text-[13px] font-semibold uppercase tracking-[0.22em] text-black">
-                          Déjà consommé
-                        </p>
-                        <h2 className="mt-2 text-[24px] font-semibold text-black">Gain déjà remis</h2>
-                      </div>
-                    </div>
-
-                    <div className="mt-8 grid gap-3">
-                      <div
-                        className="rounded-[24px] border-2 bg-white p-5"
-                        style={{ borderColor: PALETTE.primary }}
-                      >
-                        <div className="text-[12px] font-semibold uppercase tracking-[0.18em] text-black">Client</div>
-                        <div className="mt-4 grid gap-3">
-                          <div className="flex items-center gap-3 text-[15px] text-black">
-                            <UserRound className="h-4 w-4" style={{ color: PALETTE.primary }} />
-                            <span>{clientName}</span>
-                          </div>
-                          <div className="flex items-center gap-3 text-[15px] text-black">
-                            <Mail className="h-4 w-4" style={{ color: PALETTE.primary }} />
-                            <span>{clientEmail}</span>
-                          </div>
-                          <div className="flex items-center gap-3 text-[15px] text-black">
-                            <Phone className="h-4 w-4" style={{ color: PALETTE.primary }} />
-                            <span>{clientPhone}</span>
-                          </div>
-                        </div>
-                      </div>
-
-                      <div
-                        className="rounded-[24px] border-2 bg-white p-5"
-                        style={{ borderColor: PALETTE.primary }}
-                      >
-                        <div className="text-[12px] font-semibold uppercase tracking-[0.18em] text-black">Statut</div>
-                        <p className="mt-3 text-[15px] font-medium text-black">
-                          {formattedRedeemedAt ? `Remis le ${formattedRedeemedAt}.` : "Remise déjà enregistrée."}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                ) : null}
-
-                {state.status === "success" ? (
-                  <div className="flex h-full flex-col justify-between">
-                    <div className="flex items-center gap-4">
-                      <div
-                        className="flex h-16 w-16 items-center justify-center rounded-[22px]"
-                        style={{ backgroundColor: PALETTE.primaryLight, color: PALETTE.primary }}
-                      >
-                        <ShieldCheck className="h-8 w-8" />
-                      </div>
-                      <div>
-                        <p className="text-[13px] font-semibold uppercase tracking-[0.22em] text-black">
-                          Remise confirmée
-                        </p>
-                        <h2 className="mt-2 text-[24px] font-semibold text-black">Gain remis</h2>
-                      </div>
-                    </div>
-
-                    <div className="mt-8 grid gap-3">
-                      <div
-                        className="rounded-[24px] border-2 bg-white p-5"
-                        style={{ borderColor: PALETTE.primary }}
-                      >
-                        <div className="text-[12px] font-semibold uppercase tracking-[0.18em] text-black">Client</div>
-                        <div className="mt-4 grid gap-3">
-                          <div className="flex items-center gap-3 text-[15px] text-black">
-                            <UserRound className="h-4 w-4" style={{ color: PALETTE.primary }} />
-                            <span>{clientName}</span>
-                          </div>
-                          <div className="flex items-center gap-3 text-[15px] text-black">
-                            <Mail className="h-4 w-4" style={{ color: PALETTE.primary }} />
-                            <span>{clientEmail}</span>
-                          </div>
-                          <div className="flex items-center gap-3 text-[15px] text-black">
-                            <Phone className="h-4 w-4" style={{ color: PALETTE.primary }} />
-                            <span>{clientPhone}</span>
-                          </div>
-                        </div>
-                      </div>
-
-                      <div
-                        className="rounded-[24px] border-2 bg-white p-5"
-                        style={{ borderColor: PALETTE.primary }}
-                      >
-                        <div className="text-[12px] font-semibold uppercase tracking-[0.18em] text-black">Statut</div>
-                        <p className="mt-3 text-[15px] font-medium text-black">
-                          Usage consommé et remise enregistrée
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                ) : null}
-              </div>
-            </section>
-          </div>
-
-          <footer
-            className="relative border-t-2 px-6 py-4 text-center text-[13px] text-black sm:px-8"
-            style={{ borderColor: PALETTE.primary }}
-          >
-            Powered by Revyu © 2026
-          </footer>
         </div>
+
+        {/* État principal */}
+        <div className="rounded-[18px] border-2 p-5 text-center" style={{ borderColor: PALETTE.primary, backgroundColor: "#FDF1E5" }}>
+          <div
+            className="mx-auto flex h-14 w-14 items-center justify-center rounded-full"
+            style={{ backgroundColor: toneColors.bg, color: toneColors.fg }}
+          >
+            {statusView.icon}
+          </div>
+          <h1 className="mt-3 text-[26px] font-bold leading-tight" style={{ color: statusView.tone === "success" ? "#1E6B34" : "#000" }}>
+            {statusView.title}
+          </h1>
+          {statusView.subtitle ? <p className="mt-1 text-[14px]">{statusView.subtitle}</p> : null}
+
+          {prizeLabel ? (
+            <div className="mt-4 rounded-[14px] px-4 py-3" style={{ backgroundColor: "#F4E7D7" }}>
+              <div className="text-[12px]">Gain</div>
+              <div className="text-[20px] font-semibold">{prizeLabel}</div>
+            </div>
+          ) : null}
+
+          {isPending && isViewMode ? (
+            <div className="mt-4 flex flex-col items-center gap-2">
+              {qrImage ? (
+                <img src={qrImage} alt="QR code à présenter en caisse" className="h-56 w-56 rounded-[12px] bg-white p-2" data-testid="redeem-qr" />
+              ) : null}
+              <p className="text-[12px]">Valable une seule fois, validé dès qu'il est scanné.</p>
+            </div>
+          ) : null}
+
+          {isError && !isViewMode ? (
+            <button
+              type="button"
+              onClick={handleValidate}
+              data-testid="redeem-validate-button"
+              className="mt-4 inline-flex items-center justify-center rounded-[14px] px-5 py-3 text-[14px] font-semibold text-white"
+              style={{ backgroundColor: PALETTE.primary }}
+            >
+              Réessayer
+            </button>
+          ) : null}
+        </div>
+
+        {/* Client (compact) */}
+        {hasDetails && !isViewMode && (clientName || clientEmail || clientPhone) ? (
+          <div className="rounded-[18px] border-2 px-4 py-3" style={{ borderColor: PALETTE.primary, backgroundColor: "#FDF1E5" }}>
+            <div className="mb-2 text-[12px]">Client</div>
+            <div className="space-y-1.5 text-[14px]">
+              <div className="flex items-center gap-2">
+                <UserRound className="h-4 w-4 shrink-0" style={{ color: PALETTE.primary }} />
+                <span className="truncate">{clientName}</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <Mail className="h-4 w-4 shrink-0" style={{ color: PALETTE.primary }} />
+                <span className="truncate">{clientEmail}</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <Phone className="h-4 w-4 shrink-0" style={{ color: PALETTE.primary }} />
+                <span className="truncate">{clientPhone}</span>
+              </div>
+            </div>
+          </div>
+        ) : null}
+
+        <p className="text-center text-[11px]">Nina · Revyu</p>
       </div>
     </div>
   );
