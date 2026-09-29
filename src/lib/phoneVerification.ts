@@ -88,7 +88,7 @@ async function postPhoneVerification<T>(path: string, accessToken: string, body:
 /**
  * Appelle l'API backend chargée d'envoyer un OTP SMS pour le compte connecté.
  *
- * @param {string} accessToken Jeton d'accès Supabase de la session courante.
+ * @param {string} accessToken Jeton d'accès la base MySQL de la session courante.
  * @param {{ phone: string }} payload Corps envoyé à l'API.
  * @param {string} payload.phone Numéro à vérifier.
  * @returns {Promise<SendPhoneOtpResult>} Métadonnées du code OTP créé côté backend.
@@ -103,7 +103,7 @@ export async function sendPhoneOtp(accessToken: string, payload: { phone: string
 /**
  * Appelle l'API backend chargée de valider un OTP SMS pour le compte connecté.
  *
- * @param {string} accessToken Jeton d'accès Supabase de la session courante.
+ * @param {string} accessToken Jeton d'accès la base MySQL de la session courante.
  * @param {{ code: string; phone?: string }} payload Corps envoyé à l'API.
  * @param {string} payload.code Code OTP saisi par l'utilisateur.
  * @param {string} [payload.phone] Numéro associé au code en cours de vérification.

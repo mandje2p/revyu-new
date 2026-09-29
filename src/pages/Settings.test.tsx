@@ -11,9 +11,9 @@ vi.mock("../hooks/useAuth", () => ({
   useAuth: vi.fn(),
 }));
 
-vi.mock("../lib/supabaseClient", () => ({
-  isSupabaseConfigured: true,
-  supabase: {
+vi.mock("../lib/dbClient", () => ({
+  isDbConfigured: true,
+  db: {
     auth: {
       updateUser: vi.fn(),
     },
@@ -275,9 +275,9 @@ describe("Settings", () => {
     expect(screen.getByLabelText("Confirmer le nouveau mot de passe")).toHaveValue("");
   }, 10000);
 
-  it("déclenche supabase.auth.updateUser avec le nouvel email (cas nominal)", async () => {
+  it("déclenche db.auth.updateUser avec le nouvel email (cas nominal)", async () => {
     const user = userEvent.setup();
-    const supabaseModule = await import("../lib/supabaseClient");
+    const supabaseModule = await import("../lib/dbClient");
     const updateUserMock = vi.mocked(
       (supabaseModule.supabase as unknown as { auth: { updateUser: ReturnType<typeof vi.fn> } }).auth.updateUser,
     );
@@ -298,9 +298,9 @@ describe("Settings", () => {
     );
   });
 
-  it("affiche une erreur générique si supabase.auth.updateUser échoue (cas d'erreur)", async () => {
+  it("affiche une erreur générique si db.auth.updateUser échoue (cas d'erreur)", async () => {
     const user = userEvent.setup();
-    const supabaseModule = await import("../lib/supabaseClient");
+    const supabaseModule = await import("../lib/dbClient");
     const updateUserMock = vi.mocked(
       (supabaseModule.supabase as unknown as { auth: { updateUser: ReturnType<typeof vi.fn> } }).auth.updateUser,
     );
@@ -319,7 +319,7 @@ describe("Settings", () => {
 
   it("refuse l'email identique à l'email courant sans appeler Supabase (cas d'erreur)", async () => {
     const user = userEvent.setup();
-    const supabaseModule = await import("../lib/supabaseClient");
+    const supabaseModule = await import("../lib/dbClient");
     const updateUserMock = vi.mocked(
       (supabaseModule.supabase as unknown as { auth: { updateUser: ReturnType<typeof vi.fn> } }).auth.updateUser,
     );
@@ -337,7 +337,7 @@ describe("Settings", () => {
 
   it("refuse un email invalide sans appeler Supabase (cas d'erreur)", async () => {
     const user = userEvent.setup();
-    const supabaseModule = await import("../lib/supabaseClient");
+    const supabaseModule = await import("../lib/dbClient");
     const updateUserMock = vi.mocked(
       (supabaseModule.supabase as unknown as { auth: { updateUser: ReturnType<typeof vi.fn> } }).auth.updateUser,
     );
@@ -359,9 +359,9 @@ describe("Settings", () => {
     expect(screen.getByRole("button", { name: "Définir un mot de passe" })).toBeInTheDocument();
   });
 
-  it("définit le mot de passe via supabase.auth.updateUser pour un utilisateur Google (cas nominal)", async () => {
+  it("définit le mot de passe via db.auth.updateUser pour un utilisateur Google (cas nominal)", async () => {
     const user = userEvent.setup();
-    const supabaseModule = await import("../lib/supabaseClient");
+    const supabaseModule = await import("../lib/dbClient");
     const updateUserMock = vi.mocked(
       (supabaseModule.supabase as unknown as { auth: { updateUser: ReturnType<typeof vi.fn> } }).auth.updateUser,
     );
@@ -386,7 +386,7 @@ describe("Settings", () => {
 
   it("refuse un mot de passe trop court pour un utilisateur Google sans appeler Supabase (cas d'erreur)", async () => {
     const user = userEvent.setup();
-    const supabaseModule = await import("../lib/supabaseClient");
+    const supabaseModule = await import("../lib/dbClient");
     const updateUserMock = vi.mocked(
       (supabaseModule.supabase as unknown as { auth: { updateUser: ReturnType<typeof vi.fn> } }).auth.updateUser,
     );
@@ -407,7 +407,7 @@ describe("Settings", () => {
 
   it("affiche un message dédié quand Supabase renvoie 429 rate limit (cas d'erreur)", async () => {
     const user = userEvent.setup();
-    const supabaseModule = await import("../lib/supabaseClient");
+    const supabaseModule = await import("../lib/dbClient");
     const updateUserMock = vi.mocked(
       (supabaseModule.supabase as unknown as { auth: { updateUser: ReturnType<typeof vi.fn> } }).auth.updateUser,
     );
@@ -428,7 +428,7 @@ describe("Settings", () => {
 
   it("affiche un message de succès persistant après envoi du changement d'email (cas nominal)", async () => {
     const user = userEvent.setup();
-    const supabaseModule = await import("../lib/supabaseClient");
+    const supabaseModule = await import("../lib/dbClient");
     const updateUserMock = vi.mocked(
       (supabaseModule.supabase as unknown as { auth: { updateUser: ReturnType<typeof vi.fn> } }).auth.updateUser,
     );

@@ -2,7 +2,7 @@ import React from "react";
 import { render, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act } from "react";
-import type { Session } from "@supabase/supabase-js";
+import type { Session } from "../lib/dbClient";
 import { AuthProvider, friendlyAuthError, useAuth } from "./useAuth";
 
 vi.mock("../lib/org", () => ({
@@ -33,7 +33,7 @@ const createDeferred = <T,>() => {
   return { promise, resolve, reject };
 };
 
-vi.mock("../lib/supabaseClient", () => {
+vi.mock("../lib/dbClient", () => {
   let configured = true;
 
   const setAuthStorageMode = vi.fn();
@@ -66,10 +66,10 @@ vi.mock("../lib/supabaseClient", () => {
   };
 
   return {
-    get isSupabaseConfigured() {
+    get isDbConfigured() {
       return configured;
     },
-    supabase: { auth, from },
+    db: { auth, from },
     setAuthStorageMode,
     purgeSupabaseAuthTokens,
     __setConfigured: (value: boolean) => {
@@ -141,7 +141,7 @@ describe("useAuth / AuthProvider", () => {
   });
 
   it("AuthProvider: si getSession rejette (catch), reste non authentifié et repasse isLoading à false", async () => {
-    const supabaseClient = (await import("../lib/supabaseClient")) as any;
+    const supabaseClient = (await import("../lib/dbClient")) as any;
     supabaseClient.__auth.getSession.mockRejectedValueOnce(new Error("Network error"));
 
     let latest: any;
@@ -158,7 +158,7 @@ describe("useAuth / AuthProvider", () => {
   });
 
   it("charge le profil téléphone et expose isPhoneVerified quand le profil est vérifié", async () => {
-    const supabaseClient = (await import("../lib/supabaseClient")) as any;
+    const supabaseClient = (await import("../lib/dbClient")) as any;
     const mockSession = { user: { id: "u-profile", user_metadata: { phone: "+33601020304" } } } as unknown as Session;
     supabaseClient.__auth.getSession.mockResolvedValueOnce({ data: { session: mockSession }, error: null });
     supabaseClient.__profiles.maybeSingle.mockResolvedValueOnce({
@@ -192,7 +192,7 @@ describe("useAuth / AuthProvider", () => {
   });
 
   it("backfill l'onboarding pour un compte legacy déjà configuré mais sans timestamp de complétion", async () => {
-    const supabaseClient = (await import("../lib/supabaseClient")) as any;
+    const supabaseClient = (await import("../lib/dbClient")) as any;
     const onboardingModule = (await import("../lib/onboarding")) as any;
     const mockSession = { user: { id: "u-legacy", user_metadata: { phone: "+33601020304" } } } as unknown as Session;
     supabaseClient.__auth.getSession.mockResolvedValueOnce({ data: { session: mockSession }, error: null });
@@ -231,7 +231,7 @@ describe("useAuth / AuthProvider", () => {
   });
 
   it("login: connecte l'utilisateur (rememberMe=false -> stockage session) et met à jour session/user", async () => {
-    const supabaseClient = (await import("../lib/supabaseClient")) as any;
+    const supabaseClient = (await import("../lib/dbClient")) as any;
     const mockSession = { user: { id: "u1" } } as unknown as Session;
 
     supabaseClient.__auth.getSession.mockResolvedValueOnce({ data: { session: null }, error: null });
@@ -258,7 +258,7 @@ describe("useAuth / AuthProvider", () => {
   });
 
   it("login: propage une erreur Supabase et repasse isLoading à false", async () => {
-    const supabaseClient = (await import("../lib/supabaseClient")) as any;
+    const supabaseClient = (await import("../lib/dbClient")) as any;
     supabaseClient.__auth.getSession.mockResolvedValueOnce({ data: { session: null }, error: null });
     supabaseClient.__auth.signInWithPassword.mockResolvedValueOnce({ data: { session: null }, error: new Error("Bad credentials") });
 
@@ -280,7 +280,7 @@ describe("useAuth / AuthProvider", () => {
   });
 
   it("signup: crée un compte avec téléphone et nom complet puis met à jour session/user", async () => {
-    const supabaseClient = (await import("../lib/supabaseClient")) as any;
+    const supabaseClient = (await import("../lib/dbClient")) as any;
     const mockSession = { user: { id: "u2" } } as unknown as Session;
     supabaseClient.__auth.getSession.mockResolvedValueOnce({ data: { session: null }, error: null });
     supabaseClient.__auth.signUp.mockResolvedValueOnce({ data: { session: mockSession }, error: null });
@@ -311,7 +311,7 @@ describe("useAuth / AuthProvider", () => {
   });
 
   it("signup: échoue si Supabase n'est pas configuré", async () => {
-    const supabaseClient = (await import("../lib/supabaseClient")) as any;
+    const supabaseClient = (await import("../lib/dbClient")) as any;
     supabaseClient.__setConfigured(false);
 
     let latest: any;
@@ -330,7 +330,7 @@ describe("useAuth / AuthProvider", () => {
   });
 
   it("signup: traduit une erreur SMTP 'mailbox unavailable' en message FR actionnable", async () => {
-    const supabaseClient = (await import("../lib/supabaseClient")) as any;
+    const supabaseClient = (await import("../lib/dbClient")) as any;
     supabaseClient.__auth.getSession.mockResolvedValueOnce({ data: { session: null }, error: null });
     supabaseClient.__auth.signUp.mockResolvedValueOnce({
       data: { session: null },
@@ -353,7 +353,7 @@ describe("useAuth / AuthProvider", () => {
   });
 
   it("signup: traduit une erreur 'user already registered' en FR", async () => {
-    const supabaseClient = (await import("../lib/supabaseClient")) as any;
+    const supabaseClient = (await import("../lib/dbClient")) as any;
     supabaseClient.__auth.getSession.mockResolvedValueOnce({ data: { session: null }, error: null });
     supabaseClient.__auth.signUp.mockResolvedValueOnce({
       data: { session: null },
@@ -374,7 +374,7 @@ describe("useAuth / AuthProvider", () => {
   });
 
   it("signInWithGoogle: lance l'OAuth (sans purger les tokens pour préserver le PKCE)", async () => {
-    const supabaseClient = (await import("../lib/supabaseClient")) as any;
+    const supabaseClient = (await import("../lib/dbClient")) as any;
     supabaseClient.__auth.getSession.mockResolvedValueOnce({ data: { session: null }, error: null });
     supabaseClient.__auth.signInWithOAuth.mockResolvedValueOnce({ error: null });
 
@@ -398,7 +398,7 @@ describe("useAuth / AuthProvider", () => {
   });
 
   it("signInWithGoogle: propage une erreur Supabase", async () => {
-    const supabaseClient = (await import("../lib/supabaseClient")) as any;
+    const supabaseClient = (await import("../lib/dbClient")) as any;
     supabaseClient.__auth.getSession.mockResolvedValueOnce({ data: { session: null }, error: null });
     supabaseClient.__auth.signInWithOAuth.mockResolvedValueOnce({ error: new Error("OAuth failed") });
 
@@ -414,7 +414,7 @@ describe("useAuth / AuthProvider", () => {
   });
 
   it("exchangeCodeForSession: échange le code et met à jour session/user", async () => {
-    const supabaseClient = (await import("../lib/supabaseClient")) as any;
+    const supabaseClient = (await import("../lib/dbClient")) as any;
     const mockSession = { user: { id: "u3" } } as unknown as Session;
     supabaseClient.__auth.getSession.mockResolvedValueOnce({ data: { session: null }, error: null });
     supabaseClient.__auth.exchangeCodeForSession.mockResolvedValueOnce({ data: { session: mockSession }, error: null });
@@ -436,7 +436,7 @@ describe("useAuth / AuthProvider", () => {
   });
 
   it("exchangeCodeForSession: n'effectue pas de double exchange si une session existe déjà (no-op)", async () => {
-    const supabaseClient = (await import("../lib/supabaseClient")) as any;
+    const supabaseClient = (await import("../lib/dbClient")) as any;
     const mockSession = { user: { id: "u3b" } } as unknown as Session;
 
     supabaseClient.__auth.getSession
@@ -461,7 +461,7 @@ describe("useAuth / AuthProvider", () => {
   });
 
   it("exchangeCodeForSession: considère l'auth réussie si l'échange échoue mais qu'une session est déjà persistée", async () => {
-    const supabaseClient = (await import("../lib/supabaseClient")) as any;
+    const supabaseClient = (await import("../lib/dbClient")) as any;
     const mockSession = { user: { id: "u3c" } } as unknown as Session;
 
     supabaseClient.__auth.getSession
@@ -490,7 +490,7 @@ describe("useAuth / AuthProvider", () => {
   });
 
   it("exchangeCodeForSession: remonte un message explicite si le PKCE verifier est introuvable dans le storage", async () => {
-    const supabaseClient = (await import("../lib/supabaseClient")) as any;
+    const supabaseClient = (await import("../lib/dbClient")) as any;
     supabaseClient.__auth.getSession.mockResolvedValueOnce({ data: { session: null }, error: null });
     supabaseClient.__auth.exchangeCodeForSession.mockResolvedValueOnce({
       data: { session: null },
@@ -515,7 +515,7 @@ describe("useAuth / AuthProvider", () => {
   });
 
   it("exchangeCodeForSession: n'effectue qu'un seul échange si appelée deux fois en parallèle (anti double exchange)", async () => {
-    const supabaseClient = (await import("../lib/supabaseClient")) as any;
+    const supabaseClient = (await import("../lib/dbClient")) as any;
     const deferred = createDeferred<{ data: { session: Session | null }; error: Error | null }>();
     const mockSession = { user: { id: "u-parallel" } } as unknown as Session;
 
@@ -551,7 +551,7 @@ describe("useAuth / AuthProvider", () => {
   });
 
   it("exchangeCodeForSession: échoue si Supabase n'est pas configuré", async () => {
-    const supabaseClient = (await import("../lib/supabaseClient")) as any;
+    const supabaseClient = (await import("../lib/dbClient")) as any;
     supabaseClient.__setConfigured(false);
 
     let latest: any;
@@ -567,7 +567,7 @@ describe("useAuth / AuthProvider", () => {
   });
 
   it("logout: déconnecte (signOut + purge + reset storage) et réinitialise user/session", async () => {
-    const supabaseClient = (await import("../lib/supabaseClient")) as any;
+    const supabaseClient = (await import("../lib/dbClient")) as any;
     const mockSession = { user: { id: "u4" } } as unknown as Session;
 
     supabaseClient.__auth.getSession.mockResolvedValueOnce({ data: { session: mockSession }, error: null });
@@ -600,7 +600,7 @@ describe("useAuth / AuthProvider", () => {
   });
 
   it("forgotPassword: envoie l'email de reset", async () => {
-    const supabaseClient = (await import("../lib/supabaseClient")) as any;
+    const supabaseClient = (await import("../lib/dbClient")) as any;
     supabaseClient.__auth.getSession.mockResolvedValueOnce({ data: { session: null }, error: null });
     supabaseClient.__auth.resetPasswordForEmail.mockResolvedValueOnce({ error: null });
 
@@ -623,7 +623,7 @@ describe("useAuth / AuthProvider", () => {
   });
 
   it("forgotPassword: propage une erreur Supabase", async () => {
-    const supabaseClient = (await import("../lib/supabaseClient")) as any;
+    const supabaseClient = (await import("../lib/dbClient")) as any;
     supabaseClient.__auth.getSession.mockResolvedValueOnce({ data: { session: null }, error: null });
     supabaseClient.__auth.resetPasswordForEmail.mockResolvedValueOnce({ error: new Error("Email failed") });
 

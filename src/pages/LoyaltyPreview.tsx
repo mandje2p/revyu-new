@@ -7,7 +7,7 @@ import { PremiumHero, PremiumPage } from "../components/PremiumPage";
 import { CopyIcon, DownloadIcon, ExternalLinkIcon } from "lucide-react";
 import QRCode from "qrcode";
 import { getGameIdFromStorage, resolvePlayLink } from "../lib/playLink";
-import { isSupabaseConfigured, supabase } from "../lib/supabaseClient";
+import { isDbConfigured, db } from "../lib/dbClient";
 import { ensureDefaultOrgForUser } from "../lib/org";
 import { ensureDefaultGameForOrg, seedGamesStorage } from "../lib/gamesBootstrap";
 import {
@@ -47,9 +47,9 @@ export const LoyaltyPreview = (): JSX.Element => {
   const hasPortalAccess = Boolean(billingSnapshot.stripeCustomerId);
 
   useEffect(() => {
-    if (!user || !isSupabaseConfigured || !supabase) return;
+    if (!user || !isDbConfigured || !db) return;
     let cancelled = false;
-    loadBillingSnapshot(supabase, user)
+    loadBillingSnapshot(db, user)
       .then((snapshot) => {
         if (cancelled) return;
         setBillingSnapshot(snapshot);
@@ -77,15 +77,15 @@ export const LoyaltyPreview = (): JSX.Element => {
         refreshLink();
         return;
       }
-      if (!isSupabaseConfigured || !supabase) return;
+      if (!isDbConfigured || !db) return;
 
-      const { data } = await supabase.auth.getUser();
+      const { data } = await db.auth.getUser();
       if (cancelled || !data.user) return;
 
-      const orgId = await ensureDefaultOrgForUser(supabase, data.user);
+      const orgId = await ensureDefaultOrgForUser(db, data.user);
       if (cancelled || !orgId) return;
 
-      const gameId = await ensureDefaultGameForOrg(supabase, orgId);
+      const gameId = await ensureDefaultGameForOrg(db, orgId);
       if (cancelled || !gameId) return;
 
       seedGamesStorage(window.localStorage, gameId);

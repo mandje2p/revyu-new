@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { User } from "@supabase/supabase-js";
+import type { AuthUser } from "./dbClient";
 
 vi.mock("./org", () => ({
   ensureDefaultOrgForUser: vi.fn(),
@@ -29,7 +29,7 @@ import {
   writeBillingPlanPreference,
 } from "./billing";
 
-const buildUser = (overrides: Partial<User> = {}): User =>
+const buildUser = (overrides: Partial<AuthUser> = {}): AuthUser =>
   ({
     id: "user-1",
     app_metadata: {},
@@ -38,7 +38,7 @@ const buildUser = (overrides: Partial<User> = {}): User =>
     created_at: "2026-06-25T00:00:00.000Z",
     email: "billing@example.com",
     ...overrides,
-  }) as User;
+  }) as AuthUser;
 
 describe("billing helpers", () => {
   beforeEach(() => {

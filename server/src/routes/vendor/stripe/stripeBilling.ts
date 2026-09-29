@@ -1,4 +1,4 @@
-// Portage MySQL de api/_shared/stripeBilling.ts (persistance Supabase remplacée par MySQL).
+// Portage MySQL du module Stripe de l'ancienne API Vercel.
 import { randomUUID } from "crypto";
 import { query, queryOne } from "../../../lib/db.js";
 import type { StripeWebhookEvent } from "./stripeWebhook.js";
@@ -681,7 +681,7 @@ function isStaleWebhookEvent(event: StripeWebhookEvent, existing: BillingSubscri
 }
 
 /**
- * Synchronise l'état de facturation Stripe vers Supabase à partir du webhook signé.
+ * Synchronise l'état de facturation Stripe vers MySQL à partir du webhook signé.
  *
  * @param {StripeWebhookEvent} event Événement Stripe déjà authentifié.
  * @returns {Promise<{ synced: boolean; orgId: string | null }>} Résultat de synchronisation utilisé pour l'observabilité.

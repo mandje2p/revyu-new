@@ -9,7 +9,7 @@ import { WheelPreview } from "../components/WheelPreview";
 import { resolvePlayLink } from "../lib/playLink";
 import { UploadCloudIcon } from "lucide-react";
 import { loadSelectedGameSnapshot, saveThemeAndBranding, syncSnapshotToLocalStorage, type AdminGameSnapshot } from "../lib/adminGame";
-import { isSupabaseConfigured, supabase } from "../lib/supabaseClient";
+import { isDbConfigured, db } from "../lib/dbClient";
 
 type GameChoice = {
   id: string;
@@ -417,10 +417,10 @@ export const LoyaltyCustomization = (): JSX.Element => {
   }, [logoDataUrl]);
 
   useEffect(() => {
-    if (!isSupabaseConfigured || !supabase || typeof window === "undefined") return;
+    if (!isDbConfigured || !db || typeof window === "undefined") return;
 
     let isMounted = true;
-    loadSelectedGameSnapshot(supabase, window.localStorage)
+    loadSelectedGameSnapshot(db, window.localStorage)
       .then((snapshot) => {
         if (!isMounted || !snapshot) return;
         syncSnapshotToLocalStorage(window.localStorage, snapshot);
@@ -449,7 +449,7 @@ export const LoyaltyCustomization = (): JSX.Element => {
   }, []);
 
   useEffect(() => {
-    if (!remoteSnapshot || !isSupabaseConfigured || !supabase || !hasLoadedStoredWheelTheme.current || !hasLoadedStoredWheelBranding.current) {
+    if (!remoteSnapshot || !isDbConfigured || !db || !hasLoadedStoredWheelTheme.current || !hasLoadedStoredWheelBranding.current) {
       return;
     }
 
@@ -466,7 +466,7 @@ export const LoyaltyCustomization = (): JSX.Element => {
     });
     if (nextPayload === lastRemoteVisualPayloadRef.current) return;
 
-    const client = supabase;
+    const client = db;
     const timer = window.setTimeout(() => {
       saveThemeAndBranding(client, window.localStorage, remoteSnapshot, {
         theme: {
@@ -553,9 +553,9 @@ export const LoyaltyCustomization = (): JSX.Element => {
               </div>
               <button
                 onClick={async () => {
-                  if (!isSupabaseConfigured || !supabase || !remoteSnapshot) return;
+                  if (!isDbConfigured || !db || !remoteSnapshot) return;
                   try {
-                    await saveThemeAndBranding(supabase, window.localStorage, remoteSnapshot, {
+                    await saveThemeAndBranding(db, window.localStorage, remoteSnapshot, {
                       theme: {
                         wheel: bulbColor,
                         segment: segmentColor,

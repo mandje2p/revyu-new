@@ -42,9 +42,9 @@ vi.mock("../lib/orgConfigs", async () => {
   };
 });
 
-vi.mock("../lib/supabaseClient", () => ({
-  isSupabaseConfigured: true,
-  supabase: {
+vi.mock("../lib/dbClient", () => ({
+  isDbConfigured: true,
+  db: {
     from: mocks.from,
     auth: {
       getUser: mocks.getUser,

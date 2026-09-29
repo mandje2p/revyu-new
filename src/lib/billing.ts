@@ -1,4 +1,4 @@
-import type { SupabaseClient, User } from "@supabase/supabase-js";
+import type { DbClient, AuthUser } from "./dbClient";
 
 import { ensureDefaultOrgForUser } from "./org";
 import { API_BASE_URL } from "./apiClient";
@@ -400,7 +400,7 @@ export function computeNextBillingDate(
 /**
  * Formate une date ISO de facturation pour l'interface française.
  *
- * @param {string | null} isoDate Date ISO issue de Supabase/Stripe.
+ * @param {string | null} isoDate Date ISO issue de la base MySQL/Stripe.
  * @returns {string} Date formatée ou libellé de fallback.
  * @throws {never} Ne lève pas d'erreur.
  * @example
@@ -628,16 +628,16 @@ export function writeBillingPlanPreference(storage: Storage, plan: BillingPlanCo
 }
 
 /**
- * Charge le snapshot de facturation courant depuis Supabase pour l'organisation du compte.
+ * Charge le snapshot de facturation courant depuis la base MySQL pour l'organisation du compte.
  *
- * @param {SupabaseClient} client Client Supabase front authentifié.
- * @param {User} user Utilisateur connecté.
+ * @param {DbClient} client Client de données front authentifié.
+ * @param {AuthUser} user Utilisateur connecté.
  * @returns {Promise<BillingSnapshot>} Snapshot billing normalisé pour l'UI.
- * @throws {Error} Si l'organisation ou la lecture Supabase échoue.
+ * @throws {Error} Si l'organisation ou la lecture la base MySQL échoue.
  * @example
- * const billing = await loadBillingSnapshot(supabase, user);
+ * const billing = await loadBillingSnapshot(db, user);
  */
-export async function loadBillingSnapshot(client: SupabaseClient, user: User): Promise<BillingSnapshot> {
+export async function loadBillingSnapshot(client: DbClient, user: AuthUser): Promise<BillingSnapshot> {
   const orgId = await ensureDefaultOrgForUser(client, user);
   if (!orgId) {
     throw new Error("Impossible de résoudre l'organisation du compte.");
@@ -661,7 +661,7 @@ export async function loadBillingSnapshot(client: SupabaseClient, user: User): P
 /**
  * Demande au backend la création d'une session Stripe Checkout.
  *
- * @param {string} accessToken JWT de session Supabase du compte courant.
+ * @param {string} accessToken JWT de session la base MySQL du compte courant.
  * @param {{ returnPath?: string; cancelPath?: string; plan?: BillingPlanCode }} [payload] Paramètres de redirection front et plan ciblé.
  * @returns {Promise<{ url: string }>} URL externe Stripe à ouvrir immédiatement.
  * @throws {Error} Si l'API backend ou le réseau échoue.
@@ -678,7 +678,7 @@ export async function createCheckoutSession(
 /**
  * Demande au backend la création d'une session de portail client Stripe.
  *
- * @param {string} accessToken JWT de session Supabase du compte courant.
+ * @param {string} accessToken JWT de session la base MySQL du compte courant.
  * @param {{ returnPath?: string }} [payload] Paramètres de redirection front.
  * @returns {Promise<{ url: string }>} URL externe Stripe à ouvrir immédiatement.
  * @throws {Error} Si l'API backend ou le réseau échoue.
@@ -700,7 +700,7 @@ export async function createCustomerPortalSession(
  * `current_period_end` aligné, pour que `resolveBillingAccessState()` reconnaisse
  * l'utilisateur comme `isTrialActive` jusqu'à échéance.
  *
- * @param {string} accessToken JWT de session Supabase du compte courant.
+ * @param {string} accessToken JWT de session la base MySQL du compte courant.
  * @returns {Promise<{ orgId: string; bronzeTrialEndsAt: string; currentPeriodEnd: string }>} Identifiant d'organisation et date de fin d'essai (ISO).
  * @throws {Error} Si l'API backend échoue ou renvoie un compte déjà abonné Stripe.
  * @example

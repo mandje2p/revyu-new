@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
-import { isSupabaseConfigured, supabase } from "../lib/supabaseClient";
+import { isDbConfigured, db } from "../lib/dbClient";
 import { ensureDefaultOrgForUserDetailed } from "../lib/org";
 import { ensureDefaultGameForOrg, seedGamesStorage } from "../lib/gamesBootstrap";
 import { resolveLegacyOnboardingCompletion } from "../lib/onboarding";
@@ -24,7 +24,7 @@ import {
  * Délai (en secondes) sous lequel on considère une confirmation d'e-mail comme "fraîche".
  *
  * Si `user.email_confirmed_at` est défini à une date postérieure à `now - FRESH_CONFIRM_WINDOW_S`,
- * on en déduit que l'utilisateur vient de cliquer sur le lien de confirmation de Supabase
+ * on en déduit que l'utilisateur vient de cliquer sur le lien de confirmation de la base MySQL
  * et on le renvoie explicitement sur la page de connexion avec un toast de succès.
  *
  * ⚠️ Cette heuristique ne s'applique **qu'aux comptes email/password** : pour les
@@ -83,7 +83,7 @@ function isFreshEmailConfirmation(
  * - évite les doubles échanges (ex: React Strict Mode) grâce à un `ref` local qui n'exécute le traitement qu'une fois,
  * - n'appelle pas l'échange si une session est déjà disponible (session déjà hydratée au chargement),
  * - sinon, appelle `exchangeCodeForSession(window.location.href)` (qui déduplique aussi côté hook),
- * - bootstrappe l'organisation/jeu par défaut après authentification si Supabase est configuré,
+ * - bootstrappe l'organisation/jeu par défaut après authentification si la base MySQL est configuré,
  * - redirige vers `/verify-phone` tant que le SMS n'est pas validé,
  * - bypass l'onboarding si le compte est legacy mais déjà configuré côté org/jeu,
  * - redirige vers `/onboarding` tant que l'activation premium initiale n'est pas terminée,
@@ -116,8 +116,8 @@ export const AuthCallback = (): JSX.Element => {
         let shouldRedirectToVerifyPhone = false;
         let shouldRedirectToOnboarding = false;
         let freshEmailConfirmation = false;
-        if (isSupabaseConfigured && supabase) {
-          const { data } = await supabase.auth.getSession();
+        if (isDbConfigured && db) {
+          const { data } = await db.auth.getSession();
           const currentSession = data.session ?? session;
           const currentUser = currentSession?.user ?? null;
           if (!currentUser) {
@@ -126,15 +126,15 @@ export const AuthCallback = (): JSX.Element => {
 
           freshEmailConfirmation = isFreshEmailConfirmation(currentUser);
 
-          const { orgId } = await ensureDefaultOrgForUserDetailed(supabase, currentUser);
+          const { orgId } = await ensureDefaultOrgForUserDetailed(db, currentUser);
           if (orgId) {
-            const gameId = await ensureDefaultGameForOrg(supabase, orgId);
+            const gameId = await ensureDefaultGameForOrg(db, orgId);
             if (gameId && typeof window !== "undefined") {
               seedGamesStorage(window.localStorage, gameId, { orgId, forceSelectedId: true });
             }
           }
 
-          const profileResponse = await supabase
+          const profileResponse = await db
             .from("profiles")
             .select("phone_verified_at, onboarding_completed_at")
             .eq("id", currentUser.id)
@@ -143,7 +143,7 @@ export const AuthCallback = (): JSX.Element => {
           const phoneVerifiedAt = profileResponse.data?.phone_verified_at ?? null;
           let onboardingCompletedAt = profileResponse.data?.onboarding_completed_at ?? null;
           if (phoneVerifiedAt && !onboardingCompletedAt && typeof window !== "undefined") {
-            const legacyCompletion = await resolveLegacyOnboardingCompletion(supabase, currentUser, window.localStorage);
+            const legacyCompletion = await resolveLegacyOnboardingCompletion(db, currentUser, window.localStorage);
             if (legacyCompletion.isConfigured) {
               onboardingCompletedAt = legacyCompletion.completedAt ?? phoneVerifiedAt;
             }

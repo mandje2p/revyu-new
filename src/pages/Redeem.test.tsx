@@ -12,11 +12,11 @@ const { invokeMock, supabaseState } = vi.hoisted(() => ({
   },
 }));
 
-vi.mock("../lib/supabaseClient", () => ({
-  get isSupabaseConfigured() {
+vi.mock("../lib/dbClient", () => ({
+  get isDbConfigured() {
     return supabaseState.isConfigured;
   },
-  get supabase() {
+  get db() {
     if (!supabaseState.isConfigured) return null;
 
     return {

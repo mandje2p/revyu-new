@@ -9,7 +9,7 @@ import { useLanguage } from "../contexts/LanguageContext";
 import { getSelectedGameId } from "../lib/adminGame";
 import { ensureDefaultGameForOrg, seedGamesStorage } from "../lib/gamesBootstrap";
 import { ensureDefaultOrgForUser } from "../lib/org";
-import { isSupabaseConfigured, supabase } from "../lib/supabaseClient";
+import { isDbConfigured, db } from "../lib/dbClient";
 import { loadGooglePlaceIdForOrg, loadOrgBusinessConfigsForOrg, saveGooglePlaceIdForOrg } from "../lib/orgConfigs";
 import { GooglePlaceSearchInput } from "../components/GooglePlaceSearchInput";
 import { Link } from "react-router-dom";
@@ -200,7 +200,7 @@ export const parseStoredSettings = (value: string | null): AutoReplySettings | n
 /**
  * Gère la synchronisation Google Places et les réglages de réponse automatique premium.
  *
- * @returns {JSX.Element} Page Reviews connectée au cache local et à Supabase.
+ * @returns {JSX.Element} Page Reviews connectée au cache local et à la base MySQL.
  * @throws {Error} Si le composant est rendu hors `ThemeProvider` ou `LanguageProvider`.
  * @example
  * <Route path="/google-reviews" element={<GoogleReviews />} />
@@ -237,27 +237,27 @@ export const GoogleReviews = (): JSX.Element => {
   }, [storageScope]);
 
   useEffect(() => {
-    if (!isSupabaseConfigured || !supabase) return;
+    if (!isDbConfigured || !db) return;
 
     (async () => {
-      const { data: authData } = await supabase.auth.getUser();
+      const { data: authData } = await db.auth.getUser();
       if (!authData?.user) return;
 
-      const orgId = await ensureDefaultOrgForUser(supabase, authData.user);
+      const orgId = await ensureDefaultOrgForUser(db, authData.user);
       if (!orgId) return;
 
       const selectedGameId = getSelectedGameId(window.localStorage);
       let gameId: string | null = null;
 
       if (selectedGameId) {
-        const { data, error } = await supabase.from("games").select("org_id").eq("id", selectedGameId).maybeSingle<{ org_id: string }>();
+        const { data, error } = await db.from("games").select("org_id").eq("id", selectedGameId).maybeSingle<{ org_id: string }>();
         if (!error && data?.org_id === orgId) {
           gameId = selectedGameId;
         }
       }
 
       if (!gameId) {
-        gameId = await ensureDefaultGameForOrg(supabase, orgId);
+        gameId = await ensureDefaultGameForOrg(db, orgId);
       }
 
       if (!gameId) return;
@@ -269,11 +269,11 @@ export const GoogleReviews = (): JSX.Element => {
 
       const storedSyncState = readStoredPlacesSyncState();
       const cachedEntry = storedSyncState[nextScope] ?? storedSyncState[DEFAULT_GOOGLE_PLACES_SCOPE] ?? null;
-      const orgConfigs = await loadOrgBusinessConfigsForOrg(supabase, orgId);
+      const orgConfigs = await loadOrgBusinessConfigsForOrg(db, orgId);
       const orgPlaceId = orgConfigs?.placeId ?? null;
       setLockedPlaceId(orgPlaceId);
       setIsPlaceIdLocked(Boolean(orgPlaceId));
-      const storedPlaceId = orgPlaceId ? orgPlaceId : await loadGooglePlaceIdForOrg(supabase, orgId);
+      const storedPlaceId = orgPlaceId ? orgPlaceId : await loadGooglePlaceIdForOrg(db, orgId);
       if (cachedEntry) {
         const cachedPayload = cachedEntry.syncPayload;
         const shouldDropCachedPayload =
@@ -317,8 +317,8 @@ export const GoogleReviews = (): JSX.Element => {
     const trimmedInput = placeIdInput.trim();
     let placeIdToUse: string | null = lockedPlaceId ? lockedPlaceId : trimmedInput ? trimmedInput : null;
 
-    if (!placeIdToUse && isSupabaseConfigured && supabase && orgContext) {
-      placeIdToUse = await loadGooglePlaceIdForOrg(supabase, orgContext.orgId);
+    if (!placeIdToUse && isDbConfigured && db && orgContext) {
+      placeIdToUse = await loadGooglePlaceIdForOrg(db, orgContext.orgId);
       if (placeIdToUse) setPlaceIdInput(placeIdToUse);
     }
 
@@ -373,8 +373,8 @@ export const GoogleReviews = (): JSX.Element => {
       syncPayload,
     });
 
-    if (isSupabaseConfigured && supabase && orgContext) {
-      const ok = await saveGooglePlaceIdForOrg(supabase, {
+    if (isDbConfigured && db && orgContext) {
+      const ok = await saveGooglePlaceIdForOrg(db, {
         orgId: orgContext.orgId,
         gameId: orgContext.gameId,
         placeId,

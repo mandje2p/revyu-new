@@ -17,7 +17,7 @@ import {
   type AdminGameSnapshot,
 } from "../lib/adminGame";
 import { resolvePlayLink } from "../lib/playLink";
-import { isSupabaseConfigured, supabase } from "../lib/supabaseClient";
+import { isDbConfigured, db } from "../lib/dbClient";
 
 type GainRow = {
   id: string;
@@ -286,7 +286,7 @@ const writeWheelPrizes = (prizes: GainRow[], lossProbabilityPct: number) => {
  * La page conserve un brouillon local en mémoire pendant l'édition, puis persiste au clic sur "ENREGISTRER" :
  * - la config du jeu sélectionné (`revyu.games.v1`)
  * - la clé dédiée à la roue (`revyu.wheelPrizes.v1`) consommée par `fortune-wheel.html`
- * - la configuration distante Supabase quand elle est disponible
+ * - la configuration distante la base MySQL quand elle est disponible
  *
  * Note UI : la suppression d'un gain se fait via un bouton icône (corbeille) sans libellé visible.
  * L'accessibilité est assurée via `aria-label="Supprimer"` sur le bouton.
@@ -369,10 +369,10 @@ export const LoyaltyGains = (): JSX.Element => {
   }, []);
 
   useEffect(() => {
-    if (!isSupabaseConfigured || !supabase || typeof window === "undefined") return;
+    if (!isDbConfigured || !db || typeof window === "undefined") return;
 
     let isMounted = true;
-    loadSelectedGameSnapshot(supabase, window.localStorage)
+    loadSelectedGameSnapshot(db, window.localStorage)
       .then((snapshot) => {
         if (!isMounted || !snapshot) return;
         syncSnapshotToLocalStorage(window.localStorage, snapshot);
@@ -407,7 +407,7 @@ export const LoyaltyGains = (): JSX.Element => {
   };
 
   /**
-   * Persiste la configuration (gains + probabilité PERDU) dans Supabase.
+   * Persiste la configuration (gains + probabilité PERDU) dans la base MySQL.
    *
    * Déclenchée :
    * - manuellement via le bouton "ENREGISTRER"
@@ -418,12 +418,12 @@ export const LoyaltyGains = (): JSX.Element => {
    * - une réponse distante obsolète n'écrase jamais des modifications locales plus récentes encore en cours d'édition.
    *
    * @returns {Promise<void>} Résout une fois la sauvegarde terminée (succès ou erreur UI).
-   * @throws {never} Les erreurs Supabase sont capturées et reflétées via `saveStatus="error"`.
+   * @throws {never} Les erreurs la base MySQL sont capturées et reflétées via `saveStatus="error"`.
    * @example
    * await runRemoteSave();
    */
   const runRemoteSave = async (): Promise<void> => {
-    if (!isSupabaseConfigured || !supabase || typeof window === "undefined") return;
+    if (!isDbConfigured || !db || typeof window === "undefined") return;
     const snapshot = remoteSnapshotRef.current;
     if (!snapshot) return;
 
@@ -436,7 +436,7 @@ export const LoyaltyGains = (): JSX.Element => {
 
     try {
       const nextSnapshot = await savePrizesConfiguration(
-        supabase,
+        db,
         window.localStorage,
         snapshot,
         gainsRef.current,
@@ -513,7 +513,7 @@ export const LoyaltyGains = (): JSX.Element => {
     writeWheelSettingsForSelectedGame(lossProbabilityPct);
     writeWheelPrizes(gains, lossProbabilityPct);
     setSaveError(null);
-    if (!remoteSnapshot || !isSupabaseConfigured || !supabase || typeof window === "undefined") {
+    if (!remoteSnapshot || !isDbConfigured || !db || typeof window === "undefined") {
       setSaveStatus("idle");
       pushToast({ tone: "success", message: t('loyaltyGains.saved') });
       return;
@@ -524,7 +524,7 @@ export const LoyaltyGains = (): JSX.Element => {
   /**
    * Construit le lien réel vers la route publique `/play` utilisée par la roue de production.
    *
-   * Le lien inclut le `gameId` et les paramètres Supabase quand ils sont disponibles, afin que les
+   * Le lien inclut le `gameId` et les paramètres la base MySQL quand ils sont disponibles, afin que les
    * ouvertures depuis l'admin utilisent exactement le même parcours que les joueurs.
    *
    * @returns {string} URL absolue vers `/play` si possible, sinon fallback sur `resolvePlayLink()`.

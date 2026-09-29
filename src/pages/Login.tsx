@@ -6,11 +6,11 @@ import { useAuth, friendlyAuthError } from "../hooks/useAuth";
  * Route publique `/login` — page d'auth unifiée (connexion + création de compte).
  *
  * Le toggle entre les deux modes se fait en local dans `SignInPage` (pas de navigation).
- * Branche le composant sur les actions Supabase Auth exposées par `useAuth`
+ * Branche le composant sur les actions l'authentification exposées par `useAuth`
  * (login email/password, OAuth Google, reset password).
  *
  * @returns {JSX.Element} La page d'auth.
- * @throws {never} Les erreurs Supabase sont capturées et affichées dans la UI.
+ * @throws {never} Les erreurs la base MySQL sont capturées et affichées dans la UI.
  * @example
  * // Accès direct via URL ou redirection depuis un guard.
  * navigate("/login");

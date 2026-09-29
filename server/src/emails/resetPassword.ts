@@ -5,7 +5,7 @@
  * fond sombre `#0b0b0d`, carte dégradée `#141418 → #0f0f12`, accent ambré `#ffc44f`,
  * bouton CTA arrondi et bloc "Lien de secours".
  *
- * Variables Supabase supportées :
+ * Variables supportées :
  * - `{{ .ConfirmationURL }}` : lien à cliquer pour définir le nouveau mot de passe
  * - `{{ .Email }}`          : adresse e-mail du compte
  * - `{{ .SiteURL }}`        : URL de base de l'application
@@ -14,7 +14,7 @@
  * @param {string} input.resetUrl        Lien de réinitialisation (équivalent `{{ .ConfirmationURL }}`).
  * @param {string} input.email           Adresse e-mail du compte (équivalent `{{ .Email }}`).
  * @param {string} [input.appName]       Nom du produit (défaut : "Revyu").
- * @returns {string} HTML complet prêt à coller dans Supabase (Email Templates → Reset Password).
+ * @returns {string} HTML complet de l'email de réinitialisation.
  * @throws {never} Ne lève pas d'erreur ; toutes les entrées sont assainies via `escapeHtml`.
  * @example
  * buildResetPasswordHtml({
@@ -87,7 +87,7 @@ export function buildResetPasswordHtml(input: {
  * @param {string} input.resetUrl        Lien de réinitialisation.
  * @param {string} input.email           Adresse e-mail du compte.
  * @param {string} [input.appName]       Nom du produit (défaut : "Revyu").
- * @returns {string} Texte brut prêt à coller dans Supabase.
+ * @returns {string} Texte brut de l'email.
  * @example
  * buildResetPasswordText({
  *   resetUrl: "https://app.revyu.co/auth/reset?token=abc",

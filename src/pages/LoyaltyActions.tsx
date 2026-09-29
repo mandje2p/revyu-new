@@ -10,7 +10,7 @@ import { PencilIcon, PlusIcon, Trash2Icon, XIcon } from "lucide-react";
 import { getEnabledActions, setEnabledActions as persistEnabledActions, type LoyaltyActionSource } from "../lib/actionsEnabled";
 import { loadSelectedGameSnapshot, saveActionsConfiguration, syncSnapshotToLocalStorage, type AdminGameSnapshot } from "../lib/adminGame";
 import { getDefaultActionTarget, loadOrgBusinessConfigsForOrg, type OrgBusinessConfigs } from "../lib/orgConfigs";
-import { isSupabaseConfigured, supabase } from "../lib/supabaseClient";
+import { isDbConfigured, db } from "../lib/dbClient";
 
 const GAMES_STORAGE_KEY = "revyu.games.v1";
 const SELECTED_GAME_ID_KEY = "revyu.games.selectedId";
@@ -319,14 +319,14 @@ export const LoyaltyActions = (): JSX.Element => {
     setRows(next);
     writeActionsForSelectedGame(next);
     writeWheelActions(next);
-    if (!remoteSnapshot || !isSupabaseConfigured || !supabase || typeof window === "undefined") {
+    if (!remoteSnapshot || !isDbConfigured || !db || typeof window === "undefined") {
       pendingRemoteSyncRef.current = {
         rows: next,
         enabledActions: nextEnabledActions,
       };
       return;
     }
-    saveActionsConfiguration(supabase, window.localStorage, remoteSnapshot, next, nextEnabledActions)
+    saveActionsConfiguration(db, window.localStorage, remoteSnapshot, next, nextEnabledActions)
       .then((snapshot) => {
         if (!snapshot) return;
         setRemoteSnapshot(snapshot);
@@ -356,11 +356,11 @@ export const LoyaltyActions = (): JSX.Element => {
   }, []);
 
   useEffect(() => {
-    const supabaseClient = supabase;
-    if (!isSupabaseConfigured || !supabaseClient || typeof window === "undefined") return;
+    const dataClient = db;
+    if (!isDbConfigured || !dataClient || typeof window === "undefined") return;
 
     let isMounted = true;
-    loadSelectedGameSnapshot(supabaseClient, window.localStorage)
+    loadSelectedGameSnapshot(dataClient, window.localStorage)
       .then(async (snapshot) => {
         if (!isMounted || !snapshot) return;
         syncSnapshotToLocalStorage(window.localStorage, snapshot);
@@ -387,7 +387,7 @@ export const LoyaltyActions = (): JSX.Element => {
           setRows(snapshot.actions);
         }
 
-        const nextBusinessConfigs = await loadOrgBusinessConfigsForOrg(supabaseClient, snapshot.orgId);
+        const nextBusinessConfigs = await loadOrgBusinessConfigsForOrg(dataClient, snapshot.orgId);
         if (!isMounted) return;
         setBusinessConfigs(nextBusinessConfigs);
       })
@@ -399,10 +399,10 @@ export const LoyaltyActions = (): JSX.Element => {
   }, []);
 
   useEffect(() => {
-    if (!remoteSnapshot || !pendingRemoteSyncRef.current || !isSupabaseConfigured || !supabase || typeof window === "undefined") return;
+    if (!remoteSnapshot || !pendingRemoteSyncRef.current || !isDbConfigured || !db || typeof window === "undefined") return;
 
     const pendingSync = pendingRemoteSyncRef.current;
-    saveActionsConfiguration(supabase, window.localStorage, remoteSnapshot, pendingSync.rows, pendingSync.enabledActions)
+    saveActionsConfiguration(db, window.localStorage, remoteSnapshot, pendingSync.rows, pendingSync.enabledActions)
       .then((snapshot) => {
         if (!snapshot) return;
         setRemoteSnapshot(snapshot);

@@ -18,7 +18,7 @@ import {
   loadOrgBusinessConfigsForOrg,
   type OrgBusinessConfigs,
 } from "../lib/orgConfigs";
-import { isSupabaseConfigured, supabase } from "../lib/supabaseClient";
+import { isDbConfigured, db } from "../lib/dbClient";
 
 const GOOGLE_PLACES_SYNC_STORAGE_KEY = "revyu:googlePlacesSync.v1";
 const DEFAULT_GOOGLE_PLACES_SCOPE = "default";
@@ -92,8 +92,8 @@ export const Dashboard = (): JSX.Element => {
       setGoogleSummary(readGooglePlacesSummary(getSelectedGameId(window.localStorage)));
     }
 
-    if (!isSupabaseConfigured || !supabase || typeof window === "undefined") return;
-    const client = supabase;
+    if (!isDbConfigured || !db || typeof window === "undefined") return;
+    const client = db;
 
     let isMounted = true;
     loadSelectedGameSnapshot(client, window.localStorage)

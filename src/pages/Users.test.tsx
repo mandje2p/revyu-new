@@ -9,9 +9,9 @@ vi.mock("../hooks/useAuth", () => ({
   useAuth: vi.fn(),
 }));
 
-vi.mock("../lib/supabaseClient", () => ({
-  isSupabaseConfigured: true,
-  supabase: {},
+vi.mock("../lib/dbClient", () => ({
+  isDbConfigured: true,
+  db: {},
 }));
 
 vi.mock("../lib/users", async () => {

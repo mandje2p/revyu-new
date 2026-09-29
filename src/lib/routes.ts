@@ -39,7 +39,7 @@ export const REVUY_PENDING_TOAST_KEY = "revyu.pending_toast";
 
 /**
  * Clé `sessionStorage` utilisée par l'OAuth Google pour mémoriser la route d'origine
- * à rejoindre après le callback Supabase. Lue puis supprimée par `AuthCallback`.
+ * à rejoindre après le callback la base MySQL. Lue puis supprimée par `AuthCallback`.
  */
 export const REVUY_OAUTH_REDIRECT_KEY = "revyu_oauth_redirect";
 

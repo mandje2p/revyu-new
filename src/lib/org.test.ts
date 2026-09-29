@@ -1,16 +1,16 @@
 import { describe, expect, it, vi } from "vitest";
-import type { User } from "@supabase/supabase-js";
+import type { AuthUser } from "./dbClient";
 import { ensureDefaultOrgForUser, ensureDefaultOrgForUserDetailed } from "./org";
 
 type MockQueryResult<T> = { data: T | null; error: unknown | null };
 
-const createUser = (overrides?: Partial<User>): User =>
+const createUser = (overrides?: Partial<AuthUser>): AuthUser =>
   ({
     id: "user-1",
     email: "alice@example.com",
     user_metadata: {},
     ...overrides,
-  }) as unknown as User;
+  }) as unknown as AuthUser;
 
 describe("ensureDefaultOrgForUser", () => {
   it("retourne l'org existante si une membership est trouvée (et n'appelle pas la RPC)", async () => {

@@ -1,4 +1,4 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { DbClient } from "./dbClient";
 import type { PublicGameData } from "./apiClient";
 
 const GAMES_STORAGE_KEY = "revyu.games.v1";
@@ -25,7 +25,7 @@ export type SeedGamesStorageOptions = {
 /**
  * Détecte l'erreur PostgREST renvoyée quand la RPC `ensure_default_game` n'est pas encore déployée.
  *
- * @param {unknown} error Erreur Supabase/PostgREST candidate.
+ * @param {unknown} error Erreur la base MySQL/PostgREST candidate.
  * @returns {boolean} `true` si l'erreur correspond à une fonction RPC absente.
  * @throws {never} Ne lève pas d'erreur.
  * @example
@@ -133,18 +133,18 @@ export function clearGamesStorage(storage: Storage): void {
  * Récupère (ou crée) un jeu par défaut pour une organisation.
  *
  * Stratégie :
- * - appelle en priorité la RPC Supabase `ensure_default_game(p_org_id, p_name)` ;
+ * - appelle en priorité la RPC la base MySQL `ensure_default_game(p_org_id, p_name)` ;
  * - si la migration RPC n'est pas encore déployée, fallback vers la stratégie legacy
  *   (lecture du premier jeu existant puis insertion directe).
  *
- * @param {SupabaseClient} client Client Supabase initialisé (avec session).
+ * @param {DbClient} client Client de données initialisé (avec session).
  * @param {string} orgId UUID de l'organisation.
  * @returns {Promise<string | null>} UUID du jeu, ou `null` si l'opération échoue (best-effort).
- * @throws {never} Les erreurs Supabase sont absorbées et converties en `null`.
+ * @throws {never} Les erreurs la base MySQL sont absorbées et converties en `null`.
  * @example
- * const gameId = await ensureDefaultGameForOrg(supabase, orgId);
+ * const gameId = await ensureDefaultGameForOrg(db, orgId);
  */
-export async function ensureDefaultGameForOrg(client: SupabaseClient, orgId: string): Promise<string | null> {
+export async function ensureDefaultGameForOrg(client: DbClient, orgId: string): Promise<string | null> {
   const trimmedOrgId = String(orgId ?? "").trim();
   if (!trimmedOrgId) return null;
 
@@ -242,30 +242,30 @@ export function seedGamesStorage(storage: Storage, gameId: string, options: Seed
 }
 
 /**
- * Charge et stocke la configuration du jeu (prizes, actions, branding) depuis l'API ou Supabase
+ * Charge et stocke la configuration du jeu (prizes, actions, branding) depuis l'API ou la base MySQL
  * pour la page publique `/play`.
  *
- * @param {PublicGameData | SupabaseClient} clientOrPayload Données publiques du jeu de l'API ou Client Supabase (legacy).
+ * @param {PublicGameData | DbClient} clientOrPayload Données publiques du jeu de l'API ou Client de données (legacy).
  * @param {Storage} storage Web Storage cible.
- * @param {string} [gameId] UUID du jeu à charger (utilisé uniquement si premier arg est SupabaseClient).
+ * @param {string} [gameId] UUID du jeu à charger (utilisé uniquement si premier arg est DbClient).
  * @returns {Promise<void>} Complète quand la config est stockée (ou échoue silencieusement).
  * @throws {never} Ne lève pas d'erreur - erreurs absorbées.
  */
 export async function seedPublicGameConfig(
-  clientOrPayload: PublicGameData | SupabaseClient,
+  clientOrPayload: PublicGameData | DbClient,
   storage: Storage,
   gameId?: string
 ): Promise<void> {
   try {
-    // Check if this is PublicGameData (has gameId property) or SupabaseClient
+    // Check if this is PublicGameData (has gameId property) or DbClient
     let payload: any;
 
     if ((clientOrPayload as any).gameId) {
       // This is PublicGameData from API
       payload = clientOrPayload;
     } else {
-      // This is SupabaseClient (legacy path)
-      const client = clientOrPayload as SupabaseClient;
+      // This is DbClient (legacy path)
+      const client = clientOrPayload as DbClient;
       const trimmedGameId = String(gameId ?? "").trim();
       if (!trimmedGameId) return;
 

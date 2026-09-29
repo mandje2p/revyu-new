@@ -8,7 +8,7 @@ import { getSelectedGameId } from "../lib/adminGame";
 import { ensureDefaultGameForOrg, seedGamesStorage } from "../lib/gamesBootstrap";
 import { ensureDefaultOrgForUser } from "../lib/org";
 import { loadGooglePlaceIdForOrg, loadOrgBusinessConfigsForOrg, saveOrgBusinessConfigsForOrgDetailed } from "../lib/orgConfigs";
-import { isSupabaseConfigured, supabase } from "../lib/supabaseClient";
+import { isDbConfigured, db } from "../lib/dbClient";
 
 type BusinessFormState = {
   name: string;
@@ -43,7 +43,7 @@ const readLinkState = (value: string): string => {
 /**
  * Affiche et édite la fiche Business premium utilisée par l'ensemble du SaaS connecté.
  *
- * @returns {JSX.Element} Page Business premium synchronisée avec Supabase.
+ * @returns {JSX.Element} Page Business premium synchronisée avec la base MySQL.
  * @throws {never} Les erreurs backend sont capturées puis affichées dans l'interface.
  * @example
  * <Business />
@@ -71,31 +71,31 @@ export default function Business(): JSX.Element {
    * Résout l'organisation et le jeu actif afin de relier la fiche Business au bon périmètre.
    *
    * @returns {Promise<{ orgId: string; gameId: string } | null>} Contexte org/game prêt pour la lecture et la sauvegarde.
-   * @throws {never} Les erreurs Supabase sont absorbées par l'appelant qui affiche ensuite un message UI.
+   * @throws {never} Les erreurs la base MySQL sont absorbées par l'appelant qui affiche ensuite un message UI.
    * @example
    * const context = await resolveOrgContext();
    */
   const resolveOrgContext = async (): Promise<{ orgId: string; gameId: string } | null> => {
-    if (!isSupabaseConfigured || !supabase) return null;
+    if (!isDbConfigured || !db) return null;
 
-    const { data: authData } = await supabase.auth.getUser();
+    const { data: authData } = await db.auth.getUser();
     if (!authData?.user) return null;
 
-    const orgId = await ensureDefaultOrgForUser(supabase, authData.user);
+    const orgId = await ensureDefaultOrgForUser(db, authData.user);
     if (!orgId) return null;
 
     const selectedGameId = getSelectedGameId(window.localStorage);
     let gameId: string | null = null;
 
     if (selectedGameId) {
-      const { data, error } = await supabase.from("games").select("org_id").eq("id", selectedGameId).maybeSingle<{ org_id: string }>();
+      const { data, error } = await db.from("games").select("org_id").eq("id", selectedGameId).maybeSingle<{ org_id: string }>();
       if (!error && data?.org_id === orgId) {
         gameId = selectedGameId;
       }
     }
 
     if (!gameId) {
-      gameId = await ensureDefaultGameForOrg(supabase, orgId);
+      gameId = await ensureDefaultGameForOrg(db, orgId);
     }
 
     if (gameId) {
@@ -107,14 +107,14 @@ export default function Business(): JSX.Element {
   };
 
   useEffect(() => {
-    if (!isSupabaseConfigured || !supabase) return;
+    if (!isDbConfigured || !db) return;
 
     (async () => {
       const context = await resolveOrgContext();
       if (!context) return;
 
       setOrgContext(context);
-      const storedOrgConfigs = await loadOrgBusinessConfigsForOrg(supabase, context.orgId);
+      const storedOrgConfigs = await loadOrgBusinessConfigsForOrg(db, context.orgId);
       if (storedOrgConfigs) {
         setBusinessInfo((prev) => ({
           ...prev,
@@ -132,7 +132,7 @@ export default function Business(): JSX.Element {
         return;
       }
 
-      const legacyPlaceId = await loadGooglePlaceIdForOrg(supabase, context.orgId);
+      const legacyPlaceId = await loadGooglePlaceIdForOrg(db, context.orgId);
       if (legacyPlaceId) {
         setBusinessInfo((prev) => ({ ...prev, googlePlaceId: legacyPlaceId }));
       }
@@ -152,8 +152,8 @@ export default function Business(): JSX.Element {
     setIsSaving(true);
 
     try {
-      if (!supabase) {
-        throw new Error("Client Supabase indisponible");
+      if (!db) {
+        throw new Error("Base de données indisponible");
       }
       const context = orgContext ?? (await resolveOrgContext());
       if (!context) {
@@ -161,7 +161,7 @@ export default function Business(): JSX.Element {
       }
 
       setOrgContext(context);
-      const result = await saveOrgBusinessConfigsForOrgDetailed(supabase, {
+      const result = await saveOrgBusinessConfigsForOrgDetailed(db, {
         orgId: context.orgId,
         gameId: context.gameId,
         configs: {

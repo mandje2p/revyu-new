@@ -5,9 +5,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ThemeProvider } from "../contexts/ThemeContext";
 
-vi.mock("../lib/supabaseClient", () => ({
-  isSupabaseConfigured: true,
-  supabase: {},
+vi.mock("../lib/dbClient", () => ({
+  isDbConfigured: true,
+  db: {},
 }));
 
 const adminGameMocks = vi.hoisted(() => ({

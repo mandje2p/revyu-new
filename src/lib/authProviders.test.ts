@@ -1,13 +1,13 @@
-import type { User } from "@supabase/supabase-js";
+import type { AuthUser } from "./dbClient";
 import { describe, expect, it } from "vitest";
 
 import { hasPasswordProvider, listSocialProviders } from "./authProviders";
 
-function buildUser(identities: Array<{ provider: string }> | undefined): User {
+function buildUser(identities: Array<{ provider: string }> | undefined): AuthUser {
   return {
     id: "user-1",
-    identities: identities as unknown as User["identities"],
-  } as unknown as User;
+    identities: identities as unknown as AuthUser["identities"],
+  } as unknown as AuthUser;
 }
 
 describe("hasPasswordProvider", () => {
@@ -26,7 +26,7 @@ describe("hasPasswordProvider", () => {
 
   it("retourne false si identities est vide ou absent", () => {
     expect(hasPasswordProvider(buildUser([]))).toBe(false);
-    expect(hasPasswordProvider({ id: "u", identities: undefined } as unknown as User)).toBe(false);
+    expect(hasPasswordProvider({ id: "u", identities: undefined } as unknown as AuthUser)).toBe(false);
   });
 
   it("retourne true si l'utilisateur a lié Google ET email/password", () => {

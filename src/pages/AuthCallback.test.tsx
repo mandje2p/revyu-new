@@ -3,7 +3,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
-import type { Session } from "@supabase/supabase-js";
+import type { Session } from "../lib/dbClient";
 
 import { AuthCallback } from "./AuthCallback";
 
@@ -11,9 +11,9 @@ vi.mock("../hooks/useAuth", () => ({
   useAuth: vi.fn(),
 }));
 
-vi.mock("../lib/supabaseClient", () => ({
-  isSupabaseConfigured: true,
-  supabase: {
+vi.mock("../lib/dbClient", () => ({
+  isDbConfigured: true,
+  db: {
     auth: {
       getSession: vi.fn(async () => ({ data: { session: { user: { id: "u-1" } } } })),
     },
@@ -64,7 +64,7 @@ describe("AuthCallback", () => {
     const exchangeCodeForSession = vi.fn().mockResolvedValue(undefined);
     const { useAuth } = (await import("../hooks/useAuth")) as any;
     const orgModule = (await import("../lib/org")) as any;
-    const supabaseClient = (await import("../lib/supabaseClient")) as any;
+    const supabaseClient = (await import("../lib/dbClient")) as any;
     useAuth.mockReturnValue({ exchangeCodeForSession, session: null, isLoading: false });
     orgModule.ensureDefaultOrgForUserDetailed.mockResolvedValueOnce({ orgId: "org-1", created: false });
     supabaseClient.supabase.from.mockReturnValueOnce({
@@ -102,7 +102,7 @@ describe("AuthCallback", () => {
     const exchangeCodeForSession = vi.fn().mockResolvedValue(undefined);
     const { useAuth } = (await import("../hooks/useAuth")) as any;
     const orgModule = (await import("../lib/org")) as any;
-    const supabaseClient = (await import("../lib/supabaseClient")) as any;
+    const supabaseClient = (await import("../lib/dbClient")) as any;
     useAuth.mockReturnValue({ exchangeCodeForSession, session: null, isLoading: false });
     orgModule.ensureDefaultOrgForUserDetailed.mockResolvedValueOnce({ orgId: "org-1", created: false });
     supabaseClient.supabase.from.mockReturnValueOnce({
@@ -161,7 +161,7 @@ describe("AuthCallback", () => {
     const exchangeCodeForSession = vi.fn().mockResolvedValue(undefined);
     const { useAuth } = (await import("../hooks/useAuth")) as any;
     const orgModule = (await import("../lib/org")) as any;
-    const supabaseClient = (await import("../lib/supabaseClient")) as any;
+    const supabaseClient = (await import("../lib/dbClient")) as any;
     useAuth.mockReturnValue({
       exchangeCodeForSession,
       session: { user: { id: "u1" } } as unknown as Session,
@@ -202,7 +202,7 @@ describe("AuthCallback", () => {
   it("redirige vers /onboarding tant que le téléphone n'est pas vérifié (verify-phone bypassé)", async () => {
     const exchangeCodeForSession = vi.fn().mockResolvedValue(undefined);
     const { useAuth } = (await import("../hooks/useAuth")) as any;
-    const supabaseClient = (await import("../lib/supabaseClient")) as any;
+    const supabaseClient = (await import("../lib/dbClient")) as any;
     const orgModule = (await import("../lib/org")) as any;
     useAuth.mockReturnValue({ exchangeCodeForSession, session: null, isLoading: false });
     supabaseClient.supabase.auth.getSession.mockResolvedValueOnce({
@@ -243,7 +243,7 @@ describe("AuthCallback", () => {
     const exchangeCodeForSession = vi.fn().mockResolvedValue(undefined);
     const { useAuth } = (await import("../hooks/useAuth")) as any;
     const orgModule = (await import("../lib/org")) as any;
-    const supabaseClient = (await import("../lib/supabaseClient")) as any;
+    const supabaseClient = (await import("../lib/dbClient")) as any;
     const gamesBootstrapModule = (await import("../lib/gamesBootstrap")) as any;
     useAuth.mockReturnValue({ exchangeCodeForSession, session: null, isLoading: false });
     orgModule.ensureDefaultOrgForUserDetailed.mockResolvedValueOnce({
@@ -289,7 +289,7 @@ describe("AuthCallback", () => {
     const exchangeCodeForSession = vi.fn().mockResolvedValue(undefined);
     const { useAuth } = (await import("../hooks/useAuth")) as any;
     const orgModule = (await import("../lib/org")) as any;
-    const supabaseClient = (await import("../lib/supabaseClient")) as any;
+    const supabaseClient = (await import("../lib/dbClient")) as any;
     const onboardingModule = (await import("../lib/onboarding")) as any;
     useAuth.mockReturnValue({ exchangeCodeForSession, session: null, isLoading: false });
     orgModule.ensureDefaultOrgForUserDetailed.mockResolvedValueOnce({
@@ -334,7 +334,7 @@ describe("AuthCallback", () => {
   it("confirmation d'e-mail fraîche : dépose un toast et redirige vers /auth/login", async () => {
     const exchangeCodeForSession = vi.fn().mockResolvedValue(undefined);
     const { useAuth } = (await import("../hooks/useAuth")) as any;
-    const supabaseClient = (await import("../lib/supabaseClient")) as any;
+    const supabaseClient = (await import("../lib/dbClient")) as any;
     useAuth.mockReturnValue({ exchangeCodeForSession, session: null, isLoading: false });
     supabaseClient.supabase.auth.getSession.mockResolvedValueOnce({
       data: {
@@ -382,7 +382,7 @@ describe("AuthCallback", () => {
   it("Google OAuth : email_confirmed_at récent NE déclenche PAS le redirect /auth/login (bug Google OAuth)", async () => {
     const exchangeCodeForSession = vi.fn().mockResolvedValue(undefined);
     const { useAuth } = (await import("../hooks/useAuth")) as any;
-    const supabaseClient = (await import("../lib/supabaseClient")) as any;
+    const supabaseClient = (await import("../lib/dbClient")) as any;
     useAuth.mockReturnValue({ exchangeCodeForSession, session: null, isLoading: false });
     supabaseClient.supabase.auth.getSession.mockResolvedValueOnce({
       data: {

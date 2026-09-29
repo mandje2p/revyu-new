@@ -1,7 +1,7 @@
 import { AlertTriangle, Gift, LoaderCircle, Mail, Phone, ShieldCheck, UserRound } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { isSupabaseConfigured, supabase } from "../lib/supabaseClient";
+import { isDbConfigured, db } from "../lib/dbClient";
 
 type RedeemClientInfo = {
   fullName: string | null;
@@ -91,7 +91,7 @@ function buildValidatedState(
 /**
  * Normalise les informations client renvoyées par la fonction `redeem`.
  *
- * @param {unknown} value Payload `client` renvoyé par Supabase.
+ * @param {unknown} value Payload `client` renvoyé par la base MySQL.
  * @returns {RedeemClientInfo} Objet prêt à l'affichage avec valeurs nulles sécurisées.
  * @throws {never} Ne lève pas d'erreur ; retourne des champs `null` si la structure est invalide.
  * @example
@@ -177,12 +177,12 @@ export const Redeem = (): JSX.Element => {
       : null;
 
   const runRedeem = async (action: "read" | "validate") => {
-    if (!isSupabaseConfigured || !supabase) {
-      setState({ status: "error", message: "Application non configurée (Supabase)." });
+    if (!isDbConfigured || !db) {
+      setState({ status: "error", message: "Application non configurée." });
       return;
     }
 
-    // supabase.functions.invoke n'envoie PAS automatiquement le JWT utilisateur.
+    // db.functions.invoke n'envoie PAS automatiquement le JWT utilisateur.
     // On le récupère via getSession() et on le passe explicitement dans les headers
     // pour que l'edge function `redeem` puisse authentifier l'appel en mode "validate".
     let accessToken: string | null = null;
@@ -210,11 +210,10 @@ export const Redeem = (): JSX.Element => {
           href: window.location.href,
           localStorageKeys: localKeys,
           sessionStorageKeys: sessionKeys,
-          supabaseTokenLocal: safeGetRawItem("sb-bsztshbnhxmnuosciggx-auth-token"),
         });
       }
 
-      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+      const { data: sessionData, error: sessionError } = await db.auth.getSession();
       accessToken = sessionData.session?.access_token ?? null;
       console.error("[redeem] validate: session lookup", {
         hasSession: Boolean(sessionData.session),
@@ -236,7 +235,7 @@ export const Redeem = (): JSX.Element => {
     if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
     console.error("[redeem] invoke headers", { action, hasAuth: Boolean(accessToken), authPrefix: accessToken?.slice(0, 20) ?? "<absent>" });
 
-    const invoke = supabase.functions.invoke("redeem", {
+    const invoke = db.functions.invoke("redeem", {
       body: { token, action },
       headers,
     });

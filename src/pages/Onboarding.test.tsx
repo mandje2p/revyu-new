@@ -19,9 +19,9 @@ vi.mock("../lib/billing", async () => {
   };
 });
 
-vi.mock("../lib/supabaseClient", () => ({
-  isSupabaseConfigured: true,
-  supabase: {},
+vi.mock("../lib/dbClient", () => ({
+  isDbConfigured: true,
+  db: {},
 }));
 
 vi.mock("../components/GooglePlaceSearchInput", () => ({

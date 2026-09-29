@@ -16,9 +16,9 @@ vi.mock("../hooks/useAuth", () => ({
   useAuth: mockUseAuth,
 }));
 
-vi.mock("../lib/supabaseClient", () => ({
-  isSupabaseConfigured: true,
-  supabase: {
+vi.mock("../lib/dbClient", () => ({
+  isDbConfigured: true,
+  db: {
     rpc: mockRpc,
     from: mockFrom,
   },

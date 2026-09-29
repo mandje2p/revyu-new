@@ -4,7 +4,7 @@ import { Card, CardContent } from "../components/ui/card";
 import { Button } from "../components/ui/button";
 import { PlusIcon } from "lucide-react";
 import { buildSnapshotPlayLink, loadSelectedGameSnapshot, saveGameBasics, syncSnapshotToLocalStorage, type AdminGameSnapshot } from "../lib/adminGame";
-import { isSupabaseConfigured, supabase } from "../lib/supabaseClient";
+import { isDbConfigured, db } from "../lib/dbClient";
 
 /**
  * Page "Configuration du jeu" du module fidélité (placeholder) : affiche un résumé et des actions rapides.
@@ -20,10 +20,10 @@ export const LoyaltyGameConfig = (): JSX.Element => {
   const [gameName, setGameName] = useState("Roue de la fortune");
 
   useEffect(() => {
-    if (!isSupabaseConfigured || !supabase || typeof window === "undefined") return;
+    if (!isDbConfigured || !db || typeof window === "undefined") return;
 
     let isMounted = true;
-    loadSelectedGameSnapshot(supabase, window.localStorage)
+    loadSelectedGameSnapshot(db, window.localStorage)
       .then((snapshot) => {
         if (!isMounted || !snapshot) return;
         syncSnapshotToLocalStorage(window.localStorage, snapshot);
@@ -58,8 +58,8 @@ export const LoyaltyGameConfig = (): JSX.Element => {
           <Button
             className="app-shell-button h-auto px-4 py-2 text-[12px]"
             onClick={() => {
-              if (!remoteSnapshot || !isSupabaseConfigured || !supabase || typeof window === "undefined") return;
-              saveGameBasics(supabase, window.localStorage, remoteSnapshot, {
+              if (!remoteSnapshot || !isDbConfigured || !db || typeof window === "undefined") return;
+              saveGameBasics(db, window.localStorage, remoteSnapshot, {
                 name: gameName,
                 isActive: !remoteSnapshot.isActive,
               })
@@ -85,8 +85,8 @@ export const LoyaltyGameConfig = (): JSX.Element => {
                 value={gameName}
                 onChange={(event) => setGameName(event.target.value)}
                 onBlur={() => {
-                  if (!remoteSnapshot || !isSupabaseConfigured || !supabase || typeof window === "undefined") return;
-                  saveGameBasics(supabase, window.localStorage, remoteSnapshot, { name: gameName })
+                  if (!remoteSnapshot || !isDbConfigured || !db || typeof window === "undefined") return;
+                  saveGameBasics(db, window.localStorage, remoteSnapshot, { name: gameName })
                     .then((snapshot) => {
                       if (!snapshot) return;
                       setRemoteSnapshot(snapshot);

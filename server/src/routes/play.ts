@@ -51,7 +51,7 @@ async function latestOrgConfigs(orgId: string): Promise<Record<string, any>> {
 }
 
 // ---------------------------------------------------------------------------
-// Payload public du jeu (même format que la RPC Supabase get_public_game_payload)
+// Payload public du jeu (format attendu par le front et fortune-wheel.html)
 // ---------------------------------------------------------------------------
 
 export async function buildPublicGamePayload(gameId: string): Promise<Record<string, unknown> | null> {
@@ -508,7 +508,7 @@ router.post("/send-gain-email", async (req, res) => {
   }
 });
 
-// Lecture / validation d'un bon en caisse (appelé via supabase.functions.invoke("redeem") côté frontend).
+// Lecture / validation d'un bon en caisse (appelé via db.functions.invoke("redeem") côté frontend).
 router.post("/functions/redeem", async (req, res) => {
   const body = asObject(req.body);
   const token = trim(body.token);

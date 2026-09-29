@@ -3,14 +3,6 @@ export type PlayLinkParams = {
   gameId?: string | null;
 };
 
-export const PUBLIC_SB_URL_STORAGE_KEY = "revyu.public.supabase.url";
-export const PUBLIC_SB_ANON_KEY_STORAGE_KEY = "revyu.public.supabase.anonKey";
-
-export type PublicSupabaseRuntimeConfig = {
-  sbUrl?: string | null;
-  sbAnonKey?: string | null;
-};
-
 const PUBLIC_GAME_ID_PATTERN = /^[A-Za-z0-9_-]{1,120}$/;
 
 /**
@@ -60,34 +52,6 @@ export function buildPlayLink(params: PlayLinkParams): string {
   if (gameId) qs.set("gameId", gameId);
 
   return url.toString();
-}
-
-/**
- * Persiste en local la configuration publique Supabase utilisée par `/play`
- * puis par `public/fortune-wheel.html`.
- *
- * @param {Storage} storage Web Storage cible.
- * @param {PublicSupabaseRuntimeConfig} config Valeurs runtime publiques à exposer au jeu.
- * @param {string | null | undefined} [config.sbUrl] URL publique Supabase à mettre à disposition du jeu.
- * @param {string | null | undefined} [config.sbAnonKey] Clé anonyme publique Supabase à mettre à disposition du jeu.
- * @returns {void}
- * @throws {never} Ne lève pas d'erreur.
- * @example
- * seedPublicSupabaseRuntime(localStorage, { sbUrl: "https://xyz.supabase.co", sbAnonKey: "anon-key" });
- */
-export function seedPublicSupabaseRuntime(storage: Storage, config: PublicSupabaseRuntimeConfig): void {
-  try {
-    const sbUrl = typeof config.sbUrl === "string" ? config.sbUrl.trim() : "";
-    const sbAnonKey = typeof config.sbAnonKey === "string" ? config.sbAnonKey.trim() : "";
-
-    if (sbUrl) storage.setItem(PUBLIC_SB_URL_STORAGE_KEY, sbUrl);
-    else storage.removeItem(PUBLIC_SB_URL_STORAGE_KEY);
-
-    if (sbAnonKey) storage.setItem(PUBLIC_SB_ANON_KEY_STORAGE_KEY, sbAnonKey);
-    else storage.removeItem(PUBLIC_SB_ANON_KEY_STORAGE_KEY);
-  } catch {
-    // ignore
-  }
 }
 
 /**

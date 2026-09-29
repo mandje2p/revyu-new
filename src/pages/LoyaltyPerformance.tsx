@@ -11,7 +11,7 @@ import { BadgeCheckIcon, ExternalLinkIcon, PlusIcon } from "lucide-react";
 import { getEnabledActions, setEnabledActions as persistEnabledActions, type LoyaltyActionSource } from "../lib/actionsEnabled";
 import { loadSelectedGameSnapshot, saveEnabledActions, syncSnapshotToLocalStorage, type AdminGameSnapshot } from "../lib/adminGame";
 import { buildGoogleReviewUrl, loadOrgBusinessConfigsForOrg, type OrgBusinessConfigs } from "../lib/orgConfigs";
-import { isSupabaseConfigured, supabase } from "../lib/supabaseClient";
+import { isDbConfigured, db } from "../lib/dbClient";
 
 const GAMES_STORAGE_KEY = "revyu.games.v1";
 const SELECTED_GAME_ID_KEY = "revyu.games.selectedId";
@@ -116,8 +116,8 @@ export const LoyaltyPerformance = (): JSX.Element => {
   );
 
   useEffect(() => {
-    if (!isSupabaseConfigured || !supabase || typeof window === "undefined") return;
-    const client = supabase;
+    if (!isDbConfigured || !db || typeof window === "undefined") return;
+    const client = db;
 
     let isMounted = true;
     loadSelectedGameSnapshot(client, window.localStorage)
@@ -278,8 +278,8 @@ export const LoyaltyPerformance = (): JSX.Element => {
                         const nextEnabled = [...new Set([...enabledActions, actionId])];
                         persistEnabledActions(nextEnabled);
                         setEnabledActions(new Set(nextEnabled));
-                        if (remoteSnapshot && isSupabaseConfigured && supabase && typeof window !== "undefined") {
-                          saveEnabledActions(supabase, window.localStorage, remoteSnapshot, nextEnabled)
+                        if (remoteSnapshot && isDbConfigured && db && typeof window !== "undefined") {
+                          saveEnabledActions(db, window.localStorage, remoteSnapshot, nextEnabled)
                             .then((snapshot) => {
                               if (!snapshot) return;
                               setRemoteSnapshot(snapshot);

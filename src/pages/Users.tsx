@@ -7,7 +7,7 @@ import { Card, CardContent } from "../components/ui/card";
 import { Button } from "../components/ui/button";
 import { PremiumHero, PremiumPage } from "../components/PremiumPage";
 import { Spinner } from "../components/ui/spinner";
-import { isSupabaseConfigured, supabase } from "../lib/supabaseClient";
+import { isDbConfigured, db } from "../lib/dbClient";
 import {
   deletePlayerForCurrentOrg,
   filterUsersWithGains,
@@ -92,7 +92,7 @@ const downloadCsv = (filename: string, csvContent: string): void => {
 /**
  * Formate une date ISO en libellé FR compact pour la page utilisateurs.
  *
- * @param {string | null} value Date ISO Supabase.
+ * @param {string | null} value Date ISO la base MySQL.
  * @returns {string} Libellé localisé ou fallback si absent.
  * @throws {never} Ne lève pas d'erreur ; retourne "—" si la valeur est absente/invalide.
  * @example
@@ -108,7 +108,7 @@ const formatDateLabel = (value: string | null): string => {
 /**
  * Formate une date ISO en libellé FR avec heure pour les événements de gain/remise.
  *
- * @param {string | null} value Date ISO Supabase.
+ * @param {string | null} value Date ISO la base MySQL.
  * @returns {string} Date + heure locale ou fallback si absent.
  * @throws {never} Ne lève pas d'erreur ; retourne "—" si la valeur est absente/invalide.
  * @example
@@ -128,16 +128,16 @@ const formatDateTimeLabel = (value: string | null): string => {
 };
 
 /**
- * Extrait un message d'erreur Supabase (ou générique) sans exposer d'informations sensibles.
+ * Extrait un message d'erreur la base MySQL (ou générique) sans exposer d'informations sensibles.
  *
- * @param {unknown} error Erreur capturée lors d'un appel Supabase.
+ * @param {unknown} error Erreur capturée lors d'un appel la base MySQL.
  * @param {string} fallback Message générique si aucun libellé exploitable n'est disponible.
  * @returns {string} Message safe à afficher à l'utilisateur.
  * @throws {never} Ne lève pas d'erreur.
  * @example
- * resolveSupabaseErrorMessage({ message: "JWT expired" }, "Erreur"); // "JWT expired"
+ * resolveDbErrorMessage({ message: "JWT expired" }, "Erreur"); // "JWT expired"
  */
-const resolveSupabaseErrorMessage = (error: unknown, fallback: string): string => {
+const resolveDbErrorMessage = (error: unknown, fallback: string): string => {
   if (error instanceof Error && error.message) return error.message;
   if (typeof error === "object" && error !== null && "message" in error) {
     const message = (error as { message?: unknown }).message;
@@ -156,10 +156,10 @@ const resolveSupabaseErrorMessage = (error: unknown, fallback: string): string =
  * buildDeletePlayerConfirmationMessage({ id: "p1", displayName: "Marie", email: null, phone: null, joinedAt: "...", totalGains: 0, redeemedGains: 0, lastGainLabel: "Aucun gain", lastGainAt: null, lastGainRedeemed: false, lastGainRedeemedAt: null });
  */
 const buildDeletePlayerConfirmationMessage = (user: UserWithGains): string =>
-  `Supprimer définitivement ${user.displayName} ? Cette action supprime le joueur de Supabase et laisse les cascades existantes nettoyer les données liées.`;
+  `Supprimer définitivement ${user.displayName} ? Cette action supprime le joueur de la base et laisse les cascades existantes nettoyer les données liées.`;
 
 /**
- * Page utilisateurs : charge les joueurs de l'organisation, propose recherche/filtres, suppression admin et expose les gains Supabase.
+ * Page utilisateurs : charge les joueurs de l'organisation, propose recherche/filtres, suppression admin et expose les gains la base MySQL.
  *
  * @returns {JSX.Element} Vue liste des utilisateurs enrichie par les gains.
  * @throws {Error} Si le composant est rendu hors `ThemeProvider` ou `AuthProvider`.
@@ -196,11 +196,11 @@ export const Users = (): JSX.Element => {
         return;
       }
 
-      if (!isSupabaseConfigured || !supabase) {
+      if (!isDbConfigured || !db) {
         if (!isMountedRef.current) return;
         setUsers([]);
         setIsLoading(false);
-        setErrorMessage("Connectez Supabase pour charger la liste des utilisateurs.");
+        setErrorMessage("Impossible de joindre la base de données.");
         return;
       }
 
@@ -210,13 +210,13 @@ export const Users = (): JSX.Element => {
       }
 
       try {
-        const nextUsers = await loadUsersWithGains(supabase, user.id);
+        const nextUsers = await loadUsersWithGains(db, user.id);
         if (!isMountedRef.current) return;
         setUsers(nextUsers);
       } catch (error) {
         if (!isMountedRef.current) return;
         if (!preserveUsersOnError) setUsers([]);
-        setErrorMessage(resolveSupabaseErrorMessage(error, "Impossible de charger les utilisateurs depuis Supabase."));
+        setErrorMessage(resolveDbErrorMessage(error, "Impossible de charger les utilisateurs."));
       } finally {
         if (isMountedRef.current) setIsLoading(false);
       }
@@ -336,8 +336,8 @@ export const Users = (): JSX.Element => {
 
   const handleDeletePlayer = useCallback(
     async (entry: UserWithGains) => {
-      if (!user?.id || !isSupabaseConfigured || !supabase) {
-        setActionErrorMessage("Connectez Supabase pour supprimer cet utilisateur.");
+      if (!user?.id || !isDbConfigured || !db) {
+        setActionErrorMessage("Impossible de joindre la base de données.");
         return;
       }
 
@@ -349,13 +349,13 @@ export const Users = (): JSX.Element => {
       setDeletingPlayerId(entry.id);
 
       try {
-        await deletePlayerForCurrentOrg(supabase, user.id, entry.id);
+        await deletePlayerForCurrentOrg(db, user.id, entry.id);
         if (!isMountedRef.current) return;
         setUsers((currentUsers) => currentUsers.filter((currentUser) => currentUser.id !== entry.id));
         await refreshUsers({ preserveUsersOnError: true });
       } catch (error) {
         if (!isMountedRef.current) return;
-        setActionErrorMessage(resolveSupabaseErrorMessage(error, "Impossible de supprimer cet utilisateur depuis Supabase."));
+        setActionErrorMessage(resolveDbErrorMessage(error, "Impossible de supprimer cet utilisateur."));
       } finally {
         if (isMountedRef.current) setDeletingPlayerId(null);
       }

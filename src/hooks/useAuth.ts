@@ -13,7 +13,7 @@ import { authAPI, clearToken, decodeToken, getStoredToken, isTokenExpired, store
 import { ensureDefaultOrgForUser } from "../lib/org";
 import { clearGamesStorage, ensureDefaultGameForOrg, seedGamesStorage } from "../lib/gamesBootstrap";
 import { resolveLegacyOnboardingCompletion } from "../lib/onboarding";
-import { supabase } from "../lib/supabaseClient";
+import { db } from "../lib/dbClient";
 
 /**
  * Contrat exposé par le contexte d'authentification (session, utilisateur et actions).
@@ -60,9 +60,9 @@ type AuthProfileRow = {
 };
 
 /**
- * Extrait le téléphone éventuel stocké dans les métadonnées du user Supabase.
+ * Extrait le téléphone éventuel stocké dans les métadonnées du user la base MySQL.
  *
- * @param {User | null} user Utilisateur Supabase courant.
+ * @param {User | null} user Utilisateur la base MySQL courant.
  * @returns {string | null} Téléphone trimé, ou `null` si absent.
  * @throws {never} Ne lève pas d'erreur.
  * @example
@@ -76,7 +76,7 @@ function getUserMetadataPhone(user: User | null): string | null {
 }
 
 /**
- * Normalise une ligne `profiles` Supabase vers le format consommé par l'auth front.
+ * Normalise une ligne `profiles` la base MySQL vers le format consommé par l'auth front.
  *
  * @param {AuthProfileRow | null | undefined} row Ligne SQL brute issue de `profiles`.
  * @param {string | null} fallbackPhone Téléphone de secours issu des métadonnées auth.
@@ -103,7 +103,7 @@ function mapProfileRow(row: AuthProfileRow | null | undefined, fallbackPhone: st
  * ou que le domaine n'a pas de record MX/A/AAAA configuré.
  *
  * On les détecte côté front pour afficher un message clair à l'utilisateur, au lieu
- * du générique "Error sending confirmation email" renvoyé par Supabase Auth.
+ * du générique "Error sending confirmation email" renvoyé par l'authentification.
  */
 const UNDELIVERABLE_EMAIL_PATTERNS: RegExp[] = [
   /mailbox unavailable/i,
@@ -123,13 +123,13 @@ const UNDELIVERABLE_EMAIL_PATTERNS: RegExp[] = [
 ];
 
 /**
- * Convertit une erreur Supabase en message utilisateur exploitable, en français.
+ * Convertit une erreur la base MySQL en message utilisateur exploitable, en français.
  *
  * Détecte notamment le cas "le domaine destinataire n'a pas de DNS" / "mailbox
  * unavailable" pour proposer un message clair à la place du générique
- * "Error sending confirmation email" renvoyé par Supabase Auth.
+ * "Error sending confirmation email" renvoyé par l'authentification.
  *
- * @param {unknown} error Erreur brute (Supabase `AuthApiError` ou autre).
+ * @param {unknown} error Erreur brute (la base MySQL `AuthApiError` ou autre).
  * @returns {string} Message prêt à afficher dans l'UI.
  * @throws {never} Ne lève jamais ; retourne un fallback si la forme est inattendue.
  * @example
@@ -281,7 +281,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }): JSX.Element
 
     setIsProfileLoading(true);
     try {
-      const { data: row } = await supabase
+      const { data: row } = await db
         .from("profiles")
         .select("role, phone, phone_verified_at, onboarding_completed_at")
         .eq("id", user.id)
@@ -290,7 +290,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }): JSX.Element
       if (!nextProfile.role) nextProfile.role = "user";
 
       if (!nextProfile.onboarding_completed_at && typeof window !== "undefined") {
-        const legacyCompletion = await resolveLegacyOnboardingCompletion(supabase, { id: user.id, email: user.email } as any, window.localStorage).catch(
+        const legacyCompletion = await resolveLegacyOnboardingCompletion(db, { id: user.id, email: user.email } as any, window.localStorage).catch(
           () => ({ isConfigured: false, completedAt: null }),
         );
         if (legacyCompletion.isConfigured) {
@@ -332,17 +332,17 @@ export const AuthProvider = ({ children }: { children: ReactNode }): JSX.Element
     ensureOrgForUserIdRef.current = user.id;
     const currentUser = { id: user.id, email: user.email } as any;
     (async () => {
-      const orgId = await ensureDefaultOrgForUser(supabase, currentUser);
+      const orgId = await ensureDefaultOrgForUser(db, currentUser);
       if (!orgId) return;
-      const gameId = await ensureDefaultGameForOrg(supabase, orgId);
+      const gameId = await ensureDefaultGameForOrg(db, orgId);
       if (!gameId || typeof window === "undefined") return;
 
-      // Le navigateur peut garder l'id d'un jeu de l'ancienne base (Supabase) : s'il n'existe pas
+      // Le navigateur peut garder l'id d'un jeu de l'ancienne base (la base MySQL) : s'il n'existe pas
       // dans MySQL pour ce compte, on resélectionne le jeu par défaut et on recharge une fois.
       const storedSelectedId = window.localStorage.getItem("revyu.games.selectedId");
       let isStaleSelection = false;
       if (storedSelectedId && storedSelectedId !== gameId) {
-        const { data } = await supabase.from("games").select("id").eq("id", storedSelectedId).maybeSingle();
+        const { data } = await db.from("games").select("id").eq("id", storedSelectedId).maybeSingle();
         isStaleSelection = !data;
       }
       seedGamesStorage(window.localStorage, gameId, { orgId, forceSelectedId: isStaleSelection || !storedSelectedId });

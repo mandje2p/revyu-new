@@ -33,7 +33,7 @@ import {
   resolveBillingPlanPreference,
   writeBillingPlanPreference,
 } from "../lib/billing";
-import { isSupabaseConfigured, supabase } from "../lib/supabaseClient";
+import { isDbConfigured, db } from "../lib/dbClient";
 
 type PasswordField = "current" | "new" | "confirm";
 
@@ -141,14 +141,14 @@ export const Settings = (): JSX.Element => {
   }, [user, user?.email, userDisplayName, userAvatarUrl]);
 
   const refreshBilling = useCallback(async (): Promise<void> => {
-    if (!user || !isSupabaseConfigured || !supabase) {
+    if (!user || !isDbConfigured || !db) {
       setBillingSnapshot(DEFAULT_BILLING_SNAPSHOT);
-      setBillingError(isSupabaseConfigured ? "" : t("error.billingNotConfigured"));
+      setBillingError(isDbConfigured ? "" : t("error.billingNotConfigured"));
       return;
     }
 
     try {
-      const snapshot = await loadBillingSnapshot(supabase, user);
+      const snapshot = await loadBillingSnapshot(db, user);
       setBillingSnapshot(snapshot);
       setBillingError("");
     } catch (error) {
@@ -247,14 +247,14 @@ export const Settings = (): JSX.Element => {
       pushToast({ message: t("validation.emailSameAsCurrent"), tone: "error" });
       return;
     }
-    if (!isSupabaseConfigured || !supabase) {
-      pushToast({ message: t("error.supabaseNotConfigured"), tone: "error" });
+    if (!isDbConfigured || !db) {
+      pushToast({ message: t("error.dbNotConfigured"), tone: "error" });
       return;
     }
 
     setIsUpdatingEmail(true);
     try {
-      const { error } = await supabase.auth.updateUser({ email: trimmed });
+      const { error } = await db.auth.updateUser({ email: trimmed });
       if (error) {
         const message = error.message ?? "";
         const isRateLimit =
@@ -298,14 +298,14 @@ export const Settings = (): JSX.Element => {
       pushToast({ message: t("validation.passwordMismatch"), tone: "error" });
       return;
     }
-    if (!isSupabaseConfigured || !supabase) {
-      pushToast({ message: t("error.supabaseNotConfigured"), tone: "error" });
+    if (!isDbConfigured || !db) {
+      pushToast({ message: t("error.dbNotConfigured"), tone: "error" });
       return;
     }
 
     setIsSettingSocialPassword(true);
     try {
-      const { error } = await supabase.auth.updateUser({ password });
+      const { error } = await db.auth.updateUser({ password });
       if (error) {
         pushToast({
           tone: "error",

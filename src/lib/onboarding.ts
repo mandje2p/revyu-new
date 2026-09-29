@@ -1,4 +1,4 @@
-import type { SupabaseClient, User } from "@supabase/supabase-js";
+import type { DbClient, AuthUser } from "./dbClient";
 import type { LoyaltyActionSource } from "./actionsEnabled";
 import {
   buildGoogleReviewUrl,
@@ -448,17 +448,17 @@ export function buildActionRowsFromDraft(snapshot: AdminGameSnapshot, draft: Onb
 /**
  * Résout le contexte org/jeu requis par l'onboarding et hydrate le storage local.
  *
- * @param {SupabaseClient} client Client Supabase authentifié.
- * @param {User} user Utilisateur courant.
+ * @param {DbClient} client Client de données authentifié.
+ * @param {AuthUser} user Utilisateur courant.
  * @param {Storage} storage Stockage navigateur de l'admin.
  * @returns {Promise<OnboardingContext | null>} Contexte résolu, ou `null` si l'org/jeu ne peut pas être préparé.
  * @throws {unknown} Propage les erreurs réseau du chargement du snapshot.
  * @example
- * const context = await resolveOnboardingContext(supabase, user, window.localStorage);
+ * const context = await resolveOnboardingContext(db, user, window.localStorage);
  */
 export async function resolveOnboardingContext(
-  client: SupabaseClient,
-  user: User,
+  client: DbClient,
+  user: AuthUser,
   storage: Storage,
 ): Promise<OnboardingContext | null> {
   const orgId = await ensureDefaultOrgForUser(client, user);
@@ -481,18 +481,18 @@ export async function resolveOnboardingContext(
 /**
  * Charge le contexte et le brouillon complet de l'onboarding premium.
  *
- * @param {SupabaseClient} client Client Supabase authentifié.
- * @param {User} user Utilisateur courant.
+ * @param {DbClient} client Client de données authentifié.
+ * @param {AuthUser} user Utilisateur courant.
  * @param {Storage} storage Stockage navigateur de l'admin.
  * @param {string | null | undefined} fallbackPhone Téléphone de secours issu du profil auth.
  * @returns {Promise<OnboardingBootstrap | null>} Données d'initialisation prêtes à rendre.
  * @throws {unknown} Propage les erreurs réseau lors du chargement des configs ou du snapshot.
  * @example
- * const bootstrap = await loadOnboardingBootstrap(supabase, user, window.localStorage, "+33612345678");
+ * const bootstrap = await loadOnboardingBootstrap(db, user, window.localStorage, "+33612345678");
  */
 export async function loadOnboardingBootstrap(
-  client: SupabaseClient,
-  user: User,
+  client: DbClient,
+  user: AuthUser,
   storage: Storage,
   fallbackPhone?: string | null,
 ): Promise<OnboardingBootstrap | null> {
@@ -511,17 +511,17 @@ export async function loadOnboardingBootstrap(
 /**
  * Marque localement comme complété l'onboarding d'un compte déjà configuré, puis tente de backfiller le profil.
  *
- * @param {SupabaseClient} client Client Supabase authentifié.
- * @param {User} user Utilisateur courant.
+ * @param {DbClient} client Client de données authentifié.
+ * @param {AuthUser} user Utilisateur courant.
  * @param {Storage} storage Stockage navigateur de l'admin.
  * @returns {Promise<LegacyOnboardingCompletionResult>} Statut de configuration détecté et timestamp de complétion.
  * @throws {never} Ne lève pas d'erreur ; retourne simplement `isConfigured: false` si le diagnostic échoue.
  * @example
- * const result = await resolveLegacyOnboardingCompletion(supabase, user, window.localStorage);
+ * const result = await resolveLegacyOnboardingCompletion(db, user, window.localStorage);
  */
 export async function resolveLegacyOnboardingCompletion(
-  client: SupabaseClient,
-  user: User,
+  client: DbClient,
+  user: AuthUser,
   storage: Storage,
 ): Promise<LegacyOnboardingCompletionResult> {
   try {
@@ -550,16 +550,16 @@ export async function resolveLegacyOnboardingCompletion(
 /**
  * Sauvegarde l'étape entreprise dans les configs d'organisation.
  *
- * @param {SupabaseClient} client Client Supabase authentifié.
+ * @param {DbClient} client Client de données authentifié.
  * @param {OnboardingContext} context Contexte courant org/jeu.
  * @param {OnboardingBusinessDraft} business Valeurs business à persister.
  * @returns {Promise<void>}
  * @throws {Error} Si la persistance échoue.
  * @example
- * await persistBusinessStep(supabase, context, draft.business);
+ * await persistBusinessStep(db, context, draft.business);
  */
 export async function persistBusinessStep(
-  client: SupabaseClient,
+  client: DbClient,
   context: OnboardingContext,
   business: OnboardingBusinessDraft,
 ): Promise<void> {
@@ -582,16 +582,16 @@ export async function persistBusinessStep(
 /**
  * Sauvegarde l'étape Google dans les configs d'organisation.
  *
- * @param {SupabaseClient} client Client Supabase authentifié.
+ * @param {DbClient} client Client de données authentifié.
  * @param {OnboardingContext} context Contexte courant org/jeu.
  * @param {OnboardingGoogleDraft} google Valeurs Google à persister.
  * @returns {Promise<void>}
  * @throws {Error} Si la persistance échoue.
  * @example
- * await persistGoogleStep(supabase, context, draft.google);
+ * await persistGoogleStep(db, context, draft.google);
  */
 export async function persistGoogleStep(
-  client: SupabaseClient,
+  client: DbClient,
   context: OnboardingContext,
   google: OnboardingGoogleDraft,
 ): Promise<void> {
@@ -612,16 +612,16 @@ export async function persistGoogleStep(
 /**
  * Sauvegarde l'étape réseaux sociaux dans les configs d'organisation.
  *
- * @param {SupabaseClient} client Client Supabase authentifié.
+ * @param {DbClient} client Client de données authentifié.
  * @param {OnboardingContext} context Contexte courant org/jeu.
  * @param {OnboardingSocialDraft} social Valeurs sociales à persister.
  * @returns {Promise<void>}
  * @throws {Error} Si la persistance échoue.
  * @example
- * await persistSocialStep(supabase, context, draft.social);
+ * await persistSocialStep(db, context, draft.social);
  */
 export async function persistSocialStep(
-  client: SupabaseClient,
+  client: DbClient,
   context: OnboardingContext,
   social: OnboardingSocialDraft,
 ): Promise<void> {
@@ -644,17 +644,17 @@ export async function persistSocialStep(
 /**
  * Sauvegarde l'étape roue/gains et retourne le snapshot rafraîchi.
  *
- * @param {SupabaseClient} client Client Supabase authentifié.
+ * @param {DbClient} client Client de données authentifié.
  * @param {Storage} storage Stockage navigateur de l'admin.
  * @param {OnboardingContext} context Contexte courant org/jeu.
  * @param {OnboardingWheelDraft} wheel Valeurs roue/gains à persister.
  * @returns {Promise<AdminGameSnapshot>} Snapshot rafraîchi après sauvegarde.
  * @throws {Error} Si la mise à jour du jeu ou des gains échoue.
  * @example
- * const nextSnapshot = await persistWheelStep(supabase, localStorage, context, draft.wheel);
+ * const nextSnapshot = await persistWheelStep(db, localStorage, context, draft.wheel);
  */
 export async function persistWheelStep(
-  client: SupabaseClient,
+  client: DbClient,
   storage: Storage,
   context: OnboardingContext,
   wheel: OnboardingWheelDraft,
@@ -685,7 +685,7 @@ export async function persistWheelStep(
     if (!gameSnapshot) {
       const fallbackMessage =
         rpc.error.code === "42883"
-          ? "La sauvegarde de la roue n'est pas encore disponible sur votre projet Supabase. Lancez le dernier `supabase db push`."
+          ? "La sauvegarde de la roue n'est pas encore disponible."
           : "Impossible de sauvegarder la roue.";
       throw new Error(rpc.error.message ? `${fallbackMessage} ${rpc.error.message}` : fallbackMessage);
     }
@@ -715,7 +715,7 @@ export async function persistWheelStep(
 /**
  * Finalise l'onboarding en activant les actions et en marquant le profil comme complété.
  *
- * @param {SupabaseClient} client Client Supabase authentifié.
+ * @param {DbClient} client Client de données authentifié.
  * @param {Storage} storage Stockage navigateur de l'admin.
  * @param {OnboardingContext} context Contexte courant org/jeu.
  * @param {OnboardingDraft} draft Brouillon complet validé.
@@ -723,10 +723,10 @@ export async function persistWheelStep(
  * @returns {Promise<AdminGameSnapshot>} Snapshot rafraîchi après activation des actions.
  * @throws {Error} Si les actions ou le profil ne peuvent pas être persistés.
  * @example
- * await finalizeOnboarding(supabase, localStorage, context, draft, "user-1");
+ * await finalizeOnboarding(db, localStorage, context, draft, "user-1");
  */
 export async function finalizeOnboarding(
-  client: SupabaseClient,
+  client: DbClient,
   storage: Storage,
   context: OnboardingContext,
   draft: OnboardingDraft,

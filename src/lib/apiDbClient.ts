@@ -1,11 +1,11 @@
 import { API_BASE_URL, clearToken, decodeToken, getStoredToken, storeToken } from "./apiClient";
 
 /**
- * Client compatible avec le sous-ensemble de l'API `@supabase/supabase-js` utilisé par l'app,
+ * Client de données (API `from/select/eq/rpc/auth`) utilisé par l'app,
  * mais qui s'appuie sur le backend Express + MySQL (`server/src/routes/db.ts`).
  *
  * Il permet de conserver le code métier existant (`client.from("games").select(...)`) tout en
- * lisant/écrivant dans MySQL au lieu de Supabase.
+ * lisant/écrivant dans MySQL au lieu de la base MySQL.
  */
 
 
@@ -286,7 +286,7 @@ export function createApiDbClient() {
     },
     auth,
     functions: {
-      // Équivalent de `supabase.functions.invoke` : POST /api/functions/:name sur le backend.
+      // Équivalent de `db.functions.invoke` : POST /api/functions/:name sur le backend.
       async invoke(name: string, options?: { body?: unknown; headers?: Record<string, string> }) {
         const headers: Record<string, string> = { "Content-Type": "application/json", ...(options?.headers ?? {}) };
         const token = getStoredToken();

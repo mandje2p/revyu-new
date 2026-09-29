@@ -5,9 +5,9 @@ import { verifyToken } from "../middleware/auth.js";
 import { buildPublicGamePayload } from "./play.js";
 
 /**
- * Endpoint générique utilisé par le client "supabase-compatible" du frontend
+ * Endpoint générique utilisé par le client de données du frontend
  * (src/lib/apiDbClient.ts). Chaque requête est bornée aux données de
- * l'utilisateur connecté (équivalent des RLS Supabase).
+ * l'utilisateur connecté (contrôle d'accès par organisation).
  */
 
 type Scope = "org" | "self" | "membership" | "orgs" | "admin";
@@ -335,7 +335,7 @@ async function runDbRequest(req: DbRequest, ctx: Ctx): Promise<unknown> {
 }
 
 // ---------------------------------------------------------------------------
-// RPC (équivalents des fonctions Postgres Supabase)
+// RPC (fonctions métier appelées via db.rpc())
 // ---------------------------------------------------------------------------
 
 async function createOrgForUser(ctx: Ctx, name: string): Promise<string> {

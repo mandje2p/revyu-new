@@ -4,7 +4,7 @@
  * Réutilise la charte graphique de l'email "Gain remporté" (fond sombre `#0b0b0d`,
  * carte dégradée, accent ambré `#ffc44f`, bouton CTA arrondi, lien de secours).
  *
- * Variables Supabase supportées :
+ * Variables supportées :
  * - `{{ .ConfirmationURL }}` : lien à cliquer pour valider le changement
  * - `{{ .Email }}`          : nouvelle adresse e-mail saisie par l'utilisateur
  * - `{{ .SiteURL }}`        : URL de base de l'application
@@ -13,7 +13,7 @@
  * @param {string} input.confirmationUrl Lien de confirmation (équivalent `{{ .ConfirmationURL }}`).
  * @param {string} input.newEmail        Adresse e-mail cible (équivalent `{{ .Email }}`).
  * @param {string} [input.appName]       Nom du produit (défaut : "Revyu").
- * @returns {string} HTML complet, prêt à coller dans Supabase (Email Templates → Change Email Address).
+ * @returns {string} HTML complet, de l'email de confirmation.
  * @throws {never} Ne lève pas d'erreur ; toutes les entrées sont assainies via `escapeHtml`.
  * @example
  * buildVerifyEmailHtml({
@@ -75,7 +75,7 @@ export function buildVerifyEmailHtml(input: {
  * @param {string} input.confirmationUrl Lien de confirmation.
  * @param {string} input.newEmail        Adresse e-mail cible.
  * @param {string} [input.appName]       Nom du produit (défaut : "Revyu").
- * @returns {string} Texte brut prêt à coller dans Supabase.
+ * @returns {string} Texte brut de l'email.
  * @example
  * buildVerifyEmailText({
  *   confirmationUrl: "https://app.revyu.co/#email_confirmed=true",

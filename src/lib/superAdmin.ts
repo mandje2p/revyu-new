@@ -1,4 +1,4 @@
-import type { SupabaseClient, User } from "@supabase/supabase-js";
+import type { DbClient, AuthUser } from "./dbClient";
 import { clearGamesStorage, seedGamesStorage } from "./gamesBootstrap";
 import type { ProspectImportDraft, ProspectImportRow } from "./superAdminData";
 
@@ -67,15 +67,15 @@ function safeTrim(value: unknown): string | null {
 }
 
 /**
- * Charge les prospects importés persistés côté Supabase.
+ * Charge les prospects importés persistés côté la base MySQL.
  *
- * @param {SupabaseClient} client Client Supabase authentifié.
+ * @param {DbClient} client Client de données authentifié.
  * @returns {Promise<ProspectImportRow[]>} Prospects importés visibles par le super-admin.
- * @throws {unknown} Propage l’erreur Supabase si la lecture échoue.
+ * @throws {unknown} Propage l’erreur la base MySQL si la lecture échoue.
  * @example
- * const imports = await loadProspectImports(supabase);
+ * const imports = await loadProspectImports(db);
  */
-export async function loadProspectImports(client: SupabaseClient): Promise<ProspectImportRow[]> {
+export async function loadProspectImports(client: DbClient): Promise<ProspectImportRow[]> {
   const { data, error } = await client
     .from("prospect_imports")
     .select("id, email, full_name, phone, company, notes, merged_user_id, created_at, updated_at")
@@ -88,14 +88,14 @@ export async function loadProspectImports(client: SupabaseClient): Promise<Prosp
 /**
  * Fusionne un lot de prospects CSV dans la table `prospect_imports` via RPC sécurisée.
  *
- * @param {SupabaseClient} client Client Supabase authentifié.
+ * @param {DbClient} client Client de données authentifié.
  * @param {ProspectImportDraft[]} rows Lignes normalisées à importer/mettre à jour.
  * @returns {Promise<number>} Nombre de lignes traitées par la RPC.
- * @throws {unknown} Propage l’erreur Supabase si la fusion échoue.
+ * @throws {unknown} Propage l’erreur la base MySQL si la fusion échoue.
  * @example
- * const count = await mergeProspectImports(supabase, drafts);
+ * const count = await mergeProspectImports(db, drafts);
  */
-export async function mergeProspectImports(client: SupabaseClient, rows: ProspectImportDraft[]): Promise<number> {
+export async function mergeProspectImports(client: DbClient, rows: ProspectImportDraft[]): Promise<number> {
   const payload = rows.map((row) => ({
     email: row.email,
     full_name: safeTrim(row.full_name),
@@ -116,15 +116,15 @@ export async function mergeProspectImports(client: SupabaseClient, rows: Prospec
 /**
  * Met à jour les champs éditables d’un compte authentifié depuis le cockpit super-admin.
  *
- * @param {SupabaseClient} client Client Supabase authentifié.
+ * @param {DbClient} client Client de données authentifié.
  * @param {SuperAdminAccountUpdateInput} input Valeurs à enregistrer.
  * @returns {Promise<void>}
- * @throws {unknown} Propage l’erreur Supabase si la RPC échoue.
+ * @throws {unknown} Propage l’erreur la base MySQL si la RPC échoue.
  * @example
- * await updateSuperAdminAccount(supabase, { accountId: "uuid", fullName: "Alice", phone: "+336...", role: "admin", orgId: "org", orgName: "Mon org" });
+ * await updateSuperAdminAccount(db, { accountId: "uuid", fullName: "Alice", phone: "+336...", role: "admin", orgId: "org", orgName: "Mon org" });
  */
 export async function updateSuperAdminAccount(
-  client: SupabaseClient,
+  client: DbClient,
   input: SuperAdminAccountUpdateInput,
 ): Promise<void> {
   const { error } = await client.rpc("super_admin_update_account", {
@@ -142,16 +142,16 @@ export async function updateSuperAdminAccount(
 /**
  * Met à jour un prospect importé directement dans `prospect_imports`.
  *
- * @param {SupabaseClient} client Client Supabase authentifié.
+ * @param {DbClient} client Client de données authentifié.
  * @param {string} importId Identifiant du prospect importé.
  * @param {{ full_name?: string | null; phone?: string | null; company?: string | null; notes?: string | null; merged_user_id?: string | null }} patch Patch à persister.
  * @returns {Promise<void>}
- * @throws {unknown} Propage l’erreur Supabase si la mise à jour échoue.
+ * @throws {unknown} Propage l’erreur la base MySQL si la mise à jour échoue.
  * @example
- * await updateProspectImport(supabase, "import-id", { company: "Revyu", notes: "Lead chaud" });
+ * await updateProspectImport(db, "import-id", { company: "Revyu", notes: "Lead chaud" });
  */
 export async function updateProspectImport(
-  client: SupabaseClient,
+  client: DbClient,
   importId: string,
   patch: {
     full_name?: string | null;
@@ -191,13 +191,13 @@ export function isSuperAdminEmail(email: string | null | undefined): boolean {
 /**
  * Vérifie si l'utilisateur authentifié courant est le super-admin autorisé.
  *
- * @param {Pick<User, "email"> | null | undefined} user Utilisateur Supabase minimal.
+ * @param {Pick<AuthUser, "email"> | null | undefined} user Utilisateur la base MySQL minimal.
  * @returns {boolean} `true` si l'utilisateur courant est `paul@revyu.co`.
  * @throws {never} Ne lève pas d'erreur.
  * @example
  * const allowed = isSuperAdminUser(user);
  */
-export function isSuperAdminUser(user: Pick<User, "email"> | null | undefined): boolean {
+export function isSuperAdminUser(user: Pick<AuthUser, "email"> | null | undefined): boolean {
   return isSuperAdminEmail(user?.email);
 }
 

@@ -30,8 +30,6 @@ coverage
 
 # Debug artifacts (sessions de debug passées)
 .dbg/
-.supabase-home/
-supabase/.temp/
 *.env.dbg
 debug-*.md
 trae-debug-log-*

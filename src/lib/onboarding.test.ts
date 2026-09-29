@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AdminGameSnapshot } from "./adminGame";
-import type { User } from "@supabase/supabase-js";
+import type { AuthUser } from "./dbClient";
 
 vi.mock("./org", () => ({
   ensureDefaultOrgForUser: vi.fn(),
@@ -132,7 +132,7 @@ const buildDraft = (overrides?: Record<string, unknown>) => ({
 });
 
 describe("onboarding helpers", () => {
-  const user = { id: "user-1", email: "user@example.com", user_metadata: {} } as User;
+  const user = { id: "user-1", email: "user@example.com", user_metadata: {} } as AuthUser;
   const context = { orgId: "org-1", gameId: "game-1", snapshot };
 
   beforeEach(() => {

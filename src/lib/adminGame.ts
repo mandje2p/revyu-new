@@ -1,4 +1,4 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { DbClient } from "./dbClient";
 import { buildPlayLink } from "./playLink";
 import type { LoyaltyActionSource } from "./actionsEnabled";
 import { getDefaultActionTarget } from "./orgConfigs";
@@ -401,7 +401,7 @@ function buildNextConfigData(
   };
 }
 
-async function readLatestConfig(client: SupabaseClient, gameId: string): Promise<ConfigRow | null> {
+async function readLatestConfig(client: DbClient, gameId: string): Promise<ConfigRow | null> {
   const { data, error } = await client
     .from("configs")
     .select("id, version, data, created_at")
@@ -418,7 +418,7 @@ async function readLatestConfig(client: SupabaseClient, gameId: string): Promise
   return data ?? null;
 }
 
-async function fetchPerformanceSummary(client: SupabaseClient, gameId: string): Promise<GamePerformanceSummary> {
+async function fetchPerformanceSummary(client: DbClient, gameId: string): Promise<GamePerformanceSummary> {
   const empty: GamePerformanceSummary = {
     plays: 0,
     contacts: 0,
@@ -492,7 +492,7 @@ export function syncSnapshotToLocalStorage(storage: Storage, snapshot: AdminGame
 }
 
 /**
- * Charge le snapshot Supabase complet du jeu sélectionné courant.
+ * Charge le snapshot la base MySQL complet du jeu sélectionné courant.
  *
  * Le snapshot agrège :
  * - `games` pour les métadonnées du jeu,
@@ -501,13 +501,13 @@ export function syncSnapshotToLocalStorage(storage: Storage, snapshot: AdminGame
  * - `actions` pour les plateformes activées,
  * - `spins` / `wins` / `players` pour les indicateurs de performance.
  *
- * @param {SupabaseClient} client Client Supabase authentifié.
+ * @param {DbClient} client Client de données authentifié.
  * @param {Storage} storage Stockage Web contenant `revyu.games.selectedId`.
  * @returns {Promise<AdminGameSnapshot | null>} Snapshot courant, ou `null` si le jeu est introuvable.
  * @example
- * const snapshot = await loadSelectedGameSnapshot(supabase, localStorage);
+ * const snapshot = await loadSelectedGameSnapshot(db, localStorage);
  */
-export async function loadSelectedGameSnapshot(client: SupabaseClient, storage: Storage): Promise<AdminGameSnapshot | null> {
+export async function loadSelectedGameSnapshot(client: DbClient, storage: Storage): Promise<AdminGameSnapshot | null> {
   const selectedGameId = getSelectedGameId(storage);
   // #region debug-point admin-load-snapshot
   emitAdminGameDebug("load-selected-snapshot:start", {
@@ -586,7 +586,7 @@ export async function loadSelectedGameSnapshot(client: SupabaseClient, storage: 
 }
 
 async function insertNextConfig(
-  client: SupabaseClient,
+  client: DbClient,
   snapshot: AdminGameSnapshot,
   patch: Partial<Pick<AdminGameSnapshot, "theme" | "branding" | "actions" | "prizes" | "display" | "wheel">>,
 ): Promise<ConfigRow | null> {
@@ -629,7 +629,7 @@ async function insertNextConfig(
 }
 
 async function refreshSnapshotAfterConfigWrite(
-  client: SupabaseClient,
+  client: DbClient,
   storage: Storage,
   snapshot: AdminGameSnapshot,
   patch: Partial<Pick<AdminGameSnapshot, "theme" | "branding" | "actions" | "prizes" | "display" | "wheel">>,
@@ -647,18 +647,18 @@ async function refreshSnapshotAfterConfigWrite(
 /**
  * Sauvegarde le branding et/ou le thème du jeu dans `configs.data`, puis resynchronise le storage local.
  *
- * @param {SupabaseClient} client Client Supabase authentifié.
+ * @param {DbClient} client Client de données authentifié.
  * @param {Storage} storage Stockage navigateur utilisé par les pages admin.
  * @param {AdminGameSnapshot} snapshot Snapshot courant.
  * @param {{ theme?: GameThemeSettings; branding?: GameBrandingSettings; display?: Partial<GameDisplaySettings> }} patch Mise à jour à appliquer.
  * @returns {Promise<AdminGameSnapshot | null>} Snapshot rafraîchi après sauvegarde.
  * @example
- * await saveThemeAndBranding(supabase, localStorage, snapshot, {
+ * await saveThemeAndBranding(db, localStorage, snapshot, {
  *   theme: { wheel: "#111111", segment: "#ff0000", lossSegment: "#ffffff", page: "#3d5afe", bulbs: "#ffca4f", outline: "#3d5afe" },
  * });
  */
 export async function saveThemeAndBranding(
-  client: SupabaseClient,
+  client: DbClient,
   storage: Storage,
   snapshot: AdminGameSnapshot,
   patch: {
@@ -678,17 +678,17 @@ export async function saveThemeAndBranding(
 /**
  * Sauvegarde l'ordre/cible des actions dans `configs.data.actions` et met à jour la table `actions`.
  *
- * @param {SupabaseClient} client Client Supabase authentifié.
+ * @param {DbClient} client Client de données authentifié.
  * @param {Storage} storage Stockage navigateur utilisé par les pages admin.
  * @param {AdminGameSnapshot} snapshot Snapshot courant.
  * @param {GameActionSettings[]} actions Liste des actions configurées pour le jeu.
  * @param {LoyaltyActionSource[]} enabledSources Liste des plateformes activées pour l'organisation.
  * @returns {Promise<AdminGameSnapshot | null>} Snapshot rafraîchi après sauvegarde.
  * @example
- * await saveActionsConfiguration(supabase, localStorage, snapshot, rows, ["google", "instagram"]);
+ * await saveActionsConfiguration(db, localStorage, snapshot, rows, ["google", "instagram"]);
  */
 export async function saveActionsConfiguration(
-  client: SupabaseClient,
+  client: DbClient,
   storage: Storage,
   snapshot: AdminGameSnapshot,
   actions: GameActionSettings[],
@@ -733,16 +733,16 @@ export async function saveActionsConfiguration(
 /**
  * Met à jour uniquement la liste des plateformes activées dans la table `actions`.
  *
- * @param {SupabaseClient} client Client Supabase authentifié.
+ * @param {DbClient} client Client de données authentifié.
  * @param {Storage} storage Stockage navigateur utilisé par les pages admin.
  * @param {AdminGameSnapshot} snapshot Snapshot courant.
  * @param {LoyaltyActionSource[]} enabledSources Plateformes actives.
  * @returns {Promise<AdminGameSnapshot | null>} Snapshot rafraîchi après sauvegarde.
  * @example
- * await saveEnabledActions(supabase, localStorage, snapshot, ["google", "instagram"]);
+ * await saveEnabledActions(db, localStorage, snapshot, ["google", "instagram"]);
  */
 export async function saveEnabledActions(
-  client: SupabaseClient,
+  client: DbClient,
   storage: Storage,
   snapshot: AdminGameSnapshot,
   enabledSources: LoyaltyActionSource[],
@@ -753,16 +753,16 @@ export async function saveEnabledActions(
 /**
  * Sauvegarde les gains dans `prizes` puis duplique une représentation UI dans `configs.data.prizes`.
  *
- * @param {SupabaseClient} client Client Supabase authentifié.
+ * @param {DbClient} client Client de données authentifié.
  * @param {Storage} storage Stockage navigateur utilisé par les pages admin.
  * @param {AdminGameSnapshot} snapshot Snapshot courant.
  * @param {GamePrizeSettings[]} prizes Liste des gains à persister.
  * @returns {Promise<AdminGameSnapshot | null>} Snapshot rafraîchi après sauvegarde.
  * @example
- * await savePrizesConfiguration(supabase, localStorage, snapshot, gains);
+ * await savePrizesConfiguration(db, localStorage, snapshot, gains);
  */
 export async function savePrizesConfiguration(
-  client: SupabaseClient,
+  client: DbClient,
   storage: Storage,
   snapshot: AdminGameSnapshot,
   prizes: GamePrizeSettings[],
@@ -834,17 +834,17 @@ export async function savePrizesConfiguration(
  * Utile pour les flux onboarding qui délèguent la mise à jour de `games`/`prizes` à une RPC
  * sécurisée mais doivent toujours versionner `configs.data`.
  *
- * @param {SupabaseClient} client Client Supabase authentifié.
+ * @param {DbClient} client Client de données authentifié.
  * @param {Storage} storage Stockage navigateur utilisé par les pages admin.
  * @param {AdminGameSnapshot} snapshot Snapshot courant.
  * @param {GamePrizeSettings[]} prizes Gains à refléter dans `configs.data.prizes`.
  * @param {Partial<GameWheelSettings>} wheelPatch Patch roue à refléter dans `configs.data.wheel`.
  * @returns {Promise<AdminGameSnapshot | null>} Snapshot rafraîchi après écriture de config.
  * @example
- * await saveWheelConfigurationSnapshot(supabase, localStorage, snapshot, gains, { lossProbabilityPct: 15 });
+ * await saveWheelConfigurationSnapshot(db, localStorage, snapshot, gains, { lossProbabilityPct: 15 });
  */
 export async function saveWheelConfigurationSnapshot(
-  client: SupabaseClient,
+  client: DbClient,
   storage: Storage,
   snapshot: AdminGameSnapshot,
   prizes: GamePrizeSettings[],
@@ -857,16 +857,16 @@ export async function saveWheelConfigurationSnapshot(
 /**
  * Met à jour les métadonnées de base du jeu (`games.name`, `games.is_active`).
  *
- * @param {SupabaseClient} client Client Supabase authentifié.
+ * @param {DbClient} client Client de données authentifié.
  * @param {Storage} storage Stockage navigateur utilisé par les pages admin.
  * @param {AdminGameSnapshot} snapshot Snapshot courant.
  * @param {{ name?: string; isActive?: boolean }} patch Mise à jour à appliquer.
  * @returns {Promise<AdminGameSnapshot | null>} Snapshot rafraîchi après sauvegarde.
  * @example
- * await saveGameBasics(supabase, localStorage, snapshot, { name: "Roue Été", isActive: true });
+ * await saveGameBasics(db, localStorage, snapshot, { name: "Roue Été", isActive: true });
  */
 export async function saveGameBasics(
-  client: SupabaseClient,
+  client: DbClient,
   storage: Storage,
   snapshot: AdminGameSnapshot,
   patch: { name?: string; isActive?: boolean },

@@ -1,4 +1,4 @@
-import type { SupabaseClient, User } from "@supabase/supabase-js";
+import type { DbClient, AuthUser } from "./dbClient";
 
 type MembershipRow = {
   org_id: string;
@@ -9,7 +9,7 @@ export type EnsureDefaultOrgResult = {
   created: boolean;
 };
 
-function inferOrgNameFromUser(user: User): string {
+function inferOrgNameFromUser(user: AuthUser): string {
   const meta = (user.user_metadata ?? {}) as Record<string, unknown>;
   const candidates = [
     typeof meta.businessName === "string" ? meta.businessName : null,
@@ -26,16 +26,16 @@ function inferOrgNameFromUser(user: User): string {
  *
  * Stratégie :
  * 1) cherche une membership existante ;
- * 2) sinon appelle la RPC `create_org(p_name)` côté Supabase (security definer) ;
+ * 2) sinon appelle la RPC `create_org(p_name)` côté la base MySQL (security definer) ;
  * 3) retourne l'`org_id` trouvé/créé.
  *
- * @param {SupabaseClient} client Client Supabase initialisé (avec session).
- * @param {User} user Utilisateur authentifié.
+ * @param {DbClient} client Client de données initialisé (avec session).
+ * @param {AuthUser} user Utilisateur authentifié.
  * @returns {Promise<string | null>} L'ID d'org, ou `null` si l'opération échoue (best-effort).
  * @example
- * const orgId = await ensureDefaultOrgForUser(supabase, user);
+ * const orgId = await ensureDefaultOrgForUser(db, user);
  */
-export async function ensureDefaultOrgForUser(client: SupabaseClient, user: User): Promise<string | null> {
+export async function ensureDefaultOrgForUser(client: DbClient, user: AuthUser): Promise<string | null> {
   const result = await ensureDefaultOrgForUserDetailed(client, user);
   return result.orgId;
 }
@@ -43,15 +43,15 @@ export async function ensureDefaultOrgForUser(client: SupabaseClient, user: User
 /**
  * Variante détaillée du bootstrap d'organisation, indiquant si l'org a été créée pendant l'appel.
  *
- * @param {SupabaseClient} client Client Supabase initialisé (avec session).
- * @param {User} user Utilisateur authentifié.
+ * @param {DbClient} client Client de données initialisé (avec session).
+ * @param {AuthUser} user Utilisateur authentifié.
  * @returns {Promise<EnsureDefaultOrgResult>} Identifiant d'org et indicateur de création.
  * @example
- * const { orgId, created } = await ensureDefaultOrgForUserDetailed(supabase, user);
+ * const { orgId, created } = await ensureDefaultOrgForUserDetailed(db, user);
  */
 export async function ensureDefaultOrgForUserDetailed(
-  client: SupabaseClient,
-  user: User,
+  client: DbClient,
+  user: AuthUser,
 ): Promise<EnsureDefaultOrgResult> {
   try {
     const { data, error } = await client

@@ -1,4 +1,4 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { DbClient } from "./dbClient";
 import { getSuperAdminImpersonatedOrgId } from "./superAdmin";
 
 export type PlayerRow = {
@@ -138,7 +138,7 @@ const buildPlayerFullName = (player: PlayerRow): string => {
 /**
  * Agrège les données joueurs/spins/gains en une vue exploitable par l'interface utilisateurs.
  *
- * @param {PlayerRow[]} players Joueurs Supabase de l'organisation courante.
+ * @param {PlayerRow[]} players Joueurs la base MySQL de l'organisation courante.
  * @param {SpinRow[]} spins Spins liés aux joueurs.
  * @param {WinRow[]} wins Gains issus des spins.
  * @param {PrizeRow[]} prizes Catalogue de lots.
@@ -331,14 +331,14 @@ export function usersToCsv(users: UserWithGains[]): string {
  * Résout l'organisation courante d'un utilisateur via l'impersonation super-admin,
  * l'adhésion explicite puis le profil par défaut.
  *
- * @param {SupabaseClient} client Client Supabase déjà initialisé.
+ * @param {DbClient} client Client de données déjà initialisé.
  * @param {string} userId Identifiant de l'utilisateur authentifié.
  * @returns {Promise<string | null>} Identifiant d'organisation ou `null` si aucun accès n'est disponible.
- * @throws {unknown} Propage les erreurs Supabase hors cas toléré `permission denied` sur le profil.
+ * @throws {unknown} Propage les erreurs la base MySQL hors cas toléré `permission denied` sur le profil.
  * @example
- * const orgId = await resolveCurrentOrgId(supabase, currentUser.id);
+ * const orgId = await resolveCurrentOrgId(db, currentUser.id);
  */
-async function resolveCurrentOrgId(client: SupabaseClient, userId: string): Promise<string | null> {
+async function resolveCurrentOrgId(client: DbClient, userId: string): Promise<string | null> {
   if (typeof window !== "undefined") {
     const impersonatedOrgId = getSuperAdminImpersonatedOrgId(window.localStorage);
     if (impersonatedOrgId) return impersonatedOrgId;
@@ -384,14 +384,14 @@ async function resolveCurrentOrgId(client: SupabaseClient, userId: string): Prom
  * contient une colonne absente : on tente donc d'abord le schéma "prenom/nom/tel", puis on bascule sur
  * l'alternative si nécessaire.
  *
- * @param {SupabaseClient} client Client Supabase.
+ * @param {DbClient} client Client de données.
  * @param {string} orgId Organisation ciblée.
  * @returns {Promise<PlayerRow[]>} Liste brute des joueurs.
- * @throws {unknown} Propage l'erreur Supabase si aucun schéma n'est compatible.
+ * @throws {unknown} Propage l'erreur la base MySQL si aucun schéma n'est compatible.
  * @example
- * const players = await loadPlayersForOrg(supabase, orgId);
+ * const players = await loadPlayersForOrg(db, orgId);
  */
-async function loadPlayersForOrg(client: SupabaseClient, orgId: string): Promise<PlayerRow[]> {
+async function loadPlayersForOrg(client: DbClient, orgId: string): Promise<PlayerRow[]> {
   const firstAttempt = await client
     .from("players")
     .select("id, display_name, full_name, email, phone, external_id, created_at")
@@ -469,16 +469,16 @@ async function loadPlayersForOrg(client: SupabaseClient, orgId: string): Promise
 }
 
 /**
- * Charge depuis Supabase la liste des utilisateurs de l'organisation courante avec leurs gains.
+ * Charge depuis la base MySQL la liste des utilisateurs de l'organisation courante avec leurs gains.
  *
- * @param {SupabaseClient} client Client Supabase initialisé côté application.
+ * @param {DbClient} client Client de données initialisé côté application.
  * @param {string} userId Identifiant de l'utilisateur authentifié.
  * @returns {Promise<UserWithGains[]>} Utilisateurs enrichis et triés.
- * @throws {Error | unknown} Propage les erreurs Supabase de lecture.
+ * @throws {Error | unknown} Propage les erreurs la base MySQL de lecture.
  * @example
- * const users = await loadUsersWithGains(supabase, currentUser.id);
+ * const users = await loadUsersWithGains(db, currentUser.id);
  */
-export async function loadUsersWithGains(client: SupabaseClient, userId: string): Promise<UserWithGains[]> {
+export async function loadUsersWithGains(client: DbClient, userId: string): Promise<UserWithGains[]> {
   const orgId = await resolveCurrentOrgId(client, userId);
   if (!orgId) return [];
 
@@ -522,19 +522,19 @@ export async function loadUsersWithGains(client: SupabaseClient, userId: string)
 }
 
 /**
- * Supprime un joueur de l'organisation courante via Supabase en laissant les politiques/cascades SQL faire le ménage lié.
+ * Supprime un joueur de l'organisation courante via la base MySQL en laissant les politiques/cascades SQL faire le ménage lié.
  *
- * @param {SupabaseClient} client Client Supabase initialisé côté application.
+ * @param {DbClient} client Client de données initialisé côté application.
  * @param {string} userId Identifiant de l'utilisateur authentifié qui déclenche la suppression.
  * @param {string} playerId Identifiant du joueur à supprimer.
  * @returns {Promise<void>}
  * @throws {Error} Si aucune organisation active n'est résolue pour l'utilisateur courant.
- * @throws {unknown} Propage l'erreur Supabase si la suppression SQL échoue.
+ * @throws {unknown} Propage l'erreur la base MySQL si la suppression SQL échoue.
  * @example
- * await deletePlayerForCurrentOrg(supabase, currentUser.id, "player-123");
+ * await deletePlayerForCurrentOrg(db, currentUser.id, "player-123");
  */
 export async function deletePlayerForCurrentOrg(
-  client: SupabaseClient,
+  client: DbClient,
   userId: string,
   playerId: string,
 ): Promise<void> {

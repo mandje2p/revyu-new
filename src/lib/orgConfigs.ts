@@ -1,4 +1,4 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { DbClient } from "./dbClient";
 import type { LoyaltyActionSource } from "./actionsEnabled";
 
 export const GOOGLE_PLACE_ID_CONFIG_KEY = "revyu.google.place_id.v1";
@@ -142,14 +142,14 @@ export function isBusinessInfoConfigured(configs: OrgBusinessConfigs | null): bo
  * Stockage : `public.configs` (clé {@link ORG_CONFIGS_CONFIG_KEY}) sous forme de JSON:
  * `{ name, address, phone, defaultLanguage, placeId }`.
  *
- * @param {SupabaseClient} client Client Supabase authentifié.
+ * @param {DbClient} client Client de données authentifié.
  * @param {string} orgId Identifiant d'organisation (tenant).
  * @returns {Promise<OrgBusinessConfigs | null>} Configs, ou `null` si aucune entrée n'existe.
  * @example
- * const configs = await loadOrgBusinessConfigsForOrg(supabase, "org-123");
+ * const configs = await loadOrgBusinessConfigsForOrg(db, "org-123");
  */
 export async function loadOrgBusinessConfigsForOrg(
-  client: SupabaseClient,
+  client: DbClient,
   orgId: string,
 ): Promise<OrgBusinessConfigs | null> {
   const { data, error } = await client
@@ -172,7 +172,7 @@ export type SaveOrgBusinessConfigsResult = {
 };
 
 export async function saveOrgBusinessConfigsForOrgDetailed(
-  client: SupabaseClient,
+  client: DbClient,
   params: { orgId: string; gameId: string; configs: Partial<OrgBusinessConfigs> },
 ): Promise<SaveOrgBusinessConfigsResult> {
   const current = await loadOrgBusinessConfigsForOrg(client, params.orgId);
@@ -220,14 +220,14 @@ export async function saveOrgBusinessConfigsForOrgDetailed(
  *
  * La table `configs` est historisée via `version` : on écrit une nouvelle ligne à chaque modification.
  *
- * @param {SupabaseClient} client Client Supabase authentifié.
+ * @param {DbClient} client Client de données authentifié.
  * @param {{ orgId: string; gameId: string; configs: Partial<OrgBusinessConfigs> }} params Paramètres de sauvegarde.
  * @returns {Promise<boolean>} `true` si la sauvegarde a réussi, sinon `false`.
  * @example
- * await saveOrgBusinessConfigsForOrg(supabase, { orgId: "org-123", gameId: "game-456", configs: { name: "Revyu" } });
+ * await saveOrgBusinessConfigsForOrg(db, { orgId: "org-123", gameId: "game-456", configs: { name: "Revyu" } });
  */
 export async function saveOrgBusinessConfigsForOrg(
-  client: SupabaseClient,
+  client: DbClient,
   params: { orgId: string; gameId: string; configs: Partial<OrgBusinessConfigs> },
 ): Promise<boolean> {
   const result = await saveOrgBusinessConfigsForOrgDetailed(client, params);
@@ -240,13 +240,13 @@ export async function saveOrgBusinessConfigsForOrg(
  * La valeur est stockée dans `public.configs` sous une entrée "key/value"
  * (clé {@link GOOGLE_PLACE_ID_CONFIG_KEY}) afin de rester multi-tenant.
  *
- * @param {SupabaseClient} client Client Supabase authentifié.
+ * @param {DbClient} client Client de données authentifié.
  * @param {string} orgId Identifiant d'organisation (tenant).
  * @returns {Promise<string | null>} Place ID configuré, ou `null` si absent.
  * @example
- * const placeId = await loadGooglePlaceIdForOrg(supabase, "org-123");
+ * const placeId = await loadGooglePlaceIdForOrg(db, "org-123");
  */
-export async function loadGooglePlaceIdForOrg(client: SupabaseClient, orgId: string): Promise<string | null> {
+export async function loadGooglePlaceIdForOrg(client: DbClient, orgId: string): Promise<string | null> {
   const orgConfigs = await loadOrgBusinessConfigsForOrg(client, orgId);
   if (orgConfigs?.placeId) return orgConfigs.placeId;
 
@@ -273,17 +273,17 @@ export async function loadGooglePlaceIdForOrg(client: SupabaseClient, orgId: str
  * Si `placeId` est vide, la config est quand même écrite avec `{ placeId: null }` afin de permettre
  * une "suppression" logique.
  *
- * @param {SupabaseClient} client Client Supabase authentifié.
+ * @param {DbClient} client Client de données authentifié.
  * @param {{ orgId: string; gameId: string; placeId: string | null }} params Paramètres de sauvegarde.
  * @param {string} params.orgId Org id (tenant).
  * @param {string} params.gameId Un game id du tenant (requis par le schéma `configs.game_id NOT NULL`).
  * @param {string | null} params.placeId Place ID à stocker.
  * @returns {Promise<boolean>} `true` si la sauvegarde a réussi, sinon `false`.
  * @example
- * await saveGooglePlaceIdForOrg(supabase, { orgId: "org-123", gameId: "game-456", placeId: "ChIJ..." });
+ * await saveGooglePlaceIdForOrg(db, { orgId: "org-123", gameId: "game-456", placeId: "ChIJ..." });
  */
 export async function saveGooglePlaceIdForOrg(
-  client: SupabaseClient,
+  client: DbClient,
   params: { orgId: string; gameId: string; placeId: string | null },
 ): Promise<boolean> {
   const normalized = safeTrim(params.placeId);

@@ -35,7 +35,7 @@ import {
   type OnboardingContext,
 } from "../lib/onboarding";
 import { buildGoogleReviewUrl } from "../lib/orgConfigs";
-import { isSupabaseConfigured, supabase } from "../lib/supabaseClient";
+import { isDbConfigured, db } from "../lib/dbClient";
 import {
   AUTH_ALIAS_PATH,
   AUTH_CALLBACK_PATH,
@@ -161,13 +161,13 @@ function waitForBillingSync(delayMs: number): Promise<void> {
 /**
  * Recharge le snapshot billing jusqu'à confirmation Stripe de l'onboarding.
  *
- * @param {Parameters<typeof loadBillingSnapshot>[0]} client Client Supabase front authentifié.
+ * @param {Parameters<typeof loadBillingSnapshot>[0]} client Client de données front authentifié.
  * @param {Parameters<typeof loadBillingSnapshot>[1]} user Utilisateur connecté.
  * @param {readonly number[]} retryDelaysMs Délais cumulés entre les tentatives de lecture.
  * @returns {Promise<{ snapshot: BillingSnapshot | null; isReady: boolean }>} Snapshot le plus récent et indicateur de synchronisation réussie, y compris si le checkout est déjà marqué complété avant l'activation finale.
  * @throws {never} Ne lève pas d'erreur ; les échecs de lecture sont convertis en `snapshot: null`.
  * @example
- * const result = await loadOnboardingBillingSnapshotWithRetry(supabase, user, [0, 1200, 2400]);
+ * const result = await loadOnboardingBillingSnapshotWithRetry(db, user, [0, 1200, 2400]);
  */
 async function loadOnboardingBillingSnapshotWithRetry(
   client: Parameters<typeof loadBillingSnapshot>[0],
@@ -378,10 +378,10 @@ export const Onboarding = (): JSX.Element => {
 
   React.useEffect(() => {
     if (isProfileLoading) return;
-    const supabaseClient = supabase;
+    const dataClient = db;
 
-    if (!isSupabaseConfigured || !supabaseClient) {
-      setError("Supabase n'est pas configuré. Impossible de lancer l'onboarding.");
+    if (!isDbConfigured || !dataClient) {
+      setError("Base de données indisponible. Impossible de lancer l'onboarding.");
       setIsBootstrapping(false);
       return;
     }
@@ -397,7 +397,7 @@ export const Onboarding = (): JSX.Element => {
     setError(null);
     setIsBillingConfirmed(false);
 
-    loadOnboardingBootstrap(supabaseClient, user, window.localStorage, profile?.phone)
+    loadOnboardingBootstrap(dataClient, user, window.localStorage, profile?.phone)
       .then(async (bootstrap) => {
         if (!active) return;
         if (!bootstrap) {
@@ -419,7 +419,7 @@ export const Onboarding = (): JSX.Element => {
           } else if (firstIncompleteStepIndex >= 4) {
             nextStepIndex = 5;
           }
-          const billingSync = await loadOnboardingBillingSnapshotWithRetry(supabaseClient, user, [0]);
+          const billingSync = await loadOnboardingBillingSnapshotWithRetry(dataClient, user, [0]);
           nextBillingConfirmed = billingSync.isReady;
         }
 
@@ -466,11 +466,11 @@ export const Onboarding = (): JSX.Element => {
     if (stepIndex !== 5) return;
     if (stripeCallbackStatus !== "success") return;
     if (isBillingConfirmed) return;
-    if (!supabase || !user) return;
+    if (!db || !user) return;
 
     let active = true;
 
-    loadOnboardingBillingSnapshotWithRetry(supabase, user, [0, 1800])
+    loadOnboardingBillingSnapshotWithRetry(db, user, [0, 1800])
       .then((result) => {
         if (!active || !result.isReady) return;
         setIsBillingConfirmed(true);
@@ -582,7 +582,7 @@ export const Onboarding = (): JSX.Element => {
   };
 
   const handleNext = async () => {
-    if (!draft || !context || !supabase || !user) return;
+    if (!draft || !context || !db || !user) return;
 
     setError(null);
     setIsSubmitting(true);
@@ -592,7 +592,7 @@ export const Onboarding = (): JSX.Element => {
         if (!isBusinessStepComplete(draft.business)) {
           throw new Error("Complétez le nom, l'adresse, le téléphone et la langue par défaut.");
         }
-        await persistBusinessStep(supabase, context, draft.business);
+        await persistBusinessStep(db, context, draft.business);
         setStepIndex(1);
         return;
       }
@@ -605,7 +605,7 @@ export const Onboarding = (): JSX.Element => {
         if (!isGoogleStepComplete(nextGoogle)) {
           throw new Error("Ajoutez un Google Place ID ou une URL d'avis Google.");
         }
-        await persistGoogleStep(supabase, context, nextGoogle);
+        await persistGoogleStep(db, context, nextGoogle);
         setDraft((current) => (current ? { ...current, google: nextGoogle } : current));
         setStepIndex(2);
         return;
@@ -615,7 +615,7 @@ export const Onboarding = (): JSX.Element => {
         if (!isSocialStepComplete(draft.social)) {
           throw new Error("Renseignez au moins un réseau social ou un lien Tripadvisor.");
         }
-        await persistSocialStep(supabase, context, draft.social);
+        await persistSocialStep(db, context, draft.social);
         setStepIndex(3);
         return;
       }
@@ -624,7 +624,7 @@ export const Onboarding = (): JSX.Element => {
         if (!isWheelStepComplete(draft.wheel)) {
           throw new Error("Ajoutez au moins un gain valide avec un nom, une probabilité et un stock cohérent.");
         }
-        const nextSnapshot = await persistWheelStep(supabase, window.localStorage, context, draft.wheel);
+        const nextSnapshot = await persistWheelStep(db, window.localStorage, context, draft.wheel);
         setContext({ ...context, snapshot: nextSnapshot, gameId: nextSnapshot.gameId });
         setStepIndex(4);
         return;
@@ -635,7 +635,7 @@ export const Onboarding = (): JSX.Element => {
       }
 
       const billingSync = await loadOnboardingBillingSnapshotWithRetry(
-        supabase,
+        db,
         user,
         isBillingConfirmed ? [0] : ONBOARDING_BILLING_SYNC_RETRY_DELAYS_MS,
       );
@@ -644,7 +644,7 @@ export const Onboarding = (): JSX.Element => {
       }
       setIsBillingConfirmed(true);
 
-      const nextSnapshot = await finalizeOnboarding(supabase, window.localStorage, context, draft, user.id);
+      const nextSnapshot = await finalizeOnboarding(db, window.localStorage, context, draft, user.id);
       setContext({ ...context, snapshot: nextSnapshot, gameId: nextSnapshot.gameId });
       writeBillingPlanPreference(window.localStorage, draft.billingPlan);
       clearPersistedOnboardingDraft(window.localStorage, user.id, context);

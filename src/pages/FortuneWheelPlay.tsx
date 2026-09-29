@@ -7,8 +7,8 @@ import { API_BASE_URL, gamesAPI } from "../lib/apiClient";
 /**
  * Page `/play` : affiche le jeu en iframe plein écran, basé sur un HTML standalone (`/fortune-wheel.html`).
  *
- * Le lien public reste volontairement court (`/play?gameId=...`) ; la configuration
- * Supabase publique nécessaire au HTML standalone est semée côté navigateur avant usage.
+ * Le lien public reste volontairement court (`/play?gameId=...`) ; l'URL du backend est
+ * transmise au HTML standalone via le paramètre `api`.
  *
  * @returns {JSX.Element} L'iframe plein écran du jeu.
  * @throws {Error} Si le composant est rendu en dehors d'un `Router` (contexte `react-router-dom` manquant).
@@ -26,7 +26,7 @@ export const FortuneWheelPlay = (): JSX.Element => {
     nextParams.set("api", API_BASE_URL);
 
     for (const [key, value] of params.entries()) {
-      if (key === "gameId" || key === "sbUrl" || key === "sbAnonKey" || key === "api") continue;
+      if (key === "gameId" || key === "api") continue;
       nextParams.append(key, value);
     }
 

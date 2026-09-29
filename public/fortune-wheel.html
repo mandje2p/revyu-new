@@ -949,26 +949,6 @@
         return raw ? String(raw).replace(/\/+$/, "") : "";
       }
 
-      function getRuntimeSbUrl() {
-        return getUrlParam("sbUrl") || window.__SB_URL || (function () {
-          try {
-            return localStorage.getItem("revyu.public.supabase.url");
-          } catch {
-            return null;
-          }
-        })();
-      }
-
-      function getRuntimeSbAnonKey() {
-        return getUrlParam("sbAnonKey") || window.__SB_ANON_KEY || (function () {
-          try {
-            return localStorage.getItem("revyu.public.supabase.anonKey");
-          } catch {
-            return null;
-          }
-        })();
-      }
-
       /* ════════════════════════════════════════════════
          CONFIGURATION
       ════════════════════════════════════════════════ */
@@ -1719,7 +1699,7 @@
           let emailSent = false;
           let apiError = null;
           try {
-            // 1) Log du gain dans Supabase via l'edge function
+            // 1) Enregistrement du gain via le backend (/api/log-spin)
             const spinResult = await trackWin(
               {
                 prize: CONFIG.segments[prizeIndex]?.label,
@@ -1887,7 +1867,7 @@
       });
 
       /* ════════════════════════════════════════════════
-         SUPABASE INTEGRATION
+         BACKEND INTEGRATION (MySQL)
       ════════════════════════════════════════════════ */
       let LAST_WIN_ID = null;
 

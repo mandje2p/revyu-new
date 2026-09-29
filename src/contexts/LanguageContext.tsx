@@ -243,7 +243,7 @@ const translations: Translations = {
 
     // Users Page
     'users.title': 'My Users',
-    'users.subtitle': 'Search, filter and follow gains synced from Supabase.',
+    'users.subtitle': 'Search, filter and follow gains synced from your database.',
     'users.filterAll': 'All users',
     'users.filterWithGains': 'With gains',
     'users.filterWithoutGains': 'Without gain',
@@ -283,14 +283,14 @@ const translations: Translations = {
 
     // Error Messages
     'error.unexpected': 'Unexpected error.',
-    'error.supabaseNotConfigured': 'Supabase is not configured.',
-    'error.billingNotConfigured': 'Supabase is not configured to load billing.',
+    'error.dbNotConfigured': 'The database is not configured.',
+    'error.billingNotConfigured': 'Billing could not be loaded.',
     'error.billingLoadFailed': 'Unable to load billing.',
     'error.sessionInvalid': 'Invalid or expired session.',
     'error.stripPortalFailed': 'Unable to open Stripe portal.',
     'error.stripeCheckoutFailed': 'Unable to open Stripe.',
     'error.emailUpdateFailed': 'Unable to update email.',
-    'error.emailRateLimit': 'Too many attempts. Supabase blocks email changes for ~1 hour. Try again later or use another browser.',
+    'error.emailRateLimit': 'Too many attempts. Email changes are blocked for ~1 hour. Try again later or use another browser.',
     'error.googlePlacesSyncFailed': 'Unable to sync Google Places.',
     'error.googlePlacesSyncHttp': 'Error syncing Google Places (HTTP {status})',
     'error.googlePlaceIdSaveFailed': 'Unable to save the Google Place ID.',
@@ -377,7 +377,7 @@ const translations: Translations = {
     'customization.savedError': 'Error saving settings.',
 
     // Settings Page
-    'settings.description': 'Manage your profile, security, and Stripe billing synced in Supabase.',
+    'settings.description': 'Manage your profile, security, and Stripe billing.',
     'settings.profileSection.title': 'Admin Profile',
     'settings.profileSection.description': 'Account identity and contact details visible in your premium space.',
     'settings.profileSection.save': 'Save Changes',
@@ -390,7 +390,7 @@ const translations: Translations = {
     'settings.profile.fullName': 'Full Name',
     'settings.profile.email': 'Email Address',
     'settings.email.title': 'Change Email Address',
-    'settings.email.description': 'Enter a new address: Supabase will send a confirmation link to this address to validate the change.',
+    'settings.email.description': 'Enter a new address: it will become your login email.',
     'settings.email.placeholder': 'new@address.com',
     'settings.email.update': 'Update',
     'settings.email.updating': 'Sending...',
@@ -756,7 +756,7 @@ const translations: Translations = {
 
     // Users Page
     'users.title': 'Mes utilisateurs',
-    'users.subtitle': 'Recherche, segmentation et export de la base joueurs connectée à Supabase, sans casser la pagination ni les filtres métier.',
+    'users.subtitle': 'Recherche, segmentation et export de la base joueurs de votre établissement, sans casser la pagination ni les filtres métier.',
     'users.filterAll': 'Tous les utilisateurs',
     'users.filterWithGains': 'Avec gains',
     'users.filterWithoutGains': 'Sans gain',
@@ -796,14 +796,14 @@ const translations: Translations = {
 
     // Error Messages
     'error.unexpected': 'Erreur inattendue.',
-    'error.supabaseNotConfigured': 'Supabase n\'est pas configuré.',
-    'error.billingNotConfigured': 'Supabase n\'est pas configuré pour charger la facturation.',
+    'error.dbNotConfigured': 'La base de données n\'est pas configurée.',
+    'error.billingNotConfigured': 'Impossible de charger la facturation.',
     'error.billingLoadFailed': 'Impossible de charger la facturation.',
     'error.sessionInvalid': 'Session invalide ou expirée.',
     'error.stripPortalFailed': 'Impossible d\'ouvrir le portail Stripe.',
     'error.stripeCheckoutFailed': 'Impossible d\'ouvrir Stripe.',
     'error.emailUpdateFailed': 'Impossible de mettre à jour l\'e-mail.',
-    'error.emailRateLimit': 'Trop de tentatives. Supabase bloque les changements d\'e-mail pendant ~1 heure. Réessaie plus tard ou utilise un autre navigateur.',
+    'error.emailRateLimit': 'Trop de tentatives. Les changements d\'e-mail sont bloqués pendant ~1 heure. Réessaie plus tard ou utilise un autre navigateur.',
     'error.googlePlacesSyncFailed': 'Impossible de synchroniser Google Places.',
     'error.googlePlacesSyncHttp': 'Erreur lors de la synchronisation Google Places (HTTP {status})',
     'error.googlePlaceIdSaveFailed': 'Impossible de sauvegarder le Google Place ID',
@@ -890,7 +890,7 @@ const translations: Translations = {
     'customization.savedError': 'Erreur lors de l\'enregistrement des paramètres.',
 
     // Settings Page
-    'settings.description': 'Gérez votre profil, votre sécurité et la facturation Stripe synchronisée dans Supabase.',
+    'settings.description': 'Gérez votre profil, votre sécurité et la facturation Stripe.',
     'settings.profileSection.title': 'Profil administrateur',
     'settings.profileSection.description': 'Identité du compte et coordonnées visibles dans votre espace premium.',
     'settings.profileSection.save': 'Enregistrer les modifications',
@@ -903,7 +903,7 @@ const translations: Translations = {
     'settings.profile.fullName': 'Nom complet',
     'settings.profile.email': 'Adresse e-mail',
     'settings.email.title': 'Changer d\'adresse e-mail',
-    'settings.email.description': 'Saisissez une nouvelle adresse : Supabase enverra un lien de confirmation à cette adresse pour valider le changement.',
+    'settings.email.description': 'Saisissez une nouvelle adresse : elle deviendra votre identifiant de connexion.',
     'settings.email.placeholder': 'nouvelle@adresse.fr',
     'settings.email.update': 'Mettre à jour',
     'settings.email.updating': 'Envoi...',
@@ -1232,7 +1232,7 @@ const translations: Translations = {
 
     // Users Page
     'users.title': 'Mis Usuarios',
-    'users.subtitle': 'Búsqueda, segmentación y exportación de la base de jugadores conectada a Supabase.',
+    'users.subtitle': 'Búsqueda, segmentación y exportación de la base de jugadores de tu establecimiento.',
     'users.filterAll': 'Todos los usuarios',
     'users.filterWithGains': 'Con ganancias',
     'users.filterWithoutGains': 'Sin ganancia',
@@ -1272,8 +1272,8 @@ const translations: Translations = {
 
     // Error Messages
     'error.unexpected': 'Error inesperado.',
-    'error.supabaseNotConfigured': 'Supabase no está configurado.',
-    'error.billingNotConfigured': 'Supabase no está configurado para cargar la facturación.',
+    'error.dbNotConfigured': 'La base de datos no está configurada.',
+    'error.billingNotConfigured': 'No se pudo cargar la facturación.',
     'error.billingLoadFailed': 'No se puede cargar la facturación.',
     'error.sessionInvalid': 'Sesión no válida o expirada.',
     'error.stripPortalFailed': 'No se puede abrir el portal de Stripe.',
@@ -1366,7 +1366,7 @@ const translations: Translations = {
     'customization.savedError': 'Error al guardar la configuración.',
 
     // Settings Page
-    'settings.description': 'Administra tu perfil, seguridad y facturación de Stripe sincronizada en Supabase.',
+    'settings.description': 'Administra tu perfil, seguridad y facturación de Stripe .',
     'settings.profileSection.title': 'Perfil de Administrador',
     'settings.profileSection.description': 'Identidad de la cuenta y detalles de contacto visibles en tu espacio premium.',
     'settings.profileSection.save': 'Guardar Cambios',
@@ -1379,7 +1379,7 @@ const translations: Translations = {
     'settings.profile.fullName': 'Nombre Completo',
     'settings.profile.email': 'Dirección de Correo',
     'settings.email.title': 'Cambiar Dirección de Correo',
-    'settings.email.description': 'Ingresa una nueva dirección: Supabase enviará un enlace de confirmación a esta dirección para validar el cambio.',
+    'settings.email.description': 'Ingresa una nueva dirección: se convertirá en tu identificador de acceso.',
     'settings.email.placeholder': 'nuevo@direccion.es',
     'settings.email.update': 'Actualizar',
     'settings.email.updating': 'Enviando...',
