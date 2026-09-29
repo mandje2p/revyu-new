@@ -1,4 +1,4 @@
-import { clearToken, decodeToken, getStoredToken, storeToken } from "./apiClient";
+import { API_BASE_URL, clearToken, decodeToken, getStoredToken, storeToken } from "./apiClient";
 
 /**
  * Client compatible avec le sous-ensemble de l'API `@supabase/supabase-js` utilisé par l'app,
@@ -8,7 +8,6 @@ import { clearToken, decodeToken, getStoredToken, storeToken } from "./apiClient
  * lisant/écrivant dans MySQL au lieu de Supabase.
  */
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:3001";
 
 export type ApiDbError = { message: string; code?: string; details?: string | null; hint?: string | null };
 export type ApiDbResponse<T = any> = { data: T | null; error: ApiDbError | null; count?: number | null; status?: number };

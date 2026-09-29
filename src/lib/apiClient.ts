@@ -3,7 +3,8 @@
  * Handles authentication with JWT tokens and API requests with automatic token injection
  */
 
-export const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:3001";
+// En production (Vercel), le backend est servi sur le même domaine (/api/* → api/server.ts).
+export const API_BASE_URL: string = import.meta.env.VITE_API_URL ?? (import.meta.env.PROD ? "" : "http://localhost:3001");
 const AUTH_TOKEN_KEY = "authToken";
 
 export interface User {
