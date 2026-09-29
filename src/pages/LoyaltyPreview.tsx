@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useTheme } from "../contexts/ThemeContext";
 import { useLanguage } from "../contexts/LanguageContext";
-import { Card, CardContent } from "../components/ui/card";
-import { Button } from "../components/ui/button";
-import { PremiumHero, PremiumPage } from "../components/PremiumPage";
-import { CopyIcon, DownloadIcon, ExternalLinkIcon } from "lucide-react";
+import { Button, Card, CardTitle, NinaPage, PageHeader, WheelSpinPreview } from "../components/nina";
+import { useStaggeredReveal } from "../hooks/useStaggeredReveal";
+import { CheckIcon, CopyIcon, DownloadIcon, ExternalLinkIcon, PlayIcon } from "lucide-react";
+import { buildQrCodePdf } from "../lib/qrPdf";
+import { loadSelectedGameSnapshot, type AdminGameSnapshot } from "../lib/adminGame";
+import { loadOrgBusinessConfigsForOrg } from "../lib/orgConfigs";
 import QRCode from "qrcode";
 import { getGameIdFromStorage, resolvePlayLink } from "../lib/playLink";
 import { isDbConfigured, db } from "../lib/dbClient";
@@ -28,9 +29,11 @@ import { useAuth } from "../hooks/useAuth";
  * <Route path="/loyalty/preview" element={<LoyaltyPreview />} />
  */
 export const LoyaltyPreview = (): JSX.Element => {
-  const { currentTheme } = useTheme();
   const { t } = useLanguage();
+  const reveal = useStaggeredReveal();
   const { user, session } = useAuth();
+  const [previewSnapshot, setPreviewSnapshot] = useState<AdminGameSnapshot | null>(null);
+  const [placeName, setPlaceName] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [qrCodeDataUrl, setQrCodeDataUrl] = useState<string | null>(null);
   const [qrCodeError, setQrCodeError] = useState<string | null>(null);
@@ -176,6 +179,42 @@ export const LoyaltyPreview = (): JSX.Element => {
     anchor.click();
   };
 
+  /**
+   * Télécharge le QR code au format PDF (page A5, QR code centré).
+   */
+  const handleDownloadQrCodePdf = async () => {
+    if (!qrCodeDataUrl) return;
+    try {
+      const blob = await buildQrCodePdf(qrCodeDataUrl);
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = "qr-code.pdf";
+      anchor.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch {
+      setQrCodeError("Impossible de générer le PDF.");
+    }
+  };
+
+  // Aperçu téléphone : lecture seule du jeu sélectionné et du nom de l'établissement.
+  useEffect(() => {
+    if (!isDbConfigured || !db || typeof window === "undefined") return;
+    const client = db;
+    let cancelled = false;
+    loadSelectedGameSnapshot(client, window.localStorage)
+      .then(async (snapshot) => {
+        if (cancelled || !snapshot) return;
+        setPreviewSnapshot(snapshot);
+        const configs = await loadOrgBusinessConfigsForOrg(client, snapshot.orgId);
+        if (!cancelled) setPlaceName(configs?.name ?? null);
+      })
+      .catch(() => null);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const handleOpenPortal = useCallback(async () => {
     if (!session?.access_token) {
       setPortalError("Session invalide : reconnectez-vous pour gérer votre abonnement.");
@@ -198,106 +237,120 @@ export const LoyaltyPreview = (): JSX.Element => {
   }, [hasPortalAccess, session?.access_token]);
 
   return (
-    <PremiumPage>
-      <PremiumHero
+    <NinaPage>
+      <PageHeader
+        {...reveal()}
+        eyebrow="Performance"
         title={t('loyaltyPreview.title')}
         description={t('loyaltyPreview.description')}
       />
 
-      <div className="rounded-[28px] bg-[#fdf1e5] p-4 sm:p-6">
-      <div className="space-y-6">
-        <Card style={{ backgroundColor: currentTheme.colors.cardBackground }}>
-          <CardContent className="p-6 space-y-4">
+      <div className="flex flex-col gap-4">
+        {isTrialExpired ? (
+          <Card {...reveal()} tone="field" role="alert" data-testid="trial-expired-banner" className="bg-nina-tint">
+            <p className="text-[16px] font-bold text-nina-bordeaux">Période d'essai expirée</p>
+            <p className="mt-1 text-[14px] leading-relaxed text-nina-muted">
+              Vos 7 jours d'essai sont terminés. Pour relancer votre jeu, copier le lien ou télécharger le QR code, souscrivez à un abonnement via le portail Stripe ci-dessous.
+            </p>
+            {portalError ? <p className="mt-2 text-[14px] font-semibold text-nina-bordeaux">{portalError}</p> : null}
+            <Button className="mt-4" onClick={() => void handleOpenPortal()} disabled={isPortalLoading || !hasPortalAccess}>
+              <ExternalLinkIcon className="h-4 w-4" strokeWidth={2.5} />
+              {isPortalLoading ? t('loyaltyPreview.portalOpening') : "Changer d'abonnement via Stripe"}
+            </Button>
+          </Card>
+        ) : (
+          <Card {...reveal()} tone="bordeaux" className="flex items-center gap-4 py-6">
+            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-nina-card text-nina-bordeaux">
+              <CheckIcon className="h-5 w-5" strokeWidth={3} />
+            </span>
             <div>
-              <div className="text-[#2d2d2d] text-[13px] font-semibold">{t('loyaltyPreview.gameReady')}</div>
-              <div className="text-[#6b7280] text-[12px] mt-1">
-                {t('loyaltyPreview.shareDesc')}
-              </div>
+              <div className="font-display text-[24px] leading-tight">{t('loyaltyPreview.gameReady')}</div>
+              <div className="mt-1 text-[14px] text-nina-tint">{t('loyaltyPreview.shareDesc')}</div>
             </div>
+          </Card>
+        )}
 
-            <div className="border-0 border-solid border-black bg-[#f4e8d7] text-[#791F1D] rounded-[16px] p-4">
-              <div className="text-[#2d2d2d] text-[12px] font-medium">
-                {t('loyaltyPreview.clickLink')}
-              </div>
-              <div className="text-[#6b7280] text-[14px] mt-2">{t('loyaltyPreview.gameLink')}</div>
-              <div className="mt-2 flex items-center gap-2 bg-white border border-gray-200 rounded-[12px] px-3 py-2">
-                <div className="text-[14px] text-[#2d2d2d] truncate flex-1 font-mono">{link}</div>
-                <button
-                  type="button"
-                  onClick={handleCopy}
-                  disabled={isTrialExpired}
-                  className="p-1 rounded hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed"
-                  aria-label="Copier le lien du jeu"
-                  title={isTrialExpired ? "Indisponible pendant l'essai expiré" : "Copier le lien du jeu"}
-                >
-                  <CopyIcon className="w-4 h-4 text-[#6b7280]" />
-                </button>
-              </div>
-              {copied && <div className="text-[14px] text-green-700 mt-2">{t('loyaltyPreview.linkCopied')}</div>}
-            </div>
+        <Card {...reveal()}>
+          <CardTitle className="mb-4">{t('loyaltyPreview.gameLink')}</CardTitle>
+          <div className="flex items-center gap-2 rounded-full bg-nina-field py-1.5 pl-5 pr-1.5">
+            <div className="min-w-0 flex-1 truncate font-mono text-[14px] text-nina-ink">{link}</div>
+            <Button
+              size="sm"
+              onClick={handleCopy}
+              disabled={isTrialExpired}
+              aria-label="Copier le lien du jeu"
+              title={isTrialExpired ? "Indisponible pendant l'essai expiré" : "Copier le lien du jeu"}
+            >
+              {copied ? <CheckIcon className="h-4 w-4" strokeWidth={3} /> : <CopyIcon className="h-4 w-4" strokeWidth={2.5} />}
+              {copied ? t('loyaltyPreview.linkCopied') : "Copier"}
+            </Button>
+          </div>
+        </Card>
 
-            <div className="border-0 border-solid border-black bg-[#f4e7d7] text-[#791F1D] rounded-[16px] p-4 flex items-center justify-between gap-4">
-              <div className="flex items-center gap-4">
-                <div className="w-[110px] h-[110px] bg-white border border-gray-200 flex items-center justify-center">
-                  {qrCodeDataUrl ? (
-                    <img src={qrCodeDataUrl} alt="QR code du jeu" className="w-[96px] h-[96px] object-contain" />
-                  ) : (
-                    <div className="w-[88px] h-[88px] bg-gray-100 rounded" aria-label="QR code en cours de génération" />
-                  )}
-                </div>
-                <div>
-                  <div className="text-[12px] font-medium text-[#2d2d2d]">{t('loyaltyPreview.downloadQr')}</div>
-                  {qrCodeError ? <div className="text-[14px] text-red-600 mt-1">{qrCodeError}</div> : null}
-                </div>
-              </div>
-              <button
-                type="button"
+        <Card {...reveal()} className="flex flex-col items-start gap-6 sm:flex-row sm:items-center">
+          <div className="grid h-[150px] w-[150px] shrink-0 place-items-center rounded-[22px] bg-white">
+            {qrCodeDataUrl ? (
+              <img src={qrCodeDataUrl} alt="QR code du jeu" className="h-[128px] w-[128px] object-contain" />
+            ) : (
+              <div className="h-[120px] w-[120px] rounded-[12px] bg-nina-field" aria-label="QR code en cours de génération" />
+            )}
+          </div>
+          <div>
+            <h2 className="font-display text-[22px] font-normal leading-tight">QR code</h2>
+            <p className="mt-1 text-[14px] text-nina-muted">{t('loyaltyPreview.downloadQr')}</p>
+            {qrCodeError ? <p className="mt-1 text-[14px] font-semibold text-nina-bordeaux">{qrCodeError}</p> : null}
+            <div className="mt-4 flex flex-wrap gap-2">
+              <Button
+                variant="secondary"
                 onClick={handleDownloadQrCode}
                 disabled={!qrCodeDataUrl || isTrialExpired}
-                className="p-2 rounded hover:bg-[#f3e2cf] disabled:opacity-40 disabled:cursor-not-allowed"
                 aria-label="Télécharger le QR code"
                 title={isTrialExpired ? "Indisponible pendant l'essai expiré" : "Télécharger le QR code"}
               >
-                <DownloadIcon className="w-5 h-5 text-black" />
-              </button>
-            </div>
-
-            <div className="flex flex-col items-center gap-3 pt-2">
-              {isTrialExpired ? (
-                <div
-                  role="alert"
-                  data-testid="trial-expired-banner"
-                  className="w-full max-w-[420px] rounded-[16px] border border-orange-300 bg-orange-50 p-4 text-left"
-                >
-                  <p className="text-[13px] font-semibold text-[#2d2d2d]">Période d'essai expirée</p>
-                  <p className="mt-1 text-[14px] leading-5 text-[#6b7280]">
-                    Vos 7 jours d'essai sont terminés. Pour relancer votre jeu, copier le lien ou télécharger le QR code, souscrivez à un abonnement via le portail Stripe ci-dessous.
-                  </p>
-                  {portalError ? <p className="mt-2 text-[14px] text-rose-700">{portalError}</p> : null}
-                  <Button
-                    type="button"
-                    onClick={() => void handleOpenPortal()}
-                    disabled={isPortalLoading || !hasPortalAccess}
-                    className="app-shell-button mt-3 h-auto w-full px-6 py-2 text-[12px]"
-                  >
-                    <ExternalLinkIcon className="mr-2 h-4 w-4" />
-                    {isPortalLoading ? t('loyaltyPreview.portalOpening') : "Changer d'abonnement via Stripe"}
-                  </Button>
-                </div>
-              ) : null}
+                <DownloadIcon className="h-4 w-4" strokeWidth={2.5} />
+                PNG
+              </Button>
               <Button
-                onClick={() => window.open(link, "_blank", "noopener,noreferrer")}
-                disabled={isTrialExpired}
-                className="app-shell-button h-auto w-full max-w-[420px] px-10 py-3 disabled:opacity-50 disabled:cursor-not-allowed"
-                title={isTrialExpired ? "Indisponible pendant l'essai expiré" : undefined}
+                variant="secondary"
+                onClick={() => void handleDownloadQrCodePdf()}
+                disabled={!qrCodeDataUrl || isTrialExpired}
+                aria-label="Télécharger le QR code en PDF"
+                title={isTrialExpired ? "Indisponible pendant l'essai expiré" : "Télécharger le QR code en PDF"}
               >
-                {t('loyaltyPreview.testGame')}
+                <DownloadIcon className="h-4 w-4" strokeWidth={2.5} />
+                PDF
               </Button>
             </div>
-          </CardContent>
+          </div>
+        </Card>
+
+        <Card {...reveal()} tone="sand" className="flex flex-col items-center gap-6 py-8">
+          <div className="w-[250px] rounded-[40px] bg-nina-ink p-2.5">
+            <div className="flex min-h-[470px] flex-col items-center rounded-[32px] bg-nina-field px-4 pb-4 pt-6">
+              <div className="flex items-center gap-2">
+                <span className="grid h-7 w-7 place-items-center rounded-full bg-nina-bordeaux font-display text-[14px] text-nina-card">N</span>
+                <span className="font-display text-[16px]">{placeName ?? "Votre établissement"}</span>
+              </div>
+              <div className="mt-5 text-center font-display text-[19px] leading-tight">Tournez la roue et gagnez</div>
+              <div className="mt-4 w-full">
+                <WheelSpinPreview snapshot={previewSnapshot} logoDataUrl={previewSnapshot?.branding.logoDataUrl ?? null} size={210} showSpinButton={false} />
+              </div>
+              <div className="mt-auto flex h-11 w-full items-center justify-center rounded-full bg-nina-bordeaux text-[14px] font-bold text-nina-card">
+                Jouer
+              </div>
+            </div>
+          </div>
+          <Button
+            onClick={() => window.open(link, "_blank", "noopener,noreferrer")}
+            disabled={isTrialExpired}
+            title={isTrialExpired ? "Indisponible pendant l'essai expiré" : undefined}
+            className="h-12 px-7 text-[15px]"
+          >
+            <PlayIcon className="h-4 w-4" fill="currentColor" strokeWidth={2.5} />
+            {t('loyaltyPreview.testGame')}
+          </Button>
         </Card>
       </div>
-      </div>
-    </PremiumPage>
+    </NinaPage>
   );
 };

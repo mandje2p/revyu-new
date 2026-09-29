@@ -1,21 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useTheme } from "../contexts/ThemeContext";
 import { useLanguage } from "../contexts/LanguageContext";
-import { Card, CardContent } from "../components/ui/card";
-import { Button } from "../components/ui/button";
-import { PremiumHero, PremiumPage } from "../components/PremiumPage";
+import { Button, Card, CardTitle, NinaPage, PageHeader, SegmentedControl, Tag, WheelSpinPreview, ninaButtonClasses } from "../components/nina";
+import { useStaggeredReveal } from "../hooks/useStaggeredReveal";
 import { useToast } from "../components/Toast";
-import { WheelPreview } from "../components/WheelPreview";
-import { resolvePlayLink } from "../lib/playLink";
-import { UploadCloudIcon } from "lucide-react";
+import { UploadIcon } from "lucide-react";
 import { loadSelectedGameSnapshot, saveThemeAndBranding, syncSnapshotToLocalStorage, type AdminGameSnapshot } from "../lib/adminGame";
 import { isDbConfigured, db } from "../lib/dbClient";
-
-type GameChoice = {
-  id: string;
-  title: string;
-  image: string;
-};
 
 type ColorFieldProps = {
   label: string;
@@ -301,8 +291,8 @@ const isAllowedLogoDataUrl = (value: unknown): value is string =>
  * <Route path="/loyalty/customization" element={<LoyaltyCustomization />} />
  */
 export const LoyaltyCustomization = (): JSX.Element => {
-  const { currentTheme } = useTheme();
   const { t } = useLanguage();
+  const reveal = useStaggeredReveal();
   const { pushToast } = useToast();
   const [segmentColor, setSegmentColor] = useState("#ff0000");
   const [lossSegmentColor, setLossSegmentColor] = useState("#ffffff");
@@ -493,13 +483,6 @@ export const LoyaltyCustomization = (): JSX.Element => {
     return () => window.clearTimeout(timer);
   }, [logoDataUrl, pageTint, remoteSnapshot, segmentColor, lossSegmentColor, bulbColor, outlineColor]);
 
-  const games = useMemo<GameChoice[]>(
-    () => [
-      { id: "wheel", title: t("game.wheel.name") || "FORTUNE WHEEL", image: "/roue.png" },
-    ],
-    [t],
-  );
-
   const handleHexTextChange = (next: string, setText: (value: string) => void, setColor: (value: string) => void) => {
     setText(next);
     if (!isHexColor(next)) return;
@@ -534,89 +517,89 @@ export const LoyaltyCustomization = (): JSX.Element => {
     setLogoDataUrl(null);
   };
 
+  const handleSave = async () => {
+    if (!isDbConfigured || !db || !remoteSnapshot) return;
+    try {
+      await saveThemeAndBranding(db, window.localStorage, remoteSnapshot, {
+        theme: {
+          wheel: bulbColor,
+          segment: segmentColor,
+          lossSegment: lossSegmentColor,
+          page: pageTint,
+          bulbs: bulbColor,
+          outline: outlineColor,
+        },
+        branding: { logoDataUrl },
+      });
+      pushToast({ message: t("customization.savedSuccess"), tone: "success" });
+    } catch (error) {
+      pushToast({ message: t("customization.savedError"), tone: "error" });
+    }
+  };
+
   return (
-    <PremiumPage>
-      <PremiumHero
+    <NinaPage>
+      <PageHeader
+        {...reveal()}
+        eyebrow="Performance"
         title={t("customization.title")}
         description={t("customization.description")}
-        className="px-5 py-4 sm:px-6 sm:py-5"
+        actions={<Button onClick={handleSave}>{t("customization.save")}</Button>}
       />
 
-      <div className="rounded-[28px] bg-[#fdf1e5] p-4 sm:p-5">
-      <div className="space-y-4">
-        <Card style={{ backgroundColor: currentTheme.colors.cardBackground }}>
-          <CardContent className="p-8">
-            <div className="flex items-start justify-between mb-4">
-              <div>
-                <h2 className="text-[#2d2d2d] text-[16px] font-semibold mb-1">{t("customization.title")}</h2>
-                <p className="text-[#6b7280] text-[12px] mb-0">{t("customization.instructions")}</p>
-              </div>
-              <button
-                onClick={async () => {
-                  if (!isDbConfigured || !db || !remoteSnapshot) return;
-                  try {
-                    await saveThemeAndBranding(db, window.localStorage, remoteSnapshot, {
-                      theme: {
-                        wheel: bulbColor,
-                        segment: segmentColor,
-                        lossSegment: lossSegmentColor,
-                        page: pageTint,
-                        bulbs: bulbColor,
-                        outline: outlineColor,
-                      },
-                      branding: { logoDataUrl },
-                    });
-                    pushToast({ message: t("customization.savedSuccess"), tone: "success" });
-                  } catch (error) {
-                    pushToast({ message: t("customization.savedError"), tone: "error" });
-                  }
-                }}
-                className="ml-4 rounded-full bg-[#791F1D] px-6 py-2 text-[14px] font-semibold text-white whitespace-nowrap"
-              >
-                {t("customization.save")}
-              </button>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:items-start">
-              {/* LEFT: Game Selection & Preview */}
-              <div className="flex justify-center rounded-[18px] bg-white p-6 pb-4">
-                <div>
-                  <WheelPreview snapshot={remoteSnapshot} logoDataUrl={logoDataUrl} />
-                </div>
-              </div>
-
-              {/* RIGHT: Logo Upload */}
-              <div className="space-y-2 flex flex-col">
-                <div>
-                  <div className="text-[13px] font-semibold text-[#2d2d2d] mb-1">{t("customization.personalizeTitle")}</div>
-                  <p className="text-[13px] text-[#6b7280] text-xs">{t("customization.personalizeDesc")}</p>
-                </div>
-                <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-[18px] border border-dashed border-[#8B4545]/40 bg-[#fdf1e5] p-6 text-center transition hover:border-[#8B4545] hover:bg-[#f7e6d2]">
-                  {logoDataUrl ? (
-                    <>
-                      <img src={logoDataUrl} alt="Logo" className="h-14 w-14 rounded-full border border-[#E8DFD4] bg-white object-contain" />
-                      <span className="text-[13px] font-semibold text-[#8B4545]">{t("customization.replaceLogo")}</span>
-                    </>
-                  ) : (
-                    <>
-                      <UploadCloudIcon className="h-6 w-6 text-[#8B4545]" />
-                      <span className="text-[13px] font-semibold text-[#8B4545]">{t("customization.selectLogo")}</span>
-                      <span className="text-[10px] text-[#6b7280]">{t("customization.logoRequirements")}</span>
-                    </>
-                  )}
-                  <input ref={logoInputRef} id="logo-file-input" data-testid="logo-file-input" type="file" accept="image/png,image/jpeg,image/webp,image/gif" className="sr-only" onChange={handleLogoFileChange} />
-                </label>
-                {logoDataUrl ? (
-                  <button type="button" onClick={handleRemoveLogo} className="w-full rounded-full border border-[#E8DFD4] px-4 py-2 text-[12px] font-medium text-[#8B4545] transition hover:bg-[#fdf1e5]">
-                    {t("customization.removeLogo")}
-                  </button>
-                ) : null}
-              </div>
-            </div>
-          </CardContent>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <Card {...reveal("lg:col-span-7 flex items-center justify-center")}>
+          <WheelSpinPreview snapshot={remoteSnapshot} logoDataUrl={logoDataUrl} />
         </Card>
+
+        <div className="flex flex-col gap-4 lg:col-span-5">
+          <Card {...reveal()}>
+            <CardTitle>Type de jeu</CardTitle>
+            <SegmentedControl
+              ariaLabel="Type de jeu"
+              className="w-full [&>button]:flex-1 [&>button]:justify-center"
+              value="wheel"
+              onChange={() => undefined}
+              options={[
+                { value: "wheel", label: "Roue de la fortune" },
+                { value: "scratch", label: "Carte à gratter", disabled: true, badge: <Tag tone="neutral" className="bg-nina-card px-2 py-0.5 text-[11px]">Bientôt</Tag> },
+              ]}
+            />
+          </Card>
+
+          <Card {...reveal()}>
+            <CardTitle className="mb-1">Logo</CardTitle>
+            <p className="mb-5 text-[14px] text-nina-muted">{t("customization.personalizeDesc")}</p>
+            <div className="flex items-center gap-4 rounded-[22px] bg-nina-field p-4">
+              <span className="grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-full bg-nina-card font-display text-[26px] text-nina-bordeaux">
+                {logoDataUrl ? <img src={logoDataUrl} alt="Logo" className="h-full w-full object-contain" /> : "N"}
+              </span>
+              <div className="min-w-0">
+                <div className="text-[15px] font-bold">{logoDataUrl ? "Logo actuel" : "Aucun logo"}</div>
+                <div className="text-[13px] text-nina-muted">{t("customization.logoRequirements")}</div>
+              </div>
+            </div>
+            <div className="mt-4 grid grid-cols-2 gap-2">
+              <label className={`${ninaButtonClasses("primary")} cursor-pointer focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-nina-bordeaux`}>
+                <UploadIcon className="h-4 w-4" strokeWidth={2.75} />
+                {logoDataUrl ? "Remplacer" : "Téléverser"}
+                <input
+                  ref={logoInputRef}
+                  id="logo-file-input"
+                  data-testid="logo-file-input"
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/gif"
+                  className="sr-only"
+                  onChange={handleLogoFileChange}
+                />
+              </label>
+              <Button variant="secondary" onClick={handleRemoveLogo} disabled={!logoDataUrl}>
+                Retirer
+              </Button>
+            </div>
+          </Card>
+        </div>
       </div>
-      </div>
-    </PremiumPage>
+    </NinaPage>
   );
 };

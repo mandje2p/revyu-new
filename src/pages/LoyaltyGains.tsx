@@ -1,14 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useTheme } from "../contexts/ThemeContext";
 import { useLanguage } from "../contexts/LanguageContext";
 import { useToast } from "../components/Toast";
-import { Card, CardContent } from "../components/ui/card";
-import { Button } from "../components/ui/button";
-import { ToggleSwitch } from "../components/ui/toggle-switch";
-import { LiquidToggle, GooeyFilter } from "../components/ui/liquid-toggle";
-import { PremiumHero, PremiumPage } from "../components/PremiumPage";
+import { Button, Card, CardTitle, NinaPage, PageHeader, Tag, Toggle, ninaButtonClasses, ninaInputClasses } from "../components/nina";
+import { useStaggeredReveal } from "../hooks/useStaggeredReveal";
 import { Spinner } from "../components/ui/spinner";
-import { Trash2Icon } from "lucide-react";
+import { PlusIcon, Trash2Icon } from "lucide-react";
 import {
   buildSnapshotPlayLink,
   loadSelectedGameSnapshot,
@@ -41,6 +37,9 @@ const SELECTED_GAME_ID_KEY = "revyu.games.selectedId";
 const WHEEL_PRIZES_STORAGE_KEY = "revyu.wheelPrizes.v1";
 
 const DEFAULT_LOSS_PROBABILITY_PCT = 10;
+
+/** Couleurs des gains dans la barre de répartition. */
+const GAIN_COLORS = ["#7B1F1F", "#7a8a5e", "#C67139", "#D99A2B", "#5F1717", "#A8B58C", "#E3A77E", "#6B5F55"];
 
 type StoredGame = {
   id: string;
@@ -297,8 +296,8 @@ const writeWheelPrizes = (prizes: GainRow[], lossProbabilityPct: number) => {
  * <Route path="/loyalty/gains" element={<LoyaltyGains />} />
  */
 export const LoyaltyGains = (): JSX.Element => {
-  const { currentTheme } = useTheme();
   const { t } = useLanguage();
+  const reveal = useStaggeredReveal();
   const { pushToast } = useToast();
   const [lossProbabilityPct, setLossProbabilityPct] = useState(() => {
     if (typeof window === "undefined") return DEFAULT_LOSS_PROBABILITY_PCT;
@@ -537,180 +536,175 @@ export const LoyaltyGains = (): JSX.Element => {
     return resolvePlayLink();
   }, [remoteSnapshot]);
 
+  const totalProbability = gains.reduce((sum, row) => sum + (Number.isFinite(row.probability) ? row.probability : 0), 0);
+  const totalIsValid = Math.round(totalProbability * 100) / 100 === 100;
+
+  const addGain = () => {
+    const next: GainRow = {
+      id: `p-${Date.now()}`,
+      name: t('loyaltyGains.newGain'),
+      category: "Autre",
+      probability: 0,
+      stockInitial: "-",
+      stockUnlimited: true,
+    };
+    updateGains([...gains, next]);
+  };
+
   return (
-    <PremiumPage>
-      <PremiumHero
+    <NinaPage>
+      <PageHeader
+        {...reveal()}
+        eyebrow="Performance"
         title={t('loyaltyGains.title')}
         description={t('loyaltyGains.description')}
+        actions={
+          <>
+            {saveStatus === "saving" ? (
+              <span className="inline-flex items-center gap-2 text-[13px] font-semibold text-nina-muted" aria-live="polite">
+                <Spinner size="sm" className="!h-3.5 !w-3.5 !border-2" />
+                {t('loyaltyGains.saving')}
+              </span>
+            ) : null}
+            {saveStatus === "error" ? (
+              <span className="inline-flex items-center gap-2 text-[13px] font-semibold text-nina-bordeaux" aria-live="polite" title={saveError ?? undefined}>
+                {t('loyaltyGains.savingError')}
+                <button type="button" className="underline underline-offset-4" onClick={handleSave}>
+                  {t('loyaltyGains.retry')}
+                </button>
+              </span>
+            ) : null}
+            <a href={playLink} target="_blank" rel="noopener noreferrer" className={ninaButtonClasses("secondary")}>
+              {t('loyaltyGains.drawBtn')}
+            </a>
+            <Button onClick={handleSave} disabled={saveStatus === "saving"}>
+              {t('loyaltyGains.save')}
+            </Button>
+          </>
+        }
       />
 
-      <div className="rounded-[28px] bg-[#fdf1e5] p-4 sm:p-6">
-      <div className="space-y-6">
-        <Card style={{ backgroundColor: currentTheme.colors.cardBackground }}>
-          <CardContent className="p-4 sm:p-6">
-            <div className="flex items-start justify-between gap-4 mb-6">
-              <div>
-                <div className="text-[#2d2d2d] text-[14px] font-semibold">{t('loyaltyGains.prizeChoice')}</div>
-                <div className="text-[#6b7280] text-[12px] mt-1">
-                  {t('loyaltyGains.prizeDesc')}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <Card {...reveal("lg:col-span-7")}>
+          <CardTitle
+            aside={
+              <Tag tone={totalIsValid ? "sage" : "tint"} className="px-3 py-1.5 text-[13px]">
+                Total {Math.round(totalProbability * 100) / 100} %
+              </Tag>
+            }
+          >
+            {t('loyaltyGains.prizeChoice')}
+          </CardTitle>
+
+          <div className="mb-5 flex h-3.5 w-full gap-1 overflow-hidden rounded-full bg-nina-track" aria-hidden="true">
+            {gains
+              .filter((row) => row.probability > 0)
+              .map((row) => {
+                const index = gains.findIndex((g) => g.id === row.id);
+                return (
+                  <span
+                    key={row.id}
+                    className="nina-fill h-full rounded-full"
+                    style={{ flexGrow: row.probability, flexBasis: 0, backgroundColor: GAIN_COLORS[index % GAIN_COLORS.length] }}
+                  />
+                );
+              })}
+          </div>
+
+          <div className="mb-2 grid grid-cols-[1fr_112px_38px] gap-2 px-5 text-[13px] font-bold text-nina-muted">
+            <span>{t('loyaltyGains.gainName')}</span>
+            <span className="text-right">{t('loyaltyGains.probability')}</span>
+            <span />
+          </div>
+          <div className="flex flex-col gap-2">
+            {gains.map((row, index) => (
+              <div key={row.id} className="grid grid-cols-[1fr_112px_38px] items-center gap-2 rounded-[20px] bg-nina-field py-2 pl-4 pr-2">
+                <div className="flex min-w-0 items-center gap-3">
+                  <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: GAIN_COLORS[index % GAIN_COLORS.length] }} />
+                  <input
+                    value={row.name}
+                    aria-label={t('loyaltyGains.gainName')}
+                    onChange={(e) => {
+                      const next = gains.map((g) => (g.id === row.id ? { ...g, name: e.target.value } : g));
+                      updateGains(next);
+                    }}
+                    className="h-10 w-full min-w-0 rounded-full bg-transparent px-2 text-[15px] font-bold text-nina-ink outline-none hover:bg-nina-card focus:bg-nina-card focus:ring-2 focus:ring-nina-bordeaux"
+                  />
                 </div>
-              </div>
-              <div className="flex flex-wrap items-center gap-2 flex-shrink-0">
-                {saveStatus === "saving" ? (
-                  <div className="inline-flex items-center gap-2 text-[12px] text-[#6b7280]" aria-live="polite">
-                    <Spinner size="sm" className="!w-3.5 !h-3.5 !border-2" />
-                    {t('loyaltyGains.saving')}
-                  </div>
-                ) : null}
-                {saveStatus === "error" ? (
-                  <div
-                    className="inline-flex items-center gap-2 text-[12px] text-red-600"
-                    aria-live="polite"
-                    title={saveError ?? undefined}
-                  >
-                    {t('loyaltyGains.savingError')}
-                    <button type="button" className="underline" onClick={handleSave}>
-                      {t('loyaltyGains.retry')}
-                    </button>
-                  </div>
-                ) : null}
-                <Button
-                  variant="outline"
-                  className="h-auto min-h-[42px] px-4 py-2 text-[12px]"
-                  onClick={handleSave}
-                  disabled={saveStatus === "saving"}
-                >
-                  {t('loyaltyGains.save')}
+                <div className="relative">
+                  <input
+                    type="number"
+                    value={row.probability}
+                    aria-label={t('loyaltyGains.probability')}
+                    onChange={(e) => {
+                      const parsed = Number(e.target.value);
+                      const prob = Number.isFinite(parsed) ? parsed : 0;
+                      updateGains(gains.map((g) => (g.id === row.id ? { ...g, probability: prob } : g)));
+                    }}
+                    className="h-10 w-full rounded-full bg-nina-card pl-3 pr-8 text-right text-[14px] font-bold text-nina-ink outline-none focus:ring-2 focus:ring-nina-bordeaux"
+                  />
+                  <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[14px] font-bold text-nina-muted">%</span>
+                </div>
+                <Button variant="icon" onClick={() => updateGains(gains.filter((g) => g.id !== row.id))} aria-label="Supprimer">
+                  <Trash2Icon className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" focusable="false" />
                 </Button>
               </div>
-            </div>
-            <div className="flex items-start gap-3">
-              <div className="w-full">
+            ))}
+          </div>
+          <button
+            type="button"
+            onClick={addGain}
+            className="mt-2 flex h-14 w-full items-center justify-center gap-2 rounded-[20px] border-2 border-dashed border-nina-dash text-[14px] font-bold text-nina-bordeaux transition-colors hover:bg-nina-field"
+          >
+            <PlusIcon className="h-4 w-4" strokeWidth={2.75} />
+            {t('loyaltyGains.addGainBtn')}
+          </button>
+        </Card>
 
-                <div className="mt-4 grid gap-3 grid-cols-1 md:grid-cols-[1fr_max-content]">
-                  <div>
-                    <div className="flex items-center gap-4">
-                      <span className="text-[18px] font-semibold text-[#2d2d2d]">{t('loyaltyGains.winAll')}</span>
-                      <div className="relative">
-                        <GooeyFilter />
-                        <LiquidToggle
-                          checked={alwaysWin}
-                          onCheckedChange={(checked) => {
-                            setAlwaysWin(checked);
-                            if (checked) {
-                              updateLossProbability(0);
-                            } else if (lossProbabilityPct === 0) {
-                              updateLossProbability(DEFAULT_LOSS_PROBABILITY_PCT);
-                            }
-                          }}
-                          variant="default"
-                        />
-                      </div>
-                    </div>
-                    <div className="text-[13px] leading-5 text-[#6b7280] mt-2">
-                      {t('loyaltyGains.lossDesc')}
-                    </div>
-                  </div>
-                </div>
+        <Card {...reveal("lg:col-span-5 self-start")}>
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <h2 className="font-display text-[22px] font-normal leading-tight">{t('loyaltyGains.winAll')}</h2>
+            <Toggle
+              label={t('loyaltyGains.winAll')}
+              checked={alwaysWin}
+              onChange={(checked) => {
+                setAlwaysWin(checked);
+                if (checked) {
+                  updateLossProbability(0);
+                } else if (lossProbabilityPct === 0) {
+                  updateLossProbability(DEFAULT_LOSS_PROBABILITY_PCT);
+                }
+              }}
+            />
+          </div>
+          <p className="text-[14px] leading-relaxed text-nina-muted">{t('loyaltyGains.lossDesc')}</p>
 
-                {!alwaysWin ? (
-                  <div className="mt-4 grid gap-3 min-[460px]:grid-cols-[minmax(0,1fr)_112px] min-[460px]:items-center lg:flex lg:flex-wrap lg:items-center">
-                    <div className="text-[12px] font-medium text-[#2d2d2d]">{t('loyaltyGains.lossProbability')}</div>
-                    <input
-                      type="number"
-                      min={0}
-                      max={100}
-                      value={lossProbabilityPct}
-                      onChange={(e) => {
-                        const parsed = Number(e.target.value);
-                        updateLossProbability(Number.isFinite(parsed) ? parsed : DEFAULT_LOSS_PROBABILITY_PCT);
-                      }}
-                      className="w-full rounded-[12px] border border-gray-200 bg-white px-3 py-2 text-[12px] text-[#2d2d2d]"
-                      aria-label={t('loyaltyGains.lossProbability')}
-                    />
-                    <div className="text-[14px] leading-5 text-[#6b7280]">{t('loyaltyGains.lossProbDesc')}</div>
-                  </div>
-                ) : null}
-
-                <div className="mt-5 grid grid-cols-1 gap-2 min-[420px]:grid-cols-2 lg:flex lg:items-center lg:justify-end">
-                  <Button asChild variant="outline" className="h-auto min-h-[42px] px-4 py-2 text-[12px]">
-                    <a href={playLink} target="_blank" rel="noopener noreferrer">
-                      {t('loyaltyGains.drawBtn')}
-                    </a>
-                  </Button>
-                  <Button
-                    onClick={() => {
-                      const next: GainRow = {
-                        id: `p-${Date.now()}`,
-                        name: t('loyaltyGains.newGain'),
-                        category: "Autre",
-                        probability: 0,
-                        stockInitial: "-",
-                        stockUnlimited: true,
-                      };
-                      updateGains([...gains, next]);
-                    }}
-                    className="app-shell-button h-auto min-h-[42px] px-4 py-2 text-[12px]"
-                  >
-                    {t('loyaltyGains.addGainBtn')}
-                  </Button>
-                </div>
-
-                <div className="mt-4 overflow-hidden rounded-[14px] border border-gray-200 bg-white">
-                  <table className="w-full table-fixed text-left">
-                    <thead className="bg-gray-50">
-                      <tr className="text-[14px] text-[#6b7280]">
-                        <th className="px-3 py-3 font-medium sm:px-4">{t('loyaltyGains.gainName')}</th>
-                        <th className="w-[112px] px-3 py-3 font-medium sm:px-4">{t('loyaltyGains.probability')}</th>
-                        <th className="w-[52px] px-3 py-3 text-right font-medium sm:px-4"> </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {gains.map((row) => (
-                        <tr key={row.id} className="border-t border-gray-100 text-[12px]">
-                          <td className="px-3 py-3 align-top sm:px-4">
-                            <input
-                              value={row.name}
-                              onChange={(e) => {
-                                const next = gains.map((g) => (g.id === row.id ? { ...g, name: e.target.value } : g));
-                                updateGains(next);
-                              }}
-                              className="w-full rounded-[12px] border border-gray-200 bg-white px-3 py-2 text-[12px] text-[#2d2d2d]"
-                            />
-                          </td>
-                          <td className="px-3 py-3 align-top sm:px-4">
-                            <input
-                              type="number"
-                              value={row.probability}
-                              onChange={(e) => {
-                                const parsed = Number(e.target.value);
-                                const prob = Number.isFinite(parsed) ? parsed : 0;
-                                updateGains(gains.map((g) => (g.id === row.id ? { ...g, probability: prob } : g)));
-                              }}
-                              className="w-full rounded-[12px] border border-gray-200 bg-white px-3 py-2 text-[12px] text-[#2d2d2d]"
-                            />
-                          </td>
-                          <td className="px-3 py-3 text-right align-top sm:px-4">
-                            <button
-                              type="button"
-                              onClick={() => updateGains(gains.filter((g) => g.id !== row.id))}
-                              aria-label="Supprimer"
-                              className="inline-flex items-center justify-center text-[12px] text-[#6b7280] hover:text-[#2d2d2d]"
-                            >
-                              <Trash2Icon className="w-4 h-4" aria-hidden="true" focusable="false" />
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+          {!alwaysWin ? (
+            <div className="mt-5 rounded-[22px] bg-nina-field p-4">
+              <label htmlFor="loss-probability" className="mb-2 block text-[13px] font-bold">
+                {t('loyaltyGains.lossProbability')}
+              </label>
+              <div className="relative">
+                <input
+                  id="loss-probability"
+                  type="number"
+                  min={0}
+                  max={100}
+                  value={lossProbabilityPct}
+                  onChange={(e) => {
+                    const parsed = Number(e.target.value);
+                    updateLossProbability(Number.isFinite(parsed) ? parsed : DEFAULT_LOSS_PROBABILITY_PCT);
+                  }}
+                  className={`${ninaInputClasses("card")} pr-10`}
+                  aria-label={t('loyaltyGains.lossProbability')}
+                />
+                <span className="pointer-events-none absolute right-5 top-1/2 -translate-y-1/2 text-[14px] font-bold text-nina-muted">%</span>
               </div>
+              <p className="mt-2 text-[13px] text-nina-muted">{t('loyaltyGains.lossProbDesc')}</p>
             </div>
-          </CardContent>
+          ) : null}
         </Card>
       </div>
-      </div>
-    </PremiumPage>
+    </NinaPage>
   );
 };

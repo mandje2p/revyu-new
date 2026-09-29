@@ -7,43 +7,51 @@ interface WheelPreviewProps {
   size?: number;
 }
 
+type WheelSegment = { label: string; win: boolean; color: string };
+
+/**
+ * Construit les 8 segments affichés dans l'aperçu à partir des gains du jeu (+ un segment « Perdu »
+ * si la probabilité de perte est > 0), en alternant deux couleurs.
+ */
+export function buildWheelSegments(
+  snapshot: AdminGameSnapshot | null,
+  colors: [string, string] = ["#111827", "#F5F5F5"],
+): WheelSegment[] {
+  const neutral = () => Array.from({ length: 8 }, (_, i) => ({ label: "", win: true, color: colors[i % 2] }));
+  // Pendant le chargement, on affiche tout de suite une roue neutre plutôt qu'un vide.
+  if (!snapshot) return neutral();
+
+  const prizes = snapshot.prizes || [];
+  const segments = prizes
+    .filter((p) => p.name?.toLowerCase() !== "perdu")
+    .map((p) => ({
+      name: p.label || p.name || "?",
+      win: true,
+    }));
+
+  // Ajoute un segment PERDU
+  if (snapshot.wheel?.lossProbabilityPct && snapshot.wheel.lossProbabilityPct > 0) {
+    segments.push({ name: "PERDU", win: false });
+  }
+
+  if (segments.length === 0) return neutral();
+
+  // Force 8 segments en alternance
+  const normalized: WheelSegment[] = [];
+  for (let i = 0; i < 8; i += 1) {
+    const src = segments[i % segments.length];
+    normalized.push({
+      label: src.name.toUpperCase(),
+      win: src.win,
+      color: colors[i % 2],
+    });
+  }
+
+  return normalized;
+}
+
 export const WheelPreview: React.FC<WheelPreviewProps> = ({ snapshot, logoDataUrl, size = 480 }) => {
-  const wheelData = useMemo(() => {
-    // Pendant le chargement, on affiche tout de suite une roue neutre plutôt qu'un vide.
-    if (!snapshot) {
-      return Array.from({ length: 8 }, (_, i) => ({ label: "", win: true, color: i % 2 === 0 ? "#111827" : "#F5F5F5" }));
-    }
-
-    const prizes = snapshot.prizes || [];
-    const segments = prizes
-      .filter((p) => p.name?.toLowerCase() !== "perdu")
-      .map((p) => ({
-        name: p.label || p.name || "?",
-        win: true,
-      }));
-
-    // Ajoute un segment PERDU
-    if (snapshot.wheel?.lossProbabilityPct && snapshot.wheel.lossProbabilityPct > 0) {
-      segments.push({ name: "PERDU", win: false });
-    }
-
-    if (segments.length === 0) {
-      return Array.from({ length: 8 }, (_, i) => ({ label: "", win: true, color: i % 2 === 0 ? "#111827" : "#F5F5F5" }));
-    }
-
-    // Force 8 segments en alternance
-    const normalized = [];
-    for (let i = 0; i < 8; i += 1) {
-      const src = segments[i % segments.length];
-      normalized.push({
-        label: src.name.toUpperCase(),
-        win: src.win,
-        color: i % 2 === 0 ? "#111827" : "#F5F5F5",
-      });
-    }
-
-    return normalized;
-  }, [snapshot]);
+  const wheelData = useMemo(() => buildWheelSegments(snapshot), [snapshot]);
 
   if (!wheelData || wheelData.length === 0) return null;
 

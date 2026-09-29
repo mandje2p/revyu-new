@@ -84,7 +84,7 @@ export function SegmentedControl<T extends string>({ value, options, onChange, c
             disabled={option.disabled}
             onClick={() => !option.disabled && onChange(option.value)}
             className={cn(
-              "inline-flex h-10 items-center gap-2 rounded-full px-4 text-[14px] font-bold transition-colors",
+              "inline-flex h-10 items-center gap-2 whitespace-nowrap rounded-full px-4 text-[14px] font-bold transition-colors",
               active ? "bg-nina-bordeaux text-nina-card" : "text-nina-bordeaux hover:bg-nina-sand",
               option.disabled && "cursor-not-allowed text-nina-muted/70 hover:bg-transparent",
             )}

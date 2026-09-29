@@ -1,13 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Card, CardContent } from "../components/ui/card";
-import { Button } from "../components/ui/button";
 import { BrandLogo } from "../components/BrandLogo";
-import { PremiumHero, PremiumPage } from "../components/PremiumPage";
-import { QuickActionsCarousel } from "../components/QuickActionsCarousel";
-import { useTheme } from "../contexts/ThemeContext";
+import { Button, Card, CardTitle, KpiCard, NinaPage, PageHeader, Tag } from "../components/nina";
+import { useStaggeredReveal } from "../hooks/useStaggeredReveal";
 import { useLanguage } from "../contexts/LanguageContext";
-import { BadgeCheckIcon, ExternalLinkIcon, PlusIcon } from "lucide-react";
+import { CheckIcon, ExternalLinkIcon, PlusIcon } from "lucide-react";
 import { getEnabledActions, setEnabledActions as persistEnabledActions, type LoyaltyActionSource } from "../lib/actionsEnabled";
 import { loadSelectedGameSnapshot, saveEnabledActions, syncSnapshotToLocalStorage, type AdminGameSnapshot } from "../lib/adminGame";
 import { buildGoogleReviewUrl, loadOrgBusinessConfigsForOrg, type OrgBusinessConfigs } from "../lib/orgConfigs";
@@ -60,8 +57,8 @@ type ActionCard = {
  */
 export const LoyaltyPerformance = (): JSX.Element => {
   const navigate = useNavigate();
-  const { currentTheme } = useTheme();
   const { t } = useLanguage();
+  const reveal = useStaggeredReveal();
   const [enabledActions, setEnabledActions] = useState<Set<LoyaltyActionSource>>(() => {
     if (typeof window === "undefined") return new Set(getEnabledActions());
     const configured = readConfiguredActionSourcesFromStorage();
@@ -79,29 +76,21 @@ export const LoyaltyPerformance = (): JSX.Element => {
     follows: 0,
   }));
 
-  const actionIcons = useMemo(() => {
-    return {
-      google: { bg: "#f1f4ff", color: "#3d5afe", icon: <BrandLogo domain="google.com" alt="Google" className="w-4 h-4" /> },
-      instagram: { bg: "#ffe4f1", color: "#be185d", icon: <BrandLogo domain="instagram.com" alt="Instagram" className="w-4 h-4" /> },
-      tiktok: { bg: "#e5e7eb", color: "#111827", icon: <BrandLogo domain="tiktok.com" alt="TikTok" className="w-4 h-4" /> },
-      facebook: { bg: "#dbeafe", color: "#2563eb", icon: <BrandLogo domain="facebook.com" alt="Facebook" className="w-4 h-4" /> },
-      tripadvisor: { bg: "#dcfce7", color: "#16a34a", icon: <BrandLogo domain="tripadvisor.com" alt="Tripadvisor" className="w-4 h-4" /> },
-    } as Record<string, { bg: string; color: string; icon: JSX.Element }>;
-  }, []);
-
-  const followIcons = useMemo(
-    () => [
-      { bg: "#ffe4f1", color: "#be185d", icon: <BrandLogo domain="instagram.com" alt="Instagram" className="w-4 h-4" /> },
-      { bg: "#dbeafe", color: "#2563eb", icon: <BrandLogo domain="facebook.com" alt="Facebook" className="w-4 h-4" /> },
-      { bg: "#e5e7eb", color: "#111827", icon: <BrandLogo domain="tiktok.com" alt="TikTok" className="w-4 h-4" /> },
-    ],
+  const actionIcons = useMemo(
+    () =>
+      ({
+        google: <BrandLogo domain="google.com" alt="Google" className="h-4 w-4" />,
+        instagram: <BrandLogo domain="instagram.com" alt="Instagram" className="h-4 w-4" />,
+        tiktok: <BrandLogo domain="tiktok.com" alt="TikTok" className="h-4 w-4" />,
+        facebook: <BrandLogo domain="facebook.com" alt="Facebook" className="h-4 w-4" />,
+        tripadvisor: <BrandLogo domain="tripadvisor.com" alt="Tripadvisor" className="h-4 w-4" />,
+      }) as Record<string, JSX.Element>,
     [],
   );
 
-
   const actions = useMemo<ActionCard[]>(
     () => [
-      { id: "google", title: "Avis Google", subtitle: "Avis collectés" },
+      { id: "google", title: "Avis Google", subtitle: "Collectez des avis" },
       { id: "instagram", title: "Instagram", subtitle: "Gagnez des abonnés" },
       { id: "tiktok", title: "TikTok", subtitle: "Gagnez des abonnés" },
       { id: "facebook", title: "Facebook", subtitle: "Gagnez des abonnés" },
@@ -110,10 +99,6 @@ export const LoyaltyPerformance = (): JSX.Element => {
     [],
   );
   const reviewUrl = businessConfigs?.reviewUrl ?? buildGoogleReviewUrl(businessConfigs?.placeId) ?? null;
-  const followersBlocked = useMemo(
-    () => enabledActions.has("instagram") || enabledActions.has("facebook") || enabledActions.has("tiktok"),
-    [enabledActions],
-  );
 
   useEffect(() => {
     if (!isDbConfigured || !db || typeof window === "undefined") return;
@@ -146,170 +131,107 @@ export const LoyaltyPerformance = (): JSX.Element => {
     };
   }, []);
 
+  const activateAction = (actionId: LoyaltyActionSource, isActive: boolean) => {
+    if (isActive) {
+      navigate("/loyalty/actions");
+      return;
+    }
+
+    const nextEnabled = [...new Set([...enabledActions, actionId])];
+    persistEnabledActions(nextEnabled);
+    setEnabledActions(new Set(nextEnabled));
+    if (remoteSnapshot && isDbConfigured && db && typeof window !== "undefined") {
+      saveEnabledActions(db, window.localStorage, remoteSnapshot, nextEnabled)
+        .then((snapshot) => {
+          if (!snapshot) return;
+          setRemoteSnapshot(snapshot);
+          const merged = [...new Set([...snapshot.enabledActions, ...snapshot.actions.map((action) => action.source)])];
+          persistEnabledActions(merged);
+          setEnabledActions(new Set(merged));
+          setKpis({
+            plays: snapshot.performance.plays,
+            contacts: snapshot.performance.contacts,
+            gainsDistributed: snapshot.performance.gainsDistributed,
+            giftsRedeemed: snapshot.performance.giftsRedeemed,
+            follows: snapshot.performance.follows,
+          });
+        })
+        .catch(() => null);
+    }
+    navigate(`/loyalty/actions?addAction=1&source=${actionId}`);
+  };
+
   return (
-    <PremiumPage>
-      <PremiumHero
+    <NinaPage>
+      <PageHeader
+        {...reveal()}
+        eyebrow="Performance"
         title={t('loyaltyPerformance.title')}
         description={t('loyaltyPerformance.description')}
-      />
-
-      <div className="rounded-[28px] bg-[#fdf1e5] p-4 sm:p-6">
-      <div className="space-y-6">
-        <div className="flex items-center justify-between gap-4">
-          {reviewUrl ? (
-            <Button
-              variant="outline"
-              className="rounded-[18px] h-auto px-4 py-2 text-[12px]"
-              onClick={() => window.open(reviewUrl, "_blank", "noopener,noreferrer")}
-            >
-              <ExternalLinkIcon className="w-4 h-4 mr-2" />
+        actions={
+          reviewUrl ? (
+            <Button variant="secondary" onClick={() => window.open(reviewUrl, "_blank", "noopener,noreferrer")}>
+              <ExternalLinkIcon className="h-4 w-4" strokeWidth={2.5} />
               {t('loyaltyPerformance.openReviewUrl')}
             </Button>
-          ) : null}
+          ) : null
+        }
+      />
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {[
+          { title: t('loyaltyPerformance.playedGames'), value: kpis.plays },
+          { title: t('loyaltyPerformance.newContacts'), value: kpis.contacts },
+          { title: t('loyaltyPerformance.gainsDistributed'), value: kpis.gainsDistributed },
+          { title: t('loyaltyPerformance.giftsRedeemed'), value: kpis.giftsRedeemed },
+        ].map((kpi) => (
+          <KpiCard key={kpi.title} {...reveal("min-h-0")} label={kpi.title} value={kpi.value} />
+        ))}
+      </div>
+
+      <Card {...reveal("mt-4")}>
+        <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <CardTitle className="mb-1">{t('loyaltyPerformance.availableActions')}</CardTitle>
+            <p className="text-[14px] text-nina-muted">{t('loyaltyPerformance.availableActionsDesc')}</p>
+          </div>
+          <Button onClick={() => navigate("/loyalty/actions?addAction=1")}>
+            <PlusIcon className="h-4 w-4" strokeWidth={2.75} />
+            {t('loyaltyPerformance.addAction')}
+          </Button>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div className="lg:col-span-9 space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {[
-                { title: t('loyaltyPerformance.playedGames'), value: String(kpis.plays) },
-                { title: t('loyaltyPerformance.newContacts'), value: String(kpis.gainsDistributed) },
-                { title: t('loyaltyPerformance.gainsDistributed'), value: String(kpis.gainsDistributed) },
-                { title: t('loyaltyPerformance.giftsRedeemed'), value: String(kpis.giftsRedeemed) },
-              ].map((kpi) => (
-                <Card
-                  key={kpi.title}
-                  className={`${kpi.wide ? "md:col-span-2" : ""}`}
-                  style={{ backgroundColor: currentTheme.colors.cardBackground }}
-                >
-                  <CardContent className="p-5">
-                    <div className="text-[12px] text-[#6b7280]">{kpi.title}</div>
-                    <div className="mt-2 flex items-center justify-between gap-3">
-                      <div className="text-[22px] font-semibold text-[#2d2d2d]">{kpi.value}</div>
-                      {"showIcons" in kpi && kpi.showIcons && (
-                        <div className="flex -space-x-2">
-                          {followIcons.map((item, idx) => (
-                            <div
-                              key={idx}
-                              className="w-7 h-7 rounded-full border-2 border-white flex items-center justify-center"
-                              style={{ backgroundColor: item.bg, color: item.color, zIndex: 10 - idx }}
-                            >
-                              {item.icon}
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          </div>
-
-          <div className="lg:col-span-3 space-y-6">
-            <Card style={{ backgroundColor: currentTheme.colors.cardBackground }}>
-              <CardContent className="p-6">
-                <div className="text-[#2d2d2d] text-[14px] font-semibold mb-4">{t('loyalty.quickActions')}</div>
-                <QuickActionsCarousel
-                  actions={[
-                    { label: t('loyalty.autoReviewResponses'), hint: t('loyalty.saveTime'), onClick: () => navigate("/google-reviews") },
-                    { label: t('loyalty.generateQRCode'), hint: t('loyalty.displayAtCheckout'), onClick: () => navigate("/loyalty/preview") },
-                    { label: t('loyalty.addAction'), hint: t('loyalty.reviewGameSocial'), onClick: () => navigate("/loyalty/actions?addAction=1") },
-                    { label: t('loyalty.contactUs'), hint: t('loyalty.weReplyFast'), onClick: () => navigate("/faq") },
-                  ]}
-                  itemsPerPage={1}
-                />
-              </CardContent>
-            </Card>
-          </div>
-        </div>
-
-        <Card style={{ backgroundColor: currentTheme.colors.cardBackground }}>
-          <CardContent className="p-6">
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <div className="text-[#2d2d2d] text-[14px] font-semibold">{t('loyaltyPerformance.availableActions')}</div>
-                <div className="text-[#6b7280] text-[12px] mt-1">
-                  {t('loyaltyPerformance.availableActionsDesc')}
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {actions.map((action) => {
+            const actionId = action.id as LoyaltyActionSource;
+            const isActive = enabledActions.has(actionId);
+            return (
+              <div key={action.id} className="flex min-h-[150px] flex-col rounded-[22px] bg-nina-field p-[18px]">
+                <div className="flex items-center gap-3">
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-nina-card">
+                    {actionIcons[action.id] ?? <PlusIcon className="h-4 w-4" />}
+                  </span>
+                  <div className="truncate text-[16px] font-bold">{action.title}</div>
+                </div>
+                <div className="mt-4 text-[14px] text-nina-muted">{action.subtitle}</div>
+                <div className="mt-auto pt-4">
+                  {isActive ? (
+                    <button type="button" onClick={() => activateAction(actionId, true)} className="rounded-full">
+                      <Tag tone="sage" icon={<CheckIcon className="h-3.5 w-3.5" strokeWidth={3} />} className="px-3 py-1.5 text-[13px]">
+                        {t('loyaltyPerformance.active')}
+                      </Tag>
+                    </button>
+                  ) : (
+                    <Button variant="light" size="sm" className="h-8 px-4" onClick={() => activateAction(actionId, false)}>
+                      {t('loyaltyPerformance.activate')}
+                    </Button>
+                  )}
                 </div>
               </div>
-              <Button
-                onClick={() => navigate("/loyalty/actions?addAction=1")}
-                className="rounded-[18px] px-4 py-2 h-auto text-[12px]"
-              >
-                <PlusIcon className="w-4 h-4 mr-2" />
-                {t('loyaltyPerformance.addAction')}
-              </Button>
-            </div>
-
-            <div className="mt-5 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
-              {actions.map((action) => {
-                const actionId = action.id as LoyaltyActionSource;
-                const isActive = enabledActions.has(actionId);
-                const icon = actionIcons[action.id] ?? { bg: "#f3f4f6", color: "#111827", icon: <PlusIcon className="w-4 h-4" /> };
-                return (
-                  <div
-                    key={action.id}
-                    className="bg-transparent rounded-[16px] border-2 border-solid border-[#791F1D] p-4 flex flex-col justify-between min-h-[112px]"
-                  >
-                    <div>
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2 min-w-0">
-                          <div
-                            className="w-7 h-7 rounded-full flex items-center justify-center text-[14px] font-semibold shrink-0"
-                            style={{ backgroundColor: icon.bg, color: icon.color }}
-                          >
-                            {icon.icon}
-                          </div>
-                          <div className="text-[12px] font-semibold text-[#2d2d2d] truncate">{action.title}</div>
-                        </div>
-                        {isActive && <BadgeCheckIcon className="w-4 h-4 text-green-600" />}
-                      </div>
-                      <div className="text-[14px] text-[#6b7280] mt-1">{action.subtitle}</div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (isActive) {
-                          navigate("/loyalty/actions");
-                          return;
-                        }
-
-                        const nextEnabled = [...new Set([...enabledActions, actionId])];
-                        persistEnabledActions(nextEnabled);
-                        setEnabledActions(new Set(nextEnabled));
-                        if (remoteSnapshot && isDbConfigured && db && typeof window !== "undefined") {
-                          saveEnabledActions(db, window.localStorage, remoteSnapshot, nextEnabled)
-                            .then((snapshot) => {
-                              if (!snapshot) return;
-                              setRemoteSnapshot(snapshot);
-                              const merged = [...new Set([...snapshot.enabledActions, ...snapshot.actions.map((action) => action.source)])];
-                              persistEnabledActions(merged);
-                              setEnabledActions(new Set(merged));
-                              setKpis({
-                                plays: snapshot.performance.plays,
-                                contacts: snapshot.performance.contacts,
-                                gainsDistributed: snapshot.performance.gainsDistributed,
-                                giftsRedeemed: snapshot.performance.giftsRedeemed,
-                                follows: snapshot.performance.follows,
-                              });
-                            })
-                            .catch(() => null);
-                        }
-                        navigate(`/loyalty/actions?addAction=1&source=${actionId}`);
-                      }}
-                      className={`mt-3 text-[14px] font-medium text-left ${isActive ? "text-green-700" : "text-black underline"}`}
-                    >
-                      {isActive ? t('loyaltyPerformance.active') : t('loyaltyPerformance.activate')}
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-      </div>
-    </PremiumPage>
+            );
+          })}
+        </div>
+      </Card>
+    </NinaPage>
   );
 };

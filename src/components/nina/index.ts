@@ -7,3 +7,4 @@ export { Field, Input, Select, Textarea, ninaInputClasses } from "./Field";
 export { ListRow, SegmentedControl, Toggle, Modal, EmptyState, ProgressBar, Stars } from "./Misc";
 export type { SegmentOption } from "./Misc";
 export { NinaPage } from "./NinaPage";
+export { WheelSpinPreview } from "./WheelSpinPreview";

@@ -1,12 +1,10 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router-dom";
-import { useTheme } from "../contexts/ThemeContext";
 import { useLanguage } from "../contexts/LanguageContext";
-import { Card, CardContent } from "../components/ui/card";
-import { Button } from "../components/ui/button";
 import { BrandLogo } from "../components/BrandLogo";
-import { PremiumHero, PremiumPage } from "../components/PremiumPage";
-import { PencilIcon, PlusIcon, Trash2Icon, XIcon } from "lucide-react";
+import { Button, Card, CardTitle, Input, Modal, NinaPage, PageHeader } from "../components/nina";
+import { useStaggeredReveal } from "../hooks/useStaggeredReveal";
+import { CheckIcon, GripVerticalIcon, InfoIcon, PencilIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import { getEnabledActions, setEnabledActions as persistEnabledActions, type LoyaltyActionSource } from "../lib/actionsEnabled";
 import { loadSelectedGameSnapshot, saveActionsConfiguration, syncSnapshotToLocalStorage, type AdminGameSnapshot } from "../lib/adminGame";
 import { getDefaultActionTarget, loadOrgBusinessConfigsForOrg, type OrgBusinessConfigs } from "../lib/orgConfigs";
@@ -93,12 +91,12 @@ function GoogleReviewLinkHelper({
   const searchUrl = searchQuery ? `https://www.google.com/search?q=${encodeURIComponent(searchQuery)}` : null;
 
   return (
-    <div className="space-y-2 rounded-[12px] border border-[#e5e7eb] bg-[#f9fafb] p-3" data-testid="google-review-link-helper">
+    <div className="space-y-2 rounded-[20px] bg-nina-field p-4" data-testid="google-review-link-helper">
       <div className="flex flex-wrap gap-2">
         <Button
           type="button"
-          variant="outline"
-          className="h-auto px-3 py-2 text-[12px]"
+          variant="secondary"
+          size="sm"
           disabled={!reviewUrl}
           onClick={() => reviewUrl && onUseLink(reviewUrl)}
         >
@@ -106,15 +104,15 @@ function GoogleReviewLinkHelper({
         </Button>
         <Button
           type="button"
-          variant="outline"
-          className="h-auto px-3 py-2 text-[12px]"
+          variant="light"
+          size="sm"
           disabled={!searchUrl}
           onClick={() => searchUrl && window.open(searchUrl, "_blank", "noopener,noreferrer")}
         >
           Ouvrir ma fiche Google ↗
         </Button>
       </div>
-      <p className="text-[11px] leading-4 text-[#6b7280]">
+      <p className="text-[12px] leading-5 text-nina-muted">
         {reviewUrl
           ? "« Utiliser mon lien d'avis Google » remplit le lien d'avis de votre établissement. "
           : "Sélectionnez votre établissement Google dans la page Entreprise pour remplir le lien automatiquement. "}
@@ -313,9 +311,10 @@ const writeWheelActions = (actions: StoredAction[]) => {
  * <Route path="/loyalty/actions" element={<LoyaltyActions />} />
  */
 export const LoyaltyActions = (): JSX.Element => {
-  const { currentTheme } = useTheme();
   const { t } = useLanguage();
+  const reveal = useStaggeredReveal();
   const [searchParams, setSearchParams] = useSearchParams();
+  const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [editingRowId, setEditingRowId] = useState<string | null>(null);
@@ -610,353 +609,256 @@ export const LoyaltyActions = (): JSX.Element => {
     setEditingTarget("");
   };
 
+  /**
+   * Déplace une action dans la liste (glisser-déposer ou flèches clavier) puis persiste le nouvel ordre.
+   */
+  const moveRow = (from: number, to: number) => {
+    if (from === to || from < 0 || to < 0 || from >= rows.length || to >= rows.length) return;
+    const next = [...rows];
+    const [moved] = next.splice(from, 1);
+    next.splice(to, 0, moved);
+    updateRows(next);
+  };
+
+  const limitReached = rows.length >= MAX_ACTIONS;
+  const editingRow = rows.find((row) => row.id === editingRowId) ?? null;
+  const customerSteps = [
+    ...rows.map((row) => actionDefinitions.find((item) => item.id === row.source)?.title ?? row.source),
+    "Tourner la roue",
+    "Récupérer son gain",
+  ];
+
   return (
-    <PremiumPage>
-      <PremiumHero
+    <NinaPage>
+      <PageHeader
+        {...reveal()}
+        eyebrow="Performance"
         title={t('loyaltyActions.title')}
         description={t('loyaltyActions.description')}
+        actions={
+          <Button
+            onClick={() => openModal()}
+            disabled={limitReached}
+            title={limitReached ? t('loyaltyActions.limitReached', { max: MAX_ACTIONS }) : ""}
+          >
+            <PlusIcon className="h-4 w-4" strokeWidth={2.75} />
+            {t('loyaltyActions.addActionBtn')}
+          </Button>
+        }
       />
 
-      <div className="rounded-[28px] bg-[#fdf1e5] p-4 sm:p-6">
-      <div className="space-y-6">
-        <div className="rounded-[20px] bg-[#fef3f0] border border-[#f5d5cc] p-4">
-          <p className="text-[12px] leading-5 text-[#8B1A2A] font-medium">
-            ℹ️ {t('loyaltyActions.maxActionsWarning', { max: MAX_ACTIONS })}
-          </p>
-        </div>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <Card {...reveal("lg:col-span-8")}>
+          <CardTitle
+            aside={
+              <div className="flex items-center gap-2 text-[13px] font-bold text-nina-muted" aria-label={`${rows.length} actions sur ${MAX_ACTIONS}`}>
+                <span className="flex gap-1" aria-hidden="true">
+                  {Array.from({ length: MAX_ACTIONS }).map((_, index) => (
+                    <span key={index} className={`h-1.5 w-5 rounded-full ${index < rows.length ? "bg-nina-bordeaux" : "bg-nina-sand"}`} />
+                  ))}
+                </span>
+                {rows.length} / {MAX_ACTIONS}
+              </div>
+            }
+          >
+            {t('loyaltyActions.orderHeader')}
+          </CardTitle>
 
-        <Card style={{ backgroundColor: currentTheme.colors.cardBackground }}>
-          <CardContent className="p-4 sm:p-6">
-            <div className="grid gap-4 min-[460px]:grid-cols-[minmax(0,1fr)_max-content] min-[460px]:items-start lg:flex lg:items-start lg:justify-between">
-              <div className="flex items-start gap-3">
-                <div>
-                <div className="text-[#2d2d2d] text-[14px] font-semibold">{t('loyaltyActions.choiceTitle')}</div>
-                  <div className="mt-1 text-[12px] leading-5 text-[#6b7280]">
-                    {t('loyaltyActions.choiceDesc')}
+          <ul className="flex flex-col gap-2" aria-label={t('loyaltyActions.orderHeader')}>
+            {rows.map((row, index) => {
+              const def = actionDefinitions.find((item) => item.id === row.source);
+              return (
+                <li
+                  key={row.id}
+                  draggable
+                  onDragStart={() => setDragIndex(index)}
+                  onDragOver={(event) => event.preventDefault()}
+                  onDrop={(event) => {
+                    event.preventDefault();
+                    if (dragIndex !== null) moveRow(dragIndex, index);
+                    setDragIndex(null);
+                  }}
+                  onDragEnd={() => setDragIndex(null)}
+                  className={`flex items-center gap-3 rounded-[20px] bg-nina-field px-3 py-3 transition-opacity ${dragIndex === index ? "opacity-50" : ""}`}
+                >
+                  <button
+                    type="button"
+                    className="grid h-8 w-6 shrink-0 cursor-grab place-items-center rounded-full text-nina-muted active:cursor-grabbing"
+                    aria-label={`Déplacer ${def?.title ?? row.source} (flèches haut/bas)`}
+                    onKeyDown={(event) => {
+                      if (event.key === "ArrowUp") {
+                        event.preventDefault();
+                        moveRow(index, index - 1);
+                      } else if (event.key === "ArrowDown") {
+                        event.preventDefault();
+                        moveRow(index, index + 1);
+                      }
+                    }}
+                  >
+                    <GripVerticalIcon className="h-4 w-4" strokeWidth={2.5} />
+                  </button>
+                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-nina-bordeaux font-display text-[15px] text-nina-card">
+                    {index + 1}
+                  </span>
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-nina-card">
+                    {def?.domain ? <BrandLogo domain={def.domain} alt={def.title} className="h-5 w-5" /> : null}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-[16px] font-bold">{def?.title ?? row.source}</div>
+                    <div className="truncate text-[13px] text-nina-muted" title={row.target}>{row.target || "Aucune cible"}</div>
                   </div>
-                </div>
-              </div>
-              <Button
-                onClick={() => {
-                  openModal();
-                }}
-                className="h-auto px-4 py-2 text-[12px]"
-                disabled={rows.length >= MAX_ACTIONS}
-                title={rows.length >= MAX_ACTIONS ? t('loyaltyActions.limitReached', { max: MAX_ACTIONS }) : ""}
-              >
-                {t('loyaltyActions.addActionBtn')}
-              </Button>
-            </div>
+                  <Button variant="icon" onClick={() => openEditModal(row)} aria-label="Modifier le lien" title="Modifier le lien">
+                    <PencilIcon className="h-4 w-4" strokeWidth={2.5} />
+                  </Button>
+                  <Button
+                    variant="icon"
+                    aria-label="Supprimer"
+                    title="Supprimer"
+                    onClick={() => updateRows(rows.filter((item) => item.id !== row.id))}
+                  >
+                    <Trash2Icon className="h-4 w-4" strokeWidth={2.5} />
+                  </Button>
+                </li>
+              );
+            })}
+          </ul>
 
-            <div className="mt-5 overflow-hidden rounded-[14px] border border-gray-200 bg-white lg:hidden">
-              <table className="w-full table-fixed text-left">
-                <thead className="bg-gray-50">
-                  <tr className="text-[14px] text-[#6b7280]">
-                    <th className="w-[92px] px-3 py-3 font-medium sm:px-4">{t('loyaltyActions.orderHeader')}</th>
-                    <th className="w-[116px] px-3 py-3 font-medium sm:px-4">{t('loyaltyActions.actionHeader')}</th>
-                    <th className="px-3 py-3 font-medium sm:px-4">{t('loyaltyActions.targetHeader')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((row, index) => {
-                    const def = actionDefinitions.find((item) => item.id === row.source);
-                    return (
-                      <tr key={row.id} className="border-t border-gray-100 text-[12px]">
-                        <td className="px-3 py-3 align-top text-[#2d2d2d] sm:px-4">{`Action ${index + 1}`}</td>
-                        <td className="px-3 py-3 align-top text-[#2d2d2d] sm:px-4">
-                          <div className="flex items-center gap-2">
-                            {def?.domain ? (
-                              <span className="flex h-6 w-6 items-center justify-center rounded-full border border-gray-100 bg-white">
-                                <BrandLogo domain={def.domain} alt={def.title} className="w-4 h-4" />
-                              </span>
-                            ) : null}
-                            <span>{def?.title ?? row.source}</span>
-                          </div>
-                        </td>
-                        <td className="px-3 py-3 align-top sm:px-4">
-                          <div className="space-y-2">
-                            <div className="break-all text-black underline">{row.target}</div>
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                              <button
-                                type="button"
-                                className="inline-flex shrink-0 items-center gap-1 text-[14px] text-[#6b7280] hover:text-[#2d2d2d]"
-                                onClick={() => openEditModal(row)}
-                                aria-label="Modifier le lien"
-                                title="Modifier le lien"
-                              >
-                                <PencilIcon className="w-3.5 h-3.5" />
-                                {t('loyaltyActions.editBtn')}
-                              </button>
-                              <button
-                                type="button"
-                                aria-label="Supprimer"
-                                title="Supprimer"
-                                className="inline-flex items-center justify-center text-[#6b7280] hover:text-[#2d2d2d]"
-                                onClick={() => updateRows(rows.filter((item) => item.id !== row.id))}
-                              >
-                                <Trash2Icon className="w-4 h-4" />
-                              </button>
-                            </div>
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                  {rows.length < MAX_ACTIONS ? (
-                    <tr className="border-t border-gray-100">
-                      <td colSpan={3} className="px-3 py-3 sm:px-4">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            openModal();
-                          }}
-                          className="text-[12px] text-black underline inline-flex items-center gap-2"
-                        >
-                          <PlusIcon className="w-4 h-4" />
-                          {t('loyaltyActions.addActionBtn')}
-                        </button>
-                      </td>
-                    </tr>
-                  ) : null}
-                </tbody>
-              </table>
+          {!limitReached ? (
+            <button
+              type="button"
+              onClick={() => openModal()}
+              className="mt-2 flex h-14 w-full items-center justify-center gap-2 rounded-[20px] border-2 border-dashed border-nina-dash text-[14px] font-bold text-nina-bordeaux transition-colors hover:bg-nina-field"
+            >
+              <PlusIcon className="h-4 w-4" strokeWidth={2.75} />
+              {t('loyaltyActions.addActionBtn')}
+            </button>
+          ) : (
+            <div className="mt-3 flex items-start gap-2 rounded-[20px] bg-nina-tint px-4 py-3 text-[14px] font-semibold text-nina-bordeaux">
+              <InfoIcon className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={2.5} />
+              {t('loyaltyActions.limitReached', { max: MAX_ACTIONS })}
             </div>
+          )}
+        </Card>
 
-            <div className="mt-5 hidden overflow-x-auto lg:block">
-              <table className="w-full text-left border border-gray-200 rounded-[14px] overflow-hidden bg-white">
-                <thead className="bg-gray-50">
-                  <tr className="text-[14px] text-[#6b7280]">
-                    <th className="px-4 py-3 font-medium">{t('loyaltyActions.orderHeader')}</th>
-                    <th className="px-4 py-3 font-medium">{t('loyaltyActions.actionHeader')}</th>
-                    <th className="px-4 py-3 font-medium">{t('loyaltyActions.targetHeader')}</th>
-                    <th className="px-4 py-3 font-medium text-right"> </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((row, index) => {
-                    const def = actionDefinitions.find((item) => item.id === row.source);
-                    return (
-                      <tr key={row.id} className="border-t border-gray-100 text-[12px]">
-                        <td className="px-4 py-3 text-[#2d2d2d]">{`Action ${index + 1}`}</td>
-                        <td className="px-4 py-3 text-[#2d2d2d]">
-                          <div className="flex items-center gap-2">
-                            {def?.domain ? (
-                              <span className="w-6 h-6 rounded-full bg-white border border-gray-100 flex items-center justify-center">
-                                <BrandLogo domain={def.domain} alt={def.title} className="w-4 h-4" />
-                              </span>
-                            ) : null}
-                            <span>{def?.title ?? row.source}</span>
-                          </div>
-                        </td>
-                        <td className="px-4 py-3">
-                          <div className="flex items-center gap-2">
-                            <div className="text-black underline truncate max-w-[360px]">{row.target}</div>
-                            <button
-                              type="button"
-                              className="inline-flex items-center gap-1 text-[14px] text-[#6b7280] hover:text-[#2d2d2d] shrink-0"
-                              onClick={() => openEditModal(row)}
-                              aria-label="Modifier le lien"
-                              title="Modifier le lien"
-                            >
-                              <PencilIcon className="w-3.5 h-3.5" />
-                              {t('loyaltyActions.editBtn')}
-                            </button>
-                          </div>
-                        </td>
-                        <td className="px-4 py-3 text-right">
-                          <button
-                            type="button"
-                            aria-label="Supprimer"
-                            title="Supprimer"
-                            className="inline-flex items-center justify-center text-[#6b7280] hover:text-[#2d2d2d]"
-                            onClick={() => updateRows(rows.filter((item) => item.id !== row.id))}
-                          >
-                            <Trash2Icon className="w-4 h-4" />
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                  {rows.length < MAX_ACTIONS ? (
-                    <tr className="border-t border-gray-100">
-                      <td colSpan={4} className="px-4 py-3">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            openModal();
-                          }}
-                          className="text-[12px] text-black underline inline-flex items-center gap-2"
-                        >
-                          <PlusIcon className="w-4 h-4" />
-                          {t('loyaltyActions.addActionBtn')}
-                        </button>
-                      </td>
-                    </tr>
-                  ) : null}
-                </tbody>
-              </table>
-            </div>
-
-            {rows.length >= MAX_ACTIONS ? (
-              <div className="mt-3 text-[14px] leading-5 text-[#6b7280]">
-                {t('loyaltyActions.limitReached', { max: MAX_ACTIONS })}
-              </div>
-            ) : null}
-          </CardContent>
+        <Card tone="sand" {...reveal("lg:col-span-4 self-start")}>
+          <CardTitle>Ce que vit votre client</CardTitle>
+          <ol className="relative flex flex-col gap-4">
+            <span className="absolute bottom-3 left-[13px] top-3 w-0.5 bg-nina-card" aria-hidden="true" />
+            {customerSteps.map((step, index) => (
+              <li key={`${step}-${index}`} className="relative flex items-center gap-3">
+                <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-nina-card text-[13px] font-bold text-nina-bordeaux">
+                  {index + 1}
+                </span>
+                <span className="text-[15px] font-bold">{step}</span>
+              </li>
+            ))}
+          </ol>
         </Card>
       </div>
 
-      {isModalOpen ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="fixed inset-0 bg-black/50" onClick={closeModal} />
-          <div className="relative w-full max-w-lg bg-white rounded-[18px] shadow-xl border border-gray-100">
-            <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-gray-100">
-              <div>
-                <div className="text-[#2d2d2d] text-[14px] font-semibold">Ajouter une action</div>
-                <div className="text-[#6b7280] text-[12px] mt-1">
-                  Choisissez une plateforme à ajouter. Si elle n'est pas encore active, elle sera activée automatiquement dans “Accueil &amp; performance”.
-                </div>
-              </div>
-              <Button variant="ghost" onClick={closeModal} className="h-auto p-2 rounded-full hover:bg-gray-100" aria-label="Fermer">
-                <XIcon className="w-4 h-4 text-[#6b7280]" />
-              </Button>
-            </div>
+      <Modal
+        open={isModalOpen}
+        onClose={closeModal}
+        title="Ajouter une action"
+        description="Choisissez une plateforme à ajouter. Si elle n'est pas encore active, elle sera activée automatiquement."
+      >
+        {selectableActionDefinitions.length === 0 ? (
+          <p className="mb-4 text-[14px] text-nina-muted">
+            Aucune plateforme disponible à ajouter. Supprimez une action existante pour en ajouter une autre.
+          </p>
+        ) : null}
 
-            <div className="px-5 py-4">
-              {selectableActionDefinitions.length === 0 ? (
-                <div className="text-[12px] text-[#6b7280] mb-4">
-                  Aucune plateforme disponible à ajouter. Supprimez une action existante pour en ajouter une autre.
-                </div>
-              ) : null}
-
-              <form onSubmit={handleSubmitNewAction} className="space-y-4">
-                <div className="space-y-2">
-                  <label className="text-[12px] text-[#6b7280]">Plateforme</label>
-                  <div className="space-y-2" role="list" aria-label="Plateformes disponibles">
-                    {selectableActionDefinitions.map((def) => {
-                      const isSelected = newActionSource === def.id;
-                      return (
-                        <button
-                          key={def.id}
-                          type="button"
-                          role="button"
-                          aria-pressed={isSelected}
-                          className={`flex w-full items-center justify-between gap-3 rounded-[14px] border px-3 py-3 text-left transition ${
-                            isSelected
-                              ? "border-[#3d5afe] bg-[#eef2ff] shadow-[0_0_0_1px_rgba(61,90,254,0.14)]"
-                              : "border-gray-200 bg-white hover:border-[#c7d2fe] hover:bg-[#f8faff]"
-                          }`}
-                          onClick={() => selectNewActionSource(def.id)}
-                        >
-                          <span className="flex min-w-0 items-center gap-3">
-                            {def.domain ? (
-                              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-gray-100 bg-white">
-                                <BrandLogo domain={def.domain} alt={def.title} className="h-5 w-5" />
-                              </span>
-                            ) : null}
-                            <span className="min-w-0">
-                              <span className="block text-[13px] font-semibold text-[#2d2d2d]">{def.title}</span>
-                              <span className="block text-[14px] text-[#6b7280]">Utiliser le lien recommandé pour {def.title.toLowerCase()}.</span>
-                            </span>
-                          </span>
-                          <span className={`shrink-0 text-[14px] font-medium ${isSelected ? "text-black underline" : "text-[#9ca3af]"}`}>
-                            {isSelected ? "Sélectionnée" : "Disponible"}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <label className="text-[12px] text-[#6b7280]">Cible</label>
-                  <input
-                    value={newActionTarget}
-                    onChange={(e) => setNewActionTarget(e.target.value)}
-                    className="w-full rounded-[12px] border border-gray-200 px-3 py-2 text-[12px] text-[#2d2d2d] bg-white"
-                    placeholder="https://..."
-                  />
-                  {newActionSource === "google" ? (
-                    <GoogleReviewLinkHelper businessConfigs={businessConfigs} onUseLink={setNewActionTarget} />
-                  ) : null}
-                </div>
-
-                <div className="flex items-center justify-end gap-2">
-                  <Button variant="outline" type="button" onClick={closeModal} className="h-auto px-4 py-2 text-[12px]">
-                    Annuler
-                  </Button>
-                  <Button
-                    type="submit"
-                    className="h-auto px-4 py-2 text-[12px]"
-                    disabled={
-                      rows.length >= MAX_ACTIONS ||
-                      !newActionSource ||
-                      rows.some((row) => row.source === newActionSource)
-                    }
+        <form onSubmit={handleSubmitNewAction} className="space-y-5">
+          <div className="space-y-2">
+            <div className="text-[13px] font-bold">Plateforme</div>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2" role="list" aria-label="Plateformes disponibles">
+              {selectableActionDefinitions.map((def) => {
+                const isSelected = newActionSource === def.id;
+                return (
+                  <button
+                    key={def.id}
+                    type="button"
+                    aria-pressed={isSelected}
+                    className={`flex w-full items-center gap-3 rounded-[20px] px-3 py-3 text-left transition-colors ${
+                      isSelected ? "bg-nina-bordeaux text-nina-card" : "bg-nina-field hover:bg-nina-sand"
+                    }`}
+                    onClick={() => selectNewActionSource(def.id)}
                   >
-                    Ajouter
-                  </Button>
-                </div>
-              </form>
+                    {def.domain ? (
+                      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-nina-card">
+                        <BrandLogo domain={def.domain} alt={def.title} className="h-5 w-5" />
+                      </span>
+                    ) : null}
+                    <span className="flex-1 text-[15px] font-bold">{def.title}</span>
+                    {isSelected ? <CheckIcon className="h-4 w-4" strokeWidth={3} /> : null}
+                  </button>
+                );
+              })}
             </div>
           </div>
-        </div>
-      ) : null}
 
-      {isEditModalOpen ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="fixed inset-0 bg-black/50" onClick={closeEditModal} />
-          <div className="relative w-full max-w-lg bg-white rounded-[18px] shadow-xl border border-gray-100">
-            <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-gray-100">
-              <div>
-                <div className="text-[#2d2d2d] text-[14px] font-semibold">Modifier le lien</div>
-                <div className="text-[#6b7280] text-[12px] mt-1">Mettez à jour l'URL associée à cette action.</div>
-              </div>
-              <Button
-                variant="ghost"
-                onClick={closeEditModal}
-                className="h-auto p-2 rounded-full hover:bg-gray-100"
-                aria-label="Fermer"
-              >
-                <XIcon className="w-4 h-4 text-[#6b7280]" />
-              </Button>
-            </div>
-            <div className="px-5 py-4 space-y-4">
-              <div className="space-y-2">
-                <label className="text-[12px] text-[#6b7280]">Cible</label>
-                <input
-                  value={editingTarget}
-                  onChange={(e) => setEditingTarget(e.target.value)}
-                  className="w-full rounded-[12px] border border-gray-200 px-3 py-2 text-[12px] text-[#2d2d2d] bg-white"
-                  placeholder="https://..."
-                />
-                {rows.find((row) => row.id === editingRowId)?.source === "google" ? (
-                  <GoogleReviewLinkHelper businessConfigs={businessConfigs} onUseLink={setEditingTarget} />
-                ) : null}
-              </div>
-              <div className="flex items-center justify-end gap-2">
-                <Button variant="outline" type="button" onClick={closeEditModal} className="h-auto px-4 py-2 text-[12px]">
-                  Annuler
-                </Button>
-                <Button
-                  type="button"
-                  className="h-auto px-4 py-2 text-[12px]"
-                  disabled={!editingRowId}
-                  onClick={() => {
-                    if (!editingRowId) return;
-                    const next = rows.map((row) => (row.id === editingRowId ? { ...row, target: editingTarget.trim() } : row));
-                    updateRows(next);
-                    closeEditModal();
-                  }}
-                >
-                  Enregistrer
-                </Button>
-              </div>
-            </div>
+          <div className="space-y-2">
+            <label htmlFor="new-action-target" className="text-[13px] font-bold">URL cible</label>
+            <Input
+              id="new-action-target"
+              value={newActionTarget}
+              onChange={(e) => setNewActionTarget(e.target.value)}
+              placeholder="https://..."
+            />
+            {newActionSource && !newActionTarget.trim() ? (
+              <p className="text-[12px] font-semibold text-nina-bordeaux">
+                Aucun lien trouvé dans Entreprise pour cette plateforme : saisissez l'URL à ouvrir.
+              </p>
+            ) : null}
+            {newActionSource === "google" ? (
+              <GoogleReviewLinkHelper businessConfigs={businessConfigs} onUseLink={setNewActionTarget} />
+            ) : null}
           </div>
+
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <Button variant="secondary" onClick={closeModal}>
+              Annuler
+            </Button>
+            <Button
+              type="submit"
+              disabled={limitReached || !newActionSource || rows.some((row) => row.source === newActionSource)}
+            >
+              Ajouter
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal open={isEditModalOpen} onClose={closeEditModal} title="Modifier le lien" description="Mettez à jour l'URL associée à cette action.">
+        <div className="space-y-2">
+          <label htmlFor="edit-action-target" className="text-[13px] font-bold">URL cible</label>
+          <Input
+            id="edit-action-target"
+            value={editingTarget}
+            onChange={(e) => setEditingTarget(e.target.value)}
+            placeholder="https://..."
+          />
+          {editingRow?.source === "google" ? (
+            <GoogleReviewLinkHelper businessConfigs={businessConfigs} onUseLink={setEditingTarget} />
+          ) : null}
         </div>
-      ) : null}
-      </div>
-    </PremiumPage>
+        <div className="mt-6 flex flex-wrap items-center justify-end gap-2">
+          <Button variant="secondary" onClick={closeEditModal}>
+            Annuler
+          </Button>
+          <Button
+            disabled={!editingRowId}
+            onClick={() => {
+              if (!editingRowId) return;
+              const next = rows.map((row) => (row.id === editingRowId ? { ...row, target: editingTarget.trim() } : row));
+              updateRows(next);
+              closeEditModal();
+            }}
+          >
+            Enregistrer
+          </Button>
+        </div>
+      </Modal>
+    </NinaPage>
   );
 };
