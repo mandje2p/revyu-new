@@ -79,7 +79,6 @@ export function SuperAdminUsers(): JSX.Element {
     <NinaPage>
       <PageHeader
         {...reveal()}
-        eyebrow="Super admin"
         title="Clients"
         description="Infos, établissement et abonnement de chaque compte. « Prendre la main » ouvre l'app comme le client pour déboguer."
         actions={

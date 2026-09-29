@@ -54,6 +54,7 @@ import {
   VERIFY_PHONE_PATH,
 } from "./lib/routes";
 import { isSuperAdminUser, readSuperAdminImpersonation } from "./lib/superAdmin";
+import { ImpersonationBar } from "./components/admin/ImpersonationBar";
 
 /**
  * Route intermédiaire du dashboard : redirige le super-admin vers son cockpit
@@ -92,6 +93,7 @@ function App() {
         <AuthProvider>
           <ToastProvider>
             <Router>
+            <ImpersonationBar />
             <Routes>
               <Route path={AUTH_ENTRY_PATH} element={<AuthLanding />} />
               <Route

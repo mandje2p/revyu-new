@@ -31,6 +31,8 @@ type AuthContextType = {
   profile: AuthProfile | null;
   isLoading: boolean;
   isProfileLoading: boolean;
+  /** `true` tant que l'organisation et le jeu par défaut du compte ne sont pas prêts. */
+  isWorkspaceLoading: boolean;
   isAuthenticated: boolean;
   isPhoneVerified: boolean;
   isOnboardingComplete: boolean;
@@ -215,6 +217,7 @@ export const useAuth = (): AuthContextType => {
 export const AuthProvider = ({ children }: { children: ReactNode }): JSX.Element => {
   const [user, setUser] = useState<ApiUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [workspaceReadyFor, setWorkspaceReadyFor] = useState<string | null>(null);
   const [profile, setProfile] = useState<AuthProfile | null>(null);
   const [isProfileLoading, setIsProfileLoading] = useState(false);
   const exchangeInFlightRef = useRef<Promise<void> | null>(null);
@@ -336,6 +339,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }): JSX.Element
     if (ensureOrgForUserIdRef.current === user.id) return;
     ensureOrgForUserIdRef.current = user.id;
     const currentUser = { id: user.id, email: user.email } as any;
+    const userId = user.id;
     (async () => {
       const orgId = await ensureDefaultOrgForUser(db, currentUser);
       if (!orgId) return;
@@ -352,7 +356,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }): JSX.Element
       }
       seedGamesStorage(window.localStorage, gameId, { orgId, forceSelectedId: isStaleSelection || !storedSelectedId });
       if (isStaleSelection) window.location.reload();
-    })().catch(() => null);
+    })()
+      .catch(() => null)
+      // Les pages lisent le jeu sélectionné au montage : on ne les affiche qu'une fois l'espace prêt.
+      .finally(() => setWorkspaceReadyFor(userId));
   }, [user?.id]);
 
   /**
@@ -496,6 +503,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }): JSX.Element
       profile,
       isLoading,
       isProfileLoading,
+      isWorkspaceLoading: Boolean(user?.id) && workspaceReadyFor !== user?.id,
       isAuthenticated: Boolean(user),
       isPhoneVerified: Boolean(profile?.phone_verified_at),
       isOnboardingComplete: Boolean(profile?.onboarding_completed_at),
@@ -512,7 +520,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }): JSX.Element
       forgotPassword,
       refreshProfile,
     }),
-    [user, session?.access_token, profile, isLoading, isProfileLoading, refreshProfile],
+    [user, session?.access_token, profile, isLoading, isProfileLoading, workspaceReadyFor, refreshProfile],
   );
 
   return createElement(AuthContext.Provider, { value }, children);

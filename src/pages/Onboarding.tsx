@@ -628,8 +628,8 @@ export const Onboarding = (): JSX.Element => {
   const PLAN_TIER_TONES = { Bronze: "sand", Silver: "neutral", Or: "gold" } as const;
 
   return (
-    <div className="nina-scope min-h-screen bg-nina-bg p-3 md:h-screen md:overflow-hidden md:p-4">
-      <div className="mx-auto flex max-w-7xl flex-col gap-4 md:h-[calc(100vh-2rem)] md:flex-row">
+    <div className="nina-scope min-h-screen bg-nina-bg p-3 md:h-[calc(100dvh-var(--imp-bar))] md:min-h-0 md:overflow-hidden md:p-4">
+      <div className="mx-auto flex max-w-7xl flex-col gap-4 md:h-full md:flex-row">
         {/* Colonne gauche : marque + étapes */}
         <aside className="flex w-full shrink-0 flex-col rounded-[28px] bg-nina-bordeaux p-6 text-nina-card md:w-[300px] md:overflow-y-auto">
           <img src="/icons/ninalogo-png.png" alt="Nina" className="h-12 w-auto self-start object-contain" />

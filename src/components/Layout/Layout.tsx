@@ -3,8 +3,6 @@ import { useEffect, useMemo, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { Sidebar } from "./Sidebar";
 import { DASHBOARD_PATH } from "../../lib/routes";
-import { useAuth } from "../../hooks/useAuth";
-import { hasAdminReturnToken, stopImpersonation } from "../../lib/adminApi";
 
 const MOBILE_ROUTE_TITLES: Array<{ match: (pathname: string) => boolean; label: string }> = [
   { match: (pathname) => pathname === DASHBOARD_PATH, label: "Tableau de bord" },
@@ -47,8 +45,6 @@ export const Layout = (): JSX.Element => {
     [location.pathname],
   );
 
-  const { user } = useAuth();
-  const impersonatedBy = user?.impersonatedBy ?? null;
   // Toutes les pages connectées (y compris le super admin) partagent la sidebar.
   const isDashboardRoute = false;
 
@@ -59,7 +55,7 @@ export const Layout = (): JSX.Element => {
   return (
     <div
       data-testid="authenticated-shell"
-      className="relative h-screen w-full overflow-hidden bg-nina-bg"
+      className="h-app relative w-full overflow-hidden bg-nina-bg"
       style={{ backgroundColor: isDashboardRoute ? "#F5EFE7" : "#F3E7D7" }}
     >
       <div
@@ -80,7 +76,7 @@ export const Layout = (): JSX.Element => {
       )}
 
       <div
-        className={`flex h-screen flex-col overflow-hidden transition-all duration-300 ease-in-out ${
+        className={`h-app flex flex-col overflow-hidden transition-all duration-300 ease-in-out ${
           isDashboardRoute ? "" : `lg:pl-8 lg:pr-8 ${sidebarCollapsed ? "lg:ml-[104px]" : "lg:ml-[288px]"}`
         }`}
       >
@@ -131,24 +127,6 @@ export const Layout = (): JSX.Element => {
               data-testid="authenticated-shell-scroll-region"
               className="mx-auto h-full max-w-[1500px] overflow-y-auto overscroll-contain lg:pt-8"
             >
-              {impersonatedBy ? (
-                <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-[22px] bg-nina-ink px-5 py-3 font-figtree text-nina-card">
-                  <div className="text-[14px]">
-                    <span className="font-bold">Mode support</span> · vous voyez l'application comme{" "}
-                    <span className="font-bold">{user?.email}</span>
-                    <span className="text-nina-card/70"> (ouvert par {impersonatedBy})</span>
-                  </div>
-                  {hasAdminReturnToken() ? (
-                    <button
-                      type="button"
-                      onClick={() => stopImpersonation()}
-                      className="h-9 rounded-full bg-nina-card px-4 text-[13px] font-bold text-nina-bordeaux hover:bg-white"
-                    >
-                      Revenir à l'admin
-                    </button>
-                  ) : null}
-                </div>
-              ) : null}
               <div key={location.pathname} className="min-h-full pb-[15px]">
                 <Outlet />
               </div>

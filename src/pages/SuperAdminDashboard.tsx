@@ -59,7 +59,6 @@ export function SuperAdminDashboard(): JSX.Element {
     <NinaPage>
       <PageHeader
         {...reveal()}
-        eyebrow="Super admin"
         title="Vue d'ensemble"
         description="Tous les comptes clients du SaaS, leurs abonnements et ceux qui ont besoin d'un coup de main."
         actions={

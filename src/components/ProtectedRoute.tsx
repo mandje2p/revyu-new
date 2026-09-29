@@ -29,11 +29,11 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
   allowUnverified: _allowUnverified = false,
   allowIncompleteOnboarding = false,
 }) => {
-  const { user, isAuthenticated, isLoading, isProfileLoading, isOnboardingComplete, isEmailVerified } = useAuth();
+  const { user, isAuthenticated, isLoading, isProfileLoading, isWorkspaceLoading, isOnboardingComplete, isEmailVerified } = useAuth();
   const location = useLocation();
   const isSuperAdmin = isSuperAdminUser(user);
 
-  if (isLoading || (isAuthenticated && isProfileLoading)) {
+  if (isLoading || (isAuthenticated && (isProfileLoading || isWorkspaceLoading))) {
     return (
       <div className="min-h-screen bg-[#FDF1E6] flex items-center justify-center">
         <img

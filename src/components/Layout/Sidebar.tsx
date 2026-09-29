@@ -13,7 +13,6 @@ import {
   UserIcon,
   StarIcon,
   XIcon,
-  Undo2Icon,
 } from "lucide-react";
 import React, { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
@@ -26,7 +25,7 @@ import {
   SUPER_ADMIN_USERS_PATH,
 } from "../../lib/routes";
 import { isSuperAdminUser } from "../../lib/superAdmin";
-import { forgetAdminReturnToken, hasAdminReturnToken, stopImpersonation } from "../../lib/adminApi";
+import { forgetAdminReturnToken } from "../../lib/adminApi";
 
 type IconType = React.ComponentType<{ className?: string }>;
 
@@ -70,8 +69,6 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
   const [showLanguageDropdown, setShowLanguageDropdown] = useState(false);
   const [showLoyaltyMenu, setShowLoyaltyMenu] = useState(true);
 
-  // Prise en main d'un compte client par le super admin (session dédiée côté serveur).
-  const impersonatedBy = user?.impersonatedBy ?? null;
   const userMetadata = (user?.user_metadata ?? {}) as Record<string, unknown>;
   const baseUserDisplayName = (() => {
     const fullName = userMetadata.full_name;
@@ -197,20 +194,7 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
     onCollapseChange(newCollapsedState);
   };
 
-  /**
-   * Coupe l'impersonation super-admin active puis renvoie vers le cockpit de supervision.
-   *
-   * @returns {void}
-   * @throws {Error} Si `navigate` n'est pas disponible hors `Router`.
-   * @example
-   * handleStopImpersonation();
-   */
-  const handleStopImpersonation = () => {
-    onMobileClose?.();
-    stopImpersonation();
-  };
-
-  const bottomItems: BottomItem[] = [
+    const bottomItems: BottomItem[] = [
     {
       icon: LogOutIcon,
       label: t('nav.logout'),
@@ -239,7 +223,7 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
 
   return (
     <div
-      className={`nina-scope fixed bottom-0 left-0 top-0 z-50 w-[280px] transition-all duration-300 lg:bottom-4 lg:left-4 lg:top-4 ${
+      className={`nina-scope fixed bottom-0 left-0 top-[var(--imp-bar)] z-50 w-[280px] transition-all duration-300 lg:bottom-4 lg:left-4 lg:top-[calc(1rem+var(--imp-bar))] ${
         isMobileOpen ? "translate-x-0" : "-translate-x-full"
       } ${isCollapsed ? "lg:w-[88px]" : "lg:w-[272px]"} lg:translate-x-0`}
     >
@@ -344,24 +328,6 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
 
         <div className="min-h-4 flex-1" />
 
-        {impersonatedBy && hasAdminReturnToken() && !isCollapsed ? (
-          <div className="flex flex-none items-start justify-between gap-3 rounded-[22px] bg-black/20 p-3.5">
-            <div className="min-w-0">
-              <div className="text-[11px] font-bold uppercase tracking-[0.18em] text-nina-tint/90">Mode support</div>
-              <div className="mt-1 truncate text-[13px] font-bold text-nina-card">{user?.email}</div>
-              <div className="mt-0.5 truncate text-[12px] text-nina-tint">par {impersonatedBy}</div>
-            </div>
-            <button
-              type="button"
-              className="grid h-9 w-9 flex-none place-items-center rounded-full bg-nina-card/[0.12] text-nina-card hover:bg-nina-card/[0.22]"
-              onClick={handleStopImpersonation}
-              aria-label="Revenir à l'admin"
-              title="Revenir à l'admin"
-            >
-              <Undo2Icon className="h-4 w-4" />
-            </button>
-          </div>
-        ) : null}
 
         {!isCollapsed ? (
           <>

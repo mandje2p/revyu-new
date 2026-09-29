@@ -114,3 +114,18 @@
     transition: none;
   }
 }
+
+/* Barre « prise en main » du super admin : réserve sa hauteur en haut de la fenêtre. */
+:root {
+  --imp-bar: 0px;
+}
+html.is-impersonating {
+  --imp-bar: 44px;
+}
+html.is-impersonating body {
+  padding-top: var(--imp-bar);
+}
+.h-app {
+  height: calc(100vh - var(--imp-bar));
+  height: calc(100dvh - var(--imp-bar));
+}
