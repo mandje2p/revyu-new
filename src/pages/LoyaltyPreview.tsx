@@ -254,7 +254,7 @@ export const LoyaltyPreview = (): JSX.Element => {
                 type="button"
                 onClick={handleDownloadQrCode}
                 disabled={!qrCodeDataUrl || isTrialExpired}
-                className="p-2 rounded hover:bg-white/60 disabled:opacity-40 disabled:cursor-not-allowed"
+                className="p-2 rounded hover:bg-[#f3e2cf] disabled:opacity-40 disabled:cursor-not-allowed"
                 aria-label="Télécharger le QR code"
                 title={isTrialExpired ? "Indisponible pendant l'essai expiré" : "Télécharger le QR code"}
               >

@@ -57,7 +57,7 @@ export const Topbar = (): JSX.Element => {
   return (
     <header className="z-40">
       <div
-        className="rounded-[20px] shadow-xl border border-theme bg-white/80 backdrop-blur supports-[backdrop-filter]:bg-white/60"
+        className="rounded-[20px] shadow-xl border border-theme bg-[#fdf1e5]"
         style={{ backgroundColor: currentTheme.colors.cardBackground }}
       >
         <div className="px-5 py-4 flex items-center justify-between gap-4">
@@ -69,7 +69,7 @@ export const Topbar = (): JSX.Element => {
             <Button
               variant="ghost"
               onClick={() => navigate("/faq")}
-              className="h-auto px-3 py-2 text-[12px] text-[#2d2d2d] hover:bg-white/60"
+              className="h-auto px-3 py-2 text-[12px] text-[#2d2d2d] hover:bg-[#f3e2cf]"
             >
               <MailIcon className="w-4 h-4 mr-2" />
               {t("nav.topbar.contactUs")}

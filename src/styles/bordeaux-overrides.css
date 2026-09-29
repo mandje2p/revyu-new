@@ -41,12 +41,11 @@ a.bg-white {
   color: #000000;
 }
 
-/* Make every `.bg-white` panel/cell transparent so the bordeaux
-   contour is the only thing visible — except when the element
-   is an actual <button> or <a> (light CTA), which keep their
-   white background with the black text above. */
+/* Every `.bg-white` panel, card, cell and modal gets a solid cream
+   background (never transparent) so windows and pop-ups stay fully
+   readable over the page. Real <button>/<a> keep their white. */
 .bg-white:not(button):not(a) {
-  background-color: transparent !important;
+  background-color: #fdf1e5 !important;
 }
 
 /* The bordeaux theme is fully flat. Strip every Tailwind

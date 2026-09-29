@@ -355,26 +355,37 @@ async function resolveWin(winId: string | null, gameId: string | null, externalI
   )) as WinRow | null;
 }
 
+/** Normalise une origine (« app.revyu.co », « https://app.revyu.co/ »…) en « https://app.revyu.co ». */
+function normalizeOrigin(value: unknown): string | null {
+  let text = trim(value);
+  if (!text) return null;
+  if (!/^https?:\/\//i.test(text)) {
+    text = `${/^(localhost|127\.0\.0\.1)(:|$)/i.test(text) ? "http" : "https"}://${text}`;
+  }
+  try {
+    const url = new URL(text);
+    return url.protocol === "http:" || url.protocol === "https:" ? url.origin : null;
+  } catch {
+    return null;
+  }
+}
+
 function readAllowedOrigins(): string[] {
   const list = [process.env.APP_ORIGIN, ...(process.env.APP_ORIGINS ?? "").split(/[\s,]+/), ...(process.env.CORS_ORIGINS ?? "").split(",")]
-    .map((o) => trim(o))
-    .filter((o): o is string => Boolean(o))
-    .map((o) => o.replace(/\/+$/, ""));
+    .map(normalizeOrigin)
+    .filter((o): o is string => Boolean(o));
   return [...new Set(list)];
 }
 
+/**
+ * Origine utilisée dans les liens et QR codes des emails : toujours une URL absolue (https://…),
+ * sinon les téléphones lancent une recherche au lieu d'ouvrir la page.
+ */
 function resolveFrontendOrigin(headers: Record<string, string | string[] | undefined>): string | null {
   const allowed = readAllowedOrigins();
   const raw = headers.origin ?? headers.referer;
-  const candidate = trim(Array.isArray(raw) ? raw[0] : raw);
-  if (candidate) {
-    try {
-      const origin = new URL(candidate).origin;
-      if (allowed.length === 0 || allowed.includes(origin)) return origin;
-    } catch {
-      /* ignore */
-    }
-  }
+  const candidate = normalizeOrigin(Array.isArray(raw) ? raw[0] : raw);
+  if (candidate && (allowed.length === 0 || allowed.includes(candidate))) return candidate;
   return allowed[0] ?? null;
 }
 

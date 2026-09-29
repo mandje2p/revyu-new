@@ -150,7 +150,7 @@ function ToastCard({
     <div
       role={toast.tone === "error" ? "alert" : "status"}
       data-testid={`toast-${toast.tone}`}
-      className={`pointer-events-auto flex items-start gap-2.5 rounded-[14px] border px-3 py-2.5 shadow-[0_18px_40px_rgba(15,15,18,0.18)] backdrop-blur ${toneStyles}`}
+      className={`pointer-events-auto flex items-start gap-2.5 rounded-[14px] border px-3 py-2.5 shadow-[0_18px_40px_rgba(15,15,18,0.18)] ${toneStyles}`}
     >
       <span
         aria-hidden="true"

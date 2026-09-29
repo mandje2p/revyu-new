@@ -1077,7 +1077,7 @@ export const Onboarding = (): JSX.Element => {
                             ) : null}
                             <span
                               className={`rounded-full px-3 py-1 text-[14px] font-medium ${
-                                isActive ? "border border-white/10 bg-white/10 text-white/80" : "border border-transparent bg-white/70 text-[#7a7293]"
+                                isActive ? "border border-white/10 bg-white/10 text-white/80" : "border border-transparent bg-[#fdf1e5] text-[#7a7293]"
                               }`}
                             >
                               {plan.badge}
