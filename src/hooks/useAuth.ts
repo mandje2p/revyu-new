@@ -9,7 +9,16 @@ import {
   createElement,
   type ReactNode,
 } from "react";
-import { authAPI, clearToken, decodeToken, getStoredToken, isTokenExpired, storeToken, type User as ApiUser } from "../lib/apiClient";
+import { authAPI, buildGoogleAuthUrl, clearToken, decodeToken, getStoredToken, isTokenExpired, storeToken, type User as ApiUser } from "../lib/apiClient";
+
+/** Messages affichés au retour de Google (codes renvoyés par `/api/auth/google/callback`). */
+const GOOGLE_AUTH_ERRORS: Record<string, string> = {
+  google_cancelled: "Connexion Google annulée.",
+  google_email: "Votre compte Google n'a pas d'adresse e-mail vérifiée.",
+  google_state: "La connexion Google a expiré. Réessayez.",
+  google_not_configured: "La connexion Google n'est pas encore disponible.",
+  google_failed: "La connexion Google a échoué. Réessayez ou utilisez votre e-mail.",
+};
 import { ensureDefaultOrgForUser } from "../lib/org";
 import { clearGamesStorage, ensureDefaultGameForOrg, seedGamesStorage } from "../lib/gamesBootstrap";
 import { resolveLegacyOnboardingCompletion } from "../lib/onboarding";
@@ -44,7 +53,7 @@ type AuthContextType = {
   login: (email: string, password: string, rememberMe?: boolean) => Promise<void>;
   signup: (email: string, password: string, phone: string, fullName: string) => Promise<{ hasActiveSession: boolean }>;
   signInWithGoogle: (rememberMe?: boolean) => Promise<void>;
-  exchangeCodeForSession: (callbackUrl: string) => Promise<void>;
+  exchangeCodeForSession: (callbackUrl: string) => Promise<{ isNew: boolean }>;
   logout: () => Promise<void>;
   forgotPassword: (email: string) => Promise<void>;
   refreshProfile: () => Promise<AuthProfile | null>;
@@ -409,31 +418,35 @@ export const AuthProvider = ({ children }: { children: ReactNode }): JSX.Element
   };
 
   /**
-   * Démarre une authentification OAuth Google via API.
+   * Démarre la connexion / inscription Google : redirige vers l'API, qui renvoie ensuite sur `/auth/callback`.
    *
-   * @param {boolean} [rememberMe=true] Paramètre ignoré.
-   * @returns {Promise<void>}
-   * @throws {Error} OAuth Google n'est pas encore implémenté en API.
-   * @example
-   * // Typiquement depuis un bouton "Continuer avec Google"
-   * await signInWithGoogle(true);
+   * @param {boolean} [rememberMe=true] Paramètre ignoré (la session dure comme une connexion classique).
+   * @returns {Promise<void>} Ne se résout pas vraiment : la page quitte l'application.
    */
-  const signInWithGoogle = async (rememberMe = true) => {
-    throw new Error("Google sign-in not yet implemented with the new API. Please use email/password login.");
+  const signInWithGoogle = async (_rememberMe = true) => {
+    window.location.assign(buildGoogleAuthUrl(window.location.origin));
+    await new Promise<void>(() => undefined);
   };
 
   /**
-   * Échange un code contre une session (étape callback OAuth - pas implémenté avec la nouvelle API).
+   * Termine la connexion Google : lit le jeton déposé par l'API dans le fragment de `/auth/callback`,
+   * le stocke puis charge l'utilisateur.
    *
    * @param {string} callbackUrl URL complète de callback (souvent `window.location.href`).
-   * @returns {Promise<void>}
-   * @throws {Error} OAuth callback exchange not implemented with new API.
-   * @example
-   * // Sûr à appeler même si une session existe déjà (retourne sans échanger).
-   * await exchangeCodeForSession(window.location.href);
+   * @returns {Promise<{ isNew: boolean }>} `isNew` : compte créé à l'instant.
+   * @throws {Error} Message utilisateur si Google a échoué ou si le lien est invalide.
    */
   const exchangeCodeForSession = async (callbackUrl: string) => {
-    throw new Error("OAuth callback exchange not implemented with new API.");
+    const hash = new URL(callbackUrl).hash.replace(/^#/, "");
+    const params = new URLSearchParams(hash);
+    const errorCode = params.get("error");
+    if (errorCode) throw new Error(GOOGLE_AUTH_ERRORS[errorCode] ?? GOOGLE_AUTH_ERRORS.google_failed);
+    const token = params.get("token");
+    if (!token) throw new Error("Lien de connexion invalide ou expiré. Réessayez.");
+    storeToken(token);
+    const validatedUser = await authAPI.validateToken();
+    setUser(validatedUser);
+    return { isNew: params.get("new") === "1" };
   };
 
   /**

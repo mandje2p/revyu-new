@@ -31,7 +31,6 @@ import { ProtectedRoute } from "./components/ProtectedRoute";
 import { PublicAuthRoute } from "./components/PublicAuthRoute";
 import { AuthCallback } from "./pages/AuthCallback";
 import { Onboarding } from "./pages/Onboarding";
-import { Login } from "./pages/Login";
 import { SuperAdminDashboard } from "./pages/SuperAdminDashboard";
 import { SuperAdminUsers } from "./pages/SuperAdminUsers";
 import { SuperAdminProspection } from "./pages/SuperAdminProspection";
@@ -133,7 +132,7 @@ function App() {
                 path={AUTH_LOGIN_PATH}
                 element={
                   <PublicAuthRoute>
-                    <Login />
+                    <AuthLanding />
                   </PublicAuthRoute>
                 }
               />
@@ -156,7 +155,7 @@ function App() {
               <Route path={AUTH_CALLBACK_PATH} element={<AuthCallback />} />
               <Route path={AUTH_RESET_PASSWORD_PATH} element={<ResetPassword />} />
               <Route path={VERIFY_EMAIL_PATH} element={<VerifyEmail />} />
-              <Route path={LOGIN_PATH} element={<Login />} />
+              <Route path={LOGIN_PATH} element={<AuthLanding />} />
               <Route path="/games/*" element={<Navigate to={DASHBOARD_PATH} replace />} />
               <Route
                 path={VERIFY_PHONE_PATH}

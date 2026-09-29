@@ -58,6 +58,8 @@ TABLES.push(`CREATE TABLE IF NOT EXISTS auth_tokens (
 const COLUMNS: ColumnSpec[] = [
   ["users", "email_verified_at", "TIMESTAMP NULL"],
   ["users", "last_login_at", "TIMESTAMP NULL"],
+  // Identifiant Google (sub) des comptes connectés via « Continuer avec Google ».
+  ["users", "google_id", "VARCHAR(64) NULL"],
   ["configs", "key", "VARCHAR(100) NULL"],
   ["profiles", "phone", "VARCHAR(50) NULL"],
   ["profiles", "phone_verified_at", "TIMESTAMP NULL"],

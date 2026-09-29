@@ -121,6 +121,11 @@ async function apiRequest<T>(
   return response.json();
 }
 
+/** URL de départ de « Continuer avec Google » (l'API renvoie ensuite vers `<origin>/auth/callback`). */
+export function buildGoogleAuthUrl(origin: string): string {
+  return `${API_BASE_URL}/api/auth/google/start?origin=${encodeURIComponent(origin)}`;
+}
+
 /**
  * Authentication API
  */

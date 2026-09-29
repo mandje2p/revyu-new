@@ -6,8 +6,13 @@ import { createHash, randomBytes, randomUUID } from "crypto";
 import { resolveFrontendOrigin, sendMail } from "../lib/mailer.js";
 import { buildResetPasswordEmail, buildVerifyEmail } from "../emails/auth.js";
 import { isSuperAdminAccount } from "../lib/superAdmin.js";
+import { createUserAccount } from "../lib/accounts.js";
+import googleAuthRoutes from "./googleAuth.js";
 
 const router = Router();
+
+// Connexion / inscription avec Google : /api/auth/google/start et /api/auth/google/callback.
+router.use("/google", googleAuthRoutes);
 
 type Headers = Record<string, string | string[] | undefined>;
 type TokenType = "verify" | "reset";
@@ -80,32 +85,12 @@ router.post("/register", async (req, res) => {
       return res.status(400).json({ error: "Email already exists" });
     }
 
-    const userId = randomUUID();
-    const hashedPassword = await bcrypt.hash(password, 10);
-
-    await query(
-      "INSERT INTO users (id, email, password, display_name, created_at) VALUES (?, ?, ?, ?, NOW())",
-      [userId, email, hashedPassword, name || email.split("@")[0]]
-    );
-
-    // Create default org
-    const orgId = randomUUID();
-    await query(
-      "INSERT INTO orgs (id, name, created_by, created_at) VALUES (?, ?, ?, NOW())",
-      [orgId, "Mon organisation", userId]
-    );
-
-    // Add membership
-    await query(
-      "INSERT INTO memberships (id, org_id, user_id, role, created_at) VALUES (?, ?, ?, ?, NOW())",
-      [randomUUID(), orgId, userId, "owner"]
-    );
-
-    // Update default org in profile
-    await query(
-      "INSERT INTO profiles (id, role, default_org_id, full_name, phone, phone_verified_at, created_at) VALUES (?, ?, ?, ?, ?, NOW(), NOW()) ON DUPLICATE KEY UPDATE default_org_id = ?",
-      [userId, "user", orgId, name || null, typeof phone === "string" && phone.trim() ? phone.trim() : null, orgId]
-    );
+    const { userId } = await createUserAccount({
+      email,
+      passwordHash: await bcrypt.hash(password, 10),
+      name: name || null,
+      phone: typeof phone === "string" ? phone : null,
+    });
 
     // L'adresse doit être confirmée avant d'accéder à l'onboarding : on envoie le lien tout de suite.
     try {
