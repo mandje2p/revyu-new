@@ -39,6 +39,22 @@
   animation-delay: calc(var(--nina-i, 0) * 50ms);
 }
 
+/* Pastille d'état de la page de remise (/redeem) : petit rebond à chaque changement d'état. */
+@keyframes redeem-badge {
+  0% {
+    transform: scale(0.4) rotate(-14deg);
+  }
+  60% {
+    transform: scale(1.12) rotate(5deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+.redeem-badge {
+  animation: redeem-badge 600ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
 /* Barres de progression qui se remplissent. */
 @keyframes nina-fill {
   from {
@@ -105,6 +121,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .nina-reveal,
+  .redeem-badge,
   .nina-fill,
   .nina-modal,
   .nina-backdrop {

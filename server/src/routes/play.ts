@@ -201,11 +201,14 @@ async function logPublicSpin(input: {
       game.org_id,
       input.externalId,
     ]))[0];
-    if (!player && input.email) {
-      const byEmail = (await rows<{ id: string }>(conn, "SELECT id FROM players WHERE org_id = ? AND email = ? ORDER BY created_at ASC LIMIT 1", [
-        game.org_id,
-        input.email,
-      ]))[0];
+    if (input.email) {
+      // Le joueur de la partie (même external_id) complète ses coordonnées ; un email déjà utilisé
+      // par un AUTRE joueur de l'établissement reste refusé (une participation par email).
+      const byEmail = (await rows<{ id: string }>(
+        conn,
+        "SELECT id FROM players WHERE org_id = ? AND email = ? AND id <> ? ORDER BY created_at ASC LIMIT 1",
+        [game.org_id, input.email, player?.id ?? ""],
+      ))[0];
       if (byEmail) {
         const alreadyWon = await rows(
           conn,

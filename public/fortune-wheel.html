@@ -8,7 +8,7 @@
     <meta http-equiv="Expires" content="0" />
     <title>TOURNE &amp; GAGNE !</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link href="https://fonts.googleapis.com/css2?family=Anton&family=Caveat:wght@500;700&family=Inter:wght@400;600;700&family=Patrick+Hand&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Anton&family=Caprasimo&family=Caveat:wght@500;700&family=Figtree:wght@400;600;700;800&family=Inter:wght@400;600;700&family=Patrick+Hand&display=swap" rel="stylesheet" />
     <style>
       /* ════════════════════════════════════════════════
          RESET
@@ -378,12 +378,16 @@
       }
 
       /* ════════════════════════════════════════════════
-         POPUPS & MODALS
+         POPUPS & MODALS — style Nina (même UI que l'espace établissement)
+         crème #FBF4EB, bordeaux #7B1F1F, titres Caprasimo, textes Figtree,
+         champs sable arrondis, boutons pilule.
       ════════════════════════════════════════════════ */
       .overlay {
         position: fixed;
         inset: 0;
-        background: rgba(139, 26, 42, 0.12);
+        background: rgba(32, 30, 29, 0.45);
+        -webkit-backdrop-filter: blur(6px);
+        backdrop-filter: blur(6px);
         display: none;
         align-items: center;
         justify-content: center;
@@ -393,194 +397,247 @@
 
       .overlay.active {
         display: flex;
+        animation: nina-fade 0.25s ease both;
       }
 
-      /* Popup générique (par défaut : thème CLAIR / CLAIM) */
+      @keyframes nina-fade {
+        from { opacity: 0; }
+        to { opacity: 1; }
+      }
+      @keyframes nina-pop {
+        from { opacity: 0; transform: translateY(24px) scale(0.94); }
+        to { opacity: 1; transform: none; }
+      }
+      @keyframes nina-badge {
+        0% { transform: scale(0.3) rotate(-18deg); }
+        60% { transform: scale(1.12) rotate(6deg); }
+        100% { transform: scale(1) rotate(0); }
+      }
+
       .popup {
-        background: #FFFFFF;
-        border-radius: 24px;
-        padding: 32px 28px;
-        max-width: 460px;
+        background: #FBF4EB;
+        border-radius: 32px;
+        padding: 32px 28px 24px;
+        max-width: 440px;
         width: 100%;
         text-align: center;
-        box-shadow: 0 10px 40px rgba(139, 26, 42, 0.15), 0 2px 8px rgba(0, 0, 0, 0.08);
+        box-shadow: 0 30px 60px -24px rgba(32, 30, 29, 0.45);
         position: relative;
-        color: var(--text-dark);
+        color: #201e1d;
+        font-family: "Figtree", "Inter", sans-serif;
+      }
+      .overlay.active .popup {
+        animation: nina-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both;
       }
 
       .popup h2 {
-        font-size: 30px;
-        color: #C9273D;
-        margin: 0 0 16px 0;
-        font-family: "Anton", sans-serif;
-        letter-spacing: 1px;
-        text-transform: uppercase;
+        font-family: "Caprasimo", "Anton", serif;
+        font-weight: 400;
+        font-size: 34px;
+        line-height: 1.05;
+        color: #201e1d;
+        margin: 0 0 8px 0;
+        letter-spacing: 0;
+        text-transform: none;
       }
 
       .popup p {
-        color: var(--text-dark);
+        color: #5a4636;
         font-size: 15px;
-        line-height: 1.5;
-        margin-bottom: 18px;
+        line-height: 1.55;
+        margin-bottom: 16px;
+      }
+      .popup p strong {
+        color: #7B1F1F;
+        font-weight: 800;
       }
 
-      /* ── Form (image 1 — fond rouge + encadré + RGPD) ── */
       .popup-form {
         display: flex;
         flex-direction: column;
-        gap: 14px;
-        margin-bottom: 14px;
+        gap: 10px;
+        margin-bottom: 4px;
       }
+      /* Emoji dans une pastille sable qui « pop » à l'ouverture */
       .popup-emoji {
-        font-size: 72px;
+        width: 88px;
+        height: 88px;
+        margin: 0 auto 16px;
+        border-radius: 999px;
+        background: #F3E7D7;
+        display: grid;
+        place-items: center;
+        font-size: 44px;
         line-height: 1;
-        margin: 4px 0 12px 0;
-        filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.25));
+      }
+      .overlay.active .popup-emoji {
+        animation: nina-badge 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) 0.12s both;
       }
       .popup-message-box {
-        background: #FDF1E6;
-        border: 2px solid #E8DFD4;
-        border-radius: 16px;
-        padding: 18px 20px;
-        margin: 8px 0 20px 0;
+        background: #7B1F1F;
+        border: none;
+        border-radius: 24px;
+        padding: 16px 20px;
+        margin: 16px 0;
         text-align: center;
       }
       .popup-message-box .msg-title {
-        font-family: "Anton", sans-serif;
-        font-size: 22px;
-        color: #8B1A2A;
-        letter-spacing: 1px;
-        margin-bottom: 6px;
-        text-transform: uppercase;
+        font-family: "Caprasimo", "Anton", serif;
+        font-size: 20px;
+        color: #FBF4EB;
+        letter-spacing: 0;
+        margin-bottom: 4px;
+        text-transform: none;
       }
       .popup-message-box .msg-sub {
         font-size: 14px;
-        color: #5C3A3A;
-        line-height: 1.4;
+        color: #F6E4DF;
+        line-height: 1.45;
       }
       .popup-form input {
-        padding: 16px 18px;
-        border: 2px solid #E8DFD4;
-        border-radius: 16px;
+        height: 52px;
+        padding: 0 20px;
+        border: 2px solid transparent;
+        border-radius: 999px;
         font-size: 16px;
-        font-family: "Inter", sans-serif;
-        background: #FFFFFF;
-        color: #3C2D2D;
+        font-family: "Figtree", "Inter", sans-serif;
+        font-weight: 600;
+        background: #F3E7D7;
+        color: #201e1d;
         width: 100%;
-        transition: all 0.2s ease;
+        transition: border-color 0.2s ease, background-color 0.2s ease;
       }
       .popup-form input::placeholder {
-        color: #A89B8B;
+        color: #8a7b6d;
+        font-weight: 500;
       }
       .popup-form input:focus {
         outline: none;
-        border-color: #8B1A2A;
-        background: #FFFFFF;
-        box-shadow: 0 0 0 3px rgba(139, 26, 42, 0.12);
+        border-color: #7B1F1F;
+        background: #FBF4EB;
+        box-shadow: none;
       }
       .popup-form input:invalid:not(:placeholder-shown) {
-        border-color: #E4405F;
+        border-color: #C0392B;
       }
 
       .popup-rgpd {
-        font-size: 11px;
-        color: #8B7A6B;
+        font-size: 12px;
+        color: #6B5F55;
         line-height: 1.5;
-        margin: 14px 0 18px 0;
+        margin: 12px 0 4px 0;
         text-align: center;
         font-style: normal;
       }
 
-      /* Grand bouton "Retenter ma chance" : bordeaux plein avec texte blanc (flat design) */
       .popup-btn-primary {
-        background-color: #8B1A2A;
-        color: #FFFFFF;
-        padding: 18px 24px;
-        margin-top: 4px;
-        font-family: "Anton", sans-serif;
-        font-size: 18px;
-        letter-spacing: 1px;
-        text-transform: uppercase;
+        background-color: #7B1F1F;
+        color: #FBF4EB;
+        height: 56px;
+        padding: 0 24px;
+        margin-top: 6px;
+        font-family: "Figtree", "Inter", sans-serif;
+        font-weight: 800;
+        font-size: 17px;
+        letter-spacing: 0;
+        text-transform: none;
         border: none;
         border-radius: 999px;
         cursor: pointer;
-        transition: background-color 0.2s ease;
+        transition: background-color 0.2s ease, transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
         width: 100%;
         display: flex;
         align-items: center;
         justify-content: center;
-        gap: 12px;
-        filter: url(#btnSketch);
+        gap: 10px;
       }
-      .popup-btn-primary:hover {
-        background-color: #6B0F1A;
+      .popup-btn-primary:hover:not(:disabled) {
+        background-color: #691A1A;
+        transform: translateY(-2px);
+      }
+      .popup-btn-primary:active:not(:disabled) {
+        transform: scale(0.97);
+      }
+      .popup-btn-primary:disabled {
+        opacity: 0.7;
+        cursor: default;
       }
 
       .popup-link-secondary {
         background: transparent;
         border: none;
-        color: #8B1A2A;
+        color: #7B1F1F;
         font-size: 14px;
-        margin-top: 12px;
+        font-weight: 700;
+        margin-top: 8px;
         cursor: pointer;
-        font-family: "Inter", sans-serif;
+        font-family: "Figtree", "Inter", sans-serif;
         text-decoration: underline;
-        text-underline-offset: 3px;
+        text-underline-offset: 4px;
         padding: 8px 16px;
-        transition: color 0.2s ease;
+        border-radius: 999px;
+        transition: background-color 0.2s ease;
       }
       .popup-link-secondary:hover {
-        color: #6B0F1A;
+        background: #F3E7D7;
       }
 
-      /* Ancien .popup-btn conservé pour rétro-compat (utilisé dans le loader) */
-      .popup-btn {
-        background-color: var(--primary);
-        color: white;
+      /* Message de confirmation après envoi */
+      .popup-success {
+        display: none;
+        margin: 12px 0 0 0;
         padding: 14px 16px;
+        background: #E1E8D2;
+        border-radius: 20px;
+        color: #4A5636;
+        font-size: 14px;
+        font-weight: 700;
+        text-align: center;
+      }
+
+      /* Ancien .popup-btn conservé pour rétro-compat */
+      .popup-btn {
+        background-color: #7B1F1F;
+        color: #FBF4EB;
+        height: 52px;
         margin-top: 12px;
-        font-family: "Anton", sans-serif;
+        font-family: "Figtree", "Inter", sans-serif;
+        font-weight: 800;
         font-size: 16px;
-        letter-spacing: 0.5px;
-        text-transform: uppercase;
         border: none;
-        border-radius: 14px;
+        border-radius: 999px;
         cursor: pointer;
-        transition: all 0.2s ease;
+        transition: background-color 0.2s ease;
         width: 100%;
       }
       .popup-btn:hover {
-        background-color: var(--primary-dark);
+        background-color: #691A1A;
       }
       .popup-btn.secondary {
-        background-color: var(--beige-dark);
-        color: var(--text-dark);
+        background-color: #EBD9C2;
+        color: #7B1F1F;
       }
       .popup-btn.secondary:hover {
-        background-color: #c0b4a4;
+        background-color: #E3CCB0;
       }
 
       /* ════════════════════════════════════════════════
-         POPUP DE VALIDATION (loader) — thème SOMBRE
-         image 2 : fond noir, "Pas encore fait ?",
-         bouton rose "Suivez-nous sur Instagram",
-         logo au centre, "Nous vérifions actuellement
-         votre action..." + barre de progression
+         POPUP DE VÉRIFICATION (loader)
       ════════════════════════════════════════════════ */
       .popup.popup-dark {
-        background: #FDF1E6;
-        color: #3C2D2D;
-        padding: 32px 28px;
-        max-width: 440px;
-        border: 2px solid #E8DFD4;
+        background: #FBF4EB;
+        color: #201e1d;
+        padding: 32px 28px 28px;
+        max-width: 420px;
+        border: none;
       }
       .popup.popup-dark h2 {
-        color: #8B1A2A;
-        font-size: 22px;
-        margin-bottom: 20px;
-        font-family: "Inter", sans-serif;
-        font-weight: 800;
-        letter-spacing: 0.3px;
+        color: #201e1d;
+        font-size: 30px;
+        margin-bottom: 18px;
+        font-family: "Caprasimo", "Anton", serif;
+        font-weight: 400;
+        letter-spacing: 0;
         text-transform: none;
       }
       .loader-action-btn {
@@ -589,34 +646,41 @@
         justify-content: center;
         gap: 10px;
         width: 100%;
-        padding: 18px 24px;
-        background: #8B1A2A;
-        color: #FFFFFF;
+        height: 56px;
+        padding: 0 24px;
+        background: #7B1F1F;
+        color: #FBF4EB;
         border: none;
         border-radius: 999px;
-        font-family: "Anton", sans-serif;
-        font-size: 17px;
-        letter-spacing: 1px;
-        text-transform: uppercase;
+        font-family: "Figtree", "Inter", sans-serif;
+        font-weight: 800;
+        font-size: 16px;
+        letter-spacing: 0;
+        text-transform: none;
         cursor: pointer;
         margin-bottom: 24px;
-        transition: background-color 0.2s ease;
-        filter: url(#btnSketch);
+        transition: background-color 0.2s ease, transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
       }
       .loader-action-btn:hover {
-        background: #6B0F1A;
+        background: #691A1A;
+        transform: translateY(-2px);
       }
       .loader-logo-circle {
         width: 96px;
         height: 96px;
         border-radius: 50%;
-        background: #FFFFFF;
-        border: 3px solid #8B1A2A;
+        background: #F3E7D7;
+        border: none;
         display: flex;
         align-items: center;
         justify-content: center;
-        margin: 4px auto 18px auto;
+        margin: 4px auto 16px auto;
         overflow: hidden;
+        animation: nina-breathe 1.6s ease-in-out infinite;
+      }
+      @keyframes nina-breathe {
+        0%, 100% { transform: scale(1); }
+        50% { transform: scale(1.06); }
       }
       .loader-logo-circle img,
       .loader-logo-circle svg {
@@ -625,33 +689,33 @@
         object-fit: contain;
       }
       .loader-logo-circle .loader-logo-placeholder {
-        color: #8B1A2A;
-        font-family: "Caveat", cursive;
-        font-size: 18px;
-        font-weight: 700;
+        color: #7B1F1F;
+        font-family: "Caprasimo", serif;
+        font-size: 16px;
         text-align: center;
         line-height: 1.1;
+        padding: 0 8px;
       }
       .loader-msg-text {
-        color: #3C2D2D;
-        font-size: 16px;
+        color: #5a4636;
+        font-size: 15px;
         line-height: 1.5;
-        margin: 4px 0 18px 0;
+        margin: 4px 0 16px 0;
         font-weight: 600;
       }
       .loader-progress {
         width: 100%;
-        height: 6px;
-        background: #E8DFD4;
-        border-radius: 3px;
+        height: 10px;
+        background: #F0E2CF;
+        border-radius: 999px;
         overflow: hidden;
         margin-top: 8px;
       }
       .loader-progress-bar {
         height: 100%;
-        background: #8B1A2A;
+        background: #7B1F1F;
         width: 0%;
-        border-radius: 3px;
+        border-radius: 999px;
         transition: width 1s linear;
       }
 
@@ -659,8 +723,8 @@
       .spinner {
         width: 56px;
         height: 56px;
-        border: 5px solid var(--beige-dark);
-        border-top-color: var(--primary);
+        border: 5px solid #F0E2CF;
+        border-top-color: #7B1F1F;
         border-radius: 50%;
         animation: spin-loader 0.9s linear infinite;
         margin: 12px auto 20px;
@@ -670,9 +734,17 @@
       }
       .loader-text {
         font-size: 13px;
-        color: var(--text-dark);
-        opacity: 0.7;
+        color: #6B5F55;
         margin-top: 8px;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .overlay.active,
+        .overlay.active .popup,
+        .overlay.active .popup-emoji,
+        .loader-logo-circle {
+          animation: none;
+        }
       }
 
       /* ════════════════════════════════════════════════
@@ -684,21 +756,23 @@
         }
 
         .popup {
-          padding: 18px 16px;
-          max-height: calc(100vh - 32px);
+          padding: 22px 18px 16px;
+          border-radius: 28px;
+          max-height: calc(100dvh - 32px);
           overflow-y: auto;
         }
-        .popup-emoji { font-size: 48px; }
-        .popup h2 { font-size: 22px; margin-bottom: 8px; }
-        .popup p { font-size: 13px; margin-bottom: 8px; }
-        .popup-message-box { padding: 12px 14px; margin: 4px 0 12px 0; }
-        .popup-message-box .msg-title { font-size: 16px; }
-        .popup-message-box .msg-sub { font-size: 12px; }
-        .popup-form { gap: 8px; margin-bottom: 8px; }
-        .popup-form input { padding: 11px 14px; font-size: 15px; border-radius: 12px; }
-        .popup-btn-primary { font-size: 14px; padding: 12px 18px; border-radius: 999px; }
-        .popup-rgpd { font-size: 10px; margin: 8px 0 10px 0; }
-        .popup-link-secondary { font-size: 12px; padding: 6px 12px; }
+        .popup-emoji { width: 68px; height: 68px; font-size: 34px; margin-bottom: 10px; }
+        .popup h2 { font-size: 28px; margin-bottom: 4px; }
+        .popup p { font-size: 14px; margin-bottom: 8px; }
+        .popup-message-box { padding: 12px 16px; margin: 10px 0 12px; border-radius: 20px; }
+        .popup-message-box .msg-title { font-size: 17px; }
+        .popup-message-box .msg-sub { font-size: 13px; }
+        .popup-form { gap: 8px; }
+        .popup-form input { height: 48px; font-size: 16px; }
+        .popup-btn-primary { height: 52px; font-size: 16px; }
+        .popup-rgpd { font-size: 11px; margin: 10px 0 2px; }
+        .popup-link-secondary { font-size: 13px; padding: 6px 12px; margin-top: 4px; }
+        .popup.popup-dark h2 { font-size: 26px; }
 
         .header-content h1 {
           font-size: 32px;
@@ -801,7 +875,7 @@
         <h2 id="loader-title">Pas encore fait ?</h2>
         <button type="button" class="loader-action-btn" id="loader-action-btn">
           <span id="loader-action-icon">📸</span>
-          <span id="loader-action-text">SUIVEZ-NOUS SUR INSTAGRAM</span>
+          <span id="loader-action-text">Suivez-nous sur Instagram</span>
         </button>
         <div class="loader-logo-circle" id="loader-logo-circle">
           <span class="loader-logo-placeholder">Logo</span>
@@ -828,11 +902,11 @@
           <input type="tel" id="claim-phone" placeholder="06 ou 07..." required pattern="[0-9 +]{8,}" />
           <input type="email" id="claim-email" placeholder="ton@email.com" required />
           <button type="submit" class="popup-btn-primary" id="btn-claim-submit">
-            <span>VALIDER MON GAIN</span>
+            <span>Valider mon gain</span>
             <span>🏆</span>
           </button>
         </form>
-        <p id="claim-success-msg" style="display: none; margin: 12px 0 0 0; padding: 12px; background: #E8F5E9; border-radius: 12px; color: #2e7d32; font-size: 14px; text-align: center;">
+        <p id="claim-success-msg" class="popup-success">
           ✓ Un email te sera envoyé avec ton gain ! Consulte ta boîte mail 📧
         </p>
         <p class="popup-rgpd">
@@ -856,15 +930,15 @@
           <input type="tel" id="loss-phone" placeholder="06 ou 07..." required pattern="[0-9 +]{8,}" />
           <input type="email" id="loss-email" placeholder="ton@email.com" required />
           <button type="submit" class="popup-btn-primary" id="btn-loss-submit">
-            <span>RETENTER MA CHANCE</span>
-            <span>🏪</span>
+            <span>Retenter ma chance</span>
+            <span>🎲</span>
           </button>
         </form>
-        <p id="loss-success-msg" style="display: none; margin: 12px 0 0 0; padding: 12px; background: #E8F5E9; border-radius: 12px; color: #2e7d32; font-size: 14px; text-align: center;">
+        <p id="loss-success-msg" class="popup-success">
           ✓ Un email te sera envoyé avec ton lien de jeu ! Consulte ta boîte mail 📧
         </p>
         <p class="popup-rgpd">
-          En cliquant sur « Retenter ma chance », j'accepte que mes informations soient collectées par Nefs Berliner et utilisées pour m'envoyer mon lot. Je pourrai me désinscrire à tout moment.
+          En cliquant sur « Retenter ma chance », j'accepte que mes informations soient collectées par <span class="js-brand-name">l'établissement</span> et utilisées pour m'envoyer mon lot. Je pourrai me désinscrire à tout moment.
         </p>
         <button type="button" class="popup-link-secondary" id="btn-no-thanks">Non merci, au revoir 👋</button>
       </div>
@@ -1485,16 +1559,13 @@
             if (actionText) {
               const label = getActionLabel(action);
               const labelUp = label.toUpperCase();
-              // Formate le texte : "📸 SUIVEZ-NOUS SUR INSTAGRAM" / "▶️ ALLEZ SUR YOUTUBE"...
-              const verb = labelUp === "INSTAGRAM" || labelUp === "TIKTOK" || labelUp === "FACEBOOK" || labelUp === "SNAPCHAT" || labelUp === "TWITTER / X"
-                ? "SUIVEZ-NOUS SUR"
-                : labelUp === "GOOGLE"
-                  ? "LAISSEZ-NOUS UN"
+              // Texte en casse normale (UI Nina) : « Suivez-nous sur Instagram », « Laissez-nous un avis Google »…
+              actionText.textContent =
+                labelUp === "GOOGLE"
+                  ? "Laissez-nous un avis Google"
                   : labelUp === "YOUTUBE"
-                    ? "ALLEZ SUR"
-                    : "SUIVEZ-NOUS SUR";
-              const displayLabel = labelUp === "GOOGLE" ? "AVIS" : labelUp;
-              actionText.textContent = `${verb} ${displayLabel}`;
+                    ? "Allez sur YouTube"
+                    : `Suivez-nous sur ${label}`;
             }
           }
           // Met le logo du jeu dans le cercle du loader
@@ -1621,6 +1692,9 @@
       function resetToIdle() {
         state = "idle";
         prizeIndex = null;
+        // Nouvelle partie = nouveau joueur anonyme jusqu'à la saisie des coordonnées.
+        SESSION_EXTERNAL_ID = null;
+        LAST_WIN_ID = null;
         currentActionIndex += 1;
         wheelAngle = 0;
         wheelElement = document.querySelector(".wheel-svg-container");
@@ -1651,6 +1725,7 @@
             }
             if (typeof payload.brandName === "string" && payload.brandName.trim()) {
               CONFIG.brandName = payload.brandName.trim();
+              document.querySelectorAll(".js-brand-name").forEach((el) => (el.textContent = CONFIG.brandName));
             }
           }
         } catch (error) {
@@ -1694,7 +1769,7 @@
           }
           const submitBtn = document.getElementById("btn-claim-submit");
           const originalHTML = submitBtn.innerHTML;
-          submitBtn.innerHTML = "<span>ENVOI EN COURS...</span>";
+          submitBtn.innerHTML = "<span>Envoi en cours…</span>";
           submitBtn.disabled = true;
           let emailSent = false;
           let apiError = null;
@@ -1716,7 +1791,7 @@
             const winId =
               (spinResult && typeof spinResult === "object" && typeof spinResult.winId === "string" && spinResult.winId) ||
               LAST_WIN_ID;
-            const externalId = `email_${email}`;
+            const externalId = getSessionExternalId();
             const gameId = getRuntimeGameId();
             console.log("[claim] calling send-gain-email gameId=", gameId, "externalId=", externalId, "winId=", winId);
             try {
@@ -1757,8 +1832,8 @@
           }
           // 3) Feedback UI
           submitBtn.innerHTML = emailSent
-            ? "<span>📧 EMAIL ENVOYÉ !</span>"
-            : "<span>✓ GAIN VALIDÉ</span>";
+            ? "<span>📧 E-mail envoyé !</span>"
+            : "<span>✓ Gain validé</span>";
           const successMsg = document.getElementById("claim-success-msg");
           const popupTitle = document.getElementById("claim-title");
           const popupEmoji = document.getElementById("claim-emoji");
@@ -1811,7 +1886,7 @@
           }
           const submitBtn = document.getElementById("btn-loss-submit");
           const originalHTML = submitBtn.innerHTML;
-          submitBtn.innerHTML = "<span>ENVOI EN COURS...</span>";
+          submitBtn.innerHTML = "<span>Envoi en cours…</span>";
           submitBtn.disabled = true;
           try {
             await trackWin(
@@ -1827,7 +1902,7 @@
           } catch (err) {
             console.error("Error submitting loss form:", err);
           }
-          submitBtn.innerHTML = "<span>✓ C'EST NOTÉ !</span>";
+          submitBtn.innerHTML = "<span>✓ C'est noté !</span>";
           const successMsg = document.getElementById("loss-success-msg");
           if (successMsg) successMsg.style.display = "block";
           setTimeout(() => {
@@ -1870,6 +1945,15 @@
          BACKEND INTEGRATION (MySQL)
       ════════════════════════════════════════════════ */
       let LAST_WIN_ID = null;
+      // Identifiant du joueur pour la partie en cours : le même au tirage et à la validation du gain,
+      // sinon le serveur crée un 2e joueur (et un 2e gain) au moment où les coordonnées sont envoyées.
+      let SESSION_EXTERNAL_ID = null;
+      function getSessionExternalId() {
+        if (!SESSION_EXTERNAL_ID) {
+          SESSION_EXTERNAL_ID = `spin_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+        }
+        return SESSION_EXTERNAL_ID;
+      }
 
       function readJsonResponse(response) {
         if (!response) return Promise.resolve(null);
@@ -1887,7 +1971,7 @@
         }
 
         const { name, email, phone, prize, won, ...rest } = payload;
-        const externalId = email ? `email_${email}` : `spin_${Date.now()}`;
+        const externalId = getSessionExternalId();
 
         const edgeFunctionPayload = {
           gameId,

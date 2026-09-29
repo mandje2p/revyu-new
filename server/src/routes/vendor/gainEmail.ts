@@ -131,8 +131,15 @@ export function buildGainEmailHtml(input: GainEmailTemplateInput): string {
   </table>`;
 
   const qrBlock = emailPanel(
+    // Tableau centré (align="center") : Apple Mail / Outlook ignorent souvent margin:auto sur une image.
     `<div style="text-align:center;">
-      <img src="${safeQrSrc}" alt="QR code de remise" width="220" height="220" style="display:block; width:220px; height:220px; margin:0 auto 14px; border-radius:18px; background:#ffffff; padding:10px;" />
+      <table role="presentation" align="center" cellspacing="0" cellpadding="0" border="0" style="margin:0 auto 14px;">
+        <tr>
+          <td align="center" style="background:#ffffff; border-radius:18px; padding:10px;">
+            <img src="${safeQrSrc}" alt="QR code de remise" width="220" height="220" style="display:block; width:220px; height:220px; border:0;" />
+          </td>
+        </tr>
+      </table>
       <div style="font-size:15px; font-weight:700; color:${EMAIL_COLORS.ink};">Présentez ce QR code en caisse</div>
       <div style="margin-top:4px; font-size:13px; color:${EMAIL_COLORS.muted};">Il est valable une seule fois.</div>
     </div>`,

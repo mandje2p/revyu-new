@@ -126,18 +126,6 @@ const formatRedeemedAt = (value: string): string | null => {
   }).format(date);
 };
 
-// Palette bordeaux Nina (alignée sur le dashboard)
-const PALETTE = {
-  primary: "#791F1D",
-  primaryHover: "#5C1614",
-  primaryLight: "#FDF2E6",
-  background: "#F4E7D7",
-  border: "#D9CCC0",
-  text: "#000000",
-  danger: "#791F1D",
-  success: "#791F1D",
-} as const;
-
 /**
  * Affiche l'écran public de remise d'un gain à partir d'un token présent dans l'URL.
  *
@@ -321,39 +309,40 @@ export const Redeem = (): JSX.Element => {
   const statusView = (() => {
     if (isLoading || isValidating) {
       return {
-        icon: <LoaderCircle className="h-7 w-7 animate-spin" />,
+        icon: <LoaderCircle className="h-7 w-7 animate-spin" strokeWidth={2.5} />,
         tone: "neutral" as const,
         title: isValidating ? "Validation en cours…" : "Chargement…",
         subtitle: null as string | null,
       };
     }
     if (isSuccess) {
-      return { icon: <ShieldCheck className="h-7 w-7" />, tone: "success" as const, title: "Gain validé", subtitle: formattedRedeemedAt ? `Remis le ${formattedRedeemedAt}` : null };
+      return { icon: <ShieldCheck className="h-7 w-7" strokeWidth={2.5} />, tone: "success" as const, title: "Gain validé", subtitle: formattedRedeemedAt ? `Remis le ${formattedRedeemedAt}` : null };
     }
     if (isRedeemed) {
       return {
-        icon: <AlertTriangle className="h-7 w-7" />,
+        icon: <AlertTriangle className="h-7 w-7" strokeWidth={2.5} />,
         tone: "warning" as const,
         title: "Déjà utilisé",
         subtitle: formattedRedeemedAt ? `Ce gain a été remis le ${formattedRedeemedAt}.` : "Ce gain a déjà été remis.",
       };
     }
     if (isPending) {
-      return { icon: <Gift className="h-7 w-7" />, tone: "neutral" as const, title: "Votre gain", subtitle: "Présentez ce QR code en caisse." };
+      return { icon: <Gift className="h-7 w-7" strokeWidth={2.5} />, tone: "neutral" as const, title: "Votre gain", subtitle: "Présentez ce QR code en caisse." };
     }
     return {
-      icon: <AlertTriangle className="h-7 w-7" />,
+      icon: <AlertTriangle className="h-7 w-7" strokeWidth={2.5} />,
       tone: "error" as const,
       title: "QR code invalide",
       subtitle: isError ? (state as { message: string }).message : null,
     };
   })();
 
-  const toneColors = {
-    neutral: { bg: "#FDF1E5", fg: PALETTE.primary },
-    success: { bg: "#E7F4EA", fg: "#1E6B34" },
-    warning: { bg: "#FDECEA", fg: PALETTE.primary },
-    error: { bg: "#FDECEA", fg: PALETTE.primary },
+  // Pastille d'état aux couleurs Nina : sauge = validé, bordeaux = attention / erreur.
+  const toneClasses = {
+    neutral: "bg-nina-bg text-nina-bordeaux",
+    success: "bg-nina-sage-bg text-nina-sage-ink",
+    warning: "bg-nina-tint text-nina-bordeaux",
+    error: "bg-nina-tint text-nina-bordeaux",
   }[statusView.tone];
 
   const hasDetails = isSuccess || isRedeemed || isPending;
@@ -361,50 +350,50 @@ export const Redeem = (): JSX.Element => {
   return (
     <div
       data-testid="redeem-shell"
-      className="flex min-h-screen w-full justify-center px-4 py-6 text-black"
-      style={{ minHeight: "100dvh", backgroundColor: PALETTE.background }}
+      className="nina-scope flex min-h-screen w-full justify-center bg-nina-bg px-4 py-6 font-figtree text-nina-ink sm:py-10"
+      style={{ minHeight: "100dvh" }}
     >
-      <div className="w-full max-w-md space-y-4">
+      <div className="nina-reveal w-full max-w-md space-y-3">
         {/* En-tête : commerce */}
-        <div className="flex items-center gap-3 rounded-[18px] border-2 px-4 py-3" style={{ borderColor: PALETTE.primary, backgroundColor: "#FDF1E5" }}>
+        <div className="flex items-center gap-3 rounded-full bg-nina-card py-2.5 pl-2.5 pr-5">
           <img
             src={logoDataUrl || "/icons/ninalogo-head.png"}
             alt=""
-            className="h-11 w-11 shrink-0 rounded-full border object-contain"
-            style={{ borderColor: PALETTE.border, backgroundColor: "#FDF1E5" }}
+            className="h-12 w-12 shrink-0 rounded-full bg-nina-bg object-contain p-1"
           />
           <div className="min-w-0">
-            <div className="text-[12px]">Commerce</div>
-            <div className="truncate text-[17px] font-semibold">{businessName}</div>
+            <div className="text-[12px] font-bold text-nina-bordeaux">Commerce</div>
+            <div className="truncate font-display text-[20px] leading-tight">{businessName}</div>
           </div>
         </div>
 
         {/* État principal */}
-        <div className="rounded-[18px] border-2 p-5 text-center" style={{ borderColor: PALETTE.primary, backgroundColor: "#FDF1E5" }}>
-          <div
-            className="mx-auto flex h-14 w-14 items-center justify-center rounded-full"
-            style={{ backgroundColor: toneColors.bg, color: toneColors.fg }}
-          >
+        <div className="rounded-[32px] bg-nina-card p-6 text-center sm:p-8">
+          <div key={statusView.tone + statusView.title} className={`redeem-badge mx-auto flex h-16 w-16 items-center justify-center rounded-full ${toneClasses}`}>
             {statusView.icon}
           </div>
-          <h1 className="mt-3 text-[26px] font-bold leading-tight" style={{ color: statusView.tone === "success" ? "#1E6B34" : "#000" }}>
+          <h1 className={`mt-4 font-display text-[34px] font-normal leading-[1.05] ${statusView.tone === "success" ? "text-nina-sage-ink" : "text-nina-ink"}`}>
             {statusView.title}
           </h1>
-          {statusView.subtitle ? <p className="mt-1 text-[14px]">{statusView.subtitle}</p> : null}
+          {statusView.subtitle ? <p className="mx-auto mt-2 max-w-[320px] text-[15px] leading-[1.5] text-nina-brown">{statusView.subtitle}</p> : null}
 
           {prizeLabel ? (
-            <div className="mt-4 rounded-[14px] px-4 py-3" style={{ backgroundColor: "#F4E7D7" }}>
-              <div className="text-[12px]">Gain</div>
-              <div className="text-[20px] font-semibold">{prizeLabel}</div>
+            <div className="mt-5 rounded-[24px] bg-nina-bordeaux px-5 py-4 text-nina-card">
+              <div className="text-[13px] font-bold text-nina-tint">Gain</div>
+              <div className="mt-0.5 font-display text-[26px] leading-tight">{prizeLabel}</div>
             </div>
           ) : null}
 
           {isPending && isViewMode ? (
-            <div className="mt-4 flex flex-col items-center gap-2">
+            <div className="mt-5 flex flex-col items-center gap-3 rounded-[24px] bg-nina-bg p-5">
               {qrImage ? (
-                <img src={qrImage} alt="QR code à présenter en caisse" className="h-56 w-56 rounded-[12px] bg-white p-2" data-testid="redeem-qr" />
-              ) : null}
-              <p className="text-[12px]">Valable une seule fois, validé dès qu'il est scanné.</p>
+                <img src={qrImage} alt="QR code à présenter en caisse" className="h-56 w-56 rounded-[20px] bg-white p-3" data-testid="redeem-qr" />
+              ) : (
+                <div className="grid h-56 w-56 place-items-center rounded-[20px] bg-white">
+                  <LoaderCircle className="h-7 w-7 animate-spin text-nina-bordeaux" />
+                </div>
+              )}
+              <p className="m-0 text-[13px] font-semibold text-nina-muted">Valable une seule fois, validé dès qu'il est scanné.</p>
             </div>
           ) : null}
 
@@ -413,8 +402,7 @@ export const Redeem = (): JSX.Element => {
               type="button"
               onClick={handleValidate}
               data-testid="redeem-validate-button"
-              className="mt-4 inline-flex items-center justify-center rounded-[14px] px-5 py-3 text-[14px] font-semibold text-white"
-              style={{ backgroundColor: PALETTE.primary }}
+              className="mt-5 inline-flex h-12 items-center justify-center rounded-full bg-nina-bordeaux px-7 text-[15px] font-bold text-nina-card transition-colors hover:bg-nina-bordeaux-hover"
             >
               Réessayer
             </button>
@@ -423,26 +411,27 @@ export const Redeem = (): JSX.Element => {
 
         {/* Client (compact) */}
         {hasDetails && !isViewMode && (clientName || clientEmail || clientPhone) ? (
-          <div className="rounded-[18px] border-2 px-4 py-3" style={{ borderColor: PALETTE.primary, backgroundColor: "#FDF1E5" }}>
-            <div className="mb-2 text-[12px]">Client</div>
-            <div className="space-y-1.5 text-[14px]">
-              <div className="flex items-center gap-2">
-                <UserRound className="h-4 w-4 shrink-0" style={{ color: PALETTE.primary }} />
-                <span className="truncate">{clientName}</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Mail className="h-4 w-4 shrink-0" style={{ color: PALETTE.primary }} />
-                <span className="truncate">{clientEmail}</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Phone className="h-4 w-4 shrink-0" style={{ color: PALETTE.primary }} />
-                <span className="truncate">{clientPhone}</span>
-              </div>
+          <div className="rounded-[28px] bg-nina-card p-5">
+            <div className="mb-3 text-[13px] font-bold text-nina-bordeaux">Client</div>
+            <div className="space-y-2 text-[14px] font-semibold">
+              {[
+                { Icon: UserRound, value: clientName },
+                { Icon: Mail, value: clientEmail },
+                { Icon: Phone, value: clientPhone },
+              ].map(({ Icon, value }, index) => (
+                <div key={index} className="flex items-center gap-3 rounded-full bg-nina-bg px-4 py-2.5">
+                  <Icon className="h-4 w-4 shrink-0 text-nina-bordeaux" strokeWidth={2.5} />
+                  <span className="truncate">{value}</span>
+                </div>
+              ))}
             </div>
           </div>
         ) : null}
 
-        <p className="text-center text-[11px]">Nina · Revyu</p>
+        <div className="flex items-center justify-center gap-2 pt-2 text-[12px] font-semibold text-nina-muted">
+          <img src="/landing/nina-head.png" alt="" className="h-5 w-auto" />
+          Propulsé par Nina
+        </div>
       </div>
     </div>
   );
