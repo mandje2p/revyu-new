@@ -1,7 +1,7 @@
 import React from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
-import { AUTH_ENTRY_PATH, ONBOARDING_PATH } from '../lib/routes';
+import { AUTH_ENTRY_PATH, ONBOARDING_PATH, VERIFY_EMAIL_PATH } from '../lib/routes';
 import { isSuperAdminUser } from '../lib/superAdmin';
 
 interface ProtectedRouteProps {
@@ -29,7 +29,7 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
   allowUnverified: _allowUnverified = false,
   allowIncompleteOnboarding = false,
 }) => {
-  const { user, isAuthenticated, isLoading, isProfileLoading, isOnboardingComplete } = useAuth();
+  const { user, isAuthenticated, isLoading, isProfileLoading, isOnboardingComplete, isEmailVerified } = useAuth();
   const location = useLocation();
   const isSuperAdmin = isSuperAdminUser(user);
 
@@ -47,6 +47,11 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
 
   if (!isAuthenticated) {
     return <Navigate to={AUTH_ENTRY_PATH} state={{ from: location }} replace />;
+  }
+
+  // L'adresse e-mail doit être confirmée avant tout accès (onboarding compris).
+  if (!isSuperAdmin && !isEmailVerified) {
+    return <Navigate to={VERIFY_EMAIL_PATH} replace />;
   }
 
   if (!isSuperAdmin && !allowIncompleteOnboarding && !isOnboardingComplete) {

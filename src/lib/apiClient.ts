@@ -11,6 +11,8 @@ export interface User {
   id: string;
   email: string;
   name: string;
+  /** `false` tant que l'adresse n'a pas été confirmée via le lien reçu par e-mail. */
+  emailVerified?: boolean;
 }
 
 export interface AuthResponse {
@@ -170,11 +172,26 @@ export const authAPI = {
   /**
    * Reset password with token
    */
-  resetPassword: async (token: string, newPassword: string): Promise<void> => {
-    await apiRequest("/api/auth/reset-password", {
+  resetPassword: async (token: string, newPassword: string): Promise<AuthResponse> => {
+    const response = await apiRequest<AuthResponse>("/api/auth/reset-password", {
       method: "POST",
       body: JSON.stringify({ token, newPassword }),
     });
+    storeToken(response.token);
+    return response;
+  },
+
+  verifyEmail: async (token: string): Promise<AuthResponse> => {
+    const response = await apiRequest<AuthResponse>("/api/auth/verify-email", {
+      method: "POST",
+      body: JSON.stringify({ token }),
+    });
+    storeToken(response.token);
+    return response;
+  },
+
+  resendVerification: async (): Promise<void> => {
+    await apiRequest("/api/auth/resend-verification", { method: "POST", body: "{}" });
   },
 };
 

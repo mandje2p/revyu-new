@@ -1,10 +1,10 @@
 import { Router } from "express";
 import { randomUUID } from "crypto";
-import nodemailer from "nodemailer";
 import QRCode from "qrcode";
 import type { PoolConnection, RowDataPacket } from "mysql2/promise";
 import { pool, query, queryOne } from "../lib/db.js";
 import { buildGainEmailHtml, buildGainEmailText } from "./vendor/gainEmail.js";
+import { createMailTransport, readSmtp, resolveFrontendOrigin } from "../lib/mailer.js";
 
 /**
  * Jeu public (sans compte) : portage MySQL de
@@ -355,67 +355,6 @@ async function resolveWin(winId: string | null, gameId: string | null, externalI
   )) as WinRow | null;
 }
 
-/** Normalise une origine (« app.revyu.co », « https://app.revyu.co/ »…) en « https://app.revyu.co ». */
-function normalizeOrigin(value: unknown): string | null {
-  let text = trim(value);
-  if (!text) return null;
-  if (!/^https?:\/\//i.test(text)) {
-    text = `${/^(localhost|127\.0\.0\.1)(:|$)/i.test(text) ? "http" : "https"}://${text}`;
-  }
-  try {
-    const url = new URL(text);
-    if (url.protocol !== "http:" && url.protocol !== "https:") return null;
-    // Un vrai domaine contient un point (app.revyu.co) ou est localhost : on écarte les valeurs
-    // collées par erreur (clé secrète, hash…) qui produiraient des liens morts.
-    const host = url.hostname;
-    if (host !== "localhost" && host !== "127.0.0.1" && !host.includes(".")) return null;
-    return url.origin;
-  } catch {
-    return null;
-  }
-}
-
-function readAllowedOrigins(): string[] {
-  const list = [
-    process.env.APP_ORIGIN,
-    ...(process.env.APP_ORIGINS ?? "").split(/[\s,]+/),
-    ...(process.env.CORS_ORIGINS ?? "").split(","),
-    // Domaine de production fourni automatiquement par Vercel (ex. app.revyu.co).
-    process.env.VERCEL_PROJECT_PRODUCTION_URL,
-  ]
-    .map(normalizeOrigin)
-    .filter((o): o is string => Boolean(o));
-  return [...new Set(list)];
-}
-
-/**
- * Origine utilisée dans les liens et QR codes des emails : toujours une URL absolue (https://…),
- * sinon les téléphones lancent une recherche au lieu d'ouvrir la page.
- */
-function resolveFrontendOrigin(headers: Record<string, string | string[] | undefined>): string | null {
-  const allowed = readAllowedOrigins();
-  const raw = headers.origin ?? headers.referer;
-  const candidate = normalizeOrigin(Array.isArray(raw) ? raw[0] : raw);
-  if (candidate && (allowed.length === 0 || allowed.includes(candidate))) return candidate;
-  const fallback = allowed.find((origin) => origin.startsWith("https://")) ?? allowed[0] ?? null;
-  if (candidate && fallback !== candidate) {
-    console.warn(`⚠️  Origine ${candidate} non autorisée pour les liens d'email, utilisation de ${fallback}`);
-  }
-  return fallback;
-}
-
-function readSmtp() {
-  const port = Number.parseInt(trim(process.env.IONOS_SMTP_PORT) ?? "465", 10) || 465;
-  return {
-    host: trim(process.env.IONOS_SMTP_HOST) ?? "smtp.ionos.fr",
-    port,
-    secure: port === 465,
-    user: trim(process.env.IONOS_SMTP_USER),
-    pass: trim(process.env.IONOS_SMTP_PASSWORD),
-    from: trim(process.env.IONOS_SMTP_FROM) ?? trim(process.env.IONOS_SMTP_USER),
-  };
-}
-
 // ---------------------------------------------------------------------------
 
 const router = Router();
@@ -514,12 +453,7 @@ router.post("/send-gain-email", async (req, res) => {
     const businessName = trim(orgConfigs.name) ?? trim(orgRow?.name) ?? "Votre commerce";
 
     const template = { fullName: trim(body.fullName), prizeLabel, businessName, gameName: "Roue de la fortune", redeemUrl: voucherUrl, qrDataUrl };
-    const transport = nodemailer.createTransport({
-      host: smtp.host,
-      port: smtp.port,
-      secure: smtp.secure,
-      auth: { user: smtp.user, pass: smtp.pass },
-    });
+    const transport = createMailTransport(smtp);
     const mail = await transport.sendMail({
       from: smtp.from,
       to: email,

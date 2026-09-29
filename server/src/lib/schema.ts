@@ -43,7 +43,20 @@ TABLES.push(`CREATE TABLE IF NOT EXISTS win_redemptions (
     FOREIGN KEY (win_id) REFERENCES wins(id) ON DELETE CASCADE
   )`);
 
+TABLES.push(`CREATE TABLE IF NOT EXISTS auth_tokens (
+    id CHAR(36) PRIMARY KEY,
+    user_id CHAR(36) NOT NULL,
+    type VARCHAR(20) NOT NULL,
+    token_hash CHAR(64) NOT NULL UNIQUE,
+    expires_at TIMESTAMP NOT NULL,
+    used_at TIMESTAMP NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_user_type (user_id, type),
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+  )`);
+
 const COLUMNS: ColumnSpec[] = [
+  ["users", "email_verified_at", "TIMESTAMP NULL"],
   ["configs", "key", "VARCHAR(100) NULL"],
   ["profiles", "phone", "VARCHAR(50) NULL"],
   ["profiles", "phone_verified_at", "TIMESTAMP NULL"],
@@ -94,6 +107,10 @@ export async function ensureSchema(): Promise<void> {
     if (columns.has(`${table}.${column}`)) continue;
     await query(`ALTER TABLE \`${table}\` ADD COLUMN \`${column}\` ${definition}`);
     console.log(`🛠️  Added column ${table}.${column}`);
+    if (table === "users" && column === "email_verified_at") {
+      // Les comptes créés avant la confirmation par email restent accessibles.
+      await query("UPDATE users SET email_verified_at = COALESCE(created_at, NOW())");
+    }
   }
 
   // Les probabilités sont stockées en fraction (0..1) mais DECIMAL(5,4) est trop juste.

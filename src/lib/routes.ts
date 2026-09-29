@@ -23,6 +23,8 @@ export const AUTH_LOGIN_PATH = "/auth/login";
 export const AUTH_SIGNUP_PATH = "/auth/signup";
 export const AUTH_FORGOT_PASSWORD_PATH = "/auth/forgot-password";
 export const AUTH_CALLBACK_PATH = "/auth/callback";
+export const AUTH_RESET_PASSWORD_PATH = "/auth/reset-password";
+export const VERIFY_EMAIL_PATH = "/verify-email";
 
 /**
  * Route publique de la page de connexion variante Google-only.

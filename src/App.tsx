@@ -23,6 +23,8 @@ import { AuthSignup } from "./pages/AuthSignup";
 import { AuthForgotPassword } from "./pages/AuthForgotPassword";
 import { FortuneWheelPlay } from "./pages/FortuneWheelPlay";
 import { Redeem } from "./pages/Redeem";
+import { VerifyEmail } from "./pages/VerifyEmail";
+import { ResetPassword } from "./pages/ResetPassword";
 import { AuthProvider } from "./hooks/useAuth";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { PublicAuthRoute } from "./components/PublicAuthRoute";
@@ -39,6 +41,8 @@ import {
   AUTH_CALLBACK_PATH,
   AUTH_ENTRY_PATH,
   AUTH_FORGOT_PASSWORD_PATH,
+  AUTH_RESET_PASSWORD_PATH,
+  VERIFY_EMAIL_PATH,
   AUTH_LOGIN_PATH,
   AUTH_SIGNUP_PATH,
   DASHBOARD_PATH,
@@ -123,6 +127,8 @@ function App() {
                 }
               />
               <Route path={AUTH_CALLBACK_PATH} element={<AuthCallback />} />
+              <Route path={AUTH_RESET_PASSWORD_PATH} element={<ResetPassword />} />
+              <Route path={VERIFY_EMAIL_PATH} element={<VerifyEmail />} />
               <Route path={LOGIN_PATH} element={<Login />} />
               <Route path="/games/*" element={<Navigate to={DASHBOARD_PATH} replace />} />
               <Route

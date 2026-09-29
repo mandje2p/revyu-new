@@ -34,6 +34,11 @@ type AuthContextType = {
   isAuthenticated: boolean;
   isPhoneVerified: boolean;
   isOnboardingComplete: boolean;
+  isEmailVerified: boolean;
+  verifyEmail: (token: string) => Promise<void>;
+  resendVerification: () => Promise<void>;
+  resetPassword: (token: string, newPassword: string) => Promise<void>;
+  reloadUser: () => Promise<void>;
   login: (email: string, password: string, rememberMe?: boolean) => Promise<void>;
   signup: (email: string, password: string, phone: string, fullName: string) => Promise<{ hasActiveSession: boolean }>;
   signInWithGoogle: (rememberMe?: boolean) => Promise<void>;
@@ -462,6 +467,25 @@ export const AuthProvider = ({ children }: { children: ReactNode }): JSX.Element
     await authAPI.forgotPassword(email);
   };
 
+  const verifyEmail = async (token: string) => {
+    const response = await authAPI.verifyEmail(token);
+    setUser(response.user);
+  };
+
+  const resendVerification = async () => {
+    await authAPI.resendVerification();
+  };
+
+  const resetPassword = async (token: string, newPassword: string) => {
+    const response = await authAPI.resetPassword(token, newPassword);
+    setUser(response.user);
+  };
+
+  const reloadUser = async () => {
+    const validatedUser = await authAPI.validateToken();
+    setUser(validatedUser);
+  };
+
   const token = user ? getStoredToken() : null;
   const session = user && token ? { access_token: token, user } : null;
 
@@ -475,6 +499,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }): JSX.Element
       isAuthenticated: Boolean(user),
       isPhoneVerified: Boolean(profile?.phone_verified_at),
       isOnboardingComplete: Boolean(profile?.onboarding_completed_at),
+      isEmailVerified: user?.emailVerified !== false,
+      verifyEmail,
+      resendVerification,
+      resetPassword,
+      reloadUser,
       login,
       signup,
       signInWithGoogle,
