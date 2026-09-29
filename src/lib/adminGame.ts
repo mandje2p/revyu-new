@@ -436,10 +436,10 @@ async function fetchPerformanceSummary(client: SupabaseClient, gameId: string): 
   const playerIds = [...new Set(spins.map((spin) => trimString(spin.player_id)).filter((value): value is string => Boolean(value)))];
   const spinIds = spins.map((spin) => spin.id);
 
-  const playersResponse =
-    playerIds.length > 0 ? await client.from("players").select("id, email, tel").in("id", playerIds) : { data: [], error: null };
-  const winsResponse =
-    spinIds.length > 0 ? await client.from("wins").select("id, status, prize_id").in("spin_id", spinIds) : { data: [], error: null };
+  const [playersResponse, winsResponse] = await Promise.all([
+    playerIds.length > 0 ? client.from("players").select("id, email, tel").in("id", playerIds) : { data: [], error: null },
+    spinIds.length > 0 ? client.from("wins").select("id, status, prize_id").in("spin_id", spinIds) : { data: [], error: null },
+  ]);
 
   const players = (playersResponse.data ?? []) as PlayerRow[];
   const wins = (winsResponse.data ?? []) as WinRow[];
@@ -533,26 +533,27 @@ export async function loadSelectedGameSnapshot(client: SupabaseClient, storage: 
     return null;
   }
 
-  const latestConfig = await readLatestConfig(client, game.id);
+  // Requêtes indépendantes lancées en parallèle (chaque aller-retour réseau compte).
+  const [latestConfig, prizesResponse, actionsResponse, performance] = await Promise.all([
+    readLatestConfig(client, game.id),
+    client
+      .from("prizes")
+      .select("id, label, value, probability, quantity, is_active")
+      .eq("game_id", game.id)
+      .order("created_at", { ascending: true }),
+    client
+      .from("actions")
+      .select("id, key, label, enabled, points")
+      .eq("org_id", game.org_id)
+      .eq("enabled", true)
+      .order("created_at", { ascending: true }),
+    fetchPerformanceSummary(client, game.id),
+  ]);
   const configData = isRecord(latestConfig?.data) ? latestConfig.data : {};
-
-  const prizesResponse = await client
-    .from("prizes")
-    .select("id, label, value, probability, quantity, is_active")
-    .eq("game_id", game.id)
-    .order("created_at", { ascending: true });
-
-  const actionsResponse = await client
-    .from("actions")
-    .select("id, key, label, enabled, points")
-    .eq("org_id", game.org_id)
-    .eq("enabled", true)
-    .order("created_at", { ascending: true });
 
   const enabledActions = normalizeEnabledActions((actionsResponse.data ?? []) as ActionRow[]);
   const configActions = getActionsFromConfig(configData);
   const configPrizes = getPrizesFromConfig(configData);
-  const performance = await fetchPerformanceSummary(client, game.id);
 
   const snapshot = {
     gameId: game.id,

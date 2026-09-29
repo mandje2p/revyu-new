@@ -76,23 +76,32 @@ const COLUMNS: ColumnSpec[] = [
 ];
 
 export async function ensureSchema(): Promise<void> {
+  // Une seule requête de lecture : on ne modifie la base que si quelque chose manque.
+  const existing = (await query(
+    "SELECT TABLE_NAME AS t, COLUMN_NAME AS c, COLUMN_TYPE AS type, IS_NULLABLE AS nullable FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE()"
+  )) as { t: string; c: string; type: string; nullable: string }[];
+  const columns = new Map(existing.map((row) => [`${row.t}.${row.c}`, row]));
+  const tables = new Set(existing.map((row) => row.t));
+
   for (const sql of TABLES) {
+    const name = /CREATE TABLE IF NOT EXISTS (\w+)/.exec(sql)?.[1];
+    if (name && tables.has(name)) continue;
     await query(sql);
+    console.log(`🛠️  Created table ${name}`);
   }
 
-  const existing = (await query(
-    "SELECT TABLE_NAME AS t, COLUMN_NAME AS c FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE()"
-  )) as { t: string; c: string }[];
-  const present = new Set(existing.map((row) => `${row.t}.${row.c}`));
-
   for (const [table, column, definition] of COLUMNS) {
-    if (present.has(`${table}.${column}`)) continue;
+    if (columns.has(`${table}.${column}`)) continue;
     await query(`ALTER TABLE \`${table}\` ADD COLUMN \`${column}\` ${definition}`);
     console.log(`🛠️  Added column ${table}.${column}`);
   }
 
   // Les probabilités sont stockées en fraction (0..1) mais DECIMAL(5,4) est trop juste.
-  await query("ALTER TABLE prizes MODIFY probability DECIMAL(7,4) NULL");
+  if (columns.get("prizes.probability")?.type.toLowerCase() !== "decimal(7,4)") {
+    await query("ALTER TABLE prizes MODIFY probability DECIMAL(7,4) NULL");
+  }
   // Les configs d'organisation n'ont pas forcément de jeu associé.
-  await query("ALTER TABLE configs MODIFY game_id CHAR(36) NULL");
+  if (columns.get("configs.game_id")?.nullable !== "YES") {
+    await query("ALTER TABLE configs MODIFY game_id CHAR(36) NULL");
+  }
 }

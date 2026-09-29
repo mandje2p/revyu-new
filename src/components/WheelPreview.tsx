@@ -9,7 +9,10 @@ interface WheelPreviewProps {
 
 export const WheelPreview: React.FC<WheelPreviewProps> = ({ snapshot, logoDataUrl, size = 480 }) => {
   const wheelData = useMemo(() => {
-    if (!snapshot) return null;
+    // Pendant le chargement, on affiche tout de suite une roue neutre plutôt qu'un vide.
+    if (!snapshot) {
+      return Array.from({ length: 8 }, (_, i) => ({ label: "", win: true, color: i % 2 === 0 ? "#111827" : "#F5F5F5" }));
+    }
 
     const prizes = snapshot.prizes || [];
     const segments = prizes
@@ -22,6 +25,10 @@ export const WheelPreview: React.FC<WheelPreviewProps> = ({ snapshot, logoDataUr
     // Ajoute un segment PERDU
     if (snapshot.wheel?.lossProbabilityPct && snapshot.wheel.lossProbabilityPct > 0) {
       segments.push({ name: "PERDU", win: false });
+    }
+
+    if (segments.length === 0) {
+      return Array.from({ length: 8 }, (_, i) => ({ label: "", win: true, color: i % 2 === 0 ? "#111827" : "#F5F5F5" }));
     }
 
     // Force 8 segments en alternance
@@ -74,8 +81,12 @@ export const WheelPreview: React.FC<WheelPreviewProps> = ({ snapshot, logoDataUr
   });
 
   return (
-    <svg viewBox={`0 0 ${size} ${size}`} width={size} height={size} className="drop-shadow-lg">
-      {/* Segments */}
+    <svg viewBox={`0 0 ${size} ${size}`} width={size} height={size} className="drop-shadow-lg max-w-full h-auto">
+      {/* Segments : rotation lente et continue (désactivée si l'utilisateur réduit les animations) */}
+      <g
+        className="motion-safe:animate-[spin_40s_linear_infinite]"
+        style={{ transformBox: "view-box", transformOrigin: "center" }}
+      >
       {paths.map(({ pathData, segment, i }) => (
         <path
           key={`segment-${i}`}
@@ -86,6 +97,7 @@ export const WheelPreview: React.FC<WheelPreviewProps> = ({ snapshot, logoDataUr
           strokeLinejoin="miter"
         />
       ))}
+      </g>
 
 
       {/* Logo au centre */}

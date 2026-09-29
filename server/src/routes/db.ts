@@ -113,8 +113,10 @@ function fromDbRow(spec: TableSpec, row: Record<string, unknown>): Record<string
 type Ctx = { userId: string; orgIds: string[]; isAdmin: boolean };
 
 async function loadContext(userId: string): Promise<Ctx> {
-  const memberships = (await query("SELECT org_id FROM memberships WHERE user_id = ?", [userId])) as { org_id: string }[];
-  const profile = (await queryOne("SELECT role FROM profiles WHERE id = ?", [userId])) as { role?: string } | null;
+  const [memberships, profile] = (await Promise.all([
+    query("SELECT org_id FROM memberships WHERE user_id = ?", [userId]),
+    queryOne("SELECT role FROM profiles WHERE id = ?", [userId]),
+  ])) as [{ org_id: string }[], { role?: string } | null];
   return {
     userId,
     orgIds: memberships.map((m) => m.org_id),

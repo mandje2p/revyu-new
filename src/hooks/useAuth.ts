@@ -335,9 +335,18 @@ export const AuthProvider = ({ children }: { children: ReactNode }): JSX.Element
       const orgId = await ensureDefaultOrgForUser(supabase, currentUser);
       if (!orgId) return;
       const gameId = await ensureDefaultGameForOrg(supabase, orgId);
-      if (gameId && typeof window !== "undefined") {
-        seedGamesStorage(window.localStorage, gameId, { orgId });
+      if (!gameId || typeof window === "undefined") return;
+
+      // Le navigateur peut garder l'id d'un jeu de l'ancienne base (Supabase) : s'il n'existe pas
+      // dans MySQL pour ce compte, on resélectionne le jeu par défaut et on recharge une fois.
+      const storedSelectedId = window.localStorage.getItem("revyu.games.selectedId");
+      let isStaleSelection = false;
+      if (storedSelectedId && storedSelectedId !== gameId) {
+        const { data } = await supabase.from("games").select("id").eq("id", storedSelectedId).maybeSingle();
+        isStaleSelection = !data;
       }
+      seedGamesStorage(window.localStorage, gameId, { orgId, forceSelectedId: isStaleSelection || !storedSelectedId });
+      if (isStaleSelection) window.location.reload();
     })().catch(() => null);
   }, [user?.id]);
 
