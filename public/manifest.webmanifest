@@ -2,7 +2,7 @@
   "name": "Nina",
   "short_name": "Nina",
   "description": "Application Nina pour gérer les jeux, avis clients et remises de gains.",
-  "start_url": "/",
+  "start_url": "/dashboard",
   "scope": "/",
   "display": "standalone",
   "background_color": "#0b0b0d",

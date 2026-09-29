@@ -1,7 +1,12 @@
 /**
+ * Landing page publique (racine du domaine).
+ */
+export const LANDING_PATH = "/";
+
+/**
  * Chemin public principal affichant les écrans d'authentification.
  */
-export const AUTH_ENTRY_PATH = "/";
+export const AUTH_ENTRY_PATH = "/auth";
 
 /**
  * Chemin privé principal du tableau de bord admin.

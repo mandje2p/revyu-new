@@ -14,6 +14,8 @@ export interface SignInPageProps {
   errorMessage?: string;
   successMessage?: string;
   appName?: string;
+  /** Mode affiché à l'ouverture (`/auth/signup` ouvre directement l'inscription). */
+  initialMode?: SignInMode;
 }
 
 /**
@@ -42,8 +44,9 @@ export const SignInPage = ({
   errorMessage,
   successMessage,
   appName = "Nina",
+  initialMode = "signin",
 }: SignInPageProps): JSX.Element => {
-  const [mode, setMode] = useState<SignInMode>("signin");
+  const [mode, setMode] = useState<SignInMode>(initialMode);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [email, setEmail] = useState("");

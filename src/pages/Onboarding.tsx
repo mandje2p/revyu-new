@@ -40,6 +40,7 @@ import {
   AUTH_ALIAS_PATH,
   AUTH_CALLBACK_PATH,
   AUTH_ENTRY_PATH,
+  LANDING_PATH,
   AUTH_FORGOT_PASSWORD_PATH,
   AUTH_LOGIN_PATH,
   AUTH_SIGNUP_PATH,
@@ -278,6 +279,7 @@ export const Onboarding = (): JSX.Element => {
       sanitizeInternalRedirectPath((location.state as { from?: { pathname?: string } } | null)?.from?.pathname, {
         fallbackPath: DASHBOARD_PATH,
         blockedPaths: [
+          LANDING_PATH,
           AUTH_ENTRY_PATH,
           AUTH_ALIAS_PATH,
           AUTH_CALLBACK_PATH,

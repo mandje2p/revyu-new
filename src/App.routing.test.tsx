@@ -24,6 +24,10 @@ vi.mock("./components/Layout/Layout", () => ({
   ),
 }));
 
+vi.mock("./landing/LandingPage", () => ({
+  default: () => <div>LandingPageMock</div>,
+  LandingPage: () => <div>LandingPageMock</div>,
+}));
 vi.mock("./pages/AuthLanding", () => ({
   AuthLanding: () => <div>AuthLandingMock</div>,
 }));
@@ -123,7 +127,7 @@ describe("App routing (auth)", () => {
     expect(screen.getByText("AuthLandingMock")).toBeInTheDocument();
   });
 
-  it("rend / -> AuthLanding quand le visiteur n'est pas authentifié", async () => {
+  it("rend / -> landing publique quand le visiteur n'est pas authentifié", async () => {
     const { useAuth } = (await import("./hooks/useAuth")) as any;
     useAuth.mockReturnValue({
       isAuthenticated: false,
@@ -136,11 +140,11 @@ describe("App routing (auth)", () => {
     window.history.pushState({}, "", "/");
     render(<App />);
 
-    await waitFor(() => expect(screen.getByText("AuthLandingMock")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText("LandingPageMock")).toBeInTheDocument());
     expect(window.location.pathname).toBe("/");
   });
 
-  it("rend / -> AuthLanding même si l'utilisateur a déjà une session", async () => {
+  it("rend / -> landing publique même si l'utilisateur a déjà une session", async () => {
     const { useAuth } = (await import("./hooks/useAuth")) as any;
     useAuth.mockReturnValue({
       isAuthenticated: true,
@@ -153,7 +157,7 @@ describe("App routing (auth)", () => {
     window.history.pushState({}, "", "/");
     render(<App />);
 
-    await waitFor(() => expect(screen.getByText("AuthLandingMock")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText("LandingPageMock")).toBeInTheDocument());
     expect(window.location.pathname).toBe("/");
   });
 
@@ -168,7 +172,7 @@ describe("App routing (auth)", () => {
     expect(window.location.pathname).toBe("/onboarding");
   });
 
-  it("redirige /dashboard vers / quand non authentifié", async () => {
+  it("redirige /dashboard vers /auth quand non authentifié", async () => {
     const { useAuth } = (await import("./hooks/useAuth")) as any;
     useAuth.mockReturnValue({
       isAuthenticated: false,
@@ -182,7 +186,7 @@ describe("App routing (auth)", () => {
     render(<App />);
 
     await waitFor(() => expect(screen.getByText("AuthLandingMock")).toBeInTheDocument());
-    expect(window.location.pathname).toBe("/");
+    expect(window.location.pathname).toBe("/auth");
   });
 
   it("redirige l'ancien chemin /games vers /dashboard", async () => {

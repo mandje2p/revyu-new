@@ -9,6 +9,7 @@ import {
   AUTH_ALIAS_PATH,
   AUTH_CALLBACK_PATH,
   AUTH_ENTRY_PATH,
+  LANDING_PATH,
   AUTH_FORGOT_PASSWORD_PATH,
   AUTH_LOGIN_PATH,
   AUTH_SIGNUP_PATH,
@@ -71,7 +72,7 @@ export const AuthLanding = ({ initialMode = "signin" }: AuthLandingProps): JSX.E
   const getSafeRedirectPath = (): string =>
     sanitizeInternalRedirectPath((location.state as { from?: { pathname?: string } } | null)?.from?.pathname, {
       fallbackPath: DASHBOARD_PATH,
-      blockedPaths: [AUTH_ENTRY_PATH, AUTH_ALIAS_PATH, AUTH_LOGIN_PATH, AUTH_SIGNUP_PATH, AUTH_FORGOT_PASSWORD_PATH, AUTH_CALLBACK_PATH],
+      blockedPaths: [LANDING_PATH, AUTH_ENTRY_PATH, AUTH_ALIAS_PATH, AUTH_LOGIN_PATH, AUTH_SIGNUP_PATH, AUTH_FORGOT_PASSWORD_PATH, AUTH_CALLBACK_PATH],
     });
 
   const handleSignIn = async (email: string, password: string, rememberMe: boolean) => {
@@ -127,6 +128,7 @@ export const AuthLanding = ({ initialMode = "signin" }: AuthLandingProps): JSX.E
 
   return (
     <SignInPage
+      initialMode={initialMode}
       onSignIn={handleSignIn}
       onGoogleSignIn={handleGoogleSignIn}
       onCreateAccount={handleCreateAccount}

@@ -1,0 +1,41 @@
+import { useEffect, useRef } from "react";
+import "./landing.css";
+import { seo } from "./content";
+import { useLandingReveal } from "./useLandingReveal";
+import { LandingNav } from "./sections/LandingNav";
+import { Hero } from "./sections/Hero";
+import { DashboardFunnel, Faq, Features, FinalCta, HowItWorks, LandingFooter } from "./sections/Sections";
+
+/**
+ * Landing page publique de Nina (route `/`).
+ * Aucune dépendance à l'API : tout le contenu vient de `content.ts`.
+ */
+export const LandingPage = (): JSX.Element => {
+  const rootRef = useRef<HTMLDivElement>(null);
+  useLandingReveal(rootRef);
+
+  useEffect(() => {
+    const previousTitle = document.title;
+    document.title = seo.title;
+    return () => {
+      document.title = previousTitle;
+    };
+  }, []);
+
+  return (
+    <div id="top" ref={rootRef} className="landing-root nina-scope min-h-screen overflow-x-clip bg-nina-bg p-3 sm:p-4">
+      <LandingNav />
+      <main className="mx-auto max-w-[1240px]">
+        <Hero />
+        <HowItWorks />
+        <Features />
+        <DashboardFunnel />
+        <Faq />
+        <FinalCta />
+      </main>
+      <LandingFooter />
+    </div>
+  );
+};
+
+export default LandingPage;

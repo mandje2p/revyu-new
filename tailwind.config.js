@@ -20,6 +20,7 @@ module.exports = {
           tint: "#F6E4DF",
           ink: "#201e1d",
           muted: "#6B5F55",
+          brown: "#5a4636",
           "sage-bg": "#E1E8D2",
           "sage-ink": "#4A5636",
           sage: "#7a8a5e",

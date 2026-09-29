@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { BrowserRouter as Router, Navigate, Routes, Route } from "react-router-dom";
 import { LanguageProvider } from "./contexts/LanguageContext";
 import { ToastProvider } from "./components/Toast";
@@ -36,10 +37,13 @@ import { SuperAdminUsers } from "./pages/SuperAdminUsers";
 import { SuperAdminProspection } from "./pages/SuperAdminProspection";
 import { AdminDashboardDemo } from "./pages/AdminDashboardDemo";
 import { useAuth } from "./hooks/useAuth";
+
+// Landing publique chargée à part : les visiteurs ne téléchargent pas le code de l'app.
+const LandingPage = lazy(() => import("./landing/LandingPage"));
 import {
   AUTH_ALIAS_PATH,
   AUTH_CALLBACK_PATH,
-  AUTH_ENTRY_PATH,
+  LANDING_PATH,
   AUTH_FORGOT_PASSWORD_PATH,
   AUTH_RESET_PASSWORD_PATH,
   VERIFY_EMAIL_PATH,
@@ -95,7 +99,14 @@ function App() {
             <Router>
             <ImpersonationBar />
             <Routes>
-              <Route path={AUTH_ENTRY_PATH} element={<AuthLanding />} />
+              <Route
+                path={LANDING_PATH}
+                element={
+                  <Suspense fallback={<div className="min-h-screen bg-nina-bg" />}>
+                    <LandingPage />
+                  </Suspense>
+                }
+              />
               <Route
                 path={AUTH_ALIAS_PATH}
                 element={

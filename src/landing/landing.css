@@ -1,0 +1,122 @@
+/* Landing publique — animations (Web Animations API côté JS pour l'apparition au scroll et la roue). */
+
+.landing-root {
+  scroll-behavior: smooth;
+}
+
+/* Boutons CTA : rebond au survol, enfoncement au clic. */
+.landing-cta {
+  transition:
+    transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 0.2s;
+}
+.landing-cta:hover {
+  transform: translateY(-3px) scale(1.04);
+}
+.landing-cta:active {
+  transform: scale(0.96);
+}
+
+@keyframes landing-wiggle {
+  0%,
+  20%,
+  100% {
+    translate: 0 0;
+    rotate: 0deg;
+  }
+  5% {
+    translate: 0 -4px;
+    rotate: -2deg;
+  }
+  10% {
+    translate: 0 0;
+    rotate: 2deg;
+  }
+  15% {
+    translate: 0 -2px;
+    rotate: -1deg;
+  }
+}
+.landing-wiggle {
+  animation: landing-wiggle 3.6s ease-in-out infinite;
+  animation-delay: var(--wiggle-delay, 1.6s);
+}
+
+@keyframes landing-float {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -12px;
+  }
+}
+.landing-float {
+  animation: landing-float 4.2s ease-in-out infinite;
+}
+
+@keyframes landing-pulse {
+  0%,
+  100% {
+    scale: 1;
+  }
+  50% {
+    scale: 1.12;
+  }
+}
+.landing-pulse {
+  animation: landing-pulse 5s ease-in-out infinite;
+}
+
+@keyframes landing-pop {
+  from {
+    opacity: 0;
+    scale: 0.6;
+    translate: -20px 0;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+    translate: 0 0;
+  }
+}
+@keyframes landing-bob {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 8px;
+  }
+}
+.landing-pop {
+  animation:
+    landing-pop 650ms cubic-bezier(0.34, 1.56, 0.64, 1) 1.5s backwards,
+    landing-bob 3.8s ease-in-out 2.2s infinite;
+}
+
+/* Éléments en attente d'apparition au scroll (retiré par useLandingReveal). */
+.landing-hidden {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-root {
+    scroll-behavior: auto;
+  }
+  .landing-cta,
+  .landing-cta:hover,
+  .landing-cta:active {
+    transition: none;
+    transform: none;
+  }
+  .landing-wiggle,
+  .landing-float,
+  .landing-pulse,
+  .landing-pop {
+    animation: none;
+  }
+  .landing-hidden {
+    opacity: 1;
+  }
+}
