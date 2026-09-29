@@ -1,3 +1,4 @@
+import "dotenv/config";
 import express from "express";
 import cors from "cors";
 import authRoutes from "./routes/auth.js";
@@ -6,13 +7,14 @@ import configsRoutes from "./routes/configs.js";
 import prizesRoutes from "./routes/prizes.js";
 import actionsRoutes from "./routes/actions.js";
 import spinsRoutes from "./routes/spins.js";
+import { pool } from "./lib/db.js";
 
 const app = express();
 const PORT = process.env.PORT || 3001;
 
 app.use(express.json());
 app.use(cors({
-  origin: ["http://localhost:3000", "http://localhost:5173", "https://app.revyu.co"],
+  origin: process.env.CORS_ORIGINS ? process.env.CORS_ORIGINS.split(",") : ["http://localhost:3000", "http://localhost:5173", "https://app.revyu.co"],
   credentials: true,
 }));
 
@@ -25,10 +27,21 @@ app.use("/api/games", spinsRoutes);
 app.use("/api/orgs", actionsRoutes);
 
 // Health check
-app.get("/health", (req, res) => {
-  res.json({ status: "ok" });
+app.get("/health", async (req, res) => {
+  try {
+    await pool.query("SELECT 1");
+    res.json({ status: "ok", db: "connected" });
+  } catch (err: any) {
+    res.status(503).json({ status: "error", db: "disconnected", error: err?.code || err?.message });
+  }
 });
 
-app.listen(PORT, () => {
+app.listen(PORT, async () => {
   console.log(`🚀 Server running on port ${PORT}`);
+  try {
+    await pool.query("SELECT 1");
+    console.log(`✅ MySQL connected (${process.env.DB_HOST}/${process.env.DB_NAME})`);
+  } catch (err: any) {
+    console.error(`❌ MySQL connection failed (${process.env.DB_HOST}):`, err?.code || err?.message);
+  }
 });
