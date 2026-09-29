@@ -295,6 +295,21 @@ const writeWheelPrizes = (prizes: GainRow[], lossProbabilityPct: number) => {
  * @example
  * <Route path="/loyalty/gains" element={<LoyaltyGains />} />
  */
+/**
+ * Répartit 100 % à parts égales entre les gains (au centième), le reste d'arrondi allant aux premiers gains :
+ * 3 gains → 33,34 / 33,33 / 33,33 ; 4 gains → 25 / 25 / 25 / 25. Le total fait toujours exactement 100 %.
+ */
+export const splitEvenly = (rows: GainRow[]): GainRow[] => {
+  if (rows.length === 0) return rows;
+  const base = Math.floor(10000 / rows.length);
+  const remainder = 10000 - base * rows.length;
+  return rows.map((row, index) => ({ ...row, probability: (base + (index < remainder ? 1 : 0)) / 100 }));
+};
+
+/** Les probabilités actuelles correspondent-elles déjà à une répartition égale ? */
+const isEvenSplit = (rows: GainRow[]): boolean =>
+  rows.length > 0 && splitEvenly(rows).every((row, index) => Math.abs(row.probability - rows[index].probability) < 0.011);
+
 export const LoyaltyGains = (): JSX.Element => {
   const { t } = useLanguage();
   const reveal = useStaggeredReveal();
@@ -322,6 +337,13 @@ export const LoyaltyGains = (): JSX.Element => {
           { id: "4", name: "-10%", category: "Codes promo", probability: 25, stockInitial: "-", stockUnlimited: true },
         ];
   });
+  // Répartition automatique : activée d'office si les % sont déjà répartis à parts égales.
+  const [autoSplit, setAutoSplit] = useState(() => isEvenSplit(gains));
+  /** Gains chargés depuis le stockage ou le serveur : l'interrupteur suit la répartition reçue. */
+  const loadGains = (next: GainRow[]) => {
+    setGains(next);
+    setAutoSplit(isEvenSplit(next));
+  };
 
   const remoteSnapshotRef = useRef<AdminGameSnapshot | null>(null);
   const gainsRef = useRef<GainRow[]>(gains);
@@ -348,18 +370,18 @@ export const LoyaltyGains = (): JSX.Element => {
 
   useEffect(() => {
     const next = readPrizesForSelectedGame();
-    if (next.length > 0) setGains(next);
+    if (next.length > 0) loadGains(next);
     else {
       const wheelStored = readWheelPrizesFromStorage();
-      if (wheelStored.length > 0) setGains(wheelStored);
+      if (wheelStored.length > 0) loadGains(wheelStored);
     }
     setLossProbabilityPct(readLossProbabilityPctForSelectedGame());
 
     const onStorage = (event: StorageEvent) => {
       if (event.key && event.key !== GAMES_STORAGE_KEY && event.key !== SELECTED_GAME_ID_KEY) return;
       const updated = readPrizesForSelectedGame();
-      if (updated.length > 0) setGains(updated);
-      else setGains(readWheelPrizesFromStorage());
+      if (updated.length > 0) loadGains(updated);
+      else loadGains(readWheelPrizesFromStorage());
       setLossProbabilityPct(readLossProbabilityPctForSelectedGame());
     };
 
@@ -377,7 +399,7 @@ export const LoyaltyGains = (): JSX.Element => {
         syncSnapshotToLocalStorage(window.localStorage, snapshot);
         setRemoteSnapshot(snapshot);
         if (snapshot.prizes.length > 0) {
-          setGains(snapshot.prizes);
+          loadGains(snapshot.prizes);
         }
         setLossProbabilityPct(snapshot.wheel.lossProbabilityPct);
       })
@@ -450,7 +472,7 @@ export const LoyaltyGains = (): JSX.Element => {
       remoteSnapshotRef.current = nextSnapshot;
       setRemoteSnapshot(nextSnapshot);
       if (!hasNewerLocalChanges) {
-        setGains(nextSnapshot.prizes);
+        loadGains(nextSnapshot.prizes);
         setLossProbabilityPct(nextSnapshot.wheel.lossProbabilityPct);
         setSaveStatus("idle");
         pushToast({ tone: "success", message: t('loyaltyGains.saved') });
@@ -536,6 +558,8 @@ export const LoyaltyGains = (): JSX.Element => {
     return resolvePlayLink();
   }, [remoteSnapshot]);
 
+  const applyGains = (next: GainRow[]) => updateGains(autoSplit ? splitEvenly(next) : next);
+
   const totalProbability = gains.reduce((sum, row) => sum + (Number.isFinite(row.probability) ? row.probability : 0), 0);
   const totalIsValid = Math.round(totalProbability * 100) / 100 === 100;
 
@@ -548,7 +572,7 @@ export const LoyaltyGains = (): JSX.Element => {
       stockInitial: "-",
       stockUnlimited: true,
     };
-    updateGains([...gains, next]);
+    applyGains([...gains, next]);
   };
 
   return (
@@ -596,6 +620,23 @@ export const LoyaltyGains = (): JSX.Element => {
             {t('loyaltyGains.prizeChoice')}
           </CardTitle>
 
+          <div className="mb-4 flex items-center justify-between gap-3 rounded-[20px] bg-nina-field px-4 py-3">
+            <div className="min-w-0">
+              <div className="text-[14px] font-bold text-nina-ink">Répartition automatique</div>
+              <div className="text-[13px] text-nina-muted">
+                {autoSplit ? "Les % sont partagés à parts égales et recalculés à chaque ajout ou suppression." : "Activez pour partager 100 % à parts égales entre vos gains."}
+              </div>
+            </div>
+            <Toggle
+              label="Répartition automatique"
+              checked={autoSplit}
+              onChange={(checked) => {
+                setAutoSplit(checked);
+                if (checked) updateGains(splitEvenly(gains));
+              }}
+            />
+          </div>
+
           <div className="mb-5 flex h-3.5 w-full gap-1 overflow-hidden rounded-full bg-nina-track" aria-hidden="true">
             {gains
               .filter((row) => row.probability > 0)
@@ -639,13 +680,15 @@ export const LoyaltyGains = (): JSX.Element => {
                     onChange={(e) => {
                       const parsed = Number(e.target.value);
                       const prob = Number.isFinite(parsed) ? parsed : 0;
+                      // Saisie manuelle : on repasse en répartition libre.
+                      setAutoSplit(false);
                       updateGains(gains.map((g) => (g.id === row.id ? { ...g, probability: prob } : g)));
                     }}
                     className="h-10 w-full rounded-full bg-nina-card pl-3 pr-8 text-right text-[14px] font-bold text-nina-ink outline-none focus:ring-2 focus:ring-nina-bordeaux"
                   />
                   <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[14px] font-bold text-nina-muted">%</span>
                 </div>
-                <Button variant="icon" onClick={() => updateGains(gains.filter((g) => g.id !== row.id))} aria-label="Supprimer">
+                <Button variant="icon" onClick={() => applyGains(gains.filter((g) => g.id !== row.id))} aria-label="Supprimer">
                   <Trash2Icon className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" focusable="false" />
                 </Button>
               </div>
