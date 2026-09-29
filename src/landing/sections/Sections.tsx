@@ -36,30 +36,52 @@ export const AnimatedWords = ({ text }: { text: string }) => (
 /* ─────────────────────────── Fonctionnement ─────────────────────────── */
 
 const STEP_ICONS: LucideIcon[] = [ScanLineIcon, StarIcon, RotateCwIcon, GiftIcon];
-const STEP_INTERVAL = 2600;
+/** Étape active selon le scroll : les cartes en ligne (desktop) avancent avec la progression dans la section,
+ * les cartes empilées (mobile) s'allument quand elles passent le milieu de l'écran. */
+function stepFromScroll(list: HTMLElement): number {
+  const items = Array.from(list.children) as HTMLElement[];
+  if (!items.length) return 0;
+  const vh = window.innerHeight;
+  const first = items[0].getBoundingClientRect();
+  const last = items[items.length - 1].getBoundingClientRect();
+  if (Math.abs(first.top - last.top) < 4) {
+    const progress = (vh * 0.9 - first.top) / (vh * 0.65);
+    return Math.min(items.length - 1, Math.max(0, Math.floor(progress * items.length)));
+  }
+  let active = 0;
+  items.forEach((item, index) => {
+    if (item.getBoundingClientRect().top < vh * 0.55) active = index;
+  });
+  return active;
+}
 
-/** Étapes : apparition en cascade, puis mise en avant de chaque étape à tour de rôle (survol = prise de main). */
+/** Étapes : chaque carte apparaît quand on l'atteint, puis s'allume au fil du scroll (survol = prise de main). */
 export const HowItWorks = (): JSX.Element => {
   const listRef = useRef<HTMLOListElement>(null);
   const [active, setActive] = useState(0);
-  const [isRunning, setIsRunning] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
   const steps = howItWorks.steps;
 
   useEffect(() => {
     const list = listRef.current;
-    if (!list || typeof IntersectionObserver === "undefined") return;
-    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
-    const observer = new IntersectionObserver(([entry]) => setIsRunning(entry.isIntersecting), { threshold: 0.35 });
-    observer.observe(list);
-    return () => observer.disconnect();
-  }, []);
-
-  useEffect(() => {
-    if (!isRunning || isPaused) return;
-    const timer = window.setInterval(() => setActive((current) => (current + 1) % steps.length), STEP_INTERVAL);
-    return () => window.clearInterval(timer);
-  }, [isRunning, isPaused, steps.length]);
+    if (!list || isPaused) return;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      setActive(stepFromScroll(list));
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, [isPaused]);
 
   return (
     <section id={howItWorks.id} className="scroll-mt-28 px-2 py-[72px]">
@@ -79,7 +101,6 @@ export const HowItWorks = (): JSX.Element => {
 
       <ol
         ref={listRef}
-        data-anim
         onMouseLeave={() => setIsPaused(false)}
         className="grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-2 lg:grid-cols-4"
       >
@@ -88,7 +109,7 @@ export const HowItWorks = (): JSX.Element => {
           const isActive = index === active;
           const isDone = index < active;
           return (
-            <li key={step.title} data-anim-child="rise" className="h-full">
+            <li key={step.title} data-anim="rise" className="h-full">
               <button
                 type="button"
                 onMouseEnter={() => {

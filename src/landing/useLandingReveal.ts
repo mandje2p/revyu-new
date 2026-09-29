@@ -18,6 +18,10 @@ const VARIANTS: Record<string, Keyframe[]> = {
     { opacity: 0, transform: "translateX(40px)", filter: "blur(6px)" },
     { opacity: 1, transform: "none", filter: "blur(0)" },
   ],
+  rise: [
+    { opacity: 0, transform: "translateY(56px) rotate(-3deg) scale(.94)" },
+    { opacity: 1, transform: "none" },
+  ],
   zoom: [
     { opacity: 0, transform: "scale(.92)", filter: "blur(8px)" },
     { opacity: 1, transform: "none", filter: "blur(0)" },
@@ -60,7 +64,7 @@ function countUp(element: HTMLElement, delay: number): void {
 
 /**
  * Apparition au scroll (une seule fois) :
- * - blocs `[data-anim]` (variantes up / left / right / zoom, 70 ms de décalage entre blocs) ;
+ * - blocs `[data-anim]` (variantes up / left / right / rise / zoom, 110 ms de décalage entre blocs visibles ensemble) ;
  * - enfants `[data-anim-child]` en cascade dans leur bloc ;
  * - barres `[data-grow]` (scaleX) et compteurs `[data-count]` ;
  * - classe `landing-in` posée sur le bloc (animations CSS qui démarrent à l'apparition).
@@ -87,11 +91,12 @@ export function useLandingReveal(rootRef: RefObject<HTMLElement>): void {
           if (!entry.isIntersecting) return;
           const element = entry.target as HTMLElement;
           observer.unobserve(element);
-          const delay = index++ * 70;
-          element.animate(VARIANTS[element.dataset.anim || "up"] ?? VARIANTS.up, {
-            duration: 700,
+          const variant = element.dataset.anim || "up";
+          const delay = index++ * 110;
+          element.animate(VARIANTS[variant] ?? VARIANTS.up, {
+            duration: variant === "rise" ? 800 : 700,
             delay,
-            easing: EASE,
+            easing: variant === "rise" ? SPRING : EASE,
             fill: "backwards",
           });
           element.classList.remove("landing-hidden");
@@ -119,7 +124,9 @@ export function useLandingReveal(rootRef: RefObject<HTMLElement>): void {
           element.querySelectorAll<HTMLElement>("[data-count]").forEach((counter, counterIndex) => countUp(counter, delay + 300 + counterIndex * 120));
         });
       },
-      { threshold: 0.12 },
+      // Déclenchement quand le bloc est vraiment entré dans l'écran (pas dès son premier pixel) :
+      // les éléments se révèlent au fil du scroll, pas tous d'un coup.
+      { threshold: 0.2, rootMargin: "0px 0px -12% 0px" },
     );
 
     elements.forEach((element) => observer.observe(element));
