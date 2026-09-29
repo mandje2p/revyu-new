@@ -10,8 +10,8 @@ export const AuthCard = ({ title, children }: { title: string; children: ReactNo
   <div className="nina-scope flex min-h-screen w-full flex-col bg-nina-card lg:flex-row" style={{ minHeight: "100dvh" }}>
     <div className="hidden flex-col justify-between bg-nina-bordeaux p-12 text-nina-card lg:flex lg:w-1/2">
       <div className="text-[13px] font-bold text-nina-tint">Espace établissement</div>
-      <div className="max-w-[440px]">
-        <img src="/icons/ninalogo-png.png" alt="Nina" className="mb-8 h-[10.4rem] w-auto object-contain" />
+      <div className="mx-auto max-w-[440px] text-center">
+        <img src="/icons/ninalogo-png.png" alt="Nina" className="mx-auto mb-8 h-[10.4rem] w-auto object-contain" />
         <p className="font-display text-[30px] leading-[1.2]">Plus d'avis, plus de clients fidèles, en un scan.</p>
       </div>
       <div className="text-[13px] text-nina-tint/80">© {new Date().getFullYear()} Nina</div>

@@ -138,11 +138,11 @@ export const SignInPage = ({
       {/* Panneau gauche — marque */}
       <div className="relative hidden flex-col justify-between bg-nina-bordeaux p-12 text-nina-card lg:flex lg:w-1/2">
         <div className="text-[13px] font-bold text-nina-tint">Espace établissement</div>
-        <div className="nina-reveal max-w-[440px]">
+        <div className="nina-reveal mx-auto max-w-[440px] text-center">
           <img
             src="/icons/ninalogo-png.png"
             alt={`${appName} logo`}
-            className="mb-8 h-[10.4rem] w-auto object-contain"
+            className="mx-auto mb-8 h-[10.4rem] w-auto object-contain"
           />
           <p className="font-display text-[30px] leading-[1.2] text-nina-card">
             Plus d'avis, plus de clients fidèles, en un scan.
