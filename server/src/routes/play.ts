@@ -364,14 +364,25 @@ function normalizeOrigin(value: unknown): string | null {
   }
   try {
     const url = new URL(text);
-    return url.protocol === "http:" || url.protocol === "https:" ? url.origin : null;
+    if (url.protocol !== "http:" && url.protocol !== "https:") return null;
+    // Un vrai domaine contient un point (app.revyu.co) ou est localhost : on écarte les valeurs
+    // collées par erreur (clé secrète, hash…) qui produiraient des liens morts.
+    const host = url.hostname;
+    if (host !== "localhost" && host !== "127.0.0.1" && !host.includes(".")) return null;
+    return url.origin;
   } catch {
     return null;
   }
 }
 
 function readAllowedOrigins(): string[] {
-  const list = [process.env.APP_ORIGIN, ...(process.env.APP_ORIGINS ?? "").split(/[\s,]+/), ...(process.env.CORS_ORIGINS ?? "").split(",")]
+  const list = [
+    process.env.APP_ORIGIN,
+    ...(process.env.APP_ORIGINS ?? "").split(/[\s,]+/),
+    ...(process.env.CORS_ORIGINS ?? "").split(","),
+    // Domaine de production fourni automatiquement par Vercel (ex. app.revyu.co).
+    process.env.VERCEL_PROJECT_PRODUCTION_URL,
+  ]
     .map(normalizeOrigin)
     .filter((o): o is string => Boolean(o));
   return [...new Set(list)];
@@ -386,7 +397,11 @@ function resolveFrontendOrigin(headers: Record<string, string | string[] | undef
   const raw = headers.origin ?? headers.referer;
   const candidate = normalizeOrigin(Array.isArray(raw) ? raw[0] : raw);
   if (candidate && (allowed.length === 0 || allowed.includes(candidate))) return candidate;
-  return allowed[0] ?? null;
+  const fallback = allowed.find((origin) => origin.startsWith("https://")) ?? allowed[0] ?? null;
+  if (candidate && fallback !== candidate) {
+    console.warn(`⚠️  Origine ${candidate} non autorisée pour les liens d'email, utilisation de ${fallback}`);
+  }
+  return fallback;
 }
 
 function readSmtp() {
