@@ -70,6 +70,61 @@ function areActionsEqual(left: StoredAction[], right: StoredAction[]): boolean {
   });
 }
 
+/** Lien officiel « laisser un avis » Google pour une fiche (équivalent du lien g.page de « Demander des avis »). */
+function buildGoogleWriteReviewUrl(placeId: string | null | undefined): string | null {
+  const id = placeId?.trim();
+  return id ? `https://search.google.com/local/writereview?placeid=${encodeURIComponent(id)}` : null;
+}
+
+/**
+ * Aide à renseigner le lien d'avis Google de l'établissement du compte connecté :
+ * remplissage direct depuis le Place ID enregistré, ou ouverture de la fiche Google
+ * (où le propriétaire clique sur « Demander des avis » pour copier son lien g.page).
+ */
+function GoogleReviewLinkHelper({
+  businessConfigs,
+  onUseLink,
+}: {
+  businessConfigs: OrgBusinessConfigs | null;
+  onUseLink: (url: string) => void;
+}): JSX.Element {
+  const reviewUrl = buildGoogleWriteReviewUrl(businessConfigs?.placeId);
+  const searchQuery = [businessConfigs?.name, businessConfigs?.address].filter(Boolean).join(" ").trim();
+  const searchUrl = searchQuery ? `https://www.google.com/search?q=${encodeURIComponent(searchQuery)}` : null;
+
+  return (
+    <div className="space-y-2 rounded-[12px] border border-[#e5e7eb] bg-[#f9fafb] p-3" data-testid="google-review-link-helper">
+      <div className="flex flex-wrap gap-2">
+        <Button
+          type="button"
+          variant="outline"
+          className="h-auto px-3 py-2 text-[12px]"
+          disabled={!reviewUrl}
+          onClick={() => reviewUrl && onUseLink(reviewUrl)}
+        >
+          Utiliser mon lien d'avis Google
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          className="h-auto px-3 py-2 text-[12px]"
+          disabled={!searchUrl}
+          onClick={() => searchUrl && window.open(searchUrl, "_blank", "noopener,noreferrer")}
+        >
+          Ouvrir ma fiche Google ↗
+        </Button>
+      </div>
+      <p className="text-[11px] leading-4 text-[#6b7280]">
+        {reviewUrl
+          ? "« Utiliser mon lien d'avis Google » remplit le lien d'avis de votre établissement. "
+          : "Sélectionnez votre établissement Google dans la page Entreprise pour remplir le lien automatiquement. "}
+        Vous pouvez aussi ouvrir votre fiche Google (connecté au compte Google propriétaire), cliquer sur
+        « Demander des avis », copier le lien puis le coller ci-dessus.
+      </p>
+    </div>
+  );
+}
+
 /**
  * Remplace uniquement les cibles vides/génériques par les URLs configurées dans Business.
  *
@@ -88,17 +143,8 @@ function hydrateActionTargetsWithBusinessDefaults(
     const currentTarget = row.target.trim();
     const genericTarget = GENERIC_DEFAULT_TARGETS[row.source];
     const legacyGenericTarget = LEGACY_GENERIC_DEFAULT_TARGETS[row.source] ?? null;
-    const legacyGoogleReviewTarget =
-      row.source === "google" && businessConfigs?.placeId
-        ? `https://search.google.com/local/writereview?placeid=${encodeURIComponent(businessConfigs.placeId)}`
-        : null;
-    const shouldReplaceGoogleReviewTarget =
-      row.source === "google" &&
-      (currentTarget === businessConfigs?.reviewUrl ||
-        currentTarget === legacyGoogleReviewTarget ||
-        /^https:\/\/search\.google\.com\/local\/writereview\?/i.test(currentTarget));
-
-    if (!currentTarget || currentTarget === genericTarget || currentTarget === legacyGenericTarget || shouldReplaceGoogleReviewTarget) {
+    // Un lien d'avis choisi par l'utilisateur (g.page, writereview…) n'est jamais écrasé.
+    if (!currentTarget || currentTarget === genericTarget || currentTarget === legacyGenericTarget) {
       return { ...row, target: recommendedTarget };
     }
     return row;
@@ -830,6 +876,9 @@ export const LoyaltyActions = (): JSX.Element => {
                     className="w-full rounded-[12px] border border-gray-200 px-3 py-2 text-[12px] text-[#2d2d2d] bg-white"
                     placeholder="https://..."
                   />
+                  {newActionSource === "google" ? (
+                    <GoogleReviewLinkHelper businessConfigs={businessConfigs} onUseLink={setNewActionTarget} />
+                  ) : null}
                 </div>
 
                 <div className="flex items-center justify-end gap-2">
@@ -881,6 +930,9 @@ export const LoyaltyActions = (): JSX.Element => {
                   className="w-full rounded-[12px] border border-gray-200 px-3 py-2 text-[12px] text-[#2d2d2d] bg-white"
                   placeholder="https://..."
                 />
+                {rows.find((row) => row.id === editingRowId)?.source === "google" ? (
+                  <GoogleReviewLinkHelper businessConfigs={businessConfigs} onUseLink={setEditingTarget} />
+                ) : null}
               </div>
               <div className="flex items-center justify-end gap-2">
                 <Button variant="outline" type="button" onClick={closeEditModal} className="h-auto px-4 py-2 text-[12px]">
