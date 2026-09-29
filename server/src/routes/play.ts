@@ -88,7 +88,7 @@ export async function buildPublicGamePayload(gameId: string): Promise<Record<str
   if (address) display.address = address;
 
   const prizeRows = (await query(
-    "SELECT id, label, value, probability, quantity FROM prizes WHERE game_id = ? AND is_active = 1 ORDER BY created_at ASC",
+    "SELECT id, label, value, probability, quantity FROM prizes WHERE game_id = ? AND is_active = 1 ORDER BY position ASC, created_at ASC, id ASC",
     [gameId],
   )) as { id: string; label: string; value: string | null; probability: unknown; quantity: number | null }[];
   const prizes = prizeRows.map((p) => ({
@@ -263,7 +263,7 @@ async function logPublicSpin(input: {
       conn,
       `SELECT id, label, probability, quantity FROM prizes
         WHERE game_id = ? AND is_active = 1 AND (quantity IS NULL OR quantity > 0)
-        ORDER BY created_at ASC, id ASC FOR UPDATE`,
+        ORDER BY position ASC, created_at ASC, id ASC FOR UPDATE`,
       [input.gameId],
     );
 

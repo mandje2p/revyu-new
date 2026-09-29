@@ -30,7 +30,9 @@ router.post("/:gameId/prizes", authMiddleware, async (req, res) => {
 
     const prizeId = randomUUID();
     await query(
-      "INSERT INTO prizes (id, org_id, game_id, label, value, emoji, probability, quantity, is_active, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, true, NOW())",
+      // Ajouté en fin de liste (position = max + 1).
+      `INSERT INTO prizes (id, org_id, game_id, label, value, emoji, probability, quantity, position, is_active, created_at)
+       SELECT ?, ?, ?, ?, ?, ?, ?, ?, COALESCE(MAX(position) + 1, 0), true, NOW() FROM prizes WHERE game_id = ?`,
       [
         prizeId,
         game.org_id,
@@ -40,6 +42,7 @@ router.post("/:gameId/prizes", authMiddleware, async (req, res) => {
         emoji || null,
         probability || null,
         quantity || null,
+        gameId,
       ]
     );
 
@@ -77,7 +80,7 @@ router.get("/:gameId/prizes", authMiddleware, async (req, res) => {
     }
 
     const prizes = await query(
-      "SELECT id, label, value, emoji, probability, quantity FROM prizes WHERE game_id = ? AND is_active = true ORDER BY created_at ASC",
+      "SELECT id, label, value, emoji, probability, quantity FROM prizes WHERE game_id = ? AND is_active = true ORDER BY position ASC, created_at ASC, id ASC",
       [gameId]
     );
 

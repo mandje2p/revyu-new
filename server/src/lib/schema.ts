@@ -62,6 +62,8 @@ const COLUMNS: ColumnSpec[] = [
   ["profiles", "phone", "VARCHAR(50) NULL"],
   ["profiles", "phone_verified_at", "TIMESTAMP NULL"],
   ["profiles", "full_name", "VARCHAR(255) NULL"],
+  // Ordre d'affichage des gains (réinsérés en lot avec le même created_at).
+  ["prizes", "position", "INT NULL"],
   ["players", "full_name", "VARCHAR(255) NULL"],
   ["players", "phone", "VARCHAR(50) NULL"],
   ["players", "tel", "VARCHAR(50) NULL"],
