@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
+import { AlertCircleIcon, CheckIcon, InfoIcon, XIcon } from "lucide-react";
 
 export type ToastTone = "success" | "error" | "info";
 
@@ -122,6 +123,13 @@ function ToastViewport({
   );
 }
 
+/** Styles Nina par ton : sauge = succès, bordeaux = erreur, crème = information. */
+const TONE_STYLES: Record<ToastTone, { card: string; badge: string; Icon: typeof CheckIcon }> = {
+  success: { card: "bg-nina-sage-bg text-nina-sage-ink", badge: "bg-nina-sage text-nina-card", Icon: CheckIcon },
+  error: { card: "bg-nina-bordeaux text-nina-card", badge: "bg-nina-card text-nina-bordeaux", Icon: AlertCircleIcon },
+  info: { card: "bg-nina-card text-nina-ink", badge: "bg-nina-bordeaux text-nina-card", Icon: InfoIcon },
+};
+
 function ToastCard({
   toast,
   onDismiss,
@@ -129,43 +137,25 @@ function ToastCard({
   toast: ToastDescriptor;
   onDismiss: (id: string) => void;
 }): JSX.Element {
-  const toneStyles =
-    toast.tone === "success"
-      ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-      : toast.tone === "error"
-        ? "border-rose-200 bg-rose-50 text-rose-800"
-        : "border-slate-200 bg-white text-slate-800";
-
-  const icon =
-    toast.tone === "success" ? "✓" : toast.tone === "error" ? "!" : "i";
-
-  const iconBg =
-    toast.tone === "success"
-      ? "bg-emerald-200 text-emerald-800"
-      : toast.tone === "error"
-        ? "bg-rose-200 text-rose-800"
-        : "bg-slate-200 text-slate-700";
+  const { card, badge, Icon } = TONE_STYLES[toast.tone];
 
   return (
     <div
       role={toast.tone === "error" ? "alert" : "status"}
       data-testid={`toast-${toast.tone}`}
-      className={`pointer-events-auto flex items-start gap-2.5 rounded-[14px] border px-3 py-2.5 shadow-[0_18px_40px_rgba(15,15,18,0.18)] ${toneStyles}`}
+      className={`nina-toast pointer-events-auto flex items-center gap-3 rounded-[24px] py-3 pl-3 pr-2.5 font-figtree shadow-[0_20px_40px_-18px_rgba(32,30,29,0.45)] ${card}`}
     >
-      <span
-        aria-hidden="true"
-        className={`mt-0.5 inline-flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full text-[14px] font-bold ${iconBg}`}
-      >
-        {icon}
+      <span aria-hidden="true" className={`nina-toast-badge grid h-8 w-8 shrink-0 place-items-center rounded-full ${badge}`}>
+        <Icon className="h-[17px] w-[17px]" strokeWidth={3} />
       </span>
-      <p className="flex-1 text-[12px] leading-5">{toast.message}</p>
+      <p className="m-0 flex-1 text-[14px] font-bold leading-snug">{toast.message}</p>
       <button
         type="button"
         onClick={() => onDismiss(toast.id)}
         aria-label="Fermer la notification"
-        className="ml-1 inline-flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full text-current/60 transition hover:bg-black/5"
+        className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-current opacity-60 transition hover:bg-black/5 hover:opacity-100"
       >
-        ×
+        <XIcon className="h-4 w-4" strokeWidth={2.75} />
       </button>
     </div>
   );
