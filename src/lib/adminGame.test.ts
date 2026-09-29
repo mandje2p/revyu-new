@@ -20,7 +20,7 @@ import {
 type MockState = {
   game: { id: string; org_id: string; name: string; is_active: boolean };
   configs: Array<{ id: string; version: number; data: Record<string, unknown>; created_at: string }>;
-  prizes: Array<{ id: string; game_id: string; label: string; value: string | null; probability: number | null; quantity: number | null; is_active: boolean; created_at: string }>;
+  prizes: Array<{ id: string; game_id: string; label: string; value: string | null; probability: number | null; quantity: number | null; is_active: boolean; created_at: string; position?: number | null }>;
   actions: Array<{ id: string; org_id: string; key: LoyaltyActionSource; label: string; enabled: boolean; points: number; created_at: string }>;
   spins: Array<{ id: string; game_id: string; player_id: string }>;
   players: Array<{ id: string; email: string | null; phone: string | null }>;
@@ -202,12 +202,22 @@ function createMockClient(state: MockState) {
       if (table === "prizes") {
         return {
           select: vi.fn(() => ({
-            eq: vi.fn((_column: string, value: string) => ({
-              order: vi.fn(async () => ({
-                data: sortByCreatedAt(state.prizes.filter((row) => row.game_id === value)),
-                error: null,
-              })),
-            })),
+            eq: vi.fn((_column: string, value: string) => {
+              // Tri chaîné façon SQL : position (NULL en premier), created_at, puis id.
+              const sorted = () =>
+                [...state.prizes.filter((row) => row.game_id === value)].sort(
+                  (left, right) =>
+                    (left.position ?? -1) - (right.position ?? -1) ||
+                    left.created_at.localeCompare(right.created_at) ||
+                    left.id.localeCompare(right.id),
+                );
+              const builder = {
+                order: vi.fn(() => builder),
+                then: (resolve: (result: { data: MockState["prizes"]; error: null }) => unknown) =>
+                  resolve({ data: sorted(), error: null }),
+              };
+              return builder;
+            }),
           })),
           delete: vi.fn(() => ({
             eq: vi.fn(async (_column: string, value: string) => {
@@ -216,15 +226,17 @@ function createMockClient(state: MockState) {
             }),
           })),
           insert: vi.fn(async (rows: Array<Record<string, unknown>>) => {
+            // Insertion en lot : même created_at pour toutes les lignes, ids aléatoires (UUID).
             state.prizes = rows.map((row, index) => ({
-              id: `prize-new-${index + 1}`,
+              id: `prize-${(rows.length - index) * 7919}`,
               game_id: String(row.game_id),
               label: String(row.label),
               value: typeof row.value === "string" ? row.value : null,
               probability: typeof row.probability === "number" ? row.probability : null,
               quantity: typeof row.quantity === "number" ? row.quantity : null,
               is_active: row.is_active !== false,
-              created_at: `2026-06-16T11:0${index}:00.000Z`,
+              created_at: "2026-06-16T11:00:00.000Z",
+              position: typeof row.position === "number" ? row.position : null,
             }));
             return { data: null, error: null };
           }),
@@ -539,6 +551,23 @@ describe("adminGame", () => {
     expect(state.prizes[1]?.probability).toBe(0.6);
     expect(state.prizes[1]?.quantity).toBeNull();
     expect(saved?.prizes.map((prize) => prize.name)).toEqual(["Burger", "Soda"]);
+  });
+
+  it("conserve l'ordre des gains après sauvegarde puis rechargement", async () => {
+    const state = createState();
+    const client = createMockClient(state);
+    const snapshot = snapshotFixture();
+    window.localStorage.setItem(SELECTED_GAME_ID_KEY, "game-1");
+
+    await savePrizesConfiguration(client, window.localStorage, snapshot, [
+      { id: "tmp-1", name: "Burger", category: "Nourriture", probability: 20, stockInitial: "-", stockUnlimited: true },
+      { id: "tmp-2", name: "Soda", category: "Boisson", probability: 30, stockInitial: "-", stockUnlimited: true },
+      { id: "tmp-3", name: "Café", category: "Boisson", probability: 50, stockInitial: "-", stockUnlimited: true },
+    ]);
+
+    expect(state.prizes.map((prize) => prize.position)).toEqual([0, 1, 2]);
+    const reloaded = await loadSelectedGameSnapshot(client, window.localStorage);
+    expect(reloaded?.prizes.map((prize) => prize.name)).toEqual(["Burger", "Soda", "Café"]);
   });
 
   it("met à jour les métadonnées du jeu et construit le lien /play", async () => {

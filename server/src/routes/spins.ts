@@ -44,7 +44,7 @@ router.post("/:gameId/spins", async (req, res) => {
     if (prize_index !== undefined && prize_index !== null) {
       // Get the prize at this index
       const prizes = (await query(
-        "SELECT id FROM prizes WHERE game_id = ? AND is_active = true ORDER BY created_at ASC",
+        "SELECT id FROM prizes WHERE game_id = ? AND is_active = true ORDER BY position ASC, created_at ASC, id ASC",
         [gameId]
       )) as any[];
 

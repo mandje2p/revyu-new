@@ -540,7 +540,10 @@ export async function loadSelectedGameSnapshot(client: DbClient, storage: Storag
       .from("prizes")
       .select("id, label, value, probability, quantity, is_active")
       .eq("game_id", game.id)
-      .order("created_at", { ascending: true }),
+      // Les gains sont réinsérés en un seul lot (même created_at) : `position` fixe l'ordre affiché.
+      .order("position", { ascending: true })
+      .order("created_at", { ascending: true })
+      .order("id", { ascending: true }),
     client
       .from("actions")
       .select("id, key, label, enabled, points")
@@ -785,11 +788,12 @@ export async function savePrizesConfiguration(
   }
 
   if (prizes.length > 0) {
-    const insertRows = prizes.map((prize) => {
+    const insertRows = prizes.map((prize, index) => {
       const quantity = Number(prize.stockInitial);
       return {
         org_id: snapshot.orgId,
         game_id: snapshot.gameId,
+        position: index,
         label: prize.name,
         value: prize.name,
         probability: Math.max(0, Math.min(1, prize.probability / 100)),
