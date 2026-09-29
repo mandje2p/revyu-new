@@ -3,6 +3,7 @@ import { ArrowRightIcon, CheckIcon } from "lucide-react";
 import { Link } from "react-router-dom";
 import { hero, landingLinks } from "../content";
 import { Logo } from "../Logo";
+import { AnimatedWords } from "./Sections";
 
 const SPIN_EASING = "cubic-bezier(.15,.85,.2,1)";
 
@@ -78,8 +79,12 @@ export const Hero = (): JSX.Element => (
         <span className="h-2 w-2 rounded-full bg-nina-sage" />
         {hero.badge}
       </span>
-      <h1 data-anim className="m-0 font-display text-[clamp(44px,6vw,76px)] font-normal leading-[1.02] tracking-[-0.01em] [text-wrap:balance]">
-        {hero.title}
+      <h1
+        data-anim
+        aria-label={hero.title}
+        className="m-0 font-display text-[clamp(44px,6vw,76px)] font-normal leading-[1.02] tracking-[-0.01em] [text-wrap:balance]"
+      >
+        <AnimatedWords text={hero.title} />
       </h1>
       <p data-anim className="m-0 max-w-[520px] text-[18px] leading-[1.55] text-nina-brown [text-wrap:pretty]">
         {hero.text}
@@ -101,16 +106,22 @@ export const Hero = (): JSX.Element => (
         </a>
       </div>
       <div data-anim className="mt-2 flex flex-wrap items-center gap-3">
-        <span className="text-[18px] tracking-[2px] text-nina-star" aria-hidden="true">
-          ★★★★★
+        <span className="flex gap-0.5 text-[18px] text-nina-star" aria-hidden="true">
+          {[0, 1, 2, 3, 4].map((star) => (
+            <span key={star} data-anim-child="pop" className="inline-block">
+              ★
+            </span>
+          ))}
         </span>
         <span className="text-[14px] font-semibold text-nina-muted">{hero.proof}</span>
       </div>
     </div>
 
-    <div data-anim className="relative flex min-h-[560px] min-w-0 flex-[1_1_400px] justify-center">
+    <div data-anim="right" className="relative flex min-h-[560px] min-w-0 flex-[1_1_400px] justify-center">
       <div aria-hidden="true" className="absolute inset-[40px_0_0_40px] rounded-[48px] bg-nina-sand" />
       <div aria-hidden="true" className="landing-pulse absolute right-[4%] top-0 h-[120px] w-[120px] rounded-full bg-nina-sage-bg" />
+      <span aria-hidden="true" className="landing-sparkle absolute left-[6%] top-[18%] text-[26px] text-nina-star">✦</span>
+      <span aria-hidden="true" className="landing-sparkle absolute right-[2%] top-[46%] text-[18px] text-nina-bordeaux [animation-delay:1.4s]">✦</span>
       <PhoneWheel />
       <div className="landing-pop absolute bottom-[70px] left-0 flex items-center gap-3 rounded-[24px] bg-nina-card py-3.5 pl-3.5 pr-[18px]">
         <span className="grid h-10 w-10 place-items-center rounded-full bg-nina-sage-bg text-nina-sage-ink">

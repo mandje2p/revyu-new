@@ -120,3 +120,114 @@
     opacity: 1;
   }
 }
+
+/* ── Animations supplémentaires ── */
+
+/* Point pulsant devant les sur-titres de section. */
+@keyframes landing-dot {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgb(123 31 31 / 0.35);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgb(123 31 31 / 0);
+  }
+}
+.landing-dot {
+  animation: landing-dot 2.4s ease-in-out infinite;
+}
+
+/* Étapes « Fonctionnement » : la carte active se soulève, son icône rebondit. */
+.landing-step {
+  transition:
+    transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 0.5s ease,
+    color 0.5s ease,
+    box-shadow 0.5s ease;
+}
+.landing-step.is-active {
+  transform: translateY(-10px);
+  box-shadow: 0 22px 40px -22px rgb(95 23 23 / 0.55);
+}
+@keyframes landing-bounce {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0);
+  }
+  30% {
+    transform: translateY(-8px) rotate(-8deg);
+  }
+  55% {
+    transform: translateY(0) rotate(6deg);
+  }
+  75% {
+    transform: translateY(-3px) rotate(0);
+  }
+}
+.landing-step.is-active .landing-step-icon {
+  animation: landing-bounce 0.9s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* Cartes : soulèvement au survol, icône qui pivote. */
+.landing-card {
+  transition:
+    transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 0.4s ease;
+}
+.landing-card:hover {
+  transform: translateY(-6px) rotate(-0.4deg);
+  box-shadow: 0 20px 36px -24px rgb(95 23 23 / 0.45);
+}
+.landing-card-icon {
+  transition:
+    transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 0.3s,
+    color 0.3s;
+}
+.landing-card:hover .landing-card-icon {
+  transform: rotate(-12deg) scale(1.12);
+}
+
+/* Décors : anneau qui tourne, étincelles qui scintillent. */
+@keyframes landing-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+.landing-spin {
+  animation: landing-spin 24s linear infinite;
+}
+@keyframes landing-sparkle {
+  0%,
+  100% {
+    opacity: 0.25;
+    scale: 0.7;
+    rotate: 0deg;
+  }
+  50% {
+    opacity: 1;
+    scale: 1.15;
+    rotate: 45deg;
+  }
+}
+.landing-sparkle {
+  animation: landing-sparkle 2.8s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-dot,
+  .landing-spin,
+  .landing-sparkle,
+  .landing-step.is-active .landing-step-icon {
+    animation: none;
+  }
+  .landing-step,
+  .landing-step.is-active,
+  .landing-card,
+  .landing-card:hover,
+  .landing-card-icon,
+  .landing-card:hover .landing-card-icon {
+    transition: none;
+    transform: none;
+  }
+}

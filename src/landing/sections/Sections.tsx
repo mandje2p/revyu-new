@@ -1,38 +1,147 @@
-import { useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { ChevronDownIcon, GiftIcon, StarIcon, UsersIcon, type LucideIcon } from "lucide-react";
+import { ChevronDownIcon, GiftIcon, RotateCwIcon, ScanLineIcon, StarIcon, UsersIcon, type LucideIcon } from "lucide-react";
 import { dashboard, faq, features, finalCta, footer, howItWorks, landingLinks, type FeatureIcon } from "../content";
 import { Logo } from "../Logo";
 
+/** Titre de section : le titre apparaît mot par mot. */
 const SectionHeading = ({ eyebrow, title }: { eyebrow: string; title: string }) => (
   <div data-anim className="mb-9 max-w-[640px]">
-    <div className="mb-2.5 text-[13px] font-bold text-nina-bordeaux">{eyebrow}</div>
-    <h2 className="m-0 font-display text-[clamp(34px,4vw,48px)] font-normal leading-[1.08]">{title}</h2>
+    <div className="mb-2.5 inline-flex items-center gap-2 text-[13px] font-bold text-nina-bordeaux">
+      <span aria-hidden="true" className="landing-dot h-2 w-2 rounded-full bg-nina-bordeaux" />
+      {eyebrow}
+    </div>
+    <h2 className="m-0 font-display text-[clamp(34px,4vw,48px)] font-normal leading-[1.08]" aria-label={title}>
+      <AnimatedWords text={title} />
+    </h2>
   </div>
+);
+
+/** Texte découpé en mots qui apparaissent un à un (le parent `[data-anim]` déclenche la cascade). */
+export const AnimatedWords = ({ text }: { text: string }) => (
+  <>
+    {text.split(" ").map((word, index) => (
+      <Fragment key={`${word}-${index}`}>
+        {index > 0 ? " " : null}
+        <span aria-hidden="true" className="inline-block overflow-hidden pb-[0.08em] align-bottom">
+          <span data-anim-child="word" className="inline-block">
+            {word}
+          </span>
+        </span>
+      </Fragment>
+    ))}
+  </>
 );
 
 /* ─────────────────────────── Fonctionnement ─────────────────────────── */
 
-export const HowItWorks = (): JSX.Element => (
-  <section id={howItWorks.id} className="scroll-mt-28 px-2 py-[72px]">
-    <SectionHeading eyebrow={howItWorks.eyebrow} title={howItWorks.title} />
-    <ol className="grid list-none grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-4 p-0">
-      {howItWorks.steps.map((step, index) => (
-        <li key={step.title} data-anim className="flex min-h-[220px] flex-col gap-3.5 rounded-[28px] bg-nina-card p-7">
-          <span
-            className={`grid h-[52px] w-[52px] place-items-center rounded-full font-display text-[22px] ${
-              index === 0 ? "bg-nina-bordeaux text-nina-card" : "bg-nina-bg text-nina-bordeaux"
-            }`}
-          >
-            {index + 1}
-          </span>
-          <h3 className="m-0 font-display text-[22px] font-normal">{step.title}</h3>
-          <p className="m-0 text-[15px] leading-[1.55] text-nina-brown [text-wrap:pretty]">{step.text}</p>
-        </li>
-      ))}
-    </ol>
-  </section>
-);
+const STEP_ICONS: LucideIcon[] = [ScanLineIcon, StarIcon, RotateCwIcon, GiftIcon];
+const STEP_INTERVAL = 2600;
+
+/** Étapes : apparition en cascade, puis mise en avant de chaque étape à tour de rôle (survol = prise de main). */
+export const HowItWorks = (): JSX.Element => {
+  const listRef = useRef<HTMLOListElement>(null);
+  const [active, setActive] = useState(0);
+  const [isRunning, setIsRunning] = useState(false);
+  const [isPaused, setIsPaused] = useState(false);
+  const steps = howItWorks.steps;
+
+  useEffect(() => {
+    const list = listRef.current;
+    if (!list || typeof IntersectionObserver === "undefined") return;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    const observer = new IntersectionObserver(([entry]) => setIsRunning(entry.isIntersecting), { threshold: 0.35 });
+    observer.observe(list);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!isRunning || isPaused) return;
+    const timer = window.setInterval(() => setActive((current) => (current + 1) % steps.length), STEP_INTERVAL);
+    return () => window.clearInterval(timer);
+  }, [isRunning, isPaused, steps.length]);
+
+  return (
+    <section id={howItWorks.id} className="scroll-mt-28 px-2 py-[72px]">
+      <SectionHeading eyebrow={howItWorks.eyebrow} title={howItWorks.title} />
+
+      <div data-anim="zoom" aria-hidden="true" className="mb-5 flex items-center gap-3">
+        <div className="relative h-2 flex-1 overflow-hidden rounded-full bg-nina-track">
+          <div
+            className="absolute inset-y-0 left-0 rounded-full bg-nina-bordeaux transition-[width] duration-700 ease-out"
+            style={{ width: `${((active + 1) / steps.length) * 100}%` }}
+          />
+        </div>
+        <span className="font-display text-[15px] tabular-nums text-nina-bordeaux">
+          {active + 1}/{steps.length}
+        </span>
+      </div>
+
+      <ol
+        ref={listRef}
+        data-anim
+        onMouseLeave={() => setIsPaused(false)}
+        className="grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-2 lg:grid-cols-4"
+      >
+        {steps.map((step, index) => {
+          const Icon = STEP_ICONS[index] ?? StarIcon;
+          const isActive = index === active;
+          const isDone = index < active;
+          return (
+            <li key={step.title} data-anim-child="rise" className="h-full">
+              <button
+                type="button"
+                onMouseEnter={() => {
+                  setIsPaused(true);
+                  setActive(index);
+                }}
+                onFocus={() => {
+                  setIsPaused(true);
+                  setActive(index);
+                }}
+                onBlur={() => setIsPaused(false)}
+                onClick={() => setActive(index)}
+                aria-current={isActive ? "step" : undefined}
+                className={`landing-step group relative flex h-full min-h-[240px] w-full flex-col gap-3.5 overflow-hidden rounded-[28px] p-7 text-left ${
+                  isActive ? "is-active bg-nina-bordeaux text-nina-card" : "bg-nina-card text-nina-ink"
+                }`}
+              >
+                <span
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute -right-3 -top-6 font-display text-[120px] leading-none transition-colors duration-500 ${
+                    isActive ? "text-nina-card/10" : "text-nina-bg"
+                  }`}
+                >
+                  {index + 1}
+                </span>
+                <span className="relative flex items-center gap-2.5">
+                  <span
+                    className={`landing-step-icon grid h-[52px] w-[52px] place-items-center rounded-full transition-colors duration-500 ${
+                      isActive ? "bg-nina-card text-nina-bordeaux" : isDone ? "bg-nina-bordeaux text-nina-card" : "bg-nina-bg text-nina-bordeaux"
+                    }`}
+                  >
+                    <Icon className="h-[22px] w-[22px]" strokeWidth={2.5} />
+                  </span>
+                  <span className={`text-[12px] font-bold transition-colors duration-500 ${isActive ? "text-nina-tint" : "text-nina-muted"}`}>
+                    Étape {index + 1}
+                  </span>
+                </span>
+                <span className="relative font-display text-[22px] leading-tight">{step.title}</span>
+                <span
+                  className={`relative text-[15px] leading-[1.55] transition-colors duration-500 [text-wrap:pretty] ${
+                    isActive ? "text-nina-card/85" : "text-nina-brown"
+                  }`}
+                >
+                  {step.text}
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  );
+};
 
 /* ─────────────────────────── Fonctionnalités ─────────────────────────── */
 
@@ -54,14 +163,14 @@ export const Features = (): JSX.Element => (
   <section id={features.id} className="scroll-mt-28 px-2 py-[72px]">
     <SectionHeading eyebrow={features.eyebrow} title={features.title} />
     <div className="grid grid-cols-[repeat(auto-fit,minmax(min(300px,100%),1fr))] gap-4">
-      <div data-anim className="col-span-full flex flex-wrap items-center gap-9 rounded-[28px] bg-nina-bordeaux p-7 text-nina-card sm:p-9">
+      <div data-anim="zoom" className="col-span-full flex flex-wrap items-center gap-9 rounded-[28px] bg-nina-bordeaux p-7 text-nina-card sm:p-9">
         <div className="flex min-w-0 flex-[1_1_320px] flex-col gap-3.5">
           <h3 className="m-0 font-display text-[32px] font-normal leading-[1.1]">{features.actionsBlock.title}</h3>
           <p className="m-0 text-[16px] leading-[1.55] opacity-[0.88] [text-wrap:pretty]">{features.actionsBlock.text}</p>
         </div>
         <ol className="m-0 flex min-w-0 flex-[1_1_360px] list-none flex-col gap-2 p-0">
           {features.actionsBlock.actions.map((action, index) => (
-            <li key={action.name} className="flex items-center gap-3.5 rounded-[22px] bg-nina-card/10 py-3 pl-3 pr-4">
+            <li key={action.name} data-anim-child="slide" className="flex items-center gap-3.5 rounded-[22px] bg-nina-card/10 py-3 pl-3 pr-4 transition-[background-color,transform] duration-300 hover:translate-x-1.5 hover:bg-nina-card/[0.16]">
               <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-nina-card font-display text-[15px] text-nina-bordeaux">{index + 1}</span>
               <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-nina-card/[0.16] text-[13px] font-extrabold">{action.short}</span>
               <span className="flex-1 text-[15px] font-bold">{action.name}</span>
@@ -73,8 +182,8 @@ export const Features = (): JSX.Element => (
       {features.cards.map((card) => {
         const Icon = FEATURE_ICONS[card.icon];
         return (
-          <div key={card.title} data-anim className="flex flex-col gap-3 rounded-[28px] bg-nina-card p-7">
-            <span className="grid h-12 w-12 place-items-center rounded-full bg-nina-bg text-nina-bordeaux">
+          <div key={card.title} data-anim className="landing-card group flex flex-col gap-3 rounded-[28px] bg-nina-card p-7">
+            <span className="landing-card-icon grid h-12 w-12 place-items-center rounded-full bg-nina-bg text-nina-bordeaux transition-colors duration-300 group-hover:bg-nina-bordeaux group-hover:text-nina-card">
               <Icon className="h-5 w-5" strokeWidth={2.75} />
             </span>
             <h3 className="m-0 font-display text-[22px] font-normal">{card.title}</h3>
@@ -98,7 +207,7 @@ export const DashboardFunnel = (): JSX.Element => {
           <h2 className="m-0 font-display text-[clamp(30px,3.6vw,42px)] font-normal leading-[1.08] text-[#3a1414]">{dashboard.title}</h2>
           <p className="m-0 text-[16px] leading-[1.55] text-nina-brown [text-wrap:pretty]">{dashboard.text}</p>
         </div>
-        <div className="flex min-w-0 flex-[1.3_1_420px] flex-col gap-3.5 rounded-[28px] bg-nina-card p-5 sm:p-7">
+        <div className="landing-card flex min-w-0 flex-[1.3_1_420px] flex-col gap-3.5 rounded-[28px] bg-nina-card p-5 sm:p-7">
           <div className="flex items-baseline justify-between gap-3">
             <span className="font-display text-[20px]">{dashboard.cardTitle}</span>
             <span className="text-[13px] text-nina-muted">{dashboard.period}</span>
@@ -113,7 +222,9 @@ export const DashboardFunnel = (): JSX.Element => {
                   style={{ width: `${(row.value / max) * 100}%` }}
                 />
               </div>
-              <span className="text-right font-display text-[18px]">{row.value}</span>
+              <span data-count={row.value} className="text-right font-display text-[18px] tabular-nums">
+                {row.value}
+              </span>
             </div>
           ))}
           <div className="text-[12px] text-nina-muted">{dashboard.note}</div>
@@ -129,7 +240,7 @@ export const Faq = (): JSX.Element => {
   const [openIndex, setOpenIndex] = useState(0);
   return (
     <section id={faq.id} className="flex scroll-mt-28 flex-wrap items-start gap-10 px-2 py-[72px]">
-      <div data-anim className="min-w-0 max-w-[400px] flex-[1_1_300px]">
+      <div data-anim="left" className="min-w-0 max-w-[400px] flex-[1_1_300px]">
         <div className="mb-2.5 text-[13px] font-bold text-nina-bordeaux">{faq.eyebrow}</div>
         <h2 className="m-0 mb-3.5 font-display text-[clamp(34px,4vw,48px)] font-normal leading-[1.08]">{faq.title}</h2>
         <p className="m-0 text-[16px] text-nina-brown">
@@ -144,7 +255,7 @@ export const Faq = (): JSX.Element => {
           const isOpen = openIndex === index;
           const panelId = `landing-faq-${index}`;
           return (
-            <div key={item.q} data-anim className="overflow-hidden rounded-[24px] bg-nina-card">
+            <div key={item.q} data-anim="right" className="overflow-hidden rounded-[24px] bg-nina-card">
               <h3 className="m-0">
                 <button
                   type="button"
@@ -181,11 +292,14 @@ export const Faq = (): JSX.Element => {
 export const FinalCta = (): JSX.Element => (
   <section id={finalCta.id} className="scroll-mt-28 pb-4 pt-10">
     <div
-      data-anim
+      data-anim="zoom"
       className="relative flex flex-wrap items-center justify-between gap-8 overflow-hidden rounded-[40px] bg-nina-bordeaux px-6 py-14 text-nina-card sm:px-12 sm:py-[72px]"
     >
-      <div aria-hidden="true" className="absolute -right-20 -top-20 h-[280px] w-[280px] rounded-full bg-nina-card/[0.07]" />
-      <div aria-hidden="true" className="absolute -bottom-[120px] right-[140px] h-[220px] w-[220px] rounded-full bg-nina-card/5" />
+      <div aria-hidden="true" className="landing-pulse absolute -right-20 -top-20 h-[280px] w-[280px] rounded-full bg-nina-card/[0.07]" />
+      <div aria-hidden="true" className="landing-float absolute -bottom-[120px] right-[140px] h-[220px] w-[220px] rounded-full bg-nina-card/5" />
+      <div aria-hidden="true" className="landing-spin absolute -left-16 top-1/2 h-[180px] w-[180px] rounded-full border-2 border-dashed border-nina-card/15" />
+      <span aria-hidden="true" className="landing-sparkle absolute left-[46%] top-8 text-[22px] text-nina-gold">✦</span>
+      <span aria-hidden="true" className="landing-sparkle absolute bottom-10 left-[38%] text-[16px] text-nina-gold [animation-delay:1.2s]">✦</span>
       <div className="relative max-w-[620px]">
         <h2 className="m-0 mb-3.5 font-display text-[clamp(34px,4.4vw,54px)] font-normal leading-[1.05]">{finalCta.title}</h2>
         <p className="m-0 text-[17px] opacity-[0.88]">{finalCta.text}</p>
