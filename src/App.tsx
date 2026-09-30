@@ -33,6 +33,7 @@ import { AuthCallback } from "./pages/AuthCallback";
 import { Onboarding } from "./pages/Onboarding";
 import { SuperAdminDashboard } from "./pages/SuperAdminDashboard";
 import { SuperAdminUsers } from "./pages/SuperAdminUsers";
+import { SuperAdminAccount } from "./pages/SuperAdminAccount";
 import { SuperAdminProspection } from "./pages/SuperAdminProspection";
 import { AdminDashboardDemo } from "./pages/AdminDashboardDemo";
 import { useAuth } from "./hooks/useAuth";
@@ -187,6 +188,7 @@ function App() {
                 <Route path={SUPER_ADMIN_PATH} element={<SuperAdminDashboard />} />
                 <Route path="/admin-dashboard-demo" element={<AdminDashboardDemo />} />
                 <Route path={SUPER_ADMIN_USERS_PATH} element={<SuperAdminUsers />} />
+                <Route path={`${SUPER_ADMIN_USERS_PATH}/:id`} element={<SuperAdminAccount />} />
                 <Route path={SUPER_ADMIN_PROSPECTION_PATH} element={<SuperAdminProspection />} />
                 <Route path="/dashboard/performance" element={<Navigate to="/loyalty/performance" replace />} />
                 <Route path="/dashboard/actions" element={<Navigate to="/loyalty/actions" replace />} />

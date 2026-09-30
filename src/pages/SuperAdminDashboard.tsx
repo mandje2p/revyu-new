@@ -1,12 +1,12 @@
-import { useMemo, useState } from "react";
-import { Link, Navigate } from "react-router-dom";
+import { useMemo } from "react";
+import { Link, Navigate, useNavigate } from "react-router-dom";
 import { AlertTriangleIcon, ChevronRightIcon, RefreshCwIcon } from "lucide-react";
 import { Button, Card, CardTitle, EmptyState, KpiCard, ListRow, NinaPage, PageHeader, ProgressBar, ninaButtonClasses } from "../components/nina";
-import { AccountAvatar, AdminAccountModal, SubscriptionTag, accountDisplayName, useAdminAccounts } from "../components/admin/AdminShared";
+import { AccountAvatar, SubscriptionTag, accountDisplayName, useAdminAccounts } from "../components/admin/AdminShared";
 import { useStaggeredReveal } from "../hooks/useStaggeredReveal";
 import { useAuth } from "../hooks/useAuth";
 import { isSuperAdminUser } from "../lib/superAdmin";
-import { DASHBOARD_PATH, SUPER_ADMIN_USERS_PATH } from "../lib/routes";
+import { DASHBOARD_PATH, SUPER_ADMIN_USERS_PATH, superAdminAccountPath } from "../lib/routes";
 import {
   formatAdminDate,
   formatEuros,
@@ -32,7 +32,7 @@ export function SuperAdminDashboard(): JSX.Element {
   const reveal = useStaggeredReveal();
   const allowed = isSuperAdminUser(user);
   const { accounts, isLoading, error, reload } = useAdminAccounts(allowed);
-  const [openAccountId, setOpenAccountId] = useState<string | null>(null);
+  const navigate = useNavigate();
 
   const stats = useMemo(() => {
     const byBucket = Object.fromEntries(BUCKET_ORDER.map((bucket) => [bucket, 0])) as Record<SubscriptionBucket, number>;
@@ -113,7 +113,7 @@ export function SuperAdminDashboard(): JSX.Element {
               {stats.watch.slice(0, 20).map((account) => (
                 <ListRow
                   key={account.id}
-                  onClick={() => setOpenAccountId(account.id)}
+                  onClick={() => navigate(superAdminAccountPath(account.id))}
                   leading={<AccountAvatar account={account} />}
                   title={account.business_name || accountDisplayName(account)}
                   subtitle={account.email}
@@ -148,7 +148,7 @@ export function SuperAdminDashboard(): JSX.Element {
           {accounts.slice(0, 6).map((account) => (
             <ListRow
               key={account.id}
-              onClick={() => setOpenAccountId(account.id)}
+              onClick={() => navigate(superAdminAccountPath(account.id))}
               leading={<AccountAvatar account={account} />}
               title={account.business_name || accountDisplayName(account)}
               subtitle={`${account.email} · ${formatAdminDate(account.created_at)}`}
@@ -157,8 +157,6 @@ export function SuperAdminDashboard(): JSX.Element {
           ))}
         </div>
       </Card>
-
-      <AdminAccountModal accountId={openAccountId} onClose={() => setOpenAccountId(null)} />
     </NinaPage>
   );
 }

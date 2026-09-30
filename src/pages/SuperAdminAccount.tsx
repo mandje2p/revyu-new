@@ -1,0 +1,216 @@
+import { useEffect, useState } from "react";
+import type React from "react";
+import { Link, Navigate, useParams } from "react-router-dom";
+import { ArrowLeftIcon, CheckIcon, Gamepad2Icon } from "lucide-react";
+import { Card, CardTitle, EmptyState, KpiCard, NinaPage, PageHeader, Tag } from "../components/nina";
+import { AccountAvatar, ImpersonateButton, StageBadge, SubscriptionTag, accountDisplayName } from "../components/admin/AdminShared";
+import { useStaggeredReveal } from "../hooks/useStaggeredReveal";
+import { useAuth } from "../hooks/useAuth";
+import { isSuperAdminUser } from "../lib/superAdmin";
+import { DASHBOARD_PATH, SUPER_ADMIN_USERS_PATH } from "../lib/routes";
+import {
+  ACCOUNT_STAGES,
+  accountStageKey,
+  fetchAdminAccount,
+  formatAdminDate,
+  formatEuros,
+  type AdminAccountDetail,
+} from "../lib/adminApi";
+
+/** Ligne libellé / valeur des sections de la fiche. */
+const InfoRow = ({ label, value }: { label: string; value: React.ReactNode }) => (
+  <div className="flex items-start justify-between gap-4 rounded-full bg-nina-field px-4 py-2.5 text-[14px]">
+    <span className="shrink-0 font-semibold text-nina-muted">{label}</span>
+    <span className="min-w-0 break-words text-right font-bold">{value || "—"}</span>
+  </div>
+);
+
+const text = (value: unknown) => (typeof value === "string" && value.trim() ? value : null);
+
+/** Fiche client du super admin (`/super-admin/users/:id`) : parcours, infos, établissement, abonnement, activité. */
+export function SuperAdminAccount(): JSX.Element {
+  const { id = "" } = useParams();
+  const { user } = useAuth();
+  const allowed = isSuperAdminUser(user);
+  const reveal = useStaggeredReveal();
+  const [detail, setDetail] = useState<AdminAccountDetail | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!allowed || !id) return;
+    let cancelled = false;
+    setDetail(null);
+    setError(null);
+    fetchAdminAccount(id)
+      .then((next) => !cancelled && setDetail(next))
+      .catch((err) => !cancelled && setError(err instanceof Error ? err.message : "Impossible de charger ce compte"));
+    return () => {
+      cancelled = true;
+    };
+  }, [allowed, id]);
+
+  if (!allowed) return <Navigate to={DASHBOARD_PATH} replace />;
+
+  const backLink = (
+    <Link to={SUPER_ADMIN_USERS_PATH} className="mb-4 inline-flex items-center gap-2 text-[14px] font-bold text-nina-bordeaux hover:text-nina-bordeaux-ink">
+      <ArrowLeftIcon className="h-4 w-4" strokeWidth={2.75} />
+      Tous les clients
+    </Link>
+  );
+
+  if (error || !detail) {
+    return (
+      <NinaPage>
+        {backLink}
+        {error ? (
+          <Card>
+            <EmptyState title="Compte introuvable" description={error} />
+          </Card>
+        ) : (
+          <p className="py-10 text-center text-[14px] text-nina-muted">Chargement du compte…</p>
+        )}
+      </NinaPage>
+    );
+  }
+
+  const { account, games } = detail;
+  const business = (detail.business ?? {}) as Record<string, unknown>;
+  const currentStage = ACCOUNT_STAGES.findIndex((stage) => stage.key === accountStageKey(account));
+  // Jalons du parcours, avec la date à laquelle chacun a été franchi.
+  const milestones = [
+    { label: "Compte créé", date: account.created_at, todo: "—" },
+    { label: "E-mail confirmé", date: account.email_verified_at, todo: "En attente du clic sur le lien de confirmation." },
+    { label: "Onboarding terminé", date: account.onboarding_completed_at, todo: "Configuration de l'établissement pas encore terminée." },
+    {
+      label: "Jeu actif",
+      date: Number(account.spins_count ?? 0) > 0 ? account.last_spin_at : null,
+      todo: "Aucune partie jouée par un client pour l'instant.",
+      prefix: "Dernière partie : ",
+    },
+  ];
+
+  return (
+    <NinaPage>
+      {backLink}
+      <PageHeader
+        {...reveal()}
+        title={
+          <span className="flex items-center gap-4">
+            <AccountAvatar account={account} />
+            <span className="min-w-0 break-words">{accountDisplayName(account)}</span>
+          </span>
+        }
+        description={account.email}
+        tags={
+          <div className="flex flex-wrap items-center gap-2">
+            <StageBadge account={account} withSteps={false} />
+            <SubscriptionTag account={account} />
+          </div>
+        }
+        actions={<ImpersonateButton account={account} />}
+      />
+
+      {/* Parcours : les 4 étapes, avec la date de chacune. */}
+      <Card {...reveal("mb-4")}>
+        <CardTitle aside={<Tag tone="neutral">Étape {currentStage + 1} / {ACCOUNT_STAGES.length}</Tag>}>Parcours</CardTitle>
+        <ol className="grid list-none gap-3 p-0 md:grid-cols-4">
+          {milestones.map((step, index) => {
+            const done = index <= currentStage;
+            const isCurrent = index === currentStage;
+            return (
+              <li
+                key={step.label}
+                className={`rounded-[22px] p-4 ${isCurrent ? "bg-nina-bordeaux text-nina-card" : done ? "bg-nina-field" : "bg-nina-bg/60 text-nina-muted"}`}
+              >
+                <div className="flex items-center gap-2">
+                  <span
+                    className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-[13px] font-bold ${
+                      isCurrent ? "bg-nina-card text-nina-bordeaux" : done ? "bg-nina-bordeaux text-nina-card" : "bg-nina-track text-nina-muted"
+                    }`}
+                  >
+                    {done ? <CheckIcon className="h-4 w-4" strokeWidth={3} /> : index + 1}
+                  </span>
+                  <span className="text-[14px] font-bold">{step.label}</span>
+                </div>
+                <div className={`mt-2 text-[13px] ${isCurrent ? "text-nina-tint" : "text-nina-muted"}`}>
+                  {done ? `${step.prefix ?? ""}${formatAdminDate(step.date, true)}` : step.todo}
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+      </Card>
+
+      <div {...reveal("mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4")}>
+        <KpiCard label="Joueurs" value={account.players_count ?? 0} />
+        <KpiCard label="Parties jouées" value={account.spins_count ?? 0} hint={`Dernière : ${formatAdminDate(account.last_spin_at, true)}`} />
+        <KpiCard label="Gains distribués" value={account.wins_count ?? 0} />
+        <KpiCard label="Gains récupérés" value={account.redeemed_count ?? 0} />
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <Card {...reveal()}>
+          <CardTitle>Client</CardTitle>
+          <div className="space-y-2">
+            <InfoRow label="Nom" value={account.full_name || account.display_name} />
+            <InfoRow label="E-mail" value={account.email} />
+            <InfoRow label="Téléphone" value={account.phone} />
+            <InfoRow label="Inscription" value={formatAdminDate(account.created_at, true)} />
+            <InfoRow label="E-mail confirmé" value={account.email_verified_at ? formatAdminDate(account.email_verified_at, true) : "Non"} />
+            <InfoRow label="Onboarding" value={account.onboarding_completed_at ? formatAdminDate(account.onboarding_completed_at, true) : "Non terminé"} />
+            <InfoRow label="Dernière connexion" value={formatAdminDate(account.last_login_at, true)} />
+          </div>
+        </Card>
+
+        <Card {...reveal()}>
+          <CardTitle>Établissement</CardTitle>
+          <div className="space-y-2">
+            <InfoRow label="Nom" value={text(business.name) ?? account.org_name} />
+            <InfoRow label="Adresse" value={text(business.address)} />
+            <InfoRow label="Téléphone" value={text(business.phone)} />
+            <InfoRow label="Google Place ID" value={text(business.placeId)} />
+          </div>
+        </Card>
+
+        <Card {...reveal()}>
+          <CardTitle>Abonnement</CardTitle>
+          <div className="space-y-2">
+            <InfoRow label="Formule" value={account.plan_name} />
+            <InfoRow label="Statut Stripe" value={account.subscription_status} />
+            <InfoRow
+              label="Montant"
+              value={
+                account.amount_cents != null
+                  ? `${formatEuros(account.amount_cents, account.currency ?? "eur")} / ${account.billing_interval === "year" ? "an" : "mois"}`
+                  : null
+              }
+            />
+            <InfoRow label={account.subscription_status === "trialing" ? "Fin de l'essai" : "Fin de période"} value={formatAdminDate(account.current_period_end)} />
+            <InfoRow label="Résiliation prévue" value={account.cancel_at_period_end ? "Oui" : "Non"} />
+            <InfoRow label="Dernière facture" value={account.latest_invoice_status} />
+            <InfoRow label="Client Stripe" value={account.stripe_customer_id} />
+          </div>
+        </Card>
+
+        <Card {...reveal()}>
+          <CardTitle aside={<Tag tone="neutral">{games.length}</Tag>}>Jeux</CardTitle>
+          {games.length === 0 ? (
+            <EmptyState icon={<Gamepad2Icon className="h-5 w-5" strokeWidth={2.5} />} title="Aucun jeu" description="Le client n'a pas encore de jeu." />
+          ) : (
+            <ul className="m-0 list-none space-y-2 p-0">
+              {games.map((game) => (
+                <li key={game.id} className="flex items-center justify-between gap-3 rounded-full bg-nina-field px-4 py-2.5 text-[14px]">
+                  <span className="min-w-0 truncate font-bold">{game.name || "Sans nom"}</span>
+                  <span className="flex shrink-0 items-center gap-2 text-[13px] text-nina-muted">
+                    Créé le {formatAdminDate(game.created_at)}
+                    <Tag tone={game.is_active ? "sage" : "neutral"}>{game.is_active ? "Actif" : "Inactif"}</Tag>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+      </div>
+    </NinaPage>
+  );
+}

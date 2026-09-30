@@ -1,10 +1,9 @@
 import { useMemo, useState } from "react";
-import { Navigate } from "react-router-dom";
+import { Navigate, useNavigate } from "react-router-dom";
 import { DownloadIcon, RefreshCwIcon, SearchIcon, UsersIcon } from "lucide-react";
 import { Button, Card, EmptyState, NinaPage, PageHeader, Select, ninaInputClasses } from "../components/nina";
 import {
   AccountAvatar,
-  AdminAccountModal,
   ImpersonateButton,
   StageBadge,
   SubscriptionTag,
@@ -14,7 +13,7 @@ import {
 import { useStaggeredReveal } from "../hooks/useStaggeredReveal";
 import { useAuth } from "../hooks/useAuth";
 import { isSuperAdminUser } from "../lib/superAdmin";
-import { DASHBOARD_PATH } from "../lib/routes";
+import { DASHBOARD_PATH, superAdminAccountPath } from "../lib/routes";
 import {
   ACCOUNT_STAGES,
   accountStage,
@@ -73,7 +72,7 @@ export function SuperAdminUsers(): JSX.Element {
     });
     return counts;
   }, [accounts]);
-  const [openAccountId, setOpenAccountId] = useState<string | null>(null);
+  const navigate = useNavigate();
 
   const visible = useMemo(() => {
     const term = search.trim().toLowerCase();
@@ -206,7 +205,7 @@ export function SuperAdminUsers(): JSX.Element {
               {visible.map((account) => (
                 <li
                   key={account.id}
-                  onClick={() => setOpenAccountId(account.id)}
+                  onClick={() => navigate(superAdminAccountPath(account.id))}
                   className={`${rowGrid} flex cursor-pointer flex-col gap-3 rounded-[20px] bg-nina-field p-4 transition-colors hover:bg-nina-sand`}
                 >
                   <div className="flex min-w-0 items-center gap-3">
@@ -249,8 +248,6 @@ export function SuperAdminUsers(): JSX.Element {
           </>
         )}
       </Card>
-
-      <AdminAccountModal accountId={openAccountId} onClose={() => setOpenAccountId(null)} />
     </NinaPage>
   );
 }

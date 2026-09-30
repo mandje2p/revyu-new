@@ -25,6 +25,8 @@ export const DASHBOARD_PATH = "/dashboard";
  */
 export const SUPER_ADMIN_PATH = "/super-admin";
 export const SUPER_ADMIN_USERS_PATH = "/super-admin/users";
+/** Fiche d'un client : `/super-admin/users/:id`. */
+export const superAdminAccountPath = (id: string) => `${SUPER_ADMIN_USERS_PATH}/${encodeURIComponent(id)}`;
 export const SUPER_ADMIN_PROSPECTION_PATH = "/super-admin/prospection";
 
 /**
