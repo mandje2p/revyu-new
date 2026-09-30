@@ -166,9 +166,28 @@ export function formatAdminDate(value: string | null | undefined, withTime = fal
   }).format(date);
 }
 
-/** Étape du parcours client (inscription → e-mail → onboarding). */
-export function accountStage(account: Pick<AdminAccount, "email_verified_at" | "onboarding_completed_at">): string {
-  if (!account.email_verified_at) return "E-mail non confirmé";
-  if (!account.onboarding_completed_at) return "Onboarding en cours";
-  return "Compte configuré";
+/** Étapes du parcours client, dans l'ordre : inscrit → onboarding → inscription complète → actif. */
+export type AccountStageKey = "signup" | "onboarding" | "complete" | "live";
+
+export const ACCOUNT_STAGES: Array<{ key: AccountStageKey; label: string; short: string; hint: string }> = [
+  { key: "signup", label: "Inscrit · e-mail à confirmer", short: "Inscrits", hint: "Compte créé, adresse e-mail pas encore confirmée." },
+  { key: "onboarding", label: "Onboarding en cours", short: "Onboarding", hint: "E-mail confirmé, configuration de l'établissement pas terminée." },
+  { key: "complete", label: "Inscription complète", short: "Complets", hint: "Onboarding terminé, aucune partie jouée pour l'instant." },
+  { key: "live", label: "Actif · parties jouées", short: "Actifs", hint: "Le jeu tourne : au moins une partie jouée par un client." },
+];
+
+/** Étape actuelle d'un compte. */
+export function accountStageKey(
+  account: Pick<AdminAccount, "email_verified_at" | "onboarding_completed_at" | "spins_count">,
+): AccountStageKey {
+  if (!account.email_verified_at) return "signup";
+  if (!account.onboarding_completed_at) return "onboarding";
+  if (Number(account.spins_count ?? 0) > 0) return "live";
+  return "complete";
+}
+
+/** Libellé de l'étape du parcours client. */
+export function accountStage(account: Pick<AdminAccount, "email_verified_at" | "onboarding_completed_at" | "spins_count">): string {
+  const key = accountStageKey(account);
+  return ACCOUNT_STAGES.find((stage) => stage.key === key)!.label;
 }

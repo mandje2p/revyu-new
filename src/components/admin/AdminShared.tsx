@@ -3,7 +3,9 @@ import { useCallback, useEffect, useState } from "react";
 import { LogInIcon } from "lucide-react";
 import { Button, Modal, Tag } from "../nina";
 import {
-  accountStage,
+  ACCOUNT_STAGES,
+  accountStageKey,
+  type AccountStageKey,
   fetchAdminAccount,
   fetchAdminAccounts,
   formatAdminDate,
@@ -54,6 +56,33 @@ const BUCKET_TONES: Record<SubscriptionBucket, "sage" | "gold" | "tint" | "neutr
 export const SubscriptionTag = ({ account }: { account: AdminAccount }) => {
   const bucket = subscriptionBucket(account);
   return <Tag tone={BUCKET_TONES[bucket]}>{SUBSCRIPTION_BUCKET_LABELS[bucket]}</Tag>;
+};
+
+const STAGE_TONES: Record<AccountStageKey, "tint" | "gold" | "sand" | "sage"> = {
+  signup: "tint",
+  onboarding: "gold",
+  complete: "sand",
+  live: "sage",
+};
+
+/** Étape du parcours (badge coloré + barre de progression en 4 pas). */
+export const StageBadge = ({ account, withSteps = true }: { account: AdminAccount; withSteps?: boolean }) => {
+  const key = accountStageKey(account);
+  const index = ACCOUNT_STAGES.findIndex((stage) => stage.key === key);
+  return (
+    <div className="flex flex-col items-start gap-1.5">
+      <Tag tone={STAGE_TONES[key]} className={key === "signup" ? "bg-nina-card" : undefined}>
+        {ACCOUNT_STAGES[index].label}
+      </Tag>
+      {withSteps ? (
+        <div className="flex gap-1" aria-label={`Étape ${index + 1} sur ${ACCOUNT_STAGES.length}`}>
+          {ACCOUNT_STAGES.map((stage, i) => (
+            <span key={stage.key} className={`h-1.5 w-6 rounded-full ${i <= index ? "bg-nina-bordeaux" : "bg-nina-track"}`} />
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
 };
 
 export const accountDisplayName = (account: AdminAccount) =>
@@ -145,7 +174,7 @@ export const AdminAccountModal = ({ accountId, onClose }: { accountId: string | 
         <div className="max-h-[60vh] space-y-3 overflow-y-auto pr-1">
           <div className="flex flex-wrap items-center gap-2">
             <SubscriptionTag account={account} />
-            <Tag tone="neutral">{accountStage(account)}</Tag>
+            <StageBadge account={account} withSteps={false} />
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <Section title="Client">

@@ -6,6 +6,7 @@ import {
   AccountAvatar,
   AdminAccountModal,
   ImpersonateButton,
+  StageBadge,
   SubscriptionTag,
   accountDisplayName,
   useAdminAccounts,
@@ -15,10 +16,13 @@ import { useAuth } from "../hooks/useAuth";
 import { isSuperAdminUser } from "../lib/superAdmin";
 import { DASHBOARD_PATH } from "../lib/routes";
 import {
+  ACCOUNT_STAGES,
   accountStage,
+  accountStageKey,
   formatAdminDate,
   subscriptionBucket,
   SUBSCRIPTION_BUCKET_LABELS,
+  type AccountStageKey,
   type AdminAccount,
   type SubscriptionBucket,
 } from "../lib/adminApi";
@@ -26,12 +30,13 @@ import {
 const csvCell = (value: unknown) => `"${String(value ?? "").replace(/"/g, '""')}"`;
 
 function exportCsv(accounts: AdminAccount[]) {
-  const header = ["Email", "Nom", "Téléphone", "Établissement", "Abonnement", "Formule", "Statut Stripe", "Fin de période", "Inscription", "Dernière connexion", "Joueurs", "Parties"];
+  const header = ["Email", "Nom", "Téléphone", "Établissement", "Étape", "Abonnement", "Formule", "Statut Stripe", "Fin de période", "Inscription", "Dernière connexion", "Joueurs", "Parties"];
   const rows = accounts.map((a) => [
     a.email,
     a.full_name || a.display_name,
     a.phone,
     a.business_name || a.org_name,
+    accountStage(a),
     SUBSCRIPTION_BUCKET_LABELS[subscriptionBucket(a)],
     a.plan_name,
     a.subscription_status,
@@ -58,22 +63,33 @@ export function SuperAdminUsers(): JSX.Element {
   const { accounts, isLoading, error, reload } = useAdminAccounts(allowed);
   const [search, setSearch] = useState("");
   const [bucket, setBucket] = useState<SubscriptionBucket | "all">("all");
+  const [stage, setStage] = useState<AccountStageKey | "all">("all");
+
+  // Entonnoir : nombre de comptes par étape (sur tous les comptes, indépendamment des filtres).
+  const stageCounts = useMemo(() => {
+    const counts: Record<AccountStageKey, number> = { signup: 0, onboarding: 0, complete: 0, live: 0 };
+    accounts.forEach((account) => {
+      counts[accountStageKey(account)] += 1;
+    });
+    return counts;
+  }, [accounts]);
   const [openAccountId, setOpenAccountId] = useState<string | null>(null);
 
   const visible = useMemo(() => {
     const term = search.trim().toLowerCase();
     return accounts.filter((account) => {
       if (bucket !== "all" && subscriptionBucket(account) !== bucket) return false;
+      if (stage !== "all" && accountStageKey(account) !== stage) return false;
       if (!term) return true;
       return [account.email, account.full_name, account.display_name, account.phone, account.business_name, account.org_name]
         .filter(Boolean)
         .some((value) => String(value).toLowerCase().includes(term));
     });
-  }, [accounts, bucket, search]);
+  }, [accounts, bucket, stage, search]);
 
   if (!allowed) return <Navigate to={DASHBOARD_PATH} replace />;
 
-  const rowGrid = "lg:grid lg:grid-cols-[1.5fr_1.2fr_1.1fr_0.8fr_auto] lg:items-center lg:gap-4";
+  const rowGrid = "lg:grid lg:grid-cols-[1.4fr_1.2fr_1.1fr_1fr_0.9fr_auto] lg:items-center lg:gap-4";
 
   return (
     <NinaPage>
@@ -94,6 +110,41 @@ export function SuperAdminUsers(): JSX.Element {
           </>
         }
       />
+
+      {/* Entonnoir d'inscription : cliquer sur une étape filtre la liste. */}
+      <div {...reveal("mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4")}>
+        {ACCOUNT_STAGES.map((item, index) => {
+          const count = stageCounts[item.key];
+          // Part des comptes ayant atteint au moins cette étape.
+          const reached = ACCOUNT_STAGES.slice(index).reduce((sum, next) => sum + stageCounts[next.key], 0);
+          const share = accounts.length ? Math.round((reached / accounts.length) * 100) : 0;
+          const isActive = stage === item.key;
+          return (
+            <button
+              key={item.key}
+              type="button"
+              onClick={() => setStage(isActive ? "all" : item.key)}
+              aria-pressed={isActive}
+              title={item.hint}
+              className={`rounded-[28px] p-5 text-left transition-colors ${isActive ? "bg-nina-bordeaux text-nina-card" : "bg-nina-card hover:bg-nina-field"}`}
+            >
+              <div className={`flex items-center gap-2 text-[13px] font-bold ${isActive ? "text-nina-tint" : "text-nina-bordeaux"}`}>
+                <span className={`grid h-6 w-6 place-items-center rounded-full text-[12px] ${isActive ? "bg-nina-card text-nina-bordeaux" : "bg-nina-bordeaux text-nina-card"}`}>
+                  {index + 1}
+                </span>
+                {item.short}
+              </div>
+              <div className="mt-2 font-display text-[36px] leading-none">{count}</div>
+              <div className={`mt-3 h-1.5 overflow-hidden rounded-full ${isActive ? "bg-nina-card/20" : "bg-nina-track"}`}>
+                <div className={`h-full rounded-full ${isActive ? "bg-nina-card" : "bg-nina-bordeaux"}`} style={{ width: `${share}%` }} />
+              </div>
+              <div className={`mt-1.5 text-[12px] font-semibold ${isActive ? "text-nina-tint" : "text-nina-muted"}`}>
+                {share} % ont atteint cette étape
+              </div>
+            </button>
+          );
+        })}
+      </div>
 
       <Card {...reveal()}>
         <div className="mb-5 flex flex-col gap-2 lg:flex-row">
@@ -120,6 +171,19 @@ export function SuperAdminUsers(): JSX.Element {
               </option>
             ))}
           </Select>
+          <Select
+            value={stage}
+            onChange={(event) => setStage(event.target.value as AccountStageKey | "all")}
+            aria-label="Filtrer par étape"
+            className="lg:w-[240px]"
+          >
+            <option value="all">Toutes les étapes</option>
+            {ACCOUNT_STAGES.map((item) => (
+              <option key={item.key} value={item.key}>
+                {item.label}
+              </option>
+            ))}
+          </Select>
         </div>
 
         {error ? <div className="mb-4 rounded-[20px] bg-nina-tint px-4 py-3 text-[14px] font-semibold text-nina-bordeaux">{error}</div> : null}
@@ -132,6 +196,7 @@ export function SuperAdminUsers(): JSX.Element {
           <>
             <div className={`${rowGrid} mb-2 hidden px-4 text-[13px] font-bold text-nina-muted lg:grid`}>
               <span>Client</span>
+              <span>Étape</span>
               <span>Établissement</span>
               <span>Abonnement</span>
               <span>Activité</span>
@@ -151,9 +216,12 @@ export function SuperAdminUsers(): JSX.Element {
                       <div className="truncate text-[13px] text-nina-muted">{account.email}</div>
                     </div>
                   </div>
+                  <div className="min-w-0">
+                    <StageBadge account={account} />
+                    <div className="mt-1 text-[12px] text-nina-muted">Inscrit le {formatAdminDate(account.created_at)}</div>
+                  </div>
                   <div className="min-w-0 text-[14px]">
                     <div className="truncate font-bold">{account.business_name || account.org_name || "—"}</div>
-                    <div className="truncate text-[13px] text-nina-muted">{accountStage(account)}</div>
                   </div>
                   <div className="min-w-0">
                     <SubscriptionTag account={account} />
