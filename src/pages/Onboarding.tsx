@@ -686,8 +686,16 @@ export const Onboarding = (): JSX.Element => {
                 <Field label="Nom de l'établissement" htmlFor="business-name" className="md:col-span-2">
                   <Input id="business-name" value={draft.business.name} onChange={(event) => setBusiness({ name: event.target.value })} placeholder="Ex : Café Nina République" />
                 </Field>
-                <Field label="Adresse" htmlFor="business-address" className="md:col-span-2">
-                  <Input id="business-address" value={draft.business.address} onChange={(event) => setBusiness({ address: event.target.value })} placeholder="Ex : 12 rue de la Paix, 75002 Paris" />
+                <Field className="md:col-span-2">
+                  <GooglePlaceSearchInput
+                    id="business-address"
+                    label="Adresse"
+                    placeholder="Recherchez votre établissement..."
+                    placeId={draft.google.placeId}
+                    onPlaceIdChange={(placeId) => {
+                      setDraft((current) => (current ? { ...current, google: { ...current.google, placeId } } : current));
+                    }}
+                  />
                 </Field>
                 <Field label="Téléphone public" htmlFor="business-phone">
                   <Input id="business-phone" value={draft.business.phone} onChange={(event) => setBusiness({ phone: event.target.value })} placeholder="+33 6 12 34 56 78" />
