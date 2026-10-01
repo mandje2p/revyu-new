@@ -75,7 +75,7 @@ function readGooglePlacesSummary(gameId?: string | null): GooglePlacesSummary | 
 export const Dashboard = (): JSX.Element => {
   const navigate = useNavigate();
   const { t } = useLanguage();
-  const { user } = useAuth();
+  const { user, session } = useAuth();
   const reveal = useStaggeredReveal();
   const [snapshot, setSnapshot] = useState<AdminGameSnapshot | null>(null);
   const [businessConfigs, setBusinessConfigs] = useState<OrgBusinessConfigs | null>(null);
@@ -162,7 +162,10 @@ export const Dashboard = (): JSX.Element => {
               try {
                 await fetch("/api/auth/send-verification-email", {
                   method: "POST",
-                  headers: { "Content-Type": "application/json" },
+                  headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${session?.access_token}`,
+                  },
                   body: JSON.stringify({}),
                 });
               } catch (error) {
