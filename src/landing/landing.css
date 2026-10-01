@@ -340,3 +340,58 @@
     transform: none;
   }
 }
+
+/* ── Bénéfices & tarifs ── */
+
+/* Pastille étoilée : tourne doucement, s'agrandit au survol de la carte. */
+@keyframes benefit-burst-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+.benefit-burst svg {
+  animation: benefit-burst-spin 18s linear infinite;
+}
+.benefit-card {
+  transition:
+    background-color 0.3s ease,
+    transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.benefit-card:hover {
+  transform: translateY(-6px);
+}
+.benefit-card:hover .benefit-burst {
+  transform: scale(1.08) rotate(-6deg);
+}
+.benefit-burst {
+  transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* Prix : petit rebond quand on bascule Mensuel / Annuel. */
+@keyframes pricing-amount-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.pricing-amount {
+  animation: pricing-amount-in 360ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .benefit-burst svg,
+  .pricing-amount {
+    animation: none;
+  }
+  .benefit-card,
+  .benefit-card:hover,
+  .benefit-card:hover .benefit-burst,
+  .benefit-burst {
+    transition: none;
+    transform: none;
+  }
+}

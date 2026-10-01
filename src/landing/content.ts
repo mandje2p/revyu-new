@@ -31,6 +31,7 @@ export const nav = {
   links: [
     { label: "Fonctionnement", href: "#fonctionnement" },
     { label: "Fonctionnalités", href: "#fonctionnalites" },
+    { label: "Tarifs", href: "#tarifs" },
     { label: "FAQ", href: "#faq" },
   ],
   login: "Connexion",
@@ -65,6 +66,33 @@ export const howItWorks = {
     { title: "Il tourne la roue", text: "Suspense sur son téléphone, puis il découvre son gain : dessert, boisson, réduction." },
     { title: "Il revient le récupérer", text: "Le cadeau se retire dans votre établissement. Une visite de plus, un client fidélisé." },
   ],
+};
+
+export type BenefitIcon = "star" | "handshake" | "chart" | "rocket";
+
+export const benefits = {
+  id: "benefices",
+  eyebrow: "Vos bénéfices",
+  title: "Ce que Nina change pour votre établissement.",
+  items: [
+    { icon: "star" as BenefitIcon, title: "Plus d'avis Google", text: "Générez plus d'avis Google et boostez votre visibilité en ligne." },
+    { icon: "handshake" as BenefitIcon, title: "Des clients fidèles", text: "Fidélisez vos clients durablement grâce à des récompenses qui les encouragent à revenir." },
+    { icon: "chart" as BenefitIcon, title: "Des données précieuses", text: "Collectez des données sur vos clients pour mieux les comprendre et développer vos actions marketing." },
+    { icon: "rocket" as BenefitIcon, title: "Simple et automatisé", text: "Un outil simple, automatisé et 100 % personnalisable pour développer votre activité." },
+  ],
+};
+
+export const pricing = {
+  id: "tarifs",
+  eyebrow: "Tarifs",
+  title: "Un prix simple, sans surprise.",
+  text: "Commencez gratuitement pendant 7 jours, sans carte bancaire. Passez ensuite à la formule qui vous ressemble.",
+  monthly: "Mensuel",
+  yearly: "Annuel",
+  yearlyBadge: "2 mois offerts",
+  trialCta: "Démarrer l'essai gratuit",
+  paidCta: (tier: string) => `Choisir ${tier}`,
+  note: "Prix en dirhams (AED). Sans engagement en mensuel, résiliable à tout moment.",
 };
 
 export type FeatureIcon = "wheel" | "gift" | "star" | "users";

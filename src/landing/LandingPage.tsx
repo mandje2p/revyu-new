@@ -6,6 +6,7 @@ import { LandingNav } from "./sections/LandingNav";
 import { Hero } from "./sections/Hero";
 import { DashboardFunnel, Faq, Features, FinalCta, HowItWorks, LandingFooter } from "./sections/Sections";
 import { ChatWidget } from "./ChatWidget";
+import { Benefits, Pricing } from "./sections/BenefitsPricing";
 
 /**
  * Landing page publique de Nina (route `/`).
@@ -32,8 +33,10 @@ export const LandingPage = (): JSX.Element => {
       <main className="mx-auto max-w-[1240px]">
         <Hero />
         <HowItWorks />
+        <Benefits />
         <Features />
         <DashboardFunnel />
+        <Pricing />
         <Faq />
         <FinalCta />
       </main>
