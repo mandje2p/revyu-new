@@ -1,11 +1,12 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type React from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
-import { ArrowLeftIcon, CheckIcon, Gamepad2Icon } from "lucide-react";
-import { Card, CardTitle, EmptyState, KpiCard, NinaPage, PageHeader, Tag } from "../components/nina";
+import { ArrowLeftIcon, CheckIcon, Gamepad2Icon, PencilIcon } from "lucide-react";
+import { Button, Card, CardTitle, EmptyState, Input, KpiCard, Modal, NinaPage, PageHeader, Select, Tag } from "../components/nina";
 import { AccountAvatar, ImpersonateButton, StageBadge, SubscriptionTag, accountDisplayName } from "../components/admin/AdminShared";
 import { useStaggeredReveal } from "../hooks/useStaggeredReveal";
 import { useAuth } from "../hooks/useAuth";
+import { useToast } from "../components/Toast";
 import { isSuperAdminUser } from "../lib/superAdmin";
 import { DASHBOARD_PATH, SUPER_ADMIN_USERS_PATH } from "../lib/routes";
 import {
@@ -31,10 +32,19 @@ const text = (value: unknown) => (typeof value === "string" && value.trim() ? va
 export function SuperAdminAccount(): JSX.Element {
   const { id = "" } = useParams();
   const { user } = useAuth();
+  const { pushToast } = useToast();
   const allowed = isSuperAdminUser(user);
   const reveal = useStaggeredReveal();
   const [detail, setDetail] = useState<AdminAccountDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [showEditSubscription, setShowEditSubscription] = useState(false);
+  const [isUpdatingSubscription, setIsUpdatingSubscription] = useState(false);
+  const [subscriptionForm, setSubscriptionForm] = useState({
+    planName: "Starter",
+    subscriptionStatus: "inactive",
+    amountCents: null as number | null,
+    billingInterval: "month",
+  });
 
   useEffect(() => {
     if (!allowed || !id) return;
@@ -42,12 +52,50 @@ export function SuperAdminAccount(): JSX.Element {
     setDetail(null);
     setError(null);
     fetchAdminAccount(id)
-      .then((next) => !cancelled && setDetail(next))
+      .then((next) => {
+        if (!cancelled) {
+          setDetail(next);
+          // Initialiser le formulaire avec les données actuelles
+          setSubscriptionForm({
+            planName: next.account.plan_name ?? "Starter",
+            subscriptionStatus: next.account.subscription_status ?? "inactive",
+            amountCents: next.account.amount_cents ?? null,
+            billingInterval: next.account.billing_interval ?? "month",
+          });
+        }
+      })
       .catch((err) => !cancelled && setError(err instanceof Error ? err.message : "Impossible de charger ce compte"));
     return () => {
       cancelled = true;
     };
   }, [allowed, id]);
+
+  const handleUpdateSubscription = useCallback(async () => {
+    if (!detail?.account.id) return;
+    setIsUpdatingSubscription(true);
+    try {
+      const response = await fetch(`/api/admin/accounts/${detail.account.id}/subscription`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(subscriptionForm),
+      });
+      if (!response.ok) {
+        const data = (await response.json()) as { error?: string };
+        throw new Error(data.error ?? "Erreur lors de la mise à jour");
+      }
+      pushToast({ message: "Abonnement mis à jour", tone: "success" });
+      setShowEditSubscription(false);
+      // Recharger les données
+      if (detail.account.id) {
+        const updated = await fetchAdminAccount(detail.account.id);
+        setDetail(updated);
+      }
+    } catch (err) {
+      pushToast({ message: err instanceof Error ? err.message : "Erreur", tone: "error" });
+    } finally {
+      setIsUpdatingSubscription(false);
+    }
+  }, [detail, subscriptionForm, pushToast]);
 
   if (!allowed) return <Navigate to={DASHBOARD_PATH} replace />;
 
@@ -173,15 +221,46 @@ export function SuperAdminAccount(): JSX.Element {
         </Card>
 
         <Card {...reveal()}>
-          <CardTitle>Abonnement</CardTitle>
+          <CardTitle
+            aside={
+              <button
+                onClick={() => {
+                  setSubscriptionForm({
+                    planName: account.plan_name ?? "Starter",
+                    subscriptionStatus: account.subscription_status ?? "inactive",
+                    amountCents: account.amount_cents ?? null,
+                    billingInterval: account.billing_interval ?? "month",
+                  });
+                  setShowEditSubscription(true);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-full bg-nina-bordeaux px-3 py-1 text-[13px] font-bold text-nina-card hover:bg-nina-bordeaux-ink"
+              >
+                <PencilIcon className="h-3.5 w-3.5" strokeWidth={2.5} />
+                Modifier
+              </button>
+            }
+          >
+            Abonnement
+          </CardTitle>
           <div className="space-y-2">
-            <InfoRow label="Formule" value={account.plan_name} />
-            <InfoRow label="Statut Stripe" value={account.subscription_status} />
+            <InfoRow label="Formule" value={account.plan_name ?? "Essai"} />
+            <InfoRow
+              label="Statut"
+              value={
+                account.subscription_status === "trialing"
+                  ? "Essai"
+                  : account.subscription_status === "active"
+                    ? "Actif"
+                    : account.subscription_status === "canceled"
+                      ? "Résilié"
+                      : "Inactif"
+              }
+            />
             <InfoRow
               label="Montant"
               value={
                 account.amount_cents != null
-                  ? `${formatEuros(account.amount_cents, account.currency ?? "eur")} / ${account.billing_interval === "year" ? "an" : "mois"}`
+                  ? `${formatEuros(account.amount_cents, account.currency ?? "aed")} / ${account.billing_interval === "year" ? "an" : "mois"}`
                   : null
               }
             />
@@ -211,6 +290,71 @@ export function SuperAdminAccount(): JSX.Element {
           )}
         </Card>
       </div>
+
+      <Modal
+        open={showEditSubscription}
+        onClose={() => setShowEditSubscription(false)}
+        title="Modifier l'abonnement"
+        footer={
+          <div className="flex gap-2 justify-end">
+            <Button onClick={() => setShowEditSubscription(false)} variant="secondary" disabled={isUpdatingSubscription}>
+              Annuler
+            </Button>
+            <Button onClick={handleUpdateSubscription} disabled={isUpdatingSubscription}>
+              {isUpdatingSubscription ? "Enregistrement…" : "Enregistrer"}
+            </Button>
+          </div>
+        }
+      >
+          <div className="space-y-4">
+            <div>
+              <label className="block text-[14px] font-semibold text-nina-brown mb-1.5">Formule</label>
+              <Select
+                value={subscriptionForm.planName}
+                onChange={(e) => setSubscriptionForm({ ...subscriptionForm, planName: e.target.value })}
+              >
+                <option value="Essai">Essai (7 jours)</option>
+                <option value="Starter">Starter</option>
+                <option value="Pro">Pro</option>
+              </Select>
+            </div>
+
+            <div>
+              <label className="block text-[14px] font-semibold text-nina-brown mb-1.5">Statut</label>
+              <Select
+                value={subscriptionForm.subscriptionStatus}
+                onChange={(e) => setSubscriptionForm({ ...subscriptionForm, subscriptionStatus: e.target.value })}
+              >
+                <option value="trialing">Essai (trialing)</option>
+                <option value="active">Actif</option>
+                <option value="inactive">Inactif</option>
+                <option value="canceled">Résilié</option>
+              </Select>
+            </div>
+
+            <div>
+              <label className="block text-[14px] font-semibold text-nina-brown mb-1.5">Montant (AED, en fils)</label>
+              <Input
+                type="number"
+                value={subscriptionForm.amountCents ?? ""}
+                onChange={(e) => setSubscriptionForm({ ...subscriptionForm, amountCents: e.target.value ? Number(e.target.value) : null })}
+                placeholder="Ex: 49900 pour 499 AED"
+              />
+              <p className="mt-1 text-[12px] text-nina-muted">Laisser vide pour pas de montant</p>
+            </div>
+
+            <div>
+              <label className="block text-[14px] font-semibold text-nina-brown mb-1.5">Intervalle</label>
+              <Select
+                value={subscriptionForm.billingInterval}
+                onChange={(e) => setSubscriptionForm({ ...subscriptionForm, billingInterval: e.target.value })}
+              >
+                <option value="month">Mensuel</option>
+                <option value="year">Annuel</option>
+              </Select>
+            </div>
+          </div>
+        </Modal>
     </NinaPage>
   );
 }

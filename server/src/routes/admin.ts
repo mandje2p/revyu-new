@@ -125,4 +125,56 @@ router.post("/admin/impersonate", async (req, res) => {
   }
 });
 
+/** Edite l'abonnement d'un client (plan, statut, montant). */
+router.post("/admin/accounts/:id/subscription", async (req, res) => {
+  try {
+    const admin = (req as AuthRequest).user!;
+    const userId = req.params.id;
+    const { planName, subscriptionStatus, amountCents, billingInterval } = req.body;
+
+    // Valider les inputs
+    if (!["Essai", "Starter", "Pro"].includes(planName)) {
+      return res.status(400).json({ error: "Plan invalide" });
+    }
+    if (!["trialing", "active", "inactive", "canceled"].includes(subscriptionStatus)) {
+      return res.status(400).json({ error: "Statut invalide" });
+    }
+
+    // Récupérer l'org_id du client
+    const orgId = (await queryOne(
+      "SELECT org_id FROM memberships WHERE user_id = ? ORDER BY created_at ASC LIMIT 1",
+      [userId],
+    )) as { org_id: string | null } | null;
+
+    if (!orgId?.org_id) {
+      return res.status(404).json({ error: "Organisation client introuvable" });
+    }
+
+    // Updater org_billing_subscriptions
+    const billingExists = await queryOne(
+      "SELECT id FROM org_billing_subscriptions WHERE org_id = ?",
+      [orgId.org_id],
+    );
+
+    if (billingExists) {
+      await query(
+        "UPDATE org_billing_subscriptions SET plan_name = ?, subscription_status = ?, amount_cents = ?, billing_interval = ? WHERE org_id = ?",
+        [planName, subscriptionStatus, amountCents || null, billingInterval || "month", orgId.org_id],
+      );
+    } else {
+      const { randomUUID } = await import("crypto");
+      await query(
+        "INSERT INTO org_billing_subscriptions (id, org_id, plan_name, subscription_status, amount_cents, billing_interval, created_at) VALUES (?, ?, ?, ?, ?, ?, NOW())",
+        [randomUUID(), orgId.org_id, planName, subscriptionStatus, amountCents || null, billingInterval || "month"],
+      );
+    }
+
+    console.log(`[admin] ${admin.email} a modifié l'abonnement de ${userId}: ${planName} (${subscriptionStatus})`);
+    res.json({ ok: true });
+  } catch (error) {
+    console.error("admin/accounts/:id/subscription", error);
+    res.status(500).json({ error: "Impossible de mettre à jour l'abonnement" });
+  }
+});
+
 export default router;
