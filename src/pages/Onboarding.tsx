@@ -560,10 +560,13 @@ export const Onboarding = (): JSX.Element => {
 
       // Envoyer l'email de confirmation à la fin de l'onboarding
       try {
-        if (user?.id) {
+        if (user?.id && session?.access_token) {
           await fetch("/api/auth/send-verification-email", {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${session.access_token}`,
+            },
             body: JSON.stringify({}),
           });
         }

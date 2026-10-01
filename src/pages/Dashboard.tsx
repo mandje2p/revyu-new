@@ -76,6 +76,7 @@ export const Dashboard = (): JSX.Element => {
   const navigate = useNavigate();
   const { t } = useLanguage();
   const { user, session } = useAuth();
+  const { pushToast } = useToast();
   const reveal = useStaggeredReveal();
   const [snapshot, setSnapshot] = useState<AdminGameSnapshot | null>(null);
   const [businessConfigs, setBusinessConfigs] = useState<OrgBusinessConfigs | null>(null);
@@ -168,8 +169,16 @@ export const Dashboard = (): JSX.Element => {
                   },
                   body: JSON.stringify({}),
                 });
+                pushToast({
+                  tone: "success",
+                  message: "Email de confirmation renvoyé. Veuillez vérifier votre boîte mail.",
+                });
               } catch (error) {
                 console.error("Erreur lors du renvoi du mail:", error);
+                pushToast({
+                  tone: "danger",
+                  message: "Impossible d'envoyer le mail pour le moment.",
+                });
               } finally {
                 setIsSendingEmail(false);
               }
