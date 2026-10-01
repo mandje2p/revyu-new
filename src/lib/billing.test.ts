@@ -82,17 +82,18 @@ describe("billing helpers", () => {
   it("filtre les plans disponibles selon l'intervalle de l'abonnement courant (cas nominal + erreur)", () => {
     const codes = (interval: string | null) => getAvailableBillingPlansForInterval(interval).map((plan) => plan.code);
 
-    expect(codes("year")).toEqual(["yearly"]);
-    expect(codes("month")).toEqual(["monthly_intro", "yearly"]);
-    expect(codes(null)).toEqual(["trial", "monthly_intro", "yearly"]);
-    expect(codes("day")).toEqual(["trial", "monthly_intro", "yearly"]);
+    expect(codes("year")).toEqual(["starter_yearly", "pro_yearly"]);
+    expect(codes("month")).toEqual(["starter_monthly", "starter_yearly", "pro_monthly", "pro_yearly"]);
+    expect(codes(null)).toEqual(["trial", "starter_monthly", "starter_yearly", "pro_monthly", "pro_yearly"]);
+    expect(codes("day")).toEqual(["trial", "starter_monthly", "starter_yearly", "pro_monthly", "pro_yearly"]);
   });
 
-  it("calcule les badges Bronze / Silver / Gold selon statut + intervalle (cas nominal + erreur)", () => {
-    expect(getPlanBadge({ subscriptionStatus: "trialing", billingInterval: null })?.tier).toBe("bronze");
-    expect(getPlanBadge({ subscriptionStatus: "active", billingInterval: "year" })?.tier).toBe("gold");
-    expect(getPlanBadge({ subscriptionStatus: "active", billingInterval: "month" })?.tier).toBe("silver");
-    expect(getPlanBadge({ subscriptionStatus: "active", billingInterval: null })?.tier).toBe("silver");
+  it("calcule les badges Essai / Starter / Pro selon statut + nom du plan (cas nominal + erreur)", () => {
+    expect(getPlanBadge({ subscriptionStatus: "trialing", billingInterval: null })?.tier).toBe("trial");
+    expect(getPlanBadge({ subscriptionStatus: "active", billingInterval: "year", planName: "Pro" })?.tier).toBe("pro");
+    expect(getPlanBadge({ subscriptionStatus: "active", billingInterval: "month", planName: "Starter" })?.tier).toBe("starter");
+    // Anciens abonnements (« Premium ») : affichés comme Starter.
+    expect(getPlanBadge({ subscriptionStatus: "active", billingInterval: null, planName: "Premium" })?.tier).toBe("starter");
     expect(getPlanBadge(null)).toBeNull();
     expect(getPlanBadge({ subscriptionStatus: "inactive", billingInterval: "month" })).toBeNull();
   });
@@ -142,14 +143,21 @@ describe("billing helpers", () => {
   it("résout et persiste la préférence de plan billing côté navigateur (cas nominal + erreur)", () => {
     window.localStorage.removeItem(BILLING_PLAN_STORAGE_KEY);
 
-    expect(resolveBillingPlanPreference("year", null)).toBe("yearly");
+    expect(resolveBillingPlanPreference("year", null)).toBe("starter_yearly");
+    expect(resolveBillingPlanPreference("year", "pro_yearly")).toBe("pro_yearly");
     expect(resolveBillingPlanPreference(null, "trial")).toBe("trial");
-    expect(resolveBillingPlanPreference("month", "monthly_intro")).toBe("monthly_intro");
+    expect(resolveBillingPlanPreference("month", "pro_monthly")).toBe("pro_monthly");
     expect(readBillingPlanPreference(window.localStorage)).toBeNull();
 
-    writeBillingPlanPreference(window.localStorage, "monthly_intro");
-    expect(window.localStorage.getItem(BILLING_PLAN_STORAGE_KEY)).toBe("monthly_intro");
-    expect(readBillingPlanPreference(window.localStorage)).toBe("monthly_intro");
+    writeBillingPlanPreference(window.localStorage, "pro_monthly");
+    expect(window.localStorage.getItem(BILLING_PLAN_STORAGE_KEY)).toBe("pro_monthly");
+    expect(readBillingPlanPreference(window.localStorage)).toBe("pro_monthly");
+
+    // Anciens codes encore présents dans des navigateurs : convertis vers Starter.
+    window.localStorage.setItem(BILLING_PLAN_STORAGE_KEY, "monthly_intro");
+    expect(readBillingPlanPreference(window.localStorage)).toBe("starter_monthly");
+    window.localStorage.setItem(BILLING_PLAN_STORAGE_KEY, "yearly");
+    expect(readBillingPlanPreference(window.localStorage)).toBe("starter_yearly");
 
     window.localStorage.setItem(BILLING_PLAN_STORAGE_KEY, "invalid-plan");
     expect(readBillingPlanPreference(window.localStorage)).toBeNull();

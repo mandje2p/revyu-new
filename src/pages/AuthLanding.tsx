@@ -51,11 +51,8 @@ export const AuthLanding = ({ initialMode = "signin" }: AuthLandingProps): JSX.E
     const planParam = params.get("plan");
     if (!planParam) return;
 
-    let normalizedPlan = planParam.toLowerCase();
-    if (normalizedPlan === "monthly" || normalizedPlan === "month") normalizedPlan = "monthly_intro";
-    if (normalizedPlan === "annual") normalizedPlan = "yearly";
-
-    const planCode = parseBillingPlanCode(normalizedPlan);
+    // ?plan=starter_monthly, pro_yearly… (les anciens codes monthly / annual sont convertis vers Starter).
+    const planCode = parseBillingPlanCode(planParam.toLowerCase() === "month" ? "monthly" : planParam);
     if (planCode) {
       writeBillingPlanPreference(window.localStorage, planCode);
     }

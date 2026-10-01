@@ -271,33 +271,39 @@ describe("Onboarding", () => {
       .filter((node) => node.tagName === "BUTTON");
     expect(planButtons).toHaveLength(3);
     expect(planButtons.some((node) => node.getAttribute("data-testid") === "onboarding-plan-card-trial")).toBe(true);
-    expect(planButtons.some((node) => node.getAttribute("data-testid") === "onboarding-plan-card-monthly_intro")).toBe(true);
-    expect(planButtons.some((node) => node.getAttribute("data-testid") === "onboarding-plan-card-yearly")).toBe(true);
+    expect(planButtons.some((node) => node.getAttribute("data-testid") === "onboarding-plan-card-starter_monthly")).toBe(true);
+    expect(planButtons.some((node) => node.getAttribute("data-testid") === "onboarding-plan-card-pro_monthly")).toBe(true);
     expect(screen.getAllByTestId("onboarding-plan-no-card-badge")).toHaveLength(1);
     expect(screen.getByRole("button", { name: /sans carte bancaire/i })).toBeInTheDocument();
     expect(screen.queryByText("Callback conservé")).not.toBeInTheDocument();
     expect(screen.queryByText("Campagne prête")).not.toBeInTheDocument();
     expect(screen.getByTestId("onboarding-plans-grid")).toHaveClass("flex-1", "items-stretch");
     expect(screen.getByTestId("onboarding-plan-card-trial")).toHaveClass("h-full");
-    expect(screen.getByTestId("onboarding-plan-card-monthly_intro")).toHaveClass("h-full");
-    expect(screen.getByTestId("onboarding-plan-card-yearly")).toHaveClass("h-full");
+    expect(screen.getByTestId("onboarding-plan-card-starter_monthly")).toHaveClass("h-full");
+    expect(screen.getByTestId("onboarding-plan-card-pro_monthly")).toHaveClass("h-full");
+    expect(screen.getByTestId("onboarding-plan-card-starter_monthly")).toHaveTextContent("399 AED");
 
-    const monthlyPlanButton = screen.getByRole("button", { name: /Silver/i });
-    await user.click(monthlyPlanButton);
+    // Toggle Mensuel / Annuel : les cartes passent aux prix annuels.
+    await user.click(screen.getByRole("tab", { name: /Annuel/i }));
+    expect(screen.getByTestId("onboarding-plan-card-starter_yearly")).toHaveTextContent("3 990 AED");
+    expect(screen.getByTestId("onboarding-plan-card-pro_yearly")).toHaveTextContent("4 990 AED");
+
+    const proPlanButton = screen.getByRole("button", { name: /^Pro/i });
+    await user.click(proPlanButton);
 
     expect(billingModule.createCheckoutSession).not.toHaveBeenCalled();
-    expect(monthlyPlanButton).toHaveAttribute("aria-pressed", "true");
-    expect(window.localStorage.getItem("revyu.billing.selectedPlan.v1")).toBe("monthly_intro");
+    expect(proPlanButton).toHaveAttribute("aria-pressed", "true");
+    expect(window.localStorage.getItem("revyu.billing.selectedPlan.v1")).toBe("pro_yearly");
 
     await user.click(screen.getByRole("button", { name: /Procéder au paiement/i }));
 
     await waitFor(() => expect(billingModule.createCheckoutSession).toHaveBeenCalled());
     expect(billingModule.createCheckoutSession).toHaveBeenCalledWith("token-123", {
-      plan: "monthly_intro",
-      returnPath: "/onboarding?step=summary&plan=monthly_intro",
-      cancelPath: "/onboarding?step=plans&plan=monthly_intro",
+      plan: "pro_yearly",
+      returnPath: "/onboarding?step=summary&plan=pro_yearly",
+      cancelPath: "/onboarding?step=plans&plan=pro_yearly",
     });
-    expect(window.localStorage.getItem("revyu.billing.selectedPlan.v1")).toBe("monthly_intro");
+    expect(window.localStorage.getItem("revyu.billing.selectedPlan.v1")).toBe("pro_yearly");
     expect(assignMock).toHaveBeenCalledWith("https://checkout.stripe.com/c/pay/cs_test_intro");
   });
 
@@ -327,13 +333,13 @@ describe("Onboarding", () => {
     expect(bronzeCard.getAttribute("aria-label")).toMatch(/sans carte bancaire/i);
     expect(screen.getAllByTestId("onboarding-plan-no-card-badge")).toHaveLength(1);
 
-    await user.click(screen.getByRole("button", { name: /Activer Bronze/i }));
+    await user.click(screen.getByRole("button", { name: /Démarrer l'essai/i }));
 
     await waitFor(() => expect(billingModule.startBronzeTrial).toHaveBeenCalledWith("token-123"));
     expect(billingModule.createCheckoutSession).not.toHaveBeenCalled();
 
     const toast = await screen.findByTestId("toast-success");
-    expect(toast).toHaveTextContent(/Bronze activé/i);
+    expect(toast).toHaveTextContent(/Essai activé/i);
   });
 
   it("ouvre bien l'étape 6 même si la synchronisation Stripe est encore en cours", async () => {
@@ -417,7 +423,8 @@ describe("Onboarding", () => {
 
     await waitFor(() => expect(onboardingModule.finalizeOnboarding).toHaveBeenCalled());
     await waitFor(() => expect(refreshProfile).toHaveBeenCalled());
-    expect(window.localStorage.getItem("revyu.billing.selectedPlan.v1")).toBe("yearly");
+    // Ancien code « yearly » dans l'URL de retour Stripe : converti vers Starter annuel.
+    expect(window.localStorage.getItem("revyu.billing.selectedPlan.v1")).toBe("starter_yearly");
     expect(await screen.findByText("Dashboard")).toBeInTheDocument();
     expect(screen.getByTestId("location")).toHaveTextContent("/dashboard");
   });

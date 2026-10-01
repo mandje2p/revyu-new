@@ -2,18 +2,21 @@ import React from "react";
 import { CheckCircle2Icon, CheckIcon, ChevronLeftIcon, ChevronRightIcon, Trash2Icon, XIcon } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { GooglePlaceSearchInput } from "../components/GooglePlaceSearchInput";
-import { Button, Field, Input, Select, Tag, Toggle } from "../components/nina";
+import { Button, Field, Input, SegmentedControl, Select, Tag, Toggle } from "../components/nina";
 import { useAuth } from "../hooks/useAuth";
 import { useToast } from "../components/Toast";
 import {
   createCheckoutSession,
   getBillingPlanOptions,
+  getBillingPlanOption,
+  formatAed,
+  planCodeFor,
+  type BillingCycle,
   isOnboardingBillingStatus,
   loadBillingSnapshot,
   parseBillingPlanCode,
   startBronzeTrial,
   writeBillingPlanPreference,
-  type BillingPlanOption,
   type BillingPlanCode,
   type BillingSnapshot,
 } from "../lib/billing";
@@ -58,7 +61,7 @@ const STEPS = [
   {
     id: "plans",
     title: "Plans",
-    subtitle: "Choisissez Bronze pour démarrer sans carte bancaire, ou Silver / Or pour aller plus loin.",
+    subtitle: "Démarrez l'essai gratuit sans carte bancaire, ou choisissez Starter ou Pro, au mois ou à l'année.",
   },
   { id: "summary", title: "Récap", subtitle: "Vérifiez votre activation puis accédez à votre espace Revyu." },
 ] as const;
@@ -81,26 +84,9 @@ function formatProbabilityTotal(value: number): string {
   return `${Math.round(value)}%`;
 }
 
-/**
- * Retourne le nom marketing affiché dans les cartes de plans onboarding.
- *
- * @param {BillingPlanCode} planCode Code du plan premium courant.
- * @returns {"Bronze" | "Silver" | "Or"} Nom court de la carte affiché à l'utilisateur.
- * @throws {never} Ne lève pas d'erreur.
- * @example
- * getOnboardingPlanTier("yearly");
- */
-function getOnboardingPlanTier(planCode: BillingPlanCode): "Bronze" | "Silver" | "Or" {
-  switch (planCode) {
-    case "trial":
-      return "Bronze";
-    case "monthly_intro":
-      return "Silver";
-    case "yearly":
-      return "Or";
-    default:
-      return "Bronze";
-  }
+/** Nom de la formule affiché dans l'onboarding (« Essai gratuit », « Starter », « Pro »). */
+function getOnboardingPlanTier(planCode: BillingPlanCode): string {
+  return getBillingPlanOption(planCode).tierLabel;
 }
 
 /**
@@ -195,27 +181,6 @@ function getFinalStepButtonLabel(isBillingConfirmed: boolean): string {
   return isBillingConfirmed ? "Accéder à Revyu" : "Vérifier l'activation puis accéder à Revyu";
 }
 
-/**
- * Retourne le texte secondaire de la carte selon le plan courant.
- *
- * @param {BillingPlanOption} plan Plan premium courant.
- * @returns {string} Mention commerciale compacte adaptée à la carte.
- * @throws {never} Ne lève pas d'erreur.
- * @example
- * getOnboardingPlanCaption(getBillingPlanOptions()[0]);
- */
-function getOnboardingPlanCaption(plan: BillingPlanOption): string {
-  switch (plan.code) {
-    case "trial":
-      return "7 jours d'essai, aucune carte bancaire requise. Passez à Silver ou Gold à tout moment.";
-    case "monthly_intro":
-      return "Cadence mensuelle souple avec remise de lancement.";
-    case "yearly":
-      return "Vision long terme pour stabiliser votre budget premium.";
-    default:
-      return "Checkout Stripe sécurisé puis retour sur le récap.";
-  }
-}
 
 /**
  * Indique si le code de plan correspond au Bronze (essai gratuit sans CB).
@@ -399,7 +364,7 @@ export const Onboarding = (): JSX.Element => {
     if (isBootstrapping) return;
     if (stepIndex < 4) return;
     if (stripeCallbackStatus === "cancelled") {
-      setError("L'activation a été annulée. Choisissez un plan Bronze (sans CB) ou Silver / Gold pour reprendre.");
+      setError("L'activation a été annulée. Choisissez l'essai gratuit (sans CB), Starter ou Pro pour reprendre.");
       setStepIndex(4);
       return;
     }
@@ -439,6 +404,11 @@ export const Onboarding = (): JSX.Element => {
     () => billingPlans.find((plan) => plan.code === draft?.billingPlan) ?? billingPlans[0],
     [billingPlans, draft?.billingPlan],
   );
+  // Cadence affichée par le toggle Mensuel / Annuel (l'essai gratuit n'en a pas).
+  const [billingCycle, setBillingCycle] = React.useState<BillingCycle>("month");
+  React.useEffect(() => {
+    if (selectedPlan.tier !== "trial") setBillingCycle(selectedPlan.interval);
+  }, [selectedPlan.tier, selectedPlan.interval]);
   const socialChannelsLabel = React.useMemo(
     () => (draft ? getConfiguredSocialChannelsLabel(draft.social) : "Aucun canal complémentaire"),
     [draft],
@@ -473,7 +443,7 @@ export const Onboarding = (): JSX.Element => {
    * @returns {void}
    * @throws {never} Ne lève pas d'erreur ; les échecs de persistance locale sont ignorés.
    * @example
-   * handlePlanSelection("monthly_intro");
+   * handlePlanSelection("starter_monthly");
    */
   const handlePlanSelection = (planCode: BillingPlanCode) => {
     setDraft((current) => (current ? { ...current, billingPlan: planCode } : current));
@@ -482,8 +452,8 @@ export const Onboarding = (): JSX.Element => {
   };
 
   /**
-   * Valide le plan choisi à l'étape "Plans" : démarre l'essai Bronze sans Stripe
-   * (aucune carte bancaire demandée) ou ouvre Stripe Checkout pour Silver / Gold.
+   * Valide le plan choisi à l'étape "Plans" : démarre l'essai gratuit sans Stripe
+   * (aucune carte bancaire demandée) ou ouvre Stripe Checkout pour Starter / Pro.
    *
    * @param {BillingPlanCode} planCode Code du plan premium confirmé par l'utilisateur.
    * @returns {Promise<void>}
@@ -506,7 +476,7 @@ export const Onboarding = (): JSX.Element => {
         setIsBillingConfirmed(true);
         pushToast({
           tone: "success",
-          message: `Bronze activé : 7 jours d'essai offerts, sans carte bancaire. Expire le ${new Date(result.bronzeTrialEndsAt).toLocaleDateString("fr-FR")}.`,
+          message: `Essai activé : 7 jours offerts, sans carte bancaire. Expire le ${new Date(result.bronzeTrialEndsAt).toLocaleDateString("fr-FR")}.`,
         });
         setStepIndex(5);
         setIsSubmitting(false);
@@ -627,7 +597,6 @@ export const Onboarding = (): JSX.Element => {
   const setBusiness = (patch: Partial<OnboardingDraft["business"]>) =>
     setDraft((current) => (current ? { ...current, business: { ...current.business, ...patch } } : current));
 
-  const PLAN_TIER_TONES = { Bronze: "sand", Silver: "neutral", Or: "gold" } as const;
 
   return (
     <div className="nina-scope min-h-screen bg-nina-bg p-3 md:h-[calc(100dvh-var(--imp-bar))] md:min-h-0 md:overflow-hidden md:p-4">
@@ -876,47 +845,91 @@ export const Onboarding = (): JSX.Element => {
             ) : null}
 
             {stepIndex === 4 ? (
-              <div className="flex h-full min-h-0 flex-col gap-5">
-                <p className="text-[14px] text-nina-muted">
-                  Bronze démarre votre essai <strong className="text-nina-ink">sans carte bancaire</strong>. Silver et Or ouvrent le paiement sécurisé Stripe au clic sur Valider.
-                </p>
+              <div className="flex h-full min-h-0 flex-col gap-4">
+                <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+                  <p className="text-[14px] text-nina-muted">
+                    L'essai démarre <strong className="text-nina-ink">sans carte bancaire</strong>. Starter et Pro ouvrent le paiement sécurisé Stripe au clic sur Valider.
+                  </p>
+                  <SegmentedControl<BillingCycle>
+                    ariaLabel="Cadence de facturation"
+                    value={billingCycle}
+                    onChange={(cycle) => {
+                      setBillingCycle(cycle);
+                      if (selectedPlan.tier !== "trial") handlePlanSelection(planCodeFor(selectedPlan.tier, cycle));
+                    }}
+                    options={[
+                      { value: "month", label: "Mensuel" },
+                      {
+                        value: "year",
+                        label: "Annuel",
+                        badge: (
+                          <span className={`rounded-full px-2 py-0.5 text-[11px] font-extrabold ${billingCycle === "year" ? "bg-nina-card text-nina-bordeaux" : "bg-nina-sage-bg text-nina-sage-ink"}`}>
+                            2 mois offerts
+                          </span>
+                        ),
+                      },
+                    ]}
+                    className="shrink-0 self-start md:self-auto"
+                  />
+                </div>
                 <div data-testid="onboarding-plans-grid" className="grid flex-1 items-stretch gap-3 md:grid-cols-3">
-                  {billingPlans.map((plan) => {
-                    const isActive = draft.billingPlan === plan.code;
-                    const tierLabel = getOnboardingPlanTier(plan.code);
-                    const isBronze = isBronzePlanCode(plan.code);
+                  {(["trial", "starter", "pro"] as const).map((tier) => {
+                    const plan = getBillingPlanOption(planCodeFor(tier, billingCycle));
+                    const isActive = selectedPlan.tier === tier;
+                    const isTrial = tier === "trial";
+                    const monthlyEquivalent = plan.interval === "year" ? plan.priceAed / 12 : null;
                     return (
                       <button
-                        key={plan.code}
+                        key={tier}
                         data-testid={`onboarding-plan-card-${plan.code}`}
                         type="button"
                         onClick={() => handlePlanSelection(plan.code)}
                         aria-pressed={isActive}
-                        aria-label={isBronze ? `${tierLabel} — sans carte bancaire, 7 jours d'essai` : tierLabel}
+                        aria-label={isTrial ? "Essai gratuit — sans carte bancaire, 7 jours" : `${plan.tierLabel} — ${plan.priceLabel}`}
                         disabled={isSubmitting}
-                        className={`flex h-full min-h-[300px] flex-col rounded-[28px] p-6 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-70 ${
+                        className={`relative flex h-full min-h-[300px] flex-col rounded-[28px] p-6 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-70 ${
                           isActive ? "bg-nina-bordeaux text-nina-card" : "bg-nina-field text-nina-ink hover:bg-nina-sand"
                         }`}
                       >
                         <div className="flex flex-wrap items-center gap-2">
-                          <Tag tone={isActive ? "neutral" : PLAN_TIER_TONES[tierLabel]} className={isActive ? "bg-nina-card text-nina-bordeaux" : ""}>
+                          <Tag tone={isActive ? "neutral" : tier === "pro" ? "gold" : tier === "trial" ? "sage" : "sand"} className={isActive ? "bg-nina-card text-nina-bordeaux" : ""}>
                             {plan.badge}
                           </Tag>
-                          {isBronze ? (
+                          {isTrial ? (
                             <Tag data-testid="onboarding-plan-no-card-badge" tone="sage">
                               Sans CB
                             </Tag>
                           ) : null}
                         </div>
-                        <p className="mt-6 font-display text-[34px] leading-none">{tierLabel}</p>
-                        <p className={`mt-2 text-[15px] font-bold ${isActive ? "text-nina-card" : "text-nina-ink"}`}>{plan.label}</p>
-                        <p className={`mt-2 text-[14px] leading-relaxed ${isActive ? "text-nina-tint" : "text-nina-muted"}`}>{getOnboardingPlanCaption(plan)}</p>
-                        <div className="mt-auto pt-6">
-                          <p className="text-[17px] font-extrabold leading-snug">{plan.priceLabel}</p>
-                          <p className={`mt-1 text-[13px] font-bold ${isActive ? "text-nina-tint" : "text-nina-bordeaux"}`}>
-                            {isActive ? (isBronze ? "Sélectionné · activation sans CB" : "Sélectionné · paiement Stripe") : "Choisir ce plan"}
-                          </p>
+                        <p className="mt-5 font-display text-[34px] leading-none">{plan.tierLabel}</p>
+                        <div className="mt-3">
+                          {isTrial ? (
+                            <p className="font-display text-[26px] leading-tight">7 jours offerts</p>
+                          ) : (
+                            <>
+                              <p className="font-display text-[26px] leading-tight">
+                                {formatAed(plan.priceAed)}
+                                <span className={`ml-1 font-figtree text-[14px] font-bold ${isActive ? "text-nina-tint" : "text-nina-muted"}`}>
+                                  / {plan.interval === "year" ? "an" : "mois"}
+                                </span>
+                              </p>
+                              <p className={`mt-0.5 text-[13px] font-semibold ${isActive ? "text-nina-tint" : "text-nina-muted"}`}>
+                                {monthlyEquivalent ? `soit ${formatAed(Math.round(monthlyEquivalent * 100) / 100)} / mois` : "Sans engagement"}
+                              </p>
+                            </>
+                          )}
                         </div>
+                        <ul className="mt-4 flex list-none flex-col gap-1.5 p-0">
+                          {plan.features.map((feature) => (
+                            <li key={feature} className={`flex gap-2 text-[13px] leading-snug ${isActive ? "text-nina-card" : "text-nina-brown"}`}>
+                              <CheckIcon className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${isActive ? "text-nina-card" : "text-nina-bordeaux"}`} strokeWidth={3} />
+                              {feature}
+                            </li>
+                          ))}
+                        </ul>
+                        <p className={`mt-auto pt-5 text-[13px] font-bold ${isActive ? "text-nina-tint" : "text-nina-bordeaux"}`}>
+                          {isActive ? (isTrial ? "Sélectionné · activation sans CB" : "Sélectionné · paiement Stripe") : "Choisir ce plan"}
+                        </p>
                       </button>
                     );
                   })}
@@ -932,7 +945,7 @@ export const Onboarding = (): JSX.Element => {
                   </span>
                   <div>
                     <div className="text-[12px] font-bold uppercase tracking-[0.14em] text-nina-tint">
-                      {isBronzePlanCode(selectedPlan.code) ? "Activation Bronze" : "Retour Stripe"}
+                      {isBronzePlanCode(selectedPlan.code) ? "Activation de l'essai" : "Retour Stripe"}
                     </div>
                     <div className="font-display text-[26px] leading-tight">
                       {stripeCallbackStatus === "success" && isBillingConfirmed ? "Abonnement confirmé" : "Finalisez votre activation"}
@@ -996,7 +1009,7 @@ export const Onboarding = (): JSX.Element => {
                   : "Enregistrement..."
                 : stepIndex === 4
                   ? isBronzePlanCode(selectedPlan.code)
-                    ? "Activer Bronze (sans CB)"
+                    ? "Démarrer l'essai (sans CB)"
                     : "Procéder au paiement"
                   : stepIndex === 5
                     ? getFinalStepButtonLabel(isBillingConfirmed)

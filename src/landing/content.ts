@@ -155,7 +155,7 @@ export const chatbot = {
   /** Réponses locales supplémentaires (mode sans IA). */
   extraAnswers: [
     { q: "Comment ça marche fonctionnement scanne roue", a: "Le client scanne un QR code, laisse un avis Google ou suit votre Instagram / TikTok, puis tourne la roue et gagne un cadeau à récupérer chez vous." },
-    { q: "Combien ça coûte prix tarif abonnement", a: "L'essai est gratuit 7 jours sans carte bancaire. Ensuite : 9 € par mois (premier mois à 7 €) ou 79 € par an." },
+    { q: "Combien ça coûte prix tarif abonnement starter pro", a: "L'essai est gratuit 7 jours sans carte bancaire. Ensuite : Starter à 399 AED par mois (ou 3 990 AED par an) et Pro à 499 AED par mois (ou 4 990 AED par an)." },
     { q: "Être rappelé rappel contact démo humain", a: "Avec plaisir : laissez votre e-mail ci-dessous et l'équipe vous recontacte." },
   ],
 };

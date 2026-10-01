@@ -30,16 +30,16 @@ router.post("/start-bronze-trial", authMiddleware, async (req, res) => {
     await query(
       `INSERT INTO org_billing_subscriptions
          (id, org_id, plan_name, subscription_status, billing_interval, cancel_at_period_end, amount_cents, currency, current_period_end, next_billing_at)
-       VALUES (?, ?, 'Bronze', 'trialing', 'month', 0, 0, 'eur', ?, NULL)
-       ON DUPLICATE KEY UPDATE plan_name = 'Bronze', subscription_status = 'trialing', billing_interval = 'month',
-         cancel_at_period_end = 0, amount_cents = 0, currency = 'eur', current_period_end = VALUES(current_period_end), next_billing_at = NULL`,
+       VALUES (?, ?, 'Essai gratuit', 'trialing', 'month', 0, 0, 'aed', ?, NULL)
+       ON DUPLICATE KEY UPDATE plan_name = 'Essai gratuit', subscription_status = 'trialing', billing_interval = 'month',
+         cancel_at_period_end = 0, amount_cents = 0, currency = 'aed', current_period_end = VALUES(current_period_end), next_billing_at = NULL`,
       [randomUUID(), orgId, endsAt],
     );
 
     res.json({ ok: true, orgId, bronzeTrialEndsAt: endsAt.toISOString(), currentPeriodEnd: endsAt.toISOString() });
   } catch (err) {
     console.error(err);
-    res.status(502).json({ error: "Impossible de démarrer l'essai Bronze." });
+    res.status(502).json({ error: "Impossible de démarrer l'essai gratuit." });
   }
 });
 

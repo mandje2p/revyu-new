@@ -176,9 +176,9 @@ export const cgv: LegalDocument = {
       title: "4. Formules et prix",
       paragraphs: ["Les formules proposées à la date des présentes sont :"],
       list: [
-        "Bronze : essai gratuit de 7 jours, sans carte bancaire et sans reconduction automatique.",
-        "Silver (Premium mensuel) : 9 € par mois, premier mois à 7 €, sans engagement.",
-        "Or (Premium annuel) : 79 € par an, soit environ 6,58 € par mois.",
+        "Essai gratuit : 7 jours, sans carte bancaire et sans reconduction automatique.",
+        "Starter : 399 AED par mois sans engagement, ou 3 990 AED par an. Comprend l'accès à la plateforme et au QR code, la roue interactive, la collecte d'avis Google illimitée, le tableau de bord et les statistiques, et jusqu'à 50 réponses automatiques aux avis par mois.",
+        "Pro : 499 AED par mois sans engagement, ou 4 990 AED par an. Comprend tout Starter, les réponses automatiques aux avis illimitées et le support prioritaire via WhatsApp ; pour tout abonnement annuel, un kit physique de 30 supports est offert.",
       ],
     },
     {

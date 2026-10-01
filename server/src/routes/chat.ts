@@ -65,10 +65,10 @@ Nina transforme chaque client en avis Google 5 étoiles ou en abonné, grâce à
 - Premiers résultats ? Dès les premières parties : contacts, avis et gains apparaissent en temps réel.
 - Installation : création du compte, configuration de l'établissement et du jeu en quelques minutes, sans compétence technique.
 
-== Tarifs ==
+== Tarifs (en AED) ==
 - Essai gratuit 7 jours, sans carte bancaire, sans bascule automatique.
-- Premium mensuel : 9 € par mois, premier mois à 7 €, sans engagement.
-- Premium annuel : 79 € par an (environ 6,58 € par mois).`;
+- Starter : 399 AED par mois sans engagement, ou 3 990 AED par an (2 mois offerts). Inclus : accès à la plateforme et QR code, roue interactive, collecte d'avis Google illimitée, tableau de bord et statistiques, réponses automatiques aux avis limitées à 50 par mois.
+- Pro : 499 AED par mois sans engagement, ou 4 990 AED par an (2 mois offerts). Inclus : tout Starter, réponses automatiques aux avis illimitées, support prioritaire via WhatsApp, et kit physique offert (30 supports) pour tout abonnement annuel.`;
 
 const SAVE_LEAD_TOOL: Anthropic.Beta.BetaTool = {
   name: "save_lead",

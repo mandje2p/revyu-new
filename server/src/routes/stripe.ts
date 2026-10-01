@@ -2,8 +2,8 @@ import express, { Router } from "express";
 import { queryOne } from "../lib/db.js";
 import { authMiddleware, AuthRequest } from "../middleware/auth.js";
 import {
-  type BillingPlanCode,
   createStripeCheckoutSession,
+  normalizePlanCode,
   createStripePortalSession,
   loadBillingSubscriptionForOrg,
   resolveOrgIdForUser,
@@ -15,7 +15,6 @@ import { verifyStripeWebhookSignature } from "./vendor/stripe/stripeWebhook.js";
  * Portage Express/MySQL de api/stripe-checkout.ts, api/stripe-portal.ts et api/stripe-webhook.ts.
  */
 
-const BILLING_PLAN_CODES = new Set<BillingPlanCode>(["trial", "monthly_intro", "yearly"]);
 const CHECKOUT_BLOCKING_STATUSES = new Set(["active", "trialing", "past_due", "incomplete"]);
 const HANDLED_STRIPE_EVENT_TYPES = new Set([
   "checkout.session.completed",
@@ -48,7 +47,8 @@ router.post("/stripe-checkout", authMiddleware, async (req, res) => {
   const cancelPath = optionalPath(body.cancelPath);
   if (returnPath === undefined) return res.status(400).json({ error: "Le chemin de retour est invalide." });
   if (cancelPath === undefined) return res.status(400).json({ error: "Le chemin d'annulation est invalide." });
-  if (body.plan != null && !BILLING_PLAN_CODES.has(body.plan as BillingPlanCode)) {
+  const plan = body.plan == null ? "trial" : normalizePlanCode(body.plan);
+  if (!plan) {
     return res.status(400).json({ error: "Le plan demandé est invalide." });
   }
 
@@ -71,7 +71,7 @@ router.post("/stripe-checkout", authMiddleware, async (req, res) => {
       customerId: existing?.stripe_customer_id ?? null,
       returnPath: returnPath ?? "/settings",
       cancelPath: cancelPath ?? null,
-      plan: (body.plan as BillingPlanCode | undefined) ?? "trial",
+      plan,
     });
 
     res.json({ ok: true, orgId, url: session.url, checkoutSessionId: session.id });

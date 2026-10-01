@@ -86,15 +86,36 @@ type StripeBillingPortalResponse = {
 
 type StripeBillingConfig = {
   secretKey: string | null;
-  defaultPriceId: string | null;
-  monthlyPriceId: string | null;
-  yearlyPriceId: string | null;
-  monthlyIntroCouponId: string | null;
+  /** Price IDs Stripe optionnels par plan payant (sinon prix créé à la volée dans Checkout). */
+  priceIds: Partial<Record<PaidPlanCode, string>>;
   appOrigin: string | null;
   allowedOrigins: string[];
 };
 
-export type BillingPlanCode = "trial" | "monthly_intro" | "yearly";
+export type BillingPlanCode = "trial" | "starter_monthly" | "starter_yearly" | "pro_monthly" | "pro_yearly";
+type PaidPlanCode = Exclude<BillingPlanCode, "trial">;
+
+/** Anciens codes encore envoyés par d'anciens onglets ou liens : convertis vers Starter. */
+const LEGACY_PLAN_CODES: Record<string, BillingPlanCode> = { monthly_intro: "starter_monthly", yearly: "starter_yearly" };
+
+/**
+ * Grille tarifaire (AED, TTC). `unitAmount` en fils (1 AED = 100 fils) comme l'attend Stripe.
+ * Starter : 399 AED / mois ou 3 990 AED / an — Pro : 499 AED / mois ou 4 990 AED / an.
+ */
+export const PLAN_CATALOG: Record<PaidPlanCode, { label: string; planName: string; unitAmount: number; interval: "month" | "year"; envKey: string }> = {
+  starter_monthly: { label: "Starter mensuel", planName: "Starter", unitAmount: 39900, interval: "month", envKey: "STRIPE_PRICE_ID_STARTER_MONTHLY" },
+  starter_yearly: { label: "Starter annuel", planName: "Starter", unitAmount: 399000, interval: "year", envKey: "STRIPE_PRICE_ID_STARTER_YEARLY" },
+  pro_monthly: { label: "Pro mensuel", planName: "Pro", unitAmount: 49900, interval: "month", envKey: "STRIPE_PRICE_ID_PRO_MONTHLY" },
+  pro_yearly: { label: "Pro annuel", planName: "Pro", unitAmount: 499000, interval: "year", envKey: "STRIPE_PRICE_ID_PRO_YEARLY" },
+};
+const PLAN_CURRENCY = "aed";
+
+/** Normalise un code de plan reçu du front (nouveaux codes ou anciens alias). */
+export function normalizePlanCode(value: unknown): BillingPlanCode | null {
+  if (typeof value !== "string") return null;
+  if (value === "trial" || value in PLAN_CATALOG) return value as BillingPlanCode;
+  return LEGACY_PLAN_CODES[value] ?? null;
+}
 
 function toObject(value: unknown): Record<string, unknown> | null {
   return value && typeof value === "object" ? (value as Record<string, unknown>) : null;
@@ -188,36 +209,32 @@ function mergeTrackingFields(event: StripeWebhookEvent): Pick<
 function readStripeBillingConfig(): StripeBillingConfig {
   return {
     secretKey: safeTrim(process.env.STRIPE_SECRET_KEY),
-    defaultPriceId: safeTrim(process.env.STRIPE_PRICE_ID) ?? safeTrim(process.env.STRIPE_PRICE),
-    monthlyPriceId: safeTrim(process.env.STRIPE_PRICE_ID_MONTHLY) ?? safeTrim(process.env.STRIPE_PRICE_MONTHLY),
-    yearlyPriceId: safeTrim(process.env.STRIPE_PRICE_ID_YEARLY) ?? safeTrim(process.env.STRIPE_PRICE_YEARLY),
-    monthlyIntroCouponId:
-      safeTrim(process.env.STRIPE_COUPON_ID_MONTHLY_INTRO) ?? safeTrim(process.env.STRIPE_COUPON_ID_MONTHLY_PROMO),
+    priceIds: Object.fromEntries(
+      (Object.keys(PLAN_CATALOG) as PaidPlanCode[])
+        .map((code) => [code, safeTrim(process.env[PLAN_CATALOG[code].envKey])])
+        .filter(([, id]) => Boolean(id)),
+    ) as Partial<Record<PaidPlanCode, string>>,
     appOrigin: readDefaultAppOrigin(),
     allowedOrigins: parseConfiguredAppOrigins(process.env.APP_ORIGINS),
   };
 }
 
 /**
- * Résout le price id Stripe à utiliser selon le plan demandé.
- *
- * @param {StripeBillingConfig} config Configuration Stripe chargée depuis l'environnement.
- * @param {BillingPlanCode} plan Plan demandé par le frontend.
- * @returns {string} Price id Stripe à injecter dans Checkout après prise en compte des aliases `STRIPE_PRICE_*`.
- * @throws {Error} Si aucun price id compatible n'est configuré pour le plan ciblé.
- * @example
- * resolveStripePriceForPlan(config, "trial");
+ * Ajoute la ligne d'abonnement du plan dans les paramètres Checkout : price ID configuré
+ * (`STRIPE_PRICE_ID_STARTER_MONTHLY`…) s'il existe, sinon prix AED créé à la volée (`price_data`).
  */
-function resolveStripePriceForPlan(config: StripeBillingConfig, plan: BillingPlanCode): string {
-  if (plan === "yearly") {
-    const yearlyPriceId = config.yearlyPriceId ?? (config.defaultPriceId && !config.monthlyPriceId ? config.defaultPriceId : null);
-    if (yearlyPriceId) return yearlyPriceId;
-    throw new Error("Missing STRIPE_PRICE_ID_YEARLY or STRIPE_PRICE_YEARLY.");
+function appendPlanLineItem(params: URLSearchParams, config: StripeBillingConfig, plan: PaidPlanCode): void {
+  const priceId = config.priceIds[plan];
+  if (priceId) {
+    params.set("line_items[0][price]", priceId);
+  } else {
+    const entry = PLAN_CATALOG[plan];
+    params.set("line_items[0][price_data][currency]", PLAN_CURRENCY);
+    params.set("line_items[0][price_data][unit_amount]", String(entry.unitAmount));
+    params.set("line_items[0][price_data][recurring][interval]", entry.interval);
+    params.set("line_items[0][price_data][product_data][name]", `Nina ${entry.planName}`);
   }
-
-  const monthlyPriceId = config.monthlyPriceId ?? config.defaultPriceId;
-  if (monthlyPriceId) return monthlyPriceId;
-  throw new Error("Missing STRIPE_PRICE_ID, STRIPE_PRICE, STRIPE_PRICE_ID_MONTHLY, or STRIPE_PRICE_MONTHLY.");
+  params.set("line_items[0][quantity]", "1");
 }
 
 function appendQueryParam(path: string, key: string, value: string): string {
@@ -225,30 +242,7 @@ function appendQueryParam(path: string, key: string, value: string): string {
 }
 
 function getPlanLabel(plan: BillingPlanCode): string {
-  switch (plan) {
-    case "trial":
-      return "Essai gratuit 7 jours";
-    case "monthly_intro":
-      return "Premium mensuel -20%";
-    default:
-      return "Premium annuel";
-  }
-}
-
-async function resolveMonthlyIntroCouponId(config: StripeBillingConfig): Promise<string> {
-  if (config.monthlyIntroCouponId) return config.monthlyIntroCouponId;
-
-  const params = new URLSearchParams();
-  params.set("percent_off", "20");
-  params.set("duration", "once");
-  params.set("name", "Revyu -20% premier mois");
-
-  const coupon = await stripeApiRequest<{ id?: string | null }>("/coupons", params);
-  const couponId = readString(coupon.id);
-  if (!couponId) {
-    throw new Error("Stripe coupon creation failed for monthly introduction plan.");
-  }
-  return couponId;
+  return plan === "trial" ? "Essai gratuit 7 jours" : PLAN_CATALOG[plan].label;
 }
 
 async function stripeApiRequest<T>(path: string, body: URLSearchParams): Promise<T> {
@@ -414,26 +408,27 @@ export async function createStripeCheckoutSession(input: {
     throw new Error("Missing APP_URL/FRONTEND_URL or request origin.");
   }
 
-  const plan: BillingPlanCode =
-    input.plan === "yearly" || input.plan === "trial" || input.plan === "monthly_intro" ? input.plan : "trial";
-  const priceId = resolveStripePriceForPlan(config, plan);
+  const plan: BillingPlanCode = normalizePlanCode(input.plan) ?? "trial";
+  // L'essai passé par Stripe utilise le plan Starter mensuel avec 7 jours offerts.
+  const billedPlan: PaidPlanCode = plan === "trial" ? "starter_monthly" : plan;
+  const planName = PLAN_CATALOG[billedPlan].planName;
   const returnPath = normalizeInternalReturnPath(input.returnPath ?? "/settings");
   const cancelPath = normalizeInternalReturnPath(input.cancelPath ?? input.returnPath ?? "/settings");
   const params = new URLSearchParams();
   params.set("mode", "subscription");
   params.set("success_url", `${appOrigin}${appendQueryParam(returnPath, "billing", "success")}`);
   params.set("cancel_url", `${appOrigin}${appendQueryParam(cancelPath, "billing", "cancelled")}`);
-  params.set("line_items[0][price]", priceId);
-  params.set("line_items[0][quantity]", "1");
+  appendPlanLineItem(params, config, billedPlan);
   params.set("client_reference_id", input.orgId);
   params.set("metadata[org_id]", input.orgId);
   params.set("metadata[user_id]", input.user.id);
   params.set("metadata[plan_code]", plan);
-  params.set("metadata[plan_name]", getPlanLabel(plan));
+  params.set("metadata[plan_name]", planName);
+  params.set("metadata[plan_label]", getPlanLabel(plan));
   params.set("subscription_data[metadata][org_id]", input.orgId);
   params.set("subscription_data[metadata][user_id]", input.user.id);
   params.set("subscription_data[metadata][plan_code]", plan);
-  params.set("subscription_data[metadata][plan_name]", getPlanLabel(plan));
+  params.set("subscription_data[metadata][plan_name]", planName);
 
   if (input.user.email) {
     params.set("metadata[user_email]", input.user.email);
@@ -449,11 +444,6 @@ export async function createStripeCheckoutSession(input: {
 
   if (plan === "trial") {
     params.set("subscription_data[trial_period_days]", "7");
-  }
-
-  if (plan === "monthly_intro") {
-    const couponId = await resolveMonthlyIntroCouponId(config);
-    params.set("discounts[0][coupon]", couponId);
   }
 
   const session = await stripeApiRequest<StripeCheckoutSessionResponse>("/checkout/sessions", params);
