@@ -527,7 +527,7 @@ function buildCheckoutPayload(
     stripe_customer_id: readString(object.customer) ?? existing?.stripe_customer_id ?? null,
     stripe_subscription_id: readString(object.subscription) ?? existing?.stripe_subscription_id ?? null,
     stripe_checkout_session_id: readString(object.id) ?? existing?.stripe_checkout_session_id ?? null,
-    plan_name: readString(getObjectMetadata(object).plan_name) ?? existing?.plan_name ?? "Premium",
+    plan_name: readString(getObjectMetadata(object).plan_name) ?? existing?.plan_name ?? "Starter",
     subscription_status:
       event.type === "checkout.session.async_payment_failed"
         ? "incomplete"
@@ -562,7 +562,7 @@ function buildSubscriptionPayload(
     stripe_price_id: readString(price?.id) ?? existing?.stripe_price_id ?? null,
     stripe_product_id: readString(price?.product) ?? existing?.stripe_product_id ?? null,
     plan_name:
-      readString(price?.nickname) ?? readString(getObjectMetadata(object).plan_name) ?? nextPlanName ?? existing?.plan_name ?? "Premium",
+      readString(price?.nickname) ?? readString(getObjectMetadata(object).plan_name) ?? nextPlanName ?? existing?.plan_name ?? "Starter",
     subscription_status:
       readString(object.status) ?? (event.type === "customer.subscription.deleted" ? "canceled" : existing?.subscription_status ?? "inactive"),
     amount_cents: readNumber(price?.unit_amount) ?? existing?.amount_cents ?? null,
@@ -599,7 +599,7 @@ function buildInvoicePayload(
     stripe_price_id: readString(price?.id) ?? existing?.stripe_price_id ?? null,
     stripe_product_id: readString(price?.product) ?? existing?.stripe_product_id ?? null,
     plan_name:
-      readString(price?.nickname) ?? readString(getObjectMetadata(object).plan_name) ?? nextPlanName ?? existing?.plan_name ?? "Premium",
+      readString(price?.nickname) ?? readString(getObjectMetadata(object).plan_name) ?? nextPlanName ?? existing?.plan_name ?? "Starter",
     subscription_status:
       event.type === "invoice.payment_failed"
         ? "past_due"
@@ -621,17 +621,18 @@ function buildInvoicePayload(
 
 /**
  * Déduit un nom de plan français à partir de l'intervalle de facturation Stripe.
+ * Note: maintenant obsolète, utiliser les métadonnées Stripe plan_name directement.
  *
  * @param {string | null} interval Valeur brute de `price.recurring.interval` ou `billing_interval`.
- * @returns {string | null} Libellé interne (`"Premium mensuel"`, `"Premium annuel"`, etc.) ou `null` si indéterminé.
+ * @returns {string | null} Libellé interne (`"Starter mensuel"`, `"Starter annuel"`, etc.) ou `null` si indéterminé.
  * @throws {never} Ne lève pas d'erreur.
  * @example
- * derivePlanNameFromInterval("year"); // "Premium annuel"
+ * derivePlanNameFromInterval("year"); // "Starter annuel"
  */
 function derivePlanNameFromInterval(interval: string | null): string | null {
   const normalized = (interval ?? "").trim().toLowerCase();
-  if (normalized === "year" || normalized === "annuel") return "Premium annuel";
-  if (normalized === "month" || normalized === "mensuel") return "Premium mensuel";
+  if (normalized === "year" || normalized === "annuel") return "Starter annuel";
+  if (normalized === "month" || normalized === "mensuel") return "Starter mensuel";
   return null;
 }
 
