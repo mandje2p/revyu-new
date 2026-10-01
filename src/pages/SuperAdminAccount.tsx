@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type React from "react";
-import { Link, Navigate, useParams } from "react-router-dom";
-import { ArrowLeftIcon, CheckIcon, Gamepad2Icon, PencilIcon } from "lucide-react";
+import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
+import { ArrowLeftIcon, CheckIcon, Gamepad2Icon, PencilIcon, TrashIcon } from "lucide-react";
 import { Button, Card, CardTitle, EmptyState, Input, KpiCard, Modal, NinaPage, PageHeader, Select, Tag } from "../components/nina";
 import { AccountAvatar, ImpersonateButton, StageBadge, SubscriptionTag, accountDisplayName } from "../components/admin/AdminShared";
 import { useStaggeredReveal } from "../hooks/useStaggeredReveal";
@@ -31,6 +31,7 @@ const text = (value: unknown) => (typeof value === "string" && value.trim() ? va
 /** Fiche client du super admin (`/super-admin/users/:id`) : parcours, infos, établissement, abonnement, activité. */
 export function SuperAdminAccount(): JSX.Element {
   const { id = "" } = useParams();
+  const navigate = useNavigate();
   const { user, session } = useAuth();
   const { pushToast } = useToast();
   const allowed = isSuperAdminUser(user);
@@ -39,6 +40,8 @@ export function SuperAdminAccount(): JSX.Element {
   const [error, setError] = useState<string | null>(null);
   const [showEditSubscription, setShowEditSubscription] = useState(false);
   const [isUpdatingSubscription, setIsUpdatingSubscription] = useState(false);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [isDeletingAccount, setIsDeletingAccount] = useState(false);
   const [subscriptionForm, setSubscriptionForm] = useState({
     planName: "Starter",
     subscriptionStatus: "inactive",
@@ -100,6 +103,31 @@ export function SuperAdminAccount(): JSX.Element {
     }
   }, [detail, subscriptionForm, pushToast, session]);
 
+  const handleDeleteAccount = useCallback(async () => {
+    if (!detail?.account.id || !session?.access_token) return;
+    setIsDeletingAccount(true);
+    try {
+      const response = await fetch(`/api/admin/accounts/${detail.account.id}`, {
+        method: "DELETE",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${session.access_token}`,
+        },
+      });
+      if (!response.ok) {
+        const data = (await response.json()) as { error?: string };
+        throw new Error(data.error ?? "Erreur lors de la suppression");
+      }
+      pushToast({ message: "Compte supprimé", tone: "success" });
+      setShowDeleteModal(false);
+      navigate(SUPER_ADMIN_USERS_PATH, { replace: true });
+    } catch (err) {
+      pushToast({ message: err instanceof Error ? err.message : "Erreur", tone: "error" });
+    } finally {
+      setIsDeletingAccount(false);
+    }
+  }, [detail, session, pushToast, navigate]);
+
   if (!allowed) return <Navigate to={DASHBOARD_PATH} replace />;
 
   const backLink = (
@@ -158,7 +186,18 @@ export function SuperAdminAccount(): JSX.Element {
             <SubscriptionTag account={account} />
           </div>
         }
-        actions={<ImpersonateButton account={account} />}
+        actions={
+          <div className="flex gap-2">
+            <ImpersonateButton account={account} />
+            <button
+              onClick={() => setShowDeleteModal(true)}
+              className="inline-flex items-center gap-1.5 rounded-full bg-nina-bordeaux px-3 py-1 text-[13px] font-bold text-nina-card hover:bg-nina-bordeaux-ink"
+            >
+              <TrashIcon className="h-4 w-4" strokeWidth={2.5} />
+              Supprimer
+            </button>
+          </div>
+        }
       />
 
       {/* Parcours : les 4 étapes, avec la date de chacune. */}
@@ -358,6 +397,23 @@ export function SuperAdminAccount(): JSX.Element {
             </div>
           </div>
         </Modal>
+
+      <Modal
+        open={showDeleteModal}
+        onClose={() => setShowDeleteModal(false)}
+        title="Supprimer le compte"
+        description={`Êtes-vous sûr de vouloir supprimer le compte de ${accountDisplayName(account)} ? Cette action est irréversible.`}
+        footer={
+          <div className="flex gap-2 justify-end">
+            <Button onClick={() => setShowDeleteModal(false)} variant="secondary" disabled={isDeletingAccount}>
+              Annuler
+            </Button>
+            <Button onClick={handleDeleteAccount} disabled={isDeletingAccount} variant="danger">
+              {isDeletingAccount ? "Suppression…" : "Supprimer"}
+            </Button>
+          </div>
+        }
+      />
     </NinaPage>
   );
 }

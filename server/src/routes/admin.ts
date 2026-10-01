@@ -177,4 +177,42 @@ router.post("/admin/accounts/:id/subscription", async (req, res) => {
   }
 });
 
+/** Supprime un compte client et toutes ses données associées. */
+router.delete("/admin/accounts/:id", async (req, res) => {
+  try {
+    const admin = (req as AuthRequest).user!;
+    const userId = req.params.id;
+
+    const user = (await queryOne("SELECT id, email FROM users WHERE id = ?", [userId])) as { id: string; email: string } | null;
+    if (!user) {
+      return res.status(404).json({ error: "Compte introuvable" });
+    }
+
+    // Supprimer toutes les données associées au compte
+    // 1. Memberships et organisations si pas d'autres membres
+    const memberships = (await query("SELECT org_id FROM memberships WHERE user_id = ?", [userId])) as { org_id: string }[];
+    for (const membership of memberships) {
+      const memberCount = await queryOne("SELECT COUNT(*) as count FROM memberships WHERE org_id = ?", [membership.org_id]);
+      if ((memberCount as any)?.count === 1) {
+        // Seul membre de cette org, supprimer tout
+        await query("DELETE FROM org_billing_subscriptions WHERE org_id = ?", [membership.org_id]);
+        await query("DELETE FROM orgs WHERE id = ?", [membership.org_id]);
+      }
+      await query("DELETE FROM memberships WHERE user_id = ? AND org_id = ?", [userId, membership.org_id]);
+    }
+
+    // 2. Profil
+    await query("DELETE FROM profiles WHERE id = ?", [userId]);
+
+    // 3. Utilisateur
+    await query("DELETE FROM users WHERE id = ?", [userId]);
+
+    console.log(`[admin] ${admin.email} a supprimé le compte de ${user.email}`);
+    res.json({ ok: true });
+  } catch (error) {
+    console.error("admin/accounts/:id DELETE", error);
+    res.status(500).json({ error: "Impossible de supprimer le compte" });
+  }
+});
+
 export default router;
