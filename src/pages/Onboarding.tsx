@@ -16,7 +16,6 @@ import {
   isOnboardingBillingStatus,
   loadBillingSnapshot,
   parseBillingPlanCode,
-  startBronzeTrial,
   writeBillingPlanPreference,
   type BillingPlanCode,
   type BillingSnapshot,
@@ -472,20 +471,6 @@ export const Onboarding = (): JSX.Element => {
     setIsSubmitting(true);
 
     try {
-      if (planCode === "trial") {
-        const result = await startBronzeTrial(session.access_token);
-        setIsBillingConfirmed(true);
-        pushToast({
-          tone: "success",
-          message: `Essai activé : 7 jours offerts, sans carte bancaire. Expire le ${new Date(result.bronzeTrialEndsAt).toLocaleDateString("fr-FR")}.`,
-        });
-        setStepIndex(5);
-        setIsSubmitting(false);
-        // Refresh profile to update onboarding_completed_at before redirect
-        await refreshProfile();
-        return;
-      }
-
       const result = await createCheckoutSession(session.access_token, {
         plan: planCode,
         returnPath: buildOnboardingBillingPath("summary", planCode),
