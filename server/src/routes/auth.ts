@@ -92,12 +92,8 @@ router.post("/register", async (req, res) => {
       phone: typeof phone === "string" ? phone : null,
     });
 
-    // L'adresse doit être confirmée avant d'accéder à l'onboarding : on envoie le lien tout de suite.
-    try {
-      await sendVerificationEmail(userId, email, req.headers);
-    } catch (mailError) {
-      console.error("❌ verification email:", mailError);
-    }
+    // Email de confirmation sera envoyé à la fin de l'onboarding, pas à l'inscription.
+    // L'utilisateur arrive directement sur l'onboarding sans barrière.
 
     const token = generateToken(userId, email);
     res.json({ token, user: { id: userId, email, name: name || email.split("@")[0], emailVerified: false } });
@@ -278,6 +274,23 @@ router.post("/reset-password", async (req, res) => {
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Reset failed" });
+  }
+});
+
+// Envoie l'email de confirmation à la fin de l'onboarding (après paiement/trial)
+router.post("/send-verification-email", authMiddleware, async (req, res) => {
+  try {
+    const user = (req as AuthRequest).user;
+    if (!user || !user.email) {
+      return res.status(401).json({ error: "Non authentifié" });
+    }
+
+    // Envoyer l'email de vérification
+    await sendVerificationEmail(user.id, user.email, req.headers);
+    res.json({ ok: true, message: "Email de confirmation envoyé" });
+  } catch (err) {
+    console.error("❌ send-verification-email:", err);
+    res.status(500).json({ error: "Impossible d'envoyer l'email de confirmation." });
   }
 });
 

@@ -31,7 +31,7 @@ const text = (value: unknown) => (typeof value === "string" && value.trim() ? va
 /** Fiche client du super admin (`/super-admin/users/:id`) : parcours, infos, établissement, abonnement, activité. */
 export function SuperAdminAccount(): JSX.Element {
   const { id = "" } = useParams();
-  const { user } = useAuth();
+  const { user, session } = useAuth();
   const { pushToast } = useToast();
   const allowed = isSuperAdminUser(user);
   const reveal = useStaggeredReveal();
@@ -71,12 +71,15 @@ export function SuperAdminAccount(): JSX.Element {
   }, [allowed, id]);
 
   const handleUpdateSubscription = useCallback(async () => {
-    if (!detail?.account.id) return;
+    if (!detail?.account.id || !session?.access_token) return;
     setIsUpdatingSubscription(true);
     try {
       const response = await fetch(`/api/admin/accounts/${detail.account.id}/subscription`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${session.access_token}`,
+        },
         body: JSON.stringify(subscriptionForm),
       });
       if (!response.ok) {
@@ -95,7 +98,7 @@ export function SuperAdminAccount(): JSX.Element {
     } finally {
       setIsUpdatingSubscription(false);
     }
-  }, [detail, subscriptionForm, pushToast]);
+  }, [detail, subscriptionForm, pushToast, session]);
 
   if (!allowed) return <Navigate to={DASHBOARD_PATH} replace />;
 

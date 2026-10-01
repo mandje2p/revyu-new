@@ -573,6 +573,20 @@ export const Onboarding = (): JSX.Element => {
         console.error("Erreur lors de refreshProfile:", refreshError);
       }
 
+      // Envoyer l'email de confirmation à la fin de l'onboarding
+      try {
+        if (user?.id) {
+          await fetch("/api/auth/send-verification-email", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({}),
+          });
+        }
+      } catch (emailError) {
+        console.error("Erreur lors de l'envoi du mail de confirmation:", emailError);
+        // On ne bloque pas l'onboarding si le mail ne s'envoie pas
+      }
+
       console.log("Navigation vers:", redirectPath);
       navigate(redirectPath, { replace: true });
     } catch (nextError) {

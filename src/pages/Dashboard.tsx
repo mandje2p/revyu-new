@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ChevronRightIcon, ExternalLinkIcon, PlusIcon, QrCodeIcon, StarIcon } from "lucide-react";
+import { AlertCircleIcon, ChevronRightIcon, ExternalLinkIcon, PlusIcon, QrCodeIcon, StarIcon, XIcon } from "lucide-react";
 import { Button, Card, CardTitle, KpiCard, ListRow, NinaPage, PageHeader, ProgressBar, Stars } from "../components/nina";
 import { useStaggeredReveal } from "../hooks/useStaggeredReveal";
+import { useAuth } from "../hooks/useAuth";
 import { useLanguage } from "../contexts/LanguageContext";
 import { getSelectedGameId, loadSelectedGameSnapshot, syncSnapshotToLocalStorage, type AdminGameSnapshot } from "../lib/adminGame";
 import {
@@ -74,10 +75,12 @@ function readGooglePlacesSummary(gameId?: string | null): GooglePlacesSummary | 
 export const Dashboard = (): JSX.Element => {
   const navigate = useNavigate();
   const { t } = useLanguage();
+  const { user } = useAuth();
   const reveal = useStaggeredReveal();
   const [snapshot, setSnapshot] = useState<AdminGameSnapshot | null>(null);
   const [businessConfigs, setBusinessConfigs] = useState<OrgBusinessConfigs | null>(null);
   const [googleSummary, setGoogleSummary] = useState<GooglePlacesSummary | null>(null);
+  const [showEmailBanner, setShowEmailBanner] = useState(true);
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -143,6 +146,20 @@ export const Dashboard = (): JSX.Element => {
 
   return (
     <NinaPage>
+      {showEmailBanner && !user?.emailVerified && (
+        <div className="mb-4 flex items-start gap-3 rounded-[20px] bg-nina-gold/20 px-4 py-3">
+          <AlertCircleIcon className="mt-0.5 h-5 w-5 shrink-0 text-nina-bordeaux" strokeWidth={2.5} />
+          <div className="flex-1">
+            <p className="text-[14px] font-bold text-nina-bordeaux">Confirmez votre adresse e-mail</p>
+            <p className="mt-0.5 text-[13px] text-nina-bordeaux/80">
+              Votre adresse mail n'est toujours pas confirmée. Veuillez consulter votre boîte mail et cliquer sur le lien de confirmation.
+            </p>
+          </div>
+          <button onClick={() => setShowEmailBanner(false)} className="shrink-0 text-nina-bordeaux hover:text-nina-bordeaux-ink">
+            <XIcon className="h-4 w-4" strokeWidth={2.5} />
+          </button>
+        </div>
+      )}
       <PageHeader
         {...reveal()}
         eyebrow={placeName ?? undefined}
