@@ -47,10 +47,10 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
     return <Navigate to={ONBOARDING_PATH} state={{ from: location }} replace />;
   }
 
-  // Après l'onboarding (ou si pas en onboarding incomplet), l'adresse e-mail doit être confirmée avant tout accès.
-  if (!isSuperAdmin && !allowIncompleteOnboarding && !isEmailVerified) {
-    return <Navigate to={VERIFY_EMAIL_PATH} replace />;
-  }
+  // TODO: Réactiver la vérification d'email après l'onboarding
+  // if (!isSuperAdmin && !allowIncompleteOnboarding && !isEmailVerified) {
+  //   return <Navigate to={VERIFY_EMAIL_PATH} replace />;
+  // }
 
   return <>{children}</>;
 };
