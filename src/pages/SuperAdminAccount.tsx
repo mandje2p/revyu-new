@@ -15,6 +15,8 @@ import {
   fetchAdminAccount,
   formatAdminDate,
   formatEuros,
+  subscriptionBucket,
+  SUBSCRIPTION_BUCKET_LABELS,
   type AdminAccountDetail,
 } from "../lib/adminApi";
 
@@ -153,6 +155,8 @@ export function SuperAdminAccount(): JSX.Element {
   }
 
   const { account, games } = detail;
+  const bucket = subscriptionBucket(account);
+  const isTrial = bucket === "trial" || bucket === "trial_expired";
   const business = (detail.business ?? {}) as Record<string, unknown>;
   const currentStage = ACCOUNT_STAGES.findIndex((stage) => stage.key === accountStageKey(account));
   // Jalons du parcours, avec la date à laquelle chacun a été franchi.
@@ -287,35 +291,22 @@ export function SuperAdminAccount(): JSX.Element {
           <div className="space-y-2">
             <InfoRow
               label="Formule"
-              value={
-                account.subscription_status === "trialing" || (account.amount_cents === 0 && account.plan_name)
-                  ? `Essai ${account.plan_name ?? "Starter"}`
-                  : account.plan_name ?? "Essai"
-              }
+              value={isTrial ? `Essai ${account.plan_name ?? "Starter"}` : account.plan_name}
             />
-            <InfoRow
-              label="Statut"
-              value={
-                account.subscription_status === "trialing"
-                  ? "🎉 En essai"
-                  : account.amount_cents === 0 && account.subscription_status !== "active"
-                    ? "🎉 En essai"
-                    : account.subscription_status === "active"
-                      ? "✅ Actif"
-                      : account.subscription_status === "canceled"
-                        ? "❌ Résilié"
-                        : "⏸️ Inactif"
-              }
-            />
+            <InfoRow label="Statut" value={SUBSCRIPTION_BUCKET_LABELS[bucket]} />
             <InfoRow
               label="Montant"
               value={
-                account.amount_cents != null
-                  ? `${formatEuros(account.amount_cents, account.currency ?? "aed")} / ${account.billing_interval === "year" ? "an" : "mois"}`
-                  : null
+                account.amount_cents == null
+                  ? null
+                  : isTrial
+                    ? account.amount_cents > 0
+                      ? `0 pendant l'essai, puis ${formatEuros(account.amount_cents, account.currency ?? "aed")} / ${account.billing_interval === "year" ? "an" : "mois"}`
+                      : "0 pendant l'essai"
+                    : `${formatEuros(account.amount_cents, account.currency ?? "aed")} / ${account.billing_interval === "year" ? "an" : "mois"}`
               }
             />
-            <InfoRow label={account.subscription_status === "trialing" ? "Fin de l'essai" : "Fin de période"} value={formatAdminDate(account.current_period_end)} />
+            <InfoRow label={isTrial ? "Fin de l'essai" : "Fin de période"} value={formatAdminDate(account.current_period_end)} />
             <InfoRow label="Résiliation prévue" value={account.cancel_at_period_end ? "Oui" : "Non"} />
             <InfoRow label="Dernière facture" value={account.latest_invoice_status} />
             <InfoRow label="Client Stripe" value={account.stripe_customer_id} />

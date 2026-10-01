@@ -2,6 +2,7 @@ import { Router, type NextFunction, type Response } from "express";
 import { query, queryOne } from "../lib/db.js";
 import { authMiddleware, generateImpersonationToken, type AuthRequest } from "../middleware/auth.js";
 import { isSuperAdminAccount } from "../lib/superAdmin.js";
+import { refreshSubscriptionFromStripe } from "./vendor/stripe/stripeBilling.js";
 
 /**
  * Espace super admin : liste de tous les comptes clients du SaaS (infos, établissement,
@@ -60,6 +61,25 @@ function normalizeAccount(row: AccountRow) {
   return next;
 }
 
+const STRIPE_SUBSCRIPTION_STATUSES = new Set(["trialing", "active", "past_due", "unpaid", "canceled", "incomplete", "incomplete_expired", "paused"]);
+
+/** Resynchronise depuis Stripe les abonnements dont l'état local est incomplet (webhook manqué ou mal lu). */
+async function refreshStaleSubscriptions(rows: AccountRow[]): Promise<boolean> {
+  const stale = rows.filter(
+    (row) =>
+      row.org_id &&
+      typeof row.stripe_subscription_id === "string" &&
+      row.stripe_subscription_id &&
+      (!STRIPE_SUBSCRIPTION_STATUSES.has(String(row.subscription_status ?? "")) || !row.current_period_end),
+  );
+  if (stale.length === 0) return false;
+  const results = await Promise.allSettled(
+    stale.map((row) => refreshSubscriptionFromStripe(row.org_id!, row.stripe_subscription_id as string)),
+  );
+  results.forEach((r) => r.status === "rejected" && console.error("admin: stripe refresh failed", r.reason));
+  return results.some((r) => r.status === "fulfilled");
+}
+
 /** Lit la fiche établissement (clé `orgConfigs` la plus récente) d'une organisation. */
 async function loadBusinessConfig(orgId: string | null) {
   if (!orgId) return null;
@@ -77,7 +97,10 @@ async function loadBusinessConfig(orgId: string | null) {
 
 router.get("/admin/accounts", async (_req, res) => {
   try {
-    const rows = (await query(`${ACCOUNTS_SQL} ORDER BY u.created_at DESC`)) as AccountRow[];
+    let rows = (await query(`${ACCOUNTS_SQL} ORDER BY u.created_at DESC`)) as AccountRow[];
+    if (await refreshStaleSubscriptions(rows)) {
+      rows = (await query(`${ACCOUNTS_SQL} ORDER BY u.created_at DESC`)) as AccountRow[];
+    }
     const accounts = await Promise.all(
       rows.map(async (row) => {
         const business = await loadBusinessConfig(row.org_id);
@@ -93,8 +116,11 @@ router.get("/admin/accounts", async (_req, res) => {
 
 router.get("/admin/accounts/:id", async (req, res) => {
   try {
-    const row = (await queryOne(`${ACCOUNTS_SQL} WHERE u.id = ?`, [req.params.id])) as AccountRow | null;
+    let row = (await queryOne(`${ACCOUNTS_SQL} WHERE u.id = ?`, [req.params.id])) as AccountRow | null;
     if (!row) return res.status(404).json({ error: "Compte introuvable" });
+    if (await refreshStaleSubscriptions([row])) {
+      row = ((await queryOne(`${ACCOUNTS_SQL} WHERE u.id = ?`, [req.params.id])) as AccountRow | null) ?? row;
+    }
     const [business, games] = await Promise.all([
       loadBusinessConfig(row.org_id),
       row.org_id

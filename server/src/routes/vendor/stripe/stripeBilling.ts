@@ -278,6 +278,20 @@ async function stripeApiRequest<T>(path: string, body: URLSearchParams): Promise
   return (payload ?? {}) as T;
 }
 
+async function stripeApiGet<T>(path: string): Promise<T> {
+  const config = readStripeBillingConfig();
+  if (!config.secretKey) throw new Error("Missing STRIPE_SECRET_KEY.");
+  const response = await fetch(`https://api.stripe.com/v1${path}`, {
+    headers: { Authorization: `Bearer ${config.secretKey}` },
+  });
+  const payload = (await response.json().catch(() => null)) as Record<string, unknown> | null;
+  if (!response.ok) {
+    const message = readString(toObject(payload?.error)?.message) ?? "Stripe request failed.";
+    throw new Error(message);
+  }
+  return (payload ?? {}) as T;
+}
+
 /**
  * Nettoie et valide une origine d'application HTTP(S).
  *
@@ -531,11 +545,16 @@ function buildCheckoutPayload(
     stripe_subscription_id: readString(object.subscription) ?? existing?.stripe_subscription_id ?? null,
     stripe_checkout_session_id: readString(object.id) ?? existing?.stripe_checkout_session_id ?? null,
     plan_name: readString(getObjectMetadata(object).plan_name) ?? existing?.plan_name ?? "Starter",
+    // `object.status` est le statut de la session Checkout ("complete"), pas celui de l'abonnement.
     subscription_status:
       event.type === "checkout.session.async_payment_failed"
         ? "incomplete"
-        : readString(object.status) ?? (paymentStatus === "paid" ? "active" : existing?.subscription_status ?? "incomplete"),
-    amount_cents: readNumber(object.amount_total) ?? existing?.amount_cents ?? null,
+        : existing?.subscription_status && existing.subscription_status !== "complete"
+          ? existing.subscription_status
+          : paymentStatus === "paid"
+            ? "active"
+            : "incomplete",
+    amount_cents: existing?.amount_cents ?? readNumber(object.amount_total) ?? null,
     currency: readString(object.currency) ?? existing?.currency ?? null,
     latest_invoice_id: readString(object.invoice) ?? existing?.latest_invoice_id ?? null,
     latest_invoice_status: paymentStatus ?? existing?.latest_invoice_status ?? null,
@@ -557,6 +576,10 @@ function buildSubscriptionPayload(
   const recurring = toObject(price?.recurring);
   const interval = readString(recurring?.interval) ?? existing?.billing_interval ?? null;
   const nextPlanName = derivePlanNameFromInterval(interval) ?? derivePlanNameFromInterval(existing?.billing_interval ?? null);
+  const item = toObject((Array.isArray(toObject(object.items)?.data) ? (toObject(object.items)!.data as unknown[]) : [])[0]);
+  const periodStart = readUnixTimestampAsIso(object.current_period_start) ?? readUnixTimestampAsIso(item?.current_period_start);
+  const periodEnd =
+    readUnixTimestampAsIso(object.current_period_end) ?? readUnixTimestampAsIso(item?.current_period_end) ?? readUnixTimestampAsIso(object.trial_end);
 
   return {
     org_id: orgId,
@@ -572,9 +595,9 @@ function buildSubscriptionPayload(
     currency: readString(price?.currency) ?? existing?.currency ?? null,
     billing_interval: interval,
     cancel_at_period_end: readBoolean(object.cancel_at_period_end) ?? existing?.cancel_at_period_end ?? false,
-    current_period_start: readUnixTimestampAsIso(object.current_period_start) ?? existing?.current_period_start ?? null,
-    current_period_end: readUnixTimestampAsIso(object.current_period_end) ?? existing?.current_period_end ?? null,
-    next_billing_at: readUnixTimestampAsIso(object.current_period_end) ?? existing?.next_billing_at ?? null,
+    current_period_start: periodStart ?? existing?.current_period_start ?? null,
+    current_period_end: periodEnd ?? existing?.current_period_end ?? null,
+    next_billing_at: periodEnd ?? existing?.next_billing_at ?? null,
     latest_invoice_id: readString(object.latest_invoice) ?? existing?.latest_invoice_id ?? null,
     checkout_completed_at: existing?.checkout_completed_at ?? mergeTrackingFields(event).last_webhook_received_at,
     ...mergeTrackingFields(event),
@@ -723,5 +746,20 @@ export async function syncStripeWebhookEvent(event: StripeWebhookEvent): Promise
 
   await upsertBillingRow(payload);
 
+  const subscriptionId = readString(payload.stripe_subscription_id);
+  if (event.type === "checkout.session.completed" && subscriptionId) {
+    await refreshSubscriptionFromStripe(orgId, subscriptionId).catch((error) =>
+      console.error("stripe: refresh after checkout failed", error),
+    );
+  }
+
   return { synced: true, orgId };
+}
+
+/** Relit l'abonnement directement chez Stripe et met la ligne MySQL à jour (rattrape les webhooks manqués). */
+export async function refreshSubscriptionFromStripe(orgId: string, subscriptionId: string): Promise<void> {
+  const subscription = await stripeApiGet<Record<string, unknown>>(`/subscriptions/${encodeURIComponent(subscriptionId)}`);
+  const existing = await loadBillingSubscriptionForOrg(orgId).catch(() => null);
+  const event = { id: `refresh_${Date.now()}`, type: "customer.subscription.updated", created: Math.floor(Date.now() / 1000), data: { object: subscription } } as StripeWebhookEvent;
+  await upsertBillingRow(buildSubscriptionPayload(event, subscription, orgId, existing));
 }

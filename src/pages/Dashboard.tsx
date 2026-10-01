@@ -4,6 +4,7 @@ import { AlertCircleIcon, ChevronRightIcon, ExternalLinkIcon, PlusIcon, QrCodeIc
 import { Button, Card, CardTitle, KpiCard, ListRow, NinaPage, PageHeader, ProgressBar, Stars } from "../components/nina";
 import { useStaggeredReveal } from "../hooks/useStaggeredReveal";
 import { useAuth } from "../hooks/useAuth";
+import { useToast } from "../components/Toast";
 import { useLanguage } from "../contexts/LanguageContext";
 import { getSelectedGameId, loadSelectedGameSnapshot, syncSnapshotToLocalStorage, type AdminGameSnapshot } from "../lib/adminGame";
 import {
@@ -161,7 +162,7 @@ export const Dashboard = (): JSX.Element => {
             onClick={async () => {
               setIsSendingEmail(true);
               try {
-                await fetch("/api/auth/send-verification-email", {
+                const response = await fetch("/api/auth/send-verification-email", {
                   method: "POST",
                   headers: {
                     "Content-Type": "application/json",
@@ -169,6 +170,7 @@ export const Dashboard = (): JSX.Element => {
                   },
                   body: JSON.stringify({}),
                 });
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
                 pushToast({
                   tone: "success",
                   message: "Email de confirmation renvoyé. Veuillez vérifier votre boîte mail.",
@@ -176,7 +178,7 @@ export const Dashboard = (): JSX.Element => {
               } catch (error) {
                 console.error("Erreur lors du renvoi du mail:", error);
                 pushToast({
-                  tone: "danger",
+                  tone: "error",
                   message: "Impossible d'envoyer le mail pour le moment.",
                 });
               } finally {
