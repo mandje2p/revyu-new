@@ -285,17 +285,26 @@ export function SuperAdminAccount(): JSX.Element {
             Abonnement
           </CardTitle>
           <div className="space-y-2">
-            <InfoRow label="Formule" value={account.plan_name ?? "Essai"} />
+            <InfoRow
+              label="Formule"
+              value={
+                account.subscription_status === "trialing" || (account.amount_cents === 0 && account.plan_name)
+                  ? `Essai ${account.plan_name ?? "Starter"}`
+                  : account.plan_name ?? "Essai"
+              }
+            />
             <InfoRow
               label="Statut"
               value={
                 account.subscription_status === "trialing"
-                  ? "Essai"
-                  : account.subscription_status === "active"
-                    ? "Actif"
-                    : account.subscription_status === "canceled"
-                      ? "Résilié"
-                      : "Inactif"
+                  ? "🎉 En essai"
+                  : account.amount_cents === 0 && account.subscription_status !== "active"
+                    ? "🎉 En essai"
+                    : account.subscription_status === "active"
+                      ? "✅ Actif"
+                      : account.subscription_status === "canceled"
+                        ? "❌ Résilié"
+                        : "⏸️ Inactif"
               }
             />
             <InfoRow
