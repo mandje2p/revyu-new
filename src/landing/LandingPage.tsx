@@ -5,6 +5,7 @@ import { useLandingReveal } from "./useLandingReveal";
 import { LandingNav } from "./sections/LandingNav";
 import { Hero } from "./sections/Hero";
 import { DashboardFunnel, Faq, Features, FinalCta, HowItWorks, LandingFooter } from "./sections/Sections";
+import { ChatWidget } from "./ChatWidget";
 
 /**
  * Landing page publique de Nina (route `/`).
@@ -37,6 +38,7 @@ export const LandingPage = (): JSX.Element => {
         <FinalCta />
       </main>
       <LandingFooter />
+      <ChatWidget />
     </div>
   );
 };

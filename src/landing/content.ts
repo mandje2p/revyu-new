@@ -137,3 +137,25 @@ export const footer = {
     { label: "Contact", href: landingLinks.contact },
   ],
 };
+
+/** Assistante de la landing (bulle en bas à droite). Les réponses IA viennent de `POST /api/chat`. */
+export const chatbot = {
+  greeting:
+    "Bonjour, je suis Nina 👋 Je vous explique comment transformer vos clients en avis Google et en abonnés, en un scan. Une question ?",
+  teaser: "Une question ? Je vous réponds en quelques secondes 👋",
+  status: "En ligne · répond tout de suite",
+  cta: "Essayer gratuitement 7 jours",
+  suggestions: ["Comment ça marche ?", "Combien ça coûte ?", "Est-ce conforme à Google ?", "Être rappelé"],
+  leadFormTitle: "Laissez votre e-mail, l'équipe vous recontacte :",
+  leadThanks: (email: string) =>
+    `Merci ! L'équipe vous écrit très vite à ${email}. En attendant, vous pouvez créer votre jeu gratuitement : https://app.revyu.co/auth/signup`,
+  localFollowUp: "Vous pouvez l'essayer gratuitement 7 jours, sans carte bancaire.",
+  localFallback:
+    "Bonne question ! Laissez-moi votre e-mail ci-dessous et l'équipe vous répond rapidement. Vous pouvez aussi essayer Nina gratuitement 7 jours.",
+  /** Réponses locales supplémentaires (mode sans IA). */
+  extraAnswers: [
+    { q: "Comment ça marche fonctionnement scanne roue", a: "Le client scanne un QR code, laisse un avis Google ou suit votre Instagram / TikTok, puis tourne la roue et gagne un cadeau à récupérer chez vous." },
+    { q: "Combien ça coûte prix tarif abonnement", a: "L'essai est gratuit 7 jours sans carte bancaire. Ensuite : 9 € par mois (premier mois à 7 €) ou 79 € par an." },
+    { q: "Être rappelé rappel contact démo humain", a: "Avec plaisir : laissez votre e-mail ci-dessous et l'équipe vous recontacte." },
+  ],
+};

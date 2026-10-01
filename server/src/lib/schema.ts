@@ -93,6 +93,20 @@ const COLUMNS: ColumnSpec[] = [
   ["org_billing_subscriptions", "last_webhook_event_type", "VARCHAR(100) NULL"],
 ];
 
+// Leads récupérés par l'assistant de la landing (chatbot).
+TABLES.push(`CREATE TABLE IF NOT EXISTS chat_leads (
+    id CHAR(36) PRIMARY KEY,
+    email VARCHAR(255) NOT NULL,
+    name VARCHAR(255) NULL,
+    business VARCHAR(255) NULL,
+    phone VARCHAR(50) NULL,
+    need VARCHAR(255) NULL,
+    source VARCHAR(40) NOT NULL DEFAULT 'chatbot',
+    transcript TEXT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_email (email)
+  )`);
+
 export async function ensureSchema(): Promise<void> {
   // Une seule requête de lecture : on ne modifie la base que si quelque chose manque.
   const existing = (await query(
