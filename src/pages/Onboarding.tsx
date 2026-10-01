@@ -677,8 +677,14 @@ export const Onboarding = (): JSX.Element => {
                     label="Adresse"
                     placeholder="Recherchez votre établissement..."
                     placeId={draft.google.placeId}
-                    onPlaceIdChange={(placeId) => {
-                      setDraft((current) => (current ? { ...current, google: { ...current.google, placeId } } : current));
+                    onPlaceIdChange={(placeId, address) => {
+                      setDraft((current) =>
+                        current ? {
+                          ...current,
+                          google: { ...current.google, placeId },
+                          business: { ...current.business, address: address || current.business.address }
+                        } : current
+                      );
                     }}
                   />
                 </Field>

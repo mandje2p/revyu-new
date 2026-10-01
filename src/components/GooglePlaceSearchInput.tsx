@@ -13,7 +13,7 @@ type Props = {
   label: string;
   placeholder: string;
   placeId: string;
-  onPlaceIdChange: (placeId: string) => void;
+  onPlaceIdChange: (placeId: string, address?: string | null) => void;
   disabled?: boolean;
 };
 
@@ -102,7 +102,7 @@ export function GooglePlaceSearchInput({
   }, [query]);
 
   const handleSelect = (place: GooglePlaceSearchResult) => {
-    onPlaceIdChange(place.placeId);
+    onPlaceIdChange(place.placeId, place.address);
     setQuery(place.address ? `${place.name} — ${place.address}` : place.name);
     setIsOpen(false);
     setResults([]);
