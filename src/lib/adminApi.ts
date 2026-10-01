@@ -121,11 +121,20 @@ export function forgetAdminReturnToken(): void {
 export type SubscriptionBucket = "active" | "trial" | "trial_expired" | "at_risk" | "canceled" | "none";
 
 /** Classe un compte selon l'état de son abonnement Stripe. */
-export function subscriptionBucket(account: Pick<AdminAccount, "subscription_status" | "current_period_end">, now = Date.now()): SubscriptionBucket {
+export function subscriptionBucket(account: Pick<AdminAccount, "subscription_status" | "current_period_end" | "amount_cents">, now = Date.now()): SubscriptionBucket {
   const status = (account.subscription_status ?? "").trim();
-  if (!status) return "none";
+  if (!status) {
+    // Cas spécial: montant = 0 → essai
+    if (account.amount_cents === 0) return "trial";
+    return "none";
+  }
   if (status === "active") return "active";
   if (status === "trialing") {
+    const end = account.current_period_end ? Date.parse(account.current_period_end) : NaN;
+    return Number.isFinite(end) && end <= now ? "trial_expired" : "trial";
+  }
+  // Détecte aussi les essais quand amount_cents = 0 (même si status = inactive)
+  if (status === "inactive" && account.amount_cents === 0) {
     const end = account.current_period_end ? Date.parse(account.current_period_end) : NaN;
     return Number.isFinite(end) && end <= now ? "trial_expired" : "trial";
   }
