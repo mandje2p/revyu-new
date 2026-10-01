@@ -41,12 +41,15 @@ const STARTER_FEATURES = [
   "Tableau de bord et statistiques",
   "Réponses automatiques aux avis limitées à 50 par mois",
 ];
-const PRO_FEATURES = [
-  "Plan Starter complet",
-  "Réponses automatiques aux avis illimitées",
-  "Support prioritaire via WhatsApp",
-  "Kit physique offert : 30 supports inclus pour tout abonnement annuel",
-];
+const PRO_AUTO_REPLIES = "Réponses automatiques aux avis illimitées";
+const PRO_PHYSICAL_KIT = "Kit physique offert : 30 supports inclus pour tout abonnement annuel";
+const PRO_FEATURES = ["Plan Starter complet", PRO_AUTO_REPLIES, "Support prioritaire via WhatsApp", PRO_PHYSICAL_KIT];
+
+/** Avantages annoncés mais pas encore livrés : affichés avec la mention « Bientôt disponible ». */
+const COMING_SOON_FEATURES = new Set([PRO_AUTO_REPLIES, PRO_PHYSICAL_KIT]);
+export function isComingSoonFeature(feature: string): boolean {
+  return COMING_SOON_FEATURES.has(feature);
+}
 
 /** Formate un montant en AED à la française (« 3 990 AED »). */
 export function formatAed(amount: number): string {

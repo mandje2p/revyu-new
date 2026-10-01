@@ -34,6 +34,7 @@ import { Onboarding } from "./pages/Onboarding";
 import { SuperAdminDashboard } from "./pages/SuperAdminDashboard";
 import { SuperAdminUsers } from "./pages/SuperAdminUsers";
 import { SuperAdminAccount } from "./pages/SuperAdminAccount";
+import { CustomerService } from "./pages/CustomerService";
 import { SuperAdminProspection } from "./pages/SuperAdminProspection";
 import { AdminDashboardDemo } from "./pages/AdminDashboardDemo";
 import { useAuth } from "./hooks/useAuth";
@@ -207,6 +208,7 @@ function App() {
                 <Route path="/business" element={<Business />} />
                 <Route path="/account" element={<Account />} />
                 <Route path="/faq" element={<FAQ />} />
+                <Route path="/support" element={<CustomerService />} />
                 <Route path="/settings" element={<Settings />} />
               </Route>
             </Routes>

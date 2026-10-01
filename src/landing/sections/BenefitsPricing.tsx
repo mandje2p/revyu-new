@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { BarChart3Icon, CheckIcon, HandshakeIcon, RocketIcon, StarIcon, type LucideIcon } from "lucide-react";
 import { benefits, landingLinks, pricing, type BenefitIcon } from "../content";
-import { formatAed, getBillingPlanOption, planCodeFor, type BillingCycle, type BillingPlanTierKey } from "../../lib/plans";
+import { formatAed, getBillingPlanOption, isComingSoonFeature, planCodeFor, type BillingCycle, type BillingPlanTierKey } from "../../lib/plans";
 import { AnimatedWords } from "./Sections";
 
 const BENEFIT_ICONS: Record<BenefitIcon, LucideIcon> = {
@@ -157,7 +157,18 @@ export const Pricing = (): JSX.Element => {
                     >
                       <CheckIcon className="h-3 w-3" strokeWidth={3.5} />
                     </span>
-                    {feature}
+                    <span>
+                      {feature}
+                      {isComingSoonFeature(feature) ? (
+                        <span
+                          className={`ml-2 inline-block rounded-full px-2 py-0.5 align-middle text-[11px] font-extrabold ${
+                            highlighted ? "bg-nina-gold text-nina-bordeaux-ink" : "bg-nina-sand text-nina-bordeaux"
+                          }`}
+                        >
+                          Bientôt disponible
+                        </span>
+                      ) : null}
+                    </span>
                   </li>
                 ))}
               </ul>

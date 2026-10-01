@@ -178,7 +178,7 @@ export const cgv: LegalDocument = {
       list: [
         "Essai gratuit : 7 jours, sans carte bancaire et sans reconduction automatique.",
         "Starter : 399 AED par mois sans engagement, ou 3 990 AED par an. Comprend l'accès à la plateforme et au QR code, la roue interactive, la collecte d'avis Google illimitée, le tableau de bord et les statistiques, et jusqu'à 50 réponses automatiques aux avis par mois.",
-        "Pro : 499 AED par mois sans engagement, ou 4 990 AED par an. Comprend tout Starter, les réponses automatiques aux avis illimitées et le support prioritaire via WhatsApp ; pour tout abonnement annuel, un kit physique de 30 supports est offert.",
+        "Pro : 499 AED par mois sans engagement, ou 4 990 AED par an. Comprend tout Starter et le support prioritaire via WhatsApp. Les réponses automatiques aux avis illimitées et le kit physique de 30 supports offert pour tout abonnement annuel seront disponibles prochainement.",
       ],
     },
     {

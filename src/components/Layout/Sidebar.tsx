@@ -3,6 +3,7 @@ import {
   Building2Icon,
   ChevronLeftIcon,
   ChevronRightIcon,
+  HeadsetIcon,
   HelpCircleIcon,
   LayoutDashboardIcon,
   LogOutIcon,
@@ -25,6 +26,7 @@ import {
   SUPER_ADMIN_USERS_PATH,
 } from "../../lib/routes";
 import { isSuperAdminUser } from "../../lib/superAdmin";
+import { usePlanTier } from "../../hooks/usePlanTier";
 import { forgetAdminReturnToken } from "../../lib/adminApi";
 
 type IconType = React.ComponentType<{ className?: string }>;
@@ -65,6 +67,7 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
   const navigate = useNavigate();
   const { language, setLanguage, t } = useLanguage();
   const { logout, user } = useAuth();
+  const { badge: planBadge } = usePlanTier();
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [showLanguageDropdown, setShowLanguageDropdown] = useState(false);
   const [showLoyaltyMenu, setShowLoyaltyMenu] = useState(true);
@@ -112,6 +115,8 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
         { icon: StarIcon, label: t('nav.manageReviews'), path: "/google-reviews" },
         { icon: UserIcon, label: t('nav.users'), path: "/users" },
         { icon: Building2Icon, label: t('nav.business'), path: "/business" },
+        // Support prioritaire WhatsApp : réservé aux abonnés Pro.
+        ...(planBadge?.tier === "pro" ? [{ icon: HeadsetIcon, label: "Service client", path: "/support" }] : []),
         { icon: HelpCircleIcon, label: t('nav.faq'), path: "/faq" },
       ];
 
@@ -336,7 +341,7 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
               <div className="min-w-0 flex-1 text-left">
                 <div className="truncate text-[13px] font-bold text-nina-card">{userDisplayName}</div>
                 <span className="mt-0.5 inline-block rounded-full bg-nina-gold px-2 py-0.5 text-[10px] font-extrabold tracking-[0.1em] text-nina-bordeaux-ink">
-                  {isAdminShell ? "ADMIN" : "PREMIUM"}
+                  {isAdminShell ? "ADMIN" : (planBadge?.label ?? "Nina").toUpperCase()}
                 </span>
               </div>
               <Link

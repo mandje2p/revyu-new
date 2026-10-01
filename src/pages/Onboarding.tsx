@@ -9,6 +9,7 @@ import {
   createCheckoutSession,
   getBillingPlanOptions,
   getBillingPlanOption,
+  isComingSoonFeature,
   formatAed,
   planCodeFor,
   type BillingCycle,
@@ -923,7 +924,18 @@ export const Onboarding = (): JSX.Element => {
                           {plan.features.map((feature) => (
                             <li key={feature} className={`flex gap-2 text-[13px] leading-snug ${isActive ? "text-nina-card" : "text-nina-brown"}`}>
                               <CheckIcon className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${isActive ? "text-nina-card" : "text-nina-bordeaux"}`} strokeWidth={3} />
-                              {feature}
+                              <span>
+                                {feature}
+                                {isComingSoonFeature(feature) ? (
+                                  <span
+                                    className={`ml-1.5 inline-block rounded-full px-2 py-0.5 align-middle text-[10px] font-extrabold ${
+                                      isActive ? "bg-nina-gold text-nina-bordeaux-ink" : "bg-nina-sand text-nina-bordeaux"
+                                    }`}
+                                  >
+                                    Bientôt disponible
+                                  </span>
+                                ) : null}
+                              </span>
                             </li>
                           ))}
                         </ul>
