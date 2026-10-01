@@ -81,6 +81,7 @@ export const Dashboard = (): JSX.Element => {
   const [businessConfigs, setBusinessConfigs] = useState<OrgBusinessConfigs | null>(null);
   const [googleSummary, setGoogleSummary] = useState<GooglePlacesSummary | null>(null);
   const [showEmailBanner, setShowEmailBanner] = useState(true);
+  const [isSendingEmail, setIsSendingEmail] = useState(false);
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -147,14 +148,34 @@ export const Dashboard = (): JSX.Element => {
   return (
     <NinaPage>
       {showEmailBanner && !user?.emailVerified && (
-        <div className="mb-4 flex items-start gap-3 rounded-[20px] bg-nina-gold/20 px-4 py-3">
-          <AlertCircleIcon className="mt-0.5 h-5 w-5 shrink-0 text-nina-bordeaux" strokeWidth={2.5} />
+        <div className="mb-4 flex items-center gap-3 rounded-[20px] bg-nina-gold/20 px-4 py-3">
+          <AlertCircleIcon className="h-5 w-5 shrink-0 text-nina-bordeaux" strokeWidth={2.5} />
           <div className="flex-1">
             <p className="text-[14px] font-bold text-nina-bordeaux">Confirmez votre adresse e-mail</p>
-            <p className="mt-0.5 text-[13px] text-nina-bordeaux/80">
-              Votre adresse mail n'est toujours pas confirmée. Veuillez consulter votre boîte mail et cliquer sur le lien de confirmation.
+            <p className="text-[13px] text-nina-bordeaux/80">
+              Veuillez consulter votre boîte mail et cliquer sur le lien de confirmation.
             </p>
           </div>
+          <button
+            onClick={async () => {
+              setIsSendingEmail(true);
+              try {
+                await fetch("/api/auth/send-verification-email", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({}),
+                });
+              } catch (error) {
+                console.error("Erreur lors du renvoi du mail:", error);
+              } finally {
+                setIsSendingEmail(false);
+              }
+            }}
+            disabled={isSendingEmail}
+            className="shrink-0 whitespace-nowrap rounded-[12px] bg-nina-bordeaux px-3 py-1.5 text-[13px] font-semibold text-nina-card hover:bg-nina-bordeaux-ink disabled:opacity-50"
+          >
+            {isSendingEmail ? "Envoi…" : "Renvoyer"}
+          </button>
           <button onClick={() => setShowEmailBanner(false)} className="shrink-0 text-nina-bordeaux hover:text-nina-bordeaux-ink">
             <XIcon className="h-4 w-4" strokeWidth={2.5} />
           </button>

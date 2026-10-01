@@ -443,6 +443,9 @@ export async function createStripeCheckoutSession(input: {
   }
 
   if (plan === "trial") {
+    // Essai 7 jours: Stripe crée une souscription Starter avec trial_period_days=7
+    // Après 7j, Stripe facturera automatiquement le montant Starter (399 AED/mois)
+    // Configuration requise: Dashboard Stripe → Products → Starter Monthly → Billing
     params.set("subscription_data[trial_period_days]", "7");
   }
 
