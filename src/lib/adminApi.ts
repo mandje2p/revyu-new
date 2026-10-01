@@ -123,20 +123,29 @@ export type SubscriptionBucket = "active" | "trial" | "trial_expired" | "at_risk
 /** Classe un compte selon l'état de son abonnement Stripe. */
 export function subscriptionBucket(account: Pick<AdminAccount, "subscription_status" | "current_period_end" | "amount_cents">, now = Date.now()): SubscriptionBucket {
   const status = (account.subscription_status ?? "").trim();
+  const end = account.current_period_end ? Date.parse(account.current_period_end) : NaN;
+  const isEndDateValid = Number.isFinite(end);
+  const isExpired = isEndDateValid && end <= now;
+  const isRecentStart = isEndDateValid && now + 8 * 24 * 60 * 60 * 1000 >= end; // créé dans les 7 derniers jours
+
   if (!status) {
     // Cas spécial: montant = 0 → essai
     if (account.amount_cents === 0) return "trial";
+    // Ou essai avec prix du plan mais pas encore facturisé
+    if ((account.amount_cents === 39900 || account.amount_cents === 49900) && isRecentStart) return "trial";
     return "none";
   }
   if (status === "active") return "active";
   if (status === "trialing") {
-    const end = account.current_period_end ? Date.parse(account.current_period_end) : NaN;
-    return Number.isFinite(end) && end <= now ? "trial_expired" : "trial";
+    return isExpired ? "trial_expired" : "trial";
   }
   // Détecte aussi les essais quand amount_cents = 0 (même si status = inactive)
   if (status === "inactive" && account.amount_cents === 0) {
-    const end = account.current_period_end ? Date.parse(account.current_period_end) : NaN;
-    return Number.isFinite(end) && end <= now ? "trial_expired" : "trial";
+    return isExpired ? "trial_expired" : "trial";
+  }
+  // Essai non synchro: status=inactive mais avec prix plan et dates récentes
+  if (status === "inactive" && (account.amount_cents === 39900 || account.amount_cents === 49900) && isRecentStart) {
+    return isExpired ? "trial_expired" : "trial";
   }
   if (["past_due", "unpaid", "incomplete", "incomplete_expired"].includes(status)) return "at_risk";
   if (status === "canceled") return "canceled";
