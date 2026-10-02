@@ -18,6 +18,15 @@ export interface SignInPageProps {
   initialMode?: SignInMode;
 }
 
+function toAuthErrorMessage(error: unknown, mode: SignInMode): string {
+  const raw = error instanceof Error ? error.message : "";
+  if (/already exists|déjà/i.test(raw)) return "Un compte existe déjà avec cette adresse e-mail. Connectez-vous ou utilisez une autre adresse.";
+  if (/invalid credentials|incorrect|invalid email or password/i.test(raw)) return "E-mail ou mot de passe incorrect.";
+  if (/failed to fetch|network|load failed/i.test(raw)) return "Connexion impossible. Vérifiez votre réseau puis réessayez.";
+  if (raw && !/^Erreur \d+$|^HTTP \d+$|failed$/i.test(raw)) return raw;
+  return mode === "signup" ? "Impossible de créer le compte pour le moment. Réessayez." : "Connexion impossible pour le moment. Réessayez.";
+}
+
 /**
  * Page d'authentification en deux panneaux (marque / formulaire).
  *
@@ -95,6 +104,8 @@ export const SignInPage = ({
           setPassword("");
           setConfirmPassword("");
         }
+      } catch (error) {
+        setLocalError(toAuthErrorMessage(error, "signup"));
       } finally {
         setIsSubmitting(false);
       }
@@ -104,6 +115,8 @@ export const SignInPage = ({
     setIsSubmitting(true);
     try {
       await onSignIn(email, password, rememberMe);
+    } catch (error) {
+      setLocalError(toAuthErrorMessage(error, "signin"));
     } finally {
       setIsSubmitting(false);
     }

@@ -396,13 +396,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }): JSX.Element
    * await login("alice@example.com", "correct-horse-battery-staple", false);
    */
   const login = async (email: string, password: string, rememberMe = true) => {
-    setIsLoading(true);
-    try {
-      const response = await authAPI.login(email, password);
-      setUser(response.user);
-    } finally {
-      setIsLoading(false);
-    }
+    // Pas de `setIsLoading` ici : il remplacerait le formulaire par le loader global et ferait perdre le message d'erreur.
+    const response = await authAPI.login(email, password);
+    setUser(response.user);
   };
 
   /**
@@ -418,16 +414,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }): JSX.Element
    * await signup("alice@example.com", "S3cur3Passw0rd", "+33612345678", "Alice Martin");
    */
   const signup = async (email: string, password: string, phone: string, fullName: string) => {
-    setIsLoading(true);
-    try {
-      const trimmedFullName = fullName.trim();
-      const response = await authAPI.register(email, password, trimmedFullName, phone);
-      setUser(response.user);
-
-      return { hasActiveSession: true };
-    } finally {
-      setIsLoading(false);
-    }
+    const response = await authAPI.register(email, password, fullName.trim(), phone);
+    setUser(response.user);
+    return { hasActiveSession: true };
   };
 
   /**
