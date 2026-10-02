@@ -605,7 +605,25 @@ export const Onboarding = (): JSX.Element => {
     <div className="nina-scope min-h-screen bg-nina-bg p-3 md:h-[calc(100dvh-var(--imp-bar))] md:min-h-0 md:overflow-hidden md:p-4">
       <div className="mx-auto flex max-w-7xl flex-col gap-4 md:h-full md:flex-row">
         {/* Colonne gauche : marque + étapes */}
-        <aside className="flex w-full shrink-0 flex-col rounded-[28px] bg-nina-bordeaux p-6 text-nina-card md:w-[300px] md:overflow-y-auto">
+        {/* Mobile : bandeau compact pour laisser les champs visibles */}
+        <div className="flex shrink-0 flex-col gap-2.5 rounded-[22px] bg-nina-bordeaux px-4 py-3 text-nina-card md:hidden">
+          <div className="flex items-center justify-between gap-3">
+            <img src="/icons/ninalogo-png.png" alt="Nina" className="h-7 w-auto object-contain" />
+            <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-nina-tint/80">
+              Étape {stepIndex + 1} / {STEPS.length}
+            </p>
+          </div>
+          <div className="flex items-center gap-1.5" aria-label={`Étape ${stepIndex + 1} sur ${STEPS.length} : ${STEPS[stepIndex]?.title ?? ""}`}>
+            {STEPS.map((step, index) => (
+              <span
+                key={step.id}
+                className={`h-1.5 flex-1 rounded-full transition-colors ${index <= stepIndex ? "bg-nina-card" : "bg-white/15"}`}
+              />
+            ))}
+          </div>
+        </div>
+
+        <aside className="hidden w-[300px] shrink-0 flex-col overflow-y-auto rounded-[28px] bg-nina-bordeaux p-6 text-nina-card md:flex">
           <img src="/icons/ninalogo-png.png" alt="Nina" className="h-12 w-auto self-start object-contain" />
           <p className="mt-4 text-[14px] leading-relaxed text-nina-tint">
             Quelques étapes pour configurer votre établissement et lancer votre premier jeu.
