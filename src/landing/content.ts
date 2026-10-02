@@ -86,7 +86,7 @@ export const pricing = {
   id: "tarifs",
   eyebrow: "Tarifs",
   title: "Un prix simple, sans surprise.",
-  text: "Commencez gratuitement pendant 7 jours, sans carte bancaire. Passez ensuite à la formule qui vous ressemble.",
+  text: "Commencez gratuitement pendant 7 jours. Passez ensuite à la formule qui vous ressemble.",
   monthly: "Mensuel",
   yearly: "Annuel",
   yearlyBadge: "2 mois offerts",
@@ -177,13 +177,13 @@ export const chatbot = {
   leadFormTitle: "Laissez votre e-mail, l'équipe vous recontacte :",
   leadThanks: (email: string) =>
     `Merci ! L'équipe vous écrit très vite à ${email}. En attendant, vous pouvez créer votre jeu gratuitement : https://app.revyu.co/auth/signup`,
-  localFollowUp: "Vous pouvez l'essayer gratuitement 7 jours, sans carte bancaire.",
+  localFollowUp: "Vous pouvez l'essayer gratuitement pendant 7 jours.",
   localFallback:
     "Bonne question ! Laissez-moi votre e-mail ci-dessous et l'équipe vous répond rapidement. Vous pouvez aussi essayer Nina gratuitement 7 jours.",
   /** Réponses locales supplémentaires (mode sans IA). */
   extraAnswers: [
     { q: "Comment ça marche fonctionnement scanne roue", a: "Le client scanne un QR code, laisse un avis Google ou suit votre Instagram / TikTok, puis tourne la roue et gagne un cadeau à récupérer chez vous." },
-    { q: "Combien ça coûte prix tarif abonnement starter pro", a: "L'essai est gratuit 7 jours sans carte bancaire. Ensuite : Starter à 399 AED par mois (ou 3 990 AED par an) et Pro à 499 AED par mois (ou 4 990 AED par an)." },
+    { q: "Combien ça coûte prix tarif abonnement starter pro", a: "L'essai est gratuit pendant 7 jours. Ensuite : Starter à 399 AED par mois (ou 3 990 AED par an) et Pro à 499 AED par mois (ou 4 990 AED par an)." },
     { q: "Être rappelé rappel contact démo humain", a: "Avec plaisir : laissez votre e-mail ci-dessous et l'équipe vous recontacte." },
   ],
 };

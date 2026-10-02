@@ -176,7 +176,7 @@ export const cgv: LegalDocument = {
       title: "4. Formules et prix",
       paragraphs: ["Les formules proposées à la date des présentes sont :"],
       list: [
-        "Essai gratuit : 7 jours, sans carte bancaire et sans reconduction automatique.",
+        "Essai gratuit : 7 jours offerts. Sauf résiliation avant la fin de l'essai, l'abonnement se poursuit automatiquement sur la formule Starter mensuelle (399 AED par mois, sans engagement).",
         "Starter : 399 AED par mois sans engagement, ou 3 990 AED par an. Comprend l'accès à la plateforme et au QR code, la roue interactive, la collecte d'avis Google illimitée, le tableau de bord et les statistiques, et jusqu'à 50 réponses automatiques aux avis par mois.",
         "Pro : 499 AED par mois sans engagement, ou 4 990 AED par an. Comprend tout Starter et le support prioritaire via WhatsApp. Les réponses automatiques aux avis illimitées et le kit physique de 30 supports offert pour tout abonnement annuel seront disponibles prochainement.",
       ],

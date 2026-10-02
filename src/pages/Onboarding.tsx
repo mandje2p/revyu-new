@@ -61,7 +61,7 @@ const STEPS = [
   {
     id: "plans",
     title: "Plans",
-    subtitle: "Démarrez l'essai gratuit sans carte bancaire, ou choisissez Starter ou Pro, au mois ou à l'année.",
+    subtitle: "Démarrez l'essai gratuit, ou choisissez Starter ou Pro, au mois ou à l'année.",
   },
   { id: "summary", title: "Récap", subtitle: "Vérifiez votre activation puis accédez à votre espace Revyu." },
 ] as const;
@@ -183,7 +183,7 @@ function getFinalStepButtonLabel(isBillingConfirmed: boolean): string {
 
 
 /**
- * Indique si le code de plan correspond au Bronze (essai gratuit sans CB).
+ * Indique si le code de plan correspond à l'essai gratuit.
  *
  * @param {BillingPlanCode} planCode Code de plan.
  * @returns {boolean} `true` pour le plan trial (Bronze).
@@ -364,7 +364,7 @@ export const Onboarding = (): JSX.Element => {
     if (isBootstrapping) return;
     if (stepIndex < 4) return;
     if (stripeCallbackStatus === "cancelled") {
-      setError("L'activation a été annulée. Choisissez l'essai gratuit (sans CB), Starter ou Pro pour reprendre.");
+      setError("L'activation a été annulée. Choisissez l'essai gratuit, Starter ou Pro pour reprendre.");
       setStepIndex(4);
       return;
     }
@@ -883,7 +883,7 @@ export const Onboarding = (): JSX.Element => {
               <div className="flex h-full min-h-0 flex-col gap-4">
                 <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
                   <p className="text-[14px] text-nina-muted">
-                    L'essai démarre <strong className="text-nina-ink">sans carte bancaire</strong>. Starter et Pro ouvrent le paiement sécurisé Stripe au clic sur Valider.
+                    L'essai est gratuit pendant 7 jours. Le paiement est sécurisé par Stripe.
                   </p>
                   <SegmentedControl<BillingCycle>
                     ariaLabel="Cadence de facturation"
@@ -920,7 +920,7 @@ export const Onboarding = (): JSX.Element => {
                         type="button"
                         onClick={() => handlePlanSelection(plan.code)}
                         aria-pressed={isActive}
-                        aria-label={isTrial ? "Essai gratuit — sans carte bancaire, 7 jours" : `${plan.tierLabel} — ${plan.priceLabel}`}
+                        aria-label={isTrial ? "Essai gratuit — 7 jours" : `${plan.tierLabel} — ${plan.priceLabel}`}
                         disabled={isSubmitting}
                         className={`relative flex h-full min-h-[300px] flex-col rounded-[28px] p-6 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-70 ${
                           isActive ? "bg-nina-bordeaux text-nina-card" : "bg-nina-field text-nina-ink hover:bg-nina-sand"
@@ -930,11 +930,6 @@ export const Onboarding = (): JSX.Element => {
                           <Tag tone={isActive ? "neutral" : tier === "pro" ? "gold" : tier === "trial" ? "sage" : "sand"} className={isActive ? "bg-nina-card text-nina-bordeaux" : ""}>
                             {plan.badge}
                           </Tag>
-                          {isTrial ? (
-                            <Tag data-testid="onboarding-plan-no-card-badge" tone="sage">
-                              Sans CB
-                            </Tag>
-                          ) : null}
                         </div>
                         <p className="mt-5 font-display text-[34px] leading-none">{plan.tierLabel}</p>
                         <div className="mt-3">
@@ -974,7 +969,7 @@ export const Onboarding = (): JSX.Element => {
                           ))}
                         </ul>
                         <p className={`mt-auto pt-5 text-[13px] font-bold ${isActive ? "text-nina-tint" : "text-nina-bordeaux"}`}>
-                          {isActive ? (isTrial ? "Sélectionné · activation sans CB" : "Sélectionné · paiement Stripe") : "Choisir ce plan"}
+                          {isActive ? "Sélectionné" : "Choisir ce plan"}
                         </p>
                       </button>
                     );
@@ -1055,7 +1050,7 @@ export const Onboarding = (): JSX.Element => {
                   : "Enregistrement..."
                 : stepIndex === 4
                   ? isBronzePlanCode(selectedPlan.code)
-                    ? "Démarrer l'essai (sans CB)"
+                    ? "Démarrer l'essai gratuit"
                     : "Procéder au paiement"
                   : stepIndex === 5
                     ? getFinalStepButtonLabel(isBillingConfirmed)

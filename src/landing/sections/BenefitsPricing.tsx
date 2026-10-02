@@ -146,7 +146,7 @@ export const Pricing = (): JSX.Element => {
                   </p>
                 )}
                 <p className={`m-0 mt-1 text-[14px] font-semibold ${highlighted ? "text-nina-tint" : "text-nina-muted"}`}>
-                  {isTrial ? "7 jours, sans carte bancaire" : perMonth ? `soit ${formatAed(perMonth)} / mois` : "Sans engagement"}
+                  {isTrial ? "7 jours offerts" : perMonth ? `soit ${formatAed(perMonth)} / mois` : "Sans engagement"}
                 </p>
               </div>
               <ul className="m-0 mb-7 mt-5 flex flex-1 list-none flex-col gap-2.5 p-0">
