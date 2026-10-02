@@ -5,6 +5,7 @@ import { GooglePlaceSearchInput } from "../components/GooglePlaceSearchInput";
 import { Button, Field, Input, SegmentedControl, Select, Tag, Toggle } from "../components/nina";
 import { useAuth } from "../hooks/useAuth";
 import { useToast } from "../components/Toast";
+import { sendVerificationEmailOnce } from "../lib/verificationEmail";
 import {
   createCheckoutSession,
   getBillingPlanOptions,
@@ -552,30 +553,18 @@ export const Onboarding = (): JSX.Element => {
       writeBillingPlanPreference(window.localStorage, draft.billingPlan);
       clearPersistedOnboardingDraft(window.localStorage, user.id, context);
 
+      if (!user.emailVerified) {
+        await sendVerificationEmailOnce(user.id).catch((emailError) =>
+          console.error("Erreur lors de l'envoi du mail de confirmation:", emailError),
+        );
+      }
+
       try {
         await refreshProfile();
       } catch (refreshError) {
         console.error("Erreur lors de refreshProfile:", refreshError);
       }
 
-      // Envoyer l'email de confirmation à la fin de l'onboarding
-      try {
-        if (user?.id && session?.access_token) {
-          await fetch("/api/auth/send-verification-email", {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              Authorization: `Bearer ${session.access_token}`,
-            },
-            body: JSON.stringify({}),
-          });
-        }
-      } catch (emailError) {
-        console.error("Erreur lors de l'envoi du mail de confirmation:", emailError);
-        // On ne bloque pas l'onboarding si le mail ne s'envoie pas
-      }
-
-      console.log("Navigation vers:", redirectPath);
       navigate(redirectPath, { replace: true });
     } catch (nextError) {
       setError(nextError instanceof Error ? nextError.message : "Une erreur empêche de continuer l'onboarding.");

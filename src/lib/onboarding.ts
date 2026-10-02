@@ -19,7 +19,7 @@ import {
   type GameActionSettings,
   type GamePrizeSettings,
 } from "./adminGame";
-import { parseBillingPlanCode, BILLING_PLAN_STORAGE_KEY, type BillingPlanCode } from "./billing";
+import { parseBillingPlanCode, BILLING_PLAN_STORAGE_KEY, isOnboardingBillingStatus, loadBillingSnapshot, type BillingPlanCode } from "./billing";
 
 export type OnboardingBusinessDraft = {
   name: string;
@@ -532,6 +532,11 @@ export async function resolveLegacyOnboardingCompletion(
 
     const configs = await loadOrgBusinessConfigsForOrg(client, context.orgId);
     if (!isLegacyOnboardingConfigured(configs, context.snapshot)) {
+      return { isConfigured: false, completedAt: null };
+    }
+    // Sans abonnement confirmé, l'utilisateur est en cours d'onboarding : il doit encore choisir un plan.
+    const billing = await loadBillingSnapshot(client, user).catch(() => null);
+    if (!billing || !isOnboardingBillingStatus(billing)) {
       return { isConfigured: false, completedAt: null };
     }
 

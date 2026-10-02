@@ -2,6 +2,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AdminGameSnapshot } from "./adminGame";
 import type { AuthUser } from "./dbClient";
 
+vi.mock("./billing", async () => {
+  const actual = await vi.importActual<typeof import("./billing")>("./billing");
+  return { ...actual, loadBillingSnapshot: vi.fn() };
+});
+
 vi.mock("./org", () => ({
   ensureDefaultOrgForUser: vi.fn(),
 }));
@@ -463,12 +468,46 @@ describe("onboarding helpers", () => {
       tripadvisorUrl: null,
     });
 
+    const billingModule = (await import("./billing")) as any;
+    billingModule.loadBillingSnapshot.mockResolvedValue({ subscriptionStatus: "trialing", checkoutSessionId: null, checkoutCompletedAt: null });
+
     const result = await resolveLegacyOnboardingCompletion(client, user, window.localStorage);
 
     expect(result.isConfigured).toBe(true);
     expect(result.completedAt).toMatch(/^20/);
     expect(update).toHaveBeenCalledWith({ onboarding_completed_at: result.completedAt });
     expect(eq).toHaveBeenCalledWith("id", "user-1");
+  });
+
+  it("ne termine pas l'onboarding d'un compte configuré sans abonnement confirmé", async () => {
+    const orgModule = (await import("./org")) as any;
+    const gamesModule = (await import("./gamesBootstrap")) as any;
+    const adminGameModule = (await import("./adminGame")) as any;
+    const orgConfigsModule = (await import("./orgConfigs")) as any;
+    const billingModule = (await import("./billing")) as any;
+    const update = vi.fn();
+    const client = { from: vi.fn(() => ({ update })) } as any;
+    orgModule.ensureDefaultOrgForUser.mockResolvedValue("org-1");
+    gamesModule.ensureDefaultGameForOrg.mockResolvedValue("game-1");
+    adminGameModule.loadSelectedGameSnapshot.mockResolvedValue({ ...snapshot, configVersion: 3 });
+    orgConfigsModule.loadOrgBusinessConfigsForOrg.mockResolvedValue({
+      name: "Revyu Café",
+      address: "Paris",
+      phone: "+33612345678",
+      defaultLanguage: "fr",
+      placeId: "ChIJ123",
+      reviewUrl: "https://search.google.com/local/writereview?placeid=ChIJ123",
+      instagramUrl: null,
+      facebookUrl: null,
+      tiktokUrl: null,
+      tripadvisorUrl: null,
+    });
+    billingModule.loadBillingSnapshot.mockResolvedValue({ subscriptionStatus: "inactive", checkoutSessionId: null, checkoutCompletedAt: null });
+
+    const result = await resolveLegacyOnboardingCompletion(client, user, window.localStorage);
+
+    expect(result.isConfigured).toBe(false);
+    expect(update).not.toHaveBeenCalled();
   });
 
   it("sauvegarde les étapes business, Google et réseaux sociaux", async () => {

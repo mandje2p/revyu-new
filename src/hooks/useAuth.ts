@@ -22,6 +22,7 @@ const GOOGLE_AUTH_ERRORS: Record<string, string> = {
 import { ensureDefaultOrgForUser } from "../lib/org";
 import { clearGamesStorage, ensureDefaultGameForOrg, seedGamesStorage } from "../lib/gamesBootstrap";
 import { resolveLegacyOnboardingCompletion } from "../lib/onboarding";
+import { sendVerificationEmailOnce } from "../lib/verificationEmail";
 import { db } from "../lib/dbClient";
 
 /**
@@ -318,6 +319,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }): JSX.Element
         );
         if (legacyCompletion.isConfigured) {
           nextProfile.onboarding_completed_at = legacyCompletion.completedAt ?? new Date().toISOString();
+          if (user.emailVerified === false) {
+            void sendVerificationEmailOnce(user.id).catch((error) => console.error("verification email", error));
+          }
         }
       }
 
