@@ -127,7 +127,7 @@ export const Layout = (): JSX.Element => {
               data-testid="authenticated-shell-scroll-region"
               className="mx-auto h-full max-w-[1500px] overflow-y-auto overscroll-contain lg:pt-8"
             >
-              <div key={location.pathname} className="min-h-full pb-[15px]">
+              <div key={location.pathname} className="min-h-full pb-[15px] lg:pr-6">
                 <Outlet />
               </div>
             </div>
