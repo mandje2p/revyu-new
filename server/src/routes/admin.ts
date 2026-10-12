@@ -6,6 +6,37 @@ import { refreshSubscriptionFromStripe } from "./vendor/stripe/stripeBilling.js"
 import { randomUUID } from "crypto";
 import { isSmtpConfigured, resolveFrontendOrigin, sendMail } from "../lib/mailer.js";
 import { buildReminderEmail } from "../emails/reminder.js";
+import { buildInvitationEmail } from "../emails/auth.js";
+import { createAuthToken } from "../lib/authTokens.js";
+import { createUserAccount } from "../lib/accounts.js";
+import bcrypt from "bcryptjs";
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const INVITE_TTL_MS = 7 * DAY_MS;
+const MAX_TEST_DAYS = 365;
+
+/** Durée de test valide (1 à 365 jours) ou null. */
+function parseTestDays(value: unknown): number | null {
+  const days = Math.round(Number(value));
+  return Number.isFinite(days) && days >= 1 && days <= MAX_TEST_DAYS ? days : null;
+}
+
+/**
+ * Formule « Test » : accès complet sans Stripe pendant `days` jours (statut `trialing`).
+ * À l'échéance, le compte passe en « essai expiré » : l'app se bloque et invite à payer.
+ */
+async function applyTestPlan(orgId: string, days: number): Promise<Date> {
+  const endsAt = new Date(Date.now() + days * DAY_MS);
+  await query(
+    `INSERT INTO org_billing_subscriptions
+       (id, org_id, plan_name, subscription_status, billing_interval, cancel_at_period_end, amount_cents, currency, current_period_end, next_billing_at, created_at)
+     VALUES (?, ?, 'Test', 'trialing', 'month', 0, 0, 'aed', ?, NULL, NOW())
+     ON DUPLICATE KEY UPDATE plan_name = 'Test', subscription_status = 'trialing', billing_interval = 'month',
+       cancel_at_period_end = 0, amount_cents = 0, current_period_end = VALUES(current_period_end), next_billing_at = NULL`,
+    [randomUUID(), orgId, endsAt],
+  );
+  return endsAt;
+}
 
 /**
  * Espace super admin : liste de tous les comptes clients du SaaS (infos, établissement,
@@ -158,6 +189,61 @@ router.post("/admin/impersonate", async (req, res) => {
 const REMINDER_COOLDOWN_MS = 24 * 60 * 60 * 1000;
 
 /** Relance un client par e-mail : fin d'inscription, ou lancement du jeu si l'onboarding est terminé. */
+/**
+ * Crée un compte client depuis l'admin : e-mail confirmé d'office, formule « Test » optionnelle
+ * (durée en jours) et lien d'invitation pour que le client choisisse son mot de passe.
+ */
+router.post("/admin/accounts", async (req, res) => {
+  try {
+    const admin = (req as AuthRequest).user!;
+    const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
+    const fullName = typeof req.body?.fullName === "string" ? req.body.fullName.trim() : "";
+    const phone = typeof req.body?.phone === "string" ? req.body.phone.trim() : "";
+    const sendInvite = req.body?.sendInvite !== false;
+    const hasTest = req.body?.testDays != null && req.body?.testDays !== "";
+    const testDays = hasTest ? parseTestDays(req.body.testDays) : null;
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: "Adresse e-mail invalide" });
+    if (hasTest && !testDays) return res.status(400).json({ error: `Durée du test invalide (1 à ${MAX_TEST_DAYS} jours)` });
+    if (await queryOne("SELECT id FROM users WHERE LOWER(email) = ?", [email])) {
+      return res.status(409).json({ error: "Un compte existe déjà avec cette adresse e-mail" });
+    }
+
+    // Mot de passe aléatoire jamais communiqué : le client choisit le sien via le lien d'invitation.
+    const { userId } = await createUserAccount({
+      email,
+      passwordHash: await bcrypt.hash(randomUUID(), 10),
+      name: fullName || null,
+      phone: phone || null,
+      emailVerified: true,
+    });
+
+    let currentPeriodEnd: string | null = null;
+    if (testDays) {
+      const membership = (await queryOne("SELECT org_id FROM memberships WHERE user_id = ? LIMIT 1", [userId])) as { org_id: string } | null;
+      if (membership) currentPeriodEnd = (await applyTestPlan(membership.org_id, testDays)).toISOString();
+    }
+
+    const origin = resolveFrontendOrigin(req.headers);
+    const inviteUrl = origin ? `${origin}/auth/reset-password?token=${await createAuthToken(userId, "reset", INVITE_TTL_MS)}` : null;
+    let inviteSent = false;
+    if (sendInvite && inviteUrl && isSmtpConfigured()) {
+      try {
+        await sendMail({ to: email, ...buildInvitationEmail(inviteUrl, { name: fullName, testDays }) });
+        inviteSent = true;
+      } catch (error) {
+        console.error("admin/accounts invitation", error);
+      }
+    }
+
+    console.log(`[admin] ${admin.email} a créé le compte ${email}${testDays ? ` (test ${testDays} j)` : ""}`);
+    res.status(201).json({ ok: true, userId, currentPeriodEnd, inviteUrl, inviteSent });
+  } catch (error) {
+    console.error("admin/accounts create", error);
+    res.status(500).json({ error: "Impossible de créer le compte" });
+  }
+});
+
 router.post("/admin/accounts/:id/reminder", async (req, res) => {
   try {
     const admin = (req as AuthRequest).user!;
@@ -201,10 +287,14 @@ router.post("/admin/accounts/:id/subscription", async (req, res) => {
     const { planName, subscriptionStatus, amountCents, billingInterval } = req.body;
 
     // Valider les inputs
-    if (!["Essai", "Starter", "Pro"].includes(planName)) {
+    if (!["Essai", "Starter", "Pro", "Test"].includes(planName)) {
       return res.status(400).json({ error: "Plan invalide" });
     }
-    if (!["trialing", "active", "inactive", "canceled"].includes(subscriptionStatus)) {
+    const testDays = planName === "Test" ? parseTestDays(req.body.testDays) : null;
+    if (planName === "Test" && !testDays) {
+      return res.status(400).json({ error: `Durée du test invalide (1 à ${MAX_TEST_DAYS} jours)` });
+    }
+    if (planName !== "Test" && !["trialing", "active", "inactive", "canceled"].includes(subscriptionStatus)) {
       return res.status(400).json({ error: "Statut invalide" });
     }
 
@@ -216,6 +306,12 @@ router.post("/admin/accounts/:id/subscription", async (req, res) => {
 
     if (!orgId?.org_id) {
       return res.status(404).json({ error: "Organisation client introuvable" });
+    }
+
+    if (testDays) {
+      const endsAt = await applyTestPlan(orgId.org_id, testDays);
+      console.log(`[admin] ${admin.email} a ouvert un test de ${testDays} j pour ${userId} (fin ${endsAt.toISOString()})`);
+      return res.json({ ok: true, currentPeriodEnd: endsAt.toISOString() });
     }
 
     // Updater org_billing_subscriptions

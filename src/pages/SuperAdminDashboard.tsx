@@ -16,9 +16,11 @@ import {
   type SubscriptionBucket,
 } from "../lib/adminApi";
 
-const BUCKET_ORDER: SubscriptionBucket[] = ["active", "trial", "trial_expired", "at_risk", "canceled", "none"];
+const BUCKET_ORDER: SubscriptionBucket[] = ["active", "test", "test_expired", "trial", "trial_expired", "at_risk", "canceled", "none"];
 const BUCKET_BAR: Record<SubscriptionBucket, string> = {
   active: "bg-nina-sage",
+  test: "bg-nina-star",
+  test_expired: "bg-[#D92D20]",
   trial: "bg-nina-star",
   trial_expired: "bg-nina-bordeaux",
   at_risk: "bg-nina-bordeaux",
@@ -40,7 +42,7 @@ export function SuperAdminDashboard(): JSX.Element {
     const mrr = accounts.reduce((sum, account) => sum + monthlyRevenueCents(account), 0);
     const watch = accounts.filter((account) => {
       const bucket = subscriptionBucket(account);
-      return bucket === "trial_expired" || bucket === "at_risk" || !account.email_verified_at || !account.onboarding_completed_at;
+      return bucket === "trial_expired" || bucket === "test_expired" || bucket === "at_risk" || !account.email_verified_at || !account.onboarding_completed_at;
     });
     return { byBucket, mrr, watch };
   }, [accounts]);
@@ -50,7 +52,7 @@ export function SuperAdminDashboard(): JSX.Element {
   const total = accounts.length;
   const watchReason = (account: (typeof accounts)[number]) => {
     const bucket = subscriptionBucket(account);
-    if (bucket === "trial_expired" || bucket === "at_risk") return SUBSCRIPTION_BUCKET_LABELS[bucket];
+    if (bucket === "trial_expired" || bucket === "test_expired" || bucket === "at_risk") return SUBSCRIPTION_BUCKET_LABELS[bucket];
     if (!account.email_verified_at) return "E-mail non confirmé";
     return "Onboarding non terminé";
   };

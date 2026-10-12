@@ -2,7 +2,7 @@ import { Router } from "express";
 import bcrypt from "bcryptjs";
 import { query, queryOne } from "../lib/db.js";
 import { generateToken, authMiddleware, AuthRequest } from "../middleware/auth.js";
-import { createHash, randomBytes, randomUUID } from "crypto";
+import { consumeAuthToken, createAuthToken } from "../lib/authTokens.js";
 import { resolveFrontendOrigin, sendMail } from "../lib/mailer.js";
 import { buildResetPasswordEmail, buildVerifyEmail } from "../emails/auth.js";
 import { isSuperAdminAccount } from "../lib/superAdmin.js";
@@ -15,39 +15,9 @@ const router = Router();
 router.use("/google", googleAuthRoutes);
 
 type Headers = Record<string, string | string[] | undefined>;
-type TokenType = "verify" | "reset";
-
 const VERIFY_TTL_MS = 24 * 60 * 60 * 1000;
 const RESET_TTL_MS = 60 * 60 * 1000;
 const RESEND_COOLDOWN_MS = 60 * 1000;
-
-const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
-
-/** Crée un lien à usage unique (seul le hash est stocké) et invalide les précédents du même type. */
-async function createAuthToken(userId: string, type: TokenType, ttlMs: number): Promise<string> {
-  const token = randomBytes(32).toString("hex");
-  await query("UPDATE auth_tokens SET used_at = NOW() WHERE user_id = ? AND type = ? AND used_at IS NULL", [userId, type]);
-  await query("INSERT INTO auth_tokens (id, user_id, type, token_hash, expires_at) VALUES (?, ?, ?, ?, ?)", [
-    randomUUID(),
-    userId,
-    type,
-    hashToken(token),
-    new Date(Date.now() + ttlMs),
-  ]);
-  return token;
-}
-
-/** Consomme un lien (une seule fois, avant expiration) et renvoie l'utilisateur concerné. */
-async function consumeAuthToken(token: string, type: TokenType): Promise<string | null> {
-  const hash = hashToken(token);
-  const result = (await query(
-    "UPDATE auth_tokens SET used_at = NOW() WHERE token_hash = ? AND type = ? AND used_at IS NULL AND expires_at > NOW()",
-    [hash, type],
-  )) as { affectedRows?: number };
-  if (!result?.affectedRows) return null;
-  const row = (await queryOne("SELECT user_id FROM auth_tokens WHERE token_hash = ?", [hash])) as { user_id: string } | null;
-  return row?.user_id ?? null;
-}
 
 async function sendVerificationEmail(userId: string, email: string, headers: Headers): Promise<void> {
   const origin = resolveFrontendOrigin(headers);

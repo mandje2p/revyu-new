@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
-import { DownloadIcon, RefreshCwIcon, SearchIcon, UsersIcon } from "lucide-react";
+import { DownloadIcon, RefreshCwIcon, SearchIcon, UserPlusIcon, UsersIcon } from "lucide-react";
 import { Button, Card, EmptyState, NinaPage, PageHeader, Select, ninaInputClasses } from "../components/nina";
 import {
   AccountAvatar,
@@ -11,6 +11,7 @@ import {
   accountDisplayName,
   useAdminAccounts,
 } from "../components/admin/AdminShared";
+import { CreateAccountModal } from "../components/admin/CreateAccountModal";
 import { useStaggeredReveal } from "../hooks/useStaggeredReveal";
 import { useAuth } from "../hooks/useAuth";
 import { isSuperAdminUser } from "../lib/superAdmin";
@@ -26,6 +27,15 @@ import {
   type AdminAccount,
   type SubscriptionBucket,
 } from "../lib/adminApi";
+
+/** « Test · jusqu'au 12 nov. 2026 », « Test expiré le … » ou « Starter · jusqu'au … ». */
+function subscriptionPeriodLabel(account: AdminAccount): string {
+  const bucket = subscriptionBucket(account);
+  const end = account.current_period_end ? formatAdminDate(account.current_period_end) : null;
+  if (bucket === "test") return end ? `Test · jusqu'au ${end}` : "Test";
+  if (bucket === "test_expired") return end ? `Test expiré le ${end}` : "Test expiré";
+  return `${account.plan_name ? `${account.plan_name} · ` : ""}${end ? `jusqu'au ${end}` : "—"}`;
+}
 
 const csvCell = (value: unknown) => `"${String(value ?? "").replace(/"/g, '""')}"`;
 
@@ -64,6 +74,7 @@ export function SuperAdminUsers(): JSX.Element {
   const [search, setSearch] = useState("");
   const [bucket, setBucket] = useState<SubscriptionBucket | "all">("all");
   const [stage, setStage] = useState<AccountStageKey | "all">("all");
+  const [showCreate, setShowCreate] = useState(false);
 
   // Entonnoir : nombre de comptes par étape (sur tous les comptes, indépendamment des filtres).
   const stageCounts = useMemo(() => {
@@ -103,9 +114,13 @@ export function SuperAdminUsers(): JSX.Element {
               <RefreshCwIcon className={`h-4 w-4 ${isLoading ? "animate-spin" : ""}`} strokeWidth={2.5} />
               Actualiser
             </Button>
-            <Button onClick={() => exportCsv(visible)} disabled={visible.length === 0}>
+            <Button variant="secondary" onClick={() => exportCsv(visible)} disabled={visible.length === 0}>
               <DownloadIcon className="h-4 w-4" strokeWidth={2.5} />
               Exporter CSV
+            </Button>
+            <Button onClick={() => setShowCreate(true)}>
+              <UserPlusIcon className="h-4 w-4" strokeWidth={2.5} />
+              Créer un utilisateur
             </Button>
           </>
         }
@@ -226,8 +241,7 @@ export function SuperAdminUsers(): JSX.Element {
                   <div className="min-w-0">
                     <SubscriptionTag account={account} />
                     <div className="mt-1 truncate text-[13px] text-nina-muted">
-                      {account.plan_name ? `${account.plan_name} · ` : ""}
-                      {account.current_period_end ? `jusqu'au ${formatAdminDate(account.current_period_end)}` : "—"}
+                      {subscriptionPeriodLabel(account)}
                     </div>
                   </div>
                   <div className="text-[13px] text-nina-muted">
@@ -251,6 +265,12 @@ export function SuperAdminUsers(): JSX.Element {
           </>
         )}
       </Card>
+      <CreateAccountModal
+        open={showCreate}
+        onClose={() => setShowCreate(false)}
+        onCreated={() => void reload()}
+        onOpenAccount={(userId) => navigate(superAdminAccountPath(userId))}
+      />
     </NinaPage>
   );
 }

@@ -8,6 +8,7 @@ import { useStaggeredReveal } from "../hooks/useStaggeredReveal";
 import { useAuth } from "../hooks/useAuth";
 import { useToast } from "../components/Toast";
 import { isSuperAdminUser } from "../lib/superAdmin";
+import { API_BASE_URL } from "../lib/apiClient";
 import { DASHBOARD_PATH, SUPER_ADMIN_USERS_PATH } from "../lib/routes";
 import {
   ACCOUNT_STAGES,
@@ -16,7 +17,6 @@ import {
   formatAdminDate,
   formatEuros,
   subscriptionBucket,
-  SUBSCRIPTION_BUCKET_LABELS,
   type AdminAccountDetail,
 } from "../lib/adminApi";
 
@@ -49,6 +49,7 @@ export function SuperAdminAccount(): JSX.Element {
     subscriptionStatus: "inactive",
     amountCents: null as number | null,
     billingInterval: "month",
+    testDays: "14",
   });
 
   useEffect(() => {
@@ -63,6 +64,7 @@ export function SuperAdminAccount(): JSX.Element {
           // Initialiser le formulaire avec les données actuelles
           setSubscriptionForm({
             planName: next.account.plan_name ?? "Starter",
+            testDays: "14",
             subscriptionStatus: next.account.subscription_status ?? "inactive",
             amountCents: next.account.amount_cents ?? null,
             billingInterval: next.account.billing_interval ?? "month",
@@ -79,13 +81,13 @@ export function SuperAdminAccount(): JSX.Element {
     if (!detail?.account.id || !session?.access_token) return;
     setIsUpdatingSubscription(true);
     try {
-      const response = await fetch(`/api/admin/accounts/${detail.account.id}/subscription`, {
+      const response = await fetch(`${API_BASE_URL}/api/admin/accounts/${detail.account.id}/subscription`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${session.access_token}`,
         },
-        body: JSON.stringify(subscriptionForm),
+        body: JSON.stringify({ ...subscriptionForm, testDays: Number(subscriptionForm.testDays) }),
       });
       if (!response.ok) {
         const data = (await response.json()) as { error?: string };
@@ -109,7 +111,7 @@ export function SuperAdminAccount(): JSX.Element {
     if (!detail?.account.id || !session?.access_token) return;
     setIsDeletingAccount(true);
     try {
-      const response = await fetch(`/api/admin/accounts/${detail.account.id}`, {
+      const response = await fetch(`${API_BASE_URL}/api/admin/accounts/${detail.account.id}`, {
         method: "DELETE",
         headers: {
           "Content-Type": "application/json",
@@ -156,7 +158,11 @@ export function SuperAdminAccount(): JSX.Element {
 
   const { account, games } = detail;
   const bucket = subscriptionBucket(account);
+  const isTest = bucket === "test" || bucket === "test_expired";
   const isTrial = bucket === "trial" || bucket === "trial_expired";
+  const isTestForm = subscriptionForm.planName === "Test";
+  const testDaysValue = Math.round(Number(subscriptionForm.testDays));
+  const isTestDaysValid = Number.isFinite(testDaysValue) && testDaysValue >= 1 && testDaysValue <= 365;
   const business = (detail.business ?? {}) as Record<string, unknown>;
   const currentStage = ACCOUNT_STAGES.findIndex((stage) => stage.key === accountStageKey(account));
   // Jalons du parcours, avec la date à laquelle chacun a été franchi.
@@ -274,6 +280,7 @@ export function SuperAdminAccount(): JSX.Element {
                 onClick={() => {
                   setSubscriptionForm({
                     planName: account.plan_name ?? "Starter",
+                    testDays: "14",
                     subscriptionStatus: account.subscription_status ?? "inactive",
                     amountCents: account.amount_cents ?? null,
                     billingInterval: account.billing_interval ?? "month",
@@ -292,13 +299,15 @@ export function SuperAdminAccount(): JSX.Element {
           <div className="space-y-2">
             <InfoRow
               label="Formule"
-              value={isTrial ? `Essai ${account.plan_name ?? "Starter"}` : account.plan_name}
+              value={isTest ? "Test" : isTrial ? `Essai ${account.plan_name ?? "Starter"}` : account.plan_name}
             />
-            <InfoRow label="Statut" value={SUBSCRIPTION_BUCKET_LABELS[bucket]} />
+            <InfoRow label="Statut" value={<SubscriptionTag account={account} />} />
             <InfoRow
               label="Montant"
               value={
-                account.amount_cents == null
+                isTest
+                  ? "Gratuit pendant le test"
+                  : account.amount_cents == null
                   ? null
                   : isTrial
                     ? account.amount_cents > 0
@@ -307,7 +316,7 @@ export function SuperAdminAccount(): JSX.Element {
                     : `${formatEuros(account.amount_cents, account.currency ?? "aed")} / ${account.billing_interval === "year" ? "an" : "mois"}`
               }
             />
-            <InfoRow label={isTrial ? "Fin de l'essai" : "Fin de période"} value={formatAdminDate(account.current_period_end)} />
+            <InfoRow label={isTest ? "Fin du test" : isTrial ? "Fin de l'essai" : "Fin de période"} value={formatAdminDate(account.current_period_end)} />
             <InfoRow label="Résiliation prévue" value={account.cancel_at_period_end ? "Oui" : "Non"} />
             <InfoRow label="Dernière facture" value={account.latest_invoice_status} />
             <InfoRow label="Client Stripe" value={account.stripe_customer_id} />
@@ -343,7 +352,7 @@ export function SuperAdminAccount(): JSX.Element {
             <Button onClick={() => setShowEditSubscription(false)} variant="secondary" disabled={isUpdatingSubscription}>
               Annuler
             </Button>
-            <Button onClick={handleUpdateSubscription} disabled={isUpdatingSubscription}>
+            <Button onClick={handleUpdateSubscription} disabled={isUpdatingSubscription || (isTestForm && !isTestDaysValid)}>
               {isUpdatingSubscription ? "Enregistrement…" : "Enregistrer"}
             </Button>
           </div>
@@ -359,9 +368,30 @@ export function SuperAdminAccount(): JSX.Element {
                 <option value="Essai">Essai (7 jours)</option>
                 <option value="Starter">Starter</option>
                 <option value="Pro">Pro</option>
+                <option value="Test">Test (essai de l'app, durée au choix)</option>
               </Select>
             </div>
 
+            {isTestForm ? (
+              <div>
+                <label className="block text-[14px] font-semibold text-nina-brown mb-1.5">Durée du test (jours)</label>
+                <Input
+                  type="number"
+                  min={1}
+                  max={365}
+                  value={subscriptionForm.testDays}
+                  onChange={(e) => setSubscriptionForm({ ...subscriptionForm, testDays: e.target.value })}
+                />
+                <p className="mt-1 text-[12px] text-nina-muted">
+                  {isTestDaysValid
+                    ? `Accès complet jusqu'au ${formatAdminDate(new Date(Date.now() + testDaysValue * 86_400_000).toISOString(), true)}, sans carte bancaire. Ensuite l'app se bloque et invite le client à payer.`
+                    : "Entre 1 et 365 jours."}
+                </p>
+              </div>
+            ) : null}
+
+            {isTestForm ? null : (
+              <>
             <div>
               <label className="block text-[14px] font-semibold text-nina-brown mb-1.5">Statut</label>
               <Select
@@ -396,6 +426,8 @@ export function SuperAdminAccount(): JSX.Element {
                 <option value="year">Annuel</option>
               </Select>
             </div>
+              </>
+            )}
           </div>
         </Modal>
 

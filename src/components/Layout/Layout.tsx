@@ -2,7 +2,11 @@ import { MenuIcon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { Sidebar } from "./Sidebar";
-import { DASHBOARD_PATH } from "../../lib/routes";
+import { DASHBOARD_PATH, SUPER_ADMIN_PATH } from "../../lib/routes";
+import { useAuth } from "../../hooks/useAuth";
+import { useBillingAccess } from "../../hooks/useBillingAccess";
+import { isSuperAdminUser } from "../../lib/superAdmin";
+import { TrialExpiredGate } from "../billing/TrialExpiredGate";
 
 const MOBILE_ROUTE_TITLES: Array<{ match: (pathname: string) => boolean; label: string }> = [
   { match: (pathname) => pathname === DASHBOARD_PATH, label: "Tableau de bord" },
@@ -44,6 +48,15 @@ export const Layout = (): JSX.Element => {
     () => MOBILE_ROUTE_TITLES.find((entry) => entry.match(location.pathname))?.label ?? "Revyu",
     [location.pathname],
   );
+
+  const { user } = useAuth();
+  const billing = useBillingAccess();
+  // Essai / formule Test terminé sans paiement : tout est bloqué sauf les paramètres (où l'on paie).
+  const isBlocked =
+    billing.isTrialExpired &&
+    !isSuperAdminUser(user) &&
+    !location.pathname.startsWith("/settings") &&
+    !location.pathname.startsWith(SUPER_ADMIN_PATH);
 
   // Toutes les pages connectées (y compris le super admin) partagent la sidebar.
   const isDashboardRoute = false;
@@ -128,7 +141,7 @@ export const Layout = (): JSX.Element => {
               className="mx-auto h-full max-w-[1500px] overflow-y-auto overscroll-contain lg:pt-8"
             >
               <div key={location.pathname} className="min-h-full pb-[15px] lg:pr-6">
-                <Outlet />
+                {isBlocked ? <TrialExpiredGate endedAt={billing.snapshot?.currentPeriodEnd ?? null} /> : <Outlet />}
               </div>
             </div>
           </div>

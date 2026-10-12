@@ -61,3 +61,25 @@ export function buildResetPasswordEmail(url: string): { subject: string; html: s
     }),
   };
 }
+
+/** Compte créé par l'équipe Nina : le client choisit son mot de passe via le lien, puis configure son établissement. */
+export function buildInvitationEmail(
+  url: string,
+  input: { name?: string | null; testDays?: number | null },
+): { subject: string; html: string; text: string } {
+  const greeting = input.name?.trim() ? `Bonjour ${input.name.trim()}, ` : "Bonjour, ";
+  const trial = input.testDays
+    ? ` Vous bénéficiez d'un accès d'essai de ${input.testDays} jour${input.testDays > 1 ? "s" : ""} pour découvrir l'application.`
+    : "";
+  return {
+    subject: "Votre compte Nina est prêt",
+    ...buildAuthEmail({
+      badge: "Invitation",
+      title: "Votre compte Nina est prêt",
+      intro: `${greeting}l'équipe Nina vient de créer votre compte.${trial} Choisissez votre mot de passe pour vous connecter et configurer votre établissement.`,
+      buttonLabel: "Choisir mon mot de passe",
+      url,
+      note: "Ce lien est valable 7 jours et ne peut servir qu'une fois. Passé ce délai, utilisez « Mot de passe oublié » sur la page de connexion.",
+    }),
+  };
+}

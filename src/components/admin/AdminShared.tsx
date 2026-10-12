@@ -42,8 +42,10 @@ export function useAdminAccounts(enabled = true) {
   return { accounts, isLoading, error, reload };
 }
 
-const BUCKET_TONES: Record<SubscriptionBucket, "sage" | "gold" | "tint" | "neutral"> = {
+const BUCKET_TONES: Record<SubscriptionBucket, "sage" | "gold" | "tint" | "neutral" | "danger"> = {
   active: "sage",
+  test: "gold",
+  test_expired: "danger",
   trial: "gold",
   trial_expired: "tint",
   at_risk: "tint",

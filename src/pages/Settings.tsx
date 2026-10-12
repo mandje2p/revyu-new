@@ -24,6 +24,7 @@ import {
   getBillingIntervalLabel,
   getBillingPlanOptions,
   getBillingStatusLabel,
+  formatBillingDateLabel,
   getBillingStatusTone,
   loadBillingSnapshot,
   readBillingPlanPreference,
@@ -406,6 +407,8 @@ export const Settings = (): JSX.Element => {
     [billingSnapshot.billingInterval],
   );
   const hasPortalAccess = Boolean(billingSnapshot.stripeCustomerId);
+  // Formule « Test » ouverte par l'équipe Nina : pas de facturation, seulement une date de fin.
+  const isTestPlan = billingSnapshot.planName === "Test" && billingSnapshot.subscriptionStatus === "trialing";
   const billingAccess = useMemo(
     () => resolveBillingAccessState(billingSnapshot),
     [billingSnapshot],
@@ -463,7 +466,7 @@ export const Settings = (): JSX.Element => {
           <>
             <Tag tone="gold" icon={<SparklesIcon className="h-3.5 w-3.5" strokeWidth={2.5} />}>
               Plan {billingSnapshot.planName}
-              {billingIntervalLabel ? ` ${billingIntervalLabel.toLowerCase()}` : ""}
+              {billingIntervalLabel && !isTestPlan ? ` ${billingIntervalLabel.toLowerCase()}` : ""}
             </Tag>
             <Tag tone={statusTagTone}>{billingAccess.isTrialExpired ? t("settings.billing.trialExpired") : statusLabel}</Tag>
           </>
@@ -552,25 +555,41 @@ export const Settings = (): JSX.Element => {
               </span>
             </div>
             <p className="mt-4 font-display text-[28px] leading-tight" data-testid="settings-current-offer">
-              {billingAccess.isTrialExpired ? t("settings.billing.trialExpired") : `${billingSnapshot.planName} · ${billingIntervalLabel}`}
+              {billingAccess.isTrialExpired
+                ? t("settings.billing.trialExpired")
+                : isTestPlan
+                  ? `Test · jusqu'au ${formatBillingDateLabel(billingSnapshot.currentPeriodEnd)}`
+                  : `${billingSnapshot.planName} · ${billingIntervalLabel}`}
             </p>
             <p className="mt-1 text-[14px] text-nina-tint">
               {billingAccess.isTrialExpired
                 ? t("settings.billing.trialEndedMessage")
-                : billingSnapshot.cancelAtPeriodEnd
+                : isTestPlan
+                  ? "Accès complet offert pour tester Nina, sans carte bancaire."
+                  : billingSnapshot.cancelAtPeriodEnd
                   ? t("settings.billing.cancelledAtPeriodEnd")
                   : t("settings.billing.autoRenewal")}
             </p>
             {billingAccess.isTrialExpired ? (
-              <Button variant="secondary" className="mt-4 w-full" onClick={() => void handlePortal()} disabled={isPortalLoading || !hasPortalAccess}>
+              <Button variant="secondary" className="mt-4 w-full" onClick={() => void handlePortal()} disabled={isPortalLoading}>
                 <ExternalLinkIcon className="h-4 w-4" strokeWidth={2.5} />
-                {isPortalLoading ? t("settings.billing.openingPortal") : t("settings.billing.changeSubscription")}
+                {isPortalLoading
+                  ? t("settings.billing.openingPortal")
+                  : hasPortalAccess
+                    ? t("settings.billing.changeSubscription")
+                    : "Procéder au paiement"}
               </Button>
             ) : null}
-            <Button variant="light" className="mt-4 w-full" onClick={() => void handlePortal()} disabled={isPortalLoading}>
-              <ExternalLinkIcon className="h-4 w-4" strokeWidth={2.5} />
-              {isPortalLoading ? t("settings.billing.openingPortal") : t("settings.billing.manageSubscription")}
-            </Button>
+            {billingAccess.isTrialExpired && !hasPortalAccess ? null : (
+              <Button variant="light" className="mt-4 w-full" onClick={() => void handlePortal()} disabled={isPortalLoading}>
+                <ExternalLinkIcon className="h-4 w-4" strokeWidth={2.5} />
+                {isPortalLoading
+                  ? t("settings.billing.openingPortal")
+                  : hasPortalAccess
+                    ? t("settings.billing.manageSubscription")
+                    : "Choisir un forfait"}
+              </Button>
+            )}
             {billingMessage ? <p className="mt-3 text-[13px] font-semibold text-nina-card">{billingMessage}</p> : null}
             {billingError ? <p className="mt-3 rounded-[16px] bg-nina-card px-3 py-2 text-[13px] font-semibold text-nina-bordeaux">{billingError}</p> : null}
           </Card>

@@ -1,7 +1,7 @@
 import React from "react";
 import { cn } from "../../lib/utils";
 
-export type NinaTagTone = "sage" | "gold" | "bordeaux" | "tint" | "neutral" | "sand";
+export type NinaTagTone = "sage" | "gold" | "bordeaux" | "tint" | "neutral" | "sand" | "danger";
 
 const TONES: Record<NinaTagTone, string> = {
   sage: "bg-nina-sage-bg text-nina-sage-ink",
@@ -10,6 +10,7 @@ const TONES: Record<NinaTagTone, string> = {
   tint: "bg-nina-tint text-nina-bordeaux",
   neutral: "bg-nina-field text-nina-muted",
   sand: "bg-nina-sand text-nina-bordeaux",
+  danger: "bg-[#D92D20] text-white",
 };
 
 type TagProps = React.HTMLAttributes<HTMLSpanElement> & {

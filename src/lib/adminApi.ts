@@ -71,6 +71,29 @@ export function fetchAdminAccount(id: string): Promise<AdminAccountDetail> {
   return adminRequest<AdminAccountDetail>(`/api/admin/accounts/${encodeURIComponent(id)}`);
 }
 
+export type CreateAdminAccountInput = {
+  email: string;
+  fullName?: string;
+  phone?: string;
+  /** Durée de la formule « Test » en jours, ou null pour un compte sans abonnement. */
+  testDays: number | null;
+  sendInvite: boolean;
+};
+
+export type CreateAdminAccountResult = {
+  ok: true;
+  userId: string;
+  currentPeriodEnd: string | null;
+  /** Lien pour que le client choisisse son mot de passe (valable 7 jours). */
+  inviteUrl: string | null;
+  inviteSent: boolean;
+};
+
+/** Crée un compte client depuis l'admin (e-mail confirmé, formule Test optionnelle, lien d'invitation). */
+export function createAdminAccount(input: CreateAdminAccountInput): Promise<CreateAdminAccountResult> {
+  return adminRequest("/api/admin/accounts", { method: "POST", body: JSON.stringify(input) });
+}
+
 /** Relance le client par e-mail (fin d'inscription ou lancement du jeu selon son étape). */
 export function sendAccountReminder(id: string): Promise<{ ok: true; kind: "onboarding" | "payment" | "launch"; sentAt: string }> {
   return adminRequest(`/api/admin/accounts/${encodeURIComponent(id)}/reminder`, { method: "POST" });
@@ -124,16 +147,21 @@ export function forgetAdminReturnToken(): void {
 
 /* ─────────────────────────── Présentation ─────────────────────────── */
 
-export type SubscriptionBucket = "active" | "trial" | "trial_expired" | "at_risk" | "canceled" | "none";
+export type SubscriptionBucket = "active" | "test" | "test_expired" | "trial" | "trial_expired" | "at_risk" | "canceled" | "none";
+
+type BucketFields = Pick<AdminAccount, "subscription_status" | "current_period_end" | "amount_cents"> & { plan_name?: string | null };
 
 /** Classe un compte selon l'état de son abonnement Stripe. */
 export function subscriptionBucket(
-  account: Pick<AdminAccount, "subscription_status" | "current_period_end" | "amount_cents">,
+  account: BucketFields,
   now = Date.now(),
 ): SubscriptionBucket {
   const status = (account.subscription_status ?? "").trim();
   const end = account.current_period_end ? Date.parse(account.current_period_end) : NaN;
-  const trialBucket: SubscriptionBucket = Number.isFinite(end) && end <= now ? "trial_expired" : "trial";
+  const isPast = Number.isFinite(end) && end <= now;
+  // Formule « Test » ouverte depuis l'admin (accès sans Stripe pour une durée donnée).
+  if (status === "trialing" && account.plan_name === "Test") return isPast ? "test_expired" : "test";
+  const trialBucket: SubscriptionBucket = isPast ? "trial_expired" : "trial";
 
   if (status === "trialing") return trialBucket;
   if (status === "active") return "active";
@@ -144,8 +172,13 @@ export function subscriptionBucket(
   return "none";
 }
 
+/** Compte en formule « Test » (accès d'essai sans Stripe, durée fixée par l'admin). */
+export const isTestBucket = (bucket: SubscriptionBucket): boolean => bucket === "test" || bucket === "test_expired";
+
 export const SUBSCRIPTION_BUCKET_LABELS: Record<SubscriptionBucket, string> = {
   active: "Abonnement actif",
+  test: "Test",
+  test_expired: "Test expiré",
   trial: "Essai en cours",
   trial_expired: "Essai expiré",
   at_risk: "Paiement en échec",
@@ -190,11 +223,11 @@ export const ACCOUNT_STAGES: Array<{ key: AccountStageKey; label: string; short:
 type StageFields = Pick<
   AdminAccount,
   "email_verified_at" | "onboarding_completed_at" | "spins_count" | "subscription_status" | "current_period_end" | "amount_cents"
->;
+> & { plan_name?: string | null };
 
 /** Un abonnement a été souscrit (en essai, actif ou en impayé), même s'il n'est plus à jour. */
-export function hasSubscription(account: Pick<AdminAccount, "subscription_status" | "current_period_end" | "amount_cents">): boolean {
-  return ["active", "trial", "trial_expired", "at_risk"].includes(subscriptionBucket(account));
+export function hasSubscription(account: BucketFields): boolean {
+  return ["active", "test", "test_expired", "trial", "trial_expired", "at_risk"].includes(subscriptionBucket(account));
 }
 
 /** Étape actuelle d'un compte. */
