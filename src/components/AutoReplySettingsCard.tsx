@@ -136,7 +136,7 @@ export const AutoReplySettingsCard = ({
 
   return (
     <Card tone="sand" className={className}>
-      <div className="grid grid-cols-1 gap-x-8 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-x-8">
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <Tag tone="neutral" className="bg-nina-card text-nina-bordeaux">
@@ -248,7 +248,7 @@ export const AutoReplySettingsCard = ({
           </Section>
         </div>
 
-        <div className="lg:-mt-6">
+        <div>
           <Section title="Ton de la réponse">
             <SegmentedControl<AutoReplyTone>
               ariaLabel="Ton de la réponse"
@@ -288,10 +288,7 @@ export const AutoReplySettingsCard = ({
             <SegmentedControl<AutoReplyLength>
               ariaLabel="Longueur de la réponse"
               value={settings.length}
-              options={LENGTH_OPTIONS.map((option) => ({
-                ...option,
-                label: `${option.label} · ${LENGTH_MAX_CHARS[option.value]}`,
-              }))}
+              options={LENGTH_OPTIONS}
               onChange={(length) => update({ length })}
             />
           </Section>

@@ -359,7 +359,7 @@ export const GoogleReviews = (): JSX.Element => {
       />
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <div className="flex flex-col gap-4 lg:col-span-12">
+        <div className="flex flex-col gap-4 lg:col-span-7">
           <Card {...reveal()}>
             {syncPayload ? (
               <div className="flex flex-wrap items-center gap-6">
@@ -455,7 +455,7 @@ export const GoogleReviews = (): JSX.Element => {
           </Card>
         </div>
 
-        <div {...reveal("lg:col-span-12")}>
+        <div {...reveal("lg:col-span-5 self-start")}>
           <AutoReplySettingsCard orgId={orgContext?.orgId ?? null} gameId={orgContext?.gameId ?? null} />
         </div>
       </div>
