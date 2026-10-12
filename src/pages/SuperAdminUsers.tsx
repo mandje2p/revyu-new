@@ -67,7 +67,7 @@ export function SuperAdminUsers(): JSX.Element {
 
   // Entonnoir : nombre de comptes par étape (sur tous les comptes, indépendamment des filtres).
   const stageCounts = useMemo(() => {
-    const counts: Record<AccountStageKey, number> = { signup: 0, onboarding: 0, complete: 0, live: 0 };
+    const counts: Record<AccountStageKey, number> = { signup: 0, onboarding: 0, payment: 0, complete: 0, live: 0 };
     accounts.forEach((account) => {
       counts[accountStageKey(account)] += 1;
     });
@@ -112,7 +112,7 @@ export function SuperAdminUsers(): JSX.Element {
       />
 
       {/* Entonnoir d'inscription : cliquer sur une étape filtre la liste. */}
-      <div {...reveal("mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4")}>
+      <div {...reveal("mb-4 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5")}>
         {ACCOUNT_STAGES.map((item, index) => {
           const count = stageCounts[item.key];
           // Part des comptes ayant atteint au moins cette étape.

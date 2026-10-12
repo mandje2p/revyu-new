@@ -171,7 +171,8 @@ router.post("/admin/accounts/:id/reminder", async (req, res) => {
       return res.status(429).json({ error: "Ce client a déjà été relancé il y a moins de 24 h." });
     }
 
-    const kind = row.onboarding_completed_at ? "launch" : "onboarding";
+    const subscribed = ["active", "trialing", "past_due", "unpaid"].includes(String(row.subscription_status ?? ""));
+    const kind = !row.onboarding_completed_at ? "onboarding" : !subscribed ? "payment" : "launch";
     const origin = resolveFrontendOrigin(req.headers);
     const business = await loadBusinessConfig(row.org_id);
     const email = buildReminderEmail({
@@ -179,7 +180,7 @@ router.post("/admin/accounts/:id/reminder", async (req, res) => {
       // display_name vaut le début de l'e-mail par défaut : seul le vrai nom est utilisé.
       name: (row.full_name as string | null) || null,
       businessName: business?.name ?? null,
-      url: `${origin ?? ""}${kind === "onboarding" ? "/onboarding" : "/loyalty/preview"}`,
+      url: `${origin ?? ""}${kind === "onboarding" ? "/onboarding" : kind === "payment" ? "/settings?abonnement=1" : "/loyalty/preview"}`,
       origin,
     });
     await sendMail({ to: String(row.email), subject: email.subject, html: email.html, text: email.text });

@@ -59,6 +59,7 @@ export const SubscriptionTag = ({ account }: { account: AdminAccount }) => {
 const STAGE_TONES: Record<AccountStageKey, "tint" | "gold" | "sand" | "sage"> = {
   signup: "tint",
   onboarding: "gold",
+  payment: "tint",
   complete: "sand",
   live: "sage",
 };
@@ -137,8 +138,14 @@ export const ReminderButton = ({
   const { pushToast } = useToast();
   const [isSending, setIsSending] = useState(false);
   const [sentAt, setSentAt] = useState<string | null>(account.last_reminder_at);
-  if (accountStageKey(account) === "live") return null;
-  const kindLabel = account.onboarding_completed_at ? "l'inviter à lancer son jeu" : "l'inviter à finir son inscription";
+  const stage = accountStageKey(account);
+  if (stage === "live") return null;
+  const kindLabel =
+    stage === "payment"
+      ? "l'inviter à finaliser son abonnement"
+      : account.onboarding_completed_at
+        ? "l'inviter à lancer son jeu"
+        : "l'inviter à finir son inscription";
   return (
     <Button
       variant="secondary"

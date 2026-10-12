@@ -72,7 +72,7 @@ export function fetchAdminAccount(id: string): Promise<AdminAccountDetail> {
 }
 
 /** Relance le client par e-mail (fin d'inscription ou lancement du jeu selon son étape). */
-export function sendAccountReminder(id: string): Promise<{ ok: true; kind: "onboarding" | "launch"; sentAt: string }> {
+export function sendAccountReminder(id: string): Promise<{ ok: true; kind: "onboarding" | "payment" | "launch"; sentAt: string }> {
   return adminRequest(`/api/admin/accounts/${encodeURIComponent(id)}/reminder`, { method: "POST" });
 }
 
@@ -177,27 +177,37 @@ export function formatAdminDate(value: string | null | undefined, withTime = fal
 }
 
 /** Étapes du parcours client, dans l'ordre : inscrit → onboarding → inscription complète → actif. */
-export type AccountStageKey = "signup" | "onboarding" | "complete" | "live";
+export type AccountStageKey = "signup" | "onboarding" | "payment" | "complete" | "live";
 
 export const ACCOUNT_STAGES: Array<{ key: AccountStageKey; label: string; short: string; hint: string }> = [
   { key: "signup", label: "Inscrit · e-mail à confirmer", short: "Inscrits", hint: "Compte créé, adresse e-mail pas encore confirmée." },
   { key: "onboarding", label: "Onboarding en cours", short: "Onboarding", hint: "E-mail confirmé, configuration de l'établissement pas terminée." },
+  { key: "payment", label: "Abonnement non souscrit", short: "Sans abonnement", hint: "Onboarding terminé, mais aucune formule choisie ni payée." },
   { key: "complete", label: "Onboarding terminé · jeu non lancé", short: "Jeu non lancé", hint: "Onboarding terminé, aucune partie jouée pour l'instant." },
   { key: "live", label: "Actif · parties jouées", short: "Actifs", hint: "Le jeu tourne : au moins une partie jouée par un client." },
 ];
 
+type StageFields = Pick<
+  AdminAccount,
+  "email_verified_at" | "onboarding_completed_at" | "spins_count" | "subscription_status" | "current_period_end" | "amount_cents"
+>;
+
+/** Un abonnement a été souscrit (en essai, actif ou en impayé), même s'il n'est plus à jour. */
+export function hasSubscription(account: Pick<AdminAccount, "subscription_status" | "current_period_end" | "amount_cents">): boolean {
+  return ["active", "trial", "trial_expired", "at_risk"].includes(subscriptionBucket(account));
+}
+
 /** Étape actuelle d'un compte. */
-export function accountStageKey(
-  account: Pick<AdminAccount, "email_verified_at" | "onboarding_completed_at" | "spins_count">,
-): AccountStageKey {
+export function accountStageKey(account: StageFields): AccountStageKey {
   if (!account.email_verified_at) return "signup";
   if (!account.onboarding_completed_at) return "onboarding";
+  if (!hasSubscription(account)) return "payment";
   if (Number(account.spins_count ?? 0) > 0) return "live";
   return "complete";
 }
 
 /** Libellé de l'étape du parcours client. */
-export function accountStage(account: Pick<AdminAccount, "email_verified_at" | "onboarding_completed_at" | "spins_count">): string {
+export function accountStage(account: StageFields): string {
   const key = accountStageKey(account);
   return ACCOUNT_STAGES.find((stage) => stage.key === key)!.label;
 }

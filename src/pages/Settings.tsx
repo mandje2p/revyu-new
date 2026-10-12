@@ -106,6 +106,10 @@ export const Settings = (): JSX.Element => {
   });
   const [showSocialPasswordForm, setShowSocialPasswordForm] = useState(false);
   const [showPlanModal, setShowPlanModal] = useState(false);
+  // Lien « finaliser mon abonnement » (e-mail de relance) : ouvre directement le choix de la formule.
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("abonnement") === "1") setShowPlanModal(true);
+  }, []);
   const [selectedCheckoutPlan, setSelectedCheckoutPlan] = useState<BillingPlanCode | null>(null);
 
   const userMetadata = (user?.user_metadata ?? {}) as Record<string, unknown>;

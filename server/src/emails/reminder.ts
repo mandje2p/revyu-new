@@ -2,7 +2,7 @@
 
 import { emailButton, emailPanel, emailText, escapeHtml, renderNinaEmail } from "./layout.js";
 
-export type ReminderKind = "onboarding" | "launch";
+export type ReminderKind = "onboarding" | "payment" | "launch";
 
 export function buildReminderEmail(input: {
   kind: ReminderKind;
@@ -23,7 +23,16 @@ export function buildReminderEmail(input: {
           button: "Reprendre mon inscription",
           note: "Il reste à compléter les étapes manquantes (établissement, fiche Google, roue et gains, formule). Une question ? Répondez simplement à cet e-mail.",
         }
-      : {
+      : input.kind === "payment"
+        ? {
+            subject: "Dernière étape : choisissez votre formule Nina",
+            eyebrow: "Abonnement",
+            heading: "Plus qu'une étape pour activer Nina",
+            intro: `${hello} votre espace Nina${place} est configuré, mais votre abonnement n'a pas été finalisé : aucune formule n'a été choisie ni payée. Choisissez la vôtre pour activer votre jeu et commencer à collecter des avis.`,
+            button: "Finaliser mon abonnement",
+            note: "Starter ou Pro, au mois ou à l'année, sans engagement sur les formules mensuelles. Le paiement est sécurisé par Stripe. Une question ? Répondez simplement à cet e-mail.",
+          }
+        : {
           subject: "Votre roue Nina est prête — lancez-la auprès de vos clients",
           eyebrow: "Lancement",
           heading: "Votre jeu est prêt à être lancé",
