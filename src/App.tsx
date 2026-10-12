@@ -10,6 +10,7 @@ import { FAQ } from "./pages/FAQ";
 import { Settings } from "./pages/Settings";
 import { Account } from "./pages/Account";
 import { GoogleReviews } from "./pages/GoogleReviews";
+import { Flyers } from "./pages/Flyers";
 import { LoyaltyPerformance } from "./pages/LoyaltyPerformance";
 import { LoyaltyGameConfig } from "./pages/LoyaltyGameConfig";
 import { LoyaltyActions } from "./pages/LoyaltyActions";
@@ -203,6 +204,7 @@ function App() {
                 <Route path="/loyalty/gains" element={<LoyaltyGains />} />
                 <Route path="/loyalty/preview" element={<LoyaltyPreview />} />
                 <Route path="/google-reviews" element={<GoogleReviews />} />
+                <Route path="/flyers" element={<Flyers />} />
                 <Route path="/communications" element={<Communications />} />
                 <Route path="/users" element={<Users />} />
                 <Route path="/business" element={<Business />} />

@@ -107,6 +107,24 @@ TABLES.push(`CREATE TABLE IF NOT EXISTS chat_leads (
     INDEX idx_email (email)
   )`);
 
+// Commandes de supports physiques (flyers + support bois, plaques aluminium gravées).
+TABLES.push(`CREATE TABLE IF NOT EXISTS flyer_orders (
+    id CHAR(36) PRIMARY KEY,
+    org_id CHAR(36) NOT NULL,
+    user_id CHAR(36) NOT NULL,
+    support VARCHAR(20) NOT NULL,
+    design VARCHAR(40) NOT NULL,
+    quantity INT NOT NULL,
+    free_quantity INT NOT NULL DEFAULT 0,
+    delivery_address VARCHAR(500) NOT NULL,
+    contact_phone VARCHAR(50) NULL,
+    play_url VARCHAR(500) NULL,
+    logo_data_url MEDIUMTEXT NULL,
+    status VARCHAR(20) NOT NULL DEFAULT 'pending',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_org (org_id)
+  )`);
+
 export async function ensureSchema(): Promise<void> {
   // Une seule requête de lecture : on ne modifie la base que si quelque chose manque.
   const existing = (await query(

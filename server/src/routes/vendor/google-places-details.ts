@@ -46,6 +46,8 @@ type NormalizedReview = {
  * @example
  * safeTrim("  a "); // "a"
  */
+const MAX_REVIEWS = 8;
+
 function safeTrim(value: unknown): string | null {
   if (typeof value !== "string") return null;
   const trimmed = value.trim();
@@ -146,25 +148,27 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
   }
 
   try {
-    const query = new URLSearchParams({
-      key: apiKey,
-      place_id: placeId,
-      fields: "place_id,name,url,rating,user_ratings_total,reviews",
-      language: "fr",
-    });
+    // L'API ne renvoie que 5 avis par requête : on combine « plus récents » et « plus pertinents » pour en afficher 8.
+    const fetchDetails = async (sort: "newest" | "most_relevant") => {
+      const query = new URLSearchParams({
+        key: apiKey,
+        place_id: placeId,
+        fields: "place_id,name,url,rating,user_ratings_total,reviews",
+        language: "fr",
+        reviews_sort: sort,
+      });
+      const response = await fetch(`https://maps.googleapis.com/maps/api/place/details/json?${query.toString()}`, {
+        method: "GET",
+        headers: { Accept: "application/json" },
+      });
+      if (!response.ok) throw new Error(`Google Places API error (HTTP ${response.status})`);
+      return (await response.json()) as GooglePlacesDetailsResponse;
+    };
 
-    const response = await fetch(`https://maps.googleapis.com/maps/api/place/details/json?${query.toString()}`, {
-      method: "GET",
-      headers: { Accept: "application/json" },
-    });
-
-    if (!response.ok) {
-      const message = `Google Places API error (HTTP ${response.status})`;
-      res.status(502).json({ error: message });
-      return;
-    }
-
-    const payload = (await response.json()) as GooglePlacesDetailsResponse;
+    const [payload, relevantPayload] = await Promise.all([
+      fetchDetails("newest"),
+      fetchDetails("most_relevant").catch(() => null),
+    ]);
     const status = safeTrim(payload.status) ?? "UNKNOWN";
     if (status !== "OK") {
       const message = safeTrim(payload.error_message) ?? `Google Places status: ${status}`;
@@ -174,7 +178,18 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
     }
 
     const result = payload.result ?? {};
-    const reviews: NormalizedReview[] = (result.reviews ?? []).map((review, index) => {
+    const rawReviews = [...(result.reviews ?? []), ...(relevantPayload?.status === "OK" ? relevantPayload.result?.reviews ?? [] : [])];
+    const seen = new Set<string>();
+    const uniqueReviews = rawReviews
+      .filter((review) => {
+        const key = `${review.time ?? ""}:${review.author_name ?? ""}`;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      })
+      .sort((a, b) => (b.time ?? 0) - (a.time ?? 0))
+      .slice(0, MAX_REVIEWS);
+    const reviews: NormalizedReview[] = uniqueReviews.map((review, index) => {
       const author = safeTrim(review.author_name) ?? "Client";
       const createdAt = toIsoDate(review.time);
       const id = `${placeId}:${review.time ?? index}:${author}`;

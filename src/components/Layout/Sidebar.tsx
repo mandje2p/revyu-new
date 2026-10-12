@@ -7,6 +7,7 @@ import {
   HelpCircleIcon,
   LayoutDashboardIcon,
   LogOutIcon,
+  PrinterIcon,
   SettingsIcon,
   GlobeIcon,
   ChevronDownIcon,
@@ -113,6 +114,7 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
     ? []
     : [
         { icon: StarIcon, label: t('nav.manageReviews'), path: "/google-reviews" },
+        { icon: PrinterIcon, label: "Flyer", path: "/flyers" },
         { icon: UserIcon, label: t('nav.users'), path: "/users" },
         { icon: Building2Icon, label: t('nav.business'), path: "/business" },
         // Support prioritaire WhatsApp : réservé aux abonnés Pro.
