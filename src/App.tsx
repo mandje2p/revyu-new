@@ -37,6 +37,7 @@ import { SuperAdminUsers } from "./pages/SuperAdminUsers";
 import { SuperAdminAccount } from "./pages/SuperAdminAccount";
 import { CustomerService } from "./pages/CustomerService";
 import { SuperAdminProspection } from "./pages/SuperAdminProspection";
+import { SuperAdminFlyers } from "./pages/SuperAdminFlyers";
 import { AdminDashboardDemo } from "./pages/AdminDashboardDemo";
 import { useAuth } from "./hooks/useAuth";
 
@@ -58,6 +59,7 @@ import {
   LOGIN_PATH,
   ONBOARDING_PATH,
   SUPER_ADMIN_PATH,
+  SUPER_ADMIN_FLYERS_PATH,
   SUPER_ADMIN_PROSPECTION_PATH,
   SUPER_ADMIN_USERS_PATH,
   VERIFY_PHONE_PATH,
@@ -192,6 +194,7 @@ function App() {
                 <Route path={SUPER_ADMIN_USERS_PATH} element={<SuperAdminUsers />} />
                 <Route path={`${SUPER_ADMIN_USERS_PATH}/:id`} element={<SuperAdminAccount />} />
                 <Route path={SUPER_ADMIN_PROSPECTION_PATH} element={<SuperAdminProspection />} />
+                <Route path={SUPER_ADMIN_FLYERS_PATH} element={<SuperAdminFlyers />} />
                 <Route path="/dashboard/performance" element={<Navigate to="/loyalty/performance" replace />} />
                 <Route path="/dashboard/actions" element={<Navigate to="/loyalty/actions" replace />} />
                 <Route path="/dashboard/game" element={<Navigate to="/loyalty/customization" replace />} />

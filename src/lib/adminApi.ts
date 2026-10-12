@@ -201,3 +201,61 @@ export function accountStage(account: Pick<AdminAccount, "email_verified_at" | "
   const key = accountStageKey(account);
   return ACCOUNT_STAGES.find((stage) => stage.key === key)!.label;
 }
+
+/* ─────────────────────────── Commandes de supports (Flyer) ─────────────────────────── */
+
+export type AdminFlyerOrderStatus = "pending" | "shipped" | "delivered";
+
+export type AdminFlyerOrder = {
+  id: string;
+  org_id: string;
+  user_id: string | null;
+  support: "interior" | "exterior";
+  design: string;
+  quantity: number;
+  free_quantity: number;
+  delivery_address: string;
+  contact_phone: string | null;
+  play_url: string | null;
+  has_logo: boolean;
+  status: AdminFlyerOrderStatus;
+  created_at: string;
+  seen_by_admin_at: string | null;
+  status_updated_at: string | null;
+  email: string | null;
+  org_name: string | null;
+  business_name: string | null;
+};
+
+export const FLYER_ORDER_STATUS_LABELS: Record<AdminFlyerOrderStatus, string> = {
+  pending: "En production",
+  shipped: "Expédiée",
+  delivered: "Livrée",
+};
+
+/** Événement émis quand les nouvelles commandes ont été vues, pour mettre à jour la pastille du menu. */
+export const FLYER_ORDERS_SEEN_EVENT = "nina:flyer-orders-seen";
+
+export async function fetchAdminFlyerOrders(): Promise<AdminFlyerOrder[]> {
+  const { orders } = await adminRequest<{ orders: AdminFlyerOrder[] }>("/api/admin/flyer-orders");
+  return orders ?? [];
+}
+
+export async function fetchUnseenFlyerOrdersCount(): Promise<number> {
+  const { count } = await adminRequest<{ count: number }>("/api/admin/flyer-orders/unseen-count");
+  return count ?? 0;
+}
+
+export async function markFlyerOrdersSeen(): Promise<void> {
+  await adminRequest("/api/admin/flyer-orders/mark-seen", { method: "POST" });
+  window.dispatchEvent(new Event(FLYER_ORDERS_SEEN_EVENT));
+}
+
+export async function fetchFlyerOrderLogo(id: string): Promise<string> {
+  const { logoDataUrl } = await adminRequest<{ logoDataUrl: string }>(`/api/admin/flyer-orders/${encodeURIComponent(id)}/logo`);
+  return logoDataUrl;
+}
+
+export function updateFlyerOrderStatus(id: string, status: AdminFlyerOrderStatus): Promise<{ ok: true; status: AdminFlyerOrderStatus }> {
+  return adminRequest(`/api/admin/flyer-orders/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ status }) });
+}

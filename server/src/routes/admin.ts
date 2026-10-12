@@ -244,6 +244,80 @@ router.post("/admin/accounts/:id/subscription", async (req, res) => {
   }
 });
 
+const FLYER_STATUSES = new Set(["pending", "shipped", "delivered"]);
+
+/** Toutes les commandes de supports (sans le logo, téléchargeable à part). */
+router.get("/admin/flyer-orders", async (_req, res) => {
+  try {
+    const rows = (await query(
+      `SELECT f.id, f.org_id, f.user_id, f.support, f.design, f.quantity, f.free_quantity, f.delivery_address, f.contact_phone, f.play_url,
+              (f.logo_data_url IS NOT NULL) AS has_logo, f.status, f.created_at, f.seen_by_admin_at, f.status_updated_at,
+              u.email, o.name AS org_name
+       FROM flyer_orders f
+       LEFT JOIN users u ON u.id = f.user_id
+       LEFT JOIN orgs o ON o.id = f.org_id
+       ORDER BY f.created_at DESC`,
+    )) as Array<Record<string, unknown> & { org_id: string }>;
+    const names = new Map<string, string | null>();
+    for (const orgId of new Set(rows.map((row) => row.org_id))) {
+      names.set(orgId, (await loadBusinessConfig(orgId))?.name ?? null);
+    }
+    res.json({
+      orders: rows.map((row) => ({ ...row, has_logo: Boolean(Number(row.has_logo)), business_name: names.get(row.org_id) ?? null })),
+    });
+  } catch (error) {
+    console.error("admin/flyer-orders", error);
+    res.status(500).json({ error: "Impossible de charger les commandes" });
+  }
+});
+
+router.get("/admin/flyer-orders/unseen-count", async (_req, res) => {
+  try {
+    const row = (await queryOne("SELECT COUNT(*) AS count FROM flyer_orders WHERE seen_by_admin_at IS NULL")) as { count: number } | null;
+    res.json({ count: Number(row?.count ?? 0) });
+  } catch (error) {
+    console.error("admin/flyer-orders/unseen-count", error);
+    res.status(500).json({ error: "Indisponible" });
+  }
+});
+
+router.post("/admin/flyer-orders/mark-seen", async (_req, res) => {
+  try {
+    await query("UPDATE flyer_orders SET seen_by_admin_at = NOW() WHERE seen_by_admin_at IS NULL");
+    res.json({ ok: true });
+  } catch (error) {
+    console.error("admin/flyer-orders/mark-seen", error);
+    res.status(500).json({ error: "Indisponible" });
+  }
+});
+
+router.get("/admin/flyer-orders/:id/logo", async (req, res) => {
+  try {
+    const row = (await queryOne("SELECT logo_data_url FROM flyer_orders WHERE id = ?", [req.params.id])) as { logo_data_url: string | null } | null;
+    if (!row?.logo_data_url) return res.status(404).json({ error: "Aucun logo" });
+    res.json({ logoDataUrl: row.logo_data_url });
+  } catch (error) {
+    console.error("admin/flyer-orders/:id/logo", error);
+    res.status(500).json({ error: "Indisponible" });
+  }
+});
+
+router.patch("/admin/flyer-orders/:id", async (req, res) => {
+  try {
+    const status = typeof req.body?.status === "string" ? req.body.status : "";
+    if (!FLYER_STATUSES.has(status)) return res.status(400).json({ error: "Statut invalide" });
+    await query("UPDATE flyer_orders SET status = ?, status_updated_at = NOW(), seen_by_admin_at = COALESCE(seen_by_admin_at, NOW()) WHERE id = ?", [
+      status,
+      req.params.id,
+    ]);
+    console.log(`[admin] ${(req as AuthRequest).user!.email} a passé la commande ${req.params.id} en ${status}`);
+    res.json({ ok: true, status });
+  } catch (error) {
+    console.error("admin/flyer-orders/:id PATCH", error);
+    res.status(500).json({ error: "Impossible de mettre à jour la commande" });
+  }
+});
+
 /** Supprime un compte client et toutes ses données associées. */
 router.delete("/admin/accounts/:id", async (req, res) => {
   try {

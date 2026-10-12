@@ -31,6 +31,7 @@ const ENGRAVE_COLOR = "#2f3235";
 const isWide = (id: FlyerDesignId) => id === "interior_landscape" || id === "exterior_landscape";
 
 const STATUS_LABELS: Record<string, string> = { pending: "Envoyée en production", shipped: "Expédiée", delivered: "Livrée" };
+const STATUS_TONES: Record<string, "gold" | "sand" | "sage"> = { pending: "gold", shipped: "sand", delivered: "sage" };
 
 const formatDate = (value?: string) =>
   value ? new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", year: "numeric" }).format(new Date(value)) : "";
@@ -438,7 +439,12 @@ export const Flyers = (): JSX.Element => {
                       </div>
                       <div className="text-[12px] text-nina-muted">{formatDate(order.created_at)}</div>
                     </div>
-                    <Tag tone="gold">{STATUS_LABELS[order.status] ?? order.status}</Tag>
+                    <div className="flex shrink-0 flex-col items-end gap-1">
+                      <Tag tone={STATUS_TONES[order.status] ?? "gold"}>{STATUS_LABELS[order.status] ?? order.status}</Tag>
+                      {order.status !== "pending" && order.status_updated_at ? (
+                        <span className="text-[11px] text-nina-muted">le {formatDate(order.status_updated_at)}</span>
+                      ) : null}
+                    </div>
                   </div>
                 ))}
               </div>

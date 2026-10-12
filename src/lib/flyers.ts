@@ -46,6 +46,7 @@ export type FlyerOrder = {
   delivery_address: string;
   status: string;
   created_at?: string;
+  status_updated_at?: string | null;
 };
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {

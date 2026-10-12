@@ -28,6 +28,7 @@ export const SUPER_ADMIN_USERS_PATH = "/super-admin/users";
 /** Fiche d'un client : `/super-admin/users/:id`. */
 export const superAdminAccountPath = (id: string) => `${SUPER_ADMIN_USERS_PATH}/${encodeURIComponent(id)}`;
 export const SUPER_ADMIN_PROSPECTION_PATH = "/super-admin/prospection";
+export const SUPER_ADMIN_FLYERS_PATH = "/super-admin/flyers";
 
 /**
  * Alias historiques conservés pour ne pas casser les anciens liens d'auth.

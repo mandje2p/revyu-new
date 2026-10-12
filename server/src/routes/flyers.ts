@@ -33,7 +33,7 @@ router.get("/flyer-orders", authMiddleware, async (req, res) => {
     const orgId = await resolveOrgId((req as AuthRequest).user!.id);
     if (!orgId) return res.json({ orders: [] });
     const orders = await query(
-      "SELECT id, support, design, quantity, free_quantity, delivery_address, status, created_at FROM flyer_orders WHERE org_id = ? ORDER BY created_at DESC LIMIT 20",
+      "SELECT id, support, design, quantity, free_quantity, delivery_address, status, created_at, status_updated_at FROM flyer_orders WHERE org_id = ? ORDER BY created_at DESC LIMIT 20",
       [orgId],
     );
     res.json({ orders });

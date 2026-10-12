@@ -23,9 +23,11 @@ import { useAuth } from "../../hooks/useAuth";
 import {
   AUTH_ENTRY_PATH,
   DASHBOARD_PATH,
+  SUPER_ADMIN_FLYERS_PATH,
   SUPER_ADMIN_PATH,
   SUPER_ADMIN_USERS_PATH,
 } from "../../lib/routes";
+import { useUnseenFlyerOrders } from "../../hooks/useUnseenFlyerOrders";
 import { isSuperAdminUser } from "../../lib/superAdmin";
 import { usePlanTier } from "../../hooks/usePlanTier";
 import { forgetAdminReturnToken } from "../../lib/adminApi";
@@ -93,8 +95,9 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
     return null;
   })();
   const isAdminShell = isSuperAdminUser(user);
+  const unseenFlyerOrders = useUnseenFlyerOrders(isAdminShell);
 
-  const primaryNavigationItems: Array<NavItem & { isCurrent?: boolean }> = isAdminShell
+  const primaryNavigationItems: Array<NavItem & { isCurrent?: boolean; count?: number }> = isAdminShell
     ? [
         {
           icon: LayoutDashboardIcon,
@@ -107,6 +110,13 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
           label: "Clients",
           path: SUPER_ADMIN_USERS_PATH,
           isCurrent: location.pathname === SUPER_ADMIN_USERS_PATH,
+        },
+        {
+          icon: PrinterIcon,
+          label: "Flyer",
+          path: SUPER_ADMIN_FLYERS_PATH,
+          isCurrent: location.pathname === SUPER_ADMIN_FLYERS_PATH,
+          count: unseenFlyerOrders,
         },
       ]
     : [];
@@ -284,8 +294,19 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
             className={navItemClass(Boolean(item.isCurrent))}
             title={isCollapsed ? item.label : undefined}
           >
-            <item.icon className="h-[18px] w-[18px] shrink-0" />
+            <span className="relative shrink-0">
+              <item.icon className="h-[18px] w-[18px]" />
+              {isCollapsed && item.count ? <span className="absolute -right-1.5 -top-1.5 h-2.5 w-2.5 rounded-full bg-nina-gold" /> : null}
+            </span>
             {!isCollapsed && <span>{item.label}</span>}
+            {!isCollapsed && item.count ? (
+              <span
+                className="ml-auto grid h-6 min-w-6 place-items-center rounded-full bg-nina-gold px-1.5 text-[12px] font-extrabold text-nina-bordeaux-ink"
+                aria-label={`${item.count} nouvelle${item.count > 1 ? "s" : ""} commande${item.count > 1 ? "s" : ""}`}
+              >
+                {item.count}
+              </span>
+            ) : null}
           </Link>
         ))}
 

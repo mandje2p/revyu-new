@@ -124,6 +124,8 @@ TABLES.push(`CREATE TABLE IF NOT EXISTS flyer_orders (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     INDEX idx_org (org_id)
   )`);
+// Suivi des commandes côté super admin (nouvelle commande vue, date du dernier changement de statut).
+COLUMNS.push(["flyer_orders", "seen_by_admin_at", "TIMESTAMP NULL"], ["flyer_orders", "status_updated_at", "TIMESTAMP NULL"]);
 
 // Réponses validées aux avis Google (un avis = une réponse par organisation).
 TABLES.push(`CREATE TABLE IF NOT EXISTS review_replies (
