@@ -66,6 +66,12 @@ router.post("/flyer-orders", authMiddleware, async (req, res) => {
 
     const orgId = await resolveOrgId(user.id);
     if (!orgId) return res.status(400).json({ error: "Établissement introuvable." });
+    const billing = (await queryOne("SELECT plan_name, subscription_status FROM org_billing_subscriptions WHERE org_id = ?", [orgId])) as
+      | { plan_name: string | null; subscription_status: string | null }
+      | null;
+    if (billing?.subscription_status !== "active" || !/\bpro\b/i.test(billing.plan_name ?? "")) {
+      return res.status(403).json({ error: "La commande de supports est réservée aux abonnés Pro." });
+    }
 
     const freeQuantity = support === "interior" ? Math.min(30, quantity) : 0;
     const id = randomUUID();

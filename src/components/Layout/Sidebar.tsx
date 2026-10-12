@@ -36,6 +36,7 @@ type NavItem = {
   icon: IconType;
   label: string;
   path: string;
+  proBadge?: boolean;
 };
 
 type BottomItem = {
@@ -114,7 +115,7 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
     ? []
     : [
         { icon: StarIcon, label: t('nav.manageReviews'), path: "/google-reviews" },
-        { icon: PrinterIcon, label: "Flyer", path: "/flyers" },
+        { icon: PrinterIcon, label: "Flyer", path: "/flyers", proBadge: planBadge?.tier !== "pro" },
         { icon: UserIcon, label: t('nav.users'), path: "/users" },
         { icon: Building2Icon, label: t('nav.business'), path: "/business" },
         // Support prioritaire WhatsApp : réservé aux abonnés Pro.
@@ -330,6 +331,11 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
           >
             <item.icon className="h-[18px] w-[18px] shrink-0" />
             {!isCollapsed && <span>{item.label}</span>}
+            {!isCollapsed && item.proBadge ? (
+              <span className="ml-auto rounded-full bg-nina-gold px-2 py-0.5 text-[10px] font-extrabold tracking-[0.1em] text-nina-bordeaux-ink">
+                PRO
+              </span>
+            ) : null}
           </Link>
         ))}
 

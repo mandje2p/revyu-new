@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import QRCode from "qrcode";
-import { AlertCircleIcon, CheckIcon, ChevronLeftIcon, ChevronRightIcon, MinusIcon, PlusIcon, SendIcon } from "lucide-react";
-import { Button, Card, CardTitle, Field, Input, NinaPage, PageHeader, Tag, Textarea } from "../components/nina";
+import { AlertCircleIcon, CheckIcon, LockIcon, SparklesIcon, ChevronLeftIcon, ChevronRightIcon, MinusIcon, PlusIcon, SendIcon } from "lucide-react";
+import { Button, Card, CardTitle, Field, Input, NinaPage, PageHeader, Tag, Textarea, ninaButtonClasses } from "../components/nina";
 import { useToast } from "../components/Toast";
 import { FlyerVisual } from "../components/flyers/FlyerVisual";
 import { useStaggeredReveal } from "../hooks/useStaggeredReveal";
+import { usePlanTier } from "../hooks/usePlanTier";
 import { db, isDbConfigured } from "../lib/dbClient";
 import { loadSelectedGameSnapshot, syncSnapshotToLocalStorage } from "../lib/adminGame";
 import { loadOrgBusinessConfigsForOrg } from "../lib/orgConfigs";
@@ -67,6 +68,8 @@ const OptionCard = ({
 export const Flyers = (): JSX.Element => {
   const reveal = useStaggeredReveal();
   const { pushToast } = useToast();
+  const { badge, isLoading: isPlanLoading } = usePlanTier();
+  const isPro = badge?.tier === "pro";
   const [step, setStep] = useState(0);
   const [support, setSupport] = useState<FlyerSupport>("interior");
   const [design, setDesign] = useState<FlyerDesignId>("interior_landscape");
@@ -177,6 +180,32 @@ export const Flyers = (): JSX.Element => {
         description="Choisissez votre support, votre design et la quantité : nous produisons et livrons vos supports avec votre logo et votre QR code."
       />
 
+      {isPlanLoading ? (
+        <p className="py-10 text-center text-[14px] text-nina-muted">Chargement…</p>
+      ) : !isPro ? (
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+          <Card {...reveal("lg:col-span-7 flex flex-col items-start gap-4")}>
+            <span className="grid h-14 w-14 place-items-center rounded-full bg-nina-field text-nina-bordeaux">
+              <LockIcon className="h-6 w-6" strokeWidth={2.5} />
+            </span>
+            <h2 className="m-0 font-display text-[26px] font-normal">Réservé aux abonnés Pro</h2>
+            <p className="m-0 max-w-[560px] text-[15px] leading-[1.6] text-nina-muted">
+              La commande de supports physiques est incluse dans la formule Pro : cartes sur socle en bois pour l'intérieur
+              ({FREE_INTERIOR_QUANTITY} exemplaires offerts) ou plaque aluminium gravée pour l'extérieur, avec votre logo et votre QR code.
+            </p>
+            <Link to="/settings" className={ninaButtonClasses("primary")}>
+              <SparklesIcon className="h-4 w-4" strokeWidth={2.5} />
+              Passer à Pro
+            </Link>
+          </Card>
+          <Card {...reveal("lg:col-span-5 lg:self-start")} tone="sand">
+            <CardTitle>Aperçu</CardTitle>
+            <div className="mx-auto w-full">
+              <FlyerVisual design="interior_landscape" {...visualProps} />
+            </div>
+          </Card>
+        </div>
+      ) : (
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         <Card {...reveal("lg:col-span-7")}>
           {lastOrder ? (
@@ -417,6 +446,7 @@ export const Flyers = (): JSX.Element => {
           ) : null}
         </div>
       </div>
+      )}
     </NinaPage>
   );
 };
