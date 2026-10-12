@@ -1,6 +1,7 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
+import { ToastProvider } from "../components/Toast";
 import { MemoryRouter } from "react-router-dom";
 
 import { ThemeProvider } from "../contexts/ThemeContext";
@@ -89,9 +90,11 @@ describe("GoogleReviews (placeId verrouillé via orgConfigs)", () => {
     render(
       <ThemeProvider>
         <LanguageProvider>
-          <MemoryRouter>
+          <ToastProvider>
+<MemoryRouter>
             <GoogleReviews />
           </MemoryRouter>
+</ToastProvider>
         </LanguageProvider>
       </ThemeProvider>,
     );

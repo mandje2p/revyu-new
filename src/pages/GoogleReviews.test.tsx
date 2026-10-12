@@ -1,11 +1,12 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ToastProvider } from "../components/Toast";
 import { MemoryRouter } from "react-router-dom";
 
 import { ThemeProvider } from "../contexts/ThemeContext";
 import { LanguageProvider } from "../contexts/LanguageContext";
-import { GoogleReviews, parseStoredSettings } from "./GoogleReviews";
+import { GoogleReviews } from "./GoogleReviews";
 
 const GOOGLE_PLACES_SYNC_STORAGE_KEY = "revyu:googlePlacesSync.v1";
 
@@ -20,25 +21,6 @@ describe("GoogleReviews", () => {
     vi.unstubAllGlobals();
     window.localStorage.clear();
     window.sessionStorage.clear();
-  });
-
-  it("parseStoredSettings retourne les réglages valides et ignore les payloads invalides", () => {
-    expect(
-      parseStoredSettings(
-        JSON.stringify({
-          enabled: true,
-          minRating: 5,
-          template: "Merci {name}",
-        }),
-      ),
-    ).toEqual({
-      enabled: true,
-      minRating: 5,
-      template: "Merci {name}",
-    });
-
-    expect(parseStoredSettings('{"enabled":"yes"}')).toBeNull();
-    expect(parseStoredSettings("{not-json")).toBeNull();
   });
 
   it("affiche un état vide par défaut et synchronise Google Places au clic sur Synchroniser (cas nominal)", async () => {
@@ -73,9 +55,11 @@ describe("GoogleReviews", () => {
     render(
       <ThemeProvider>
         <LanguageProvider>
-          <MemoryRouter>
+          <ToastProvider>
+<MemoryRouter>
             <GoogleReviews />
           </MemoryRouter>
+</ToastProvider>
         </LanguageProvider>
       </ThemeProvider>,
     );
@@ -137,9 +121,11 @@ describe("GoogleReviews", () => {
     render(
       <ThemeProvider>
         <LanguageProvider>
-          <MemoryRouter>
+          <ToastProvider>
+<MemoryRouter>
             <GoogleReviews />
           </MemoryRouter>
+</ToastProvider>
         </LanguageProvider>
       </ThemeProvider>,
     );
@@ -172,9 +158,11 @@ describe("GoogleReviews", () => {
     render(
       <ThemeProvider>
         <LanguageProvider>
-          <MemoryRouter>
+          <ToastProvider>
+<MemoryRouter>
             <GoogleReviews />
           </MemoryRouter>
+</ToastProvider>
         </LanguageProvider>
       </ThemeProvider>,
     );
@@ -204,9 +192,11 @@ describe("GoogleReviews", () => {
     const view = render(
       <ThemeProvider>
         <LanguageProvider>
-          <MemoryRouter>
+          <ToastProvider>
+<MemoryRouter>
             <GoogleReviews />
           </MemoryRouter>
+</ToastProvider>
         </LanguageProvider>
       </ThemeProvider>,
     );
@@ -223,9 +213,11 @@ describe("GoogleReviews", () => {
     render(
       <ThemeProvider>
         <LanguageProvider>
-          <MemoryRouter>
+          <ToastProvider>
+<MemoryRouter>
             <GoogleReviews />
           </MemoryRouter>
+</ToastProvider>
         </LanguageProvider>
       </ThemeProvider>,
     );
@@ -234,27 +226,5 @@ describe("GoogleReviews", () => {
     expect(screen.getByText("Revyu Boulangerie")).toBeInTheDocument();
     expect(screen.getByText("Super accueil")).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledTimes(1);
-  });
-
-  it("met à jour le seuil minimum avec des boutons uniformisés (cas nominal)", async () => {
-    const user = userEvent.setup();
-
-    render(
-      <ThemeProvider>
-        <LanguageProvider>
-          <MemoryRouter>
-            <GoogleReviews />
-          </MemoryRouter>
-        </LanguageProvider>
-      </ThemeProvider>,
-    );
-
-    const minRatingFiveButton = screen.getByRole("button", { name: "Avis ≥ 5★" });
-    expect(minRatingFiveButton).toHaveClass("app-shell-button", "normal-case", "opacity-65");
-
-    await user.click(minRatingFiveButton);
-
-    expect(screen.getByRole("button", { name: "Avis ≥ 4★" })).toHaveClass("opacity-65");
-    expect(screen.getByRole("button", { name: "Avis ≥ 5★" })).not.toHaveClass("opacity-65");
   });
 });

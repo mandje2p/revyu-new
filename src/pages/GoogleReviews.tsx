@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { BrandLogo } from "../components/BrandLogo";
-import { Button, Card, CardTitle, EmptyState, NinaPage, PageHeader, Stars, Tag, Toggle, ninaButtonClasses } from "../components/nina";
+import { Button, Card, CardTitle, EmptyState, NinaPage, PageHeader, Stars, ninaButtonClasses } from "../components/nina";
 import { useStaggeredReveal } from "../hooks/useStaggeredReveal";
 import { ExternalLinkIcon, RefreshCwIcon, StarIcon } from "lucide-react";
 import { useLanguage } from "../contexts/LanguageContext";
@@ -10,6 +10,7 @@ import { ensureDefaultOrgForUser } from "../lib/org";
 import { isDbConfigured, db } from "../lib/dbClient";
 import { loadGooglePlaceIdForOrg, loadOrgBusinessConfigsForOrg, saveGooglePlaceIdForOrg } from "../lib/orgConfigs";
 import { GooglePlaceSearchInput } from "../components/GooglePlaceSearchInput";
+import { AutoReplySettingsCard } from "../components/AutoReplySettingsCard";
 import { Link } from "react-router-dom";
 import { API_BASE_URL } from "../lib/apiClient";
 
@@ -30,22 +31,8 @@ type PlacesSyncPayload = {
   url: string | null;
 };
 
-type AutoReplySettings = {
-  enabled: boolean;
-  minRating: 4 | 5;
-  template: string;
-};
-
-const STORAGE_KEY = "revyu:autoReplySettings";
 const GOOGLE_PLACES_SYNC_STORAGE_KEY = "revyu:googlePlacesSync.v1";
 const DEFAULT_GOOGLE_PLACES_SCOPE = "default";
-
-const defaultSettings: AutoReplySettings = {
-  enabled: false,
-  minRating: 4,
-  template:
-    "Merci {name} pour votre avis ! Nous sommes ravis que votre expérience ait été positive. À très bientôt.",
-};
 
 type StoredPlacesSyncEntry = {
   placeIdInput: string;
@@ -156,29 +143,6 @@ function persistStoredPlacesSyncEntry(scope: string, entry: StoredPlacesSyncEntr
 }
 
 /**
- * Parse les réglages de réponse automatique stockés en localStorage.
- *
- * @param {string | null} value Valeur JSON brute lue depuis le stockage navigateur.
- * @returns {AutoReplySettings | null} Réglages valides ou `null` si le payload est absent/invalide.
- * @throws {never} Ne lève pas d'erreur ; tout JSON invalide ou schéma incomplet retourne `null`.
- * @example
- * parseStoredSettings('{"enabled":true,"minRating":5,"template":"Merci {name}"}');
- */
-export const parseStoredSettings = (value: string | null): AutoReplySettings | null => {
-  if (!value) return null;
-  try {
-    const parsed = JSON.parse(value) as Partial<AutoReplySettings>;
-    if (typeof parsed !== "object" || parsed === null) return null;
-    if (typeof parsed.enabled !== "boolean") return null;
-    if (parsed.minRating !== 4 && parsed.minRating !== 5) return null;
-    if (typeof parsed.template !== "string") return null;
-    return { enabled: parsed.enabled, minRating: parsed.minRating, template: parsed.template };
-  } catch {
-    return null;
-  }
-};
-
-/**
  * Gère la synchronisation Google Places et les réglages de réponse automatique premium.
  *
  * @returns {JSX.Element} Page Reviews connectée au cache local et à la base MySQL.
@@ -202,13 +166,6 @@ export const GoogleReviews = (): JSX.Element => {
     return getGooglePlacesSyncScope(getSelectedGameId(window.localStorage));
   });
 
-  const [settings, setSettings] = useState<AutoReplySettings>(defaultSettings);
-  const [saved, setSaved] = useState(false);
-
-  useEffect(() => {
-    const stored = parseStoredSettings(localStorage.getItem(STORAGE_KEY));
-    if (stored) setSettings(stored);
-  }, []);
 
   useEffect(() => {
     const cached = readStoredPlacesSyncState()[storageScope];
@@ -366,20 +323,6 @@ export const GoogleReviews = (): JSX.Element => {
     }
   };
 
-  /**
-   * Sauvegarde les réglages locaux de réponse automatique et affiche un accusé visuel temporaire.
-   *
-   * @returns {void}
-   * @throws {never} Les écritures `localStorage` sont laissées remonter au navigateur si indisponibles.
-   * @example
-   * handleSave();
-   */
-  const handleSave = () => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
-    setSaved(true);
-    window.setTimeout(() => setSaved(false), 2000);
-  };
-
   const runSync = () => {
     setSyncError(null);
     setIsSyncing(true);
@@ -416,7 +359,7 @@ export const GoogleReviews = (): JSX.Element => {
       />
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <div className="flex flex-col gap-4 lg:col-span-8">
+        <div className="flex flex-col gap-4 lg:col-span-12">
           <Card {...reveal()}>
             {syncPayload ? (
               <div className="flex flex-wrap items-center gap-6">
@@ -512,15 +455,9 @@ export const GoogleReviews = (): JSX.Element => {
           </Card>
         </div>
 
-        <Card {...reveal("lg:col-span-4 self-start lg:sticky lg:top-0")} tone="sand">
-          <Tag tone="neutral" className="bg-nina-card text-nina-bordeaux">{t("googleReviews.comingSoonBadge")}</Tag>
-          <h2 className="mt-4 font-display text-[22px] font-normal leading-tight">{t("googleReviews.autoReply.title")}</h2>
-          <p className="mt-2 text-[14px] leading-relaxed text-nina-muted">{t("googleReviews.comingSoonMessage")}</p>
-          <div className="mt-5 flex items-center justify-between rounded-[20px] bg-nina-card px-4 py-3">
-            <span className="text-[15px] font-bold text-nina-muted">Activer</span>
-            <Toggle checked={false} onChange={() => undefined} disabled label="Activer la réponse automatique" />
-          </div>
-        </Card>
+        <div {...reveal("lg:col-span-12")}>
+          <AutoReplySettingsCard orgId={orgContext?.orgId ?? null} gameId={orgContext?.gameId ?? null} />
+        </div>
       </div>
     </NinaPage>
   );
