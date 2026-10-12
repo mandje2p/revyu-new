@@ -1,9 +1,11 @@
 /**
  * Support client Nina (réservé aux abonnés Pro).
- * Numéro WhatsApp au format international sans « + » ni espaces (ex. 971501234567),
- * défini par la variable Vercel `VITE_SUPPORT_WHATSAPP` (lue au build).
+ * Numéro WhatsApp au format international sans « + » ni espaces ; la variable Vercel
+ * `VITE_SUPPORT_WHATSAPP` (lue au build) remplace le numéro par défaut.
  */
-export const SUPPORT_WHATSAPP_NUMBER: string = String(import.meta.env.VITE_SUPPORT_WHATSAPP ?? "").replace(/[^\d]/g, "");
+const DEFAULT_SUPPORT_WHATSAPP = "33611030099";
+export const SUPPORT_WHATSAPP_NUMBER: string =
+  String(import.meta.env.VITE_SUPPORT_WHATSAPP ?? "").replace(/[^\d]/g, "") || DEFAULT_SUPPORT_WHATSAPP;
 export const SUPPORT_EMAIL = "contact@revyu.co";
 
 /** Lien wa.me qui ouvre la conversation avec un premier message pré-rempli. */
