@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { BrandLogo } from "../components/BrandLogo";
 import { Button, Card, CardTitle, EmptyState, NinaPage, PageHeader, Stars, ninaButtonClasses } from "../components/nina";
 import { useStaggeredReveal } from "../hooks/useStaggeredReveal";
@@ -40,7 +40,10 @@ const DEFAULT_GOOGLE_PLACES_SCOPE = "default";
 type StoredPlacesSyncEntry = {
   placeIdInput: string;
   syncPayload: PlacesSyncPayload | null;
+  /** Date de la dernière synchro réussie (ISO). */
+  syncedAt?: string | null;
 };
+
 
 type StoredPlacesSyncState = Record<string, StoredPlacesSyncEntry>;
 
@@ -115,6 +118,7 @@ function readStoredPlacesSyncState(): StoredPlacesSyncState {
       acc[scope] = {
         placeIdInput: typeof value.placeIdInput === "string" ? value.placeIdInput : "",
         syncPayload: normalizeStoredPlacesSyncPayload(value.syncPayload),
+        syncedAt: typeof value.syncedAt === "string" ? value.syncedAt : null,
       };
       return acc;
     }, {});
@@ -166,6 +170,8 @@ export const GoogleReviews = (): JSX.Element => {
   const [placeIdSaveError, setPlaceIdSaveError] = useState<string | null>(null);
   const [replySettings, setReplySettings] = useState<AutoReplySettings>(DEFAULT_AUTO_REPLY_SETTINGS);
   const [areReplySettingsLoaded, setAreReplySettingsLoaded] = useState(false);
+  const [shouldAutoSync, setShouldAutoSync] = useState(false);
+  const hasAutoSynced = useRef(false);
   const [repliedIds, setRepliedIds] = useState<Set<string>>(() => new Set());
   const [businessName, setBusinessName] = useState<string | null>(null);
   const [storageScope, setStorageScope] = useState(() => {
@@ -234,14 +240,17 @@ export const GoogleReviews = (): JSX.Element => {
         const nextEntry: StoredPlacesSyncEntry = {
           placeIdInput: storedPlaceId ?? cachedEntry.placeIdInput,
           syncPayload: shouldDropCachedPayload ? null : cachedEntry.syncPayload,
+          syncedAt: shouldDropCachedPayload ? null : cachedEntry.syncedAt ?? null,
         };
         setPlaceIdInput(nextEntry.placeIdInput);
         setSyncPayload(nextEntry.syncPayload);
         persistStoredPlacesSyncEntry(nextScope, nextEntry);
+        if (nextEntry.placeIdInput) setShouldAutoSync(true);
         return;
       }
 
       if (storedPlaceId) {
+        setShouldAutoSync(true);
         setPlaceIdInput(storedPlaceId);
         persistStoredPlacesSyncEntry(nextScope, {
           placeIdInput: storedPlaceId,
@@ -306,6 +315,7 @@ export const GoogleReviews = (): JSX.Element => {
     persistStoredPlacesSyncEntry(storageScope, {
       placeIdInput: persistedPlaceId ?? placeIdInput,
       syncPayload: payload,
+      syncedAt: new Date().toISOString(),
     });
   };
 
@@ -356,6 +366,15 @@ export const GoogleReviews = (): JSX.Element => {
         setIsSyncing(false);
       });
   };
+  // Synchro automatique à chaque ouverture de la page (le cache s'affiche en attendant).
+  useEffect(() => {
+    if (!shouldAutoSync || !orgContext || isSyncing) return;
+    setShouldAutoSync(false);
+    if (hasAutoSynced.current) return;
+    hasAutoSynced.current = true;
+    runSync();
+  }, [shouldAutoSync, orgContext, isSyncing]);
+
 
   return (
     <NinaPage>
