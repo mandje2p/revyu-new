@@ -2,9 +2,10 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import QRCode from "qrcode";
 import { AlertCircleIcon, CheckIcon, LockIcon, SparklesIcon, ChevronLeftIcon, ChevronRightIcon, MinusIcon, PlusIcon, SendIcon } from "lucide-react";
-import { Button, Card, CardTitle, Field, Input, NinaPage, PageHeader, Tag, Textarea, ninaButtonClasses } from "../components/nina";
+import { Button, Card, CardTitle, Field, Input, NinaPage, PageHeader, Tag, ninaButtonClasses } from "../components/nina";
 import { useToast } from "../components/Toast";
 import { FlyerVisual } from "../components/flyers/FlyerVisual";
+import { AddressAutocompleteInput } from "../components/AddressAutocompleteInput";
 import { useStaggeredReveal } from "../hooks/useStaggeredReveal";
 import { usePlanTier } from "../hooks/usePlanTier";
 import { db, isDbConfigured } from "../lib/dbClient";
@@ -360,13 +361,12 @@ export const Flyers = (): JSX.Element => {
                     ))}
                   </div>
                   <div className="mt-5 flex flex-col gap-4">
-                    <Field label="Adresse de livraison" htmlFor="flyer-address">
-                      <Textarea
+                    <Field label="Adresse de livraison" htmlFor="flyer-address" hint="Commencez à taper puis choisissez l'adresse proposée.">
+                      <AddressAutocompleteInput
                         id="flyer-address"
                         value={deliveryAddress}
-                        onChange={(event) => setDeliveryAddress(event.target.value)}
-                        placeholder="Adresse complète de l'établissement"
-                        className="min-h-[84px]"
+                        onChange={setDeliveryAddress}
+                        placeholder="Numéro, rue, ville…"
                       />
                     </Field>
                     <Field label="Téléphone de contact" htmlFor="flyer-phone" hint="Utilisé uniquement pour la livraison.">
