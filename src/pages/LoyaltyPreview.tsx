@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLanguage } from "../contexts/LanguageContext";
-import { Button, Card, CardTitle, NinaPage, PageHeader, WheelSpinPreview } from "../components/nina";
+import { Button, Card, CardTitle, NinaPage, PageHeader, PhoneWheelPreview } from "../components/nina";
 import { useStaggeredReveal } from "../hooks/useStaggeredReveal";
 import { CheckIcon, CopyIcon, DownloadIcon, ExternalLinkIcon, PlayIcon } from "lucide-react";
 import { buildQrCodePdf } from "../lib/qrPdf";
@@ -328,21 +328,7 @@ export const LoyaltyPreview = (): JSX.Element => {
         </div>
 
         <Card {...reveal("lg:col-span-5 flex flex-col items-center justify-center gap-5 py-6")} tone="sand">
-          <div className="w-[230px] rounded-[38px] bg-nina-ink p-2.5">
-            <div className="flex min-h-[420px] flex-col items-center rounded-[30px] bg-nina-field px-4 pb-4 pt-5">
-              <div className="flex items-center gap-2">
-                <span className="grid h-7 w-7 place-items-center rounded-full bg-nina-bordeaux font-display text-[14px] text-nina-card">N</span>
-                <span className="font-display text-[16px]">{placeName ?? "Votre établissement"}</span>
-              </div>
-              <div className="mt-4 text-center font-display text-[18px] leading-tight">Tournez la roue et gagnez</div>
-              <div className="mt-3 w-full">
-                <WheelSpinPreview snapshot={previewSnapshot} logoDataUrl={previewSnapshot?.branding.logoDataUrl ?? null} size={190} showSpinButton={false} />
-              </div>
-              <div className="mt-auto flex h-11 w-full items-center justify-center rounded-full bg-nina-bordeaux text-[14px] font-bold text-nina-card">
-                Jouer
-              </div>
-            </div>
-          </div>
+          <PhoneWheelPreview snapshot={previewSnapshot} logoDataUrl={previewSnapshot?.branding.logoDataUrl ?? null} placeName={placeName} />
           <Button
             onClick={() => window.open(link, "_blank", "noopener,noreferrer")}
             disabled={isTrialExpired}

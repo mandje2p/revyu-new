@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { PlayIcon } from "lucide-react";
 import type { AdminGameSnapshot } from "../../lib/adminGame";
 import { buildWheelSegments } from "../WheelPreview";
@@ -11,6 +11,8 @@ type WheelSpinPreviewProps = {
   size?: number;
   /** Affiche le bouton « Faire tourner ». */
   showSpinButton?: boolean;
+  /** Chaque nouvelle valeur lance un tour (pour un bouton « Jouer » placé ailleurs). */
+  spinSignal?: number;
 };
 
 const BORDEAUX = "#7B1F1F";
@@ -20,7 +22,7 @@ const CREAM = "#FBF4EB";
  * Aperçu de la roue aux couleurs Nina (segments bordeaux / crème, libellés des gains),
  * avec un bouton « Faire tourner » purement visuel (aucun tirage n'est enregistré).
  */
-export const WheelSpinPreview = ({ snapshot, logoDataUrl, size = 380, showSpinButton = true }: WheelSpinPreviewProps) => {
+export const WheelSpinPreview = ({ snapshot, logoDataUrl, size = 380, showSpinButton = true, spinSignal }: WheelSpinPreviewProps) => {
   const [rotation, setRotation] = useState(0);
   const segments = useMemo(() => buildWheelSegments(snapshot, [BORDEAUX, CREAM]), [snapshot]);
 
@@ -34,6 +36,13 @@ export const WheelSpinPreview = ({ snapshot, logoDataUrl, size = 380, showSpinBu
     // Plusieurs tours + un arrêt aléatoire, purement décoratif.
     setRotation((current) => current + 1440 + Math.floor(Math.random() * 360));
   };
+
+  const lastSignal = useRef(spinSignal);
+  useEffect(() => {
+    if (spinSignal === lastSignal.current) return;
+    lastSignal.current = spinSignal;
+    spin();
+  }, [spinSignal]);
 
   return (
     <div className="flex flex-col items-center gap-5">

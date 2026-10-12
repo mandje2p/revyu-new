@@ -8,3 +8,4 @@ export { ListRow, SegmentedControl, Toggle, Modal, EmptyState, ProgressBar, Star
 export type { SegmentOption } from "./Misc";
 export { NinaPage } from "./NinaPage";
 export { WheelSpinPreview } from "./WheelSpinPreview";
+export { PhoneWheelPreview } from "./PhoneWheelPreview";

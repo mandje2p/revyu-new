@@ -2,7 +2,7 @@ import React from "react";
 import { CheckCircle2Icon, CheckIcon, ChevronLeftIcon, ChevronRightIcon, Trash2Icon, XIcon } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { GooglePlaceSearchInput } from "../components/GooglePlaceSearchInput";
-import { Button, Field, Input, SegmentedControl, Select, Tag, Toggle } from "../components/nina";
+import { Button, Field, Input, PhoneWheelPreview, SegmentedControl, Select, Tag, Toggle } from "../components/nina";
 import { useAuth } from "../hooks/useAuth";
 import { useToast } from "../components/Toast";
 import { sendVerificationEmailOnce } from "../lib/verificationEmail";
@@ -397,6 +397,18 @@ export const Onboarding = (): JSX.Element => {
 
 
   const stepProgress = ((stepIndex + 1) / STEPS.length) * 100;
+  const wheelPreviewSnapshot = React.useMemo(
+    () =>
+      context && draft
+        ? {
+            ...context.snapshot,
+            prizes: draft.wheel.prizes.filter((prize) => prize.name.trim()),
+            wheel: { ...context.snapshot.wheel, lossProbabilityPct: draft.wheel.lossProbabilityPct },
+          }
+        : null,
+    [context, draft],
+  );
+
   const totalProbability = React.useMemo(
     () => (draft?.wheel.prizes ?? []).reduce((sum, prize) => sum + (Number.isFinite(prize.probability) ? prize.probability : 0), 0),
     [draft?.wheel.prizes],
@@ -775,7 +787,8 @@ export const Onboarding = (): JSX.Element => {
             ) : null}
 
             {stepIndex === 3 ? (
-              <div className="flex flex-col gap-4">
+              <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_250px]">
+              <div className="flex min-w-0 flex-col gap-4">
                 <div className="grid gap-4 md:grid-cols-[2fr_1fr]">
                   <Field label="Nom de la campagne" htmlFor="wheel-game-name">
                     <Input
@@ -865,6 +878,11 @@ export const Onboarding = (): JSX.Element => {
                     </div>
                   ))}
                 </div>
+              </div>
+              <div className="flex flex-col items-center gap-2 xl:sticky xl:top-0 xl:self-start">
+                <PhoneWheelPreview snapshot={wheelPreviewSnapshot} logoDataUrl={context?.snapshot.branding.logoDataUrl ?? null} placeName={draft.business.name || null} />
+                <p className="text-center text-[12px] text-nina-muted">Aperçu : cliquez sur « Jouer » pour faire tourner la roue.</p>
+              </div>
               </div>
             ) : null}
 
