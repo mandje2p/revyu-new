@@ -11,5 +11,11 @@
       "source": "/(.*)",
       "destination": "/index.html"
     }
+  ],
+  "crons": [
+    {
+      "path": "/api/cron/weekly-recap",
+      "schedule": "45 6 * * 1"
+    }
   ]
 }

@@ -216,3 +216,41 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
     res.status(502).json({ error: message });
   }
 }
+
+/** Avis Google les plus récents d'un établissement (mêmes identifiants que la synchronisation de la page Avis). */
+export async function fetchLatestPlaceReviews(
+  apiKey: string,
+  placeId: string,
+): Promise<{ placeName: string | null; rating: number | null; totalCount: number | null; url: string | null; reviews: NormalizedReview[] }> {
+  const query = new URLSearchParams({
+    key: apiKey,
+    place_id: placeId,
+    fields: "name,url,rating,user_ratings_total,reviews",
+    language: "fr",
+    reviews_sort: "newest",
+  });
+  const response = await fetch(`https://maps.googleapis.com/maps/api/place/details/json?${query.toString()}`, {
+    headers: { Accept: "application/json" },
+  });
+  if (!response.ok) throw new Error(`Google Places API error (HTTP ${response.status})`);
+  const payload = (await response.json()) as GooglePlacesDetailsResponse;
+  if (payload.status !== "OK") throw new Error(safeTrim(payload.error_message) ?? `Google Places status: ${payload.status}`);
+  const reviews = (payload.result?.reviews ?? []).map((review, index) => {
+    const author = safeTrim(review.author_name) ?? "Client";
+    return {
+      id: `${placeId}:${review.time ?? index}:${author}`,
+      author,
+      rating: normalizeRating(review.rating),
+      comment: typeof review.text === "string" ? review.text : "",
+      createdAt: toIsoDate(review.time),
+    };
+  });
+  const result = payload.result ?? {};
+  return {
+    placeName: safeTrim(result.name),
+    rating: typeof result.rating === "number" ? result.rating : null,
+    totalCount: typeof result.user_ratings_total === "number" ? result.user_ratings_total : null,
+    url: safeTrim(result.url),
+    reviews,
+  };
+}

@@ -136,6 +136,16 @@ TABLES.push(`CREATE TABLE IF NOT EXISTS review_replies (
     UNIQUE KEY uniq_org_review (org_id, review_id)
   )`);
 
+// Note et nombre d'avis Google relevés chaque semaine, pour calculer l'évolution dans le récap hebdo.
+TABLES.push(`CREATE TABLE IF NOT EXISTS google_review_snapshots (
+    id CHAR(36) PRIMARY KEY,
+    org_id CHAR(36) NOT NULL,
+    rating DECIMAL(3,2) NULL,
+    total_count INT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_org_created (org_id, created_at)
+  )`);
+
 export async function ensureSchema(): Promise<void> {
   // Une seule requête de lecture : on ne modifie la base que si quelque chose manque.
   const existing = (await query(
