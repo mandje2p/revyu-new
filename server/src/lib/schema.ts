@@ -125,6 +125,17 @@ TABLES.push(`CREATE TABLE IF NOT EXISTS flyer_orders (
     INDEX idx_org (org_id)
   )`);
 
+// Réponses validées aux avis Google (un avis = une réponse par organisation).
+TABLES.push(`CREATE TABLE IF NOT EXISTS review_replies (
+    id CHAR(36) PRIMARY KEY,
+    org_id CHAR(36) NOT NULL,
+    review_id VARCHAR(255) NOT NULL,
+    reply TEXT NOT NULL,
+    source VARCHAR(20) NOT NULL DEFAULT 'manual',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY uniq_org_review (org_id, review_id)
+  )`);
+
 export async function ensureSchema(): Promise<void> {
   // Une seule requête de lecture : on ne modifie la base que si quelque chose manque.
   const existing = (await query(

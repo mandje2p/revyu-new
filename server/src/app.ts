@@ -13,6 +13,7 @@ import playRoutes from "./routes/play.js";
 import adminRoutes from "./routes/admin.js";
 import chatRoutes from "./routes/chat.js";
 import flyerRoutes from "./routes/flyers.js";
+import reviewReplyRoutes from "./routes/reviewReplies.js";
 import stripeRoutes, { stripeWebhookRouter } from "./routes/stripe.js";
 import googlePlacesSearch from "./routes/vendor/google-places-search.js";
 import googlePlacesDetails from "./routes/vendor/google-places-details.js";
@@ -43,6 +44,7 @@ app.use("/api", stripeRoutes);
 app.use("/api", playRoutes);
 app.use("/api", chatRoutes);
 app.use("/api", flyerRoutes);
+app.use("/api", reviewReplyRoutes);
 app.post("/api/google-places-search", (req, res) => googlePlacesSearch(req as any, res as any));
 app.post("/api/google-places-details", (req, res) => googlePlacesDetails(req as any, res as any));
 

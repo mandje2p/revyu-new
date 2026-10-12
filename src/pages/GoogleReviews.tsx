@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { BrandLogo } from "../components/BrandLogo";
 import { Button, Card, CardTitle, EmptyState, NinaPage, PageHeader, Stars, ninaButtonClasses } from "../components/nina";
 import { useStaggeredReveal } from "../hooks/useStaggeredReveal";
@@ -11,6 +11,9 @@ import { isDbConfigured, db } from "../lib/dbClient";
 import { loadGooglePlaceIdForOrg, loadOrgBusinessConfigsForOrg, saveGooglePlaceIdForOrg } from "../lib/orgConfigs";
 import { GooglePlaceSearchInput } from "../components/GooglePlaceSearchInput";
 import { AutoReplySettingsCard } from "../components/AutoReplySettingsCard";
+import { ReviewApprovalCard } from "../components/ReviewApprovalCard";
+import { DEFAULT_AUTO_REPLY_SETTINGS, loadAutoReplySettings, type AutoReplySettings } from "../lib/autoReply";
+import { fetchReviewReplies } from "../lib/reviewReplies";
 import { Link } from "react-router-dom";
 import { API_BASE_URL } from "../lib/apiClient";
 
@@ -161,6 +164,10 @@ export const GoogleReviews = (): JSX.Element => {
   const [isPlaceIdLocked, setIsPlaceIdLocked] = useState(false);
   const [orgContext, setOrgContext] = useState<{ orgId: string; gameId: string } | null>(null);
   const [placeIdSaveError, setPlaceIdSaveError] = useState<string | null>(null);
+  const [replySettings, setReplySettings] = useState<AutoReplySettings>(DEFAULT_AUTO_REPLY_SETTINGS);
+  const [areReplySettingsLoaded, setAreReplySettingsLoaded] = useState(false);
+  const [repliedIds, setRepliedIds] = useState<Set<string>>(() => new Set());
+  const [businessName, setBusinessName] = useState<string | null>(null);
   const [storageScope, setStorageScope] = useState(() => {
     if (typeof window === "undefined") return DEFAULT_GOOGLE_PLACES_SCOPE;
     return getGooglePlacesSyncScope(getSelectedGameId(window.localStorage));
@@ -208,6 +215,14 @@ export const GoogleReviews = (): JSX.Element => {
       const storedSyncState = readStoredPlacesSyncState();
       const cachedEntry = storedSyncState[nextScope] ?? storedSyncState[DEFAULT_GOOGLE_PLACES_SCOPE] ?? null;
       const orgConfigs = await loadOrgBusinessConfigsForOrg(db, orgId);
+      setBusinessName(orgConfigs?.name ?? null);
+      loadAutoReplySettings(db, orgId)
+        .then(setReplySettings)
+        .catch(() => null)
+        .finally(() => setAreReplySettingsLoaded(true));
+      fetchReviewReplies()
+        .then((replies) => setRepliedIds(new Set(replies.map((reply) => reply.review_id))))
+        .catch(() => null);
       const orgPlaceId = orgConfigs?.placeId ?? null;
       setLockedPlaceId(orgPlaceId);
       setIsPlaceIdLocked(Boolean(orgPlaceId));
@@ -323,6 +338,11 @@ export const GoogleReviews = (): JSX.Element => {
     }
   };
 
+  const pendingReviews = useMemo(
+    () => (syncPayload?.reviews ?? []).filter((review) => replySettings.rules[review.rating] === "approval" && !repliedIds.has(review.id)),
+    [syncPayload, replySettings, repliedIds],
+  );
+
   const runSync = () => {
     setSyncError(null);
     setIsSyncing(true);
@@ -423,6 +443,17 @@ export const GoogleReviews = (): JSX.Element => {
             ) : null}
           </Card>
 
+          {syncPayload && areReplySettingsLoaded ? (
+            <ReviewApprovalCard
+              {...reveal()}
+              reviews={pendingReviews}
+              settings={replySettings}
+              businessName={businessName ?? syncPayload.placeName}
+              reviewUrl={syncPayload.url}
+              onValidated={(reviewId) => setRepliedIds((current) => new Set(current).add(reviewId))}
+            />
+          ) : null}
+
           <Card {...reveal()}>
             <CardTitle>{t("googleReviews.inbox.title")}</CardTitle>
             {!syncPayload ? (
@@ -456,7 +487,7 @@ export const GoogleReviews = (): JSX.Element => {
         </div>
 
         <div {...reveal("lg:col-span-5 self-start")}>
-          <AutoReplySettingsCard orgId={orgContext?.orgId ?? null} gameId={orgContext?.gameId ?? null} />
+          <AutoReplySettingsCard orgId={orgContext?.orgId ?? null} gameId={orgContext?.gameId ?? null} onSaved={setReplySettings} />
         </div>
       </div>
     </NinaPage>

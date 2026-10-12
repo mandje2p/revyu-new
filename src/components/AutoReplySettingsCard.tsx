@@ -57,6 +57,7 @@ type Props = {
   orgId: string | null;
   gameId: string | null;
   className?: string;
+  onSaved?: (settings: AutoReplySettings) => void;
 };
 
 /** Réglages des réponses automatiques aux avis Google (configurables avant l'activation du service). */
@@ -120,6 +121,7 @@ export const AutoReplySettingsCard = ({
     setIsSaving(false);
     if (ok) {
       setIsDirty(false);
+      onSaved?.(settings);
       pushToast({
         tone: "success",
         message: "Réglages des réponses automatiques enregistrés.",
