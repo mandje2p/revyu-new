@@ -5,6 +5,7 @@ import { Button, Card, EmptyState, NinaPage, PageHeader, Select, ninaInputClasse
 import {
   AccountAvatar,
   ImpersonateButton,
+  ReminderButton,
   StageBadge,
   SubscriptionTag,
   accountDisplayName,
@@ -235,8 +236,10 @@ export function SuperAdminUsers(): JSX.Element {
                       <span className="font-bold text-nina-ink">{account.spins_count ?? 0}</span> parties
                     </div>
                     <div>Connexion : {formatAdminDate(account.last_login_at)}</div>
+                    {account.last_reminder_at ? <div>Relancé : {formatAdminDate(account.last_reminder_at)}</div> : null}
                   </div>
-                  <div className="flex justify-end">
+                  <div className="flex items-start justify-end gap-2">
+                    <ReminderButton account={account} size="sm" onSent={reload} />
                     <ImpersonateButton account={account} size="sm" />
                   </div>
                 </li>

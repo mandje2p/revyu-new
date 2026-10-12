@@ -3,6 +3,9 @@ import { query, queryOne } from "../lib/db.js";
 import { authMiddleware, generateImpersonationToken, type AuthRequest } from "../middleware/auth.js";
 import { isSuperAdminAccount } from "../lib/superAdmin.js";
 import { refreshSubscriptionFromStripe } from "./vendor/stripe/stripeBilling.js";
+import { randomUUID } from "crypto";
+import { isSmtpConfigured, resolveFrontendOrigin, sendMail } from "../lib/mailer.js";
+import { buildReminderEmail } from "../emails/reminder.js";
 
 /**
  * Espace super admin : liste de tous les comptes clients du SaaS (infos, établissement,
@@ -43,7 +46,8 @@ const ACCOUNTS_SQL = `
     (SELECT COUNT(*) FROM spins s WHERE s.org_id = m.org_id) AS spins_count,
     (SELECT COUNT(*) FROM wins w WHERE w.org_id = m.org_id) AS wins_count,
     (SELECT COUNT(*) FROM wins w WHERE w.org_id = m.org_id AND w.redeemed_at IS NOT NULL) AS redeemed_count,
-    (SELECT MAX(s.created_at) FROM spins s WHERE s.org_id = m.org_id) AS last_spin_at
+    (SELECT MAX(s.created_at) FROM spins s WHERE s.org_id = m.org_id) AS last_spin_at,
+    (SELECT MAX(r.sent_at) FROM account_reminders r WHERE r.user_id = u.id) AS last_reminder_at
   FROM users u
   LEFT JOIN profiles p ON p.id = u.id
   LEFT JOIN memberships m ON m.id = (
@@ -148,6 +152,43 @@ router.post("/admin/impersonate", async (req, res) => {
   } catch (error) {
     console.error("admin/impersonate", error);
     res.status(500).json({ error: "Impossible de prendre la main sur ce compte" });
+  }
+});
+
+const REMINDER_COOLDOWN_MS = 24 * 60 * 60 * 1000;
+
+/** Relance un client par e-mail : fin d'inscription, ou lancement du jeu si l'onboarding est terminé. */
+router.post("/admin/accounts/:id/reminder", async (req, res) => {
+  try {
+    const admin = (req as AuthRequest).user!;
+    const row = (await queryOne(`${ACCOUNTS_SQL} WHERE u.id = ?`, [req.params.id])) as AccountRow | null;
+    if (!row) return res.status(404).json({ error: "Compte introuvable" });
+    if (Number(row.spins_count ?? 0) > 0) return res.status(400).json({ error: "Ce client est déjà actif." });
+    if (!isSmtpConfigured()) return res.status(500).json({ error: "L'envoi d'e-mails n'est pas configuré." });
+
+    const last = row.last_reminder_at ? new Date(String(row.last_reminder_at)).getTime() : 0;
+    if (Date.now() - last < REMINDER_COOLDOWN_MS) {
+      return res.status(429).json({ error: "Ce client a déjà été relancé il y a moins de 24 h." });
+    }
+
+    const kind = row.onboarding_completed_at ? "launch" : "onboarding";
+    const origin = resolveFrontendOrigin(req.headers);
+    const business = await loadBusinessConfig(row.org_id);
+    const email = buildReminderEmail({
+      kind,
+      // display_name vaut le début de l'e-mail par défaut : seul le vrai nom est utilisé.
+      name: (row.full_name as string | null) || null,
+      businessName: business?.name ?? null,
+      url: `${origin ?? ""}${kind === "onboarding" ? "/onboarding" : "/loyalty/preview"}`,
+      origin,
+    });
+    await sendMail({ to: String(row.email), subject: email.subject, html: email.html, text: email.text });
+    await query("INSERT INTO account_reminders (id, user_id, kind, sent_by) VALUES (?, ?, ?, ?)", [randomUUID(), row.id, kind, admin.email]);
+    console.log(`[admin] ${admin.email} a relancé ${row.email} (${kind})`);
+    res.json({ ok: true, kind, sentAt: new Date().toISOString() });
+  } catch (error) {
+    console.error("admin/accounts/:id/reminder", error);
+    res.status(500).json({ error: "Impossible d'envoyer la relance" });
   }
 });
 

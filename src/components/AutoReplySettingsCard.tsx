@@ -65,6 +65,7 @@ export const AutoReplySettingsCard = ({
   orgId,
   gameId,
   className,
+  onSaved,
 }: Props): JSX.Element => {
   const { pushToast } = useToast();
   const [settings, setSettings] = useState<AutoReplySettings>(

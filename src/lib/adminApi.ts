@@ -34,6 +34,7 @@ export type AdminAccount = {
   wins_count: number | null;
   redeemed_count: number | null;
   last_spin_at: string | null;
+  last_reminder_at: string | null;
 };
 
 export type AdminAccountDetail = {
@@ -68,6 +69,11 @@ export async function fetchAdminAccounts(): Promise<AdminAccount[]> {
 
 export function fetchAdminAccount(id: string): Promise<AdminAccountDetail> {
   return adminRequest<AdminAccountDetail>(`/api/admin/accounts/${encodeURIComponent(id)}`);
+}
+
+/** Relance le client par e-mail (fin d'inscription ou lancement du jeu selon son étape). */
+export function sendAccountReminder(id: string): Promise<{ ok: true; kind: "onboarding" | "launch"; sentAt: string }> {
+  return adminRequest(`/api/admin/accounts/${encodeURIComponent(id)}/reminder`, { method: "POST" });
 }
 
 /**
@@ -176,7 +182,7 @@ export type AccountStageKey = "signup" | "onboarding" | "complete" | "live";
 export const ACCOUNT_STAGES: Array<{ key: AccountStageKey; label: string; short: string; hint: string }> = [
   { key: "signup", label: "Inscrit · e-mail à confirmer", short: "Inscrits", hint: "Compte créé, adresse e-mail pas encore confirmée." },
   { key: "onboarding", label: "Onboarding en cours", short: "Onboarding", hint: "E-mail confirmé, configuration de l'établissement pas terminée." },
-  { key: "complete", label: "Inscription complète", short: "Complets", hint: "Onboarding terminé, aucune partie jouée pour l'instant." },
+  { key: "complete", label: "Onboarding terminé · jeu non lancé", short: "Jeu non lancé", hint: "Onboarding terminé, aucune partie jouée pour l'instant." },
   { key: "live", label: "Actif · parties jouées", short: "Actifs", hint: "Le jeu tourne : au moins une partie jouée par un client." },
 ];
 

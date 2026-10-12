@@ -146,6 +146,16 @@ TABLES.push(`CREATE TABLE IF NOT EXISTS google_review_snapshots (
     INDEX idx_org_created (org_id, created_at)
   )`);
 
+// Relances envoyées par le super admin (anti-doublon et historique).
+TABLES.push(`CREATE TABLE IF NOT EXISTS account_reminders (
+    id CHAR(36) PRIMARY KEY,
+    user_id CHAR(36) NOT NULL,
+    kind VARCHAR(20) NOT NULL,
+    sent_by VARCHAR(255) NULL,
+    sent_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_user_sent (user_id, sent_at)
+  )`);
+
 export async function ensureSchema(): Promise<void> {
   // Une seule requête de lecture : on ne modifie la base que si quelque chose manque.
   const existing = (await query(

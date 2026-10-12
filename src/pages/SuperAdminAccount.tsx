@@ -3,7 +3,7 @@ import type React from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeftIcon, CheckIcon, Gamepad2Icon, PencilIcon, TrashIcon } from "lucide-react";
 import { Button, Card, CardTitle, EmptyState, Input, KpiCard, Modal, NinaPage, PageHeader, Select, Tag } from "../components/nina";
-import { AccountAvatar, ImpersonateButton, StageBadge, SubscriptionTag, accountDisplayName } from "../components/admin/AdminShared";
+import { AccountAvatar, ImpersonateButton, ReminderButton, StageBadge, SubscriptionTag, accountDisplayName } from "../components/admin/AdminShared";
 import { useStaggeredReveal } from "../hooks/useStaggeredReveal";
 import { useAuth } from "../hooks/useAuth";
 import { useToast } from "../components/Toast";
@@ -192,6 +192,7 @@ export function SuperAdminAccount(): JSX.Element {
         }
         actions={
           <div className="flex gap-2">
+            <ReminderButton account={account} />
             <ImpersonateButton account={account} />
             <button
               onClick={() => setShowDeleteModal(true)}

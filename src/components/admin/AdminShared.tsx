@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
-import { LogInIcon } from "lucide-react";
+import { LogInIcon, MailIcon } from "lucide-react";
 import { Button, Tag } from "../nina";
+import { useToast } from "../Toast";
 import {
   ACCOUNT_STAGES,
   accountStageKey,
   type AccountStageKey,
   fetchAdminAccounts,
+  formatAdminDate,
+  sendAccountReminder,
   startImpersonation,
   subscriptionBucket,
   SUBSCRIPTION_BUCKET_LABELS,
@@ -120,3 +123,48 @@ export const ImpersonateButton = ({ account, size = "md" }: { account: AdminAcco
 };
 
 
+
+/** Bouton « Relancer » : e-mail au client qui n'a pas atteint l'étape 4 (fin d'inscription ou lancement du jeu). */
+export const ReminderButton = ({
+  account,
+  size = "md",
+  onSent,
+}: {
+  account: AdminAccount;
+  size?: "md" | "sm";
+  onSent?: (sentAt: string) => void;
+}) => {
+  const { pushToast } = useToast();
+  const [isSending, setIsSending] = useState(false);
+  const [sentAt, setSentAt] = useState<string | null>(account.last_reminder_at);
+  if (accountStageKey(account) === "live") return null;
+  const kindLabel = account.onboarding_completed_at ? "l'inviter à lancer son jeu" : "l'inviter à finir son inscription";
+  return (
+    <Button
+      variant="secondary"
+      size={size}
+      disabled={isSending}
+      title={`Relancer par e-mail pour ${kindLabel}${sentAt ? ` · dernière relance le ${formatAdminDate(sentAt, true)}` : ""}`}
+      aria-label={`Relancer ${account.email} par e-mail`}
+      className={size === "sm" ? "w-9 px-0" : undefined}
+      onClick={async (event) => {
+        event.stopPropagation();
+        if (!window.confirm(`Envoyer un e-mail à ${account.email} pour ${kindLabel} ?`)) return;
+        setIsSending(true);
+        try {
+          const result = await sendAccountReminder(account.id);
+          setSentAt(result.sentAt);
+          onSent?.(result.sentAt);
+          pushToast({ tone: "success", message: `Relance envoyée à ${account.email}.` });
+        } catch (error) {
+          pushToast({ tone: "error", message: error instanceof Error ? error.message : "Échec de la relance" });
+        } finally {
+          setIsSending(false);
+        }
+      }}
+    >
+      <MailIcon className="h-4 w-4" strokeWidth={2.5} />
+      {size === "sm" ? null : isSending ? "Envoi…" : "Relancer"}
+    </Button>
+  );
+};
