@@ -1,0 +1,14 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /super-admin
+
+# Aperçus de liens (WhatsApp, Facebook, Instagram, LinkedIn, X, Slack, Telegram…)
+User-agent: facebookexternalhit
+Allow: /
+
+User-agent: Facebot
+Allow: /
+
+User-agent: WhatsApp
+Allow: /
