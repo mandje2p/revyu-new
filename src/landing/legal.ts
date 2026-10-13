@@ -18,7 +18,7 @@ export const company = {
   vat: "[À compléter : n° de TVA intracommunautaire]",
   publicationDirector: "[À compléter : nom du directeur de la publication]",
   email: "contact@revyu.co",
-  website: "https://app.revyu.co",
+  website: "https://ninaapp.co",
 };
 
 export const LEGAL_UPDATED_AT = "29 septembre 2026";
