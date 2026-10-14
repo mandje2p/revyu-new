@@ -11,7 +11,7 @@ const SPIN_DURATION_MS = 6200;
 /** Cadeaux posés au milieu des segments clairs (60–120°, 180–240°, 300–360° depuis le haut). */
 const GIFT_SEGMENTS = [
   { angle: 90, emoji: "🎁" },
-  { angle: 210, emoji: "🎀" },
+  { angle: 210, emoji: "🎁" },
   { angle: 330, emoji: "🎁" },
 ];
 const GIFT_RADIUS = 66;
