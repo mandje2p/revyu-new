@@ -55,6 +55,23 @@ TABLES.push(`CREATE TABLE IF NOT EXISTS auth_tokens (
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
   )`);
 
+// Journal des messages WhatsApp envoyés depuis le CRM (traçabilité + anti double-envoi).
+TABLES.push(`CREATE TABLE IF NOT EXISTS whatsapp_messages (
+    id CHAR(36) PRIMARY KEY,
+    org_id CHAR(36) NOT NULL,
+    player_id CHAR(36) NOT NULL,
+    sent_by CHAR(36) NULL,
+    template VARCHAR(50) NOT NULL,
+    wa_message_id VARCHAR(255) NULL,
+    status VARCHAR(20) NOT NULL,
+    error TEXT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_wa_player_template (player_id, template, created_at),
+    INDEX idx_wa_org (org_id),
+    FOREIGN KEY (org_id) REFERENCES orgs(id) ON DELETE CASCADE,
+    FOREIGN KEY (player_id) REFERENCES players(id) ON DELETE CASCADE
+  )`);
+
 const COLUMNS: ColumnSpec[] = [
   ["users", "email_verified_at", "TIMESTAMP NULL"],
   ["users", "last_login_at", "TIMESTAMP NULL"],
@@ -71,6 +88,9 @@ const COLUMNS: ColumnSpec[] = [
   ["players", "tel", "VARCHAR(50) NULL"],
   ["players", "prenom", "VARCHAR(255) NULL"],
   ["players", "nom", "VARCHAR(255) NULL"],
+  // Consentement WhatsApp : posé uniquement côté serveur (case à cocher de la roue).
+  ["players", "whatsapp_consent_at", "TIMESTAMP NULL"],
+  ["players", "whatsapp_consent_source", "VARCHAR(30) NULL"],
   ["org_billing_subscriptions", "stripe_customer_id", "VARCHAR(100) NULL"],
   ["org_billing_subscriptions", "stripe_subscription_id", "VARCHAR(100) NULL"],
   ["org_billing_subscriptions", "stripe_checkout_session_id", "VARCHAR(255) NULL"],

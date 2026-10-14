@@ -521,6 +521,30 @@
         border-color: #C0392B;
       }
 
+      /* Case de consentement WhatsApp (facultative, jamais cochée par défaut) */
+      .popup-form .popup-consent {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        margin: 4px 4px 0;
+        text-align: left;
+        font-size: 12px;
+        line-height: 1.45;
+        color: #6B5F55;
+        cursor: pointer;
+      }
+      .popup-form .popup-consent input[type="checkbox"] {
+        flex: 0 0 auto;
+        width: 20px;
+        height: 20px;
+        min-width: 20px;
+        padding: 0;
+        margin: 1px 0 0;
+        border-radius: 6px;
+        accent-color: #7B1F1F;
+        cursor: pointer;
+      }
+
       .popup-rgpd {
         font-size: 12px;
         color: #6B5F55;
@@ -901,6 +925,10 @@
           <input type="text" id="claim-name" placeholder="Ton prénom" required minlength="2" />
           <input type="tel" id="claim-phone" placeholder="06 ou 07..." required pattern="[0-9 +]{8,}" />
           <input type="email" id="claim-email" placeholder="ton@email.com" required />
+          <label class="popup-consent" for="claim-whatsapp">
+            <input type="checkbox" id="claim-whatsapp" />
+            <span>J'accepte de recevoir des messages WhatsApp de <span class="js-brand-name">l'établissement</span> (rappel de mon gain, offres). Je peux me désinscrire à tout moment.</span>
+          </label>
           <button type="submit" class="popup-btn-primary" id="btn-claim-submit">
             <span>Valider mon gain</span>
             <span>🏆</span>
@@ -929,6 +957,10 @@
           <input type="text" id="loss-name" placeholder="Ton prénom" required minlength="2" />
           <input type="tel" id="loss-phone" placeholder="06 ou 07..." required pattern="[0-9 +]{8,}" />
           <input type="email" id="loss-email" placeholder="ton@email.com" required />
+          <label class="popup-consent" for="loss-whatsapp">
+            <input type="checkbox" id="loss-whatsapp" />
+            <span>J'accepte de recevoir des messages WhatsApp de <span class="js-brand-name">l'établissement</span> (rappel de mon gain, offres). Je peux me désinscrire à tout moment.</span>
+          </label>
           <button type="submit" class="popup-btn-primary" id="btn-loss-submit">
             <span>Retenter ma chance</span>
             <span>🎲</span>
@@ -1764,6 +1796,7 @@
           const name = document.getElementById("claim-name").value.trim();
           const phone = document.getElementById("claim-phone").value.trim();
           const email = document.getElementById("claim-email").value.trim();
+          const whatsappConsent = Boolean(document.getElementById("claim-whatsapp")?.checked);
           if (!name || !phone || !email) {
             return;
           }
@@ -1782,6 +1815,7 @@
                 name,
                 phone,
                 email,
+                whatsappConsent,
               },
               { throwOnError: false }
             );
@@ -1881,6 +1915,7 @@
           const name = document.getElementById("loss-name").value.trim();
           const phone = document.getElementById("loss-phone").value.trim();
           const email = document.getElementById("loss-email").value.trim();
+          const whatsappConsent = Boolean(document.getElementById("loss-whatsapp")?.checked);
           if (!name || !phone || !email) {
             return;
           }
@@ -1896,6 +1931,7 @@
                 name,
                 phone,
                 email,
+                whatsappConsent,
               },
               { throwOnError: false }
             );
@@ -1970,7 +2006,7 @@
           return Promise.resolve(null);
         }
 
-        const { name, email, phone, prize, won, ...rest } = payload;
+        const { name, email, phone, prize, won, whatsappConsent, ...rest } = payload;
         const externalId = getSessionExternalId();
 
         const edgeFunctionPayload = {
@@ -1979,6 +2015,7 @@
           email: email || null,
           fullName: name || null,
           phone: phone || null,
+          whatsappConsent: Boolean(whatsappConsent),
           spin: {
             serverSelect: true,
             prizeLabel: prize || null,

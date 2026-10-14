@@ -29,7 +29,8 @@ const TABLES: Record<string, TableSpec> = {
   configs: { scope: "org", json: ["data"] },
   prizes: { scope: "org", bool: ["is_active"] },
   actions: { scope: "org", bool: ["enabled"] },
-  players: { scope: "org" },
+  // Le consentement WhatsApp ne se pose que côté serveur (case à cocher de la roue) : jamais via l'API générique.
+  players: { scope: "org", protectedColumns: ["whatsapp_consent_at", "whatsapp_consent_source"] },
   spins: { scope: "org", json: ["metadata"] },
   wins: { scope: "org" },
   org_billing_subscriptions: { scope: "org", readOnly: true, bool: ["cancel_at_period_end"] },

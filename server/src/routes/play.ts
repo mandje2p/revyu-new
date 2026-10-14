@@ -182,6 +182,8 @@ async function logPublicSpin(input: {
   email: string | null;
   fullName: string | null;
   phone: string | null;
+  /** Case « WhatsApp » cochée sur la roue : enregistre le consentement (jamais retiré ici). */
+  whatsappConsent: boolean;
   metadata: Record<string, unknown>;
   requestSpin: boolean;
   spinMetadata: Record<string, unknown>;
@@ -197,10 +199,13 @@ async function logPublicSpin(input: {
     if (!game) throw new PlayError("Game not found", 404);
 
     // Joueur : unique par (org, external_id) ; un email ne peut servir qu'à un seul joueur par org.
-    let player = (await rows<{ id: string }>(conn, "SELECT id FROM players WHERE org_id = ? AND external_id = ? LIMIT 1 FOR UPDATE", [
-      game.org_id,
-      input.externalId,
-    ]))[0];
+    let player: { id: string; phone?: string | null; whatsapp_consent_at?: Date | string | null } | undefined = (
+      await rows<{ id: string; phone: string | null; whatsapp_consent_at: Date | string | null }>(
+        conn,
+        "SELECT id, phone, whatsapp_consent_at FROM players WHERE org_id = ? AND external_id = ? LIMIT 1 FOR UPDATE",
+        [game.org_id, input.externalId],
+      )
+    )[0];
     if (input.email) {
       // Le joueur de la partie (même external_id) complète ses coordonnées ; un email déjà utilisé
       // par un AUTRE joueur de l'établissement reste refusé (une participation par email).
@@ -224,11 +229,29 @@ async function logPublicSpin(input: {
                 display_name = COALESCE(?, display_name), phone = COALESCE(?, phone) WHERE id = ?`,
         [input.email, input.fullName, input.fullName, input.phone, player.id],
       );
+      // Le consentement vaut pour le numéro saisi : si le numéro change sans nouvelle case cochée, on le retire.
+      const phoneChanged = Boolean(input.phone && player.phone && player.phone !== input.phone);
+      if (input.whatsappConsent && (phoneChanged || !player.whatsapp_consent_at)) {
+        await conn.query("UPDATE players SET whatsapp_consent_at = NOW(), whatsapp_consent_source = 'wheel' WHERE id = ?", [player.id]);
+      } else if (!input.whatsappConsent && phoneChanged && player.whatsapp_consent_at) {
+        await conn.query("UPDATE players SET whatsapp_consent_at = NULL, whatsapp_consent_source = NULL WHERE id = ?", [player.id]);
+      }
     } else {
       player = { id: randomUUID() };
       await conn.query(
-        "INSERT INTO players (id, org_id, external_id, email, full_name, display_name, phone) VALUES (?, ?, ?, ?, ?, ?, ?)",
-        [player.id, game.org_id, input.externalId, input.email, input.fullName, input.fullName, input.phone],
+        `INSERT INTO players (id, org_id, external_id, email, full_name, display_name, phone, whatsapp_consent_at, whatsapp_consent_source)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          player.id,
+          game.org_id,
+          input.externalId,
+          input.email,
+          input.fullName,
+          input.fullName,
+          input.phone,
+          input.whatsappConsent ? new Date() : null,
+          input.whatsappConsent ? "wheel" : null,
+        ],
       );
     }
 
@@ -378,6 +401,8 @@ router.post("/log-spin", async (req, res) => {
       email: trim(body.email),
       fullName: trim(body.fullName),
       phone: trim(body.phone),
+      // Sans numéro, un consentement WhatsApp n'a pas de sens.
+      whatsappConsent: body.whatsappConsent === true && Boolean(trim(body.phone)),
       metadata: { ...asObject(body.metadata), user_agent: req.headers["user-agent"] ?? null },
       requestSpin,
       spinMetadata: asObject(spin.metadata),

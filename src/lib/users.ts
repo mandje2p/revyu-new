@@ -32,6 +32,8 @@ export type PlayerRow = {
    * Téléphone (schéma alternatif) : certains environnements disposent de `phone`.
    */
   phone?: string | null;
+  /** Date du consentement WhatsApp (case cochée sur la roue), `null` si absent. */
+  whatsapp_consent_at?: string | null;
   created_at: string;
 };
 
@@ -67,6 +69,8 @@ export type UserWithGains = {
   displayName: string;
   email: string | null;
   phone: string | null;
+  /** `true` si le joueur a accepté de recevoir des messages WhatsApp. */
+  whatsappConsent?: boolean;
   joinedAt: string;
   totalGains: number;
   redeemedGains: number;
@@ -208,6 +212,7 @@ export function buildUsersWithGains(
         displayName,
         email: player.email,
         phone: phoneValue,
+        whatsappConsent: Boolean(player.whatsapp_consent_at),
         joinedAt: player.created_at,
         totalGains,
         redeemedGains,
@@ -394,7 +399,7 @@ async function resolveCurrentOrgId(client: DbClient, userId: string): Promise<st
 async function loadPlayersForOrg(client: DbClient, orgId: string): Promise<PlayerRow[]> {
   const firstAttempt = await client
     .from("players")
-    .select("id, display_name, full_name, email, phone, external_id, created_at")
+    .select("id, display_name, full_name, email, phone, whatsapp_consent_at, external_id, created_at")
     .eq("org_id", orgId);
 
   if (!firstAttempt.error) {
@@ -402,7 +407,7 @@ async function loadPlayersForOrg(client: DbClient, orgId: string): Promise<Playe
     emitUsersDebug("load-players:first-attempt-success", {
       orgId,
       count: Array.isArray(firstAttempt.data) ? firstAttempt.data.length : 0,
-      fields: "id, display_name, full_name, email, phone, external_id, created_at",
+      fields: "id, display_name, full_name, email, phone, whatsapp_consent_at, external_id, created_at",
     });
     // #endregion
     return (firstAttempt.data ?? []) as PlayerRow[];

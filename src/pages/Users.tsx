@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type React from "react";
-import { CheckIcon, DownloadIcon, SearchIcon, RefreshCwIcon, TrophyIcon, UsersIcon, GiftIcon, Trash2Icon } from "lucide-react";
+import { CheckIcon, DownloadIcon, SearchIcon, RefreshCwIcon, TrophyIcon, UsersIcon, GiftIcon, MessageCircleIcon, Trash2Icon } from "lucide-react";
 import { useLanguage } from "../contexts/LanguageContext";
 import { useAuth } from "../hooks/useAuth";
-import { Button, Card, EmptyState, Input, NinaPage, PageHeader, Select, Tag, ninaInputClasses } from "../components/nina";
+import { Button, Card, EmptyState, Field, Input, Modal, NinaPage, PageHeader, Select, Tag, ninaInputClasses } from "../components/nina";
 import { useStaggeredReveal } from "../hooks/useStaggeredReveal";
 import { Spinner } from "../components/ui/spinner";
 import { isDbConfigured, db } from "../lib/dbClient";
+import { fetchWhatsAppConfig, sendGainReminder, type WhatsAppConfig } from "../lib/whatsapp";
 import {
   deletePlayerForCurrentOrg,
   filterUsersWithGains,
@@ -158,6 +159,27 @@ const buildDeletePlayerConfirmationMessage = (user: UserWithGains): string =>
   `Supprimer définitivement ${user.displayName} ? Cette action supprime le joueur de la base et laisse les cascades existantes nettoyer les données liées.`;
 
 /**
+ * Date locale `YYYY-MM-DD` (valeur d'un `<input type="date">`), décalée de `days` jours.
+ *
+ * @example
+ * toDateInputValue(new Date(2026, 5, 1), 14); // "2026-06-15"
+ */
+const toDateInputValue = (from: Date, days: number): string => {
+  const date = addDays(from, days);
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${date.getFullYear()}-${month}-${day}`;
+};
+
+/** Raison pour laquelle le rappel WhatsApp est indisponible pour ce contact (`null` si l'envoi est possible). */
+const whatsAppBlockReason = (entry: UserWithGains): string | null => {
+  if (!entry.phone?.trim()) return "Pas de numéro de téléphone";
+  if (!entry.whatsappConsent) return "Pas de consentement WhatsApp";
+  if (entry.totalGains <= entry.redeemedGains) return "Aucun gain en attente de remise";
+  return null;
+};
+
+/**
  * Page utilisateurs : charge les joueurs de l'organisation, propose recherche/filtres, suppression admin et expose les gains la base MySQL.
  *
  * @returns {JSX.Element} Vue liste des utilisateurs enrichie par les gains.
@@ -180,6 +202,12 @@ export const Users = (): JSX.Element => {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [actionErrorMessage, setActionErrorMessage] = useState<string | null>(null);
   const [deletingPlayerId, setDeletingPlayerId] = useState<string | null>(null);
+  const [whatsAppConfig, setWhatsAppConfig] = useState<WhatsAppConfig | null>(null);
+  const [whatsAppTarget, setWhatsAppTarget] = useState<UserWithGains | null>(null);
+  const [whatsAppDeadline, setWhatsAppDeadline] = useState("");
+  const [isSendingWhatsApp, setIsSendingWhatsApp] = useState(false);
+  const [whatsAppError, setWhatsAppError] = useState<string | null>(null);
+  const [actionNotice, setActionNotice] = useState<string | null>(null);
   const [isDesktopViewport, setIsDesktopViewport] = useState<boolean>(() => readIsDesktopViewport());
   const isMountedRef = useRef(true);
 
@@ -231,6 +259,21 @@ export const Users = (): JSX.Element => {
       isMountedRef.current = false;
     };
   }, [refreshUsers]);
+
+  useEffect(() => {
+    // Le bouton WhatsApp n'apparaît que si le serveur est configuré (clé Sendwo + template).
+    let cancelled = false;
+    fetchWhatsAppConfig()
+      .then((config) => {
+        if (!cancelled) setWhatsAppConfig(config);
+      })
+      .catch(() => {
+        if (!cancelled) setWhatsAppConfig(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -365,7 +408,35 @@ export const Users = (): JSX.Element => {
   const kpiIcon = (icon: React.ReactNode) => (
     <span className="grid h-11 w-11 place-items-center rounded-full bg-nina-field text-nina-bordeaux">{icon}</span>
   );
-  const rowGrid = "lg:grid lg:grid-cols-[1.3fr_1.4fr_1.2fr_1.2fr_44px] lg:items-center lg:gap-4";
+  const rowGrid = "lg:grid lg:grid-cols-[1.3fr_1.4fr_1.2fr_1.2fr_96px] lg:items-center lg:gap-4";
+
+  const openWhatsAppModal = useCallback((entry: UserWithGains) => {
+    setWhatsAppError(null);
+    setActionNotice(null);
+    setWhatsAppDeadline(toDateInputValue(new Date(), 14));
+    setWhatsAppTarget(entry);
+  }, []);
+
+  const closeWhatsAppModal = useCallback(() => {
+    if (!isSendingWhatsApp) setWhatsAppTarget(null);
+  }, [isSendingWhatsApp]);
+
+  const handleSendWhatsApp = useCallback(async () => {
+    if (!whatsAppTarget) return;
+    setWhatsAppError(null);
+    setIsSendingWhatsApp(true);
+    try {
+      await sendGainReminder(whatsAppTarget.id, whatsAppDeadline);
+      if (!isMountedRef.current) return;
+      setActionNotice(`Rappel WhatsApp envoyé à ${whatsAppTarget.displayName}.`);
+      setWhatsAppTarget(null);
+    } catch (error) {
+      if (!isMountedRef.current) return;
+      setWhatsAppError(resolveDbErrorMessage(error, "Impossible d'envoyer le message WhatsApp."));
+    } finally {
+      if (isMountedRef.current) setIsSendingWhatsApp(false);
+    }
+  }, [whatsAppDeadline, whatsAppTarget]);
 
   return (
     <NinaPage>
@@ -465,6 +536,9 @@ export const Users = (): JSX.Element => {
         ) : null}
 
         {periodWarning ? <div className="-mt-2 mb-4 text-[13px] text-nina-muted">{periodWarning}</div> : null}
+        {actionNotice ? (
+          <div role="status" className="mb-4 rounded-[20px] bg-nina-field px-4 py-3 text-[14px] font-semibold text-nina-ink">{actionNotice}</div>
+        ) : null}
         {actionErrorMessage ? (
           <div className="mb-4 rounded-[20px] bg-nina-tint px-4 py-3 text-[14px] font-semibold text-nina-bordeaux">{actionErrorMessage}</div>
         ) : null}
@@ -527,7 +601,18 @@ export const Users = (): JSX.Element => {
                       <div className="mt-1 text-[13px] text-nina-muted">{formatDateTimeLabel(entry.lastGainRedeemedAt)}</div>
                     ) : null}
                   </div>
-                  <div className="flex justify-end">
+                  <div className="flex justify-end gap-2">
+                    {whatsAppConfig?.configured ? (
+                      <Button
+                        variant="icon"
+                        onClick={() => openWhatsAppModal(entry)}
+                        disabled={whatsAppBlockReason(entry) !== null}
+                        aria-label={`Envoyer un rappel WhatsApp à ${entry.displayName}`}
+                        title={whatsAppBlockReason(entry) ?? "Envoyer un rappel WhatsApp"}
+                      >
+                        <MessageCircleIcon className="h-4 w-4" strokeWidth={2.5} />
+                      </Button>
+                    ) : null}
                     <Button
                       variant="icon"
                       onClick={() => handleDeletePlayer(entry)}
@@ -563,6 +648,44 @@ export const Users = (): JSX.Element => {
           </>
         )}
       </Card>
+
+      <Modal
+        open={whatsAppTarget !== null}
+        onClose={closeWhatsAppModal}
+        title="Rappel WhatsApp"
+        description={whatsAppTarget ? `Rappeler son gain à ${whatsAppTarget.displayName} (${whatsAppTarget.phone ?? "—"}).` : undefined}
+        footer={
+          <>
+            <Button variant="secondary" onClick={closeWhatsAppModal} disabled={isSendingWhatsApp}>
+              Annuler
+            </Button>
+            <Button onClick={handleSendWhatsApp} disabled={isSendingWhatsApp || !whatsAppDeadline}>
+              {isSendingWhatsApp ? <Spinner size="sm" /> : "Envoyer"}
+            </Button>
+          </>
+        }
+      >
+        <div className="flex flex-col gap-4">
+          <Field label="Date limite pour récupérer le gain" htmlFor="whatsapp-deadline">
+            <Input
+              id="whatsapp-deadline"
+              type="date"
+              value={whatsAppDeadline}
+              min={toDateInputValue(new Date(), 0)}
+              onChange={(event) => setWhatsAppDeadline(event.target.value)}
+            />
+          </Field>
+          <p className="text-[13px] text-nina-muted">
+            Message : « Bonjour {whatsAppTarget?.displayName.split(" ")[0] ?? ""}, vous avez gagné {whatsAppTarget?.lastGainLabel ?? "votre lot"} ! Présentez
+            votre bon en caisse avant la date limite. » Envoyé avec le modèle WhatsApp approuvé, uniquement parce que ce contact a accepté d'en recevoir.
+          </p>
+          {whatsAppError ? (
+            <div role="alert" className="rounded-[20px] bg-nina-tint px-4 py-3 text-[14px] font-semibold text-nina-bordeaux">
+              {whatsAppError}
+            </div>
+          ) : null}
+        </div>
+      </Modal>
     </NinaPage>
   );
 };
