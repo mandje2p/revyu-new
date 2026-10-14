@@ -29,7 +29,15 @@ const app = express();
 app.use("/api", stripeWebhookRouter);
 app.use(express.json({ limit: "10mb" }));
 app.use(cors({
-  origin: process.env.CORS_ORIGINS ? process.env.CORS_ORIGINS.split(",") : ["http://localhost:3000", "http://localhost:5173", "https://app.revyu.co"],
+  origin: [
+    ...new Set([
+      "https://ninaapp.co",
+      "https://www.ninaapp.co",
+      ...(process.env.CORS_ORIGINS
+        ? process.env.CORS_ORIGINS.split(",").map((origin) => origin.trim()).filter(Boolean)
+        : ["http://localhost:3000", "http://localhost:5173", "https://app.revyu.co"]),
+    ]),
+  ],
   credentials: true,
 }));
 

@@ -8,7 +8,7 @@ function trim(value: unknown): string | null {
   return t ? t : null;
 }
 
-/** Normalise une origine (« app.revyu.co », « https://app.revyu.co/ »…) en « https://app.revyu.co ». */
+/** Normalise une origine (« ninaapp.co », « https://ninaapp.co/ »…) en « https://ninaapp.co ». */
 export function normalizeOrigin(value: unknown): string | null {
   let text = trim(value);
   if (!text) return null;
@@ -18,7 +18,7 @@ export function normalizeOrigin(value: unknown): string | null {
   try {
     const url = new URL(text);
     if (url.protocol !== "http:" && url.protocol !== "https:") return null;
-    // Un vrai domaine contient un point (app.revyu.co) ou est localhost : on écarte les valeurs
+    // Un vrai domaine contient un point (ninaapp.co) ou est localhost : on écarte les valeurs
     // collées par erreur (clé secrète, hash…) qui produiraient des liens morts.
     const host = url.hostname;
     if (host !== "localhost" && host !== "127.0.0.1" && !host.includes(".")) return null;
@@ -28,12 +28,19 @@ export function normalizeOrigin(value: unknown): string | null {
   }
 }
 
+/** Domaine principal de l'app : utilisé dans tous les liens et QR codes envoyés par e-mail. */
+export const PRIMARY_APP_ORIGIN = "https://ninaapp.co";
+
+/** Anciens domaines (Revyu) : les liens envoyés sont réécrits vers le domaine principal. */
+const isLegacyOrigin = (origin: string) => /(^|\.)revyu\.(co|com)$/i.test(new URL(origin).hostname);
+
 function readAllowedOrigins(): string[] {
   const list = [
+    PRIMARY_APP_ORIGIN,
     process.env.APP_ORIGIN,
     ...(process.env.APP_ORIGINS ?? "").split(/[\s,]+/),
     ...(process.env.CORS_ORIGINS ?? "").split(","),
-    // Domaine de production fourni automatiquement par Vercel (ex. app.revyu.co).
+    // Domaine de production fourni automatiquement par Vercel (ex. ninaapp.co).
     process.env.VERCEL_PROJECT_PRODUCTION_URL,
   ]
     .map(normalizeOrigin)
@@ -49,8 +56,9 @@ export function resolveFrontendOrigin(headers: Record<string, string | string[] 
   const allowed = readAllowedOrigins();
   const raw = headers.origin ?? headers.referer;
   const candidate = normalizeOrigin(Array.isArray(raw) ? raw[0] : raw);
-  if (candidate && (allowed.length === 0 || allowed.includes(candidate))) return candidate;
-  const fallback = allowed.find((origin) => origin.startsWith("https://")) ?? allowed[0] ?? null;
+  if (candidate && allowed.includes(candidate) && !isLegacyOrigin(candidate)) return candidate;
+  const fallback = PRIMARY_APP_ORIGIN;
+  if (candidate && isLegacyOrigin(candidate)) return fallback;
   if (candidate && fallback !== candidate) {
     console.warn(`⚠️  Origine ${candidate} non autorisée pour les liens d'email, utilisation de ${fallback}`);
   }

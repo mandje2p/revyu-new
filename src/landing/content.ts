@@ -176,7 +176,7 @@ export const chatbot = {
   suggestions: ["Comment ça marche ?", "Combien ça coûte ?", "Est-ce conforme à Google ?", "Être rappelé"],
   leadFormTitle: "Laissez votre e-mail, l'équipe vous recontacte :",
   leadThanks: (email: string) =>
-    `Merci ! L'équipe vous écrit très vite à ${email}. En attendant, vous pouvez créer votre jeu gratuitement : https://app.revyu.co/auth/signup`,
+    `Merci ! L'équipe vous écrit très vite à ${email}. En attendant, vous pouvez créer votre jeu gratuitement : https://ninaapp.co/auth/signup`,
   localFollowUp: "Vous pouvez l'essayer gratuitement pendant 7 jours.",
   localFallback:
     "Bonne question ! Laissez-moi votre e-mail ci-dessous et l'équipe vous répond rapidement. Vous pouvez aussi essayer Nina gratuitement 7 jours.",

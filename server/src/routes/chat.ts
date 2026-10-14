@@ -19,7 +19,7 @@ const router = Router();
 const MODEL = "claude-opus-5-5";
 const MAX_HISTORY = 16;
 const MAX_TEXT = 1200;
-const SIGNUP_URL = "https://app.revyu.co/auth/signup";
+const SIGNUP_URL = "https://ninaapp.co/auth/signup";
 
 // Limite simple par IP (mémoire de l'instance) : protège la clé API contre les abus.
 const WINDOW_MS = 10 * 60 * 1000;
@@ -35,7 +35,7 @@ function isRateLimited(ip: string): boolean {
 }
 
 /** Prompt système figé (mis en cache) : tout ce que l'assistant sait de Nina. */
-const SYSTEM_PROMPT = `Tu es Nina, l'assistante du site Nina (app.revyu.co). Tu discutes avec des visiteurs de la page d'accueil : des gérants de restaurants, bars, commerces ou lieux de loisirs.
+const SYSTEM_PROMPT = `Tu es Nina, l'assistante du site Nina (ninaapp.co). Tu discutes avec des visiteurs de la page d'accueil : des gérants de restaurants, bars, commerces ou lieux de loisirs.
 
 Ton rôle :
 1. Répondre clairement aux questions sur Nina, uniquement à partir des informations ci-dessous.

@@ -5,7 +5,16 @@ import { hero, landingLinks } from "../content";
 import { Logo } from "../Logo";
 import { AnimatedWords } from "./Sections";
 
-const SPIN_EASING = "cubic-bezier(.15,.85,.2,1)";
+const SPIN_EASING = "cubic-bezier(.12,.8,.12,1)";
+const SPIN_DURATION_MS = 6200;
+
+/** Cadeaux posés au milieu des segments clairs (60–120°, 180–240°, 300–360° depuis le haut). */
+const GIFT_SEGMENTS = [
+  { angle: 90, emoji: "🎁" },
+  { angle: 210, emoji: "🎁" },
+  { angle: 330, emoji: "🎁" },
+];
+const GIFT_RADIUS = 66;
 
 /** Téléphone avec la roue : tourne seule à 900 ms, puis à chaque clic sur « Jouer ». */
 const PhoneWheel = (): JSX.Element => {
@@ -16,13 +25,13 @@ const PhoneWheel = (): JSX.Element => {
     const wheel = wheelRef.current;
     if (!wheel) return;
     const from = angleRef.current;
-    angleRef.current += 1440 + Math.floor(Math.random() * 360);
+    angleRef.current += 2520 + Math.floor(Math.random() * 360);
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
       wheel.style.transform = `rotate(${angleRef.current}deg)`;
       return;
     }
     wheel.animate([{ transform: `rotate(${from}deg)` }, { transform: `rotate(${angleRef.current}deg)` }], {
-      duration: 3400,
+      duration: SPIN_DURATION_MS,
       easing: SPIN_EASING,
       fill: "forwards",
     });
@@ -57,6 +66,22 @@ const PhoneWheel = (): JSX.Element => {
               boxShadow: "0 0 0 7px #7B1F1F",
             }}
           >
+            {GIFT_SEGMENTS.map(({ angle, emoji }) => {
+              const rad = (angle * Math.PI) / 180;
+              return (
+                <span
+                  key={angle}
+                  className="absolute text-[26px] leading-none"
+                  style={{
+                    left: 100 + GIFT_RADIUS * Math.sin(rad),
+                    top: 100 - GIFT_RADIUS * Math.cos(rad),
+                    transform: `translate(-50%, -50%) rotate(${angle}deg)`,
+                  }}
+                >
+                  {emoji}
+                </span>
+              );
+            })}
             <div className="absolute left-1/2 top-1/2 -ml-[27px] -mt-[27px] h-[54px] w-[54px] rounded-full bg-nina-card" style={{ boxShadow: "0 0 0 5px #7B1F1F" }} />
           </div>
         </div>
