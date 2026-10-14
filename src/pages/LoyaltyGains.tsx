@@ -14,6 +14,7 @@ import {
 } from "../lib/adminGame";
 import { resolvePlayLink } from "../lib/playLink";
 import { isDbConfigured, db } from "../lib/dbClient";
+import { GainDeliveryCard } from "../components/GainDeliveryCard";
 
 type GainRow = {
   id: string;
@@ -704,7 +705,8 @@ export const LoyaltyGains = (): JSX.Element => {
           </button>
         </Card>
 
-        <Card {...reveal("lg:col-span-5 self-start")}>
+        <div className="flex flex-col gap-4 self-start lg:col-span-5">
+        <Card {...reveal()}>
           <div className="mb-3 flex items-center justify-between gap-3">
             <h2 className="font-display text-[22px] font-normal leading-tight">{t('loyaltyGains.winAll')}</h2>
             <Toggle
@@ -747,6 +749,8 @@ export const LoyaltyGains = (): JSX.Element => {
             </div>
           ) : null}
         </Card>
+        <GainDeliveryCard {...reveal()} />
+        </div>
       </div>
     </NinaPage>
   );

@@ -927,7 +927,7 @@
           <input type="email" id="claim-email" placeholder="ton@email.com" required />
           <label class="popup-consent" for="claim-whatsapp">
             <input type="checkbox" id="claim-whatsapp" />
-            <span>J'accepte de recevoir des messages WhatsApp de <span class="js-brand-name">l'établissement</span> (rappel de mon gain, offres). Je peux me désinscrire à tout moment.</span>
+            <span id="claim-whatsapp-label">J'accepte de recevoir des messages WhatsApp de <span class="js-brand-name">l'établissement</span> (rappel de mon gain, offres). Je peux me désinscrire à tout moment.</span>
           </label>
           <button type="submit" class="popup-btn-primary" id="btn-claim-submit">
             <span>Valider mon gain</span>
@@ -1759,6 +1759,15 @@
               CONFIG.brandName = payload.brandName.trim();
               document.querySelectorAll(".js-brand-name").forEach((el) => (el.textContent = CONFIG.brandName));
             }
+            // Gain envoyé sur WhatsApp (formule Pro) : la case dit clairement qu'elle sert à le recevoir.
+            if (payload.gainChannel === "whatsapp") {
+              const label = document.getElementById("claim-whatsapp-label");
+              if (label) {
+                label.innerHTML =
+                  'Je veux recevoir mon gain sur WhatsApp et accepte les messages de <span class="js-brand-name"></span> (rappel de mon gain, offres). Sinon, je le reçois par e-mail. Je peux me désinscrire à tout moment.';
+                label.querySelector(".js-brand-name").textContent = CONFIG.brandName || "l'établissement";
+              }
+            }
           }
         } catch (error) {
           console.error("Error loading game payload:", error);
@@ -1805,6 +1814,7 @@
           submitBtn.innerHTML = "<span>Envoi en cours…</span>";
           submitBtn.disabled = true;
           let emailSent = false;
+          let deliveryChannel = "email";
           let apiError = null;
           try {
             // 1) Enregistrement du gain via le backend (/api/log-spin)
@@ -1846,6 +1856,7 @@
                 try {
                   const data = await emailResp.json();
                   if (data && data.winId) LAST_WIN_ID = data.winId;
+                  if (data && data.channel === "whatsapp") deliveryChannel = "whatsapp";
                   console.log("[claim] send-gain-email OK:", data);
                 } catch (_) {
                   /* ignore body parse */
@@ -1865,7 +1876,10 @@
             console.error("Error claiming prize:", err);
           }
           // 3) Feedback UI
-          submitBtn.innerHTML = emailSent
+          const sentOnWhatsApp = emailSent && deliveryChannel === "whatsapp";
+          submitBtn.innerHTML = sentOnWhatsApp
+            ? "<span>💬 Envoyé sur WhatsApp !</span>"
+            : emailSent
             ? "<span>📧 E-mail envoyé !</span>"
             : "<span>✓ Gain validé</span>";
           const successMsg = document.getElementById("claim-success-msg");
@@ -1877,7 +1891,18 @@
           const originalEmoji = popupEmoji ? popupEmoji.textContent : null;
           const originalPrizeHTML = popupPrize ? popupPrize.innerHTML : null;
           const originalMsgHTML = popupMsgBox ? popupMsgBox.innerHTML : null;
-          if (emailSent) {
+          if (sentOnWhatsApp) {
+            if (successMsg) {
+              successMsg.textContent = `💬 C'est parti ! Ton gain t'attend sur WhatsApp au ${phone}.`;
+              successMsg.style.display = "block";
+            }
+            if (popupTitle) popupTitle.textContent = "C'est sur WhatsApp 💬";
+            if (popupEmoji) popupEmoji.textContent = "💬";
+            if (popupPrize)
+              popupPrize.innerHTML = `Ouvre WhatsApp au <strong>${phone}</strong> pour récupérer ton gain.`;
+            if (popupMsgBox)
+              popupMsgBox.innerHTML = `<div class="msg-title">Un message WhatsApp vient de partir !</div><div class="msg-sub">Il contient le lien vers ton QR code à présenter en boutique.</div>`;
+          } else if (emailSent) {
             if (successMsg) {
               successMsg.textContent = `📬 C'est dans ta boîte ! Vérifie ${email} pour récupérer ton gain.`;
               successMsg.style.display = "block";

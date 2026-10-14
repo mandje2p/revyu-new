@@ -4,6 +4,7 @@ import { query, queryOne } from "../lib/db.js";
 import { authMiddleware, AuthRequest } from "../middleware/auth.js";
 import { isSendwoConfigured, sendTemplateMessage } from "../lib/sendwo.js";
 import { resolveFrontendOrigin } from "../lib/mailer.js";
+import { GAIN_TEMPLATE_ENV, GAIN_TEMPLATE_FIRST_POSITION, GAIN_TEMPLATE_VARIABLES, firstNameOf, logWhatsAppMessage } from "../lib/gainDelivery.js";
 
 /**
  * Envoi de messages WhatsApp (templates approuvés, via Sendwo) depuis le CRM.
@@ -31,9 +32,9 @@ type TemplateDef = {
 const TEMPLATES: Record<TemplateKey, TemplateDef> = {
   gain_reminder: {
     label: "Rappel de gain",
-    envVar: "SENDWO_TEMPLATE_ID_GAIN",
-    variables: ["prenom", "gain", "commerce", "limite", "lien"],
-    firstPosition: 1,
+    envVar: GAIN_TEMPLATE_ENV,
+    variables: [...GAIN_TEMPLATE_VARIABLES],
+    firstPosition: GAIN_TEMPLATE_FIRST_POSITION,
   },
 };
 
@@ -50,18 +51,6 @@ type PlayerRow = {
   display_name: string | null;
   whatsapp_consent_at: Date | string | null;
 };
-
-const FALLBACK_FIRST_NAME = "cher client";
-
-/** Prénom pour le « Bonjour … » : `prenom`, sinon le premier mot du nom ; jamais un email ni un numéro. */
-function firstNameOf(player: PlayerRow): string {
-  const candidates = [player.prenom, player.full_name, player.display_name];
-  for (const raw of candidates) {
-    const first = raw?.trim().split(/\s+/)[0] ?? "";
-    if (first && !/[@\d]/.test(first)) return first;
-  }
-  return FALLBACK_FIRST_NAME;
-}
 
 class SendError extends Error {
   constructor(
@@ -172,7 +161,7 @@ router.post("/whatsapp/send", authMiddleware, async (req, res) => {
       )) as { win_id: string; label: string | null } | null;
       if (!gain) throw new SendError(422, "no_gain", "Ce contact n'a aucun gain en attente de remise.");
       const org = (await queryOne("SELECT name FROM orgs WHERE id = ?", [player.org_id])) as { name: string } | null;
-      variables.prenom = firstNameOf(player);
+      variables.prenom = firstNameOf(player.prenom, player.full_name, player.display_name);
       variables.gain = gain.label?.trim() || "votre lot";
       variables.commerce = org?.name?.trim() || "notre établissement";
       variables.limite = formatDeadline(params.date_limite);
@@ -195,23 +184,15 @@ router.post("/whatsapp/send", authMiddleware, async (req, res) => {
       firstPosition: def.firstPosition,
     });
 
-    try {
-      await query(
-        "INSERT INTO whatsapp_messages (id, org_id, player_id, sent_by, template, wa_message_id, status, error) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-        [
-          randomUUID(),
-          player.org_id,
-          player.id,
-          user.id,
-          templateKey,
-          result.ok ? result.messageId : null,
-          result.ok ? "sent" : "failed",
-          result.ok ? null : `${result.code}: ${result.error}`.slice(0, 500),
-        ],
-      );
-    } catch (logError) {
-      console.error("❌ whatsapp_messages insert:", logError instanceof Error ? logError.message : logError);
-    }
+    await logWhatsAppMessage({
+      orgId: player.org_id,
+      playerId: player.id,
+      sentBy: user.id,
+      template: templateKey,
+      messageId: result.ok ? result.messageId : null,
+      status: result.ok ? "sent" : "failed",
+      error: result.ok ? null : `${result.code}: ${result.error}`,
+    });
 
     if (!result.ok) {
       const status = result.code === "invalid_phone" ? 422 : result.code === "not_configured" ? 503 : 502;
