@@ -170,7 +170,7 @@ router.post("/whatsapp/send", authMiddleware, async (req, res) => {
 
     const recent = await queryOne(
       `SELECT id FROM whatsapp_messages
-        WHERE player_id = ? AND template = ? AND status = 'sent' AND created_at > (NOW() - INTERVAL ${DUPLICATE_WINDOW_SECONDS} SECOND)
+        WHERE player_id = ? AND template = ? AND (status = 'sent' OR error LIKE 'timeout:%') AND created_at > (NOW() - INTERVAL ${DUPLICATE_WINDOW_SECONDS} SECOND)
         LIMIT 1`,
       [player.id, templateKey],
     );

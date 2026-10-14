@@ -12,7 +12,8 @@
 
 const DEFAULT_BASE_URL = "https://bot.sendwo.com";
 const DEFAULT_COUNTRY_CODE = "33";
-const REQUEST_TIMEOUT_MS = 10_000;
+// Sendwo relaie l'envoi à Meta avant de répondre : l'appel dépasse souvent 10 s.
+const REQUEST_TIMEOUT_MS = 25_000;
 
 /**
  * Préfixe des paramètres de variables du template dans la requête Sendwo. Chaque variable
@@ -183,7 +184,12 @@ export async function sendTemplateMessage(input: SendTemplateMessageInput): Prom
     return { ok: true, messageId, status: "sent", message: message || "Message sent successfully." };
   } catch (error) {
     if (error instanceof Error && error.name === "AbortError") {
-      return { ok: false, code: "timeout", error: "Sendwo n'a pas répondu à temps." };
+      // Le message a pu partir malgré tout : on le dit, pour éviter un renvoi en double.
+      return {
+        ok: false,
+        code: "timeout",
+        error: "Sendwo n'a pas répondu à temps. Le message est peut-être déjà parti : vérifiez avant de renvoyer.",
+      };
     }
     return { ok: false, code: "network_error", error: "Impossible de joindre Sendwo." };
   } finally {
