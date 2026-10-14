@@ -1772,7 +1772,6 @@
           submitBtn.innerHTML = "<span>Envoi en cours…</span>";
           submitBtn.disabled = true;
           let emailSent = false;
-          let deliveryChannel = "email";
           let apiError = null;
           try {
             // 1) Enregistrement du gain via le backend (/api/log-spin)
@@ -1813,7 +1812,6 @@
                 try {
                   const data = await emailResp.json();
                   if (data && data.winId) LAST_WIN_ID = data.winId;
-                  if (data && data.channel === "whatsapp") deliveryChannel = "whatsapp";
                   console.log("[claim] send-gain-email OK:", data);
                 } catch (_) {
                   /* ignore body parse */
@@ -1833,10 +1831,7 @@
             console.error("Error claiming prize:", err);
           }
           // 3) Feedback UI
-          const sentOnWhatsApp = emailSent && deliveryChannel === "whatsapp";
-          submitBtn.innerHTML = sentOnWhatsApp
-            ? "<span>💬 Envoyé sur WhatsApp !</span>"
-            : emailSent
+          submitBtn.innerHTML = emailSent
             ? "<span>📧 E-mail envoyé !</span>"
             : "<span>✓ Gain validé</span>";
           const successMsg = document.getElementById("claim-success-msg");
@@ -1848,18 +1843,7 @@
           const originalEmoji = popupEmoji ? popupEmoji.textContent : null;
           const originalPrizeHTML = popupPrize ? popupPrize.innerHTML : null;
           const originalMsgHTML = popupMsgBox ? popupMsgBox.innerHTML : null;
-          if (sentOnWhatsApp) {
-            if (successMsg) {
-              successMsg.textContent = `💬 C'est parti ! Ton gain t'attend sur WhatsApp au ${phone}.`;
-              successMsg.style.display = "block";
-            }
-            if (popupTitle) popupTitle.textContent = "C'est sur WhatsApp 💬";
-            if (popupEmoji) popupEmoji.textContent = "💬";
-            if (popupPrize)
-              popupPrize.innerHTML = `Ouvre WhatsApp au <strong>${phone}</strong> pour récupérer ton gain.`;
-            if (popupMsgBox)
-              popupMsgBox.innerHTML = `<div class="msg-title">Un message WhatsApp vient de partir !</div><div class="msg-sub">Il contient le lien vers ton QR code à présenter en boutique.</div>`;
-          } else if (emailSent) {
+          if (emailSent) {
             if (successMsg) {
               successMsg.textContent = `📬 C'est dans ta boîte ! Vérifie ${email} pour récupérer ton gain.`;
               successMsg.style.display = "block";

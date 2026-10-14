@@ -5,8 +5,6 @@ import type { PoolConnection, RowDataPacket } from "mysql2/promise";
 import { pool, query, queryOne } from "../lib/db.js";
 import { buildGainEmailHtml, buildGainEmailText } from "./vendor/gainEmail.js";
 import { createMailTransport, readSmtp, resolveFrontendOrigin } from "../lib/mailer.js";
-import { resolveGainChannel } from "../lib/gainDelivery.js";
-import { normalizeWhatsAppNumber, sendGainWhatsApp } from "../lib/whatsapp.js";
 
 /**
  * Jeu public (sans compte) : portage MySQL de
@@ -131,7 +129,6 @@ export async function buildPublicGamePayload(gameId: string): Promise<Record<str
     actions,
     orgConfigs,
     targets,
-    gainChannel: await resolveGainChannel(game.org_id),
   };
 }
 
@@ -413,6 +410,9 @@ router.post("/send-gain-email", async (req, res) => {
   if (!winIdInput && !gameId) return res.status(400).json({ error: "winId or gameId is required" });
 
   const smtp = readSmtp();
+  if (!smtp.user || !smtp.pass || !smtp.from) {
+    return res.status(500).json({ error: "Missing IONOS_SMTP_HOST/USER/PASSWORD/FROM configuration" });
+  }
   const origin = resolveFrontendOrigin(req.headers);
   if (!origin) return res.status(500).json({ error: "Unable to resolve app origin" });
 
@@ -455,21 +455,6 @@ router.post("/send-gain-email", async (req, res) => {
     const orgRow = (await queryOne("SELECT name FROM orgs WHERE id = ?", [win.org_id])) as { name: string } | null;
     const businessName = trim(orgConfigs.name) ?? trim(orgRow?.name) ?? "Votre commerce";
 
-    // Formule Pro avec WhatsApp choisi : le bon part sur WhatsApp ; en cas d'échec, repli sur l'e-mail.
-    const whatsappTo = normalizeWhatsAppNumber(trim(body.phone));
-    if (whatsappTo && (await resolveGainChannel(win.org_id)) === "whatsapp") {
-      try {
-        const sent = await sendGainWhatsApp({ to: whatsappTo, fullName: trim(body.fullName), prizeLabel, businessName, voucherUrl });
-        console.log(`💬 Gain WhatsApp sent to ${whatsappTo} (${prizeLabel})`);
-        return res.json({ ok: true, channel: "whatsapp", winId: win.id, token, redeemUrl, qrDataUrl, prizeLabel, businessName, messageId: sent.messageId });
-      } catch (error) {
-        console.error("❌ send-gain WhatsApp, repli sur l'e-mail:", error);
-      }
-    }
-
-    if (!smtp.user || !smtp.pass || !smtp.from) {
-      return res.status(500).json({ error: "Missing IONOS_SMTP_HOST/USER/PASSWORD/FROM configuration" });
-    }
     // Le QR code est joint en image intégrée (cid) : Gmail bloque les images data: dans le HTML.
     const qrPng = await QRCode.toBuffer(redeemUrl, { errorCorrectionLevel: "M", margin: 1, width: 440 });
     const template = { fullName: trim(body.fullName), prizeLabel, businessName, gameName: "Roue de la fortune", redeemUrl: voucherUrl, qrDataUrl: "cid:gain-qr" };
@@ -484,7 +469,7 @@ router.post("/send-gain-email", async (req, res) => {
     });
     console.log(`📧 Gain email sent to ${email} (${prizeLabel})`);
 
-    res.json({ ok: true, channel: "email", winId: win.id, token, redeemUrl, qrDataUrl, prizeLabel, businessName, messageId: mail?.messageId ?? null });
+    res.json({ ok: true, winId: win.id, token, redeemUrl, qrDataUrl, prizeLabel, businessName, messageId: mail?.messageId ?? null });
   } catch (error) {
     console.error("❌ send-gain-email:", error);
     res.status(500).json({ error: error instanceof Error ? error.message : "Failed to send gain email" });
