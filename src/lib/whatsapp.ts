@@ -50,15 +50,14 @@ export function fetchWhatsAppConfig(): Promise<WhatsAppConfig> {
 }
 
 /**
- * Envoie le rappel de gain à un contact.
+ * Renvoie à un contact le message de livraison de son gain (QR code).
  *
  * @param playerId Contact (table `players`) ayant donné son consentement WhatsApp.
- * @param dateLimite Date limite de remise du gain, au format `YYYY-MM-DD`.
  * @throws {WhatsAppApiError} Refus du serveur (consentement manquant, pas de gain, Sendwo indisponible…).
  */
-export function sendGainReminder(playerId: string, dateLimite: string): Promise<WhatsAppSendResult> {
+export function resendGainMessage(playerId: string): Promise<WhatsAppSendResult> {
   return request<WhatsAppSendResult>("/api/whatsapp/send", {
     method: "POST",
-    body: JSON.stringify({ playerId, template: "gain_reminder" satisfies WhatsAppTemplateKey, params: { date_limite: dateLimite } }),
+    body: JSON.stringify({ playerId, template: "gain_reminder" satisfies WhatsAppTemplateKey }),
   });
 }

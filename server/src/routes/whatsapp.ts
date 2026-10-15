@@ -7,10 +7,10 @@ import { resolveFrontendOrigin } from "../lib/mailer.js";
 import { GAIN_TEMPLATE_ENV, GAIN_TEMPLATE_FIRST_POSITION, GAIN_TEMPLATE_VARIABLES, firstNameOf, logWhatsAppMessage } from "../lib/gainDelivery.js";
 
 /**
- * Envoi de messages WhatsApp (templates approuvés, via Sendwo) depuis le CRM.
+ * Envoi de messages WhatsApp (templates approuvés, via Sendwo) depuis le CRM : renvoi du message de livraison du gain.
  *
  *   GET  /api/whatsapp/config  → { configured, templates[] } pour l'interface
- *   POST /api/whatsapp/send    → { playerId, template, params } : un contact à la fois
+ *   POST /api/whatsapp/send    → { playerId, template } : un contact à la fois
  *
  * Garde-fous : session valide, rôle owner/admin de l'organisation du joueur,
  * consentement WhatsApp enregistré, numéro présent, template dans la liste blanche,
@@ -23,15 +23,15 @@ type TemplateDef = {
   label: string;
   /** Variable d'environnement qui contient l'identifiant numérique Sendwo du template. */
   envVar: string;
-  /** Variables `#!nom!#` du texte du template, dans l'ordre où elles y apparaissent. */
+  /** Variables `{{nom}}` du texte du template, dans l'ordre où elles y apparaissent. */
   variables: string[];
-  /** Rang de la première variable dans le texte (1 : le texte commence directement par `#!prenom!#`). */
+  /** Rang de la première variable dans le texte (1 : la première variable est `prenom`). */
   firstPosition: number;
 };
 
 const TEMPLATES: Record<TemplateKey, TemplateDef> = {
   gain_reminder: {
-    label: "Rappel de gain",
+    label: "Renvoyer le gain",
     envVar: GAIN_TEMPLATE_ENV,
     variables: [...GAIN_TEMPLATE_VARIABLES],
     firstPosition: GAIN_TEMPLATE_FIRST_POSITION,
@@ -68,21 +68,6 @@ function templateId(key: TemplateKey): string | null {
 
 function isTemplateKey(value: unknown): value is TemplateKey {
   return typeof value === "string" && Object.prototype.hasOwnProperty.call(TEMPLATES, value);
-}
-
-/** `YYYY-MM-DD` valide et non passée → `JJ/MM/AAAA`. */
-function formatDeadline(value: unknown): string {
-  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
-    throw new SendError(400, "invalid_params", "La date limite est invalide.");
-  }
-  const date = new Date(`${value}T00:00:00Z`);
-  if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value) {
-    throw new SendError(400, "invalid_params", "La date limite est invalide.");
-  }
-  const today = new Date().toISOString().slice(0, 10);
-  if (value < today) throw new SendError(400, "invalid_params", "La date limite est déjà passée.");
-  const [y, m, d] = value.split("-");
-  return `${d}/${m}/${y}`;
 }
 
 /**
@@ -128,7 +113,6 @@ router.post("/whatsapp/send", authMiddleware, async (req, res) => {
     if (!playerId) throw new SendError(400, "invalid_params", "playerId est requis.");
     if (!isTemplateKey(body.template)) throw new SendError(400, "invalid_template", "Template inconnu.");
     const templateKey = body.template;
-    const params = (body.params && typeof body.params === "object" ? body.params : {}) as Record<string, unknown>;
 
     if (!isSendwoConfigured() || !templateId(templateKey)) {
       throw new SendError(503, "not_configured", "L'envoi WhatsApp n'est pas configuré.");
@@ -164,7 +148,6 @@ router.post("/whatsapp/send", authMiddleware, async (req, res) => {
       variables.prenom = firstNameOf(player.prenom, player.full_name, player.display_name);
       variables.gain = gain.label?.trim() || "votre lot";
       variables.commerce = org?.name?.trim() || "notre établissement";
-      variables.limite = formatDeadline(params.date_limite);
       variables.lien = await redeemViewUrl(req.headers, player, gain.win_id, phone);
     }
 

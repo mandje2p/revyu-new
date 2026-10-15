@@ -69,7 +69,7 @@ describe("sendGainWhatsApp", () => {
     validityDays: 15,
   });
 
-  it("envoie le template avec les 5 variables dans l'ordre et journalise l'envoi", async () => {
+  it("envoie le template avec les 4 variables dans l'ordre et journalise l'envoi", async () => {
     expect(await sendGainWhatsApp(input())).toEqual({ ok: true, messageId: "wamid.OK" });
     const arg = sendMock.mock.calls[0]![0] as { to: string; templateId: string; params: Param[]; firstPosition: number };
     expect(arg.to).toBe("06 12 34 56 78");
@@ -79,7 +79,6 @@ describe("sendGainWhatsApp", () => {
       { name: "prenom", value: "Marie" },
       { name: "gain", value: "Café offert" },
       { name: "commerce", value: "Chez Nina" },
-      { name: "limite", value: gainDeadline(15) },
       { name: "lien", value: "https://ninaapp.co/redeem?token=tok&view=1" },
     ]);
     const insert = queryMock.mock.calls.find(([sql]) => String(sql).includes("INSERT INTO whatsapp_messages"));

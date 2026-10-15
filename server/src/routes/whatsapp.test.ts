@@ -27,7 +27,6 @@ const token = generateToken("user-1", "owner@example.com");
 type Param = { name: string; value: string };
 const valueOf = (params: Param[], name: string) => params.find((p) => p.name === name)?.value;
 
-const tomorrow = () => new Date(Date.now() + 24 * 3600 * 1000).toISOString().slice(0, 10);
 
 type DbState = {
   player: Record<string, unknown> | null;
@@ -82,7 +81,7 @@ async function send(body: unknown, headers: Record<string, string> = { Authoriza
   return { status: response.status, json: (await response.json()) as Record<string, unknown> };
 }
 
-const validBody = () => ({ playerId: "p1", template: "gain_reminder", params: { date_limite: tomorrow() } });
+const validBody = () => ({ playerId: "p1", template: "gain_reminder" });
 
 describe("POST /api/whatsapp/send", () => {
   it("refuse sans session (401) et ne contacte jamais Sendwo", async () => {
@@ -91,7 +90,7 @@ describe("POST /api/whatsapp/send", () => {
     expect(sendMock).not.toHaveBeenCalled();
   });
 
-  it("envoie le rappel avec gain, commerce et date formatée, puis journalise l'envoi", async () => {
+  it("renvoie le gain avec prénom, gain et commerce, puis journalise l'envoi", async () => {
     const result = await send(validBody());
     expect(result).toEqual({ status: 200, json: { ok: true, messageId: "wamid.OK", status: "sent" } });
     expect(sendMock).toHaveBeenCalledTimes(1);
@@ -99,12 +98,11 @@ describe("POST /api/whatsapp/send", () => {
     expect(arg.to).toBe("06 12 34 56 78");
     expect(arg.templateId).toBe("457922");
     // ordre = ordre des variables dans le texte du template
-    expect(arg.params.map((v) => v.name)).toEqual(["prenom", "gain", "commerce", "limite", "lien"]);
+    expect(arg.params.map((v) => v.name)).toEqual(["prenom", "gain", "commerce", "lien"]);
     expect(arg.firstPosition).toBe(1);
     expect(valueOf(arg.params, "prenom")).toBe("Marie");
     expect(valueOf(arg.params, "gain")).toBe("Café offert");
     expect(valueOf(arg.params, "commerce")).toBe("Chez Nina");
-    expect(valueOf(arg.params, "limite")).toMatch(/^\d{2}\/\d{2}\/\d{4}$/);
     const insert = queryMock.mock.calls.find(([sql]) => String(sql).includes("INSERT INTO whatsapp_messages"));
     expect(insert?.[1]).toEqual(expect.arrayContaining(["org-1", "p1", "user-1", "gain_reminder", "wamid.OK", "sent"]));
   });
@@ -170,14 +168,6 @@ describe("POST /api/whatsapp/send", () => {
     expect(sendMock).not.toHaveBeenCalled();
   });
 
-  it("valide la date limite (format et date passée)", async () => {
-    const bad = await send({ ...validBody(), params: { date_limite: "demain" } });
-    expect(bad.status).toBe(400);
-    const past = await send({ ...validBody(), params: { date_limite: "2020-01-01" } });
-    expect(past.status).toBe(400);
-    expect(sendMock).not.toHaveBeenCalled();
-  });
-
   it("bloque un double envoi rapproché (429)", async () => {
     db.recent = { id: "m1" };
     const result = await send(validBody());
@@ -199,7 +189,7 @@ describe("GET /api/whatsapp/config", () => {
   it("indique les templates disponibles seulement quand l'identifiant est configuré", async () => {
     const headers = { Authorization: `Bearer ${token}` };
     const ok = await fetch(`${baseUrl}/api/whatsapp/config`, { headers });
-    expect(await ok.json()).toEqual({ configured: true, templates: [{ key: "gain_reminder", label: "Rappel de gain" }] });
+    expect(await ok.json()).toEqual({ configured: true, templates: [{ key: "gain_reminder", label: "Renvoyer le gain" }] });
 
     vi.stubEnv("SENDWO_TEMPLATE_ID_GAIN", "");
     const missing = await fetch(`${baseUrl}/api/whatsapp/config`, { headers });

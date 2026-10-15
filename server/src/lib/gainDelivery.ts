@@ -4,7 +4,7 @@ import { isSendwoConfigured, sendTemplateMessage } from "./sendwo.js";
 
 /**
  * Envoi du gain au joueur juste après le tirage : e-mail (toutes formules) ou WhatsApp
- * (formule Pro qui l'a choisi), via le même template Sendwo que le rappel du CRM.
+ * (formule Pro qui l'a choisi), via le même template Sendwo que le renvoi du gain depuis le CRM.
  */
 export type GainChannel = "email" | "whatsapp";
 
@@ -12,9 +12,9 @@ export const GAIN_DELIVERY_CONFIG_KEY = "gainDelivery";
 export const DEFAULT_GAIN_VALIDITY_DAYS = 30;
 const MAX_GAIN_VALIDITY_DAYS = 365;
 
-/** Template `nina_rappel_gain_prenom` : identifiant Sendwo et variables dans l'ordre du texte. */
+/** Template `nina_livraison_gain` (Utility) : identifiant Sendwo et variables dans l'ordre du texte. */
 export const GAIN_TEMPLATE_ENV = "SENDWO_TEMPLATE_ID_GAIN";
-export const GAIN_TEMPLATE_VARIABLES = ["prenom", "gain", "commerce", "limite", "lien"] as const;
+export const GAIN_TEMPLATE_VARIABLES = ["prenom", "gain", "commerce", "lien"] as const;
 export const GAIN_TEMPLATE_FIRST_POSITION = 1;
 /** Clé journalisée dans `whatsapp_messages.template` pour l'envoi automatique au tirage. */
 export const GAIN_AUTO_TEMPLATE_KEY = "gain_auto";
@@ -137,7 +137,6 @@ export async function sendGainWhatsApp(input: {
     prenom: firstNameOf(player.prenom, input.fullName, player.full_name, player.display_name),
     gain: input.prizeLabel,
     commerce: input.businessName,
-    limite: gainDeadline(input.validityDays),
     lien: input.voucherUrl,
   };
   const result = await sendTemplateMessage({

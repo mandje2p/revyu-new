@@ -10,7 +10,7 @@ vi.mock("../lib/dbClient", () => ({ isDbConfigured: true, db: {} }));
 
 const whatsapp = vi.hoisted(() => ({
   fetchWhatsAppConfig: vi.fn(),
-  sendGainReminder: vi.fn(),
+  resendGainMessage: vi.fn(),
 }));
 vi.mock("../lib/whatsapp", () => whatsapp);
 
@@ -60,52 +60,51 @@ const renderUsers = async () => {
   await screen.findByText("Marie Dupont");
 };
 
-describe("Users — rappel WhatsApp", () => {
+describe("Users — renvoi du gain WhatsApp", () => {
   beforeEach(() => {
     mockMatchMedia();
-    whatsapp.fetchWhatsAppConfig.mockReset().mockResolvedValue({ configured: true, templates: [{ key: "gain_reminder", label: "Rappel de gain" }] });
-    whatsapp.sendGainReminder.mockReset().mockResolvedValue({ ok: true, messageId: "wamid.OK", status: "sent" });
+    whatsapp.fetchWhatsAppConfig.mockReset().mockResolvedValue({ configured: true, templates: [{ key: "gain_reminder", label: "Renvoyer le gain" }] });
+    whatsapp.resendGainMessage.mockReset().mockResolvedValue({ ok: true, messageId: "wamid.OK", status: "sent" });
   });
 
   it("masque le bouton quand le serveur n'est pas configuré", async () => {
     whatsapp.fetchWhatsAppConfig.mockResolvedValue({ configured: false, templates: [] });
     await renderUsers();
     await waitFor(() => expect(whatsapp.fetchWhatsAppConfig).toHaveBeenCalled());
-    expect(screen.queryByLabelText(/Envoyer un rappel WhatsApp/)).toBeNull();
+    expect(screen.queryByLabelText(/Renvoyer le gain sur WhatsApp/)).toBeNull();
   });
 
   it("désactive le bouton sans consentement et l'active avec consentement", async () => {
     await renderUsers();
-    const ok = await screen.findByLabelText("Envoyer un rappel WhatsApp à Marie Dupont");
-    const blocked = await screen.findByLabelText("Envoyer un rappel WhatsApp à Paul Martin");
+    const ok = await screen.findByLabelText("Renvoyer le gain sur WhatsApp à Marie Dupont");
+    const blocked = await screen.findByLabelText("Renvoyer le gain sur WhatsApp à Paul Martin");
     expect(ok).toBeEnabled();
     expect(blocked).toBeDisabled();
     expect(blocked).toHaveAttribute("title", "Pas de consentement WhatsApp");
   });
 
-  it("envoie le rappel après confirmation dans la fenêtre et affiche le résultat", async () => {
+  it("renvoie le gain après confirmation dans la fenêtre et affiche le résultat", async () => {
     const user = userEvent.setup();
     await renderUsers();
-    await user.click(await screen.findByLabelText("Envoyer un rappel WhatsApp à Marie Dupont"));
+    await user.click(await screen.findByLabelText("Renvoyer le gain sur WhatsApp à Marie Dupont"));
 
     expect(await screen.findByRole("dialog")).toBeInTheDocument();
-    expect(whatsapp.sendGainReminder).not.toHaveBeenCalled();
+    expect(whatsapp.resendGainMessage).not.toHaveBeenCalled();
 
     await user.click(screen.getByRole("button", { name: "Envoyer" }));
 
-    await waitFor(() => expect(whatsapp.sendGainReminder).toHaveBeenCalledTimes(1));
-    const [playerId, deadline] = whatsapp.sendGainReminder.mock.calls[0]!;
+    await waitFor(() => expect(whatsapp.resendGainMessage).toHaveBeenCalledTimes(1));
+    const [playerId] = whatsapp.resendGainMessage.mock.calls[0]!;
     expect(playerId).toBe("p-ok");
-    expect(deadline).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-    expect(await screen.findByText("Rappel WhatsApp envoyé à Marie Dupont.")).toBeInTheDocument();
+    expect(await screen.findByText("Gain renvoyé sur WhatsApp à Marie Dupont.")).toBeInTheDocument();
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("garde la fenêtre ouverte et affiche l'erreur quand l'envoi échoue", async () => {
-    whatsapp.sendGainReminder.mockRejectedValue(new Error("Ce contact n'a pas donné son consentement WhatsApp."));
+    whatsapp.resendGainMessage.mockRejectedValue(new Error("Ce contact n'a pas donné son consentement WhatsApp."));
     const user = userEvent.setup();
     await renderUsers();
-    await user.click(await screen.findByLabelText("Envoyer un rappel WhatsApp à Marie Dupont"));
+    await user.click(await screen.findByLabelText("Renvoyer le gain sur WhatsApp à Marie Dupont"));
     await user.click(await screen.findByRole("button", { name: "Envoyer" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Ce contact n'a pas donné son consentement WhatsApp.");
