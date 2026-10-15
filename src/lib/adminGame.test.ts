@@ -334,7 +334,7 @@ const snapshotFixture = (): AdminGameSnapshot => ({
   ],
   enabledActions: ["google", "instagram"],
   display: {
-    subLabel: "Premier Berliner — Hauts de France",
+    subLabel: "Mon établissement",
     gameTitle: "JEU SUPABASE",
     gameSubtitle: "100% Gratuit — Tente ta chance !",
     btnInstagramText: "SUIVEZ-NOUS SUR INSTAGRAM",

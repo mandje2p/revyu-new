@@ -927,7 +927,7 @@
           <input type="email" id="claim-email" placeholder="ton@email.com" required />
           <label class="popup-consent" for="claim-whatsapp">
             <input type="checkbox" id="claim-whatsapp" />
-            <span id="claim-whatsapp-label">J'accepte de recevoir des messages WhatsApp de <span class="js-brand-name">l'établissement</span> (rappel de mon gain, offres). Je peux me désinscrire à tout moment.</span>
+            <span id="claim-whatsapp-label">J'accepte de recevoir des messages WhatsApp de <span class="js-brand-name">l'établissement</span> (mon gain, offres). Je peux me désinscrire à tout moment.</span>
           </label>
           <button type="submit" class="popup-btn-primary" id="btn-claim-submit">
             <span>Valider mon gain</span>
@@ -959,7 +959,7 @@
           <input type="email" id="loss-email" placeholder="ton@email.com" required />
           <label class="popup-consent" for="loss-whatsapp">
             <input type="checkbox" id="loss-whatsapp" />
-            <span>J'accepte de recevoir des messages WhatsApp de <span class="js-brand-name">l'établissement</span> (rappel de mon gain, offres). Je peux me désinscrire à tout moment.</span>
+            <span>J'accepte de recevoir des messages WhatsApp de <span class="js-brand-name">l'établissement</span> (mon gain, offres). Je peux me désinscrire à tout moment.</span>
           </label>
           <button type="submit" class="popup-btn-primary" id="btn-loss-submit">
             <span>Retenter ma chance</span>
@@ -1062,7 +1062,7 @@
         gameLanguage: "fr",
         gameTitle: "TOURNE & GAGNE !",
         gameSubtitle: "100% Gratuit — Tente ta chance !",
-        brandName: "Nefs Berliner",
+        brandName: "",
         logoImageSrc: null,
         segments: [
           { label: "PERDU", emoji: "😒", win: false, color: "white" },
@@ -1755,8 +1755,14 @@
             if (typeof payload.lossProbabilityPct === "number") {
               CONFIG.lossProbabilityPct = payload.lossProbabilityPct;
             }
-            if (typeof payload.brandName === "string" && payload.brandName.trim()) {
-              CONFIG.brandName = payload.brandName.trim();
+            // Nom de l'établissement : celui du réglage du jeu, sinon celui de l'organisation.
+            const display = payload.display && typeof payload.display === "object" ? payload.display : {};
+            const orgConfigs = payload.orgConfigs && typeof payload.orgConfigs === "object" ? payload.orgConfigs : {};
+            const brandName = [payload.brandName, display.businessName, display.companyName, orgConfigs.name].find(
+              (value) => typeof value === "string" && value.trim(),
+            );
+            if (brandName) {
+              CONFIG.brandName = brandName.trim();
               document.querySelectorAll(".js-brand-name").forEach((el) => (el.textContent = CONFIG.brandName));
             }
             // Gain envoyé sur WhatsApp (formule Pro) : la case dit clairement qu'elle sert à le recevoir.
@@ -1764,7 +1770,7 @@
               const label = document.getElementById("claim-whatsapp-label");
               if (label) {
                 label.innerHTML =
-                  'Je veux recevoir mon gain sur WhatsApp et accepte les messages de <span class="js-brand-name"></span> (rappel de mon gain, offres). Sinon, je le reçois par e-mail. Je peux me désinscrire à tout moment.';
+                  'Je veux recevoir mon gain sur WhatsApp et accepte les messages de <span class="js-brand-name"></span> (mon gain, offres). Sinon, je le reçois par e-mail. Je peux me désinscrire à tout moment.';
                 label.querySelector(".js-brand-name").textContent = CONFIG.brandName || "l'établissement";
               }
             }

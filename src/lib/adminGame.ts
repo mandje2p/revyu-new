@@ -30,7 +30,7 @@ const DEFAULT_THEME = {
 };
 
 const DEFAULT_DISPLAY = {
-  subLabel: "Premier Berliner — Hauts de France",
+  subLabel: "",
   gameTitle: "SPIN & WIN",
   gameSubtitle: "100% Gratuit — Tente ta chance !",
   btnInstagramText: "SUIVEZ-NOUS SUR INSTAGRAM",

@@ -160,7 +160,7 @@ export function GainDeliveryCard({ className, style }: { className?: string; sty
             </span>
           </label>
           <p className="mt-3 text-[13px] text-nina-muted">
-            Le message WhatsApp indique cette date limite. Il part si le joueur a coché la case WhatsApp ; sinon, ou en cas d'échec, le gain part par e-mail.
+            Le message WhatsApp contient le lien du QR code. Il part si le joueur a coché la case WhatsApp ; sinon, ou en cas d'échec, le gain part par e-mail.
           </p>
         </>
       ) : null}
