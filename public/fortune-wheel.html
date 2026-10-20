@@ -521,6 +521,30 @@
         border-color: #C0392B;
       }
 
+      /* Coordonnées déjà saisies lors d'une partie précédente (2e essai) */
+      .popup-form .popup-known {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 12px 14px;
+        border-radius: 14px;
+        background: rgba(255, 255, 255, 0.14);
+        font-size: 14px;
+        line-height: 1.35;
+        text-align: left;
+      }
+      .popup-form .popup-known strong { display: block; }
+      .popup-form .popup-known button {
+        flex-shrink: 0;
+        border: 0;
+        background: none;
+        color: inherit;
+        font: inherit;
+        font-weight: 700;
+        text-decoration: underline;
+        cursor: pointer;
+      }
       /* Case de consentement WhatsApp (facultative, jamais cochée par défaut) */
       .popup-form .popup-consent {
         display: flex;
@@ -1083,6 +1107,35 @@
       /* ════════════════════════════════════════════════
          LOAD CONFIGURATION FROM STORAGE
       ════════════════════════════════════════════════ */
+      /** Probabilité « Perdu » (0–100) ; à 0 (« Jeu 100 % gagnant »), la roue n'a plus de case Perdu. */
+      function readLossProbabilityPct(value) {
+        const pct = Number(value);
+        return Number.isFinite(pct) ? Math.max(0, Math.min(100, pct)) : null;
+      }
+
+      /** Segments de la roue à partir des gains configurés (+ une case Perdu si la probabilité > 0). */
+      function buildSegmentsFromPrizes(prizes) {
+        const winSegments = (Array.isArray(prizes) ? prizes : [])
+          .map((p) => {
+            if (!isRecord(p)) return null;
+            const raw = typeof p.name === "string" ? p.name : typeof p.label === "string" ? p.label : "";
+            const name = raw.trim();
+            if (!name || name.toLowerCase() === "perdu") return null;
+            return { label: name.toUpperCase(), win: true };
+          })
+          .filter(Boolean);
+        if (winSegments.length === 0) return null;
+        if (CONFIG.lossProbabilityPct > 0) winSegments.push({ label: "PERDU", emoji: "😞", win: false });
+        return winSegments;
+      }
+
+      /** Retire les cases Perdu quand le jeu est 100 % gagnant (s'il reste au moins un gain). */
+      function enforceLossProbability() {
+        if (CONFIG.lossProbabilityPct > 0) return;
+        const wins = CONFIG.segments.filter((seg) => seg && seg.win);
+        if (wins.length > 0) CONFIG.segments = wins;
+      }
+
       (function applyStoredPrizes() {
         try {
           let prizes = null;
@@ -1091,6 +1144,8 @@
             const wheelParsed = JSON.parse(wheelPrizesRaw);
             if (Array.isArray(wheelParsed)) prizes = wheelParsed;
             else if (isRecord(wheelParsed) && Array.isArray(wheelParsed.prizes)) prizes = wheelParsed.prizes;
+            const storedPct = isRecord(wheelParsed) ? readLossProbabilityPct(wheelParsed.lossProbabilityPct) : null;
+            if (storedPct !== null) CONFIG.lossProbabilityPct = storedPct;
           }
 
           if (!Array.isArray(prizes) || prizes.length === 0) {
@@ -1107,6 +1162,8 @@
               selectedGame = parsedGames.find((g) => g && typeof g === "object");
             }
             if (!selectedGame || typeof selectedGame !== "object") return;
+            const gamePct = readLossProbabilityPct(selectedGame.config?.wheel?.lossProbabilityPct);
+            if (gamePct !== null) CONFIG.lossProbabilityPct = gamePct;
             if (Array.isArray(selectedGame.prizes)) prizes = selectedGame.prizes;
             else if (selectedGame.config && isRecord(selectedGame.config) && Array.isArray(selectedGame.config.prizes)) {
               prizes = selectedGame.config.prizes;
@@ -1114,23 +1171,8 @@
           }
 
           if (!Array.isArray(prizes) || prizes.length === 0) return;
-
-          const winSegments = prizes
-            .map((p) => {
-              if (!isRecord(p)) return null;
-              const name = typeof p.name === "string" ? p.name.trim() : "";
-              if (!name || name.toLowerCase() === "perdu") return null;
-              return { label: name.toUpperCase(), win: true };
-            })
-            .filter(Boolean);
-
-          if (winSegments.length > 0) {
-            const segments = winSegments.slice();
-            if (CONFIG.lossProbabilityPct > 0) {
-              segments.push({ label: "PERDU", emoji: "😞", win: false });
-            }
-            CONFIG.segments = segments;
-          }
+          const segments = buildSegmentsFromPrizes(prizes);
+          if (segments) CONFIG.segments = segments;
         } catch (e) {}
       })();
 
@@ -1698,6 +1740,7 @@
           if (titleEl) titleEl.textContent = "Bravo !";
           const emojiEl = document.getElementById("claim-emoji");
           if (emojiEl) emojiEl.textContent = prize.emoji || "🎉";
+          applyKnownPlayer("claim");
           document.getElementById("overlay-claim").classList.add("active");
         } else {
           state = "loss";
@@ -1705,27 +1748,31 @@
           if (titleEl) titleEl.textContent = "Dommage !";
           const emojiEl = document.getElementById("loss-emoji");
           if (emojiEl) emojiEl.textContent = prize?.emoji || "😩";
+          applyKnownPlayer("loss");
           document.getElementById("overlay-loss").classList.add("active");
         }
       }
 
+      /** Perdu avec la probabilité configurée (jamais à 0 %), sinon un gain au hasard. */
       function selectRandomPrize() {
-        const segmentCount = CONFIG.segments.length;
-        let selectedIndex = Math.floor(Math.random() * segmentCount);
+        const indices = (predicate) =>
+          CONFIG.segments.map((seg, i) => (predicate(seg) ? i : -1)).filter((i) => i >= 0 && i < 8);
+        const winIdx = indices((seg) => seg && seg.win);
+        const lossIdx = indices((seg) => !seg || !seg.win);
         const lossProbability = (CONFIG.lossProbabilityPct || 0) / 100;
-        if (Math.random() < lossProbability) {
-          const lossIdx = CONFIG.segments.findIndex((s) => !s.win);
-          if (lossIdx >= 0) selectedIndex = lossIdx;
-        }
-        return selectedIndex;
+        const pick = (list) => list[Math.floor(Math.random() * list.length)];
+        if (winIdx.length === 0) return pick(lossIdx.length ? lossIdx : [0]);
+        if (lossIdx.length > 0 && lossProbability > 0 && Math.random() < lossProbability) return pick(lossIdx);
+        return pick(winIdx);
       }
 
       /* Reset complet (retenter) */
       function resetToIdle() {
         state = "idle";
         prizeIndex = null;
-        // Nouvelle partie = nouveau joueur anonyme jusqu'à la saisie des coordonnées.
-        SESSION_EXTERNAL_ID = null;
+        // Nouvelle partie = nouveau joueur anonyme jusqu'à la saisie des coordonnées,
+        // sauf si le joueur les a déjà données pendant cette visite (2e essai).
+        if (!KNOWN_PLAYER) SESSION_EXTERNAL_ID = null;
         LAST_WIN_ID = null;
         currentActionIndex += 1;
         wheelAngle = 0;
@@ -1752,8 +1799,16 @@
           if (payload && typeof payload === "object") {
             if (Array.isArray(payload.segments)) CONFIG.segments = payload.segments;
             if (Array.isArray(payload.actions)) CONFIG.actions = payload.actions;
-            if (typeof payload.lossProbabilityPct === "number") {
-              CONFIG.lossProbabilityPct = payload.lossProbabilityPct;
+            // Le payload public porte la probabilité dans `wheel` et les gains dans `prizes`.
+            const payloadPct = readLossProbabilityPct(
+              payload.wheel && typeof payload.wheel === "object" && "lossProbabilityPct" in payload.wheel
+                ? payload.wheel.lossProbabilityPct
+                : payload.lossProbabilityPct
+            );
+            if (payloadPct !== null) CONFIG.lossProbabilityPct = payloadPct;
+            if (!Array.isArray(payload.segments)) {
+              const segments = buildSegmentsFromPrizes(payload.prizes);
+              if (segments) CONFIG.segments = segments;
             }
             // Nom de l'établissement : celui du réglage du jeu, sinon celui de l'organisation.
             const display = payload.display && typeof payload.display === "object" ? payload.display : {};
@@ -1778,6 +1833,7 @@
         } catch (error) {
           console.error("Error loading game payload:", error);
         }
+        enforceLossProbability();
         // Wheel will render with default config if payload fails
         // This handles private browsing mode and network issues
       }
@@ -1815,6 +1871,7 @@
           if (!name || !phone || !email) {
             return;
           }
+          rememberPlayer({ name, phone, email, whatsappConsent });
           const submitBtn = document.getElementById("btn-claim-submit");
           const originalHTML = submitBtn.innerHTML;
           submitBtn.innerHTML = "<span>Envoi en cours…</span>";
@@ -1950,6 +2007,7 @@
           if (!name || !phone || !email) {
             return;
           }
+          rememberPlayer({ name, phone, email, whatsappConsent });
           const submitBtn = document.getElementById("btn-loss-submit");
           const originalHTML = submitBtn.innerHTML;
           submitBtn.innerHTML = "<span>Envoi en cours…</span>";
@@ -1995,6 +2053,7 @@
         document.getElementById("btn-no-thanks").addEventListener("click", () => {
           document.getElementById("overlay-loss").classList.remove("active");
           document.getElementById("form-loss").reset();
+          forgetPlayer();
           resetToIdle();
         });
 
@@ -2014,6 +2073,76 @@
       let LAST_WIN_ID = null;
       // Identifiant du joueur pour la partie en cours : le même au tirage et à la validation du gain,
       // sinon le serveur crée un 2e joueur (et un 2e gain) au moment où les coordonnées sont envoyées.
+      /**
+       * Coordonnées saisies pendant cette visite : au 2e essai (après une perte ou « Retenter »),
+       * le joueur ne les retape pas et reste le même joueur côté serveur (même externalId).
+       * En mémoire seulement : sur une tablette en boutique, le client suivant repart de zéro
+       * (« Non merci, au revoir » ou rechargement de la page).
+       */
+      let KNOWN_PLAYER = null;
+
+      function rememberPlayer(info) {
+        if (info && info.name && info.phone && info.email) KNOWN_PLAYER = { ...info };
+      }
+
+      function forgetPlayer() {
+        KNOWN_PLAYER = null;
+        SESSION_EXTERNAL_ID = null;
+        ["claim", "loss"].forEach((prefix) => showPlayerFields(prefix, true));
+      }
+
+      function playerFieldElements(prefix) {
+        const form = document.getElementById(`form-${prefix}`);
+        if (!form) return [];
+        return [
+          document.getElementById(`${prefix}-name`),
+          document.getElementById(`${prefix}-phone`),
+          document.getElementById(`${prefix}-email`),
+          form.querySelector(".popup-consent"),
+        ].filter(Boolean);
+      }
+
+      const PLAYER_SUBTITLES = {
+        claim: { ask: "Laisse tes coordonnées pour recevoir ton gain 🏪", known: "Valide pour recevoir ton gain 🏪" },
+        loss: { ask: "Laisse tes coordonnées pour un 2e spin 🏪", known: "Clique pour retenter ta chance 🎲" },
+      };
+
+      function showPlayerFields(prefix, visible) {
+        playerFieldElements(prefix).forEach((el) => (el.style.display = visible ? "" : "none"));
+        const sub = document.querySelector(`#overlay-${prefix} .popup-message-box .msg-sub`);
+        if (sub) sub.textContent = PLAYER_SUBTITLES[prefix][visible ? "ask" : "known"];
+        const summary = document.getElementById(`${prefix}-known`);
+        if (summary) summary.style.display = visible ? "none" : "flex";
+      }
+
+      /** Pré-remplit et masque le formulaire quand les coordonnées sont déjà connues. */
+      function applyKnownPlayer(prefix) {
+        const form = document.getElementById(`form-${prefix}`);
+        if (!form) return;
+        if (!KNOWN_PLAYER) {
+          showPlayerFields(prefix, true);
+          return;
+        }
+        document.getElementById(`${prefix}-name`).value = KNOWN_PLAYER.name;
+        document.getElementById(`${prefix}-phone`).value = KNOWN_PLAYER.phone;
+        document.getElementById(`${prefix}-email`).value = KNOWN_PLAYER.email;
+        const consent = document.getElementById(`${prefix}-whatsapp`);
+        if (consent) consent.checked = Boolean(KNOWN_PLAYER.whatsappConsent);
+
+        let summary = document.getElementById(`${prefix}-known`);
+        if (!summary) {
+          summary = document.createElement("div");
+          summary.id = `${prefix}-known`;
+          summary.className = "popup-known";
+          summary.innerHTML = '<span><strong></strong><span class="js-known-contact"></span></span><button type="button">Modifier</button>';
+          summary.querySelector("button").addEventListener("click", () => showPlayerFields(prefix, true));
+          form.insertBefore(summary, form.firstChild);
+        }
+        summary.querySelector("strong").textContent = `On a déjà tes infos, ${KNOWN_PLAYER.name} !`;
+        summary.querySelector(".js-known-contact").textContent = KNOWN_PLAYER.email;
+        showPlayerFields(prefix, false);
+      }
+
       let SESSION_EXTERNAL_ID = null;
       function getSessionExternalId() {
         if (!SESSION_EXTERNAL_ID) {
