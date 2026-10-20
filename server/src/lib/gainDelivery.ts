@@ -54,6 +54,38 @@ export async function logWhatsAppMessage(entry: {
   }
 }
 
+function trimmed(value: unknown): string | null {
+  return typeof value === "string" && value.trim() ? value.trim() : null;
+}
+
+function asRecord(value: unknown): Record<string, unknown> {
+  if (typeof value === "string") {
+    try {
+      value = JSON.parse(value);
+    } catch {
+      return {};
+    }
+  }
+  return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
+}
+
+/** Nom du commerce affiché au joueur : celui de la page Entreprise (`orgConfigs.name`), sinon le nom de l'organisation. */
+export async function businessNameOf(orgId: string): Promise<string | null> {
+  const row = (await queryOne(
+    "SELECT data FROM configs WHERE org_id = ? AND `key` = 'orgConfigs' ORDER BY version DESC, created_at DESC LIMIT 1",
+    [orgId],
+  )) as { data: unknown } | null;
+  const configured = trimmed(asRecord(row?.data).name);
+  if (configured) return configured;
+  const org = (await queryOne("SELECT name FROM orgs WHERE id = ?", [orgId])) as { name: string } | null;
+  return trimmed(org?.name);
+}
+
+/** Libellé du lot gagné : celui du lot lié, sinon celui enregistré avec le tirage (`spins.metadata.prize_label`). */
+export function prizeLabelOf(prizeLabel: unknown, spinMetadata: unknown): string | null {
+  return trimmed(prizeLabel) ?? trimmed(asRecord(spinMetadata).prize_label);
+}
+
 export type GainDeliverySettings = { channel: GainChannel; validityDays: number };
 
 function parseValidityDays(value: unknown): number {

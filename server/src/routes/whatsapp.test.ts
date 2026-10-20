@@ -31,7 +31,8 @@ const valueOf = (params: Param[], name: string) => params.find((p) => p.name ===
 type DbState = {
   player: Record<string, unknown> | null;
   role: string | null;
-  gain: { win_id: string; label: string | null } | null;
+  gain: { win_id: string; label: string | null; metadata?: unknown } | null;
+  orgConfigs: Record<string, unknown> | null;
   recent: { id: string } | null;
   voucher: { token: string } | null;
 };
@@ -56,6 +57,7 @@ beforeEach(() => {
     player: { id: "p1", org_id: "org-1", phone: "06 12 34 56 78", tel: null, prenom: null, full_name: "Marie Dupont", display_name: null, whatsapp_consent_at: "2026-10-01T10:00:00.000Z" },
     role: "owner",
     gain: { win_id: "w1", label: "Café offert" },
+    orgConfigs: null,
     recent: null,
     voucher: { token: "tok-existing" },
   };
@@ -65,6 +67,7 @@ beforeEach(() => {
     if (sql.includes("FROM players")) return db.player;
     if (sql.includes("FROM memberships")) return db.role ? { role: db.role } : null;
     if (sql.includes("FROM wins")) return db.gain;
+    if (sql.includes("FROM configs")) return db.orgConfigs ? { data: db.orgConfigs } : null;
     if (sql.includes("FROM orgs")) return { name: "Chez Nina" };
     if (sql.includes("FROM whatsapp_messages")) return db.recent;
     if (sql.includes("FROM win_redemptions")) return db.voucher;
@@ -105,6 +108,15 @@ describe("POST /api/whatsapp/send", () => {
     expect(valueOf(arg.params, "commerce")).toBe("Chez Nina");
     const insert = queryMock.mock.calls.find(([sql]) => String(sql).includes("INSERT INTO whatsapp_messages"));
     expect(insert?.[1]).toEqual(expect.arrayContaining(["org-1", "p1", "user-1", "gain_reminder", "wamid.OK", "sent"]));
+  });
+
+  it("prend le nom du commerce saisi dans la page Entreprise, et le lot enregistré avec le tirage", async () => {
+    db.orgConfigs = { name: "Chez Paul" };
+    db.gain = { win_id: "w1", label: null, metadata: JSON.stringify({ prize_label: "Boisson" }) };
+    await send(validBody());
+    const arg = sendMock.mock.calls[0]![0] as { params: Param[] };
+    expect(valueOf(arg.params, "commerce")).toBe("Chez Paul");
+    expect(valueOf(arg.params, "gain")).toBe("Boisson");
   });
 
   it("envoie le lien d'affichage du QR code en réutilisant le bon actif du gain", async () => {

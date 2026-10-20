@@ -4,7 +4,7 @@ import { query, queryOne } from "../lib/db.js";
 import { authMiddleware, AuthRequest } from "../middleware/auth.js";
 import { isSendwoConfigured, sendTemplateMessage } from "../lib/sendwo.js";
 import { resolveFrontendOrigin } from "../lib/mailer.js";
-import { GAIN_TEMPLATE_ENV, GAIN_TEMPLATE_FIRST_POSITION, GAIN_TEMPLATE_VARIABLES, firstNameOf, logWhatsAppMessage } from "../lib/gainDelivery.js";
+import { GAIN_TEMPLATE_ENV, GAIN_TEMPLATE_FIRST_POSITION, GAIN_TEMPLATE_VARIABLES, businessNameOf, firstNameOf, logWhatsAppMessage, prizeLabelOf } from "../lib/gainDelivery.js";
 
 /**
  * Envoi de messages WhatsApp (templates approuvés, via Sendwo) depuis le CRM : renvoi du message de livraison du gain.
@@ -135,19 +135,18 @@ router.post("/whatsapp/send", authMiddleware, async (req, res) => {
     const variables: Record<string, string> = {};
     if (templateKey === "gain_reminder") {
       const gain = (await queryOne(
-        `SELECT w.id AS win_id, p.label AS label
+        `SELECT w.id AS win_id, p.label AS label, s.metadata AS metadata
            FROM wins w
            JOIN spins s ON s.id = w.spin_id
            LEFT JOIN prizes p ON p.id = w.prize_id
           WHERE s.player_id = ? AND w.status = 'won'
           ORDER BY w.created_at DESC LIMIT 1`,
         [player.id],
-      )) as { win_id: string; label: string | null } | null;
+      )) as { win_id: string; label: string | null; metadata: unknown } | null;
       if (!gain) throw new SendError(422, "no_gain", "Ce contact n'a aucun gain en attente de remise.");
-      const org = (await queryOne("SELECT name FROM orgs WHERE id = ?", [player.org_id])) as { name: string } | null;
       variables.prenom = firstNameOf(player.prenom, player.full_name, player.display_name);
-      variables.gain = gain.label?.trim() || "votre lot";
-      variables.commerce = org?.name?.trim() || "notre établissement";
+      variables.gain = prizeLabelOf(gain.label, gain.metadata) ?? "votre lot";
+      variables.commerce = (await businessNameOf(player.org_id)) ?? "notre établissement";
       variables.lien = await redeemViewUrl(req.headers, player, gain.win_id, phone);
     }
 
