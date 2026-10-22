@@ -1,7 +1,7 @@
 /**
  * Contenu des pages légales (Mentions légales, Confidentialité, CGV).
  *
- * ⚠️ Les informations de la société marquées « À compléter » doivent être renseignées ci-dessous
+ * ⚠️ Société en formation : remplacer `registration` (RCS / SIREN) et `vat` dès réception du Kbis
  * (un seul endroit), et l'ensemble des textes relu par un professionnel du droit avant mise en ligne
  * définitive.
  */
@@ -14,8 +14,8 @@ export const company = {
   legalName: "SAMPVA",
   legalForm: "SAS au capital de 1 000 €",
   address: "507 avenue de la République, 59700 Marcq-en-Barœul",
-  registration: "[À compléter : RCS / SIREN]",
-  vat: "[À compléter : n° de TVA intracommunautaire]",
+  registration: "En cours d'immatriculation au RCS de Lille Métropole",
+  vat: "en cours d'attribution",
   publicationDirector: "Alexandre Paul, Président",
   email: "contact@ninaapp.co",
   phone: "06 11 03 00 99",
@@ -38,7 +38,7 @@ export const mentionsLegales: LegalDocument = {
       paragraphs: [
         `${company.legalName}, ${company.legalForm}.`,
         `Siège social : ${company.address}.`,
-        `Immatriculation : ${company.registration}. TVA intracommunautaire : ${company.vat}.`,
+        `Immatriculation : ${company.registration} (société en formation). TVA intracommunautaire : ${company.vat}.`,
         `Contact : ${company.email} · ${company.phone}.`,
       ],
     },
