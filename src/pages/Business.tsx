@@ -12,6 +12,7 @@ import { ensureDefaultGameForOrg, seedGamesStorage } from "../lib/gamesBootstrap
 import { ensureDefaultOrgForUser } from "../lib/org";
 import { loadGooglePlaceIdForOrg, loadOrgBusinessConfigsForOrg, saveOrgBusinessConfigsForOrgDetailed } from "../lib/orgConfigs";
 import { isDbConfigured, db } from "../lib/dbClient";
+import { GOOGLE_REVIEW_LINK_PLACEHOLDER, GoogleReviewLinkGuide } from "../components/GoogleReviewLinkGuide";
 
 type BusinessFormState = {
   name: string;
@@ -362,11 +363,12 @@ export default function Business(): JSX.Element {
                   type="url"
                   value={businessInfo.reviewUrl}
                   onChange={(event) => setBusinessInfo((prev) => ({ ...prev, reviewUrl: event.target.value }))}
-                  placeholder="https://search.google.com/local/writereview?placeid=..."
+                  placeholder={GOOGLE_REVIEW_LINK_PLACEHOLDER}
                 />
               ) : (
                 readValue(<span className="truncate">{readLinkState(businessInfo.reviewUrl)}</span>)
               )}
+              {isEditing ? <GoogleReviewLinkGuide value={businessInfo.reviewUrl} /> : null}
             </div>
           </div>
         </Card>

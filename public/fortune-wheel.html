@@ -174,7 +174,9 @@
         width: 96px;
         height: 96px;
         border-radius: 50%;
-        background: #111827;
+        background: #FBF4EB;
+        border: 4px solid #7B1F1F;
+        box-sizing: border-box;
         z-index: 7;
         display: flex;
         align-items: center;
@@ -186,7 +188,7 @@
       .wheel-center-logo {
         width: 70px;
         height: 70px;
-        object-fit: cover;
+        object-fit: contain;
         display: none;
       }
       .wheel-center-logo[data-loaded="true"] {
@@ -875,7 +877,7 @@
             <g filter="url(#pointerSketch)">
               <!-- Corps principal de la flèche (pointe vers le bas) — noir avec contour blanc épais -->
               <path d="M 5 6 L 23 60 L 41 6 Q 41 4 39 4 L 7 4 Q 5 4 5 6 Z"
-                    fill="#111827" stroke="#FFFFFF" stroke-width="2.2" stroke-linejoin="round" />
+                    fill="#7B1F1F" stroke="#FFFFFF" stroke-width="2.2" stroke-linejoin="round" />
               <!-- Hachures sketch à l'intérieur pour effet dessiné -->
               <line x1="11" y1="10" x2="14" y2="18" stroke="#FFFFFF" stroke-width="1.1" stroke-linecap="round" opacity="0.75" />
               <line x1="23" y1="10" x2="23" y2="22" stroke="#FFFFFF" stroke-width="1.1" stroke-linecap="round" opacity="0.75" />
@@ -964,7 +966,6 @@
         <p class="popup-rgpd">
           En cliquant sur « Valider mon gain », j'accepte que mes informations soient collectées et utilisées pour m'envoyer mon lot. Je pourrai me désinscrire à tout moment.
         </p>
-        <button type="button" class="popup-link-secondary" id="btn-retry">Retenter ma chance 🎲</button>
       </div>
     </div>
 
@@ -1103,6 +1104,9 @@
         currentActionSource: "instagram",
         btnInstagramUrl: "https://instagram.com/moncompte",
       };
+
+      /** Logo affiché au centre de la roue quand l'établissement n'a pas mis le sien. */
+      const DEFAULT_LOGO_SRC = "/landing/nina-head.png";
 
       /* ════════════════════════════════════════════════
          LOAD CONFIGURATION FROM STORAGE
@@ -1367,8 +1371,8 @@
             <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.4" />
           </filter>
           <pattern id="wheelHatch" patternUnits="userSpaceOnUse" width="5" height="5" patternTransform="rotate(45)">
-            <rect width="5" height="5" fill="#FFFFFF" />
-            <line x1="0" y1="0" x2="0" y2="5" stroke="#111827" stroke-width="2.2" />
+            <rect width="5" height="5" fill="#FBF4EB" />
+            <line x1="0" y1="0" x2="0" y2="5" stroke="#7B1F1F" stroke-width="2.2" />
           </pattern>
         `;
         svg.appendChild(defs);
@@ -1402,8 +1406,8 @@
           path.setAttribute("d", pathData);
           // Alternance stricte noir / blanc
           const isBlack = i % 2 === 0;
-          path.setAttribute("fill", isBlack ? "#111827" : "#F5F5F5");
-          path.setAttribute("stroke", "#111827");
+          path.setAttribute("fill", isBlack ? "#7B1F1F" : "#FBF4EB");
+          path.setAttribute("stroke", "#7B1F1F");
           path.setAttribute("stroke-width", "2.2");
           path.setAttribute("stroke-linejoin", "miter");
           wheelGroup.appendChild(path);
@@ -1427,7 +1431,7 @@
           text.setAttribute("font-family", '"Patrick Hand", "Caveat", "Comic Sans MS", cursive');
           text.setAttribute("font-size", String(fSize));
           text.setAttribute("font-weight", "700");
-          text.setAttribute("fill", isBlack ? "#F5F5F5" : "#111827");
+          text.setAttribute("fill", isBlack ? "#FBF4EB" : "#7B1F1F");
           // PAS de textLength : on laisse le texte prendre sa largeur naturelle basée sur font-size
           // (sinon textLength écrase font-size en étirant les glyphes)
           // Rotation radiale : le texte suit le rayon (de l'extérieur vers le centre)
@@ -1462,7 +1466,7 @@
         const outerPath = document.createElementNS("http://www.w3.org/2000/svg", "path");
         outerPath.setAttribute("d", roughArc(centerX, centerY, ringOuter, 0, 2 * Math.PI, 0.7));
         outerPath.setAttribute("fill", "none");
-        outerPath.setAttribute("stroke", "#111827");
+        outerPath.setAttribute("stroke", "#7B1F1F");
         outerPath.setAttribute("stroke-width", "2.6");
         outerPath.setAttribute("stroke-linecap", "round");
         wheelGroup.appendChild(outerPath);
@@ -1471,7 +1475,7 @@
         const innerRingPath = document.createElementNS("http://www.w3.org/2000/svg", "path");
         innerRingPath.setAttribute("d", roughArc(centerX, centerY, ringInner, 0, 2 * Math.PI, 0.4));
         innerRingPath.setAttribute("fill", "none");
-        innerRingPath.setAttribute("stroke", "#111827");
+        innerRingPath.setAttribute("stroke", "#7B1F1F");
         innerRingPath.setAttribute("stroke-width", "1.2");
         innerRingPath.setAttribute("stroke-linecap", "round");
         wheelGroup.appendChild(innerRingPath);
@@ -1481,8 +1485,9 @@
 
         // Charger le logo custom dans le rond central
         const logoImg = document.querySelector(".wheel-center-logo");
-        if (logoImg && CONFIG.logoImageSrc) {
-          logoImg.src = CONFIG.logoImageSrc;
+        if (logoImg) {
+          // Sans logo personnalisé : la tête Nina par défaut.
+          logoImg.src = CONFIG.logoImageSrc || DEFAULT_LOGO_SRC;
           logoImg.setAttribute("data-loaded", "true");
         }
       }
@@ -1645,8 +1650,8 @@
           // Met le logo du jeu dans le cercle du loader
           const logoCircle = document.getElementById("loader-logo-circle");
           if (logoCircle) {
-            if (CONFIG.logoImageSrc) {
-              logoCircle.innerHTML = `<img src="${CONFIG.logoImageSrc}" alt="" />`;
+            if (CONFIG.logoImageSrc || DEFAULT_LOGO_SRC) {
+              logoCircle.innerHTML = `<img src="${CONFIG.logoImageSrc || DEFAULT_LOGO_SRC}" alt="" />`;
             } else {
               const name = (CONFIG.brandName || "Logo").toUpperCase();
               logoCircle.innerHTML = `<span class="loader-logo-placeholder">${name}</span>`;
@@ -1766,6 +1771,33 @@
         return pick(winIdx);
       }
 
+      /** Après un gain, la partie est terminée : un seul gain par personne, pas de nouveau tour. */
+      function finishAfterWin() {
+        hideAllOverlays();
+        state = "done";
+        setMainButton("idle", "🎁", "Merci d'avoir joué !");
+        setBtnDisabled(true);
+        setSubtitle("Un seul gain par personne · à bientôt 👋");
+      }
+
+      /** Coordonnées refusées par le serveur (déjà gagné…) : message clair, aucun gain envoyé. */
+      function showClaimRefused(message) {
+        const form = document.getElementById("form-claim");
+        const submitBtn = document.getElementById("btn-claim-submit");
+        if (form) form.style.display = "none";
+        if (submitBtn) submitBtn.disabled = false;
+        const title = document.getElementById("claim-title");
+        if (title) title.textContent = "Déjà gagné 🎁";
+        const emoji = document.getElementById("claim-emoji");
+        if (emoji) emoji.textContent = "🎁";
+        const prize = document.getElementById("claim-prize");
+        if (prize) prize.textContent = message || "Tu as déjà gagné : un seul gain par personne.";
+        const box = document.querySelector("#overlay-claim .popup-message-box");
+        if (box) box.innerHTML = '<div class="msg-title">Merci d\'avoir joué !</div><div class="msg-sub">Un seul gain par personne. Si tu as déjà gagné, ton premier gain reste valable.</div>';
+        forgetPlayer();
+        setTimeout(finishAfterWin, 6000);
+      }
+
       /* Reset complet (retenter) */
       function resetToIdle() {
         state = "idle";
@@ -1879,9 +1911,11 @@
           let emailSent = false;
           let deliveryChannel = "email";
           let apiError = null;
+          // 1) Enregistrement des coordonnées (/api/log-spin) : un refus (déjà gagné, e-mail déjà
+          // utilisé) arrête tout, aucun gain n'est envoyé.
+          let spinResult = null;
           try {
-            // 1) Enregistrement du gain via le backend (/api/log-spin)
-            const spinResult = await trackWin(
+            spinResult = await trackWin(
               {
                 prize: CONFIG.segments[prizeIndex]?.label,
                 won: true,
@@ -1890,8 +1924,16 @@
                 email,
                 whatsappConsent,
               },
-              { throwOnError: false }
+              { throwOnError: true }
             );
+          } catch (err) {
+            if (err && err.status === 409) {
+              showClaimRefused(err.message);
+              return;
+            }
+            console.error("[claim] log-spin failed:", err);
+          }
+          try {
             // 2) Envoi de l'email via l'API Vercel
             // Note: /api/send-gain-email peut fonctionner SANS winId (il résout
             // le gain par gameId + externalId via l'edge function `issue`).
@@ -1931,6 +1973,10 @@
                   apiError = { error: `HTTP ${emailResp ? emailResp.status : "?"}` };
                 }
                 console.error("[claim] send-gain-email error:", apiError);
+                if (emailResp && emailResp.status === 409) {
+                  showClaimRefused(apiError && apiError.error);
+                  return;
+                }
               }
             } catch (mailErr) {
               console.error("[claim] send-gain-email fetch failed:", mailErr);
@@ -1992,8 +2038,9 @@
             document.getElementById("form-claim").reset();
             if (successMsg) successMsg.style.display = "none";
             document.getElementById("overlay-claim").classList.remove("active");
-            // Retour à l'état idle pour une éventuelle relance
-            resetToIdle();
+            // Gain envoyé : la partie s'arrête là (pas de nouveau tour).
+            forgetPlayer();
+            finishAfterWin();
           }, 4500);
         });
 
@@ -2038,15 +2085,6 @@
             document.getElementById("overlay-loss").classList.remove("active");
             resetToIdle();
           }, 1800);
-        });
-
-        // Bouton "Retenter ma chance" depuis le popup de gain
-        document.getElementById("btn-retry").addEventListener("click", () => {
-          document.getElementById("overlay-claim").classList.remove("active");
-          document.getElementById("form-claim").reset();
-          resetToIdle();
-          // Relance immédiatement le slow spin avec l'action suivante
-          setTimeout(() => startSlowSpinPhase(), 250);
         });
 
         // Bouton "Non merci, au revoir" depuis le popup de perte → ferme tout
@@ -2197,11 +2235,9 @@
           body: JSON.stringify(edgeFunctionPayload),
         })
           .then(resp => {
+            // On renvoie la réponse HTTP telle quelle : trackWin lit le statut (409 = refus) et le JSON.
             console.log("[trackWin] Response status:", resp.status);
-            return resp.json().then(data => {
-              console.log("[trackWin] Response data:", data);
-              return data;
-            });
+            return resp;
           })
           .catch(err => {
             console.error("[trackWin] Error:", err);
@@ -2220,7 +2256,12 @@
             return readJsonResponse(resp).then((json) => {
               if (!resp.ok) {
                 const errorMessage = json && json.error ? String(json.error) : getI18n(CONFIG.gameLanguage).contactServerError;
-                if (shouldThrowOnError) throw new Error(errorMessage);
+                if (shouldThrowOnError) {
+                  const apiErr = new Error(errorMessage);
+                  apiErr.status = resp.status;
+                  apiErr.code = json && json.code ? String(json.code) : null;
+                  throw apiErr;
+                }
                 return null;
               }
               if (json && typeof json === "object" && typeof json.winId === "string") {

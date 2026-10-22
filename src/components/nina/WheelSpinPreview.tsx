@@ -17,6 +17,8 @@ type WheelSpinPreviewProps = {
 
 const BORDEAUX = "#7B1F1F";
 const CREAM = "#FBF4EB";
+/** Logo par défaut au centre de la roue (même fichier que `public/fortune-wheel.html`). */
+export const DEFAULT_WHEEL_LOGO = "/landing/nina-head.png";
 
 /**
  * Aperçu de la roue aux couleurs Nina (segments bordeaux / crème, libellés des gains),
@@ -100,20 +102,15 @@ export const WheelSpinPreview = ({ snapshot, logoDataUrl, size = 380, showSpinBu
           </g>
           <circle cx={c} cy={c} r={radius * 0.27} fill={BORDEAUX} />
           <circle cx={c} cy={c} r={radius * 0.23} fill={CREAM} />
-          {logoDataUrl ? (
-            <image
-              x={c - radius * 0.17}
-              y={c - radius * 0.17}
-              width={radius * 0.34}
-              height={radius * 0.34}
-              href={logoDataUrl}
-              preserveAspectRatio="xMidYMid meet"
-            />
-          ) : (
-            <text x={c} y={c} fill={BORDEAUX} fontFamily="Caprasimo, serif" fontSize={34} textAnchor="middle" dominantBaseline="central">
-              N
-            </text>
-          )}
+          {/* Sans logo personnalisé : la tête Nina par défaut (comme sur la roue publique). */}
+          <image
+            x={c - radius * 0.17}
+            y={c - radius * 0.17}
+            width={radius * 0.34}
+            height={radius * 0.34}
+            href={logoDataUrl || DEFAULT_WHEEL_LOGO}
+            preserveAspectRatio="xMidYMid meet"
+          />
           <path d={`M ${c - 13} ${c - radius - 16} L ${c + 13} ${c - radius - 16} L ${c} ${c - radius + 10} Z`} fill="#201e1d" />
         </svg>
       </div>

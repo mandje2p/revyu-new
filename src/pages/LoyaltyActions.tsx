@@ -9,6 +9,7 @@ import { getEnabledActions, setEnabledActions as persistEnabledActions, type Loy
 import { loadSelectedGameSnapshot, saveActionsConfiguration, syncSnapshotToLocalStorage, type AdminGameSnapshot } from "../lib/adminGame";
 import { getDefaultActionTarget, loadOrgBusinessConfigsForOrg, type OrgBusinessConfigs } from "../lib/orgConfigs";
 import { isDbConfigured, db } from "../lib/dbClient";
+import { GoogleReviewLinkGuide } from "../components/GoogleReviewLinkGuide";
 
 const GAMES_STORAGE_KEY = "revyu.games.v1";
 const SELECTED_GAME_ID_KEY = "revyu.games.selectedId";
@@ -82,9 +83,12 @@ function buildGoogleWriteReviewUrl(placeId: string | null | undefined): string |
 function GoogleReviewLinkHelper({
   businessConfigs,
   onUseLink,
+  currentTarget,
 }: {
   businessConfigs: OrgBusinessConfigs | null;
   onUseLink: (url: string) => void;
+  /** Lien saisi dans le champ, pour avertir s'il n'est pas le « Lien de l'avis » Google. */
+  currentTarget?: string;
 }): JSX.Element {
   const reviewUrl = buildGoogleWriteReviewUrl(businessConfigs?.placeId);
   const searchQuery = [businessConfigs?.name, businessConfigs?.address].filter(Boolean).join(" ").trim();
@@ -114,11 +118,10 @@ function GoogleReviewLinkHelper({
       </div>
       <p className="text-[12px] leading-5 text-nina-muted">
         {reviewUrl
-          ? "« Utiliser mon lien d'avis Google » remplit le lien d'avis de votre établissement. "
-          : "Sélectionnez votre établissement Google dans la page Entreprise pour remplir le lien automatiquement. "}
-        Vous pouvez aussi ouvrir votre fiche Google (connecté au compte Google propriétaire), cliquer sur
-        « Demander des avis », copier le lien puis le coller ci-dessus.
+          ? "« Utiliser mon lien d'avis Google » remplit le lien d'avis de votre établissement."
+          : "Sélectionnez votre établissement Google dans la page Entreprise pour remplir le lien automatiquement."}
       </p>
+      <GoogleReviewLinkGuide value={currentTarget} className="bg-nina-card" />
     </div>
   );
 }
@@ -811,7 +814,7 @@ export const LoyaltyActions = (): JSX.Element => {
               </p>
             ) : null}
             {newActionSource === "google" ? (
-              <GoogleReviewLinkHelper businessConfigs={businessConfigs} onUseLink={setNewActionTarget} />
+              <GoogleReviewLinkHelper businessConfigs={businessConfigs} onUseLink={setNewActionTarget} currentTarget={newActionTarget} />
             ) : null}
           </div>
 
@@ -839,7 +842,7 @@ export const LoyaltyActions = (): JSX.Element => {
             placeholder="https://..."
           />
           {editingRow?.source === "google" ? (
-            <GoogleReviewLinkHelper businessConfigs={businessConfigs} onUseLink={setEditingTarget} />
+            <GoogleReviewLinkHelper businessConfigs={businessConfigs} onUseLink={setEditingTarget} currentTarget={editingTarget} />
           ) : null}
         </div>
         <div className="mt-6 flex flex-wrap items-center justify-end gap-2">

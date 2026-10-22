@@ -40,6 +40,7 @@ import {
 } from "../lib/onboarding";
 import { buildGoogleReviewUrl } from "../lib/orgConfigs";
 import { isDbConfigured, db } from "../lib/dbClient";
+import { GOOGLE_REVIEW_LINK_PLACEHOLDER, GoogleReviewLinkGuide } from "../components/GoogleReviewLinkGuide";
 import {
   AUTH_ALIAS_PATH,
   AUTH_CALLBACK_PATH,
@@ -758,9 +759,10 @@ export const Onboarding = (): JSX.Element => {
                     id="google-review-url"
                     value={draft.google.reviewUrl}
                     onChange={(event) => setDraft((current) => (current ? { ...current, google: { ...current.google, reviewUrl: event.target.value } } : current))}
-                    placeholder="https://search.google.com/local/writereview?placeid=..."
+                    placeholder={GOOGLE_REVIEW_LINK_PLACEHOLDER}
                   />
                 </Field>
+                <GoogleReviewLinkGuide value={draft.google.reviewUrl} className="md:col-span-2" />
               </div>
             ) : null}
 

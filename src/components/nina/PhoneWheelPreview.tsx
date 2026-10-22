@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { AdminGameSnapshot } from "../../lib/adminGame";
-import { WheelSpinPreview } from "./WheelSpinPreview";
+import { DEFAULT_WHEEL_LOGO, WheelSpinPreview } from "./WheelSpinPreview";
 
 type Props = {
   snapshot: AdminGameSnapshot | null;
@@ -15,11 +15,7 @@ export const PhoneWheelPreview = ({ snapshot, logoDataUrl, placeName }: Props): 
     <div className="w-[230px] rounded-[38px] bg-nina-ink p-2.5">
       <div className="flex min-h-[420px] flex-col items-center rounded-[30px] bg-nina-field px-4 pb-4 pt-5">
         <div className="flex min-w-0 max-w-full items-center gap-2">
-          {logoDataUrl ? (
-            <img src={logoDataUrl} alt="" className="h-7 w-7 shrink-0 rounded-full bg-nina-card object-contain" />
-          ) : (
-            <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-nina-bordeaux font-display text-[14px] text-nina-card">N</span>
-          )}
+          <img src={logoDataUrl || DEFAULT_WHEEL_LOGO} alt="" className="h-7 w-7 shrink-0 rounded-full bg-nina-card object-contain" />
           <span className="truncate font-display text-[16px]">{placeName || "Votre établissement"}</span>
         </div>
         <div className="mt-4 text-center font-display text-[18px] leading-tight">Tournez la roue et gagnez</div>

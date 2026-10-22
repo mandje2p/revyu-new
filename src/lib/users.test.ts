@@ -65,6 +65,7 @@ const samplePlayers: PlayerRow[] = [
   {
     id: "player-2",
     email: null,
+    phone: "0612345678",
     external_id: "ext-2",
     created_at: "2026-06-14T10:00:00.000Z",
   },
@@ -142,13 +143,19 @@ describe("users helpers", () => {
     });
     expect(users[1]).toMatchObject({
       id: "player-2",
-      displayName: "Utilisateur sans nom",
+      displayName: "0612345678",
       totalGains: 0,
       redeemedGains: 0,
       lastGainLabel: "Aucun gain",
       lastGainRedeemed: false,
       lastGainRedeemedAt: null,
     });
+  });
+
+  it("buildUsersWithGains écarte les parties abandonnées sans aucune coordonnée", () => {
+    const anonymous: PlayerRow = { id: "player-anon", email: null, external_id: "spin_x", created_at: "2026-06-20T10:00:00.000Z" };
+    const users = buildUsersWithGains([...samplePlayers, anonymous], sampleSpins, sampleWins, samplePrizes);
+    expect(users.map((user) => user.id)).toEqual(["player-1", "player-2"]);
   });
 
   it("filterUsersWithGains combine recherche et filtres métiers (cas nominal + erreur)", () => {

@@ -139,9 +139,38 @@ export async function buildPublicGamePayload(gameId: string): Promise<Record<str
 // ---------------------------------------------------------------------------
 
 class PlayError extends Error {
-  constructor(message: string, public status: number) {
+  constructor(message: string, public status: number, public code?: string) {
     super(message);
   }
+}
+
+/** Chiffres significatifs d'un numéro (les 9 derniers : 06…, +33 6…, 0033 6… se rejoignent). */
+function phoneKey(phone: string | null | undefined): string | null {
+  const digits = String(phone ?? "").replace(/\D/g, "");
+  return digits.length >= 8 ? digits.slice(-9) : null;
+}
+
+/**
+ * Coordonnées refusées (déjà gagné / email déjà utilisé) : le gain réservé au moment où la roue
+ * s'est arrêtée est annulé (stock rendu) et le joueur anonyme de cette partie est supprimé,
+ * pour ne laisser ni « Utilisateur sans nom » ni gain fantôme dans le CRM.
+ */
+async function discardAnonymousPlay(gameId: string, externalId: string): Promise<void> {
+  const player = (await queryOne(
+    "SELECT p.id FROM players p JOIN games g ON g.org_id = p.org_id WHERE g.id = ? AND p.external_id = ? AND p.email IS NULL AND (p.phone IS NULL OR p.phone = '') LIMIT 1",
+    [gameId, externalId],
+  )) as { id: string } | null;
+  if (player) await discardAnonymousPlayById(player.id);
+}
+
+async function discardAnonymousPlayById(playerId: string): Promise<void> {
+  await query(
+    `UPDATE prizes p JOIN wins w ON w.prize_id = p.id JOIN spins s ON s.id = w.spin_id
+        SET p.quantity = p.quantity + 1
+      WHERE s.player_id = ? AND w.status = 'won' AND p.quantity IS NOT NULL`,
+    [playerId],
+  );
+  await query("DELETE FROM players WHERE id = ?", [playerId]);
 }
 
 type SpinResult = {
@@ -222,8 +251,25 @@ async function logPublicSpin(input: {
           `SELECT 1 FROM wins w JOIN spins s ON s.id = w.spin_id WHERE s.game_id = ? AND s.player_id = ? AND w.status <> 'canceled' LIMIT 1`,
           [input.gameId, byEmail.id],
         );
-        throw new PlayError(alreadyWon.length ? "Déjà joué et gagné avec cet email." : "Cet email a déjà été utilisé.", 409);
+        throw new PlayError(
+          alreadyWon.length ? "Tu as déjà gagné avec cet e-mail : un seul gain par personne." : "Cet e-mail a déjà été utilisé.",
+          409,
+          alreadyWon.length ? "already_won" : "email_used",
+        );
       }
+    }
+    const inputPhoneKey = phoneKey(input.phone);
+    if (inputPhoneKey) {
+      // Un seul gain par numéro dans ce jeu, même avec un autre e-mail.
+      const wonWithPhone = await rows(
+        conn,
+        `SELECT 1 FROM players p
+           JOIN spins s ON s.player_id = p.id AND s.game_id = ?
+           JOIN wins w ON w.spin_id = s.id AND w.status <> 'canceled'
+          WHERE p.org_id = ? AND p.id <> ? AND RIGHT(REGEXP_REPLACE(COALESCE(p.phone, ''), '[^0-9]', ''), 9) = ? LIMIT 1`,
+        [input.gameId, game.org_id, player?.id ?? "", inputPhoneKey],
+      );
+      if (wonWithPhone.length) throw new PlayError("Tu as déjà gagné avec ce numéro : un seul gain par personne.", 409, "already_won");
     }
     if (player) {
       await conn.query(
@@ -348,6 +394,9 @@ async function logPublicSpin(input: {
     return { ...base, spinId, winId, isWin, prizeId: selected?.id ?? null, prizeLabel };
   } catch (error) {
     await conn.rollback().catch(() => {});
+    if (error instanceof PlayError && error.status === 409) {
+      await discardAnonymousPlay(input.gameId, input.externalId).catch((e) => console.error("❌ discardAnonymousPlay:", e));
+    }
     throw error;
   } finally {
     conn.release();
@@ -420,7 +469,7 @@ router.post("/log-spin", async (req, res) => {
       spinResult: { win: result.isWin, prizeId: result.prizeId, prizeLabel: result.prizeLabel },
     });
   } catch (error) {
-    if (error instanceof PlayError) return res.status(error.status).json({ error: error.message });
+    if (error instanceof PlayError) return res.status(error.status).json({ error: error.message, code: error.code });
     console.error("❌ log-spin:", error);
     res.status(500).json({ error: "Failed to log spin" });
   }
@@ -454,6 +503,31 @@ router.post("/send-gain-email", async (req, res) => {
     }
     if (player.email && player.email.toLowerCase() !== email.toLowerCase()) {
       return res.status(403).json({ error: "Win does not belong to the provided email" });
+    }
+    if (!player.email) {
+      // Coordonnées pas encore rattachées (enregistrement refusé ou interrompu) : jamais un 2e gain
+      // pour un e-mail ou un numéro qui a déjà gagné à ce jeu.
+      const key = phoneKey(trim(body.phone));
+      const alreadyWon = await queryOne(
+        `SELECT 1 AS hit FROM players p
+           JOIN spins s ON s.player_id = p.id
+           JOIN wins w ON w.spin_id = s.id AND w.status <> 'canceled'
+          WHERE p.org_id = ? AND p.id <> ? AND s.game_id = (SELECT game_id FROM spins WHERE id = (SELECT spin_id FROM wins WHERE id = ?))
+            AND (p.email = ? OR (? IS NOT NULL AND RIGHT(REGEXP_REPLACE(COALESCE(p.phone, ''), '[^0-9]', ''), 9) = ?))
+          LIMIT 1`,
+        [win.org_id, player.id, win.id, email, key, key],
+      );
+      if (alreadyWon) {
+        await discardAnonymousPlayById(player.id);
+        return res.status(409).json({ error: "Tu as déjà gagné : un seul gain par personne.", code: "already_won" });
+      }
+      await query("UPDATE players SET email = ?, full_name = COALESCE(?, full_name), display_name = COALESCE(?, display_name), phone = COALESCE(?, phone) WHERE id = ?", [
+        email,
+        trim(body.fullName),
+        trim(body.fullName),
+        trim(body.phone),
+        player.id,
+      ]);
     }
 
     // Un seul bon actif par gain : on réutilise le token existant s'il y en a un.

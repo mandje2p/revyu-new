@@ -189,7 +189,19 @@ export function buildUsersWithGains(
     gainsByPlayerId.set(playerId, current);
   }
 
+  // Une partie abandonnée avant la saisie des coordonnées laisse un joueur anonyme : ce n'est
+  // pas un contact, il n'apparaît pas dans le CRM.
+  const hasContact = (player: (typeof players)[number]) =>
+    Boolean(
+      buildPlayerFullName(player) ||
+        player.full_name?.trim() ||
+        player.display_name?.trim() ||
+        player.email?.trim() ||
+        (player.tel ?? player.phone ?? "").trim(),
+    );
+
   return [...players]
+    .filter(hasContact)
     .map((player) => {
       const playerGains = (gainsByPlayerId.get(player.id) ?? []).sort((left, right) =>
         right.createdAt.localeCompare(left.createdAt),
