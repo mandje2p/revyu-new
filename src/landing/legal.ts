@@ -13,7 +13,7 @@ export const company = {
   brand: "Nina",
   legalName: "SAMPVA",
   legalForm: "SAS au capital de 1 000 €",
-  address: "507 avenue de la République, [À compléter : code postal et ville]",
+  address: "507 avenue de la République, 59700 Marcq-en-Barœul",
   registration: "[À compléter : RCS / SIREN]",
   vat: "[À compléter : n° de TVA intracommunautaire]",
   publicationDirector: "Alexandre Paul, Président",
@@ -236,7 +236,7 @@ export const cgv: LegalDocument = {
     {
       title: "11. Droit applicable et litiges",
       paragraphs: [
-        "Les présentes CGV sont soumises au droit français. Le service étant réservé aux professionnels, les dispositions relatives à la médiation de la consommation ne s'appliquent pas. En cas de litige, les parties rechercheront une solution amiable ; à défaut, compétence est attribuée aux tribunaux [À compléter : ville du siège].",
+        "Les présentes CGV sont soumises au droit français. Le service étant réservé aux professionnels, les dispositions relatives à la médiation de la consommation ne s'appliquent pas. En cas de litige, les parties rechercheront une solution amiable ; à défaut, compétence est attribuée aux tribunaux du ressort de Lille.",
       ],
     },
   ],
