@@ -77,8 +77,8 @@ describe("sendGainWhatsApp", () => {
     expect(arg.firstPosition).toBe(1);
     expect(arg.params).toEqual([
       { name: "prenom", value: "Marie" },
-      { name: "gain", value: "Café offert" },
       { name: "commerce", value: "Chez Nina" },
+      { name: "gain", value: "Café offert" },
       { name: "lien", value: "https://ninaapp.co/redeem?token=tok&view=1" },
     ]);
     const insert = queryMock.mock.calls.find(([sql]) => String(sql).includes("INSERT INTO whatsapp_messages"));

@@ -101,7 +101,7 @@ describe("POST /api/whatsapp/send", () => {
     expect(arg.to).toBe("06 12 34 56 78");
     expect(arg.templateId).toBe("457922");
     // ordre = ordre des variables dans le texte du template
-    expect(arg.params.map((v) => v.name)).toEqual(["prenom", "gain", "commerce", "lien"]);
+    expect(arg.params.map((v) => v.name)).toEqual(["prenom", "commerce", "gain", "lien"]);
     expect(arg.firstPosition).toBe(1);
     expect(valueOf(arg.params, "prenom")).toBe("Marie");
     expect(valueOf(arg.params, "gain")).toBe("Café offert");
