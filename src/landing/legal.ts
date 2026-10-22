@@ -11,13 +11,14 @@ import type { LegalPageKey } from "../lib/routes";
 /** Informations légales de l'éditeur : à compléter une fois pour toutes les pages. */
 export const company = {
   brand: "Nina",
-  legalName: "[À compléter : raison sociale]",
-  legalForm: "[À compléter : forme juridique et capital social]",
-  address: "[À compléter : adresse du siège social]",
+  legalName: "SAMPVA",
+  legalForm: "SAS au capital de 1 000 €",
+  address: "507 avenue de la République, [À compléter : code postal et ville]",
   registration: "[À compléter : RCS / SIREN]",
   vat: "[À compléter : n° de TVA intracommunautaire]",
-  publicationDirector: "[À compléter : nom du directeur de la publication]",
+  publicationDirector: "Alexandre Paul, Président",
   email: "contact@ninaapp.co",
+  phone: "06 11 03 00 99",
   website: "https://ninaapp.co",
 };
 
@@ -38,7 +39,7 @@ export const mentionsLegales: LegalDocument = {
         `${company.legalName}, ${company.legalForm}.`,
         `Siège social : ${company.address}.`,
         `Immatriculation : ${company.registration}. TVA intracommunautaire : ${company.vat}.`,
-        `Contact : ${company.email}.`,
+        `Contact : ${company.email} · ${company.phone}.`,
       ],
     },
     { title: "Directeur de la publication", paragraphs: [company.publicationDirector] },
