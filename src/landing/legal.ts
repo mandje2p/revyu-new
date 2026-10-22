@@ -119,6 +119,7 @@ export const confidentialite: LegalDocument = {
         "Hostinger International Ltd. (hébergement de la base de données).",
         "Stripe Payments Europe Ltd. (paiement des abonnements).",
         "IONOS SE (envoi des e-mails).",
+        "Sendwo et Meta Platforms (WhatsApp) : envoi des gains et rappels sur WhatsApp, uniquement aux joueurs qui l'ont accepté.",
         "Google LLC (recherche et synchronisation de la fiche Google de l'établissement).",
       ],
     },
@@ -138,6 +139,7 @@ export const confidentialite: LegalDocument = {
       title: "Vos droits",
       paragraphs: [
         `Vous disposez d'un droit d'accès, de rectification, d'effacement, de limitation, d'opposition et de portabilité de vos données, ainsi que du droit de définir des directives relatives à leur sort après votre décès. Pour les exercer, écrivez à ${company.email}.`,
+        `Nous n'avons pas désigné de délégué à la protection des données (DPO) : pour toute question relative à vos données personnelles, le contact est ${company.email}.`,
         "Si vous êtes joueur, vous pouvez aussi vous adresser directement à l'établissement chez qui vous avez joué.",
         "Vous pouvez introduire une réclamation auprès de la CNIL (www.cnil.fr).",
       ],
@@ -184,7 +186,7 @@ export const cgv: LegalDocument = {
     {
       title: "",
       paragraphs: [
-        "Les prix sont indiqués en euros [À compléter : HT ou TTC]. Le prestataire peut faire évoluer ses tarifs ; toute modification est communiquée au client au moins 30 jours avant son application et ne s'applique qu'à la période suivante.",
+        "Les prix sont indiqués en dirhams des Émirats arabes unis (AED), toutes taxes comprises (TTC), tels qu'affichés dans la grille tarifaire du site, en mensuel comme en annuel. Le prestataire peut faire évoluer ses tarifs ; toute modification est communiquée au client au moins 30 jours avant son application et ne s'applique qu'à la période suivante.",
       ],
     },
     {
@@ -233,7 +235,7 @@ export const cgv: LegalDocument = {
     {
       title: "11. Droit applicable et litiges",
       paragraphs: [
-        "Les présentes CGV sont soumises au droit français. En cas de litige, les parties rechercheront une solution amiable ; à défaut, compétence est attribuée aux tribunaux [À compléter : ville du siège].",
+        "Les présentes CGV sont soumises au droit français. Le service étant réservé aux professionnels, les dispositions relatives à la médiation de la consommation ne s'appliquent pas. En cas de litige, les parties rechercheront une solution amiable ; à défaut, compétence est attribuée aux tribunaux [À compléter : ville du siège].",
       ],
     },
   ],
