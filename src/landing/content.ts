@@ -8,7 +8,7 @@
 import { AUTH_LOGIN_PATH, AUTH_SIGNUP_PATH, DASHBOARD_PATH, LEGAL_PATHS } from "../lib/routes";
 
 /** Adresse de contact (démo, questions). TODO : confirmer l'adresse définitive. */
-const CONTACT_EMAIL = "contact@revyu.co";
+const CONTACT_EMAIL = "contact@ninaapp.co";
 
 export const landingLinks = {
   login: AUTH_LOGIN_PATH,

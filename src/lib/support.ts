@@ -6,7 +6,7 @@
 const DEFAULT_SUPPORT_WHATSAPP = "33611030099";
 export const SUPPORT_WHATSAPP_NUMBER: string =
   String(import.meta.env.VITE_SUPPORT_WHATSAPP ?? "").replace(/[^\d]/g, "") || DEFAULT_SUPPORT_WHATSAPP;
-export const SUPPORT_EMAIL = "contact@revyu.co";
+export const SUPPORT_EMAIL = "contact@ninaapp.co";
 
 /** Lien wa.me qui ouvre la conversation avec un premier message pré-rempli. */
 export function buildSupportWhatsAppUrl(message: string): string | null {

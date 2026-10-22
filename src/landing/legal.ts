@@ -17,7 +17,7 @@ export const company = {
   registration: "[À compléter : RCS / SIREN]",
   vat: "[À compléter : n° de TVA intracommunautaire]",
   publicationDirector: "[À compléter : nom du directeur de la publication]",
-  email: "contact@revyu.co",
+  email: "contact@ninaapp.co",
   website: "https://ninaapp.co",
 };
 
