@@ -20,7 +20,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onToggle,
   currentPage,
   onPageChange,
-  userEmail = "paul@revyu.co",
+  userEmail = "paul@ninaapp.co",
   userName = "paul",
   onLogout,
 }) => {

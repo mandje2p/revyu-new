@@ -2,7 +2,7 @@ import type { DbClient, AuthUser } from "./dbClient";
 import { clearGamesStorage, seedGamesStorage } from "./gamesBootstrap";
 import type { ProspectImportDraft, ProspectImportRow } from "./superAdminData";
 
-export const SUPER_ADMIN_EMAIL = "paul@revyu.co";
+export const SUPER_ADMIN_EMAIL = "paul@ninaapp.co";
 const SUPER_ADMIN_IMPERSONATION_KEY = "revyu.superAdminImpersonation.v1";
 
 export type SuperAdminAccountKind = "saas_user" | "prospect";
@@ -179,10 +179,10 @@ export async function updateProspectImport(
  * Vérifie si un email correspond au compte super-admin réservé.
  *
  * @param {string | null | undefined} email Email à comparer.
- * @returns {boolean} `true` uniquement pour `paul@revyu.co`.
+ * @returns {boolean} `true` uniquement pour `paul@ninaapp.co`.
  * @throws {never} Ne lève pas d'erreur.
  * @example
- * isSuperAdminEmail("paul@revyu.co"); // true
+ * isSuperAdminEmail("paul@ninaapp.co"); // true
  */
 export function isSuperAdminEmail(email: string | null | undefined): boolean {
   return safeTrim(email)?.toLowerCase() === SUPER_ADMIN_EMAIL;
@@ -192,7 +192,7 @@ export function isSuperAdminEmail(email: string | null | undefined): boolean {
  * Vérifie si l'utilisateur authentifié courant est le super-admin autorisé.
  *
  * @param {Pick<AuthUser, "email"> | null | undefined} user Utilisateur la base MySQL minimal.
- * @returns {boolean} `true` si l'utilisateur courant est `paul@revyu.co`.
+ * @returns {boolean} `true` si l'utilisateur courant est `paul@ninaapp.co`.
  * @throws {never} Ne lève pas d'erreur.
  * @example
  * const allowed = isSuperAdminUser(user);

@@ -17,7 +17,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
   logo = "/nina-logo.png",
   appName = "NINA",
   onLogout,
-  userEmail = "paul@revyu.co",
+  userEmail = "paul@ninaapp.co",
   userName = "paul",
 }): JSX.Element => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -89,7 +89,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
   const users = [
     {
       id: 1,
-      email: "paul@revyu.co",
+      email: "paul@ninaapp.co",
       segment: "Utilisateur SaaS",
       status: "Actif",
       billing: "Aucun abonnement actif",

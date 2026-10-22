@@ -5,7 +5,7 @@ export const AdminDashboardDemo = () => {
     <Dashboard
       logo="/nina-logo.png"
       appName="NINA"
-      userEmail="paul@revyu.co"
+      userEmail="paul@ninaapp.co"
       userName="paul"
       onLogout={() => console.log("Logout")}
     />

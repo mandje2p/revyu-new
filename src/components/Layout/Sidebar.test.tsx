@@ -86,7 +86,7 @@ describe("Sidebar", () => {
 
     useAuth.mockReturnValue({
       user: {
-        email: "paul@revyu.co",
+        email: "paul@ninaapp.co",
         user_metadata: { full_name: "Paul Admin" },
       },
       logout: vi.fn(),
@@ -132,7 +132,7 @@ describe("Sidebar", () => {
 
     useAuth.mockReturnValue({
       user: {
-        email: "paul@revyu.co",
+        email: "paul@ninaapp.co",
         user_metadata: { full_name: "Paul Admin" },
       },
       logout: vi.fn(),

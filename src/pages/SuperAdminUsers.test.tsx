@@ -49,7 +49,7 @@ describe("SuperAdminUsers", () => {
     mockRpc.mockReset();
     mockFrom.mockReset();
     mockUseAuth.mockReturnValue({
-      user: { email: "paul@revyu.co" },
+      user: { email: "paul@ninaapp.co" },
     });
     mockFrom.mockReturnValue({
       select: vi.fn(() => ({

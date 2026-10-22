@@ -16,7 +16,8 @@ import {
 describe("superAdmin helpers", () => {
   it("reconnaît uniquement l'email super-admin autorisé", () => {
     expect(isSuperAdminEmail(SUPER_ADMIN_EMAIL)).toBe(true);
-    expect(isSuperAdminEmail("PAUL@REVYU.CO")).toBe(true);
+    expect(isSuperAdminEmail("PAUL@NINAAPP.CO")).toBe(true);
+    expect(isSuperAdminEmail("paul@revyu.co")).toBe(false);
     expect(isSuperAdminEmail("alice@example.com")).toBe(false);
   });
 

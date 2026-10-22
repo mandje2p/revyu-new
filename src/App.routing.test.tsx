@@ -228,11 +228,11 @@ describe("App routing (auth)", () => {
     expect(window.location.pathname).toBe(expectedPath);
   });
 
-  it("redirige /dashboard vers /super-admin pour paul@revyu.co hors impersonation", async () => {
+  it("redirige /dashboard vers /super-admin pour paul@ninaapp.co hors impersonation", async () => {
     const { useAuth } = (await import("./hooks/useAuth")) as any;
 
     useAuth.mockReturnValue({
-      user: { email: "paul@revyu.co" },
+      user: { email: "paul@ninaapp.co" },
       isAuthenticated: true,
       isLoading: false,
       isProfileLoading: false,
@@ -250,7 +250,7 @@ describe("App routing (auth)", () => {
   it("rend /super-admin/users sur la page utilisateurs dédiée", async () => {
     const { useAuth } = (await import("./hooks/useAuth")) as any;
     useAuth.mockReturnValue({
-      user: { email: "paul@revyu.co" },
+      user: { email: "paul@ninaapp.co" },
       isAuthenticated: true,
       isLoading: false,
       isProfileLoading: false,
@@ -268,7 +268,7 @@ describe("App routing (auth)", () => {
   it("rend /super-admin/prospection sur la page prospection dédiée", async () => {
     const { useAuth } = (await import("./hooks/useAuth")) as any;
     useAuth.mockReturnValue({
-      user: { email: "paul@revyu.co" },
+      user: { email: "paul@ninaapp.co" },
       isAuthenticated: true,
       isLoading: false,
       isProfileLoading: false,
@@ -287,7 +287,7 @@ describe("App routing (auth)", () => {
     const { useAuth } = (await import("./hooks/useAuth")) as any;
 
     useAuth.mockReturnValue({
-      user: { email: "paul@revyu.co" },
+      user: { email: "paul@ninaapp.co" },
       isAuthenticated: true,
       isLoading: false,
       isProfileLoading: false,

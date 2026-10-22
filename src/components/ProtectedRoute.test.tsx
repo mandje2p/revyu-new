@@ -222,7 +222,7 @@ describe("ProtectedRoute", () => {
   it("laisse passer le super-admin sans verify-phone ni onboarding wizard", async () => {
     const { useAuth } = (await import("../hooks/useAuth")) as any;
     useAuth.mockReturnValue({
-      user: { email: "paul@revyu.co" },
+      user: { email: "paul@ninaapp.co" },
       isAuthenticated: true,
       isLoading: false,
       isProfileLoading: false,
