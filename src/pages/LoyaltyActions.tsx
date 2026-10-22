@@ -9,7 +9,7 @@ import { getEnabledActions, setEnabledActions as persistEnabledActions, type Loy
 import { loadSelectedGameSnapshot, saveActionsConfiguration, syncSnapshotToLocalStorage, type AdminGameSnapshot } from "../lib/adminGame";
 import { getDefaultActionTarget, loadOrgBusinessConfigsForOrg, type OrgBusinessConfigs } from "../lib/orgConfigs";
 import { isDbConfigured, db } from "../lib/dbClient";
-import { GoogleReviewLinkGuide } from "../components/GoogleReviewLinkGuide";
+import { GoogleReviewLinkGuide, isGoogleReviewLink } from "../components/GoogleReviewLinkGuide";
 
 const GAMES_STORAGE_KEY = "revyu.games.v1";
 const SELECTED_GAME_ID_KEY = "revyu.games.selectedId";
@@ -69,12 +69,6 @@ function areActionsEqual(left: StoredAction[], right: StoredAction[]): boolean {
   });
 }
 
-/** Lien officiel « laisser un avis » Google pour une fiche (équivalent du lien g.page de « Demander des avis »). */
-function buildGoogleWriteReviewUrl(placeId: string | null | undefined): string | null {
-  const id = placeId?.trim();
-  return id ? `https://search.google.com/local/writereview?placeid=${encodeURIComponent(id)}` : null;
-}
-
 /**
  * Aide à renseigner le lien d'avis Google de l'établissement du compte connecté :
  * remplissage direct depuis le Place ID enregistré, ou ouverture de la fiche Google
@@ -90,7 +84,9 @@ function GoogleReviewLinkHelper({
   /** Lien saisi dans le champ, pour avertir s'il n'est pas le « Lien de l'avis » Google. */
   currentTarget?: string;
 }): JSX.Element {
-  const reviewUrl = buildGoogleWriteReviewUrl(businessConfigs?.placeId);
+  // Uniquement le « Lien de l'avis » enregistré dans Entreprise (g.page/r/…/review), jamais un lien généré.
+  const savedLink = businessConfigs?.reviewUrl?.trim() ?? "";
+  const reviewUrl = isGoogleReviewLink(savedLink) ? savedLink : null;
   const searchQuery = [businessConfigs?.name, businessConfigs?.address].filter(Boolean).join(" ").trim();
   const searchUrl = searchQuery ? `https://www.google.com/search?q=${encodeURIComponent(searchQuery)}` : null;
 
@@ -119,7 +115,7 @@ function GoogleReviewLinkHelper({
       <p className="text-[12px] leading-5 text-nina-muted">
         {reviewUrl
           ? "« Utiliser mon lien d'avis Google » remplit le lien d'avis de votre établissement."
-          : "Sélectionnez votre établissement Google dans la page Entreprise pour remplir le lien automatiquement."}
+          : "Enregistrez votre « Lien de l'avis » Google dans la page Entreprise pour le reprendre ici en un clic."}
       </p>
       <GoogleReviewLinkGuide value={currentTarget} className="bg-nina-card" />
     </div>

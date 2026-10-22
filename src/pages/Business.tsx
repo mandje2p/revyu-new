@@ -368,7 +368,7 @@ export default function Business(): JSX.Element {
               ) : (
                 readValue(<span className="truncate">{readLinkState(businessInfo.reviewUrl)}</span>)
               )}
-              {isEditing ? <GoogleReviewLinkGuide value={businessInfo.reviewUrl} /> : null}
+              {isEditing ? <GoogleReviewLinkGuide value={businessInfo.reviewUrl} searchQuery={[businessInfo.name, businessInfo.address].filter(Boolean).join(" ")} /> : null}
             </div>
           </div>
         </Card>

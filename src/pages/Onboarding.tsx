@@ -38,7 +38,6 @@ import {
   type OnboardingDraft,
   type OnboardingContext,
 } from "../lib/onboarding";
-import { buildGoogleReviewUrl } from "../lib/orgConfigs";
 import { isDbConfigured, db } from "../lib/dbClient";
 import { GOOGLE_REVIEW_LINK_PLACEHOLDER, GoogleReviewLinkGuide } from "../components/GoogleReviewLinkGuide";
 import {
@@ -517,7 +516,8 @@ export const Onboarding = (): JSX.Element => {
       if (stepIndex === 1) {
         const nextGoogle = {
           ...draft.google,
-          reviewUrl: draft.google.reviewUrl.trim() || buildGoogleReviewUrl(draft.google.placeId) || "",
+          // Seul le « Lien de l'avis » collé par l'établissement est enregistré (jamais un lien généré).
+          reviewUrl: draft.google.reviewUrl.trim(),
         };
         if (!isGoogleStepComplete(nextGoogle)) {
           throw new Error("Ajoutez un Google Place ID ou une URL d'avis Google.");
@@ -731,7 +731,7 @@ export const Onboarding = (): JSX.Element => {
             {stepIndex === 1 ? (
               <div className="flex flex-col gap-4">
                 <div className="rounded-[20px] bg-nina-sand px-4 py-3 text-[14px] leading-relaxed text-nina-ink">
-                  Recherchez votre établissement : Nina génère automatiquement votre lien d'avis Google. Vous pouvez aussi coller une URL d'avis manuellement.
+                  Recherchez votre établissement, puis récupérez votre « Lien de l'avis » sur Google avec le bouton ci-dessous et collez-le ici.
                 </div>
                 <GooglePlaceSearchInput
                   id="onboarding-google-place"
@@ -746,7 +746,6 @@ export const Onboarding = (): JSX.Element => {
                             google: {
                               ...current.google,
                               placeId,
-                              reviewUrl: current.google.reviewUrl.trim() || buildGoogleReviewUrl(placeId) || "",
                             },
                           }
                         : current,
@@ -762,7 +761,10 @@ export const Onboarding = (): JSX.Element => {
                     placeholder={GOOGLE_REVIEW_LINK_PLACEHOLDER}
                   />
                 </Field>
-                <GoogleReviewLinkGuide value={draft.google.reviewUrl} className="md:col-span-2" />
+                <GoogleReviewLinkGuide
+                  value={draft.google.reviewUrl}
+                  searchQuery={[draft.business.name, draft.business.address].filter(Boolean).join(" ")}
+                />
               </div>
             ) : null}
 
