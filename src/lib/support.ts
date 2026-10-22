@@ -3,7 +3,7 @@
  * Numéro WhatsApp au format international sans « + » ni espaces ; la variable Vercel
  * `VITE_SUPPORT_WHATSAPP` (lue au build) remplace le numéro par défaut.
  */
-const DEFAULT_SUPPORT_WHATSAPP = "33611030099";
+const DEFAULT_SUPPORT_WHATSAPP = "33749029044";
 export const SUPPORT_WHATSAPP_NUMBER: string =
   String(import.meta.env.VITE_SUPPORT_WHATSAPP ?? "").replace(/[^\d]/g, "") || DEFAULT_SUPPORT_WHATSAPP;
 export const SUPPORT_EMAIL = "contact@ninaapp.co";
