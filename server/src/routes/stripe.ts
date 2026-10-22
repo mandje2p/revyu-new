@@ -7,6 +7,8 @@ import {
   createStripePortalSession,
   loadBillingSubscriptionForOrg,
   resolveOrgIdForUser,
+  syncCheckoutSessionFromStripe,
+  syncLatestSubscriptionForOrg,
   syncStripeWebhookEvent,
 } from "./vendor/stripe/stripeBilling.js";
 import { verifyStripeWebhookSignature } from "./vendor/stripe/stripeWebhook.js";
@@ -79,6 +81,23 @@ router.post("/stripe-checkout", authMiddleware, async (req, res) => {
     const message = error instanceof Error ? error.message : "Impossible de créer la session Stripe Checkout.";
     console.error("❌ stripe-checkout:", message);
     res.status(errorStatus(message)).json({ error: message });
+  }
+});
+
+// Retour de Stripe Checkout : relit la session chez Stripe et met l'abonnement à jour tout de suite.
+router.post("/stripe-sync", authMiddleware, async (req, res) => {
+  const sessionId = typeof req.body?.sessionId === "string" ? req.body.sessionId.trim() : "";
+  try {
+    const user = await loadUser((req as AuthRequest).user!.id);
+    if (!user) return res.status(401).json({ error: "Session invalide ou expirée." });
+    const orgId = await resolveOrgIdForUser(user);
+    if (!orgId) return res.status(500).json({ error: "Impossible de résoudre l'organisation du compte." });
+    const result = sessionId ? await syncCheckoutSessionFromStripe(sessionId, orgId) : await syncLatestSubscriptionForOrg(orgId);
+    res.json({ ok: true, orgId, synced: result.synced });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Impossible de synchroniser la session Stripe.";
+    console.error("❌ stripe-sync:", message);
+    res.status(/n'appartient pas|invalide/.test(message) ? 403 : 502).json({ error: message });
   }
 });
 

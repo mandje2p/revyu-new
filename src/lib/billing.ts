@@ -612,6 +612,23 @@ export async function createCheckoutSession(
 }
 
 /**
+ * Au retour de Stripe Checkout (`?session_id=cs_…`), demande au backend de relire la session chez
+ * Stripe et d'enregistrer l'abonnement tout de suite, sans attendre le webhook.
+ *
+ * @returns {Promise<boolean>} `true` si l'abonnement a été synchronisé.
+ */
+export async function syncCheckoutSession(accessToken: string, sessionId: string | null): Promise<boolean> {
+  const response = await fetch(`${API_BASE_URL}/api/stripe-sync`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ sessionId }),
+  });
+  if (!response.ok) throw new Error(await parseBillingActionError(response));
+  const data = (await response.json().catch(() => null)) as { synced?: unknown } | null;
+  return data?.synced === true;
+}
+
+/**
  * Demande au backend la création d'une session de portail client Stripe.
  *
  * @param {string} accessToken JWT de session la base MySQL du compte courant.

@@ -16,6 +16,7 @@ import {
   type BillingCycle,
   isOnboardingBillingStatus,
   loadBillingSnapshot,
+  syncCheckoutSession,
   parseBillingPlanCode,
   writeBillingPlanPreference,
   type BillingPlanCode,
@@ -64,7 +65,7 @@ const STEPS = [
     title: "Plans",
     subtitle: "Démarrez l'essai gratuit, ou choisissez Starter ou Pro, au mois ou à l'année.",
   },
-  { id: "summary", title: "Récap", subtitle: "Vérifiez votre activation puis accédez à votre espace Revyu." },
+  { id: "summary", title: "Récap", subtitle: "Vérifiez votre activation puis accédez à votre espace Nina." },
 ] as const;
 
 type StripeCallbackStatus = "success" | "cancelled" | null;
@@ -166,7 +167,7 @@ function getBillingSyncLabel(isBillingConfirmed: boolean): string {
 function getBillingSyncDescription(isBillingConfirmed: boolean): string {
   return isBillingConfirmed
     ? "Business validé, acquisition configurée, roue prête et abonnement confirmé."
-    : "Le retour Stripe est bien reçu. Revyu termine la synchronisation avant l'ouverture du dashboard.";
+    : "Le retour Stripe est bien reçu. Nina termine la synchronisation avant l'ouverture du dashboard.";
 }
 
 /**
@@ -179,7 +180,7 @@ function getBillingSyncDescription(isBillingConfirmed: boolean): string {
  * getFinalStepButtonLabel(false);
  */
 function getFinalStepButtonLabel(isBillingConfirmed: boolean): string {
-  return isBillingConfirmed ? "Accéder à Revyu" : "Vérifier l'activation puis accéder à Revyu";
+  return isBillingConfirmed ? "Accéder à Nina" : "Vérifier l'activation puis accéder à Nina";
 }
 
 
@@ -232,6 +233,7 @@ export const Onboarding = (): JSX.Element => {
     const value = new URLSearchParams(location.search).get("billing");
     return value === "success" || value === "cancelled" ? value : null;
   }, [location.search]);
+  const stripeSessionId = React.useMemo(() => new URLSearchParams(location.search).get("session_id"), [location.search]);
   const stripeRequestedStep = React.useMemo(
     () => readOnboardingStripeStep(new URLSearchParams(location.search).get("step")),
     [location.search],
@@ -259,6 +261,13 @@ export const Onboarding = (): JSX.Element => {
     [location.state],
   );
   const { user, session, profile, isProfileLoading, refreshProfile, isOnboardingComplete } = useAuth();
+  /** Relit la session Stripe côté serveur (rattrape un webhook en retard ou absent). Ne lève jamais. */
+  const syncStripeReturn = React.useCallback(async () => {
+    if (stripeCallbackStatus !== "success" || !session?.access_token) return;
+    await syncCheckoutSession(session.access_token, stripeSessionId).catch((syncError) =>
+      console.error("Synchronisation Stripe au retour :", syncError),
+    );
+  }, [session?.access_token, stripeCallbackStatus, stripeSessionId]);
   const { pushToast } = useToast();
   const [context, setContext] = React.useState<OnboardingContext | null>(null);
   const [draft, setDraft] = React.useState<OnboardingDraft | null>(null);
@@ -332,7 +341,8 @@ export const Onboarding = (): JSX.Element => {
           } else if (firstIncompleteStepIndex >= 4) {
             nextStepIndex = 5;
           }
-          const billingSync = await loadOnboardingBillingSnapshotWithRetry(dataClient, user, [0]);
+          if (!isBillingConfirmed) await syncStripeReturn();
+      const billingSync = await loadOnboardingBillingSnapshotWithRetry(dataClient, user, [0]);
           nextBillingConfirmed = billingSync.isReady;
         }
 
@@ -383,7 +393,8 @@ export const Onboarding = (): JSX.Element => {
 
     let active = true;
 
-    loadOnboardingBillingSnapshotWithRetry(db, user, [0, 1800])
+    syncStripeReturn()
+      .then(() => loadOnboardingBillingSnapshotWithRetry(db, user, [0, 1800]))
       .then((result) => {
         if (!active || !result.isReady) return;
         setIsBillingConfirmed(true);
@@ -393,7 +404,7 @@ export const Onboarding = (): JSX.Element => {
     return () => {
       active = false;
     };
-  }, [isBillingConfirmed, isBootstrapping, stepIndex, stripeCallbackStatus, user]);
+  }, [isBillingConfirmed, isBootstrapping, stepIndex, stripeCallbackStatus, syncStripeReturn, user]);
 
 
   const stepProgress = ((stepIndex + 1) / STEPS.length) * 100;

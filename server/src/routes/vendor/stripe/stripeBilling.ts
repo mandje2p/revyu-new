@@ -430,7 +430,8 @@ export async function createStripeCheckoutSession(input: {
   const cancelPath = normalizeInternalReturnPath(input.cancelPath ?? input.returnPath ?? "/settings");
   const params = new URLSearchParams();
   params.set("mode", "subscription");
-  params.set("success_url", `${appOrigin}${appendQueryParam(returnPath, "billing", "success")}`);
+  // {CHECKOUT_SESSION_ID} est remplacé par Stripe (non encodé) : le front relit la session au retour.
+  params.set("success_url", `${appOrigin}${appendQueryParam(returnPath, "billing", "success")}&session_id={CHECKOUT_SESSION_ID}`);
   params.set("cancel_url", `${appOrigin}${appendQueryParam(cancelPath, "billing", "cancelled")}`);
   appendPlanLineItem(params, config, billedPlan);
   params.set("client_reference_id", input.orgId);
@@ -762,4 +763,40 @@ export async function refreshSubscriptionFromStripe(orgId: string, subscriptionI
   const existing = await loadBillingSubscriptionForOrg(orgId).catch(() => null);
   const event = { id: `refresh_${Date.now()}`, type: "customer.subscription.updated", created: Math.floor(Date.now() / 1000), data: { object: subscription } } as StripeWebhookEvent;
   await upsertBillingRow(buildSubscriptionPayload(event, subscription, orgId, existing));
+}
+
+/**
+ * Relit une session Checkout chez Stripe au retour du paiement et synchronise l'abonnement en base,
+ * sans attendre le webhook (qui peut arriver en retard ou être mal configuré).
+ * La session doit appartenir à l'organisation de l'utilisateur et être terminée.
+ */
+export async function syncCheckoutSessionFromStripe(sessionId: string, orgId: string): Promise<{ synced: boolean }> {
+  if (!/^cs_[A-Za-z0-9_]+$/.test(sessionId)) throw new Error("Session Stripe invalide.");
+  const session = await stripeApiGet<Record<string, unknown>>(`/checkout/sessions/${encodeURIComponent(sessionId)}`);
+  const sessionOrgId = readMetadataOrgId(session) ?? readString(session.client_reference_id);
+  if (sessionOrgId !== orgId) throw new Error("Cette session Stripe n'appartient pas à ce compte.");
+  if (readString(session.status) !== "complete") return { synced: false };
+  const event = {
+    id: `return_${sessionId}`,
+    type: "checkout.session.completed",
+    created: Math.floor(Date.now() / 1000),
+    data: { object: session },
+  } as StripeWebhookEvent;
+  const result = await syncStripeWebhookEvent(event);
+  return { synced: result.synced };
+}
+
+/**
+ * Sans identifiant de session (retour d'un ancien lien) : retrouve chez Stripe l'abonnement le plus
+ * récent créé pour cette organisation (metadata org_id) et le synchronise.
+ */
+export async function syncLatestSubscriptionForOrg(orgId: string): Promise<{ synced: boolean }> {
+  const query = encodeURIComponent(`metadata['org_id']:'${orgId.replace(/'/g, "")}'`);
+  const result = await stripeApiGet<{ data?: Array<Record<string, unknown>> }>(`/subscriptions/search?query=${query}&limit=10`);
+  const latest = (result.data ?? [])
+    .filter((subscription) => readString(subscription.id))
+    .sort((a, b) => Number(b.created ?? 0) - Number(a.created ?? 0))[0];
+  if (!latest) return { synced: false };
+  await refreshSubscriptionFromStripe(orgId, readString(latest.id)!);
+  return { synced: true };
 }
