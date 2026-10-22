@@ -18,7 +18,7 @@ export const company = {
   vat: "en cours d'attribution",
   publicationDirector: "Alexandre Paul, Président",
   email: "contact@ninaapp.co",
-  phone: "06 11 03 00 99",
+  phone: "07 49 02 90 44",
   website: "https://ninaapp.co",
 };
 
