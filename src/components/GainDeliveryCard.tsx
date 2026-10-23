@@ -132,6 +132,29 @@ export function GainDeliveryCard({ className, style }: { className?: string; sty
         })}
       </div>
 
+      {/* Durée de validité : pour tous les envois (e-mail comme WhatsApp), 365 jours par défaut. */}
+      <label className="mt-4 flex items-center justify-between gap-3 rounded-[20px] bg-nina-field px-4 py-3">
+        <span className="text-[14px] font-bold">Gain à utiliser sous</span>
+        <span className="flex items-center gap-2 text-[14px] text-nina-muted">
+          <input
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={365}
+            value={daysInput}
+            onChange={(event) => setDaysInput(event.target.value)}
+            onBlur={() => void saveValidity()}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") event.currentTarget.blur();
+            }}
+            disabled={isSaving}
+            aria-label="Nombre de jours pour utiliser le gain"
+            className="h-9 w-16 rounded-full bg-nina-card px-3 text-center text-[14px] font-bold text-nina-ink outline-none focus:ring-2 focus:ring-nina-bordeaux"
+          />
+          jours
+        </span>
+      </label>
+
       {!isPlanLoading && !isPro ? (
         <p className="mt-3 text-[13px] text-nina-muted">
           L'envoi par WhatsApp est inclus dans la formule Pro.{" "}
@@ -140,32 +163,9 @@ export function GainDeliveryCard({ className, style }: { className?: string; sty
           </Link>
         </p>
       ) : effective === "whatsapp" ? (
-        <>
-          <label className="mt-4 flex items-center justify-between gap-3 rounded-[20px] bg-nina-field px-4 py-3">
-            <span className="text-[14px] font-bold">Gain à utiliser sous</span>
-            <span className="flex items-center gap-2 text-[14px] text-nina-muted">
-              <input
-                type="number"
-                inputMode="numeric"
-                min={1}
-                max={365}
-                value={daysInput}
-                onChange={(event) => setDaysInput(event.target.value)}
-                onBlur={() => void saveValidity()}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter") event.currentTarget.blur();
-                }}
-                disabled={isSaving}
-                aria-label="Nombre de jours pour utiliser le gain"
-                className="h-9 w-16 rounded-full bg-nina-card px-3 text-center text-[14px] font-bold text-nina-ink outline-none focus:ring-2 focus:ring-nina-bordeaux"
-              />
-              jours
-            </span>
-          </label>
-          <p className="mt-3 text-[13px] text-nina-muted">
-            Le message WhatsApp contient le lien du QR code. Il part si le joueur a coché la case WhatsApp ; sinon, ou en cas d'échec, le gain part par e-mail.
-          </p>
-        </>
+        <p className="mt-3 text-[13px] text-nina-muted">
+          Le message WhatsApp contient le lien du QR code. Il part si le joueur a coché la case WhatsApp ; sinon, ou en cas d'échec, le gain part par e-mail.
+        </p>
       ) : null}
     </Card>
   );
