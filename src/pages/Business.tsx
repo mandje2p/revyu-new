@@ -196,17 +196,6 @@ export default function Business(): JSX.Element {
     () => [businessInfo.instagramUrl, businessInfo.facebookUrl, businessInfo.tiktokUrl, businessInfo.tripadvisorUrl].filter((value) => value.trim()).length,
     [businessInfo.facebookUrl, businessInfo.instagramUrl, businessInfo.tiktokUrl, businessInfo.tripadvisorUrl],
   );
-  const completionChecks = useMemo(
-    () => [
-      Boolean(businessInfo.name.trim()),
-      Boolean(businessInfo.address.trim()),
-      Boolean(businessInfo.phone.trim()),
-      Boolean(businessInfo.googlePlaceId.trim() || businessInfo.reviewUrl.trim()),
-      connectedPlatforms > 0,
-    ],
-    [businessInfo.address, businessInfo.googlePlaceId, businessInfo.name, businessInfo.phone, businessInfo.reviewUrl, connectedPlatforms],
-  );
-  const completionPercent = Math.round((completionChecks.filter(Boolean).length / completionChecks.length) * 100);
   const socialPlatforms = [
     { key: "instagramUrl", label: "Instagram", domain: "instagram.com", placeholder: "https://instagram.com/votre-compte" },
     { key: "facebookUrl", label: "Facebook", domain: "facebook.com", placeholder: "https://facebook.com/votre-page" },

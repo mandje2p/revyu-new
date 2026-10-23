@@ -1,27 +1,12 @@
-import { MenuIcon } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { Sidebar } from "./Sidebar";
-import { DASHBOARD_PATH, SUPER_ADMIN_PATH } from "../../lib/routes";
+import { SUPER_ADMIN_PATH } from "../../lib/routes";
 import { useAuth } from "../../hooks/useAuth";
 import { useBillingAccess } from "../../hooks/useBillingAccess";
 import { isSuperAdminUser } from "../../lib/superAdmin";
 import { TrialExpiredGate } from "../billing/TrialExpiredGate";
 
-const MOBILE_ROUTE_TITLES: Array<{ match: (pathname: string) => boolean; label: string }> = [
-  { match: (pathname) => pathname === DASHBOARD_PATH, label: "Tableau de bord" },
-  { match: (pathname) => pathname.startsWith("/google-reviews"), label: "Avis Google" },
-  { match: (pathname) => pathname.startsWith("/users"), label: "Utilisateurs" },
-  { match: (pathname) => pathname.startsWith("/business"), label: "Entreprise" },
-  { match: (pathname) => pathname.startsWith("/faq"), label: "FAQ" },
-  { match: (pathname) => pathname.startsWith("/settings"), label: "Paramètres" },
-  { match: (pathname) => pathname.startsWith("/account"), label: "Compte" },
-  { match: (pathname) => pathname.startsWith("/loyalty/performance"), label: "Fidélité & Jeux" },
-  { match: (pathname) => pathname.startsWith("/loyalty/actions"), label: "Actions" },
-  { match: (pathname) => pathname.startsWith("/loyalty/customization"), label: "Personnalisation" },
-  { match: (pathname) => pathname.startsWith("/loyalty/gains"), label: "Gains" },
-  { match: (pathname) => pathname.startsWith("/loyalty/preview"), label: "Aperçu & test" },
-];
 
 /**
  * Affiche le layout principal de l'application avec la sidebar et une zone de contenu à scroll unique.
@@ -44,10 +29,6 @@ export const Layout = (): JSX.Element => {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const location = useLocation();
-  const mobileTitle = useMemo(
-    () => MOBILE_ROUTE_TITLES.find((entry) => entry.match(location.pathname))?.label ?? "Revyu",
-    [location.pathname],
-  );
 
   const { user } = useAuth();
   const billing = useBillingAccess();

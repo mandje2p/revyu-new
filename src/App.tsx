@@ -39,7 +39,6 @@ import { CustomerService } from "./pages/CustomerService";
 import { Invoices } from "./pages/Invoices";
 import { SuperAdminProspection } from "./pages/SuperAdminProspection";
 import { SuperAdminFlyers } from "./pages/SuperAdminFlyers";
-import { AdminDashboardDemo } from "./pages/AdminDashboardDemo";
 import { useAuth } from "./hooks/useAuth";
 
 // Landing publique chargée à part : les visiteurs ne téléchargent pas le code de l'app.
@@ -191,7 +190,6 @@ function App() {
               >
                 <Route path={DASHBOARD_PATH} element={<DashboardEntry />} />
                 <Route path={SUPER_ADMIN_PATH} element={<SuperAdminDashboard />} />
-                <Route path="/admin-dashboard-demo" element={<AdminDashboardDemo />} />
                 <Route path={SUPER_ADMIN_USERS_PATH} element={<SuperAdminUsers />} />
                 <Route path={`${SUPER_ADMIN_USERS_PATH}/:id`} element={<SuperAdminAccount />} />
                 <Route path={SUPER_ADMIN_PROSPECTION_PATH} element={<SuperAdminProspection />} />

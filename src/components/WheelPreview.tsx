@@ -25,7 +25,7 @@ export function buildWheelSegments(
   const segments = prizes
     .filter((p) => p.name?.toLowerCase() !== "perdu")
     .map((p) => ({
-      name: p.label || p.name || "?",
+      name: p.name || "?",
       win: true,
     }));
 

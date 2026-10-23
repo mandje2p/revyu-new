@@ -14,7 +14,6 @@ import {
   formatBillingDateLabel,
   getAvailableBillingPlansForInterval,
   getBillingIntervalLabel,
-  getBillingPlanOptions,
   getBillingStatusTone,
   getBillingStatusLabel,
   getPlanBadge,

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLanguage } from "../contexts/LanguageContext";
 import { Button, Card, CardTitle, NinaPage, PageHeader, SegmentedControl, Tag, WheelSpinPreview, ninaButtonClasses } from "../components/nina";
 import { useStaggeredReveal } from "../hooks/useStaggeredReveal";
@@ -6,211 +6,6 @@ import { useToast } from "../components/Toast";
 import { UploadIcon } from "lucide-react";
 import { loadSelectedGameSnapshot, saveThemeAndBranding, syncSnapshotToLocalStorage, type AdminGameSnapshot } from "../lib/adminGame";
 import { isDbConfigured, db } from "../lib/dbClient";
-
-type ColorFieldProps = {
-  label: string;
-  color: string;
-  text: string;
-  onColorChange: (next: string) => void;
-  onTextChange: (next: string) => void;
-};
-
-type WheelMiniPreviewProps = {
-  segmentColor: string;
-  lossSegmentColor: string;
-  pageTint: string;
-  bulbColor: string;
-  outlineColor: string;
-  logoDataUrl: string | null;
-};
-
-/**
- * Rend un champ couleur composé d'un color picker natif et d'une saisie hexadécimale synchronisée.
- *
- * @param {ColorFieldProps} props Métadonnées d'affichage et callbacks de synchronisation.
- * @param {string} props.label Libellé visible au-dessus du champ.
- * @param {string} props.color Couleur hexadécimale appliquée au color picker.
- * @param {string} props.text Valeur affichée dans le champ texte.
- * @param {(next: string) => void} props.onColorChange Callback déclenché à chaque sélection via le picker.
- * @param {(next: string) => void} props.onTextChange Callback déclenché à chaque saisie dans le champ texte.
- * @returns {JSX.Element} Un bloc de saisie prêt à être utilisé dans la grille des couleurs.
- * @example
- * <ColorField
- *   label="Segments"
- *   color="#ff0000"
- *   text="#ff0000"
- *   onColorChange={() => undefined}
- *   onTextChange={() => undefined}
- * />
- */
-const ColorField = ({ label, color, text, onColorChange, onTextChange }: ColorFieldProps): JSX.Element => (
-  <div className="flex w-[76px] flex-col items-center gap-1.5">
-    <div className="text-[10px] font-medium text-[#6b7280]">{label}</div>
-    <input
-      type="color"
-      value={color}
-      onChange={(e) => onColorChange(e.target.value)}
-      className="h-14 w-12 overflow-hidden rounded-[12px] border border-gray-200 p-0"
-    />
-    <input
-      value={text}
-      onChange={(e) => onTextChange(e.target.value)}
-      className="w-[76px] rounded-[10px] border border-gray-200 px-2 py-1 text-[10px] text-[#2d2d2d]"
-    />
-  </div>
-);
-
-/**
- * Affiche une mini prévisualisation statique de la roue de la fortune, en reprenant les couleurs
- * sélectionnées et en centrant le logo (si fourni).
- *
- * @param {WheelMiniPreviewProps} props Propriétés de rendu de la roue (couleurs + logo optionnel).
- * @param {string} props.segmentColor Couleur principale des segments gagnants (CSS color, ex: `#ff0000`).
- * @param {string} props.lossSegmentColor Couleur dédiée au segment "Perdu" (CSS color, ex: `#ffffff`).
- * @param {string} props.pageTint Teinte de fond utilisée pour l'anneau extérieur et le badge logo.
- * @param {string} props.bulbColor Couleur des ampoules périphériques.
- * @param {string} props.outlineColor Couleur du contour fin de la roue.
- * @param {string | null} props.logoDataUrl Logo au format Data URL (ex: `data:image/png;base64,...`) ou `null`.
- * @returns {JSX.Element} Le composant de prévisualisation.
- * @example
- * <WheelMiniPreview
- *   segmentColor="#ff0000"
- *   lossSegmentColor="#ffffff"
- *   pageTint="#3d5afe"
- *   bulbColor="#ffca4f"
- *   outlineColor="#3d5afe"
- *   logoDataUrl={null}
- * />
- */
-const WheelMiniPreview = (props: WheelMiniPreviewProps): JSX.Element => {
-  const { segmentColor, lossSegmentColor, pageTint, bulbColor, outlineColor, logoDataUrl } = props;
-  const gradient = useMemo(() => {
-    const segments = 12;
-    const step = 360 / segments;
-    const stops: string[] = [];
-    const lossSegmentIndexes = new Set([0, 4, 8]);
-
-    for (let i = 0; i < segments; i += 1) {
-      const from = i * step;
-      const to = (i + 1) * step;
-      const color = lossSegmentIndexes.has(i) ? lossSegmentColor : segmentColor;
-      stops.push(`${color} ${from}deg ${to}deg`);
-    }
-
-    return `conic-gradient(from -90deg, ${stops.join(", ")})`;
-  }, [lossSegmentColor, segmentColor]);
-
-  const dots = useMemo(() => {
-    const count = 14;
-    const center = 50;
-    const radius = 46;
-    const dotRadius = 1.5;
-    const items: Array<{ cx: number; cy: number }> = [];
-
-    for (let i = 0; i < count; i += 1) {
-      const angle = (i / count) * Math.PI * 2 - Math.PI / 2;
-      items.push({
-        cx: center + Math.cos(angle) * radius,
-        cy: center + Math.sin(angle) * radius,
-      });
-    }
-
-    return { dotRadius, items };
-  }, []);
-
-  return (
-    <div className="relative h-[104px] w-[104px]">
-      <div className="absolute inset-0 rounded-full" style={{ backgroundColor: pageTint }} />
-      <div className="absolute inset-[6px] rounded-full" style={{ backgroundImage: gradient }} />
-      <div className="absolute inset-[6px] rounded-full" style={{ boxShadow: `inset 0 0 0 1px ${outlineColor}` }} />
-      <svg className="absolute inset-[2px]" viewBox="0 0 100 100" aria-hidden="true">
-        {dots.items.map((dot, index) => (
-          <circle key={index} cx={dot.cx} cy={dot.cy} r={dots.dotRadius} fill={bulbColor} opacity="0.92" />
-        ))}
-      </svg>
-      <div
-        className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow-md flex items-center justify-center overflow-hidden"
-        style={{
-          width: 36,
-          height: 36,
-          border: `3px solid ${pageTint}`,
-        }}
-      >
-        {logoDataUrl ? (
-          <img src={logoDataUrl} alt="Logo" className="w-[70%] h-[70%] object-contain" />
-        ) : (
-          <div className="w-6 h-6 rounded-full" style={{ backgroundColor: pageTint, opacity: 0.18 }} />
-        )}
-      </div>
-    </div>
-  );
-};
-
-/**
- * Affiche une prévisualisation noir et blanc simple de la roue de la fortune.
- */
-const WheelBWPreview = ({ logoDataUrl }: { logoDataUrl: string | null }): JSX.Element => {
-  const gradient = useMemo(() => {
-    const segments = 12;
-    const step = 360 / segments;
-    const stops: string[] = [];
-    const lossSegmentIndexes = new Set([0, 4, 8]);
-
-    for (let i = 0; i < segments; i += 1) {
-      const from = i * step;
-      const to = (i + 1) * step;
-      const color = lossSegmentIndexes.has(i) ? "#FFFFFF" : "#000000";
-      stops.push(`${color} ${from}deg ${to}deg`);
-    }
-
-    return `conic-gradient(from -90deg, ${stops.join(", ")})`;
-  }, []);
-
-  const dots = useMemo(() => {
-    const count = 14;
-    const center = 50;
-    const radius = 46;
-    const dotRadius = 1.5;
-    const items: Array<{ cx: number; cy: number }> = [];
-
-    for (let i = 0; i < count; i += 1) {
-      const angle = (i / count) * Math.PI * 2 - Math.PI / 2;
-      items.push({
-        cx: center + Math.cos(angle) * radius,
-        cy: center + Math.sin(angle) * radius,
-      });
-    }
-
-    return { dotRadius, items };
-  }, []);
-
-  return (
-    <div className="relative h-[104px] w-[104px]">
-      <div className="absolute inset-0 rounded-full bg-gray-100" />
-      <div className="absolute inset-[6px] rounded-full" style={{ backgroundImage: gradient }} />
-      <div className="absolute inset-[6px] rounded-full" style={{ boxShadow: `inset 0 0 0 1px #2d2d2d` }} />
-      <svg className="absolute inset-[2px]" viewBox="0 0 100 100" aria-hidden="true">
-        {dots.items.map((dot, index) => (
-          <circle key={index} cx={dot.cx} cy={dot.cy} r={dots.dotRadius} fill="#2d2d2d" opacity="0.6" />
-        ))}
-      </svg>
-      <div
-        className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow-md flex items-center justify-center overflow-hidden"
-        style={{
-          width: 36,
-          height: 36,
-          border: "3px solid #2d2d2d",
-        }}
-      >
-        {logoDataUrl ? (
-          <img src={logoDataUrl} alt="Logo" className="w-[70%] h-[70%] object-contain" />
-        ) : (
-          <div className="w-6 h-6 rounded-full bg-gray-300" />
-        )}
-      </div>
-    </div>
-  );
-};
 
 /**
  * Clé de persistance de la configuration couleur de la roue dans `localStorage`.
@@ -299,11 +94,6 @@ export const LoyaltyCustomization = (): JSX.Element => {
   const [pageTint, setPageTint] = useState("#3d5afe");
   const [bulbColor, setBulbColor] = useState("#ffca4f");
   const [outlineColor, setOutlineColor] = useState("#3d5afe");
-  const [segmentColorText, setSegmentColorText] = useState("#ff0000");
-  const [lossSegmentColorText, setLossSegmentColorText] = useState("#ffffff");
-  const [pageTintText, setPageTintText] = useState("#3d5afe");
-  const [bulbColorText, setBulbColorText] = useState("#ffca4f");
-  const [outlineColorText, setOutlineColorText] = useState("#3d5afe");
   const hasLoadedStoredWheelTheme = useRef(false);
   const [logoDataUrl, setLogoDataUrl] = useState<string | null>(null);
   const hasLoadedStoredWheelBranding = useRef(false);
@@ -340,23 +130,18 @@ export const LoyaltyCustomization = (): JSX.Element => {
 
       if (segmentCandidate) {
         setSegmentColor(segmentCandidate);
-        setSegmentColorText(segmentCandidate);
       }
       if (lossSegmentCandidate) {
         setLossSegmentColor(lossSegmentCandidate);
-        setLossSegmentColorText(lossSegmentCandidate);
       }
       if (pageCandidate) {
         setPageTint(pageCandidate);
-        setPageTintText(pageCandidate);
       }
       if (bulbsCandidate) {
         setBulbColor(bulbsCandidate);
-        setBulbColorText(bulbsCandidate);
       }
       if (outlineCandidate) {
         setOutlineColor(outlineCandidate);
-        setOutlineColorText(outlineCandidate);
       }
     } catch (e) {
     } finally {
@@ -416,15 +201,10 @@ export const LoyaltyCustomization = (): JSX.Element => {
         syncSnapshotToLocalStorage(window.localStorage, snapshot);
         setRemoteSnapshot(snapshot);
         setSegmentColor(snapshot.theme.segment);
-        setSegmentColorText(snapshot.theme.segment);
         setLossSegmentColor(snapshot.theme.lossSegment);
-        setLossSegmentColorText(snapshot.theme.lossSegment);
         setPageTint(snapshot.theme.page);
-        setPageTintText(snapshot.theme.page);
         setBulbColor(snapshot.theme.bulbs);
-        setBulbColorText(snapshot.theme.bulbs);
         setOutlineColor(snapshot.theme.outline);
-        setOutlineColorText(snapshot.theme.outline);
         setLogoDataUrl(snapshot.branding.logoDataUrl);
         lastRemoteVisualPayloadRef.current = JSON.stringify({
           theme: snapshot.theme,
@@ -482,14 +262,6 @@ export const LoyaltyCustomization = (): JSX.Element => {
 
     return () => window.clearTimeout(timer);
   }, [logoDataUrl, pageTint, remoteSnapshot, segmentColor, lossSegmentColor, bulbColor, outlineColor]);
-
-  const handleHexTextChange = (next: string, setText: (value: string) => void, setColor: (value: string) => void) => {
-    setText(next);
-    if (!isHexColor(next)) return;
-    const normalized = next.trim();
-    setColor(normalized);
-    if (normalized !== next) setText(normalized);
-  };
 
   const handleLogoFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];

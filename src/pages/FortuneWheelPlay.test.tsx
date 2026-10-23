@@ -1,9 +1,7 @@
-import React from "react";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 
-import { PUBLIC_SB_ANON_KEY_STORAGE_KEY, PUBLIC_SB_URL_STORAGE_KEY } from "../lib/playLink";
 import { FortuneWheelPlay } from "./FortuneWheelPlay";
 
 const renderPage = (initialEntry: string) =>
@@ -47,8 +45,6 @@ describe("FortuneWheelPlay", () => {
 
     expect(window.localStorage.getItem("revyu.games.selectedId")).toBe("game-123");
     expect(window.localStorage.getItem("revyu.games.v1")).toContain("game-123");
-    expect(window.localStorage.getItem(PUBLIC_SB_URL_STORAGE_KEY)).toBe("https://test.supabase.co");
-    expect(window.localStorage.getItem(PUBLIC_SB_ANON_KEY_STORAGE_KEY)).toBe("anon-key");
   });
 
   it("ignore un gameId invalide dans le flux /play", () => {

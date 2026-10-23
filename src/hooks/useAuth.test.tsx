@@ -1,9 +1,10 @@
 import React from "react";
-import { render, waitFor } from "@testing-library/react";
+import { act, render, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { act } from "react";
-import type { Session } from "../lib/dbClient";
 import { AuthProvider, friendlyAuthError, useAuth } from "./useAuth";
+
+/** Session factice des tests (format de l'ancien client). */
+type Session = { access_token?: string; user?: unknown; [key: string]: unknown };
 
 vi.mock("../lib/org", () => ({
   ensureDefaultOrgForUser: vi.fn().mockResolvedValue(null),

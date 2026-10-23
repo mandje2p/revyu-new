@@ -17,6 +17,8 @@ export interface User {
   isSuperAdmin?: boolean;
   /** E-mail du super admin quand la session est une prise en main de ce compte. */
   impersonatedBy?: string | null;
+  /** Métadonnées héritées (nom, téléphone) : facultatives, l'API ne les renvoie pas toujours. */
+  user_metadata?: Record<string, unknown>;
 }
 
 export interface AuthResponse {

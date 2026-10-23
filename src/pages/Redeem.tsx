@@ -30,14 +30,6 @@ function safeTrim(value: unknown): string | null {
   return trimmed ? trimmed : null;
 }
 
-function safeGetRawItem(key: string): string | null {
-  try {
-    return localStorage.getItem(key);
-  } catch {
-    return null;
-  }
-}
-
 function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);
 }

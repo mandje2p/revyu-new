@@ -77,22 +77,6 @@ type AuthProfileRow = {
 };
 
 /**
- * Extrait le téléphone éventuel stocké dans les métadonnées du user la base MySQL.
- *
- * @param {User | null} user Utilisateur la base MySQL courant.
- * @returns {string | null} Téléphone trimé, ou `null` si absent.
- * @throws {never} Ne lève pas d'erreur.
- * @example
- * const phone = getUserMetadataPhone(user);
- */
-function getUserMetadataPhone(user: User | null): string | null {
-  const rawPhone = user?.user_metadata?.phone;
-  if (typeof rawPhone !== "string") return null;
-  const trimmed = rawPhone.trim();
-  return trimmed ? trimmed : null;
-}
-
-/**
  * Normalise une ligne `profiles` la base MySQL vers le format consommé par l'auth front.
  *
  * @param {AuthProfileRow | null | undefined} row Ligne SQL brute issue de `profiles`.
@@ -236,7 +220,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }): JSX.Element
   const [workspaceReadyIds, setWorkspaceReadyIds] = useState<ReadonlySet<string>>(() => new Set());
   const [profile, setProfile] = useState<AuthProfile | null>(null);
   const [isProfileLoading, setIsProfileLoading] = useState(false);
-  const exchangeInFlightRef = useRef<Promise<void> | null>(null);
   const ensureOrgForUserIdRef = useRef<string | null>(null);
 
   // Initialize auth from stored token
@@ -399,7 +382,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }): JSX.Element
    * @example
    * await login("alice@example.com", "correct-horse-battery-staple", false);
    */
-  const login = async (email: string, password: string, rememberMe = true) => {
+  const login = async (email: string, password: string, _rememberMe = true) => {
     // Pas de `setIsLoading` ici : il remplacerait le formulaire par le loader global et ferait perdre le message d'erreur.
     const response = await authAPI.login(email, password);
     setUser(response.user);

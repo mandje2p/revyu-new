@@ -87,13 +87,6 @@ type ActionRow = {
   points: number;
 };
 
-type PlayerRow = {
-  id: string;
-  email: string | null;
-  phone?: string | null;
-  tel?: string | null;
-};
-
 type SpinRow = {
   id: string;
   player_id: string;
@@ -433,15 +426,11 @@ async function fetchPerformanceSummary(client: DbClient, gameId: string): Promis
   const spins = spinsResponse.data as SpinRow[];
   if (spins.length === 0) return empty;
 
-  const playerIds = [...new Set(spins.map((spin) => trimString(spin.player_id)).filter((value): value is string => Boolean(value)))];
   const spinIds = spins.map((spin) => spin.id);
 
-  const [playersResponse, winsResponse] = await Promise.all([
-    playerIds.length > 0 ? client.from("players").select("id, email, tel").in("id", playerIds) : { data: [], error: null },
-    spinIds.length > 0 ? client.from("wins").select("id, status, prize_id").in("spin_id", spinIds) : { data: [], error: null },
-  ]);
+  const winsResponse =
+    spinIds.length > 0 ? await client.from("wins").select("id, status, prize_id").in("spin_id", spinIds) : { data: [], error: null };
 
-  const players = (playersResponse.data ?? []) as PlayerRow[];
   const wins = (winsResponse.data ?? []) as WinRow[];
   const gainsDistributed = wins.filter((win) => win.status !== "canceled" && Boolean(win.prize_id)).length;
 
@@ -697,7 +686,7 @@ export async function saveActionsConfiguration(
   actions: GameActionSettings[],
   enabledSources: LoyaltyActionSource[],
 ): Promise<AdminGameSnapshot | null> {
-  const nextEnabled = enabledSources.length > 0 ? [...new Set(enabledSources)] : ["google"];
+  const nextEnabled: LoyaltyActionSource[] = enabledSources.length > 0 ? [...new Set(enabledSources)] : ["google"];
   const allSources = [...new Set([...ALL_ACTION_SOURCES, ...nextEnabled, ...actions.map((action) => action.source)])];
 
   const upsertRows = allSources.map((source) => ({

@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import { useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { SignInPage } from "../components/ui/sign-in-page";
 import { useToast } from "../components/Toast";
@@ -86,25 +86,6 @@ export const AuthLanding = ({ initialMode = "signin" }: AuthLandingProps): JSX.E
 
   const handleResetPassword = async (email: string) => {
     await forgotPassword(email);
-  };
-
-  const handleSignUp = async (email: string, password: string, phone: string, fullName: string) => {
-    const signupResult = await signup(email, password, phone, fullName);
-    if (!signupResult.hasActiveSession) {
-      setPendingToast({
-        tone: "info",
-        message: `E-mail de confirmation envoyé à ${email.trim().toLowerCase()}. Vérifiez votre boîte de réception puis cliquez sur le lien pour valider votre inscription.`,
-      });
-      navigate(AUTH_LOGIN_PATH, { replace: true });
-      return;
-    }
-    navigate(VERIFY_PHONE_PATH, {
-      replace: true,
-      state: {
-        autoSendOtp: true,
-        prefilledPhone: phone,
-      },
-    });
   };
 
   const handleCreateAccount = async (email: string, password: string) => {

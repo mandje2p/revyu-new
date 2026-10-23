@@ -1,4 +1,3 @@
-import React from "react";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -31,7 +30,7 @@ vi.mock("../lib/billing", async () => {
 });
 
 const getUseAuthMock = async () => {
-  const { useAuth } = (await import("../hooks/useAuth")) as { useAuth: ReturnType<typeof vi.fn> };
+  const { useAuth } = (await import("../hooks/useAuth")) as unknown as { useAuth: ReturnType<typeof vi.fn> };
   return useAuth;
 };
 
@@ -279,7 +278,7 @@ describe("Settings", () => {
     const user = userEvent.setup();
     const supabaseModule = await import("../lib/dbClient");
     const updateUserMock = vi.mocked(
-      (supabaseModule.supabase as unknown as { auth: { updateUser: ReturnType<typeof vi.fn> } }).auth.updateUser,
+      (supabaseModule.db as unknown as { auth: { updateUser: ReturnType<typeof vi.fn> } }).auth.updateUser,
     );
     updateUserMock.mockResolvedValueOnce({ data: { user: null }, error: null } as never);
 
@@ -302,7 +301,7 @@ describe("Settings", () => {
     const user = userEvent.setup();
     const supabaseModule = await import("../lib/dbClient");
     const updateUserMock = vi.mocked(
-      (supabaseModule.supabase as unknown as { auth: { updateUser: ReturnType<typeof vi.fn> } }).auth.updateUser,
+      (supabaseModule.db as unknown as { auth: { updateUser: ReturnType<typeof vi.fn> } }).auth.updateUser,
     );
     updateUserMock.mockResolvedValueOnce({
       data: { user: null },
@@ -321,7 +320,7 @@ describe("Settings", () => {
     const user = userEvent.setup();
     const supabaseModule = await import("../lib/dbClient");
     const updateUserMock = vi.mocked(
-      (supabaseModule.supabase as unknown as { auth: { updateUser: ReturnType<typeof vi.fn> } }).auth.updateUser,
+      (supabaseModule.db as unknown as { auth: { updateUser: ReturnType<typeof vi.fn> } }).auth.updateUser,
     );
 
     await renderSettings();
@@ -339,7 +338,7 @@ describe("Settings", () => {
     const user = userEvent.setup();
     const supabaseModule = await import("../lib/dbClient");
     const updateUserMock = vi.mocked(
-      (supabaseModule.supabase as unknown as { auth: { updateUser: ReturnType<typeof vi.fn> } }).auth.updateUser,
+      (supabaseModule.db as unknown as { auth: { updateUser: ReturnType<typeof vi.fn> } }).auth.updateUser,
     );
 
     await renderSettings();
@@ -363,7 +362,7 @@ describe("Settings", () => {
     const user = userEvent.setup();
     const supabaseModule = await import("../lib/dbClient");
     const updateUserMock = vi.mocked(
-      (supabaseModule.supabase as unknown as { auth: { updateUser: ReturnType<typeof vi.fn> } }).auth.updateUser,
+      (supabaseModule.db as unknown as { auth: { updateUser: ReturnType<typeof vi.fn> } }).auth.updateUser,
     );
     updateUserMock.mockResolvedValueOnce({ data: { user: null }, error: null } as never);
 
@@ -388,7 +387,7 @@ describe("Settings", () => {
     const user = userEvent.setup();
     const supabaseModule = await import("../lib/dbClient");
     const updateUserMock = vi.mocked(
-      (supabaseModule.supabase as unknown as { auth: { updateUser: ReturnType<typeof vi.fn> } }).auth.updateUser,
+      (supabaseModule.db as unknown as { auth: { updateUser: ReturnType<typeof vi.fn> } }).auth.updateUser,
     );
 
     await renderSettings({ asSocialUser: true });
@@ -409,7 +408,7 @@ describe("Settings", () => {
     const user = userEvent.setup();
     const supabaseModule = await import("../lib/dbClient");
     const updateUserMock = vi.mocked(
-      (supabaseModule.supabase as unknown as { auth: { updateUser: ReturnType<typeof vi.fn> } }).auth.updateUser,
+      (supabaseModule.db as unknown as { auth: { updateUser: ReturnType<typeof vi.fn> } }).auth.updateUser,
     );
     updateUserMock.mockResolvedValueOnce({
       data: { user: null },
@@ -430,7 +429,7 @@ describe("Settings", () => {
     const user = userEvent.setup();
     const supabaseModule = await import("../lib/dbClient");
     const updateUserMock = vi.mocked(
-      (supabaseModule.supabase as unknown as { auth: { updateUser: ReturnType<typeof vi.fn> } }).auth.updateUser,
+      (supabaseModule.db as unknown as { auth: { updateUser: ReturnType<typeof vi.fn> } }).auth.updateUser,
     );
     updateUserMock.mockResolvedValueOnce({ data: { user: null }, error: null } as never);
 

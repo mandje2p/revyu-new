@@ -20,17 +20,13 @@ import {
   createCheckoutSession,
   createCustomerPortalSession,
   DEFAULT_BILLING_SNAPSHOT,
-  getAvailableBillingPlansForInterval,
   getBillingIntervalLabel,
   getBillingPlanOptions,
   getBillingStatusLabel,
   formatBillingDateLabel,
   getBillingStatusTone,
   loadBillingSnapshot,
-  readBillingPlanPreference,
   resolveBillingAccessState,
-  resolveBillingPlanPreference,
-  writeBillingPlanPreference,
 } from "../lib/billing";
 import { isDbConfigured, db } from "../lib/dbClient";
 
@@ -77,7 +73,6 @@ export const Settings = (): JSX.Element => {
   });
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [billingSnapshot, setBillingSnapshot] = useState(DEFAULT_BILLING_SNAPSHOT);
-  const [selectedPlan, setSelectedPlan] = useState<BillingPlanCode>(() => billingPlans[0]?.code ?? "trial");
   const [billingError, setBillingError] = useState("");
   const [billingMessage, setBillingMessage] = useState("");
   const [isPortalLoading, setIsPortalLoading] = useState(false);
@@ -111,7 +106,6 @@ export const Settings = (): JSX.Element => {
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get("abonnement") === "1") setShowPlanModal(true);
   }, []);
-  const [selectedCheckoutPlan, setSelectedCheckoutPlan] = useState<BillingPlanCode | null>(null);
 
   const userMetadata = (user?.user_metadata ?? {}) as Record<string, unknown>;
   const userDisplayName = (() => {
@@ -160,12 +154,6 @@ export const Settings = (): JSX.Element => {
   useEffect(() => {
     refreshBilling().catch(() => null);
   }, [refreshBilling]);
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const persistedPlan = readBillingPlanPreference(window.localStorage);
-    setSelectedPlan(resolveBillingPlanPreference(billingSnapshot.billingInterval, persistedPlan));
-  }, [billingSnapshot.billingInterval]);
 
   const handleBillingRedirect = useCallback((url: string): void => {
     window.location.assign(url);
@@ -258,7 +246,7 @@ export const Settings = (): JSX.Element => {
       if (error) {
         const message = error.message ?? "";
         const isRateLimit =
-          error.status === 429 ||
+          (error as { status?: number }).status === 429 ||
           /rate.?limit/i.test(message) ||
           /too many requests/i.test(message);
         pushToast({
@@ -412,10 +400,6 @@ export const Settings = (): JSX.Element => {
   const billingAccess = useMemo(
     () => resolveBillingAccessState(billingSnapshot),
     [billingSnapshot],
-  );
-  const availableBillingPlans = useMemo(
-    () => getAvailableBillingPlansForInterval(billingSnapshot.billingInterval),
-    [billingSnapshot.billingInterval],
   );
   const statusTagTone = billingAccess.isTrialExpired
     ? ("tint" as const)

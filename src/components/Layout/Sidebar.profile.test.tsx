@@ -1,4 +1,3 @@
-import React from "react";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
@@ -46,7 +45,6 @@ describe("Sidebar (profil)", () => {
   });
 
   it("affiche un bouton d'accès direct aux paramètres via l'icône écrou", async () => {
-    const user = userEvent.setup();
     const { useAuth } = (await import("../../hooks/useAuth")) as any;
     useAuth.mockReturnValue({
       logout: vi.fn().mockResolvedValue(undefined),

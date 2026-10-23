@@ -31,9 +31,6 @@ vi.mock("./landing/LandingPage", () => ({
 vi.mock("./pages/AuthLanding", () => ({
   AuthLanding: () => <div>AuthLandingMock</div>,
 }));
-vi.mock("./pages/AuthLogin", () => ({
-  AuthLogin: () => <div>AuthLoginMock</div>,
-}));
 vi.mock("./pages/AuthSignup", () => ({
   AuthSignup: () => <div>AuthSignupMock</div>,
 }));
@@ -42,9 +39,6 @@ vi.mock("./pages/AuthForgotPassword", () => ({
 }));
 vi.mock("./pages/AuthCallback", () => ({
   AuthCallback: () => <div>AuthCallbackMock</div>,
-}));
-vi.mock("./pages/VerifyPhone", () => ({
-  VerifyPhone: () => <div>VerifyPhoneMock</div>,
 }));
 vi.mock("./pages/Onboarding", () => ({
   Onboarding: () => <div>OnboardingMock</div>,

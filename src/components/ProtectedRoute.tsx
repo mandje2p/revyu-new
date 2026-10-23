@@ -1,7 +1,7 @@
 import React from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
-import { AUTH_ENTRY_PATH, ONBOARDING_PATH, VERIFY_EMAIL_PATH } from '../lib/routes';
+import { AUTH_ENTRY_PATH, ONBOARDING_PATH } from '../lib/routes';
 import { isSuperAdminUser } from '../lib/superAdmin';
 import { NinaLoader } from './NinaLoader';
 
@@ -30,7 +30,7 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
   allowUnverified: _allowUnverified = false,
   allowIncompleteOnboarding = false,
 }) => {
-  const { user, isAuthenticated, isLoading, isProfileLoading, isWorkspaceLoading, isOnboardingComplete, isEmailVerified } = useAuth();
+  const { user, isAuthenticated, isLoading, isProfileLoading, isWorkspaceLoading, isOnboardingComplete } = useAuth();
   const location = useLocation();
   const isSuperAdmin = isSuperAdminUser(user);
 

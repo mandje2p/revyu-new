@@ -4,7 +4,6 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { GooglePlaceSearchInput } from "../components/GooglePlaceSearchInput";
 import { Button, Field, Input, PhoneWheelPreview, SegmentedControl, Select, Tag, Toggle } from "../components/nina";
 import { useAuth } from "../hooks/useAuth";
-import { useToast } from "../components/Toast";
 import { sendVerificationEmailOnce } from "../lib/verificationEmail";
 import {
   createCheckoutSession,
@@ -269,7 +268,6 @@ export const Onboarding = (): JSX.Element => {
       console.error("Synchronisation Stripe au retour :", syncError),
     );
   }, [session?.access_token, stripeCallbackStatus, stripeSessionId]);
-  const { pushToast } = useToast();
   const [context, setContext] = React.useState<OnboardingContext | null>(null);
   const [draft, setDraft] = React.useState<OnboardingDraft | null>(null);
   const [stepIndex, setStepIndex] = React.useState(0);
