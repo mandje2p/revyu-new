@@ -897,6 +897,23 @@
       </div>
     </div>
 
+    <!-- Consigne avant d'ouvrir l'action (avis Google, réseau…) : revenir sur la roue ensuite -->
+    <div id="overlay-action-info" class="overlay">
+      <div class="popup">
+        <div class="popup-emoji" id="action-info-icon">📲</div>
+        <h2>Avant de jouer</h2>
+        <p id="action-info-text" style="margin-bottom: 0;">Un nouvel onglet va s'ouvrir pour réaliser l'action.</p>
+        <div class="popup-message-box">
+          <div class="msg-title">Une fois l'action faite</div>
+          <div class="msg-sub">Ferme l'onglet pour revenir ici et lancer la roue 🎡</div>
+        </div>
+        <button type="button" class="popup-btn-primary" id="btn-action-info-go">
+          <span>J'ai compris, c'est parti</span>
+          <span>👉</span>
+        </button>
+      </div>
+    </div>
+
     <!-- Formulaire de claim (après gain) — thème rouge (image 1) -->
     <div id="overlay-claim" class="overlay">
       <div class="popup">
@@ -1479,6 +1496,27 @@
         void wheelElement.offsetHeight;
       }
 
+      /**
+       * Avant d'ouvrir l'action, on prévient le joueur : une fois l'avis laissé (ou le compte suivi),
+       * il doit fermer l'onglet pour revenir sur la roue. L'onglet s'ouvre au clic sur « J'ai compris ».
+       */
+      function showActionInfo() {
+        const action = getCurrentAction();
+        if (!action) return;
+        const overlay = document.getElementById("overlay-action-info");
+        if (!overlay) {
+          startActionVerification();
+          return;
+        }
+        const label = getActionLabel(action);
+        document.getElementById("action-info-icon").textContent = getActionIcon(action);
+        document.getElementById("action-info-text").textContent =
+          label.toUpperCase() === "GOOGLE"
+            ? "Un nouvel onglet va s'ouvrir pour nous laisser un avis Google."
+            : `Un nouvel onglet va s'ouvrir sur ${label}.`;
+        overlay.classList.add("active");
+      }
+
       /* Phase 2 : slow-spin → verifying (loader 3s) */
       async function startActionVerification() {
         const action = getCurrentAction();
@@ -1764,10 +1802,16 @@
           if (state === "idle") {
             startSlowSpinPhase();
           } else if (state === "slow-spin") {
-            await startActionVerification();
+            showActionInfo();
           } else if (state === "ready-to-stop") {
             performFastSpin();
           }
+        });
+
+        // Consigne lue : ouvre l'action (dans le clic, sinon le navigateur bloque l'onglet)
+        document.getElementById("btn-action-info-go").addEventListener("click", async () => {
+          document.getElementById("overlay-action-info").classList.remove("active");
+          if (state === "slow-spin") await startActionVerification();
         });
 
         // Formulaire de claim (soumission)

@@ -18,13 +18,13 @@ let dom: JSDOM | null = null;
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
-async function loadWheel(options: { lossPct?: number; logSpin?: ApiReply; sendGain?: ApiReply } = {}): Promise<Wheel> {
+async function loadWheel(options: { lossPct?: number; logSpin?: ApiReply; sendGain?: ApiReply; actions?: Record<string, unknown>[] } = {}): Promise<Wheel> {
   const calls: ApiCall[] = [];
   const payload = {
     gameId: "game-1",
     wheel: { lossProbabilityPct: options.lossPct ?? 0 },
     prizes: [{ name: "Boisson" }, { name: "Dessert" }, { name: "-10%" }],
-    actions: [],
+    actions: options.actions ?? [],
   };
   dom = new JSDOM(html, {
     url: "https://ninaapp.co/fortune-wheel.html?gameId=game-1&api=https://ninaapp.co",
@@ -41,6 +41,10 @@ async function loadWheel(options: { lossPct?: number; logSpin?: ApiReply; sendGa
         const status = reply.status ?? 200;
         return { ok: status < 400, status, json: async () => reply.json } as unknown as Response;
       };
+      window.open = ((url: string) => {
+        calls.push({ url: `open:${url}`, body: null });
+        return null;
+      }) as unknown as Window["open"];
       window.matchMedia = () => ({ matches: false, addListener() {}, removeListener() {} }) as unknown as MediaQueryList;
     },
   });
@@ -138,5 +142,22 @@ describe("roue publique", () => {
     expect(summary?.textContent).toContain("On a déjà tes infos, Marie !");
     expect((wheel.document.getElementById("loss-email") as HTMLElement).style.display).toBe("none");
     expect(wheel.run<string>("getSessionExternalId()")).toBe(firstExternalId);
+  });
+
+  it("avant d'ouvrir l'avis Google : consigne de fermer l'onglet pour revenir sur la roue", async () => {
+    const wheel = await loadWheel({ actions: [{ source: "google", target: "https://g.page/r/test/review" }] });
+    const main = wheel.document.getElementById("btn-main") as HTMLButtonElement;
+    main.click();
+    main.click();
+    await settle();
+    const info = wheel.document.getElementById("overlay-action-info");
+    expect(info?.classList.contains("active")).toBe(true);
+    expect(info?.textContent).toContain("Ferme l'onglet pour revenir ici");
+    expect(wheel.calls.some((call) => call.url.startsWith("open:"))).toBe(false);
+
+    (wheel.document.getElementById("btn-action-info-go") as HTMLButtonElement).click();
+    expect(info?.classList.contains("active")).toBe(false);
+    expect(wheel.calls.some((call) => call.url === "open:https://g.page/r/test/review")).toBe(true);
+    expect(wheel.run<string>("state")).toBe("verifying");
   });
 });
