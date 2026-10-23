@@ -23,6 +23,7 @@ export function GainDeliveryCard({ className, style }: { className?: string; sty
   const [orgId, setOrgId] = useState<string | null>(null);
   const [channel, setChannel] = useState<GainChannel>("email");
   const [validityDays, setValidityDays] = useState(DEFAULT_GAIN_VALIDITY_DAYS);
+  const [validityDaysCustom, setValidityDaysCustom] = useState(false);
   const [daysInput, setDaysInput] = useState(String(DEFAULT_GAIN_VALIDITY_DAYS));
   const [isSaving, setIsSaving] = useState(false);
 
@@ -37,6 +38,7 @@ export function GainDeliveryCard({ className, style }: { className?: string; sty
       if (!saved || cancelled) return;
       setChannel(saved.channel);
       setValidityDays(saved.validityDays);
+      setValidityDaysCustom(Boolean(saved.validityDaysCustom));
       setDaysInput(String(saved.validityDays));
     })();
     return () => {
@@ -57,7 +59,7 @@ export function GainDeliveryCard({ className, style }: { className?: string; sty
     const previous = channel;
     setChannel(next);
     setIsSaving(true);
-    const ok = await saveGainDelivery(db, orgId, { channel: next, validityDays }).catch(() => false);
+    const ok = await saveGainDelivery(db, orgId, { channel: next, validityDays, validityDaysCustom }).catch(() => false);
     setIsSaving(false);
     if (ok) {
       pushToast({ tone: "success", message: next === "whatsapp" ? "Les gains seront envoyés par WhatsApp." : "Les gains seront envoyés par e-mail." });
@@ -76,10 +78,11 @@ export function GainDeliveryCard({ className, style }: { className?: string; sty
     }
     if (days === validityDays || !orgId || !db) return;
     setIsSaving(true);
-    const ok = await saveGainDelivery(db, orgId, { channel, validityDays: days }).catch(() => false);
+    const ok = await saveGainDelivery(db, orgId, { channel, validityDays: days, validityDaysCustom: true }).catch(() => false);
     setIsSaving(false);
     if (ok) {
       setValidityDays(days);
+      setValidityDaysCustom(true);
       pushToast({ tone: "success", message: `Gain à utiliser sous ${days} jour${days > 1 ? "s" : ""}.` });
     } else {
       setDaysInput(String(validityDays));

@@ -30,17 +30,24 @@ async function loadLatest(client: DbClient, orgId: string): Promise<ConfigRow | 
   return { version: data.version, data: payload };
 }
 
-export const DEFAULT_GAIN_VALIDITY_DAYS = 30;
+/** Durée par défaut pour utiliser un gain (e-mail comme WhatsApp). */
+export const DEFAULT_GAIN_VALIDITY_DAYS = 365;
 
-export type GainDeliverySettings = { channel: GainChannel; validityDays: number };
+/**
+ * `validityDaysCustom` : la durée a été choisie à la main par l'établissement. Sans ce marqueur,
+ * la durée par défaut s'applique (les anciens réglages enregistraient 30 jours sans choix explicite).
+ */
+export type GainDeliverySettings = { channel: GainChannel; validityDays: number; validityDaysCustom?: boolean };
 
 export async function loadGainDelivery(client: DbClient, orgId: string): Promise<GainDeliverySettings> {
   const row = await loadLatest(client, orgId);
-  const data = (row?.data && typeof row.data === "object" ? row.data : {}) as { channel?: unknown; validityDays?: unknown };
+  const data = (row?.data && typeof row.data === "object" ? row.data : {}) as { channel?: unknown; validityDays?: unknown; validityDaysCustom?: unknown };
   const days = Math.round(Number(data.validityDays));
+  const custom = data.validityDaysCustom === true && Number.isFinite(days) && days >= 1 && days <= 365;
   return {
     channel: data.channel === "whatsapp" ? "whatsapp" : "email",
-    validityDays: Number.isFinite(days) && days >= 1 && days <= 365 ? days : DEFAULT_GAIN_VALIDITY_DAYS,
+    validityDays: custom ? days : DEFAULT_GAIN_VALIDITY_DAYS,
+    validityDaysCustom: custom,
   };
 }
 

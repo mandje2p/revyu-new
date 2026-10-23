@@ -7,12 +7,12 @@ export type GainEmailTemplateInput = {
   gameName?: string | null;
   redeemUrl: string;
   qrDataUrl: string;
-  /** Nombre de jours pour utiliser le gain (réglage « Envoi du gain », 30 par défaut). */
+  /** Nombre de jours pour utiliser le gain (réglage « Envoi du gain », 365 par défaut). */
   validityDays?: number | null;
 };
 
 function validityLabel(days: number | null | undefined): string {
-  const value = Number.isFinite(days) && (days as number) > 0 ? Math.round(days as number) : 30;
+  const value = Number.isFinite(days) && (days as number) > 0 ? Math.round(days as number) : 365;
   return `À utiliser sous ${value} jour${value > 1 ? "s" : ""}`;
 }
 

@@ -9,7 +9,8 @@ import { isSendwoConfigured, sendTemplateMessage } from "./sendwo.js";
 export type GainChannel = "email" | "whatsapp";
 
 export const GAIN_DELIVERY_CONFIG_KEY = "gainDelivery";
-export const DEFAULT_GAIN_VALIDITY_DAYS = 30;
+/** Durée par défaut pour utiliser un gain (e-mail comme WhatsApp). */
+export const DEFAULT_GAIN_VALIDITY_DAYS = 365;
 const MAX_GAIN_VALIDITY_DAYS = 365;
 
 /** Template `nina_livraison_gain_v3` (Utility, variables numérotées associées à ces noms dans Sendwo) : identifiant Sendwo et variables dans l'ordre du texte. */
@@ -106,8 +107,10 @@ export async function loadGainDeliverySettings(orgId: string): Promise<GainDeliv
       data = null;
     }
   }
-  const settings = (data && typeof data === "object" ? data : {}) as { channel?: unknown; validityDays?: unknown };
-  return { channel: settings.channel === "whatsapp" ? "whatsapp" : "email", validityDays: parseValidityDays(settings.validityDays) };
+  const settings = (data && typeof data === "object" ? data : {}) as { channel?: unknown; validityDays?: unknown; validityDaysCustom?: unknown };
+  // Sans choix explicite de l'établissement (anciens réglages à 30 jours par défaut), la durée par défaut s'applique.
+  const validityDays = settings.validityDaysCustom === true ? parseValidityDays(settings.validityDays) : DEFAULT_GAIN_VALIDITY_DAYS;
+  return { channel: settings.channel === "whatsapp" ? "whatsapp" : "email", validityDays };
 }
 
 async function isProOrg(orgId: string): Promise<boolean> {

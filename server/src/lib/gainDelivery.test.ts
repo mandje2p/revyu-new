@@ -20,7 +20,7 @@ beforeEach(() => {
   vi.stubEnv("SENDWO_TEMPLATE_ID_GAIN", "458353");
   configured.value = true;
   state = {
-    config: { data: JSON.stringify({ channel: "whatsapp", validityDays: 15 }) },
+    config: { data: JSON.stringify({ channel: "whatsapp", validityDays: 15, validityDaysCustom: true }) },
     billing: { plan_name: "Pro", subscription_status: "active" },
     player: { phone: "06 12 34 56 78", tel: null, prenom: null, full_name: "Marie Dupont", display_name: null, whatsapp_consent_at: "2026-10-01" },
   };
@@ -52,9 +52,14 @@ describe("resolveGainDelivery", () => {
     expect((await resolveGainDelivery("org-1")).channel).toBe("email");
   });
 
-  it("e-mail et 30 jours par défaut sans réglage", async () => {
+  it("e-mail et 365 jours par défaut sans réglage", async () => {
     state.config = null;
-    expect(await resolveGainDelivery("org-1")).toEqual({ channel: "email", validityDays: 30 });
+    expect(await resolveGainDelivery("org-1")).toEqual({ channel: "email", validityDays: 365 });
+  });
+
+  it("anciens réglages à 30 jours enregistrés sans choix explicite : 365 jours", async () => {
+    state.config = { data: JSON.stringify({ channel: "whatsapp", validityDays: 30 }) };
+    expect(await resolveGainDelivery("org-1")).toEqual({ channel: "whatsapp", validityDays: 365 });
   });
 });
 
