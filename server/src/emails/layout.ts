@@ -48,6 +48,8 @@ export type NinaEmailInput = {
   /** Origine de l'app, pour afficher le logo. */
   origin?: string | null;
   footerNote?: string;
+  /** Mise en page resserrée (e-mail de gain) : tout l'essentiel tient sur un écran de téléphone. */
+  compact?: boolean;
 };
 
 /** Bouton pilule bordeaux. */
@@ -67,8 +69,10 @@ export function emailPanel(innerHtml: string, background: string = EMAIL_COLORS.
 }
 
 export function renderNinaEmail(input: NinaEmailInput): string {
+  const compact = input.compact === true;
+  const logoHeight = compact ? 28 : 44;
   const logo = input.origin
-    ? `<img src="${escapeHtml(input.origin)}/icons/ninalogo-png.png" alt="Nina" height="44" style="display:block; height:44px; width:auto; border:0;" />`
+    ? `<img src="${escapeHtml(input.origin)}/icons/ninalogo-png.png" alt="Nina" height="${logoHeight}" style="display:block; height:${logoHeight}px; width:auto; border:0;" />`
     : `<span style="font-family:${FONT_TITLE}; font-size:28px; color:${EMAIL_COLORS.card};">Nina</span>`;
 
   return `<!doctype html>
@@ -101,15 +105,15 @@ export function renderNinaEmail(input: NinaEmailInput): string {
     ${input.preheader ? `<div style="display:none; max-height:0; overflow:hidden; opacity:0;">${escapeHtml(input.preheader)}</div>` : ""}
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" class="nina-bg" bgcolor="${EMAIL_COLORS.bg}" style="background:${EMAIL_COLORS.bg};">
       <tr>
-        <td align="center" style="padding:28px 14px;">
+        <td align="center" style="padding:${compact ? "12px 8px" : "28px 14px"};">
           <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:560px;">
             <tr>
-              <td class="nina-header" bgcolor="${EMAIL_COLORS.bordeaux}" style="background:${EMAIL_COLORS.bordeaux}; border-radius:28px 28px 0 0; padding:22px 28px;">${logo}</td>
+              <td class="nina-header" bgcolor="${EMAIL_COLORS.bordeaux}" style="background:${EMAIL_COLORS.bordeaux}; border-radius:${compact ? "22px 22px" : "28px 28px"} 0 0; padding:${compact ? "12px 18px" : "22px 28px"};">${logo}</td>
             </tr>
             <tr>
-              <td class="nina-card" bgcolor="${EMAIL_COLORS.card}" style="background:${EMAIL_COLORS.card}; border-radius:0 0 28px 28px; padding:30px 28px 32px;">
+              <td class="nina-card" bgcolor="${EMAIL_COLORS.card}" style="background:${EMAIL_COLORS.card}; border-radius:0 0 ${compact ? "22px 22px; padding:16px 16px 20px" : "28px 28px; padding:30px 28px 32px"};">
                 ${input.eyebrow ? `<div style="font-size:13px; font-weight:700; color:${EMAIL_COLORS.bordeaux}; margin:0 0 6px;">${escapeHtml(input.eyebrow)}</div>` : ""}
-                <h1 class="nina-ink" style="margin:0 0 14px; font-family:${FONT_TITLE}; font-weight:400; font-size:30px; line-height:1.15; color:${EMAIL_COLORS.ink};">${escapeHtml(input.heading)}</h1>
+                <h1 class="nina-ink" style="margin:0 0 ${compact ? 12 : 14}px; font-family:${FONT_TITLE}; font-weight:400; font-size:${compact ? 24 : 30}px; line-height:1.15; color:${EMAIL_COLORS.ink};">${escapeHtml(input.heading)}</h1>
                 ${input.bodyHtml}
               </td>
             </tr>

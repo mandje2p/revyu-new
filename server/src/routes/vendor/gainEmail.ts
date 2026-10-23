@@ -1,4 +1,4 @@
-import { EMAIL_COLORS, emailButton, emailPanel, emailText, originOf, renderNinaEmail } from "../../emails/layout.js";
+import { EMAIL_COLORS, emailButton, emailText, originOf, renderNinaEmail } from "../../emails/layout.js";
 
 export type GainEmailTemplateInput = {
   fullName: string | null;
@@ -128,42 +128,35 @@ export function buildGainEmailHtml(input: GainEmailTemplateInput): string {
   const gameName = input.gameName?.trim() ? input.gameName.trim() : "Roue de la fortune";
   const safeQrSrc = escapeHtml(input.qrDataUrl);
 
-  const prizeBlock = `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 20px;">
+  // Gain + QR code dans un seul encart, resserré : tout se lit sur le premier écran du téléphone.
+  const gainBlock = `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 14px;">
     <tr>
-      <td style="background:${EMAIL_COLORS.bordeaux}; border-radius:22px; padding:20px 22px;">
-        <div style="font-size:13px; font-weight:700; color:${EMAIL_COLORS.tint};">Votre gain chez ${safeBusinessName}</div>
-        <div style="margin-top:4px; font-family:Caprasimo, Georgia, serif; font-size:28px; line-height:1.15; color:${EMAIL_COLORS.card};">${safePrize}</div>
+      <td align="center" style="background:${EMAIL_COLORS.bordeaux}; border-radius:20px; padding:14px 14px 12px; text-align:center;">
+        <div style="font-size:12px; font-weight:700; color:${EMAIL_COLORS.tint};">Votre gain chez ${safeBusinessName}</div>
+        <div style="margin:2px 0 10px; font-family:Caprasimo, Georgia, serif; font-size:24px; line-height:1.15; color:${EMAIL_COLORS.card};">${safePrize}</div>
+        <table role="presentation" align="center" cellspacing="0" cellpadding="0" border="0" style="margin:0 auto 10px;">
+          <tr>
+            <td align="center" style="background:#ffffff; border-radius:14px; padding:8px;">
+              <img src="${safeQrSrc}" alt="QR code de remise" width="168" height="168" style="display:block; width:168px; height:168px; border:0;" />
+            </td>
+          </tr>
+        </table>
+        <div style="font-size:13px; font-weight:700; color:${EMAIL_COLORS.card};">Présentez ce QR code en caisse</div>
+        <div style="margin-top:2px; font-size:12px; color:${EMAIL_COLORS.tint};">${validityLabel(input.validityDays)}, une seule fois.</div>
       </td>
     </tr>
   </table>`;
 
-  const qrBlock = emailPanel(
-    // Tableau centré (align="center") : Apple Mail / Outlook ignorent souvent margin:auto sur une image.
-    `<div style="text-align:center;">
-      <table role="presentation" align="center" cellspacing="0" cellpadding="0" border="0" style="margin:0 auto 14px;">
-        <tr>
-          <td align="center" style="background:#ffffff; border-radius:18px; padding:10px;">
-            <img src="${safeQrSrc}" alt="QR code de remise" width="220" height="220" style="display:block; width:220px; height:220px; border:0;" />
-          </td>
-        </tr>
-      </table>
-      <div style="font-size:15px; font-weight:700; color:${EMAIL_COLORS.ink};">Présentez ce QR code en caisse</div>
-      <div style="margin-top:4px; font-size:13px; color:${EMAIL_COLORS.muted};">${validityLabel(input.validityDays)}, une seule fois.</div>
-    </div>`,
-  );
-
   return renderNinaEmail({
     title: `${gameName} · ${input.prizeLabel}`,
     preheader: `Votre gain : ${input.prizeLabel}. Présentez votre QR code en caisse.`,
-    eyebrow: gameName,
+    compact: true,
     heading: `${input.fullName?.trim() ? input.fullName.trim() : "Bravo"}, vous avez gagné !`,
     origin: originOf(input.redeemUrl),
     footerNote: `Vous recevez cet e-mail suite à votre participation chez ${input.businessName?.trim() || "votre commerce"}.`,
     bodyHtml: [
-      emailText.paragraph("Merci d'avoir joué ! Voici votre bon à présenter en caisse."),
-      prizeBlock,
-      qrBlock,
-      `<div style="margin:24px 0 20px;">${emailButton("Ouvrir mon QR code", input.redeemUrl)}</div>`,
+      gainBlock,
+      `<div style="margin:0 0 14px;">${emailButton("Ouvrir mon QR code", input.redeemUrl)}</div>`,
       emailText.small(`L'image ne s'affiche pas ? Ouvrez ce lien : ${emailText.link(input.redeemUrl)}`),
     ].join(""),
   });
