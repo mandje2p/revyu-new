@@ -41,6 +41,7 @@ import {
 } from "../lib/onboarding";
 import { isDbConfigured, db } from "../lib/dbClient";
 import { GOOGLE_REVIEW_LINK_PLACEHOLDER, GoogleReviewLinkGuide } from "../components/GoogleReviewLinkGuide";
+import { balanceProbabilities, fillLastTo100 } from "../lib/probabilities";
 import {
   AUTH_ALIAS_PATH,
   AUTH_CALLBACK_PATH,
@@ -446,10 +447,17 @@ export const Onboarding = (): JSX.Element => {
     });
   };
 
+  /** Le total des gains reste à 100 % : le dernier gain (ou l'avant-dernier) complète automatiquement. */
+  const setPrizeProbability = (prizeIndex: number, value: number) => {
+    setDraft((current) =>
+      current ? { ...current, wheel: { ...current.wheel, prizes: balanceProbabilities(current.wheel.prizes, prizeIndex, value) } } : current,
+    );
+  };
+
   const removePrize = (prizeIndex: number) => {
     setDraft((current) => {
       if (!current) return current;
-      const nextPrizes = current.wheel.prizes.filter((_, index) => index !== prizeIndex);
+      const nextPrizes = fillLastTo100(current.wheel.prizes.filter((_, index) => index !== prizeIndex));
       return {
         ...current,
         wheel: {
@@ -864,7 +872,7 @@ export const Onboarding = (): JSX.Element => {
                             min={1}
                             max={100}
                             value={prize.probability}
-                            onChange={(event) => updatePrize(prizeIndex, { probability: Math.max(1, Number(event.target.value) || 1) })}
+                            onChange={(event) => setPrizeProbability(prizeIndex, Number(event.target.value))}
                           />
                         </Field>
                         <Field label="Stock">

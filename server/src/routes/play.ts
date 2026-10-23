@@ -578,7 +578,7 @@ router.post("/send-gain-email", async (req, res) => {
     }
     // Le QR code est joint en image intégrée (cid) : Gmail bloque les images data: dans le HTML.
     const qrPng = await QRCode.toBuffer(redeemUrl, { errorCorrectionLevel: "M", margin: 1, width: 440 });
-    const template = { fullName: trim(body.fullName), prizeLabel, businessName, gameName: "Roue de la fortune", redeemUrl: voucherUrl, qrDataUrl: "cid:gain-qr" };
+    const template = { fullName: trim(body.fullName), prizeLabel, businessName, gameName: "Roue de la fortune", redeemUrl: voucherUrl, qrDataUrl: "cid:gain-qr", validityDays: delivery.validityDays };
     const transport = createMailTransport(smtp);
     const mail = await transport.sendMail({
       from: smtp.from,

@@ -9,9 +9,9 @@ import { db, isDbConfigured } from "../lib/dbClient";
 import { ensureDefaultOrgForUser } from "../lib/org";
 import { DEFAULT_GAIN_VALIDITY_DAYS, loadGainDelivery, saveGainDelivery, type GainChannel } from "../lib/gainDelivery";
 
-const OPTIONS: Array<{ value: GainChannel; label: string; hint: string; icon: typeof MailIcon }> = [
-  { value: "email", label: "Par e-mail", hint: "Le joueur reçoit son QR code par e-mail.", icon: MailIcon },
-  { value: "whatsapp", label: "Par WhatsApp", hint: "Le joueur reçoit le lien de son QR code sur WhatsApp.", icon: MessageCircleIcon },
+const OPTIONS: Array<{ value: GainChannel; label: string; hint: (days: number) => string; icon: typeof MailIcon }> = [
+  { value: "email", label: "Par e-mail", hint: (days) => `Le joueur reçoit son QR code par e-mail, à utiliser sous ${days} jours.`, icon: MailIcon },
+  { value: "whatsapp", label: "Par WhatsApp", hint: (days) => `Le joueur reçoit le lien de son QR code sur WhatsApp, à utiliser sous ${days} jours.`, icon: MessageCircleIcon },
 ];
 
 /** Choix du canal d'envoi du gain : e-mail pour tous, WhatsApp réservé à la formule Pro. */
@@ -121,7 +121,7 @@ export function GainDeliveryCard({ className, style }: { className?: string; sty
                   {option.label}
                   {locked ? <Tag tone="bordeaux">Pro</Tag> : null}
                 </span>
-                <span className={`block text-[13px] ${active ? "text-nina-tint" : "text-nina-muted"}`}>{option.hint}</span>
+                <span className={`block text-[13px] ${active ? "text-nina-tint" : "text-nina-muted"}`}>{option.hint(validityDays)}</span>
               </span>
               {active ? <CheckIcon className="h-5 w-5 shrink-0" strokeWidth={3} /> : locked ? <LockIcon className="h-4 w-4 shrink-0 text-nina-muted" strokeWidth={2.5} /> : null}
             </button>

@@ -203,28 +203,29 @@ export function clearPersistedOnboardingDraft(
  * const prizes = buildDefaultOnboardingPrizes();
  */
 export function buildDefaultOnboardingPrizes(): GamePrizeSettings[] {
+  // Libellés courts : ils doivent tenir dans un segment de la roue.
   return [
     {
       id: "onboarding-prize-1",
-      name: "Dessert offert",
-      category: "Food",
-      probability: 20,
-      stockInitial: "30",
-      stockUnlimited: false,
-    },
-    {
-      id: "onboarding-prize-2",
-      name: "Boisson offerte",
+      name: "Boisson",
       category: "Drink",
-      probability: 30,
+      probability: 40,
       stockInitial: "60",
       stockUnlimited: false,
     },
     {
+      id: "onboarding-prize-2",
+      name: "Dessert",
+      category: "Food",
+      probability: 30,
+      stockInitial: "30",
+      stockUnlimited: false,
+    },
+    {
       id: "onboarding-prize-3",
-      name: "Réduction 10%",
+      name: "-10%",
       category: "Coupon",
-      probability: 50,
+      probability: 30,
       stockInitial: "-",
       stockUnlimited: true,
     },

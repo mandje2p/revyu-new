@@ -175,7 +175,7 @@
         height: 96px;
         border-radius: 50%;
         background: #FBF4EB;
-        border: 4px solid #7B1F1F;
+        border: 6px solid #7B1F1F;
         box-sizing: border-box;
         z-index: 7;
         display: flex;
@@ -194,18 +194,6 @@
       .wheel-center-logo[data-loaded="true"] {
         display: block;
       }
-      .wheel-center-sketch {
-        position: absolute;
-        inset: -6px;
-        z-index: 8;
-        pointer-events: none;
-      }
-      .wheel-center-sketch svg {
-        width: 100%;
-        height: 100%;
-        overflow: visible;
-      }
-
       .wheel-image {
         display: none;
       }
@@ -339,7 +327,7 @@
         background-color: #8B1A2A;
         color: #FFFFFF;
         border: 3px solid #8B1A2A;
-        filter: url(#btnSketch);
+        filter: none;
       }
       #btn-main.state-idle:hover:not(:disabled) {
         background-color: #6B0F1A;
@@ -351,7 +339,7 @@
         background-color: #C9273D;
         color: #FFFFFF;
         border: 3px solid #C9273D;
-        filter: url(#btnSketch);
+        filter: none;
       }
       #btn-main.state-action:hover:not(:disabled) {
         background-color: #8B1A2A;
@@ -363,7 +351,7 @@
         background-color: #6B0F1A;
         color: #FFFFFF;
         border: 3px solid #6B0F1A;
-        filter: url(#btnSketch);
+        filter: none;
       }
       #btn-main.state-stop:hover:not(:disabled) {
         background-color: #4A0A12;
@@ -867,24 +855,9 @@
 
       <div class="wheel-container">
         <div class="wheel-pointer" aria-hidden="true">
-          <svg width="46" height="64" viewBox="0 0 46 64" xmlns="http://www.w3.org/2000/svg">
-            <defs>
-              <filter id="pointerSketch" x="-15%" y="-15%" width="130%" height="130%">
-                <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="3" result="noise" />
-                <feDisplacementMap in="SourceGraphic" in2="noise" scale="2" />
-              </filter>
-            </defs>
-            <g filter="url(#pointerSketch)">
-              <!-- Corps principal de la flèche (pointe vers le bas) — noir avec contour blanc épais -->
-              <path d="M 5 6 L 23 60 L 41 6 Q 41 4 39 4 L 7 4 Q 5 4 5 6 Z"
-                    fill="#7B1F1F" stroke="#FFFFFF" stroke-width="2.2" stroke-linejoin="round" />
-              <!-- Hachures sketch à l'intérieur pour effet dessiné -->
-              <line x1="11" y1="10" x2="14" y2="18" stroke="#FFFFFF" stroke-width="1.1" stroke-linecap="round" opacity="0.75" />
-              <line x1="23" y1="10" x2="23" y2="22" stroke="#FFFFFF" stroke-width="1.1" stroke-linecap="round" opacity="0.75" />
-              <line x1="35" y1="10" x2="32" y2="18" stroke="#FFFFFF" stroke-width="1.1" stroke-linecap="round" opacity="0.75" />
-              <line x1="17" y1="14" x2="20" y2="28" stroke="#FFFFFF" stroke-width="1.1" stroke-linecap="round" opacity="0.75" />
-              <line x1="29" y1="14" x2="26" y2="28" stroke="#FFFFFF" stroke-width="1.1" stroke-linecap="round" opacity="0.75" />
-            </g>
+          <svg width="40" height="48" viewBox="0 0 40 48" xmlns="http://www.w3.org/2000/svg">
+            <!-- Curseur plat noir, pointe vers le bas -->
+            <path d="M 4 4 L 36 4 L 20 44 Z" fill="#201E1D" stroke="#201E1D" stroke-width="4" stroke-linejoin="round" />
           </svg>
         </div>
         <div class="wheel-wrapper">
@@ -894,19 +867,6 @@
         </div>
         <div class="wheel-center" aria-hidden="true">
           <img class="wheel-center-logo" alt="" />
-          <div class="wheel-center-sketch" aria-hidden="true">
-            <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
-              <defs>
-                <filter id="centerSketch" x="-15%" y="-15%" width="130%" height="130%">
-                  <feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="2" seed="11" result="noise" />
-                  <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.6" />
-                </filter>
-              </defs>
-              <!-- Double contour blanc tremblé pour effet dessiné à la main -->
-              <circle cx="50" cy="50" r="48" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" filter="url(#centerSketch)" />
-              <circle cx="50" cy="50" r="46" fill="none" stroke="#FFFFFF" stroke-width="1.2" stroke-linecap="round" opacity="0.85" filter="url(#centerSketch)" />
-            </svg>
-          </div>
         </div>
       </div>
 
@@ -1090,14 +1050,10 @@
         brandName: "",
         logoImageSrc: null,
         segments: [
-          { label: "PERDU", emoji: "😒", win: false, color: "white" },
-          { label: "BOISSON", emoji: "🥤", win: true, color: "black" },
-          { label: "PERDU", emoji: "😒", win: false, color: "white" },
-          { label: "FRITE", emoji: "🍟", win: true, color: "black" },
-          { label: "PERDU", emoji: "😒", win: false, color: "white" },
-          { label: "KEBAB", emoji: "🌮", win: true, color: "black" },
-          { label: "PERDU", emoji: "😒", win: false, color: "white" },
-          { label: "TIRAMISU", emoji: "🍰", win: true, color: "black" },
+          { label: "BOISSON", emoji: "🥤", win: true },
+          { label: "DESSERT", emoji: "🍰", win: true },
+          { label: "-10%", emoji: "🏷️", win: true },
+          { label: "PERDU", emoji: "😒", win: false },
         ],
         lossProbabilityPct: 10,
         actions: [],
@@ -1289,20 +1245,6 @@
       }
 
       // Trace un arc en pointillés tremblés
-      function roughArc(cx, cy, radius, startAngle, endAngle, jitter) {
-        const steps = Math.max(16, Math.ceil(Math.abs(endAngle - startAngle) * 24));
-        let d = "";
-        for (let i = 0; i <= steps; i += 1) {
-          const t = i / steps;
-          const angle = startAngle + (endAngle - startAngle) * t;
-          const r = radius + sketchJitter(i, angle) * jitter;
-          const x = cx + r * Math.cos(angle);
-          const y = cy + r * Math.sin(angle);
-          d += (i === 0 ? "M" : "L") + x.toFixed(2) + " " + y.toFixed(2) + " ";
-        }
-        return d;
-      }
-
       // Découpe un label en lignes pour qu'il tienne dans un secteur (max 10 chars / ligne, jusqu'à 30 chars total)
       // AUCUNE troncature : on coupe par mots, et si un mot est trop long on le coupe en blocs
       function wrapLabel(rawLabel, maxCharsPerLine = 10) {
@@ -1357,128 +1299,63 @@
         const segmentAngle = (2 * Math.PI) / segmentCount;
         const centerX = 150;
         const centerY = 150;
-        // Rayons : les segments vont JUSQU'AU bord intérieur de la couronne
-        // pour qu'il n'y ait AUCUN espace vide entre les secteurs et la couronne
-        const radius = 138;        // rayon des secteurs (touche ringInner)
-        const ringInner = 138;     // bord intérieur de la couronne
-        const ringOuter = 144;     // bord extérieur de la couronne (6px de couronne)
+        // Design plat (comme l'aperçu du dashboard) : segments bordeaux / crème, contour bordeaux plein.
+        const radius = 136;
+        const BORDEAUX = "#7B1F1F";
+        const CREAM = "#FBF4EB";
 
-        // Filtre SVG turbulence + displacement pour effet croquis
-        const defs = document.createElementNS("http://www.w3.org/2000/svg", "defs");
-        defs.innerHTML = `
-          <filter id="wheelSketch" x="-10%" y="-10%" width="120%" height="120%">
-            <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="7" result="noise" />
-            <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.4" />
-          </filter>
-          <pattern id="wheelHatch" patternUnits="userSpaceOnUse" width="5" height="5" patternTransform="rotate(45)">
-            <rect width="5" height="5" fill="#FBF4EB" />
-            <line x1="0" y1="0" x2="0" y2="5" stroke="#7B1F1F" stroke-width="2.2" />
-          </pattern>
-        `;
-        svg.appendChild(defs);
+        // Contour rouge plein (disque bordeaux sous les segments)
+        const rim = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        rim.setAttribute("cx", centerX);
+        rim.setAttribute("cy", centerY);
+        rim.setAttribute("r", radius + 10);
+        rim.setAttribute("fill", BORDEAUX);
+        svg.appendChild(rim);
 
-        // Groupe avec filtre sketch appliqué à toute la roue
         const wheelGroup = document.createElementNS("http://www.w3.org/2000/svg", "g");
-        wheelGroup.setAttribute("filter", "url(#wheelSketch)");
         svg.appendChild(wheelGroup);
 
-        // Draw segments — path SIMPLE sans jitter au centre, pour qu'ils soient bien PLEINs
         segments.forEach((segment, i) => {
           const startAngle = i * segmentAngle - Math.PI / 2;
           const endAngle = (i + 1) * segmentAngle - Math.PI / 2;
-
           const x1 = centerX + radius * Math.cos(startAngle);
           const y1 = centerY + radius * Math.sin(startAngle);
           const x2 = centerX + radius * Math.cos(endAngle);
           const y2 = centerY + radius * Math.sin(endAngle);
-
           const largeArc = segmentAngle > Math.PI ? 1 : 0;
 
-          // Path simple : du CENTRE exact -> au bord start -> arc -> au bord end -> retour centre
-          const pathData = [
-            `M ${centerX} ${centerY}`,
-            `L ${x1.toFixed(2)} ${y1.toFixed(2)}`,
-            `A ${radius} ${radius} 0 ${largeArc} 1 ${x2.toFixed(2)} ${y2.toFixed(2)}`,
-            "Z",
-          ].join(" ");
-
+          const isDark = i % 2 === 0;
           const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-          path.setAttribute("d", pathData);
-          // Alternance stricte noir / blanc
-          const isBlack = i % 2 === 0;
-          path.setAttribute("fill", isBlack ? "#7B1F1F" : "#FBF4EB");
-          path.setAttribute("stroke", "#7B1F1F");
-          path.setAttribute("stroke-width", "2.2");
-          path.setAttribute("stroke-linejoin", "miter");
+          path.setAttribute(
+            "d",
+            `M ${centerX} ${centerY} L ${x1.toFixed(2)} ${y1.toFixed(2)} A ${radius} ${radius} 0 ${largeArc} 1 ${x2.toFixed(2)} ${y2.toFixed(2)} Z`,
+          );
+          path.setAttribute("fill", isDark ? BORDEAUX : CREAM);
           wheelGroup.appendChild(path);
 
-          // Texte du gain — typo DESSIN (Patrick Hand), orienté dans la HAUTEUR du segment
-          // (le long du rayon, lecture de l'extérieur vers le centre / de haut en bas)
-          // Sur UNE SEULE LIGNE : pas de wrap, le label s'affiche en entier
-          // (autorise jusqu'à ~30 chars, accepte un léger débordement sur les segments courts)
+          // Libellé le long du rayon, retourné sur la moitié gauche pour rester lisible.
           const midAngle = startAngle + segmentAngle / 2;
-          const midAngleDeg = (midAngle * 180) / Math.PI;
-          const labelRadius = radius * 0.72;
+          const radialDeg = (midAngle * 180) / Math.PI;
+          const normalized = ((radialDeg % 360) + 360) % 360;
+          const textDeg = normalized > 90 && normalized < 270 ? radialDeg + 180 : radialDeg;
+          const labelRadius = radius * 0.62;
           const labelX = centerX + labelRadius * Math.cos(midAngle);
           const labelY = centerY + labelRadius * Math.sin(midAngle);
-          const fSize = labelFontSize(segment.label);
-          // Texte brut, en MAJUSCULES, sans troncature, sur une seule ligne
           const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
           text.setAttribute("x", labelX);
           text.setAttribute("y", labelY);
           text.setAttribute("text-anchor", "middle");
           text.setAttribute("dominant-baseline", "middle");
-          text.setAttribute("font-family", '"Patrick Hand", "Caveat", "Comic Sans MS", cursive');
-          text.setAttribute("font-size", String(fSize));
-          text.setAttribute("font-weight", "700");
-          text.setAttribute("fill", isBlack ? "#FBF4EB" : "#7B1F1F");
-          // PAS de textLength : on laisse le texte prendre sa largeur naturelle basée sur font-size
-          // (sinon textLength écrase font-size en étirant les glyphes)
-          // Rotation radiale : le texte suit le rayon (de l'extérieur vers le centre)
-          // Pour que la lecture soit de haut en bas, on tourne de midAngleDeg
-          text.setAttribute("transform", `rotate(${midAngleDeg.toFixed(2)} ${labelX.toFixed(2)} ${labelY.toFixed(2)})`);
+          text.setAttribute("font-family", '"Figtree", "Helvetica Neue", Helvetica, Arial, sans-serif');
+          text.setAttribute("font-size", String(Math.min(labelFontSize(segment.label), 17)));
+          text.setAttribute("font-weight", "800");
+          text.setAttribute("letter-spacing", "0.5");
+          text.setAttribute("fill", isDark ? CREAM : BORDEAUX);
+          text.setAttribute("transform", `rotate(${textDeg.toFixed(2)} ${labelX.toFixed(2)} ${labelY.toFixed(2)})`);
           text.setAttribute("pointer-events", "none");
           text.textContent = String(segment.label || "").toUpperCase();
           wheelGroup.appendChild(text);
         });
-
-        // Couronne hachurée FINE et OPAQUE (fond blanc + hachures noires nettes)
-        // Anneau construit en path simple, sans jitters, pour qu'il n'y ait aucun trou
-        const ringD = [
-          `M ${centerX + ringOuter} ${centerY}`,
-          `A ${ringOuter} ${ringOuter} 0 1 1 ${centerX - ringOuter} ${centerY}`,
-          `A ${ringOuter} ${ringOuter} 0 1 1 ${centerX + ringOuter} ${centerY}`,
-          "Z",
-          `M ${centerX + ringInner} ${centerY}`,
-          `A ${ringInner} ${ringInner} 0 1 0 ${centerX - ringInner} ${centerY}`,
-          `A ${ringInner} ${ringInner} 0 1 0 ${centerX + ringInner} ${centerY}`,
-          "Z",
-        ].join(" ");
-        const ring = document.createElementNS("http://www.w3.org/2000/svg", "path");
-        ring.setAttribute("d", ringD);
-        ring.setAttribute("fill", "url(#wheelHatch)");
-        ring.setAttribute("fill-rule", "evenodd");
-        ring.setAttribute("stroke", "none");
-        ring.setAttribute("pointer-events", "none");
-        wheelGroup.appendChild(ring);
-
-        // Contour tremblé épais sur le bord extérieur (style compas)
-        const outerPath = document.createElementNS("http://www.w3.org/2000/svg", "path");
-        outerPath.setAttribute("d", roughArc(centerX, centerY, ringOuter, 0, 2 * Math.PI, 0.7));
-        outerPath.setAttribute("fill", "none");
-        outerPath.setAttribute("stroke", "#7B1F1F");
-        outerPath.setAttribute("stroke-width", "2.6");
-        outerPath.setAttribute("stroke-linecap", "round");
-        wheelGroup.appendChild(outerPath);
-
-        // Contour fin intérieur de la couronne
-        const innerRingPath = document.createElementNS("http://www.w3.org/2000/svg", "path");
-        innerRingPath.setAttribute("d", roughArc(centerX, centerY, ringInner, 0, 2 * Math.PI, 0.4));
-        innerRingPath.setAttribute("fill", "none");
-        innerRingPath.setAttribute("stroke", "#7B1F1F");
-        innerRingPath.setAttribute("stroke-width", "1.2");
-        innerRingPath.setAttribute("stroke-linecap", "round");
-        wheelGroup.appendChild(innerRingPath);
 
         // (Le rond central noir est un div HTML séparé, positionné par-dessus le SVG
         // pour rester FIXE pendant que la roue tourne)

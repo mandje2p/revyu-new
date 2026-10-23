@@ -76,23 +76,40 @@ export function renderNinaEmail(input: NinaEmailInput): string {
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <meta name="color-scheme" content="light" />
+    <!-- Charte Nina : toujours en clair, même quand la messagerie est en mode sombre. -->
+    <meta name="color-scheme" content="light only" />
+    <meta name="supported-color-schemes" content="light only" />
+    <style>
+      :root { color-scheme: light only; supported-color-schemes: light only; }
+      body, .nina-bg { background-color: ${EMAIL_COLORS.bg} !important; }
+      @media (prefers-color-scheme: dark) {
+        body, .nina-bg { background-color: ${EMAIL_COLORS.bg} !important; color: ${EMAIL_COLORS.ink} !important; }
+        .nina-card { background-color: ${EMAIL_COLORS.card} !important; }
+        .nina-header { background-color: ${EMAIL_COLORS.bordeaux} !important; }
+        .nina-ink { color: ${EMAIL_COLORS.ink} !important; }
+      }
+      /* Outlook (applis et web) en mode sombre */
+      [data-ogsc] .nina-bg, [data-ogsb] .nina-bg { background-color: ${EMAIL_COLORS.bg} !important; }
+      [data-ogsc] .nina-card, [data-ogsb] .nina-card { background-color: ${EMAIL_COLORS.card} !important; }
+      [data-ogsc] .nina-header, [data-ogsb] .nina-header { background-color: ${EMAIL_COLORS.bordeaux} !important; }
+      [data-ogsc] .nina-ink { color: ${EMAIL_COLORS.ink} !important; }
+    </style>
     <title>${escapeHtml(input.title)}</title>
     <link href="https://fonts.googleapis.com/css2?family=Caprasimo&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet" />
   </head>
-  <body style="margin:0; padding:0; background:${EMAIL_COLORS.bg}; font-family:${FONT_BODY}; color:${EMAIL_COLORS.ink};">
+  <body class="nina-bg" style="margin:0; padding:0; background:${EMAIL_COLORS.bg}; font-family:${FONT_BODY}; color:${EMAIL_COLORS.ink};">
     ${input.preheader ? `<div style="display:none; max-height:0; overflow:hidden; opacity:0;">${escapeHtml(input.preheader)}</div>` : ""}
-    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background:${EMAIL_COLORS.bg};">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" class="nina-bg" bgcolor="${EMAIL_COLORS.bg}" style="background:${EMAIL_COLORS.bg};">
       <tr>
         <td align="center" style="padding:28px 14px;">
           <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:560px;">
             <tr>
-              <td style="background:${EMAIL_COLORS.bordeaux}; border-radius:28px 28px 0 0; padding:22px 28px;">${logo}</td>
+              <td class="nina-header" bgcolor="${EMAIL_COLORS.bordeaux}" style="background:${EMAIL_COLORS.bordeaux}; border-radius:28px 28px 0 0; padding:22px 28px;">${logo}</td>
             </tr>
             <tr>
-              <td style="background:${EMAIL_COLORS.card}; border-radius:0 0 28px 28px; padding:30px 28px 32px;">
+              <td class="nina-card" bgcolor="${EMAIL_COLORS.card}" style="background:${EMAIL_COLORS.card}; border-radius:0 0 28px 28px; padding:30px 28px 32px;">
                 ${input.eyebrow ? `<div style="font-size:13px; font-weight:700; color:${EMAIL_COLORS.bordeaux}; margin:0 0 6px;">${escapeHtml(input.eyebrow)}</div>` : ""}
-                <h1 style="margin:0 0 14px; font-family:${FONT_TITLE}; font-weight:400; font-size:30px; line-height:1.15; color:${EMAIL_COLORS.ink};">${escapeHtml(input.heading)}</h1>
+                <h1 class="nina-ink" style="margin:0 0 14px; font-family:${FONT_TITLE}; font-weight:400; font-size:30px; line-height:1.15; color:${EMAIL_COLORS.ink};">${escapeHtml(input.heading)}</h1>
                 ${input.bodyHtml}
               </td>
             </tr>

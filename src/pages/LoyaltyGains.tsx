@@ -15,6 +15,7 @@ import {
 import { resolvePlayLink } from "../lib/playLink";
 import { isDbConfigured, db } from "../lib/dbClient";
 import { GainDeliveryCard } from "../components/GainDeliveryCard";
+import { balanceProbabilities, fillLastTo100 } from "../lib/probabilities";
 
 type GainRow = {
   id: string;
@@ -332,10 +333,9 @@ export const LoyaltyGains = (): JSX.Element => {
     const wheelStored = readWheelPrizesFromStorage();
     if (wheelStored.length > 0) return wheelStored;
     return [
-          { id: "1", name: "Boisson", category: "Boisson", probability: 25, stockInitial: "-", stockUnlimited: true },
-          { id: "2", name: "Burger", category: "Nourriture", probability: 25, stockInitial: "-", stockUnlimited: true },
-          { id: "3", name: "-15%", category: "Codes promo", probability: 25, stockInitial: "-", stockUnlimited: true },
-          { id: "4", name: "-10%", category: "Codes promo", probability: 25, stockInitial: "-", stockUnlimited: true },
+          { id: "1", name: "Boisson", category: "Boisson", probability: 40, stockInitial: "-", stockUnlimited: true },
+          { id: "2", name: "Dessert", category: "Nourriture", probability: 30, stockInitial: "-", stockUnlimited: true },
+          { id: "3", name: "-10%", category: "Codes promo", probability: 30, stockInitial: "-", stockUnlimited: true },
         ];
   });
   // Répartition automatique : activée d'office si les % sont déjà répartis à parts égales.
@@ -559,7 +559,7 @@ export const LoyaltyGains = (): JSX.Element => {
     return resolvePlayLink();
   }, [remoteSnapshot]);
 
-  const applyGains = (next: GainRow[]) => updateGains(autoSplit ? splitEvenly(next) : next);
+  const applyGains = (next: GainRow[]) => updateGains(autoSplit ? splitEvenly(next) : fillLastTo100(next));
 
   const totalProbability = gains.reduce((sum, row) => sum + (Number.isFinite(row.probability) ? row.probability : 0), 0);
   const totalIsValid = Math.round(totalProbability * 100) / 100 === 100;
@@ -676,6 +676,8 @@ export const LoyaltyGains = (): JSX.Element => {
                 <div className="relative">
                   <input
                     type="number"
+                    min={0}
+                    max={100}
                     value={row.probability}
                     aria-label={t('loyaltyGains.probability')}
                     onChange={(e) => {
@@ -683,7 +685,7 @@ export const LoyaltyGains = (): JSX.Element => {
                       const prob = Number.isFinite(parsed) ? parsed : 0;
                       // Saisie manuelle : on repasse en répartition libre.
                       setAutoSplit(false);
-                      updateGains(gains.map((g) => (g.id === row.id ? { ...g, probability: prob } : g)));
+                      updateGains(balanceProbabilities(gains, gains.findIndex((g) => g.id === row.id), prob));
                     }}
                     className="h-10 w-full rounded-full bg-nina-card pl-3 pr-8 text-right text-[14px] font-bold text-nina-ink outline-none focus:ring-2 focus:ring-nina-bordeaux"
                   />

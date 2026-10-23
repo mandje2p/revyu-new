@@ -7,7 +7,14 @@ export type GainEmailTemplateInput = {
   gameName?: string | null;
   redeemUrl: string;
   qrDataUrl: string;
+  /** Nombre de jours pour utiliser le gain (réglage « Envoi du gain », 30 par défaut). */
+  validityDays?: number | null;
 };
+
+function validityLabel(days: number | null | undefined): string {
+  const value = Number.isFinite(days) && (days as number) > 0 ? Math.round(days as number) : 30;
+  return `À utiliser sous ${value} jour${value > 1 ? "s" : ""}`;
+}
 
 function safeTrim(value: unknown): string | null {
   if (typeof value !== "string") return null;
@@ -141,7 +148,7 @@ export function buildGainEmailHtml(input: GainEmailTemplateInput): string {
         </tr>
       </table>
       <div style="font-size:15px; font-weight:700; color:${EMAIL_COLORS.ink};">Présentez ce QR code en caisse</div>
-      <div style="margin-top:4px; font-size:13px; color:${EMAIL_COLORS.muted};">Il est valable une seule fois.</div>
+      <div style="margin-top:4px; font-size:13px; color:${EMAIL_COLORS.muted};">${validityLabel(input.validityDays)}, une seule fois.</div>
     </div>`,
   );
 
@@ -173,6 +180,7 @@ export function buildGainEmailText(input: GainEmailTemplateInput): string {
     `${safeName}, votre QR code est prêt.`,
     `Commerce : ${businessName}`,
     `Gain remporté : ${input.prizeLabel}`,
+    `${validityLabel(input.validityDays)}, une seule fois.`,
     "",
     "Ouvrez votre QR code :",
     input.redeemUrl,
