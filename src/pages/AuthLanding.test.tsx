@@ -15,6 +15,10 @@ vi.mock("../hooks/useAuth", () => ({
 vi.mock("../components/ui/sign-in-page", () => ({
   SignInPage: (props: any) => (
     <div>
+      <span data-testid="mode">{props.initialMode ?? "signin"}</span>
+      <button type="button" onClick={() => props.onCreateAccount?.("new@b.com", "pwd")}>
+        SignUp
+      </button>
       <button type="button" onClick={() => props.onSignIn("a@b.com", "pwd", true)}>
         SignIn
       </button>
@@ -141,7 +145,7 @@ describe("AuthLanding", () => {
     expect(signInWithGoogle).toHaveBeenCalledWith(true);
   });
 
-  it("signup email: redirige vers /verify-phone avec préremplissage OTP", async () => {
+  it("signup email : crée le compte puis redirige vers /verify-phone (étape suivante de l'inscription)", async () => {
     const user = userEvent.setup();
     const signup = vi.fn().mockResolvedValue({ hasActiveSession: true });
     const { useAuth } = (await import("../hooks/useAuth")) as any;
@@ -163,8 +167,8 @@ describe("AuthLanding", () => {
     );
 
     await user.click(screen.getByRole("button", { name: "SignUp" }));
-    expect(signup).toHaveBeenCalledWith("new@b.com", "pwd", "+33612345678", "Alice Martin");
-    expect(screen.getByTestId("location")).toHaveTextContent("/verify-phone");
+    expect(signup).toHaveBeenCalledWith("new@b.com", "pwd", "", "");
+    await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent("/verify-phone"));
   });
 
   it("pré-ouvre le mode inscription quand AuthLanding reçoit initialMode='signup'", async () => {
@@ -203,7 +207,7 @@ describe("AuthLanding", () => {
     expect(sessionStorage.getItem("revyu.pending_toast")).toBeNull();
   });
 
-  it("après signup sans session active, dépose un toast 'e-mail envoyé' et redirige vers /auth/login", async () => {
+  it("après signup sans session active, dépose un toast 'e-mail envoyé' et reste sur l'inscription", async () => {
     const signup = vi.fn().mockResolvedValue({ hasActiveSession: false });
     const { useAuth } = (await import("../hooks/useAuth")) as any;
     useAuth.mockReturnValue({ login: vi.fn(), signup, signInWithGoogle: vi.fn(), forgotPassword: vi.fn() });
@@ -221,7 +225,8 @@ describe("AuthLanding", () => {
 
     await user.click(screen.getByRole("button", { name: "SignUp" }));
 
-    await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent("/auth/login"));
+    await waitFor(() => expect(sessionStorage.getItem("revyu.pending_toast")).not.toBeNull());
+    expect(screen.getByTestId("location")).toHaveTextContent("/auth/signup");
 
     const stored = sessionStorage.getItem("revyu.pending_toast");
     expect(stored).not.toBeNull();

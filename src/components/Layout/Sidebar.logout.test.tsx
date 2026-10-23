@@ -34,7 +34,7 @@ describe("Sidebar (logout)", () => {
       </LanguageProvider>,
     );
 
-    await user.click(screen.getByText("Se déconnecter"));
+    await user.click(screen.getAllByRole("button", { name: "Se déconnecter" })[0]);
 
     expect(logout).toHaveBeenCalled();
     await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent("/"));
@@ -58,7 +58,7 @@ describe("Sidebar (logout)", () => {
       </LanguageProvider>,
     );
 
-    await user.click(screen.getByText("Se déconnecter"));
+    await user.click(screen.getAllByRole("button", { name: "Se déconnecter" })[0]);
 
     expect(logout).toHaveBeenCalled();
     expect(screen.getByTestId("location")).toHaveTextContent("/");

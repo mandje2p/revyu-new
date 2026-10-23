@@ -52,7 +52,7 @@ describe("Layout mobile shell", () => {
     expect(screen.getByTestId("authenticated-shell-overlay").className).toContain("pointer-events-none");
   });
 
-  it("utilise un titre mobile par défaut pour une route connectée non répertoriée", async () => {
+  it("affiche une route connectée non répertoriée dans le shell authentifié", async () => {
     const { useAuth } = (await import("../../hooks/useAuth")) as any;
     useAuth.mockReturnValue({
       logout: vi.fn().mockResolvedValue(undefined),
@@ -77,7 +77,6 @@ describe("Layout mobile shell", () => {
       </ThemeProvider>,
     );
 
-    expect(screen.getAllByText("Revyu").length).toBeGreaterThan(0);
     expect(screen.getByTestId("authenticated-shell")).toBeInTheDocument();
     expect(screen.getByText("Todo content")).toBeInTheDocument();
   });

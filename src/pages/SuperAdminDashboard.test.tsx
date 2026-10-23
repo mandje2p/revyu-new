@@ -1,171 +1,99 @@
 import { render, screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 
-import { ThemeProvider } from "../contexts/ThemeContext";
+import type { AdminAccount } from "../lib/adminApi";
 import { SuperAdminDashboard } from "./SuperAdminDashboard";
 
-const { mockUseAuth, mockRpc, mockFrom } = vi.hoisted(() => ({
-  mockUseAuth: vi.fn(),
-  mockRpc: vi.fn(),
-  mockFrom: vi.fn(),
-}));
+const { mockUseAuth, mockFetchAccounts } = vi.hoisted(() => ({ mockUseAuth: vi.fn(), mockFetchAccounts: vi.fn() }));
 
-vi.mock("../hooks/useAuth", () => ({
-  useAuth: mockUseAuth,
-}));
+vi.mock("../hooks/useAuth", () => ({ useAuth: mockUseAuth }));
+vi.mock("../lib/adminApi", async () => {
+  const actual = await vi.importActual<typeof import("../lib/adminApi")>("../lib/adminApi");
+  return { ...actual, fetchAdminAccounts: mockFetchAccounts };
+});
 
-vi.mock("../lib/dbClient", () => ({
-  isDbConfigured: true,
-  db: {
-    rpc: mockRpc,
-    from: mockFrom,
-  },
-}));
+const account = (overrides: Partial<AdminAccount>): AdminAccount =>
+  ({
+    id: "u1",
+    email: "client@example.com",
+    display_name: null,
+    full_name: "Client Un",
+    phone: null,
+    role: "user",
+    created_at: "2026-09-01T10:00:00.000Z",
+    email_verified_at: "2026-09-01T10:05:00.000Z",
+    phone_verified_at: null,
+    onboarding_completed_at: "2026-09-01T10:30:00.000Z",
+    last_login_at: null,
+    org_id: "org-1",
+    org_name: "Org",
+    business_name: "Chez Un",
+    plan_name: "Pro",
+    subscription_status: "active",
+    billing_interval: "month",
+    amount_cents: 49900,
+    currency: "aed",
+    current_period_end: "2099-01-01T00:00:00.000Z",
+    next_billing_at: null,
+    cancel_at_period_end: false,
+    stripe_customer_id: "cus_1",
+    stripe_subscription_id: "sub_1",
+    latest_invoice_status: "paid",
+    games_count: 1,
+    players_count: 0,
+    spins_count: 0,
+    wins_count: 0,
+    redeemed_count: 0,
+    ...overrides,
+  }) as AdminAccount;
 
-vi.mock("../lib/gamesBootstrap", () => ({
-  ensureDefaultGameForOrg: vi.fn(),
-  seedGamesStorage: vi.fn(),
-  clearGamesStorage: vi.fn(),
-}));
-
-const LocationDisplay = () => {
-  const location = useLocation();
-  return <div data-testid="location">{location.pathname}</div>;
-};
+const LocationDisplay = () => <div data-testid="location">{useLocation().pathname}</div>;
 
 const renderDashboard = () =>
   render(
-    <ThemeProvider>
-      <MemoryRouter initialEntries={["/super-admin"]}>
-        <LocationDisplay />
-        <Routes>
-          <Route path="/super-admin" element={<SuperAdminDashboard />} />
-          <Route path="/super-admin/users" element={<div>Page Utilisateurs</div>} />
-          <Route path="/super-admin/prospection" element={<div>Page Prospection</div>} />
-          <Route path="/dashboard" element={<div>Dashboard impersoné</div>} />
-        </Routes>
-      </MemoryRouter>
-    </ThemeProvider>,
+    <MemoryRouter initialEntries={["/super-admin"]}>
+      <LocationDisplay />
+      <Routes>
+        <Route path="/super-admin" element={<SuperAdminDashboard />} />
+        <Route path="/dashboard" element={<div>Espace client</div>} />
+      </Routes>
+    </MemoryRouter>,
   );
 
 describe("SuperAdminDashboard", () => {
   beforeEach(() => {
-    window.localStorage.clear();
-    mockUseAuth.mockReset();
-    mockRpc.mockReset();
-    mockFrom.mockReset();
-    mockUseAuth.mockReturnValue({
-      user: { email: "paul@ninaapp.co" },
-    });
-    mockFrom.mockReturnValue({
-      select: vi.fn(() => ({
-        order: vi.fn().mockResolvedValue({ data: [], error: null }),
-      })),
-      update: vi.fn(() => ({
-        eq: vi.fn().mockResolvedValue({ error: null }),
-      })),
-    });
+    mockUseAuth.mockReturnValue({ user: { email: "paul@ninaapp.co", isSuperAdmin: true } });
+    mockFetchAccounts.mockReset();
   });
 
-  it("affiche la vue overview avec les pages admin séparées et les CTA de navigation", async () => {
-    mockRpc.mockResolvedValue({
-      data: [
-        {
-          account_id: "user-1",
-          email: "client@revyu.co",
-          full_name: "Client Revyu",
-          phone: "+33612345678",
-          role: "admin",
-          created_at: "2026-06-20T10:00:00.000Z",
-          last_sign_in_at: "2026-06-24T10:00:00.000Z",
-          phone_verified_at: "2026-06-20T10:10:00.000Z",
-          onboarding_completed_at: "2026-06-20T11:00:00.000Z",
-          org_id: "org-1",
-          org_name: "Org 1",
-          org_created_at: "2026-06-20T10:05:00.000Z",
-          membership_role: "owner",
-          membership_created_at: "2026-06-20T10:05:00.000Z",
-          primary_game_id: "game-1",
-          primary_game_name: "Jeu 1",
-          players_count: 12,
-          spins_count: 56,
-          billing_plan_name: "Premium mensuel",
-          billing_subscription_status: "active",
-          billing_amount_cents: 4999,
-          billing_interval: "month",
-          billing_next_billing_at: "2026-07-15T00:00:00.000Z",
-          account_kind: "saas_user",
-          lifecycle_stage: "active",
-        },
-      ],
-      error: null,
-    });
-
+  it("affiche les indicateurs et les comptes à surveiller", async () => {
+    mockFetchAccounts.mockResolvedValue([
+      account({ id: "u1" }),
+      account({ id: "u2", email: "late@example.com", business_name: "Essai fini", subscription_status: "trialing", plan_name: "Essai gratuit", current_period_end: "2020-01-01T00:00:00.000Z" }),
+      account({ id: "admin", role: "admin", email: "paul@ninaapp.co" }),
+    ]);
     renderDashboard();
 
-    expect(await screen.findByRole("heading", { name: "Tableau de bord admin" })).toBeInTheDocument();
-    expect(screen.getByText("Pages admin séparées")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Ouvrir les utilisateurs/i })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Ouvrir la prospection/i })).toBeInTheDocument();
-    expect(screen.getByText("Client Revyu")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Vue d'ensemble" })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getAllByText("Essai fini").length).toBeGreaterThan(0));
+    // Le compte administrateur n'est pas compté parmi les clients.
+    expect(screen.queryByText("paul@ninaapp.co")).not.toBeInTheDocument();
+    expect(screen.getByText("Comptes clients")).toBeInTheDocument();
   });
 
-  it("ouvre une session client depuis le bouton Se connecter", async () => {
-    const user = userEvent.setup();
-
-    mockRpc.mockResolvedValue({
-      data: [
-        {
-          account_id: "user-1",
-          email: "client@revyu.co",
-          full_name: "Client Revyu",
-          phone: "+33612345678",
-          role: "admin",
-          created_at: "2026-06-20T10:00:00.000Z",
-          last_sign_in_at: "2026-06-24T10:00:00.000Z",
-          phone_verified_at: "2026-06-20T10:10:00.000Z",
-          onboarding_completed_at: "2026-06-20T11:00:00.000Z",
-          org_id: "org-1",
-          org_name: "Org 1",
-          org_created_at: "2026-06-20T10:05:00.000Z",
-          membership_role: "owner",
-          membership_created_at: "2026-06-20T10:05:00.000Z",
-          primary_game_id: "game-1",
-          primary_game_name: "Jeu 1",
-          players_count: 12,
-          spins_count: 56,
-          billing_plan_name: "Premium mensuel",
-          billing_subscription_status: "active",
-          billing_amount_cents: 4999,
-          billing_interval: "month",
-          billing_next_billing_at: "2026-07-15T00:00:00.000Z",
-          account_kind: "saas_user",
-          lifecycle_stage: "active",
-        },
-      ],
-      error: null,
-    });
-
+  it("affiche un message si le chargement échoue (cas d'erreur)", async () => {
+    mockFetchAccounts.mockRejectedValue(new Error("Accès refusé"));
     renderDashboard();
 
-    await user.click(await screen.findByRole("button", { name: /Se connecter à client@revyu\.co/i }));
-
-    await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent("/dashboard"));
-    expect(screen.getByText("Dashboard impersoné")).toBeInTheDocument();
-    expect(window.localStorage.getItem("revyu.superAdminImpersonation.v1")).toContain("org-1");
+    expect(await screen.findByText("Accès refusé")).toBeInTheDocument();
   });
 
-  it("affiche un message d'erreur si la RPC super-admin échoue", async () => {
-    mockRpc.mockResolvedValue({
-      data: null,
-      error: new Error("rpc failed"),
-    });
-
+  it("renvoie un compte non administrateur vers son tableau de bord", () => {
+    mockUseAuth.mockReturnValue({ user: { email: "client@example.com" } });
     renderDashboard();
 
-    expect(await screen.findByText("Accès indisponible")).toBeInTheDocument();
-    expect(screen.getByText("rpc failed")).toBeInTheDocument();
+    expect(screen.getByTestId("location")).toHaveTextContent("/dashboard");
+    expect(mockFetchAccounts).not.toHaveBeenCalled();
   });
 });

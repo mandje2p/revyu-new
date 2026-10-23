@@ -98,7 +98,7 @@ describe("ProtectedRoute", () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByText("Loading...")).toBeInTheDocument();
+    expect(screen.getByRole("status", { name: "Chargement" })).toBeInTheDocument();
   });
 
   it("redirige vers /onboarding quand le compte n'a pas encore terminé l'onboarding, même si le téléphone n'est pas vérifié", async () => {

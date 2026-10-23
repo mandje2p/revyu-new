@@ -39,7 +39,7 @@ describe("Sidebar", () => {
     // Libellés visibles en mode étendu
     expect(screen.getByText("Tableau de bord")).toBeInTheDocument();
     expect(screen.getByText("Avis & réputation")).toBeInTheDocument();
-    expect(screen.getByText("Fidélité & Jeux")).toBeInTheDocument();
+    expect(screen.getByText("Performance")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Entreprise" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "FAQ" })).toBeInTheDocument();
     expect(screen.queryByText("Premium onboarding")).not.toBeInTheDocument();
@@ -54,7 +54,7 @@ describe("Sidebar", () => {
 
     // Les libellés ne sont plus rendus (sidebar icon-only)
     expect(screen.queryByText("Avis & réputation")).not.toBeInTheDocument();
-    expect(screen.queryByText("Fidélité & Jeux")).not.toBeInTheDocument();
+    expect(screen.queryByText("Performance")).not.toBeInTheDocument();
     expect(screen.queryByText("Vue d'ensemble")).not.toBeInTheDocument();
 
     // Le label reste disponible via l'attribut title (tooltip)
@@ -64,12 +64,14 @@ describe("Sidebar", () => {
     expect(screen.getByRole("button", { name: "Expand sidebar" })).toBeInTheDocument();
   });
 
-  it("lève une erreur si utilisé hors LanguageProvider (erreur de contexte)", () => {
+  it("lève une erreur si utilisé hors LanguageProvider (erreur de contexte)", async () => {
     const onCollapseChange = vi.fn();
     const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
 
+    // `render` du setup ajoute les fournisseurs de l'app : on prend celui de la librairie, sans enveloppe.
+    const actual = await vi.importActual<typeof import("@testing-library/react")>("@testing-library/react");
     expect(() =>
-      render(
+      actual.render(
         <AuthProvider>
           <MemoryRouter initialEntries={["/"]}>
             <Sidebar onCollapseChange={onCollapseChange} />
@@ -103,37 +105,25 @@ describe("Sidebar", () => {
     );
 
     expect(screen.getByText("Tableau de bord")).toBeInTheDocument();
-    expect(screen.getByText("Utilisateurs")).toBeInTheDocument();
-    expect(screen.getByText("Prospection")).toBeInTheDocument();
+    expect(screen.getByText("Clients")).toBeInTheDocument();
+    expect(screen.getByText("Flyer")).toBeInTheDocument();
     expect(screen.getByText("ADMIN")).toBeInTheDocument();
-    expect(screen.queryByText("Fidélité & Jeux")).not.toBeInTheDocument();
-    expect(screen.queryByText("Mes utilisateurs")).not.toBeInTheDocument();
+    expect(screen.queryByText("Performance")).not.toBeInTheDocument();
+    expect(screen.queryByText("Utilisateurs")).not.toBeInTheDocument();
     expect(screen.queryByText("Avis & réputation")).not.toBeInTheDocument();
     expect(screen.queryByText("Entreprise")).not.toBeInTheDocument();
     expect(screen.queryByText("FAQ")).not.toBeInTheDocument();
   });
 
-  it("affiche le menu premium complet pendant une impersonation super-admin", async () => {
+  it("affiche le menu client complet pendant une prise en main par le super-admin", async () => {
     const { useAuth } = (await import("../../hooks/useAuth")) as any;
 
-    window.localStorage.setItem(
-      "revyu.superAdminImpersonation.v1",
-      JSON.stringify({
-        accountId: "user-1",
-        accountEmail: "client@revyu.co",
-        accountKind: "saas_user",
-        orgId: "org-1",
-        orgName: "Client Org",
-        gameId: "game-1",
-        gameName: "Jeu 1",
-        activatedAt: "2026-06-24T22:00:00.000Z",
-      }),
-    );
-
+    // Session de prise en main : le jeton est celui du client, avec l'e-mail du super-admin en `impersonatedBy`.
     useAuth.mockReturnValue({
       user: {
-        email: "paul@ninaapp.co",
-        user_metadata: { full_name: "Paul Admin" },
+        email: "client@revyu.co",
+        impersonatedBy: "paul@ninaapp.co",
+        user_metadata: { full_name: "Client Org" },
       },
       logout: vi.fn(),
     });
@@ -149,13 +139,11 @@ describe("Sidebar", () => {
     );
 
     expect(screen.getByText("Tableau de bord")).toBeInTheDocument();
-    expect(screen.getByText("Fidélité & Jeux")).toBeInTheDocument();
-    expect(screen.getByText("Mes utilisateurs")).toBeInTheDocument();
+    expect(screen.getByText("Performance")).toBeInTheDocument();
+    expect(screen.getByText("Utilisateurs")).toBeInTheDocument();
     expect(screen.getByText("Entreprise")).toBeInTheDocument();
     expect(screen.getByText("FAQ")).toBeInTheDocument();
-    expect(screen.getByText("PREMIUM")).toBeInTheDocument();
-    expect(screen.getByText("client@revyu.co")).toBeInTheDocument();
-    expect(screen.queryByText("Utilisateurs")).not.toBeInTheDocument();
-    expect(screen.queryByText("Prospection")).not.toBeInTheDocument();
+    expect(screen.queryByText("ADMIN")).not.toBeInTheDocument();
+    expect(screen.queryByText("Clients")).not.toBeInTheDocument();
   });
 });

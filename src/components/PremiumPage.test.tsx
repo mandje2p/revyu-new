@@ -29,12 +29,11 @@ describe("PremiumPage", () => {
     expect(wrapper.className).toContain("rounded-[32px]");
   });
 
-  it("affiche un hero premium complet avec badge, meta, actions et contenu additionnel", () => {
+  it("affiche un hero premium complet avec meta, actions et contenu additionnel", () => {
     render(
       <PremiumHero
         title="Dashboard"
         description="Vue globale"
-        badge="Prêt"
         meta={<span>Méta</span>}
         actions={<button type="button">Action hero</button>}
       >
@@ -43,7 +42,6 @@ describe("PremiumPage", () => {
     );
 
     expect(screen.getByRole("heading", { name: "Dashboard" })).toBeInTheDocument();
-    expect(screen.getByText("Prêt")).toBeInTheDocument();
     expect(screen.getByText("Méta")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Action hero" })).toBeInTheDocument();
     expect(screen.getByText("Bloc additionnel")).toBeInTheDocument();

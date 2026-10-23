@@ -16,9 +16,9 @@ describe("Business", () => {
     );
 
     expect(screen.getByText("Identité de l'établissement")).toBeInTheDocument();
-    expect(screen.getByText("Réputation & collecte")).toBeInTheDocument();
+    expect(screen.getByText("Réputation Google")).toBeInTheDocument();
     expect(screen.getByText("Réseaux sociaux & plateformes")).toBeInTheDocument();
-    expect(screen.getByText("URL d'avis Google")).toBeInTheDocument();
+    expect(screen.getByText(/URL d'avis Google/)).toBeInTheDocument();
     expect(screen.queryByText("Résumé Business")).not.toBeInTheDocument();
     expect(screen.queryByText("Diffusion automatique")).not.toBeInTheDocument();
     expect(screen.queryByText("Statut des connecteurs")).not.toBeInTheDocument();

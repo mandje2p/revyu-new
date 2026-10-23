@@ -22,39 +22,23 @@ describe("LoyaltyCustomization", () => {
     window.localStorage.clear();
   });
 
-  it("affiche le titre de la page et la section Choix du jeu", () => {
+  it("affiche le titre de la page et le choix du type de jeu", () => {
     renderPage();
 
-    // "Jeu & personnalisation" apparaît deux fois (hero + h2 interne)
     expect(screen.getAllByText("Jeu & personnalisation").length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText("Choix du jeu")).toBeInTheDocument();
-    expect(screen.getByText("Sélectionnez le jeu à diffuser à vos clients.")).toBeInTheDocument();
+    expect(screen.getByText("Type de jeu")).toBeInTheDocument();
+    expect(screen.getByText("Roue de la fortune")).toBeInTheDocument();
+    expect(screen.getByText("Carte à gratter")).toBeInTheDocument();
   });
 
-  it("affiche la carte du jeu 'Roue de la fortune'", () => {
+  it("propose l'upload du logo, avec la tête Nina par défaut, sans sélecteur de couleurs", () => {
     renderPage();
 
-    const matches = screen.getAllByText("ROUE DE LA FORTUNE");
-    expect(matches.length).toBeGreaterThanOrEqual(1);
-  });
-
-  it("affiche la section 'Personnalisez votre jeu' avec l'upload du logo uniquement", () => {
-    renderPage();
-
-    // Section présente, avec son sous-titre
-    expect(screen.getByText("Personnalisez votre jeu")).toBeInTheDocument();
-
-    // Toujours pas de color pickers
+    expect(screen.getByText("Logo")).toBeInTheDocument();
+    expect(screen.getByText("Logo Nina (par défaut)")).toBeInTheDocument();
+    expect(screen.getByAltText("Logo")).toHaveAttribute("src", "/landing/nina-head.png");
     expect(document.querySelectorAll('input[type="color"]')).toHaveLength(0);
-    expect(screen.queryByText("Choisissez vos couleurs")).not.toBeInTheDocument();
-
-    // Pas de bouton "Voir l'aperçu"
-    expect(screen.queryByText("Voir l'aperçu")).not.toBeInTheDocument();
-
-    // Upload du logo : input file présent
-    const fileInput = screen.queryByTestId("logo-file-input");
-    expect(fileInput).toBeInTheDocument();
-    expect((fileInput as HTMLInputElement | null)?.getAttribute("type")).toBe("file");
+    expect(screen.getByTestId("logo-file-input")).toHaveAttribute("type", "file");
   });
 
   it("n'affiche plus les pastilles marketing supprimées", () => {

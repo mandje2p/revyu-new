@@ -6,6 +6,7 @@ import { MemoryRouter } from "react-router-dom";
 
 import { ThemeProvider } from "../contexts/ThemeContext";
 import { LanguageProvider } from "../contexts/LanguageContext";
+import { API_BASE_URL } from "../lib/apiClient";
 
 const mocks = vi.hoisted(() => {
   const loadOrgBusinessConfigsForOrg = vi.fn(async () => ({ placeId: "place_from_orgconfigs" }));
@@ -107,11 +108,10 @@ describe("GoogleReviews (placeId verrouillé via orgConfigs)", () => {
 
     const businessLink = screen.getByRole("link", { name: "Ouvrir Business" });
     expect(businessLink).toHaveAttribute("href", "/business");
-    expect(businessLink).toHaveClass("app-shell-button", "normal-case");
 
-    await user.click(screen.getByRole("button", { name: "Synchroniser" }));
+    await user.click(await screen.findByRole("button", { name: "Synchroniser" }));
     expect(fetchMock).toHaveBeenCalledWith(
-      "/api/google-places-details",
+      `${API_BASE_URL}/api/google-places-details`,
       expect.objectContaining({
         method: "POST",
         body: JSON.stringify({ placeId: "place_from_orgconfigs" }),

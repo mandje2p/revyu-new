@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AuthUser } from "./dbClient";
+import { API_BASE_URL } from "./apiClient";
 
 vi.mock("./org", () => ({
   ensureDefaultOrgForUser: vi.fn(),
@@ -239,7 +240,7 @@ describe("billing API client", () => {
 
     expect(result).toEqual({ url: "https://checkout.stripe.com/c/pay/cs_test" });
     expect(fetchMock).toHaveBeenCalledWith(
-      "/api/stripe-checkout",
+      `${API_BASE_URL}/api/stripe-checkout`,
       expect.objectContaining({
         method: "POST",
         headers: expect.objectContaining({ Authorization: "Bearer token-123" }),
@@ -280,7 +281,7 @@ describe("startBronzeTrial", () => {
 
     const result = await startBronzeTrial("token-bronze");
 
-    expect(fetchMock).toHaveBeenCalledWith("/api/start-bronze-trial", {
+    expect(fetchMock).toHaveBeenCalledWith(`${API_BASE_URL}/api/start-bronze-trial`, {
       method: "POST",
       headers: { Authorization: "Bearer token-bronze", "Content-Type": "application/json" },
       body: JSON.stringify({}),

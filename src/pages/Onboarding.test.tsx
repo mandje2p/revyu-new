@@ -273,8 +273,6 @@ describe("Onboarding", () => {
     expect(planButtons.some((node) => node.getAttribute("data-testid") === "onboarding-plan-card-trial")).toBe(true);
     expect(planButtons.some((node) => node.getAttribute("data-testid") === "onboarding-plan-card-starter_monthly")).toBe(true);
     expect(planButtons.some((node) => node.getAttribute("data-testid") === "onboarding-plan-card-pro_monthly")).toBe(true);
-    expect(screen.getAllByTestId("onboarding-plan-no-card-badge")).toHaveLength(1);
-    expect(screen.getByRole("button", { name: /sans carte bancaire/i })).toBeInTheDocument();
     expect(screen.queryByText("Callback conservé")).not.toBeInTheDocument();
     expect(screen.queryByText("Campagne prête")).not.toBeInTheDocument();
     expect(screen.getByTestId("onboarding-plans-grid")).toHaveClass("flex-1", "items-stretch");
@@ -307,7 +305,7 @@ describe("Onboarding", () => {
     expect(assignMock).toHaveBeenCalledWith("https://checkout.stripe.com/c/pay/cs_test_intro");
   });
 
-  it("Bronze : active l'essai sans Stripe et sans CB, affiche le badge 'Sans CB'", async () => {
+  it("Essai gratuit : passe par Stripe Checkout (7 jours offerts puis Starter)", async () => {
     const onboardingModule = (await import("../lib/onboarding")) as any;
     const billingModule = (await import("../lib/billing")) as any;
 
@@ -316,30 +314,28 @@ describe("Onboarding", () => {
       draft: buildDraft(),
     });
     onboardingModule.getFirstIncompleteStepIndex.mockReturnValue(4);
-    billingModule.loadBillingSnapshot.mockResolvedValue({ subscriptionStatus: "inactive" });
-    billingModule.startBronzeTrial = vi.fn().mockResolvedValue({
-      orgId: "org-1",
-      bronzeTrialEndsAt: "2026-07-08T10:00:00.000Z",
-      currentPeriodEnd: "2026-07-08T10:00:00.000Z",
+    billingModule.createCheckoutSession.mockResolvedValue({ url: "https://checkout.stripe.com/c/pay/cs_trial" });
+    const assignMock = vi.fn();
+    Object.defineProperty(window, "location", {
+      value: { ...window.location, assign: assignMock },
+      writable: true,
     });
 
     const user = userEvent.setup();
     renderPage();
 
     expect(await screen.findByRole("heading", { name: "Plans" })).toBeInTheDocument();
-
-    const bronzeCard = screen.getByTestId("onboarding-plan-card-trial");
-    expect(bronzeCard).toBeInTheDocument();
-    expect(bronzeCard.getAttribute("aria-label")).toMatch(/sans carte bancaire/i);
-    expect(screen.getAllByTestId("onboarding-plan-no-card-badge")).toHaveLength(1);
-
+    await user.click(screen.getByTestId("onboarding-plan-card-trial"));
     await user.click(screen.getByRole("button", { name: /Démarrer l'essai/i }));
 
-    await waitFor(() => expect(billingModule.startBronzeTrial).toHaveBeenCalledWith("token-123"));
-    expect(billingModule.createCheckoutSession).not.toHaveBeenCalled();
-
-    const toast = await screen.findByTestId("toast-success");
-    expect(toast).toHaveTextContent(/Essai activé/i);
+    await waitFor(() =>
+      expect(billingModule.createCheckoutSession).toHaveBeenCalledWith("token-123", {
+        plan: "trial",
+        returnPath: "/onboarding?step=summary&plan=trial",
+        cancelPath: "/onboarding?step=plans&plan=trial",
+      }),
+    );
+    expect(assignMock).toHaveBeenCalledWith("https://checkout.stripe.com/c/pay/cs_trial");
   });
 
   it("ouvre bien l'étape 6 même si la synchronisation Stripe est encore en cours", async () => {

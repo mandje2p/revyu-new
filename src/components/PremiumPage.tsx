@@ -9,10 +9,8 @@ type PremiumPageProps = {
 };
 
 type PremiumHeroProps = {
-  eyebrow?: string;
   title: string;
   description: string;
-  badge?: string;
   actions?: React.ReactNode;
   meta?: React.ReactNode;
   children?: React.ReactNode;

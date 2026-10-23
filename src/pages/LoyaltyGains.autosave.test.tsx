@@ -4,6 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ThemeProvider } from "../contexts/ThemeContext";
 
+// Carte « Envoi du gain » : testée à part (elle dépend de la session et de la formule).
+vi.mock("../components/GainDeliveryCard", () => ({ GainDeliveryCard: () => null }));
+
 vi.mock("../lib/dbClient", () => ({
   isDbConfigured: true,
   db: {},

@@ -42,7 +42,8 @@ const getStoredActionsForSelectedGame = (): StoredAction[] => {
   return (selected?.config?.actions ?? []) as StoredAction[];
 };
 
-const getRenderedActionsTable = (): HTMLTableElement => screen.getAllByRole<HTMLTableElement>("table")[0] as HTMLTableElement;
+/** Liste ordonnée des actions affichées (anciennement un tableau). */
+const getRenderedActionsTable = (): HTMLElement => screen.getByRole("list", { name: "Ordre des actions" });
 
 describe("LoyaltyActions", () => {
   beforeEach(() => {
@@ -379,7 +380,7 @@ describe("LoyaltyActions", () => {
     );
 
     expect(screen.queryByText(/Choisissez une plateforme à ajouter\./)).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Ajouter une action +" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /Ajouter une action/ })).toBeDisabled();
     expect(screen.getByText(/Limite atteinte/)).toBeInTheDocument();
   });
 

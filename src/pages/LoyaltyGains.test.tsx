@@ -1,8 +1,11 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ThemeProvider } from "../contexts/ThemeContext";
+
+// Carte « Envoi du gain » : testée à part (elle dépend de la session et de la formule).
+vi.mock("../components/GainDeliveryCard", () => ({ GainDeliveryCard: () => null }));
 import { LoyaltyGains } from "./LoyaltyGains";
 
 const GAMES_STORAGE_KEY = "revyu.games.v1";
@@ -135,14 +138,12 @@ describe("LoyaltyGains", () => {
     expect(screen.getByDisplayValue("Gain Game 2")).toBeInTheDocument();
     expect(screen.queryByDisplayValue("Gain Game 1")).not.toBeInTheDocument();
 
-    const probabilityInputs = screen
-      .getAllByRole<HTMLInputElement>("spinbutton")
-      .filter((input) => input.getAttribute("aria-label") !== "Probabilité PERDU");
+    const probabilityInputs = screen.getAllByRole<HTMLInputElement>("spinbutton", { name: "Probabilité" });
     expect(probabilityInputs).toHaveLength(1);
     expect(probabilityInputs[0]).toHaveValue(42);
   });
 
-  it("ajoute une ligne via le bouton 'AJOUTER UN GAIN +' sans persister avant ENREGISTRER puis sauvegarde au clic", async () => {
+  it("ajoute une ligne via le bouton 'Ajouter un gain' sans persister avant ENREGISTRER puis sauvegarde au clic", async () => {
     const user = userEvent.setup();
     setStoredGames(
       [
@@ -160,7 +161,7 @@ describe("LoyaltyGains", () => {
 
     renderPage();
 
-    await user.click(screen.getByRole("button", { name: "AJOUTER UN GAIN +" }));
+    await user.click(screen.getByRole("button", { name: /Ajouter un gain/ }));
 
     expect(await screen.findByDisplayValue("Nouveau gain")).toBeInTheDocument();
     expect(getStoredPrizesForSelectedGame()).toHaveLength(1);
@@ -193,8 +194,7 @@ describe("LoyaltyGains", () => {
 
     renderPage();
 
-    const gainsTable = screen.getAllByRole("table")[0];
-    const deleteButtons = within(gainsTable).getAllByRole("button", { name: "Supprimer" });
+    const deleteButtons = screen.getAllByRole("button", { name: "Supprimer" });
     expect(deleteButtons.length).toBeGreaterThanOrEqual(1);
 
     await user.click(deleteButtons[0]);
@@ -251,7 +251,7 @@ describe("LoyaltyGains", () => {
 
     renderPage();
 
-    const input = screen.getByRole<HTMLInputElement>("spinbutton", { name: "Probabilité PERDU" });
+    const input = screen.getByRole<HTMLInputElement>("spinbutton", { name: "Probabilité « Perdu »" });
     fireEvent.change(input, { target: { value: "35" } });
 
     expect(input).toHaveValue(35);
@@ -315,7 +315,7 @@ describe("LoyaltyGains", () => {
 
     const wheelPrizes = getStoredWheelPrizes();
     expect(wheelPrizes.length).toBeGreaterThan(0);
-    expect(wheelPrizes.map((p) => p.name)).toEqual(expect.arrayContaining(["Boisson", "Burger", "-15%", "-10%"]));
+    expect(wheelPrizes.map((p) => p.name)).toEqual(["Boisson", "Dessert", "-10%"]);
   });
 
   it("ouvre la vraie roue via le lien /play au lieu d'une popup d'aperçu", () => {
@@ -336,8 +336,7 @@ describe("LoyaltyGains", () => {
     renderPage();
 
     expect(screen.getAllByDisplayValue("Boisson").length).toBeGreaterThan(0);
-    expect(screen.getByDisplayValue("Burger")).toBeInTheDocument();
-    expect(screen.getByDisplayValue("-15%")).toBeInTheDocument();
+    expect(screen.getByDisplayValue("Dessert")).toBeInTheDocument();
     expect(screen.getByDisplayValue("-10%")).toBeInTheDocument();
   });
 

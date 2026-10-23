@@ -86,7 +86,7 @@ describe("Business (persistance orgConfigs)", () => {
     await waitFor(() => expect(mocks.from).toHaveBeenCalledWith("games"));
 
     await user.click(screen.getByRole("button", { name: "Modifier" }));
-    await user.click(screen.getByRole("button", { name: "Sauvegarder" }));
+    await user.click(screen.getByRole("button", { name: "Enregistrer" }));
 
     await waitFor(() =>
       expect(mocks.saveOrgBusinessConfigsForOrgDetailed).toHaveBeenCalledWith(expect.anything(), {
@@ -122,7 +122,7 @@ describe("Business (persistance orgConfigs)", () => {
     );
 
     await user.click(await screen.findByRole("button", { name: "Modifier" }));
-    await user.click(screen.getByRole("button", { name: "Sauvegarder" }));
+    await user.click(screen.getByRole("button", { name: "Enregistrer" }));
 
     await waitFor(() => expect(mocks.ensureDefaultOrgForUser).toHaveBeenCalled());
     await waitFor(() => expect(mocks.ensureDefaultGameForOrg).toHaveBeenCalledWith(expect.anything(), "org-1"));
@@ -183,7 +183,7 @@ describe("Business (persistance orgConfigs)", () => {
       </LanguageProvider>,
     );
 
-    expect(await screen.findByText("Langue par Défaut des Jeux")).toBeInTheDocument();
+    expect(await screen.findByText("Langue par défaut des jeux")).toBeInTheDocument();
     expect(screen.queryByText("Cette langue sera utilisée par défaut pour tous les nouveaux jeux")).not.toBeInTheDocument();
   });
 });

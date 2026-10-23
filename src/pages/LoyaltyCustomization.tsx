@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useLanguage } from "../contexts/LanguageContext";
 import { Button, Card, CardTitle, NinaPage, PageHeader, SegmentedControl, Tag, WheelSpinPreview, ninaButtonClasses } from "../components/nina";
+import { DEFAULT_WHEEL_LOGO } from "../components/nina/WheelSpinPreview";
 import { useStaggeredReveal } from "../hooks/useStaggeredReveal";
 import { useToast } from "../components/Toast";
 import { UploadIcon } from "lucide-react";
@@ -344,10 +345,10 @@ export const LoyaltyCustomization = (): JSX.Element => {
             <p className="mb-5 text-[14px] text-nina-muted">{t("customization.personalizeDesc")}</p>
             <div className="flex items-center gap-4 rounded-[22px] bg-nina-field p-4">
               <span className="grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-full bg-nina-card font-display text-[26px] text-nina-bordeaux">
-                {logoDataUrl ? <img src={logoDataUrl} alt="Logo" className="h-full w-full object-contain" /> : "N"}
+                <img src={logoDataUrl || DEFAULT_WHEEL_LOGO} alt="Logo" className="h-full w-full object-contain" />
               </span>
               <div className="min-w-0">
-                <div className="text-[15px] font-bold">{logoDataUrl ? "Logo actuel" : "Aucun logo"}</div>
+                <div className="text-[15px] font-bold">{logoDataUrl ? "Logo actuel" : "Logo Nina (par défaut)"}</div>
                 <div className="text-[13px] text-nina-muted">{t("customization.logoRequirements")}</div>
               </div>
             </div>

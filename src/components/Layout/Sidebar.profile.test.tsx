@@ -39,7 +39,8 @@ describe("Sidebar (profil)", () => {
     );
 
     expect(screen.getByText("Alice Doe")).toBeInTheDocument();
-    expect(screen.getByText("PREMIUM")).toBeInTheDocument();
+    // Sans formule chargée, le badge affiche la marque.
+    expect(screen.getByText("NINA")).toBeInTheDocument();
     expect(screen.getAllByAltText("Avatar")[0]).toBeInTheDocument();
     expect(screen.queryByText("Lingkan")).not.toBeInTheDocument();
   });

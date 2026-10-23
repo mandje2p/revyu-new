@@ -60,13 +60,15 @@ describe("ToastProvider", () => {
 });
 
 describe("useToast hors provider", () => {
-  it("lève une erreur explicite (cas d'erreur)", () => {
+  it("lève une erreur explicite (cas d'erreur)", async () => {
     function Bad(): JSX.Element {
       useToast();
       return <div />;
     }
     const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-    expect(() => render(<Bad />)).toThrow(/ToastProvider/);
+    // `render` du setup ajoute les fournisseurs de l'app : on prend celui de la librairie, sans enveloppe.
+    const actual = await vi.importActual<typeof import("@testing-library/react")>("@testing-library/react");
+    expect(() => actual.render(<Bad />)).toThrow(/ToastProvider/);
     consoleErrorSpy.mockRestore();
   });
 });

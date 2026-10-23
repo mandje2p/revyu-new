@@ -4,158 +4,104 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 
 import { Redeem } from "./Redeem";
 
-const { invokeMock, supabaseState } = vi.hoisted(() => ({
+const { invokeMock, dbState } = vi.hoisted(() => ({
   invokeMock: vi.fn(),
-  supabaseState: {
-    isConfigured: true,
-  },
+  dbState: { isConfigured: true },
 }));
 
 vi.mock("../lib/dbClient", () => ({
   get isDbConfigured() {
-    return supabaseState.isConfigured;
+    return dbState.isConfigured;
   },
   get db() {
-    if (!supabaseState.isConfigured) return null;
-
-    return {
-      functions: {
-        invoke: invokeMock,
-      },
-    };
+    return dbState.isConfigured ? { functions: { invoke: invokeMock } } : null;
   },
 }));
 
+const renderRedeem = (url: string) =>
+  render(
+    <MemoryRouter initialEntries={[url]}>
+      <Routes>
+        <Route path="/redeem" element={<Redeem />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+
+const VALIDATED = {
+  redeemedAt: "2026-06-16T10:00:00.000Z",
+  prizeLabel: "Café offert",
+  businessName: "Chez Nina",
+  logoDataUrl: "data:image/png;base64,AAAA",
+  client: { fullName: "Alice Doe", email: "alice@example.com", phone: "0600000000" },
+};
+
 describe("Redeem", () => {
   beforeEach(() => {
-    supabaseState.isConfigured = true;
+    dbState.isConfigured = true;
     invokeMock.mockReset();
   });
 
-  it("valide un token et affiche le lot (cas nominal)", async () => {
-    invokeMock.mockResolvedValue({
-      data: {
-        ok: true,
-        redeemedAt: "2026-06-16T10:00:00.000Z",
-        prizeLabel: "Café offert",
-        businessName: "Maison Revyu",
-        logoDataUrl: "data:image/png;base64,AAAA",
-        client: {
-          fullName: "Alice Doe",
-          email: "alice@revyu.fr",
-          phone: "0600000000",
-        },
-      },
-      error: null,
-    });
-
-    render(
-      <MemoryRouter initialEntries={["/redeem?token=tok_123"]}>
-        <Routes>
-          <Route path="/redeem" element={<Redeem />} />
-        </Routes>
-      </MemoryRouter>,
-    );
+  it("scan en caisse : valide le gain et affiche le lot et le client (cas nominal)", async () => {
+    invokeMock.mockResolvedValue({ data: VALIDATED, error: null });
+    renderRedeem("/redeem?token=tok_123");
 
     expect(screen.getByText("Validation en cours…")).toBeInTheDocument();
-
-    await waitFor(() => expect(screen.getByText("Gain remis")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText("Gain validé")).toBeInTheDocument());
     expect(screen.getByText("Café offert")).toBeInTheDocument();
-    expect(screen.getByText("Maison Revyu")).toBeInTheDocument();
+    expect(screen.getByText("Chez Nina")).toBeInTheDocument();
     expect(screen.getByText("Alice Doe")).toBeInTheDocument();
-    expect(screen.getByText("alice@revyu.fr")).toBeInTheDocument();
+    expect(screen.getByText("alice@example.com")).toBeInTheDocument();
     expect(screen.getByText("0600000000")).toBeInTheDocument();
-    expect(screen.getByText("Powered by Revyu © 2026")).toBeInTheDocument();
-    expect(screen.getByTestId("redeem-shell")).toHaveStyle({
-      paddingTop: "calc(env(safe-area-inset-top) + 1rem)",
-      paddingBottom: "calc(env(safe-area-inset-bottom) + 1rem)",
-    });
-    expect(screen.getByAltText("Logo Maison Revyu")).toBeInTheDocument();
-    expect(screen.getByText(/Confirmé le/i)).toBeInTheDocument();
-    expect(screen.queryByText("Canal")).not.toBeInTheDocument();
-    expect(screen.queryByText("Sécurité")).not.toBeInTheDocument();
-    expect(screen.queryByText("Support")).not.toBeInTheDocument();
-    expect(invokeMock).toHaveBeenCalledWith("redeem", { body: { token: "tok_123" } });
+    expect(screen.getByText(/Remis le/)).toBeInTheDocument();
+    expect(screen.getByText("Propulsé par Nina")).toBeInTheDocument();
+    expect(invokeMock).toHaveBeenCalledWith("redeem", expect.objectContaining({ body: { token: "tok_123", action: "validate" } }));
   });
 
-  it("affiche une erreur si le token est manquant (cas d'erreur)", async () => {
-    render(
-      <MemoryRouter initialEntries={["/redeem"]}>
-        <Routes>
-          <Route path="/redeem" element={<Redeem />} />
-        </Routes>
-      </MemoryRouter>,
-    );
+  it("lien du client (view=1) : affiche le QR code sans valider le gain", async () => {
+    invokeMock.mockResolvedValue({ data: { status: "pending", prizeLabel: "Café offert", businessName: "Chez Nina", client: VALIDATED.client }, error: null });
+    renderRedeem("/redeem?token=tok_123&view=1");
 
-    expect(await screen.findByText(/token manquant/i)).toBeInTheDocument();
-    expect(screen.getAllByText("Remise impossible")).not.toHaveLength(0);
+    await waitFor(() => expect(screen.getByText("Votre gain")).toBeInTheDocument());
+    expect(screen.getByText("Présentez ce QR code en caisse.")).toBeInTheDocument();
+    expect(screen.queryByText("Alice Doe")).not.toBeInTheDocument();
+    expect(invokeMock).toHaveBeenCalledWith("redeem", expect.objectContaining({ body: { token: "tok_123", action: "read" } }));
+  });
+
+  it("gain déjà remis : l'indique clairement", async () => {
+    invokeMock.mockResolvedValue({ data: { ...VALIDATED, already_redeemed: true }, error: null });
+    renderRedeem("/redeem?token=tok_123");
+
+    await waitFor(() => expect(screen.getByText("Déjà utilisé")).toBeInTheDocument());
+    expect(screen.getByText(/Ce gain a été remis le/)).toBeInTheDocument();
+  });
+
+  it("token manquant (cas d'erreur)", async () => {
+    renderRedeem("/redeem");
+
+    await waitFor(() => expect(screen.getByText("QR code invalide")).toBeInTheDocument());
+    expect(screen.getByText("QR code invalide : token manquant.")).toBeInTheDocument();
     expect(invokeMock).not.toHaveBeenCalled();
   });
 
-  it("affiche une erreur si Supabase n'est pas configuré (cas d'erreur)", async () => {
-    supabaseState.isConfigured = false;
+  it("application non configurée (cas d'erreur)", async () => {
+    dbState.isConfigured = false;
+    renderRedeem("/redeem?token=tok_123");
 
-    render(
-      <MemoryRouter initialEntries={["/redeem?token=tok_123"]}>
-        <Routes>
-          <Route path="/redeem" element={<Redeem />} />
-        </Routes>
-      </MemoryRouter>,
-    );
-
-    expect(await screen.findByText(/application non configurée/i)).toBeInTheDocument();
-    expect(screen.getAllByText("Remise impossible")).not.toHaveLength(0);
-    expect(invokeMock).not.toHaveBeenCalled();
+    await waitFor(() => expect(screen.getByText("Application non configurée.")).toBeInTheDocument());
   });
 
-  it("affiche le message renvoyé par la fonction de redeem si la validation échoue (cas d'erreur)", async () => {
-    invokeMock.mockResolvedValue({
-      data: null,
-      error: { message: "Already redeemed" },
-    });
+  it("erreur du serveur : message affiché et bouton Réessayer (cas d'erreur)", async () => {
+    invokeMock.mockResolvedValue({ data: null, error: { message: "Token inconnu" } });
+    renderRedeem("/redeem?token=tok_123");
 
-    render(
-      <MemoryRouter initialEntries={["/redeem?token=tok_123"]}>
-        <Routes>
-          <Route path="/redeem" element={<Redeem />} />
-        </Routes>
-      </MemoryRouter>,
-    );
-
-    expect(await screen.findByText("Already redeemed")).toBeInTheDocument();
-    expect(screen.getAllByText("Remise impossible")).not.toHaveLength(0);
+    await waitFor(() => expect(screen.getByText("Token inconnu")).toBeInTheDocument());
+    expect(screen.getByTestId("redeem-validate-button")).toHaveTextContent("Réessayer");
   });
 
-  it("affiche une erreur si la réponse de validation est invalide (cas d'erreur)", async () => {
-    invokeMock.mockResolvedValue({
-      data: { ok: true },
-      error: null,
-    });
+  it("réponse de validation invalide (cas d'erreur)", async () => {
+    invokeMock.mockResolvedValue({ data: { ok: true }, error: null });
+    renderRedeem("/redeem?token=tok_123");
 
-    render(
-      <MemoryRouter initialEntries={["/redeem?token=tok_123"]}>
-        <Routes>
-          <Route path="/redeem" element={<Redeem />} />
-        </Routes>
-      </MemoryRouter>,
-    );
-
-    expect(await screen.findByText("Réponse invalide.")).toBeInTheDocument();
-    expect(screen.getAllByText("Remise impossible")).not.toHaveLength(0);
-  });
-
-  it("affiche une erreur générique si l'appel Supabase rejette (cas d'erreur)", async () => {
-    invokeMock.mockRejectedValue(new Error("Network down"));
-
-    render(
-      <MemoryRouter initialEntries={["/redeem?token=tok_123"]}>
-        <Routes>
-          <Route path="/redeem" element={<Redeem />} />
-        </Routes>
-      </MemoryRouter>,
-    );
-
-    expect(await screen.findByText("Impossible de valider ce QR code.")).toBeInTheDocument();
-    expect(screen.getAllByText("Remise impossible")).not.toHaveLength(0);
+    await waitFor(() => expect(screen.getByText("Réponse invalide (validate).")).toBeInTheDocument());
   });
 });

@@ -16,7 +16,7 @@ const GAMES_STORAGE_KEY = "revyu.games.v1";
 const SELECTED_GAME_ID_KEY = "revyu.games.selectedId";
 
 describe("LoyaltyPerformance", () => {
-  it("affiche le titre de page 'Accueil & performance'", () => {
+  it("affiche le titre de page « Vue d'ensemble »", () => {
     render(
       <ThemeProvider>
         <MemoryRouter initialEntries={["/loyalty/performance"]}>
@@ -27,7 +27,7 @@ describe("LoyaltyPerformance", () => {
       </ThemeProvider>,
     );
 
-    expect(screen.getByRole("heading", { name: "Accueil & performance" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Vue d'ensemble" })).toBeInTheDocument();
   });
 
   it("tolère un JSON invalide dans revyu.actions.enabled.v1 et affiche quand même le titre", () => {
@@ -43,7 +43,7 @@ describe("LoyaltyPerformance", () => {
       </ThemeProvider>,
     );
 
-    expect(screen.getByRole("heading", { name: "Accueil & performance" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Vue d'ensemble" })).toBeInTheDocument();
     // fallback => "google" doit être disponible
     expect(screen.getByText("Avis Google")).toBeInTheDocument();
   });

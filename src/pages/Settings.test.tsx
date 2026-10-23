@@ -120,13 +120,13 @@ describe("Settings", () => {
     vi.restoreAllMocks();
   });
 
-  it("pré-remplit le profil Supabase et charge le snapshot billing (cas nominal)", async () => {
+  it("pré-remplit le profil et charge l'abonnement (cas nominal)", async () => {
     await renderSettings();
 
     await waitFor(() => expect(screen.getByLabelText("Nom complet")).toHaveValue("Alice Doe"));
-    expect(screen.getByAltText("Avatar du compte")).toBeInTheDocument();
+    expect(screen.getByAltText("Profil administrateur")).toBeInTheDocument();
     expect(screen.getAllByText("Abonnement actif").length).toBeGreaterThan(0);
-    expect(screen.getByRole("group", { name: "Changer d’abonnement" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: /Gérer l'abonnement/ })).toBeInTheDocument();
   });
 
   it("pré-remplit uniquement le nom si aucun nom n'est présent dans les metadata (cas d'erreur)", async () => {
@@ -141,50 +141,31 @@ describe("Settings", () => {
     await waitFor(() => expect(screen.getByLabelText("Nom complet")).toHaveValue(""));
   });
 
-  it("affiche les actions d'abonnement en français et garde les boutons au style normal-case", async () => {
+  it("affiche l'offre en cours et le statut de l'abonnement", async () => {
     await renderSettings();
 
-    expect(await screen.findByText("Abonnement Stripe")).toBeInTheDocument();
+    expect(await screen.findByTestId("settings-current-offer")).toHaveTextContent("Premium Revyu");
     expect(screen.getByTestId("settings-billing-status")).toHaveTextContent("Abonnement actif");
-    const group = screen.getByRole("group", { name: "Changer d’abonnement" });
-    expect(within(group).getByRole("button", { name: "Premium annuel" })).toBeInTheDocument();
-
-    const actionButtons = [
-      screen.getByRole("button", { name: "Enregistrer les modifications" }),
-      screen.getByRole("button", { name: "Changer d’abonnement" }),
-      screen.getByRole("button", { name: "Mettre à jour le mot de passe" }),
-    ];
-
-    actionButtons.forEach((button) => {
-      expect(button).toHaveClass("app-shell-button", "normal-case");
-    });
   });
 
-  it("propose des boutons Téléverser / Retirer sous l'avatar avec email éditable", async () => {
+  it("propose Téléverser / Retirer pour l'avatar ; l'e-mail actuel est en lecture seule", async () => {
     const user = userEvent.setup();
     await renderSettings();
 
-    const uploadLabel = screen.getByText((_, node) => {
-      if (!node || node.nodeName !== "LABEL") return false;
-      return /Téléverser/.test(node.textContent ?? "");
-    });
+    const uploadLabel = screen.getByText((_, node) => node?.nodeName === "LABEL" && /Téléverser/.test(node.textContent ?? ""));
     expect(uploadLabel).toBeInTheDocument();
-
     expect(screen.getByLabelText("Nom complet")).toHaveValue("Alice Doe");
-    const emailInput = screen.getByLabelText("Adresse e-mail");
-    expect(emailInput).toHaveValue("alice@example.com");
-    await user.clear(emailInput);
-    await user.type(emailInput, "nouveau@example.com");
-    expect(emailInput).toHaveValue("nouveau@example.com");
+    expect(screen.getByLabelText("Adresse e-mail")).toHaveAttribute("readonly");
+    expect(screen.getByLabelText("Adresse e-mail")).toHaveValue("alice@example.com");
 
     const removeButton = screen.getByRole("button", { name: "Retirer" });
     expect(removeButton).not.toBeDisabled();
     await user.click(removeButton);
-    expect(screen.queryByAltText("Avatar du compte")).not.toBeInTheDocument();
+    expect(screen.queryByAltText("Profil administrateur")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Retirer" })).toBeDisabled();
   });
 
-  it("ouvre le portail client Stripe quand on clique sur 'Changer d'abonnement' (cas nominal)", async () => {
+  it("ouvre le portail client Stripe via « Gérer l'abonnement » (cas nominal)", async () => {
     const assignMock = vi.fn();
     Object.defineProperty(window, "location", {
       configurable: true,
@@ -195,46 +176,38 @@ describe("Settings", () => {
     const user = userEvent.setup();
     await renderSettings();
 
-    await user.click(await screen.findByRole("button", { name: "Changer d’abonnement" }));
+    await user.click(await screen.findByRole("button", { name: /Gérer l'abonnement/ }));
 
     expect(billing.createCustomerPortalSession).toHaveBeenCalledWith("access-token-123", { returnPath: "/settings" });
     expect(assignMock).toHaveBeenCalledWith("https://billing.stripe.com/p/session/test_123");
   });
 
-  it("n'autorise pas la rétrogradation vers l'essai gratuit quand l'abonnement est mensuel", async () => {
-    await renderSettings();
+  it("sans client Stripe : « Choisir un forfait » propose les formules payantes, sans l'essai", async () => {
+    const user = userEvent.setup();
+    await renderSettings({ billingOverrides: { stripeCustomerId: null, subscriptionStatus: "trialing", billingInterval: null, currentPeriodEnd: "2099-01-01T00:00:00.000Z" } });
 
-    const group = await screen.findByRole("group", { name: "Changer d’abonnement" });
-    expect(within(group).queryByRole("button", { name: /Essai gratuit/i })).not.toBeInTheDocument();
-    expect(within(group).getByRole("button", { name: "Premium mensuel" })).toBeInTheDocument();
-    expect(within(group).getByRole("button", { name: "Premium annuel" })).toBeInTheDocument();
+    await user.click(await screen.findByRole("button", { name: /Choisir un forfait/ }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("Starter mensuel")).toBeInTheDocument();
+    expect(within(dialog).getByText("Pro annuel")).toBeInTheDocument();
+    expect(within(dialog).queryByText(/Essai gratuit/)).not.toBeInTheDocument();
   });
 
-  it("affiche uniquement le plan annuel quand l'abonnement courant est annuel", async () => {
-    await renderSettings({
-      billingOverrides: {
-        billingInterval: "year",
-      },
+  it("choisir une formule ouvre Stripe Checkout", async () => {
+    const assignMock = vi.fn();
+    Object.defineProperty(window, "location", {
+      configurable: true,
+      value: { ...window.location, assign: assignMock },
     });
+    const billing = await getBillingMocks();
+    const user = userEvent.setup();
+    await renderSettings({ billingOverrides: { stripeCustomerId: null, subscriptionStatus: "trialing", billingInterval: null, currentPeriodEnd: "2099-01-01T00:00:00.000Z" } });
 
-    const group = await screen.findByRole("group", { name: "Changer d’abonnement" });
-    expect(within(group).queryByRole("button", { name: "Premium mensuel" })).not.toBeInTheDocument();
-    expect(within(group).queryByRole("button", { name: /Essai gratuit/i })).not.toBeInTheDocument();
-    expect(within(group).getByRole("button", { name: "Premium annuel" })).toBeInTheDocument();
-  });
+    await user.click(await screen.findByRole("button", { name: /Choisir un forfait/ }));
+    await user.click(within(await screen.findByRole("dialog")).getByText("Pro mensuel"));
 
-  it("propose les 3 plans pendant l'essai (cas nominal)", async () => {
-    await renderSettings({
-      billingOverrides: {
-        billingInterval: null,
-        subscriptionStatus: "trialing",
-      },
-    });
-
-    const group = await screen.findByRole("group", { name: "Changer d’abonnement" });
-    expect(within(group).getByRole("button", { name: /Essai gratuit/i })).toBeInTheDocument();
-    expect(within(group).getByRole("button", { name: "Premium mensuel" })).toBeInTheDocument();
-    expect(within(group).getByRole("button", { name: "Premium annuel" })).toBeInTheDocument();
+    await waitFor(() => expect(billing.createCheckoutSession).toHaveBeenCalledWith("access-token-123", expect.objectContaining({ returnPath: "/settings" })));
+    expect(assignMock).toHaveBeenCalledWith("https://checkout.stripe.com/c/pay/cs_123");
   });
 
   it("permet de supprimer la photo de profil via le bouton Retirer (cas nominal)", async () => {
@@ -355,7 +328,7 @@ describe("Settings", () => {
 
     expect(screen.queryByRole("heading", { name: "Sécurité du mot de passe" })).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Définir un mot de passe" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Définir un mot de passe" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Enregistrer le mot de passe" })).toBeInTheDocument();
   });
 
   it("définit le mot de passe via db.auth.updateUser pour un utilisateur Google (cas nominal)", async () => {
@@ -368,7 +341,7 @@ describe("Settings", () => {
 
     await renderSettings({ asSocialUser: true });
 
-    await user.click(screen.getByRole("button", { name: "Définir un mot de passe" }));
+    await user.click(screen.getByRole("button", { name: "Enregistrer le mot de passe" }));
 
     await user.type(await screen.findByTestId("settings-social-password"), "ValidPass1");
     await user.type(screen.getByTestId("settings-social-password-confirm"), "ValidPass1");
@@ -391,7 +364,7 @@ describe("Settings", () => {
     );
 
     await renderSettings({ asSocialUser: true });
-    await user.click(screen.getByRole("button", { name: "Définir un mot de passe" }));
+    await user.click(screen.getByRole("button", { name: "Enregistrer le mot de passe" }));
 
     await user.type(await screen.findByTestId("settings-social-password"), "short");
     await user.type(screen.getByTestId("settings-social-password-confirm"), "short");
