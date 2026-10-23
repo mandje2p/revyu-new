@@ -4,6 +4,7 @@ import {
   ChevronLeftIcon,
   ChevronRightIcon,
   HeadsetIcon,
+  ReceiptIcon,
   HelpCircleIcon,
   LayoutDashboardIcon,
   LogOutIcon,
@@ -128,6 +129,7 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
         { icon: PrinterIcon, label: "Flyer", path: "/flyers", proBadge: planBadge?.tier !== "pro" },
         { icon: UserIcon, label: t('nav.users'), path: "/users" },
         { icon: Building2Icon, label: t('nav.business'), path: "/business" },
+        { icon: ReceiptIcon, label: "Factures", path: "/invoices" },
         // Support prioritaire WhatsApp : réservé aux abonnés Pro.
         ...(planBadge?.tier === "pro" ? [{ icon: HeadsetIcon, label: "Service client", path: "/support" }] : []),
         { icon: HelpCircleIcon, label: t('nav.faq'), path: "/faq" },

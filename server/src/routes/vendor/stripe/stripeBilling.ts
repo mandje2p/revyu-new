@@ -800,3 +800,39 @@ export async function syncLatestSubscriptionForOrg(orgId: string): Promise<{ syn
   await refreshSubscriptionFromStripe(orgId, readString(latest.id)!);
   return { synced: true };
 }
+
+export type PaidInvoice = {
+  id: string;
+  number: string | null;
+  paidAt: string | null;
+  amountCents: number;
+  currency: string;
+  description: string | null;
+  hostedUrl: string | null;
+  pdfUrl: string | null;
+};
+
+/** Factures payées d'un client Stripe, de la plus récente à la plus ancienne (100 au plus). */
+export async function listPaidInvoices(customerId: string): Promise<PaidInvoice[]> {
+  const result = await stripeApiGet<{ data?: Array<Record<string, unknown>> }>(
+    `/invoices?customer=${encodeURIComponent(customerId)}&status=paid&limit=100`,
+  );
+  return (result.data ?? [])
+    .map((invoice) => {
+      const transitions = toObject(invoice.status_transitions);
+      const lines = toObject(invoice.lines);
+      const firstLine = toObject(Array.isArray(lines?.data) ? (lines!.data as unknown[])[0] : null);
+      return {
+        id: readString(invoice.id) ?? "",
+        number: readString(invoice.number),
+        paidAt: readUnixTimestampAsIso(transitions?.paid_at) ?? readUnixTimestampAsIso(invoice.created),
+        amountCents: readNumber(invoice.amount_paid) ?? 0,
+        currency: readString(invoice.currency) ?? "aed",
+        description: readString(firstLine?.description) ?? readString(invoice.description),
+        hostedUrl: readString(invoice.hosted_invoice_url),
+        pdfUrl: readString(invoice.invoice_pdf),
+      };
+    })
+    .filter((invoice) => invoice.id)
+    .sort((a, b) => (b.paidAt ?? "").localeCompare(a.paidAt ?? ""));
+}

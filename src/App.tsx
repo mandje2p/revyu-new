@@ -36,6 +36,7 @@ import { SuperAdminDashboard } from "./pages/SuperAdminDashboard";
 import { SuperAdminUsers } from "./pages/SuperAdminUsers";
 import { SuperAdminAccount } from "./pages/SuperAdminAccount";
 import { CustomerService } from "./pages/CustomerService";
+import { Invoices } from "./pages/Invoices";
 import { SuperAdminProspection } from "./pages/SuperAdminProspection";
 import { SuperAdminFlyers } from "./pages/SuperAdminFlyers";
 import { AdminDashboardDemo } from "./pages/AdminDashboardDemo";
@@ -214,6 +215,7 @@ function App() {
                 <Route path="/account" element={<Account />} />
                 <Route path="/faq" element={<FAQ />} />
                 <Route path="/support" element={<CustomerService />} />
+                <Route path="/invoices" element={<Invoices />} />
                 <Route path="/settings" element={<Settings />} />
               </Route>
             </Routes>

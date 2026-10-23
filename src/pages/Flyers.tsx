@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import QRCode from "qrcode";
-import { AlertCircleIcon, CheckIcon, LockIcon, SparklesIcon, ChevronLeftIcon, ChevronRightIcon, MinusIcon, PlusIcon, SendIcon } from "lucide-react";
+import { AlertCircleIcon, CheckIcon, LockIcon, SparklesIcon, ChevronLeftIcon, ChevronRightIcon, MinusIcon, PlusIcon, SendIcon, UploadIcon } from "lucide-react";
 import { Button, Card, CardTitle, Field, Input, NinaPage, PageHeader, Tag, ninaButtonClasses } from "../components/nina";
 import { useToast } from "../components/Toast";
 import { FlyerVisual } from "../components/flyers/FlyerVisual";
@@ -12,6 +12,7 @@ import { db, isDbConfigured } from "../lib/dbClient";
 import { loadSelectedGameSnapshot, syncSnapshotToLocalStorage } from "../lib/adminGame";
 import { loadOrgBusinessConfigsForOrg } from "../lib/orgConfigs";
 import { resolvePlayLink } from "../lib/playLink";
+import { FLYER_LOGO_ACCEPT, FLYER_LOGO_MAX_BYTES, loadFlyerLogo, saveFlyerLogo } from "../lib/flyerLogo";
 import {
   DESIGNS,
   FREE_INTERIOR_QUANTITY,
@@ -78,7 +79,10 @@ export const Flyers = (): JSX.Element => {
   const [quantity, setQuantity] = useState(FREE_INTERIOR_QUANTITY);
   const [deliveryAddress, setDeliveryAddress] = useState("");
   const [contactPhone, setContactPhone] = useState("");
+  // Logo du flyer : téléversé ici, distinct du logo du jeu (centre de la roue).
   const [logoDataUrl, setLogoDataUrl] = useState<string | null>(null);
+  const [orgId, setOrgId] = useState<string | null>(null);
+  const [isSavingLogo, setIsSavingLogo] = useState(false);
   const [businessName, setBusinessName] = useState<string | null>(null);
   const [playUrl, setPlayUrl] = useState(() => resolvePlayLink());
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
@@ -97,7 +101,10 @@ export const Flyers = (): JSX.Element => {
       if (!snapshot || !isMounted) return;
       syncSnapshotToLocalStorage(window.localStorage, snapshot);
       setPlayUrl(resolvePlayLink());
-      setLogoDataUrl(snapshot.branding.logoDataUrl);
+      setOrgId(snapshot.orgId);
+      const flyerLogo = await loadFlyerLogo(db, snapshot.orgId).catch(() => null);
+      if (!isMounted) return;
+      setLogoDataUrl(flyerLogo);
       const business = await loadOrgBusinessConfigsForOrg(db, snapshot.orgId).catch(() => null);
       if (!isMounted || !business) return;
       setBusinessName(business.name);
@@ -144,13 +151,17 @@ export const Flyers = (): JSX.Element => {
       ["Support", `${SUPPORTS[support].title} · ${SUPPORTS[support].material}`],
       ["Design", designName(design)],
       ["Quantité", `${quantity} ${SUPPORTS[support].quantityLabel}${freeQuantity ? ` · dont ${freeQuantity} offerts` : ""}`],
-      ["Logo", logoDataUrl ? "Logo de votre personnalisation" : "Aucun logo"],
+      ["Logo", logoDataUrl ? "Logo du flyer" : "Aucun logo"],
     ],
     [support, design, quantity, freeQuantity, logoDataUrl],
   );
 
   const handleSubmit = async () => {
     setError(null);
+    if (!logoDataUrl) {
+      setError("Ajoutez le logo de votre flyer avant de commander.");
+      return;
+    }
     if (!deliveryAddress.trim()) {
       setError("Indiquez l'adresse de livraison.");
       return;
@@ -166,6 +177,39 @@ export const Flyers = (): JSX.Element => {
     } finally {
       setIsSubmitting(false);
     }
+  };
+
+  const updateFlyerLogo = async (next: string | null) => {
+    if (!orgId || !db) {
+      pushToast({ tone: "error", message: "Établissement introuvable : rechargez la page." });
+      return;
+    }
+    setIsSavingLogo(true);
+    const ok = await saveFlyerLogo(db, orgId, next).catch(() => false);
+    setIsSavingLogo(false);
+    if (!ok) {
+      pushToast({ tone: "error", message: "Impossible d'enregistrer le logo. Réessayez." });
+      return;
+    }
+    setLogoDataUrl(next);
+    pushToast({ tone: "success", message: next ? "Logo du flyer enregistré." : "Logo du flyer retiré." });
+  };
+
+  const handleLogoFile = (file: File | undefined) => {
+    if (!file) return;
+    if (!FLYER_LOGO_ACCEPT.split(",").includes(file.type)) {
+      pushToast({ tone: "error", message: "Format accepté : PNG, JPG, WebP ou SVG." });
+      return;
+    }
+    if (file.size > FLYER_LOGO_MAX_BYTES) {
+      pushToast({ tone: "error", message: "Logo trop lourd : 5 Mo maximum." });
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") void updateFlyerLogo(reader.result);
+    };
+    reader.readAsDataURL(file);
   };
 
   const restart = () => {
@@ -402,6 +446,49 @@ export const Flyers = (): JSX.Element => {
         </Card>
 
         <div {...reveal("flex flex-col gap-4 lg:col-span-5 lg:self-start")}>
+          <Card>
+            <CardTitle className="mb-1">Logo du flyer</CardTitle>
+            <p className="text-[13px] leading-relaxed text-nina-muted">
+              Ce logo est imprimé sur vos flyers et plaques. Il est <span className="font-bold text-nina-ink">différent du logo du jeu</span>{" "}
+              (celui au centre de la roue, dans Jeu &amp; personnalisation) : envoyez ici une version haute définition, idéalement un PNG sur
+              fond transparent ou un SVG.
+            </p>
+            <div className="mt-4 flex items-center gap-4 rounded-[20px] bg-nina-field p-3">
+              <span className="grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-[14px] bg-nina-card">
+                {logoDataUrl ? (
+                  <img src={logoDataUrl} alt="Logo du flyer" className="h-full w-full object-contain p-1.5" />
+                ) : (
+                  <AlertCircleIcon className="h-5 w-5 text-nina-bordeaux" strokeWidth={2.5} />
+                )}
+              </span>
+              <div className="min-w-0 text-[13px]">
+                <div className="font-bold">{logoDataUrl ? "Logo du flyer ajouté" : "Aucun logo de flyer"}</div>
+                <div className="text-nina-muted">PNG, JPG, WebP ou SVG · 5 Mo max</div>
+              </div>
+            </div>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <label className={`${ninaButtonClasses("primary", "sm")} cursor-pointer ${isSavingLogo || isLoading ? "pointer-events-none opacity-60" : ""}`}>
+                <UploadIcon className="h-4 w-4" strokeWidth={2.5} />
+                {logoDataUrl ? "Remplacer" : "Téléverser le logo du flyer"}
+                <input
+                  type="file"
+                  accept={FLYER_LOGO_ACCEPT}
+                  className="sr-only"
+                  aria-label="Logo du flyer"
+                  onChange={(event) => {
+                    handleLogoFile(event.target.files?.[0]);
+                    event.target.value = "";
+                  }}
+                />
+              </label>
+              {logoDataUrl ? (
+                <Button variant="secondary" size="sm" onClick={() => void updateFlyerLogo(null)} disabled={isSavingLogo}>
+                  Retirer
+                </Button>
+              ) : null}
+            </div>
+          </Card>
+
           <Card tone="sand">
             <div className="flex items-center justify-between gap-3">
               <CardTitle className="mb-0">Aperçu</CardTitle>
@@ -412,18 +499,7 @@ export const Flyers = (): JSX.Element => {
             <div className={`mx-auto mt-5 ${isWide(design) ? "w-full" : "w-[62%] sm:w-[66%]"}`}>
               <FlyerVisual design={design} {...visualProps} />
             </div>
-            {!isLoading && !logoDataUrl ? (
-              <div className="mt-5 flex items-start gap-3 rounded-[18px] bg-nina-card px-4 py-3 text-[13px]">
-                <AlertCircleIcon className="mt-0.5 h-4 w-4 shrink-0 text-nina-bordeaux" strokeWidth={2.5} />
-                <div>
-                  <span className="font-bold">Aucun logo pour l'instant.</span> Ajoutez-le dans la personnalisation pour le voir sur
-                  votre support.{" "}
-                  <Link to="/loyalty/customization" className="font-bold text-nina-bordeaux underline">
-                    Ajouter mon logo
-                  </Link>
-                </div>
-              </div>
-            ) : null}
+
             <p className="mt-4 text-[12px] text-nina-muted">Le QR code renvoie vers votre jeu. Rendu final ajusté par notre équipe avant production.</p>
           </Card>
 

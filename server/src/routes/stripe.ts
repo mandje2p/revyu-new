@@ -7,6 +7,7 @@ import {
   createStripePortalSession,
   loadBillingSubscriptionForOrg,
   resolveOrgIdForUser,
+  listPaidInvoices,
   syncCheckoutSessionFromStripe,
   syncLatestSubscriptionForOrg,
   syncStripeWebhookEvent,
@@ -98,6 +99,23 @@ router.post("/stripe-sync", authMiddleware, async (req, res) => {
     const message = error instanceof Error ? error.message : "Impossible de synchroniser la session Stripe.";
     console.error("❌ stripe-sync:", message);
     res.status(/n'appartient pas|invalide/.test(message) ? 403 : 502).json({ error: message });
+  }
+});
+
+// Historique des factures payées de l'établissement (onglet « Factures »).
+router.get("/billing/invoices", authMiddleware, async (req, res) => {
+  try {
+    const user = await loadUser((req as AuthRequest).user!.id);
+    if (!user) return res.status(401).json({ error: "Session invalide ou expirée." });
+    const orgId = await resolveOrgIdForUser(user);
+    if (!orgId) return res.status(500).json({ error: "Impossible de résoudre l'organisation du compte." });
+    const billing = await loadBillingSubscriptionForOrg(orgId).catch(() => null);
+    if (!billing?.stripe_customer_id) return res.json({ invoices: [] });
+    res.json({ invoices: await listPaidInvoices(billing.stripe_customer_id) });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Impossible de charger les factures.";
+    console.error("❌ billing/invoices:", message);
+    res.status(502).json({ error: "Impossible de charger les factures pour le moment." });
   }
 });
 
