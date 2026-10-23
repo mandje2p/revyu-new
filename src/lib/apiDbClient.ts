@@ -10,7 +10,14 @@ import { API_BASE_URL, clearToken, decodeToken, getStoredToken, storeToken } fro
 
 
 export type ApiDbError = { message: string; code?: string; details?: string | null; hint?: string | null };
-export type ApiDbResponse<T = any> = { data: T | null; error: ApiDbError | null; count?: number | null; status?: number };
+/**
+ * Lignes renvoyées par `/api/db` : le schéma vit en base, chaque appel peut préciser son type
+ * (`db.from<MaLigne>("table")`). Même rôle que `SqlRow` côté serveur.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- colonnes dynamiques, typées au point d'usage
+export type DbData = any;
+
+export type ApiDbResponse<T = DbData> = { data: T | null; error: ApiDbError | null; count?: number | null; status?: number };
 
 type Filter = { column: string; op: string; value: unknown };
 type Order = { column: string; ascending?: boolean };
@@ -22,7 +29,7 @@ async function post<T>(path: string, body: unknown): Promise<ApiDbResponse<T>> {
   if (token) headers.Authorization = `Bearer ${token}`;
   try {
     const response = await fetch(`${API_BASE_URL}${path}`, { method: "POST", headers, body: JSON.stringify(body ?? {}) });
-    let payload: any = null;
+    let payload: { data?: unknown; error?: unknown } | null = null;
     try {
       payload = await response.json();
     } catch {
@@ -30,10 +37,10 @@ async function post<T>(path: string, body: unknown): Promise<ApiDbResponse<T>> {
     }
     if (!response.ok) {
       const err = payload?.error;
-      const error: ApiDbError =
-        typeof err === "object" && err !== null
-          ? { message: String(err.message ?? `HTTP ${response.status}`), code: err.code ? String(err.code) : undefined }
-          : { message: typeof err === "string" ? err : `HTTP ${response.status}` };
+      const detail = typeof err === "object" && err !== null ? (err as { message?: unknown; code?: unknown }) : null;
+      const error: ApiDbError = detail
+        ? { message: String(detail.message ?? `HTTP ${response.status}`), code: detail.code ? String(detail.code) : undefined }
+        : { message: typeof err === "string" ? err : `HTTP ${response.status}` };
       return { data: null, error, status: response.status };
     }
     return { data: (payload?.data ?? null) as T, error: null, status: response.status };
@@ -42,7 +49,7 @@ async function post<T>(path: string, body: unknown): Promise<ApiDbResponse<T>> {
   }
 }
 
-class QueryBuilder<T = any> implements PromiseLike<ApiDbResponse<T>> {
+class QueryBuilder<T = DbData> implements PromiseLike<ApiDbResponse<T>> {
   private action: Action = "select";
   private columns = "*";
   private filters: Filter[] = [];
@@ -159,7 +166,7 @@ class QueryBuilder<T = any> implements PromiseLike<ApiDbResponse<T>> {
   }
 
   private async execute(): Promise<ApiDbResponse<T>> {
-    const result = await post<any>("/api/db/query", {
+    const result = await post<DbData>("/api/db/query", {
       table: this.table,
       action: this.action,
       columns: this.columns,
@@ -278,10 +285,10 @@ const auth = {
 
 export function createApiDbClient() {
   return {
-    from<T = any>(table: string) {
+    from<T = DbData>(table: string) {
       return new QueryBuilder<T>(table);
     },
-    rpc<T = any>(fn: string, args?: Record<string, unknown>) {
+    rpc<T = DbData>(fn: string, args?: Record<string, unknown>) {
       return post<T>(`/api/db/rpc/${encodeURIComponent(fn)}`, args ?? {});
     },
     auth,

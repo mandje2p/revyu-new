@@ -66,7 +66,7 @@ function safeTrim(value: unknown): string | null {
  */
 function resolvePlaceId(body: unknown, fallback: string | null): string | null {
   if (body && typeof body === "object") {
-    const placeId = safeTrim((body as any).placeId) ?? safeTrim((body as any).place_id);
+    const placeId = safeTrim((body as Record<string, unknown>).placeId) ?? safeTrim((body as Record<string, unknown>).place_id);
     if (placeId) return placeId;
   }
   return safeTrim(fallback);

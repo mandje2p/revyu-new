@@ -156,6 +156,7 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
     try {
       await logout();
     } catch {
+      // Déconnexion côté API impossible : on quitte quand même la session locale.
     } finally {
       onMobileClose?.();
       navigate(AUTH_ENTRY_PATH, { replace: true });
@@ -181,7 +182,7 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
     { code: 'en', name: 'English', flag: '🇺🇸' },
     { code: 'fr', name: 'Français', flag: '🇫🇷' },
     { code: 'es', name: 'Español', flag: '🇪🇸' },
-  ];
+  ] as const;
 
   /**
    * Applique la langue sélectionnée et ferme le dropdown.
@@ -192,7 +193,7 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
    * @example
    * handleLanguageSelect({ code: "en" });
    */
-  const handleLanguageSelect = (selectedLang: any) => {
+  const handleLanguageSelect = (selectedLang: { code: Parameters<typeof setLanguage>[0] }) => {
     setLanguage(selectedLang.code);
     setShowLanguageDropdown(false);
   };

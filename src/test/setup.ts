@@ -83,7 +83,6 @@ Object.defineProperty(window, "devicePixelRatio", {
 });
 
 if (!HTMLCanvasElement.prototype.getContext) {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   (HTMLCanvasElement.prototype as any).getContext = () => createMock2dContext();
 } else {
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(() => createMock2dContext() as any);

@@ -268,6 +268,9 @@ export const Onboarding = (): JSX.Element => {
       console.error("Synchronisation Stripe au retour :", syncError),
     );
   }, [session?.access_token, stripeCallbackStatus, stripeSessionId]);
+  // Lu par l'effet de chargement sans le relancer quand la session se rafraîchit.
+  const syncStripeReturnRef = React.useRef(syncStripeReturn);
+  syncStripeReturnRef.current = syncStripeReturn;
   const [context, setContext] = React.useState<OnboardingContext | null>(null);
   const [draft, setDraft] = React.useState<OnboardingDraft | null>(null);
   const [stepIndex, setStepIndex] = React.useState(0);
@@ -340,8 +343,9 @@ export const Onboarding = (): JSX.Element => {
           } else if (firstIncompleteStepIndex >= 4) {
             nextStepIndex = 5;
           }
-          if (!isBillingConfirmed) await syncStripeReturn();
-      const billingSync = await loadOnboardingBillingSnapshotWithRetry(dataClient, user, [0]);
+          // Retour de Stripe : relit le paiement chez Stripe sans attendre le webhook.
+          await syncStripeReturnRef.current();
+          const billingSync = await loadOnboardingBillingSnapshotWithRetry(dataClient, user, [0]);
           nextBillingConfirmed = billingSync.isReady;
         }
 
@@ -568,6 +572,7 @@ export const Onboarding = (): JSX.Element => {
         throw new Error("Sélectionnez un plan puis cliquez sur Valider pour finaliser votre activation.");
       }
 
+      if (!isBillingConfirmed) await syncStripeReturn();
       const billingSync = await loadOnboardingBillingSnapshotWithRetry(
         db,
         user,

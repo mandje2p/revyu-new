@@ -505,10 +505,13 @@ export const LoyaltyActions = (): JSX.Element => {
     setIsModalOpen(true);
   };
 
+  // Lien « ?addAction=1 » : ouvre la modale d'ajout (sans se relancer quand openModal change).
+  const openModalRef = useRef(openModal);
+  openModalRef.current = openModal;
   useEffect(() => {
     const shouldOpen = searchParams.get("addAction") === "1";
     if (!shouldOpen) return;
-    openModal();
+    openModalRef.current();
   }, [searchParams]);
 
   /**

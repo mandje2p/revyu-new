@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { query, queryOne } from "../lib/db.js";
+import { query, queryOne, type SqlRow } from "../lib/db.js";
 import { authMiddleware, AuthRequest } from "../middleware/auth.js";
 import { randomUUID } from "crypto";
 
@@ -18,7 +18,7 @@ router.post("/:gameId/spins", async (req, res) => {
     // Verify game exists
     const game = await queryOne("SELECT id, org_id FROM games WHERE id = ? AND is_active = true", [
       gameId,
-    ]) as any;
+    ]);
 
     if (!game) {
       return res.status(404).json({ error: "Game not found" });
@@ -46,7 +46,7 @@ router.post("/:gameId/spins", async (req, res) => {
       const prizes = (await query(
         "SELECT id FROM prizes WHERE game_id = ? AND is_active = true ORDER BY position ASC, created_at ASC, id ASC",
         [gameId]
-      )) as any[];
+      ));
 
       if (prizes && prizes[prize_index]) {
         const prizeId = prizes[prize_index].id;
@@ -101,16 +101,16 @@ router.get("/:gameId/spins", authMiddleware, async (req, res) => {
        ORDER BY s.created_at DESC
        LIMIT ? OFFSET ?`,
       [gameId, parseInt(limit as string) || 50, parseInt(offset as string) || 0]
-    )) as any[];
+    ));
 
     // Get total count
     const countResult = await queryOne(
       "SELECT COUNT(*) as total FROM spins WHERE game_id = ?",
       [gameId]
-    ) as any;
+    );
 
     res.json({
-      spins: (spins || []).map((spin: any) => ({
+      spins: (spins || []).map((spin: SqlRow) => ({
         id: spin.id,
         gameId: spin.game_id,
         playerId: spin.player_id,

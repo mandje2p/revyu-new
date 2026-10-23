@@ -11,7 +11,8 @@ app.listen(PORT, async () => {
     console.log(`✅ MySQL connected (${process.env.DB_HOST}/${process.env.DB_NAME})`);
     await ensureReady();
     console.log("✅ Schema up to date");
-  } catch (err: any) {
-    console.error(`❌ MySQL connection failed (${process.env.DB_HOST}):`, err?.code || err?.message);
+  } catch (err) {
+    const e = err as { code?: string; message?: string };
+    console.error(`❌ MySQL connection failed (${process.env.DB_HOST}):`, e?.code || e?.message);
   }
 });

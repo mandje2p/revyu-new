@@ -23,7 +23,7 @@ import { ensureDefaultOrgForUser } from "../lib/org";
 import { clearGamesStorage, ensureDefaultGameForOrg, seedGamesStorage } from "../lib/gamesBootstrap";
 import { resolveLegacyOnboardingCompletion } from "../lib/onboarding";
 import { sendVerificationEmailOnce } from "../lib/verificationEmail";
-import { db } from "../lib/dbClient";
+import { db, type AuthUser } from "../lib/dbClient";
 
 /**
  * Contrat exposé par le contexte d'authentification (session, utilisateur et actions).
@@ -297,7 +297,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }): JSX.Element
       if (!nextProfile.role) nextProfile.role = "user";
 
       if (!nextProfile.onboarding_completed_at && typeof window !== "undefined") {
-        const legacyCompletion = await resolveLegacyOnboardingCompletion(db, { id: user.id, email: user.email } as any, window.localStorage).catch(
+        const legacyCompletion = await resolveLegacyOnboardingCompletion(db, { id: user.id, email: user.email } satisfies AuthUser, window.localStorage).catch(
           () => ({ isConfigured: false, completedAt: null }),
         );
         if (legacyCompletion.isConfigured) {
@@ -340,7 +340,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }): JSX.Element
     if (!user?.id) return;
     if (ensureOrgForUserIdRef.current === user.id) return;
     ensureOrgForUserIdRef.current = user.id;
-    const currentUser = { id: user.id, email: user.email } as any;
+    const currentUser: AuthUser = { id: user.id, email: user.email };
     const userId = user.id;
     const markReady = () =>
       setWorkspaceReadyIds((ids) => (ids.has(userId) ? ids : new Set(ids).add(userId)));
@@ -369,7 +369,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }): JSX.Element
         window.clearTimeout(safetyTimer);
         markReady();
       });
-  }, [user?.id]);
+  }, [user?.id, user?.email]);
 
   /**
    * Authentifie un utilisateur avec email/mot de passe (API).
@@ -522,6 +522,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }): JSX.Element
       forgotPassword,
       refreshProfile,
     }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `session` est recréé à chaque rendu : le jeton suffit à le suivre.
     [user, session?.access_token, profile, isLoading, isProfileLoading, workspaceReadyIds, refreshProfile],
   );
 

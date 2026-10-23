@@ -33,7 +33,7 @@ function safeTrim(value: unknown): string | null {
 
 function resolveQuery(body: unknown): string | null {
   if (!body || typeof body !== "object") return null;
-  return safeTrim((body as any).query);
+  return safeTrim((body as Record<string, unknown>).query);
 }
 
 export default async function handler(req: ApiRequest, res: ApiResponse): Promise<void> {
@@ -82,7 +82,10 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
       // Remonte le message de Google (clé restreinte, API non activée…) pour faciliter le diagnostic.
       const detail = await response
         .json()
-        .then((body: any) => (typeof body?.error?.message === "string" ? body.error.message : null))
+        .then((body: unknown) => {
+            const message = (body as { error?: { message?: unknown } } | null)?.error?.message;
+            return typeof message === "string" ? message : null;
+          })
         .catch(() => null);
       console.error("❌ google-places-search:", response.status, detail);
       res.status(502).json({ error: `Google Places API error (HTTP ${response.status})${detail ? ` : ${detail}` : ""}` });

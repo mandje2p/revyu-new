@@ -1,4 +1,4 @@
-import { Router } from "express";
+import { Router, type Response } from "express";
 import { randomUUID } from "crypto";
 import { query, queryOne } from "../lib/db.js";
 import { verifyToken } from "../middleware/auth.js";
@@ -384,7 +384,7 @@ function getUserId(authorization: string | undefined): string | null {
   return verifyToken(token)?.id ?? null;
 }
 
-function sendError(res: any, err: unknown) {
+function sendError(res: Response, err: unknown) {
   if (err instanceof DbError) {
     return res.status(err.status).json({ error: { message: err.message, code: err.code } });
   }

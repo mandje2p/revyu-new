@@ -1554,7 +1554,9 @@ export const LanguageProvider: React.FC<{ children: ReactNode }> = ({ children }
   useEffect(() => {
     try {
       localStorage.setItem(LANGUAGE_STORAGE_KEY, language);
-    } catch {}
+    } catch {
+      // Stockage indisponible (navigation privée) : la langue reste valable pour la session.
+    }
   }, [language]);
 
   const t = (key: string, params?: Record<string, string | number>): string => {

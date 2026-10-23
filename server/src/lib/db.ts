@@ -16,27 +16,42 @@ const pool = mysql.createPool({
   charset: "utf8mb4",
 });
 
-pool.on("error" as any, (err: any) => {
-  console.error("❌ MySQL Pool Error:", err?.message || err);
+(pool as unknown as { on(event: "error", listener: (err: unknown) => void): void }).on("error", (err) => {
+  console.error("❌ MySQL Pool Error:", err instanceof Error ? err.message : err);
 });
 
-export async function query(sql: string, values?: any[]) {
+/**
+ * Ligne SQL : colonnes lues dynamiquement (le schéma est en base, pas dans le code).
+ * Les routes typent les colonnes qu'elles utilisent au point d'usage quand c'est utile.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- valeurs de colonnes MySQL hétérogènes
+export type SqlRow = Record<string, any>;
+
+/** Résultat d'un INSERT / UPDATE / DELETE. */
+export type SqlWriteResult = { affectedRows: number; insertId: number; changedRows?: number };
+
+/**
+ * Exécute une requête préparée. `T` vaut par défaut des lignes (`SELECT`) ;
+ * pour une écriture, utiliser `query<SqlWriteResult>(…)`.
+ */
+export async function query<T = SqlRow[]>(sql: string, values?: readonly unknown[]): Promise<T> {
   try {
     const conn = await pool.getConnection();
     try {
-      const [results] = await conn.execute(sql, values || []);
-      return results;
+      const [results] = await conn.execute(sql, (values || []) as never);
+      return results as T;
     } finally {
       conn.release();
     }
-  } catch (err: any) {
-    console.error("❌ Query Error:", err.message, "SQL:", sql);
+  } catch (err) {
+    console.error("❌ Query Error:", err instanceof Error ? err.message : err, "SQL:", sql);
     throw err;
   }
 }
 
-export async function queryOne(sql: string, values?: any[]) {
-  const results = await query(sql, values) as any[];
+/** Première ligne d'un `SELECT`, ou `null`. */
+export async function queryOne<T = SqlRow>(sql: string, values?: readonly unknown[]): Promise<T | null> {
+  const results = await query<T[]>(sql, values);
   return results.length > 0 ? results[0] : null;
 }
 

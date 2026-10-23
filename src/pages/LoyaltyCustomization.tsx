@@ -144,7 +144,8 @@ export const LoyaltyCustomization = (): JSX.Element => {
       if (outlineCandidate) {
         setOutlineColor(outlineCandidate);
       }
-    } catch (e) {
+    } catch {
+      // Stockage local illisible : on garde les valeurs par défaut.
     } finally {
       hasLoadedStoredWheelTheme.current = true;
     }
@@ -164,7 +165,8 @@ export const LoyaltyCustomization = (): JSX.Element => {
           outline: outlineColor,
         }),
       );
-    } catch (e) {
+    } catch {
+      // Stockage local indisponible : la sauvegarde serveur reste la référence.
     }
   }, [bulbColor, segmentColor, lossSegmentColor, pageTint, outlineColor]);
 
@@ -178,7 +180,8 @@ export const LoyaltyCustomization = (): JSX.Element => {
       if (isAllowedLogoDataUrl(candidate.logoDataUrl)) {
         setLogoDataUrl(candidate.logoDataUrl.trim());
       }
-    } catch (e) {
+    } catch {
+      // Stockage local illisible : on garde les valeurs par défaut.
     } finally {
       hasLoadedStoredWheelBranding.current = true;
     }
@@ -188,7 +191,8 @@ export const LoyaltyCustomization = (): JSX.Element => {
     if (!hasLoadedStoredWheelBranding.current) return;
     try {
       window.localStorage.setItem(WHEEL_BRANDING_STORAGE_KEY, JSON.stringify({ logoDataUrl }));
-    } catch (e) {
+    } catch {
+      // Stockage local indisponible : la sauvegarde serveur reste la référence.
     }
   }, [logoDataUrl]);
 

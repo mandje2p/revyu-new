@@ -123,7 +123,9 @@ async function parseBillingActionError(response: Response): Promise<string> {
     if (typeof payload.error === "string" && payload.error.trim()) {
       return payload.error.trim();
     }
-  } catch {}
+  } catch {
+    // Réponse non JSON : on garde le message générique ci-dessous.
+  }
 
   return "Une erreur est survenue pendant la gestion de la facturation.";
 }

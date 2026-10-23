@@ -26,26 +26,16 @@ export interface AuthResponse {
   user: User;
 }
 
-export interface Game {
-  id: string;
-  name: string;
-  orgId: string;
-  kind: string;
-  is_active: boolean;
-  created_at: string;
-  config?: any;
-  prizes?: any[];
-}
-
+/** Données publiques d'un jeu (`GET /api/games/public/:id`), lues par la roue publique. */
 export interface PublicGameData {
   gameId: string;
   name: string;
-  theme: any;
-  branding: any;
-  display: any;
-  wheel: any;
-  prizes: any[];
-  actions: any[];
+  theme: Record<string, unknown>;
+  branding: Record<string, unknown>;
+  display: Record<string, unknown>;
+  wheel: Record<string, unknown>;
+  prizes: unknown[];
+  actions: unknown[];
 }
 
 export interface ApiError {
@@ -211,87 +201,10 @@ export const authAPI = {
  */
 export const gamesAPI = {
   /**
-   * Get public game data (no authentication required)
+   * Données publiques d'un jeu (sans authentification).
    */
   getPublicGame: async (gameId: string): Promise<PublicGameData> => {
     return apiRequest<PublicGameData>(`/api/games/public/${gameId}`);
-  },
-
-  /**
-   * Get all games for authenticated user's org
-   */
-  listGames: async (): Promise<Game[]> => {
-    return apiRequest<Game[]>("/api/games");
-  },
-
-  /**
-   * Get single game details
-   */
-  getGame: async (gameId: string): Promise<Game> => {
-    return apiRequest<Game>(`/api/games/${gameId}`);
-  },
-
-  /**
-   * Create a new game
-   */
-  createGame: async (name: string, orgId: string): Promise<Game> => {
-    return apiRequest<Game>("/api/games", {
-      method: "POST",
-      body: JSON.stringify({ name, orgId }),
-    });
-  },
-
-  /**
-   * Delete a game
-   */
-  deleteGame: async (gameId: string): Promise<any> => {
-    return apiRequest(`/api/games/${gameId}`, {
-      method: "DELETE",
-    });
-  },
-
-  /**
-   * Save game configuration
-   */
-  saveConfig: async (gameId: string, config: any): Promise<any> => {
-    return apiRequest(`/api/games/${gameId}/config`, {
-      method: "POST",
-      body: JSON.stringify({ data: config }),
-    });
-  },
-
-  /**
-   * Get game prizes
-   */
-  getPrizes: async (gameId: string): Promise<any[]> => {
-    return apiRequest<any[]>(`/api/games/${gameId}/prizes`);
-  },
-
-  /**
-   * Save game prizes
-   */
-  savePrizes: async (gameId: string, prizes: any[]): Promise<any> => {
-    return apiRequest(`/api/games/${gameId}/prizes`, {
-      method: "POST",
-      body: JSON.stringify({ prizes }),
-    });
-  },
-
-  /**
-   * Get game actions
-   */
-  getActions: async (gameId: string): Promise<any[]> => {
-    return apiRequest<any[]>(`/api/games/${gameId}/actions`);
-  },
-
-  /**
-   * Save game actions
-   */
-  saveActions: async (gameId: string, actions: any[]): Promise<any> => {
-    return apiRequest(`/api/games/${gameId}/actions`, {
-      method: "POST",
-      body: JSON.stringify({ actions }),
-    });
   },
 };
 

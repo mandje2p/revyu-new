@@ -430,8 +430,8 @@ router.delete("/admin/accounts/:id", async (req, res) => {
     // 1. Memberships et organisations si pas d'autres membres
     const memberships = (await query("SELECT org_id FROM memberships WHERE user_id = ?", [userId])) as { org_id: string }[];
     for (const membership of memberships) {
-      const memberCount = await queryOne("SELECT COUNT(*) as count FROM memberships WHERE org_id = ?", [membership.org_id]);
-      if ((memberCount as any)?.count === 1) {
+      const memberCount = await queryOne<{ count: number }>("SELECT COUNT(*) as count FROM memberships WHERE org_id = ?", [membership.org_id]);
+      if (Number(memberCount?.count) === 1) {
         // Seul membre de cette org, supprimer tout
         await query("DELETE FROM org_billing_subscriptions WHERE org_id = ?", [membership.org_id]);
         await query("DELETE FROM orgs WHERE id = ?", [membership.org_id]);

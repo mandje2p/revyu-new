@@ -2,7 +2,7 @@ import { Router } from "express";
 import { randomUUID } from "crypto";
 import QRCode from "qrcode";
 import type { PoolConnection, RowDataPacket } from "mysql2/promise";
-import { pool, query, queryOne } from "../lib/db.js";
+import { pool, query, queryOne, type SqlRow } from "../lib/db.js";
 import { buildGainEmailHtml, buildGainEmailText } from "./vendor/gainEmail.js";
 import { createMailTransport, readSmtp, resolveFrontendOrigin } from "../lib/mailer.js";
 import { resolveGainDelivery, sendGainWhatsApp } from "../lib/gainDelivery.js";
@@ -23,7 +23,7 @@ function trim(value: unknown): string | null {
   return t ? t : null;
 }
 
-function asObject(value: unknown): Record<string, any> {
+function asObject(value: unknown): SqlRow {
   if (typeof value === "string") {
     try {
       value = JSON.parse(value);
@@ -31,10 +31,10 @@ function asObject(value: unknown): Record<string, any> {
       return {};
     }
   }
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, any>) : {};
+  return value && typeof value === "object" && !Array.isArray(value) ? (value as SqlRow) : {};
 }
 
-async function latestGameConfig(gameId: string): Promise<Record<string, any>> {
+async function latestGameConfig(gameId: string): Promise<SqlRow> {
   const row = (await queryOne(
     "SELECT data FROM configs WHERE game_id = ? AND `key` IS NULL ORDER BY version DESC, created_at DESC LIMIT 1",
     [gameId],
@@ -42,7 +42,7 @@ async function latestGameConfig(gameId: string): Promise<Record<string, any>> {
   return asObject(row?.data);
 }
 
-async function latestOrgConfigs(orgId: string): Promise<Record<string, any>> {
+async function latestOrgConfigs(orgId: string): Promise<SqlRow> {
   const row = (await queryOne(
     "SELECT data FROM configs WHERE org_id = ? AND `key` = 'orgConfigs' ORDER BY version DESC, created_at DESC LIMIT 1",
     [orgId],
@@ -104,9 +104,9 @@ export async function buildPublicGamePayload(gameId: string): Promise<Record<str
   let actions: { id: string; source: string; target: string }[];
   if (Array.isArray(config.actions)) {
     actions = config.actions
-      .map((a: any) => asObject(a))
-      .filter((a: Record<string, any>) => ACTION_SOURCES.includes(a.source))
-      .map((a: Record<string, any>) => ({
+      .map((a: unknown) => asObject(a))
+      .filter((a: SqlRow) => ACTION_SOURCES.includes(a.source))
+      .map((a: SqlRow) => ({
         id: trim(a.id) ?? randomUUID(),
         source: a.source,
         target: trim(a.target) ?? targets[a.source] ?? "",
@@ -614,7 +614,7 @@ router.post("/functions/redeem", async (req, res) => {
          LEFT JOIN prizes p ON p.id = w.prize_id
         WHERE r.token = ? LIMIT 1`,
       [token],
-    )) as Record<string, any> | null;
+    )) as SqlRow | null;
     if (!redemption) return res.status(404).json({ error: "Redemption not found" });
 
     const orgConfigs = await latestOrgConfigs(redemption.org_id);

@@ -18,7 +18,7 @@ router.post("/:gameId/config", authMiddleware, async (req, res) => {
        JOIN memberships m ON g.org_id = m.org_id
        WHERE g.id = ? AND m.user_id = ?`,
       [gameId, user.id]
-    ) as any;
+    );
 
     if (!game) {
       return res.status(404).json({ error: "Game not found or not authorized" });
@@ -28,7 +28,7 @@ router.post("/:gameId/config", authMiddleware, async (req, res) => {
     const latestConfig = await queryOne(
       "SELECT version FROM configs WHERE game_id = ? ORDER BY version DESC LIMIT 1",
       [gameId]
-    ) as any;
+    );
 
     const newVersion = (latestConfig?.version || 0) + 1;
     const configId = randomUUID();
@@ -62,7 +62,7 @@ router.get("/:gameId/config", authMiddleware, async (req, res) => {
        JOIN memberships m ON g.org_id = m.org_id
        WHERE g.id = ? AND m.user_id = ?`,
       [gameId, user.id]
-    ) as any;
+    );
 
     if (!game) {
       return res.status(404).json({ error: "Game not found or not authorized" });
@@ -71,7 +71,7 @@ router.get("/:gameId/config", authMiddleware, async (req, res) => {
     const config = await queryOne(
       "SELECT id, version, data FROM configs WHERE game_id = ? ORDER BY version DESC LIMIT 1",
       [gameId]
-    ) as any;
+    );
 
     if (!config) {
       return res.status(404).json({ error: "No config found" });

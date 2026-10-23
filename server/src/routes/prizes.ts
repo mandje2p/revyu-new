@@ -22,7 +22,7 @@ router.post("/:gameId/prizes", authMiddleware, async (req, res) => {
        JOIN memberships m ON g.org_id = m.org_id
        WHERE g.id = ? AND m.user_id = ?`,
       [gameId, user.id]
-    ) as any;
+    );
 
     if (!game) {
       return res.status(404).json({ error: "Game not found or not authorized" });
@@ -73,7 +73,7 @@ router.get("/:gameId/prizes", authMiddleware, async (req, res) => {
        JOIN memberships m ON g.org_id = m.org_id
        WHERE g.id = ? AND m.user_id = ?`,
       [gameId, user.id]
-    ) as any;
+    );
 
     if (!game) {
       return res.status(404).json({ error: "Game not found or not authorized" });
@@ -104,7 +104,7 @@ router.put("/:prizeId", authMiddleware, async (req, res) => {
        JOIN memberships m ON p.org_id = m.org_id
        WHERE p.id = ? AND m.user_id = ?`,
       [prizeId, user.id]
-    ) as any;
+    );
 
     if (!prize) {
       return res.status(404).json({ error: "Prize not found or not authorized" });
@@ -170,7 +170,7 @@ router.delete("/:prizeId", authMiddleware, async (req, res) => {
        JOIN memberships m ON p.org_id = m.org_id
        WHERE p.id = ? AND m.user_id = ?`,
       [prizeId, user.id]
-    ) as any;
+    );
 
     if (!prize) {
       return res.status(404).json({ error: "Prize not found or not authorized" });

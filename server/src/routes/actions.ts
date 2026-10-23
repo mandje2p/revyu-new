@@ -20,7 +20,7 @@ router.post("/:orgId/actions", authMiddleware, async (req, res) => {
     const membership = await queryOne(
       "SELECT * FROM memberships WHERE org_id = ? AND user_id = ?",
       [orgId, user.id]
-    ) as any;
+    );
 
     if (!membership || !["owner", "admin"].includes(membership.role)) {
       return res.status(403).json({ error: "Not authorized" });
@@ -49,10 +49,10 @@ router.post("/:orgId/actions", authMiddleware, async (req, res) => {
       points: points || 0,
       enabled: enabled !== false,
     });
-  } catch (err: any) {
+  } catch (err) {
     console.error(err);
     // Handle duplicate key error
-    if (err.code === "ER_DUP_ENTRY") {
+    if ((err as { code?: string }).code === "ER_DUP_ENTRY") {
       return res
         .status(400)
         .json({ error: "Action key already exists for this org" });
@@ -102,7 +102,7 @@ router.put("/:actionId", authMiddleware, async (req, res) => {
        JOIN memberships m ON a.org_id = m.org_id
        WHERE a.id = ? AND m.user_id = ?`,
       [actionId, user.id]
-    ) as any;
+    );
 
     if (!action) {
       return res.status(404).json({ error: "Action not found or not authorized" });

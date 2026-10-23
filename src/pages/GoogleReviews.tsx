@@ -300,8 +300,8 @@ export const GoogleReviews = (): JSX.Element => {
         payload = null;
       }
       const errorMessage =
-        typeof payload === "object" && payload !== null && "error" in payload && typeof (payload as any).error === "string"
-          ? (payload as any).error
+        typeof payload === "object" && payload !== null && "error" in payload && typeof (payload as { error?: unknown }).error === "string"
+          ? (payload as { error: string }).error
           : `Erreur lors de la synchronisation Google Places (HTTP ${response.status})`;
       throw new Error(errorMessage);
     }
@@ -367,12 +367,14 @@ export const GoogleReviews = (): JSX.Element => {
       });
   };
   // Synchro automatique à chaque ouverture de la page (le cache s'affiche en attendant).
+  const runSyncRef = useRef(runSync);
+  runSyncRef.current = runSync;
   useEffect(() => {
     if (!shouldAutoSync || !orgContext || isSyncing) return;
     setShouldAutoSync(false);
     if (hasAutoSynced.current) return;
     hasAutoSynced.current = true;
-    runSync();
+    runSyncRef.current();
   }, [shouldAutoSync, orgContext, isSyncing]);
 
 

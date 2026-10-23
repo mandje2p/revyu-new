@@ -75,8 +75,8 @@ export function getGameIdFromStorage(storage: Storage): string | null {
     const parsed = JSON.parse(gamesRaw);
     if (!Array.isArray(parsed) || parsed.length === 0) return null;
 
-    const first = parsed.find((g) => g && typeof g === "object" && typeof (g as any).id === "string");
-    return first ? normalizePublicGameId((first as any).id) : null;
+    const first = parsed.find((g) => g && typeof g === "object" && typeof (g as { id?: unknown }).id === "string") as { id: string } | undefined;
+    return first ? normalizePublicGameId(first.id) : null;
   } catch {
     return null;
   }

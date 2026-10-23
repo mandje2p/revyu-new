@@ -27,7 +27,7 @@ function readConfiguredActionSourcesFromStorage(): LoyaltyActionSource[] {
     if (!selectedId) return [];
     const gamesRaw = window.localStorage.getItem(GAMES_STORAGE_KEY);
     if (!gamesRaw) return [];
-    const games = JSON.parse(gamesRaw) as Array<Record<string, any>>;
+    const games = JSON.parse(gamesRaw) as Array<{ id?: unknown; config?: { actions?: unknown }; actions?: unknown } | null>;
     if (!Array.isArray(games)) return [];
     const selected = games.find((g) => g && typeof g === "object" && String(g.id) === selectedId);
     const actions = (selected?.config?.actions ?? selected?.actions ?? []) as Array<{ source?: unknown }>;

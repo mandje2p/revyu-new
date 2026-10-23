@@ -59,16 +59,21 @@ app.use("/api", flyerRoutes);
 app.use("/api", reviewReplyRoutes);
 app.use("/api", cronRoutes);
 app.use("/api", addressAutocompleteRoutes);
-app.post("/api/google-places-search", (req, res) => googlePlacesSearch(req as any, res as any));
-app.post("/api/google-places-details", (req, res) => googlePlacesDetails(req as any, res as any));
+app.post("/api/google-places-search", (req, res) =>
+  googlePlacesSearch(req as unknown as Parameters<typeof googlePlacesSearch>[0], res as unknown as Parameters<typeof googlePlacesSearch>[1]),
+);
+app.post("/api/google-places-details", (req, res) =>
+  googlePlacesDetails(req as unknown as Parameters<typeof googlePlacesDetails>[0], res as unknown as Parameters<typeof googlePlacesDetails>[1]),
+);
 
 // Health check (aussi exposé sous /api/health pour Vercel)
 app.get(["/health", "/api/health"], async (req, res) => {
   try {
     await pool.query("SELECT 1");
     res.json({ status: "ok", db: "connected" });
-  } catch (err: any) {
-    res.status(503).json({ status: "error", db: "disconnected", error: err?.code || err?.message });
+  } catch (err) {
+    const e = err as { code?: string; message?: string };
+    res.status(503).json({ status: "error", db: "disconnected", error: e?.code || e?.message });
   }
 });
 

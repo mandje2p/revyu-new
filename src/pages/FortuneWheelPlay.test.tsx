@@ -66,7 +66,7 @@ describe("FortuneWheelPlay", () => {
 
   it("lève une erreur si utilisé en dehors d'un Router (useLocation)", () => {
     const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-    expect(() => render(<FortuneWheelPlay />)).toThrow(/useLocation|\<Router\>/);
+    expect(() => render(<FortuneWheelPlay />)).toThrow(/useLocation|<Router>/);
     consoleErrorSpy.mockRestore();
   });
 });

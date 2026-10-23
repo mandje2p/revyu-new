@@ -12,6 +12,11 @@ import googleAuthRoutes from "./googleAuth.js";
 const router = Router();
 
 // Connexion / inscription avec Google : /api/auth/google/start et /api/auth/google/callback.
+type UserRow = { id: string; email: string; display_name: string | null; email_verified_at?: unknown };
+
+/** Utilisateur tel que renvoyé au front (ou `null` s'il a été supprimé entre-temps). */
+const loadUserRow = (id: string) => queryOne<UserRow>("SELECT id, email, display_name, email_verified_at FROM users WHERE id = ?", [id]);
+
 router.use("/google", googleAuthRoutes);
 
 type Headers = Record<string, string | string[] | undefined>;
@@ -81,9 +86,9 @@ router.post("/login", async (req, res) => {
       return res.status(400).json({ error: "Email and password required" });
     }
 
-    const user = await queryOne("SELECT id, email, password, display_name, email_verified_at FROM users WHERE email = ?", [
+    const user = await queryOne<UserRow & { password: string }>("SELECT id, email, password, display_name, email_verified_at FROM users WHERE email = ?", [
       email,
-    ]) as any;
+    ]);
     if (!user) {
       return res.status(401).json({ error: "Invalid credentials" });
     }
@@ -107,10 +112,7 @@ router.get("/validate", authMiddleware, async (req, res) => {
     const user = (req as AuthRequest).user!;
 
     // Fetch full user data
-    const userData = await queryOne(
-      "SELECT id, email, display_name, email_verified_at FROM users WHERE id = ?",
-      [user.id]
-    ) as any;
+    const userData = await loadUserRow(user.id);
 
     if (!userData) {
       return res.status(401).json({ error: "User not found" });
@@ -156,7 +158,8 @@ router.post("/update", authMiddleware, async (req, res) => {
       await query("UPDATE users SET password = ? WHERE id = ?", [await bcrypt.hash(password, 10), user.id]);
     }
 
-    const userData = (await queryOne("SELECT id, email, display_name, email_verified_at FROM users WHERE id = ?", [user.id])) as any;
+    const userData = await loadUserRow(user.id);
+    if (!userData) return res.status(404).json({ error: "User not found" });
     const token = generateToken(userData.id, userData.email);
     res.json({ token, user: userPayload(userData, { isSuperAdmin: await isSuperAdminAccount(userData.id, userData.email) }) });
   } catch (err) {
@@ -173,7 +176,8 @@ router.post("/verify-email", async (req, res) => {
     const userId = await consumeAuthToken(token, "verify");
     if (!userId) return res.status(400).json({ error: "Ce lien de confirmation est invalide ou a expiré." });
     await query("UPDATE users SET email_verified_at = COALESCE(email_verified_at, NOW()) WHERE id = ?", [userId]);
-    const userData = (await queryOne("SELECT id, email, display_name, email_verified_at FROM users WHERE id = ?", [userId])) as any;
+    const userData = await loadUserRow(userId);
+    if (!userData) return res.status(404).json({ error: "User not found" });
     res.json({ token: generateToken(userData.id, userData.email), user: userPayload(userData, { isSuperAdmin: await isSuperAdminAccount(userData.id, userData.email) }) });
   } catch (err) {
     console.error(err);
@@ -185,7 +189,7 @@ router.post("/verify-email", async (req, res) => {
 router.post("/resend-verification", authMiddleware, async (req, res) => {
   try {
     const user = (req as AuthRequest).user!;
-    const userData = (await queryOne("SELECT id, email, email_verified_at FROM users WHERE id = ?", [user.id])) as any;
+    const userData = (await queryOne("SELECT id, email, email_verified_at FROM users WHERE id = ?", [user.id]));
     if (!userData) return res.status(404).json({ error: "User not found" });
     if (userData.email_verified_at) return res.json({ ok: true, alreadyVerified: true });
     const last = (await queryOne(
@@ -239,7 +243,8 @@ router.post("/reset-password", async (req, res) => {
       await bcrypt.hash(newPassword, 10),
       userId,
     ]);
-    const userData = (await queryOne("SELECT id, email, display_name, email_verified_at FROM users WHERE id = ?", [userId])) as any;
+    const userData = await loadUserRow(userId);
+    if (!userData) return res.status(404).json({ error: "User not found" });
     res.json({ token: generateToken(userData.id, userData.email), user: userPayload(userData, { isSuperAdmin: await isSuperAdminAccount(userData.id, userData.email) }) });
   } catch (err) {
     console.error(err);

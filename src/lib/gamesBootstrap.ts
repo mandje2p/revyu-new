@@ -77,7 +77,7 @@ function readGamesFromStorage(storage: Storage): StoredGame[] {
   try {
     const parsed = parseJsonArray(storage.getItem(GAMES_STORAGE_KEY));
     if (!parsed) return [];
-    return parsed.filter((g) => g && typeof g === "object" && typeof (g as any).id === "string") as StoredGame[];
+    return parsed.filter((g) => g && typeof g === "object" && typeof (g as { id?: unknown }).id === "string") as StoredGame[];
   } catch {
     return [];
   }
@@ -258,9 +258,9 @@ export async function seedPublicGameConfig(
 ): Promise<void> {
   try {
     // Check if this is PublicGameData (has gameId property) or DbClient
-    let payload: any;
+    let payload: unknown;
 
-    if ((clientOrPayload as any).gameId) {
+    if ((clientOrPayload as Partial<PublicGameData>).gameId) {
       // This is PublicGameData from API
       payload = clientOrPayload;
     } else {
@@ -283,10 +283,11 @@ export async function seedPublicGameConfig(
 
     if (!payload || typeof payload !== "object") return;
 
-    const prizes = (payload as any).prizes;
-    const actions = (payload as any).actions;
-    const branding = (payload as any).branding as Record<string, unknown> | null;
-    const display = (payload as any).display as Record<string, unknown> | null;
+    const record = payload as Partial<Record<"prizes" | "actions" | "branding" | "display", unknown>>;
+    const prizes = record.prizes;
+    const actions = record.actions;
+    const branding = record.branding as Record<string, unknown> | null;
+    const display = record.display as Record<string, unknown> | null;
 
     if (Array.isArray(prizes) && prizes.length > 0) {
       try {

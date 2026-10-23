@@ -34,7 +34,10 @@ router.post("/address-autocomplete", authMiddleware, async (req, res) => {
     if (!response.ok) {
       const detail = await response
         .json()
-        .then((body: any) => (typeof body?.error?.message === "string" ? body.error.message : null))
+        .then((body: unknown) => {
+            const message = (body as { error?: { message?: unknown } } | null)?.error?.message;
+            return typeof message === "string" ? message : null;
+          })
         .catch(() => null);
       console.error("❌ address-autocomplete:", response.status, detail);
       return res.status(502).json({ error: `Google Places API error (HTTP ${response.status})` });

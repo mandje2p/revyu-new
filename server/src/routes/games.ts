@@ -78,7 +78,7 @@ router.get("/:id", authMiddleware, async (req, res) => {
        JOIN memberships m ON g.org_id = m.org_id
        WHERE g.id = ? AND m.user_id = ?`,
       [id, user.id]
-    ) as any;
+    );
 
     if (!game) {
       return res.status(404).json({ error: "Game not found" });
@@ -88,7 +88,7 @@ router.get("/:id", authMiddleware, async (req, res) => {
     const config = await queryOne(
       "SELECT data FROM configs WHERE game_id = ? ORDER BY version DESC LIMIT 1",
       [id]
-    ) as any;
+    );
 
     // Fetch prizes
     const prizes = await query(
@@ -119,7 +119,7 @@ router.delete("/:id", authMiddleware, async (req, res) => {
        JOIN memberships m ON g.org_id = m.org_id
        WHERE g.id = ? AND m.user_id = ? AND m.role = 'owner'`,
       [id, user.id]
-    ) as any;
+    );
 
     if (!game) {
       return res.status(403).json({ error: "Not authorized to delete this game" });
@@ -152,7 +152,7 @@ router.post("/:id/config", authMiddleware, async (req, res) => {
        JOIN memberships m ON g.org_id = m.org_id
        WHERE g.id = ? AND m.user_id = ?`,
       [id, user.id]
-    ) as any;
+    );
 
     if (!game) {
       return res.status(403).json({ error: "Not authorized" });
@@ -162,7 +162,7 @@ router.post("/:id/config", authMiddleware, async (req, res) => {
     const latestVersion = await queryOne(
       "SELECT version FROM configs WHERE game_id = ? ORDER BY version DESC LIMIT 1",
       [id]
-    ) as any;
+    );
 
     const nextVersion = (latestVersion?.version || 0) + 1;
 
@@ -191,7 +191,7 @@ router.get("/:id/prizes", authMiddleware, async (req, res) => {
        JOIN memberships m ON g.org_id = m.org_id
        WHERE g.id = ? AND m.user_id = ?`,
       [id, user.id]
-    ) as any;
+    );
 
     if (!game) {
       return res.status(403).json({ error: "Not authorized" });
@@ -226,7 +226,7 @@ router.post("/:id/prizes", authMiddleware, async (req, res) => {
        JOIN memberships m ON g.org_id = m.org_id
        WHERE g.id = ? AND m.user_id = ?`,
       [id, user.id]
-    ) as any;
+    );
 
     if (!game) {
       return res.status(403).json({ error: "Not authorized" });
@@ -262,7 +262,7 @@ router.get("/:id/actions", authMiddleware, async (req, res) => {
        JOIN memberships m ON g.org_id = m.org_id
        WHERE g.id = ? AND m.user_id = ?`,
       [id, user.id]
-    ) as any;
+    );
 
     if (!game) {
       return res.status(403).json({ error: "Not authorized" });
@@ -297,7 +297,7 @@ router.post("/:id/actions", authMiddleware, async (req, res) => {
        JOIN memberships m ON g.org_id = m.org_id
        WHERE g.id = ? AND m.user_id = ?`,
       [id, user.id]
-    ) as any;
+    );
 
     if (!game) {
       return res.status(403).json({ error: "Not authorized" });

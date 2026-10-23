@@ -73,8 +73,8 @@ export function GooglePlaceSearchInput({
               payload = null;
             }
             const message =
-              typeof payload === "object" && payload !== null && "error" in payload && typeof (payload as any).error === "string"
-                ? (payload as any).error
+              typeof payload === "object" && payload !== null && "error" in payload && typeof (payload as { error?: unknown }).error === "string"
+                ? (payload as { error: string }).error
                 : `Erreur lors de la recherche (HTTP ${response.status})`;
             throw new Error(message);
           }
