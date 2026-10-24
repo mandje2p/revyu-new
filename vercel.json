@@ -16,6 +16,10 @@
     {
       "path": "/api/cron/weekly-recap",
       "schedule": "45 6 * * 1"
+    },
+    {
+      "path": "/api/cron/google-auto-replies",
+      "schedule": "30 8 * * *"
     }
   ]
 }

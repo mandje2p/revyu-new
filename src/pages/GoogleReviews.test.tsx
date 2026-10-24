@@ -9,6 +9,18 @@ import { LanguageProvider } from "../contexts/LanguageContext";
 import { GoogleReviews } from "./GoogleReviews";
 import { API_BASE_URL } from "../lib/apiClient";
 
+const gbp = vi.hoisted(() => ({
+  status: vi.fn(async () => ({ enabled: false, connected: false })),
+  reviews: vi.fn(async () => ({ reviews: [], averageRating: null, totalReviewCount: null })),
+}));
+
+vi.mock("../lib/googleBusiness", async () => ({
+  ...(await vi.importActual<typeof import("../lib/googleBusiness")>("../lib/googleBusiness")),
+  fetchGoogleBusinessStatus: gbp.status,
+  fetchGoogleBusinessReviews: gbp.reviews,
+}));
+
+
 const GOOGLE_PLACES_SYNC_STORAGE_KEY = "revyu:googlePlacesSync.v1";
 
 describe("GoogleReviews", () => {

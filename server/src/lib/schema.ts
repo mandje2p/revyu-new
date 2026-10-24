@@ -158,6 +158,20 @@ TABLES.push(`CREATE TABLE IF NOT EXISTS review_replies (
     UNIQUE KEY uniq_org_review (org_id, review_id)
   )`);
 
+// Fiche Google Business Profile reliée par l'établissement (jeton de rafraîchissement chiffré).
+TABLES.push(`CREATE TABLE IF NOT EXISTS google_business_connections (
+    org_id CHAR(36) PRIMARY KEY,
+    connected_by CHAR(36) NULL,
+    google_email VARCHAR(255) NULL,
+    refresh_token_enc TEXT NOT NULL,
+    account_name VARCHAR(100) NULL,
+    location_name VARCHAR(100) NULL,
+    location_title VARCHAR(255) NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (org_id) REFERENCES orgs(id) ON DELETE CASCADE
+  )`);
+
 // Note et nombre d'avis Google relevés chaque semaine, pour calculer l'évolution dans le récap hebdo.
 TABLES.push(`CREATE TABLE IF NOT EXISTS google_review_snapshots (
     id CHAR(36) PRIMARY KEY,

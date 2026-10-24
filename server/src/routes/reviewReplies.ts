@@ -21,11 +21,56 @@ Règles :
 
 const clean = (value: unknown, max: number) => (typeof value === "string" ? value.trim().slice(0, max) : "");
 
-async function resolveOrgId(userId: string): Promise<string | null> {
+export async function resolveOrgId(userId: string): Promise<string | null> {
   const row = (await queryOne("SELECT org_id FROM memberships WHERE user_id = ? ORDER BY created_at ASC LIMIT 1", [userId])) as
     | { org_id: string }
     | null;
   return row?.org_id ?? null;
+}
+
+export type ReplyDraftInput = {
+  review: { author?: unknown; rating: number; comment?: unknown };
+  settings: { tone?: unknown; useEmojis?: unknown; length?: unknown };
+  businessName?: unknown;
+};
+
+/** Consigne envoyée au modèle pour un avis : partagée par la rédaction à la demande et les réponses automatiques. */
+export function buildReplyPrompt({ review, settings, businessName }: ReplyDraftInput): string {
+  const maxChars = LENGTH_MAX_CHARS[String(settings.length)] ?? LENGTH_MAX_CHARS.medium;
+  const tone = settings.tone === "professional" ? "professionnel, courtois et posé (vouvoiement)" : "chaleureux et décontracté, comme un commerçant qui connaît ses clients";
+  const emojis = settings.useEmojis === true ? "Tu peux utiliser un ou deux émojis adaptés." : "N'utilise aucun émoji.";
+  const name = clean(businessName, 120);
+  return [
+    name ? `Établissement : ${name}` : null,
+    `Auteur de l'avis : ${clean(review.author, 120) || "Client"}`,
+    `Note : ${review.rating}/5`,
+    `Avis : ${clean(review.comment, 4000) || "(aucun texte, seulement la note)"}`,
+    "",
+    `Ton : ${tone}. ${emojis}`,
+    `Longueur : ${maxChars} caractères maximum, espaces compris.`,
+  ]
+    .filter((line) => line !== null)
+    .join("\n");
+}
+
+/** Réponse complète en une fois (réponses automatiques) ; `null` si le modèle décline. */
+export async function generateReplyText(input: ReplyDraftInput): Promise<string | null> {
+  const client = new Anthropic();
+  const message = await client.beta.messages.create({
+    model: MODEL,
+    max_tokens: 4000,
+    output_config: { effort: "low" },
+    betas: ["server-side-fallback-2026-07-01"],
+    fallbacks: "default",
+    system: [{ type: "text", text: SYSTEM_PROMPT, cache_control: { type: "ephemeral" } }],
+    messages: [{ role: "user", content: buildReplyPrompt(input) }],
+  });
+  if (message.stop_reason === "refusal") return null;
+  const text = message.content
+    .map((block) => (block.type === "text" ? block.text : ""))
+    .join("")
+    .trim();
+  return text || null;
 }
 
 router.post("/reviews/reply-draft", authMiddleware, async (req, res) => {
@@ -36,22 +81,7 @@ router.post("/reviews/reply-draft", authMiddleware, async (req, res) => {
   const rating = Number(review.rating);
   if (!Number.isInteger(rating) || rating < 1 || rating > 5) return res.status(400).json({ error: "Avis invalide." });
 
-  const maxChars = LENGTH_MAX_CHARS[String(settings.length)] ?? LENGTH_MAX_CHARS.medium;
-  const tone = settings.tone === "professional" ? "professionnel, courtois et posé (vouvoiement)" : "chaleureux et décontracté, comme un commerçant qui connaît ses clients";
-  const emojis = settings.useEmojis === true ? "Tu peux utiliser un ou deux émojis adaptés." : "N'utilise aucun émoji.";
-  const businessName = clean(body.businessName, 120);
-
-  const userPrompt = [
-    businessName ? `Établissement : ${businessName}` : null,
-    `Auteur de l'avis : ${clean(review.author, 120) || "Client"}`,
-    `Note : ${rating}/5`,
-    `Avis : ${clean(review.comment, 4000) || "(aucun texte, seulement la note)"}`,
-    "",
-    `Ton : ${tone}. ${emojis}`,
-    `Longueur : ${maxChars} caractères maximum, espaces compris.`,
-  ]
-    .filter((line) => line !== null)
-    .join("\n");
+  const userPrompt = buildReplyPrompt({ review: { ...review, rating }, settings, businessName: body.businessName });
 
   const client = new Anthropic();
   res.setHeader("Content-Type", "text/plain; charset=utf-8");

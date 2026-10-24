@@ -8,6 +8,18 @@ import { ThemeProvider } from "../contexts/ThemeContext";
 import { LanguageProvider } from "../contexts/LanguageContext";
 import { API_BASE_URL } from "../lib/apiClient";
 
+const gbp = vi.hoisted(() => ({
+  status: vi.fn(async () => ({ enabled: false, connected: false })),
+  reviews: vi.fn(async () => ({ reviews: [], averageRating: null, totalReviewCount: null })),
+}));
+
+vi.mock("../lib/googleBusiness", async () => ({
+  ...(await vi.importActual<typeof import("../lib/googleBusiness")>("../lib/googleBusiness")),
+  fetchGoogleBusinessStatus: gbp.status,
+  fetchGoogleBusinessReviews: gbp.reviews,
+}));
+
+
 const mocks = vi.hoisted(() => {
   const loadOrgBusinessConfigsForOrg = vi.fn(async () => ({ placeId: "place_from_orgconfigs" }));
   const ensureDefaultOrgForUser = vi.fn(async () => "org-1");

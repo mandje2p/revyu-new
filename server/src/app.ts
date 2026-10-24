@@ -15,6 +15,7 @@ import adminRoutes from "./routes/admin.js";
 import chatRoutes from "./routes/chat.js";
 import flyerRoutes from "./routes/flyers.js";
 import reviewReplyRoutes from "./routes/reviewReplies.js";
+import googleBusinessRoutes from "./routes/googleBusiness.js";
 import cronRoutes from "./routes/cron.js";
 import addressAutocompleteRoutes from "./routes/addressAutocomplete.js";
 import stripeRoutes, { stripeWebhookRouter } from "./routes/stripe.js";
@@ -57,6 +58,7 @@ app.use("/api", whatsappRoutes);
 app.use("/api", chatRoutes);
 app.use("/api", flyerRoutes);
 app.use("/api", reviewReplyRoutes);
+app.use("/api", googleBusinessRoutes);
 app.use("/api", cronRoutes);
 app.use("/api", addressAutocompleteRoutes);
 app.post("/api/google-places-search", (req, res) =>

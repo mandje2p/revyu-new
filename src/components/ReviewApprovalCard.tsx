@@ -4,6 +4,7 @@ import { Button, Card, CardTitle, Stars, Tag, Textarea } from "./nina";
 import { useToast } from "./Toast";
 import { LENGTH_MAX_CHARS, type AutoReplySettings } from "../lib/autoReply";
 import { saveReviewReply, streamReplyDraft } from "../lib/reviewReplies";
+import { publishGoogleReviewReply } from "../lib/googleBusiness";
 
 export type PendingReview = {
   id: string;
@@ -19,6 +20,8 @@ type Props = {
   businessName: string | null;
   reviewUrl: string | null;
   onValidated: (reviewId: string) => void;
+  /** Fiche Google reliée : la réponse validée est publiée directement sur Google. */
+  publishToGoogle?: boolean;
   className?: string;
   style?: React.CSSProperties;
 };
@@ -35,6 +38,7 @@ const ReviewApprovalItem = ({
   businessName,
   reviewUrl,
   onValidated,
+  publishToGoogle = false,
 }: { review: PendingReview } & Omit<Props, "reviews" | "className" | "style">) => {
   const { pushToast } = useToast();
   const [text, setText] = useState("");
@@ -112,8 +116,13 @@ const ReviewApprovalItem = ({
   const validate = async () => {
     setIsSaving(true);
     try {
-      await saveReviewReply({ reviewId: review.id, reply: text.trim(), source });
-      pushToast({ tone: "success", message: `Réponse à ${review.author} validée.` });
+      if (publishToGoogle) {
+        await publishGoogleReviewReply({ reviewId: review.id, comment: text.trim(), source });
+        pushToast({ tone: "success", message: `Réponse à ${review.author} publiée sur Google.` });
+      } else {
+        await saveReviewReply({ reviewId: review.id, reply: text.trim(), source });
+        pushToast({ tone: "success", message: `Réponse à ${review.author} validée.` });
+      }
       onValidated(review.id);
     } catch (error) {
       pushToast({ tone: "error", message: error instanceof Error ? error.message : "Impossible d'enregistrer la réponse." });
@@ -186,7 +195,7 @@ const ReviewApprovalItem = ({
         )}
         <Button size="sm" onClick={validate} disabled={!text.trim() || isGenerating || isSaving}>
           <CheckIcon className="h-4 w-4" strokeWidth={3} />
-          {isSaving ? "Validation…" : "Valider la réponse"}
+          {publishToGoogle ? (isSaving ? "Publication…" : "Publier sur Google") : isSaving ? "Validation…" : "Valider la réponse"}
         </Button>
         <Button variant="ghost" size="sm" onClick={copy} disabled={!text.trim() || isGenerating}>
           <CopyIcon className="h-4 w-4" strokeWidth={2.5} />
@@ -209,7 +218,7 @@ const ReviewApprovalItem = ({
 };
 
 /** Avis dont la note est réglée sur « À valider » : réponse manuelle ou générée par Nina, puis validation. */
-export const ReviewApprovalCard = ({ reviews, settings, businessName, reviewUrl, onValidated, className, style }: Props): JSX.Element => (
+export const ReviewApprovalCard = ({ reviews, settings, businessName, reviewUrl, onValidated, publishToGoogle, className, style }: Props): JSX.Element => (
   <Card className={className} style={style}>
     <CardTitle aside={<Tag tone={reviews.length ? "gold" : "sage"}>{reviews.length ? `${reviews.length} à valider` : "À jour"}</Tag>}>
       Avis à valider
@@ -232,6 +241,7 @@ export const ReviewApprovalCard = ({ reviews, settings, businessName, reviewUrl,
             businessName={businessName}
             reviewUrl={reviewUrl}
             onValidated={onValidated}
+            publishToGoogle={publishToGoogle}
           />
         ))}
       </div>

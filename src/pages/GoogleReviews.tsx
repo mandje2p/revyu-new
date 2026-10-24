@@ -14,7 +14,16 @@ import { AutoReplySettingsCard } from "../components/AutoReplySettingsCard";
 import { ReviewApprovalCard } from "../components/ReviewApprovalCard";
 import { DEFAULT_AUTO_REPLY_SETTINGS, loadAutoReplySettings, type AutoReplySettings } from "../lib/autoReply";
 import { fetchReviewReplies } from "../lib/reviewReplies";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
+import { GoogleBusinessConnectCard } from "../components/GoogleBusinessConnectCard";
+import { useToast } from "../components/Toast";
+import {
+  fetchGoogleBusinessReviews,
+  fetchGoogleBusinessStatus,
+  googleBusinessReturnMessage,
+  type GoogleBusinessReviews,
+  type GoogleBusinessStatus,
+} from "../lib/googleBusiness";
 import { API_BASE_URL } from "../lib/apiClient";
 
 type Review = {
@@ -174,6 +183,11 @@ export const GoogleReviews = (): JSX.Element => {
   const hasAutoSynced = useRef(false);
   const [repliedIds, setRepliedIds] = useState<Set<string>>(() => new Set());
   const [businessName, setBusinessName] = useState<string | null>(null);
+  const { pushToast } = useToast();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [gbpStatus, setGbpStatus] = useState<GoogleBusinessStatus | null>(null);
+  const [gbpReviews, setGbpReviews] = useState<GoogleBusinessReviews | null>(null);
+  const isGbpLinked = Boolean(gbpStatus?.enabled && gbpStatus.connected && gbpStatus.location);
   const [storageScope, setStorageScope] = useState(() => {
     if (typeof window === "undefined") return DEFAULT_GOOGLE_PLACES_SCOPE;
     return getGooglePlacesSyncScope(getSelectedGameId(window.localStorage));
@@ -259,6 +273,58 @@ export const GoogleReviews = (): JSX.Element => {
       }
     })().catch(() => null);
   }, []);
+
+  // Fiche Google Business Profile reliée : avis complets et publication des réponses sur Google.
+  useEffect(() => {
+    fetchGoogleBusinessStatus()
+      .then(setGbpStatus)
+      .catch(() => setGbpStatus({ enabled: false, connected: false }));
+  }, []);
+
+  // Retour de l'écran d'autorisation Google (`?gbp=connected|cancelled|scope|error`).
+  useEffect(() => {
+    const notice = googleBusinessReturnMessage(searchParams.get("gbp"));
+    if (!notice) return;
+    pushToast(notice);
+    const next = new URLSearchParams(searchParams);
+    next.delete("gbp");
+    setSearchParams(next, { replace: true });
+  }, [searchParams, setSearchParams, pushToast]);
+
+  useEffect(() => {
+    if (!isGbpLinked) {
+      setGbpReviews(null);
+      return;
+    }
+    let cancelled = false;
+    fetchGoogleBusinessReviews()
+      .then((data) => {
+        if (!cancelled) setGbpReviews(data);
+      })
+      .catch((error) => {
+        if (!cancelled) setSyncError(error instanceof Error ? error.message : "Impossible de charger les avis Google.");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isGbpLinked]);
+
+  /** Avis affichés : ceux de la fiche reliée (complets, avec les réponses déjà publiées), sinon ceux de Google Places. */
+  const displayPayload = useMemo<PlacesSyncPayload | null>(() => {
+    if (!gbpReviews) return syncPayload;
+    return {
+      placeId: syncPayload?.placeId ?? lockedPlaceId,
+      placeName: syncPayload?.placeName ?? gbpStatus?.location?.title ?? null,
+      url: syncPayload?.url ?? null,
+      averageRating: gbpReviews.averageRating ?? syncPayload?.averageRating ?? null,
+      totalReviewCount: gbpReviews.totalReviewCount ?? syncPayload?.totalReviewCount ?? null,
+      reviews: gbpReviews.reviews,
+    };
+  }, [gbpReviews, syncPayload, lockedPlaceId, gbpStatus]);
+  const publishedReplies = useMemo(
+    () => new Map((gbpReviews?.reviews ?? []).filter((review) => review.reply).map((review) => [review.id, review.reply as string])),
+    [gbpReviews],
+  );
 
   const formatReviewDate = (value: string | null): string => {
     if (!value) return "—";
@@ -349,8 +415,11 @@ export const GoogleReviews = (): JSX.Element => {
   };
 
   const pendingReviews = useMemo(
-    () => (syncPayload?.reviews ?? []).filter((review) => replySettings.rules[review.rating] === "approval" && !repliedIds.has(review.id)),
-    [syncPayload, replySettings, repliedIds],
+    () =>
+      (displayPayload?.reviews ?? []).filter(
+        (review) => replySettings.rules[review.rating] === "approval" && !repliedIds.has(review.id) && !publishedReplies.has(review.id),
+      ),
+    [displayPayload, replySettings, repliedIds, publishedReplies],
   );
 
   const runSync = () => {
@@ -402,27 +471,27 @@ export const GoogleReviews = (): JSX.Element => {
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         <div className="flex flex-col gap-4 lg:col-span-7">
           <Card {...reveal()}>
-            {syncPayload ? (
+            {displayPayload ? (
               <div className="flex flex-wrap items-center gap-6">
                 <div className="font-display text-[64px] leading-none text-nina-bordeaux">
-                  {typeof syncPayload.averageRating === "number" ? syncPayload.averageRating.toFixed(1) : "—"}
+                  {typeof displayPayload.averageRating === "number" ? displayPayload.averageRating.toFixed(1) : "—"}
                 </div>
                 <div className="min-w-0">
-                  {typeof syncPayload.averageRating === "number" ? <Stars value={syncPayload.averageRating} size={20} /> : null}
+                  {typeof displayPayload.averageRating === "number" ? <Stars value={displayPayload.averageRating} size={20} /> : null}
                   <div className="mt-1 text-[16px] font-bold">
-                    {typeof syncPayload.totalReviewCount === "number"
-                      ? t("googleReviews.reviewCount").replace("{count}", syncPayload.totalReviewCount.toString())
+                    {typeof displayPayload.totalReviewCount === "number"
+                      ? t("googleReviews.reviewCount").replace("{count}", displayPayload.totalReviewCount.toString())
                       : t("googleReviews.reviewCountUnavailable")}
-                    {syncPayload.placeName ? (
+                    {displayPayload.placeName ? (
                       <>
                         {" · "}
-                        <span>{syncPayload.placeName}</span>
+                        <span>{displayPayload.placeName}</span>
                       </>
                     ) : null}
                   </div>
-                  {lockedPlaceId || syncPayload.placeId ? (
+                  {lockedPlaceId || displayPayload.placeId ? (
                     <div className="mt-1 break-all text-[13px] text-nina-muted">
-                      Place ID {lockedPlaceId ?? syncPayload.placeId}
+                      Place ID {lockedPlaceId ?? displayPayload.placeId}
                       {isPlaceIdLocked ? ` · ${t("googleReviews.changeInBusiness")}` : ""}
                     </div>
                   ) : null}
@@ -464,30 +533,31 @@ export const GoogleReviews = (): JSX.Element => {
             ) : null}
           </Card>
 
-          {syncPayload && areReplySettingsLoaded ? (
+          {displayPayload && areReplySettingsLoaded ? (
             <ReviewApprovalCard
               {...reveal()}
               reviews={pendingReviews}
               settings={replySettings}
-              businessName={businessName ?? syncPayload.placeName}
-              reviewUrl={syncPayload.url}
+              businessName={businessName ?? displayPayload.placeName}
+              reviewUrl={displayPayload.url}
               onValidated={(reviewId) => setRepliedIds((current) => new Set(current).add(reviewId))}
+              publishToGoogle={isGbpLinked}
             />
           ) : null}
 
           <Card {...reveal()}>
             <CardTitle>{t("googleReviews.inbox.title")}</CardTitle>
-            {!syncPayload ? (
+            {!displayPayload ? (
               <EmptyState
                 icon={<StarIcon className="h-5 w-5" strokeWidth={2.5} />}
                 title={t("googleReviews.emptyStateTitle")}
                 description={t("googleReviews.inbox.subtitle")}
               />
-            ) : syncPayload.reviews.length === 0 ? (
+            ) : displayPayload.reviews.length === 0 ? (
               <EmptyState icon={<StarIcon className="h-5 w-5" strokeWidth={2.5} />} title={t("googleReviews.noReviewsMessage")} />
             ) : (
               <div className="flex flex-col gap-2">
-                {syncPayload.reviews.map((review) => (
+                {displayPayload.reviews.map((review) => (
                   <div key={review.id} className="flex gap-4 rounded-[20px] bg-nina-field p-4">
                     <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-nina-bordeaux text-[15px] font-bold text-nina-card">
                       {(review.author || "?").trim().charAt(0).toUpperCase()}
@@ -499,6 +569,12 @@ export const GoogleReviews = (): JSX.Element => {
                         <span className="ml-auto text-[13px] text-nina-muted">{formatReviewDate(review.createdAt)}</span>
                       </div>
                       <p className="mt-1 whitespace-pre-line text-[14px] leading-relaxed text-nina-ink">{review.comment || "—"}</p>
+                      {publishedReplies.get(review.id) ? (
+                        <div className="mt-2 rounded-[16px] bg-nina-card px-3 py-2 text-[13px] leading-relaxed text-nina-muted">
+                          <span className="font-bold text-nina-ink">Votre réponse : </span>
+                          {publishedReplies.get(review.id)}
+                        </div>
+                      ) : null}
                     </div>
                   </div>
                 ))}
@@ -507,7 +583,8 @@ export const GoogleReviews = (): JSX.Element => {
           </Card>
         </div>
 
-        <div {...reveal("lg:col-span-5 self-start")}>
+        <div {...reveal("lg:col-span-5 self-start flex flex-col gap-4")}>
+          <GoogleBusinessConnectCard status={gbpStatus} onStatusChange={setGbpStatus} />
           <AutoReplySettingsCard orgId={orgContext?.orgId ?? null} gameId={orgContext?.gameId ?? null} onSaved={setReplySettings} />
         </div>
       </div>
