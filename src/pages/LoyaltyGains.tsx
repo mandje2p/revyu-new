@@ -321,6 +321,14 @@ export const LoyaltyGains = (): JSX.Element => {
     return readLossProbabilityPctForSelectedGame();
   });
   const [alwaysWin, setAlwaysWin] = useState(() => lossProbabilityPct === 0);
+  /** Saisie brute du champ « Perdu » : vider le champ ne doit pas basculer le jeu en 100 % gagnant. */
+  const [lossInput, setLossInput] = useState(() => String(lossProbabilityPct));
+  /** Probabilité « Perdu » lue depuis le stockage ou le serveur : l'interrupteur « 100 % gagnant » suit la valeur reçue. */
+  const loadLossProbability = (value: number) => {
+    setLossProbabilityPct(value);
+    setLossInput(String(value));
+    setAlwaysWin(value === 0);
+  };
   const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saveRevision, setSaveRevision] = useState(0);
@@ -362,7 +370,6 @@ export const LoyaltyGains = (): JSX.Element => {
 
   useEffect(() => {
     lossProbabilityRef.current = lossProbabilityPct;
-    setAlwaysWin(lossProbabilityPct === 0);
   }, [lossProbabilityPct]);
 
   useEffect(() => {
@@ -376,14 +383,14 @@ export const LoyaltyGains = (): JSX.Element => {
       const wheelStored = readWheelPrizesFromStorage();
       if (wheelStored.length > 0) loadGains(wheelStored);
     }
-    setLossProbabilityPct(readLossProbabilityPctForSelectedGame());
+    loadLossProbability(readLossProbabilityPctForSelectedGame());
 
     const onStorage = (event: StorageEvent) => {
       if (event.key && event.key !== GAMES_STORAGE_KEY && event.key !== SELECTED_GAME_ID_KEY) return;
       const updated = readPrizesForSelectedGame();
       if (updated.length > 0) loadGains(updated);
       else loadGains(readWheelPrizesFromStorage());
-      setLossProbabilityPct(readLossProbabilityPctForSelectedGame());
+      loadLossProbability(readLossProbabilityPctForSelectedGame());
     };
 
     window.addEventListener("storage", onStorage);
@@ -402,7 +409,7 @@ export const LoyaltyGains = (): JSX.Element => {
         if (snapshot.prizes.length > 0) {
           loadGains(snapshot.prizes);
         }
-        setLossProbabilityPct(snapshot.wheel.lossProbabilityPct);
+        loadLossProbability(snapshot.wheel.lossProbabilityPct);
       })
       .catch(() => null);
 
@@ -720,6 +727,7 @@ export const LoyaltyGains = (): JSX.Element => {
                   updateLossProbability(0);
                 } else if (lossProbabilityPct === 0) {
                   updateLossProbability(DEFAULT_LOSS_PROBABILITY_PCT);
+                  setLossInput(String(DEFAULT_LOSS_PROBABILITY_PCT));
                 }
               }}
             />
@@ -737,11 +745,16 @@ export const LoyaltyGains = (): JSX.Element => {
                   type="number"
                   min={0}
                   max={100}
-                  value={lossProbabilityPct}
+                  value={lossInput}
                   onChange={(e) => {
-                    const parsed = Number(e.target.value);
-                    updateLossProbability(Number.isFinite(parsed) ? parsed : DEFAULT_LOSS_PROBABILITY_PCT);
+                    const raw = e.target.value;
+                    setLossInput(raw);
+                    // Champ vidé pendant la saisie : on attend la nouvelle valeur, sans passer en 100 % gagnant.
+                    if (raw.trim() === "") return;
+                    const parsed = Number(raw);
+                    if (Number.isFinite(parsed)) updateLossProbability(parsed);
                   }}
+                  onBlur={() => setLossInput(String(lossProbabilityPct))}
                   className={`${ninaInputClasses("card")} pr-10`}
                   aria-label={t('loyaltyGains.lossProbability')}
                 />

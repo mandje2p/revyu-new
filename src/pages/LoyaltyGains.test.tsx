@@ -264,6 +264,22 @@ describe("LoyaltyGains", () => {
     });
   });
 
+  it("vider le champ PERDU n'active pas « 100 % gagnant »", async () => {
+    setStoredGames([{ id: "game-1", config: { prizes: [], wheel: { lossProbabilityPct: 10 } } }], "game-1");
+
+    renderPage();
+
+    const input = screen.getByRole<HTMLInputElement>("spinbutton", { name: "Probabilité « Perdu »" });
+    fireEvent.change(input, { target: { value: "" } });
+
+    expect(screen.getByRole<HTMLInputElement>("spinbutton", { name: "Probabilité « Perdu »" })).toHaveValue(null);
+    expect(screen.getByRole("switch", { name: "Jeu 100 % gagnant" })).not.toBeChecked();
+
+    fireEvent.change(input, { target: { value: "60" } });
+    expect(input).toHaveValue(60);
+    expect(screen.getByRole("switch", { name: "Jeu 100 % gagnant" })).not.toBeChecked();
+  });
+
   it("se synchronise quand localStorage change via l'évènement 'storage'", async () => {
     setStoredGames(
       [
