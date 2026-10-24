@@ -10,7 +10,7 @@ import { useLanguage } from "../contexts/LanguageContext";
 import { getSelectedGameId } from "../lib/adminGame";
 import { ensureDefaultGameForOrg, seedGamesStorage } from "../lib/gamesBootstrap";
 import { ensureDefaultOrgForUser } from "../lib/org";
-import { loadGooglePlaceIdForOrg, loadOrgBusinessConfigsForOrg, saveOrgBusinessConfigsForOrgDetailed } from "../lib/orgConfigs";
+import { buildGoogleReviewUrl, loadGooglePlaceIdForOrg, loadOrgBusinessConfigsForOrg, saveOrgBusinessConfigsForOrgDetailed } from "../lib/orgConfigs";
 import { isDbConfigured, db } from "../lib/dbClient";
 import { GOOGLE_REVIEW_LINK_PLACEHOLDER, GoogleReviewLinkGuide } from "../components/GoogleReviewLinkGuide";
 
@@ -55,6 +55,7 @@ export default function Business(): JSX.Element {
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [placeLinked, setPlaceLinked] = useState<string | null>(null);
   const [orgContext, setOrgContext] = useState<{ orgId: string; gameId: string } | null>(null);
   const [businessInfo, setBusinessInfo] = useState<BusinessFormState>({
     name: "Mon Entreprise",
@@ -149,7 +150,7 @@ export default function Business(): JSX.Element {
    * @example
    * await handleSave();
    */
-  const handleSave = async () => {
+  const handleSave = async (info: BusinessFormState = businessInfo): Promise<boolean> => {
     setSaveError(null);
     setIsSaving(true);
 
@@ -167,16 +168,16 @@ export default function Business(): JSX.Element {
         orgId: context.orgId,
         gameId: context.gameId,
         configs: {
-          name: businessInfo.name,
-          address: businessInfo.address,
-          phone: businessInfo.phone,
-          defaultLanguage: businessInfo.defaultLanguage,
-          placeId: businessInfo.googlePlaceId,
-          reviewUrl: businessInfo.reviewUrl,
-          instagramUrl: businessInfo.instagramUrl,
-          facebookUrl: businessInfo.facebookUrl,
-          tiktokUrl: businessInfo.tiktokUrl,
-          tripadvisorUrl: businessInfo.tripadvisorUrl,
+          name: info.name,
+          address: info.address,
+          phone: info.phone,
+          defaultLanguage: info.defaultLanguage,
+          placeId: info.googlePlaceId,
+          reviewUrl: info.reviewUrl,
+          instagramUrl: info.instagramUrl,
+          facebookUrl: info.facebookUrl,
+          tiktokUrl: info.tiktokUrl,
+          tripadvisorUrl: info.tripadvisorUrl,
         },
       });
 
@@ -185,11 +186,33 @@ export default function Business(): JSX.Element {
       }
 
       setIsEditing(false);
+      return true;
     } catch (error) {
       setSaveError(error instanceof Error ? error.message : "Impossible de sauvegarder");
+      return false;
     } finally {
       setIsSaving(false);
     }
+  };
+
+  /**
+   * Établissement choisi dans la recherche Google (comme à l'onboarding) : Place ID, lien d'avis
+   * et adresse sont remplis d'un coup. Hors mode édition, la fiche est enregistrée directement.
+   */
+  const handlePlaceSelected = async (placeId: string, address?: string | null) => {
+    const next: BusinessFormState = {
+      ...businessInfo,
+      googlePlaceId: placeId,
+      reviewUrl: buildGoogleReviewUrl(placeId) ?? businessInfo.reviewUrl,
+      address: address?.trim() || businessInfo.address,
+    };
+    setBusinessInfo(next);
+    setPlaceLinked(null);
+    if (isEditing) {
+      setPlaceLinked("Établissement trouvé : pensez à enregistrer.");
+      return;
+    }
+    if (await handleSave(next)) setPlaceLinked("Établissement relié : lien d'avis Google enregistré.");
   };
 
   const connectedPlatforms = useMemo(
@@ -220,7 +243,7 @@ export default function Business(): JSX.Element {
         <X className="h-4 w-4" strokeWidth={2.5} />
         {t("business.cancel")}
       </Button>
-      <Button onClick={handleSave} disabled={isSaving}>
+      <Button onClick={() => void handleSave()} disabled={isSaving}>
         <Save className="h-4 w-4" strokeWidth={2.5} />
         {isSaving ? t("business.saving") : t("business.save")}
       </Button>
@@ -327,20 +350,25 @@ export default function Business(): JSX.Element {
           <p className="mb-5 text-[14px] text-nina-muted">{t("business.reputationDesc")}</p>
           <div className="flex flex-col gap-4">
             <div className="flex flex-col gap-2">
+              <GooglePlaceSearchInput
+                id="business-google-place-search"
+                label="Rechercher votre établissement"
+                placeholder="Nom de l'établissement ou adresse"
+                placeId={businessInfo.googlePlaceId}
+                onPlaceIdChange={(placeId, address) => void handlePlaceSelected(placeId, address)}
+                disabled={isSaving}
+              />
+              {placeLinked ? (
+                <p role="status" className="pl-5 text-[13px] font-semibold text-nina-sage-ink">
+                  {placeLinked}
+                </p>
+              ) : null}
+            </div>
+            <div className="flex flex-col gap-2">
               <div className="text-[13px] font-bold">
                 {t("business.googlePlaceId")} <span className="font-semibold text-nina-muted">· {t("business.googlePlaceIdHint")}</span>
               </div>
-              {isEditing ? (
-                <GooglePlaceSearchInput
-                  id="business-google-place-search"
-                  label={t("googleReviews.searchLabel")}
-                  placeholder={t("googleReviews.searchPlaceholder")}
-                  placeId={businessInfo.googlePlaceId}
-                  onPlaceIdChange={(placeId) => setBusinessInfo((prev) => ({ ...prev, googlePlaceId: placeId }))}
-                />
-              ) : (
-                readValue(businessInfo.googlePlaceId || "—", Boolean(businessInfo.googlePlaceId))
-              )}
+              {readValue(businessInfo.googlePlaceId || "—", Boolean(businessInfo.googlePlaceId))}
             </div>
             <div className="flex flex-col gap-2">
               <label htmlFor="business-review-url" className="text-[13px] font-bold">

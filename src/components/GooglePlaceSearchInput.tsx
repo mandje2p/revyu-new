@@ -40,6 +40,8 @@ export function GooglePlaceSearchInput({
   const [isOpen, setIsOpen] = useState(false);
   const lastRequestId = useRef(0);
   const blurTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** Texte affiché après un choix : il ne relance pas de recherche (sinon la liste se rouvre). */
+  const selectedQueryRef = useRef<string | null>(null);
 
   const resolvedPlaceIdLabel = useMemo(() => {
     const trimmed = safeTrim(placeId);
@@ -48,6 +50,7 @@ export function GooglePlaceSearchInput({
 
   useEffect(() => {
     const trimmed = safeTrim(query);
+    if (selectedQueryRef.current !== null && query === selectedQueryRef.current) return;
     if (!trimmed || trimmed.length < 3) {
       setResults([]);
       setError(null);
@@ -103,8 +106,12 @@ export function GooglePlaceSearchInput({
 
   const handleSelect = (place: GooglePlaceSearchResult) => {
     onPlaceIdChange(place.placeId, place.address);
-    setQuery(place.address ? `${place.name} — ${place.address}` : place.name);
+    const label = place.address ? `${place.name} — ${place.address}` : place.name;
+    selectedQueryRef.current = label;
+    lastRequestId.current += 1;
+    setQuery(label);
     setIsOpen(false);
+    setIsLoading(false);
     setResults([]);
   };
 

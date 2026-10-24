@@ -174,6 +174,42 @@ describe("Business (persistance orgConfigs)", () => {
     );
   });
 
+  it("recherche Google : le lieu choisi remplit Place ID, lien d'avis et adresse puis enregistre la fiche", async () => {
+    const user = userEvent.setup();
+    window.localStorage.setItem(SELECTED_GAME_ID_KEY, "game-1");
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      json: async () => [{ placeId: "ChIJ_nomad", name: "Nomad 2", address: "75 Rue de Wazemmes, 59000 Lille, France" }],
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(
+      <LanguageProvider>
+        <MemoryRouter>
+          <Business />
+        </MemoryRouter>
+      </LanguageProvider>,
+    );
+    await waitFor(() => expect(mocks.from).toHaveBeenCalledWith("games"));
+
+    await user.type(screen.getByLabelText("Rechercher votre établissement"), "Nomad Lille");
+    await user.click(await screen.findByRole("option", { name: /Nomad 2/ }));
+
+    await waitFor(() =>
+      expect(mocks.saveOrgBusinessConfigsForOrgDetailed).toHaveBeenCalledWith(expect.anything(), {
+        orgId: "org-1",
+        gameId: expect.any(String),
+        configs: expect.objectContaining({
+          placeId: "ChIJ_nomad",
+          reviewUrl: "https://search.google.com/local/writereview?placeid=ChIJ_nomad",
+          address: "75 Rue de Wazemmes, 59000 Lille, France",
+        }),
+      }),
+    );
+    expect(await screen.findByText("Établissement relié : lien d'avis Google enregistré.")).toBeInTheDocument();
+    vi.unstubAllGlobals();
+  });
+
   it("n'affiche plus le texte d'aide sous la langue par défaut des jeux", async () => {
     render(
       <LanguageProvider>
