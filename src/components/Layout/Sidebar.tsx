@@ -12,7 +12,6 @@ import {
   SettingsIcon,
   GlobeIcon,
   ChevronDownIcon,
-  ChevronUpIcon,
   GiftIcon,
   UserIcon,
   StarIcon,
@@ -208,25 +207,38 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
       >
         <Icon className="h-[18px] w-[18px]" strokeWidth={2.5} />
         <span className="flex-1">{label}</span>
-        {open ? <ChevronUpIcon className="h-4 w-4" strokeWidth={2.75} /> : <ChevronDownIcon className="h-4 w-4" strokeWidth={2.75} />}
+        <ChevronDownIcon
+          className={`h-4 w-4 transition-transform duration-300 ease-[cubic-bezier(0.2,0.7,0.2,1)] motion-reduce:transition-none ${open ? "rotate-180" : ""}`}
+          strokeWidth={2.75}
+        />
       </button>
 
-      {open && (
-        <div className="ml-[23px] mt-1 flex flex-col gap-1 border-l-2 border-nina-card/20 py-1 pl-3">
-          {items.map((item) => (
-            <Link
-              key={item.path}
-              to={item.path}
-              onClick={() => onMobileClose?.()}
-              className={`flex h-[38px] flex-none items-center rounded-full px-[14px] text-[14px] font-bold transition-colors duration-200 ${
-                isActive(item.path) ? "bg-nina-card text-nina-bordeaux" : "text-nina-tint hover:bg-white/[0.07]"
-              }`}
-            >
-              {item.label}
-            </Link>
-          ))}
+      {/* Déroulement animé : la hauteur passe de 0 à celle des sous-onglets (grille 0fr → 1fr). */}
+      <div
+        aria-hidden={!open}
+        className={`grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.2,0.7,0.2,1)] motion-reduce:transition-none ${
+          open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
+        }`}
+      >
+        <div className="min-h-0 overflow-hidden">
+          <div className="ml-[23px] mt-1 flex flex-col gap-1 border-l-2 border-nina-card/20 py-1 pl-3">
+            {items.map((item, index) => (
+              <Link
+                key={item.path}
+                to={item.path}
+                tabIndex={open ? undefined : -1}
+                onClick={() => onMobileClose?.()}
+                style={{ transitionDelay: open ? `${index * 25}ms` : "0ms" }}
+                className={`flex h-[38px] flex-none items-center rounded-full px-[14px] text-[14px] font-bold transition-[color,background-color,transform] duration-300 ease-[cubic-bezier(0.2,0.7,0.2,1)] motion-reduce:transition-none ${
+                  open ? "translate-y-0" : "-translate-y-1"
+                } ${isActive(item.path) ? "bg-nina-card text-nina-bordeaux" : "text-nina-tint hover:bg-white/[0.07]"}`}
+              >
+                {item.label}
+              </Link>
+            ))}
+          </div>
         </div>
-      )}
+      </div>
     </div>
   );
 
