@@ -192,6 +192,17 @@ TABLES.push(`CREATE TABLE IF NOT EXISTS account_reminders (
     INDEX idx_user_sent (user_id, sent_at)
   )`);
 
+// Fidélité (loyalty-kit) : adresse publique /f/<slug> et préfixe de carte réservés pour chaque compte.
+TABLES.push(`CREATE TABLE IF NOT EXISTS loyalty_shops (
+    org_id CHAR(36) PRIMARY KEY,
+    slug VARCHAR(60) NOT NULL,
+    card_prefix VARCHAR(8) NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY uk_loyalty_slug (slug),
+    UNIQUE KEY uk_loyalty_prefix (card_prefix),
+    FOREIGN KEY (org_id) REFERENCES orgs(id) ON DELETE CASCADE
+  )`);
+
 export async function ensureSchema(): Promise<void> {
   // Une seule requête de lecture : on ne modifie la base que si quelque chose manque.
   const existing = (await query(

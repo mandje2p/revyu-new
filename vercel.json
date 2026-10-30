@@ -2,6 +2,7 @@
   "regions": [
     "cdg1"
   ],
+  "installCommand": "bash scripts/vercel-install.sh",
   "rewrites": [
     {
       "source": "/api/(.*)",
@@ -20,6 +21,10 @@
     {
       "path": "/api/cron/google-auto-replies",
       "schedule": "30 8 * * *"
+    },
+    {
+      "path": "/api/loyalty/cron",
+      "schedule": "15 9 * * *"
     }
   ]
 }

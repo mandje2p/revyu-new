@@ -18,6 +18,8 @@ import reviewReplyRoutes from "./routes/reviewReplies.js";
 import googleBusinessRoutes from "./routes/googleBusiness.js";
 import cronRoutes from "./routes/cron.js";
 import addressAutocompleteRoutes from "./routes/addressAutocomplete.js";
+import loyaltySessionRoutes from "./routes/loyalty.js";
+import { loyaltyApi } from "./lib/loyalty.js";
 import stripeRoutes, { stripeWebhookRouter } from "./routes/stripe.js";
 import googlePlacesSearch from "./routes/vendor/google-places-search.js";
 import googlePlacesDetails from "./routes/vendor/google-places-details.js";
@@ -28,6 +30,8 @@ const app = express();
 
 // Le webhook Stripe a besoin du corps brut : monté avant le parseur JSON.
 app.use("/api", stripeWebhookRouter);
+// Fidélité (loyalty-kit) : lit elle-même le corps de ses requêtes, donc montée avant le parseur JSON.
+app.use(loyaltyApi);
 app.use(express.json({ limit: "10mb" }));
 app.use(cors({
   origin: [
@@ -61,6 +65,7 @@ app.use("/api", reviewReplyRoutes);
 app.use("/api", googleBusinessRoutes);
 app.use("/api", cronRoutes);
 app.use("/api", addressAutocompleteRoutes);
+app.use("/api", loyaltySessionRoutes);
 app.post("/api/google-places-search", (req, res) =>
   googlePlacesSearch(req as unknown as Parameters<typeof googlePlacesSearch>[0], res as unknown as Parameters<typeof googlePlacesSearch>[1]),
 );

@@ -13,9 +13,11 @@ import {
   GlobeIcon,
   ChevronDownIcon,
   ChevronUpIcon,
+  GiftIcon,
   UserIcon,
   StarIcon,
   XIcon,
+  type LucideIcon,
 } from "lucide-react";
 import React, { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
@@ -76,6 +78,7 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [showLanguageDropdown, setShowLanguageDropdown] = useState(false);
   const [showLoyaltyMenu, setShowLoyaltyMenu] = useState(true);
+  const [showFidelityMenu, setShowFidelityMenu] = useState(true);
 
   const userMetadata = (user?.user_metadata ?? {}) as Record<string, unknown>;
   const baseUserDisplayName = (() => {
@@ -143,6 +146,16 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
     { label: t('nav.loyaltyPreview'), path: "/loyalty/preview" },
   ];
 
+  // Programme de fidélité (loyalty-kit) : une page par section.
+  const fidelityItems: Array<{ label: string; path: string }> = [
+    { label: "Tableau de bord", path: "/fidelite/tableau" },
+    { label: "Caisse", path: "/fidelite/caisse" },
+    { label: "Membres", path: "/fidelite/membres" },
+    { label: "Programme", path: "/fidelite/programme" },
+    { label: "Carte & Wallet", path: "/fidelite/carte" },
+    { label: "Page d'inscription", path: "/fidelite/inscription" },
+  ];
+
   /**
    * Déconnecte l'utilisateur puis le redirige vers l'entrée publique.
    *
@@ -177,6 +190,45 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
     }
     return location.pathname.startsWith(path);
   };
+
+  /** Groupe dépliable du menu (Performance, Fidélité) : un titre et ses sous-onglets. */
+  const navGroup = (
+    label: string,
+    Icon: LucideIcon,
+    items: Array<{ label: string; path: string }>,
+    open: boolean,
+    setOpen: React.Dispatch<React.SetStateAction<boolean>>,
+  ) => (
+    <div className="flex-none">
+      <button
+        type="button"
+        onClick={() => setOpen((value) => !value)}
+        aria-expanded={open}
+        className="flex h-[46px] w-full items-center gap-3 rounded-full px-[14px] text-left text-[15px] font-semibold text-nina-tint hover:bg-white/[0.07]"
+      >
+        <Icon className="h-[18px] w-[18px]" strokeWidth={2.5} />
+        <span className="flex-1">{label}</span>
+        {open ? <ChevronUpIcon className="h-4 w-4" strokeWidth={2.75} /> : <ChevronDownIcon className="h-4 w-4" strokeWidth={2.75} />}
+      </button>
+
+      {open && (
+        <div className="ml-[23px] mt-1 flex flex-col gap-1 border-l-2 border-nina-card/20 py-1 pl-3">
+          {items.map((item) => (
+            <Link
+              key={item.path}
+              to={item.path}
+              onClick={() => onMobileClose?.()}
+              className={`flex h-[38px] flex-none items-center rounded-full px-[14px] text-[14px] font-bold transition-colors duration-200 ${
+                isActive(item.path) ? "bg-nina-card text-nina-bordeaux" : "text-nina-tint hover:bg-white/[0.07]"
+              }`}
+            >
+              {item.label}
+            </Link>
+          ))}
+        </div>
+      )}
+    </div>
+  );
 
   const languages = [
     { code: 'en', name: 'English', flag: '🇺🇸' },
@@ -314,35 +366,10 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
         ))}
 
         {!isCollapsed && !isAdminShell && (
-          <div className="flex-none">
-            <button
-              type="button"
-              onClick={() => setShowLoyaltyMenu((value) => !value)}
-              aria-expanded={showLoyaltyMenu}
-              className="flex h-[46px] w-full items-center gap-3 rounded-full px-[14px] text-left text-[15px] font-semibold text-nina-tint hover:bg-white/[0.07]"
-            >
-              <BarChart3Icon className="h-[18px] w-[18px]" strokeWidth={2.5} />
-              <span className="flex-1">{t('nav.loyaltyPerformanceMenu')}</span>
-              {showLoyaltyMenu ? <ChevronUpIcon className="h-4 w-4" strokeWidth={2.75} /> : <ChevronDownIcon className="h-4 w-4" strokeWidth={2.75} />}
-            </button>
-
-            {showLoyaltyMenu && (
-              <div className="ml-[23px] mt-1 flex flex-col gap-1 border-l-2 border-nina-card/20 py-1 pl-3">
-                {loyaltyItems.map((item) => (
-                  <Link
-                    key={item.path}
-                    to={item.path}
-                    onClick={() => onMobileClose?.()}
-                    className={`flex h-[38px] flex-none items-center rounded-full px-[14px] text-[14px] font-bold transition-colors duration-200 ${
-                      isActive(item.path) ? "bg-nina-card text-nina-bordeaux" : "text-nina-tint hover:bg-white/[0.07]"
-                    }`}
-                  >
-                    {item.label}
-                  </Link>
-                ))}
-              </div>
-            )}
-          </div>
+          <>
+            {navGroup(t('nav.loyaltyPerformanceMenu'), BarChart3Icon, loyaltyItems, showLoyaltyMenu, setShowLoyaltyMenu)}
+            {navGroup("Fidélité", GiftIcon, fidelityItems, showFidelityMenu, setShowFidelityMenu)}
+          </>
         )}
 
         {navigationItems.map((item) => (
