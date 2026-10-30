@@ -45,9 +45,9 @@ export function openLoyaltySession(): Promise<LoyaltySession> {
     })
     .catch((): LoyaltySession => ({ status: "error", message: "Fidélité indisponible, vérifiez votre connexion." }));
   pending = { token, job };
-  // Une erreur ne reste pas en cache : la prochaine visite réessaie.
+  // Un refus (essai expiré, erreur) ne reste pas en cache : après un paiement, la page suivante réessaie.
   void job.then((s) => {
-    if (s.status === "error" && pending?.job === job) pending = null;
+    if (s.status !== "ready" && pending?.job === job) pending = null;
   });
   return job;
 }
