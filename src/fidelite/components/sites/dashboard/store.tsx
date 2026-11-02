@@ -372,7 +372,7 @@ export function DashboardStoreProvider({ children }: { children: ReactNode }) {
       deleteBusiness: (id) => {
         const target = data.businesses.find((b) => b.id === id);
         if (!target) return;
-        // Like Revoila: clients, programmes and history stay, just no longer attached to this business.
+        // Clients, programmes and history stay, just no longer attached to this business.
         setData((d) => {
           const businesses = d.businesses.filter((b) => b.id !== id);
           return {
