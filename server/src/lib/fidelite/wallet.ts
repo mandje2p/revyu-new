@@ -1,0 +1,308 @@
+import http2 from "node:http2";
+import { PKPass } from "passkit-generator";
+import sharp from "sharp";
+import { query, queryOne } from "../db.js";
+import { PRIMARY_APP_ORIGIN } from "../mailer.js";
+import { cardOf, DEFAULT_DESIGN, inkOn, memberCode, type ActivityEvent, type Business, type FideliteData, type Member, type PassDesign, type Program } from "./members.js";
+import { NINA_HEAD_PNG_BASE64 } from "./ninaHead.js";
+
+// Vraies cartes Apple Wallet (.pkpass) de Nina Fidélité, reprises du projet d'origine
+// (src/lib/server/wallet.ts). Différences pour Nina :
+// - le certificat Pass Type ID vient des variables d'environnement APPLE_* (pas de fichiers) ;
+// - les iPhone enregistrés sont en base (fidelite_wallet_devices / fidelite_wallet_passes), par compte ;
+// - le service web Apple est servi sous /api/fidelite/wallet.
+
+export const WALLET_BASE = "/api/fidelite/wallet";
+
+type Certs = { wwdr: Buffer; signerCert: Buffer; signerKey: Buffer; signerKeyPassphrase?: string; passTypeIdentifier: string; teamIdentifier: string };
+
+/** PEM collé tel quel (avec ou sans \n échappés) ou encodé en base64. */
+function pem(value: string | undefined): Buffer | null {
+  const raw = value?.trim();
+  if (!raw) return null;
+  if (raw.includes("-----BEGIN")) return Buffer.from(raw.replace(/\\n/g, "\n"));
+  const decoded = Buffer.from(raw, "base64").toString("utf8");
+  return decoded.includes("-----BEGIN") ? Buffer.from(decoded) : null;
+}
+
+export function loadCerts(env: Record<string, string | undefined> = process.env): Certs | null {
+  const signerCert = pem(env.APPLE_PASS_CERT);
+  const signerKey = pem(env.APPLE_PASS_KEY);
+  const wwdr = pem(env.APPLE_WWDR_CERT);
+  const passTypeIdentifier = env.APPLE_PASS_TYPE_ID?.trim();
+  const teamIdentifier = env.APPLE_TEAM_ID?.trim();
+  if (!signerCert || !signerKey || !wwdr || !passTypeIdentifier || !teamIdentifier) return null;
+  return { wwdr, signerCert, signerKey, signerKeyPassphrase: env.APPLE_PASS_KEY_PASSPHRASE || undefined, passTypeIdentifier, teamIdentifier };
+}
+
+/** Vrai quand le certificat Apple est configuré : le bouton « Ajouter à Apple Wallet » s'affiche alors. */
+export const walletReady = () => loadCerts() !== null;
+
+/** Adresse https publique de Nina, pour le service de mise à jour des cartes. */
+export const publicOrigin = () => (process.env.NINA_PUBLIC_URL || PRIMARY_APP_ORIGIN).replace(/\/+$/, "");
+
+export function findPass(data: FideliteData | null, memberId: string) {
+  const member = data?.members?.find((m) => m.id === memberId);
+  if (!member) return null;
+  const program = data?.programs?.find((p) => p.id === (member.programId ?? "p1"));
+  if (!program) return null;
+  const business = data?.businesses?.find((b) => b.id === program.businessId);
+  return { member, program, business, events: data?.events ?? [] } as { member: Member; program: Program; business?: Business; events: ActivityEvent[] };
+}
+type Found = NonNullable<ReturnType<typeof findPass>>;
+
+const hexToRgb = (hex: string) => {
+  const n = parseInt(hex.replace("#", "").padEnd(6, "0").slice(0, 6), 16);
+  return `rgb(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255})`;
+};
+
+const esc = (s: string) => s.replace(/[<>&"]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" })[c]!);
+
+const ICON_PATHS: Record<PassDesign["stampIcon"] | PassDesign["rewardIcon"], string> = {
+  check: '<polyline points="-0.32,0.02 -0.08,0.26 0.34,-0.24" fill="none" stroke-width="0.11" stroke-linecap="round" stroke-linejoin="round"/>',
+  coffee:
+    '<path d="M-0.34,-0.18 h0.52 v0.26 a0.26,0.24 0 0 1 -0.52,0 z" fill="none" stroke-width="0.09" stroke-linejoin="round"/><path d="M0.18,-0.1 h0.08 a0.11,0.11 0 0 1 0,0.22 h-0.08" fill="none" stroke-width="0.08"/>',
+  heart: '<path d="M0,0.3 C-0.42,0.02 -0.38,-0.32 -0.17,-0.32 C-0.06,-0.32 0,-0.22 0,-0.18 C0,-0.22 0.06,-0.32 0.17,-0.32 C0.38,-0.32 0.42,0.02 0,0.3 z" fill="none" stroke-width="0.09" stroke-linejoin="round"/>',
+  star: '<polygon points="0,-0.34 0.1,-0.11 0.33,-0.1 0.15,0.06 0.21,0.3 0,0.17 -0.21,0.3 -0.15,0.06 -0.33,-0.1 -0.1,-0.11" fill="none" stroke-width="0.08" stroke-linejoin="round"/>',
+  gift:
+    '<rect x="-0.3" y="-0.08" width="0.6" height="0.38" rx="0.04" fill="none" stroke-width="0.08"/><rect x="-0.35" y="-0.2" width="0.7" height="0.13" rx="0.03" fill="none" stroke-width="0.08"/><line x1="0" y1="-0.2" x2="0" y2="0.3" stroke-width="0.08"/><path d="M0,-0.2 C-0.06,-0.36 -0.26,-0.34 -0.18,-0.22 M0,-0.2 C0.06,-0.36 0.26,-0.34 0.18,-0.22" fill="none" stroke-width="0.07"/>',
+};
+
+const dataUrlBuffer = (url: string) => Buffer.from(url.slice(url.indexOf(",") + 1), "base64");
+
+/** Bandeau sous l'en-tête : la grille de tampons pour une carte à tampons, un gros solde sinon. */
+async function stripImage(program: Program, design: PassDesign, stamps: number) {
+  const W = 750;
+  const H = 246;
+  const bandColor = design.banner.kind === "color" ? design.banner.color : "#00000000";
+  const bandInk = design.banner.kind === "color" ? inkOn(design.banner.color) : "#fbf4eb";
+  let content: string;
+  if (program.type === "Tampons") {
+    const goal = Math.min(program.stampsGoal, 20);
+    const perRow = goal <= 10 ? 5 : goal <= 12 ? 6 : 7;
+    const rows = Math.ceil(goal / perRow);
+    const gap = 16;
+    const size = Math.min((W - 80 - gap * (perRow - 1)) / perRow, (H - 40 - gap * (rows - 1)) / rows);
+    const radius = design.stampShape === "circle" ? size / 2 : design.stampShape === "rounded" ? size * 0.3 : 6;
+    const top = (H - (rows * size + (rows - 1) * gap)) / 2;
+    content = Array.from({ length: goal }, (_, i) => {
+      const row = Math.floor(i / perRow);
+      const inRow = Math.min(perRow, goal - row * perRow);
+      const left = (W - (inRow * size + (inRow - 1) * gap)) / 2;
+      const x = left + (i % perRow) * (size + gap);
+      const y = top + row * (size + gap);
+      const on = i < stamps;
+      const last = i === goal - 1;
+      const icon = ICON_PATHS[last ? design.rewardIcon : design.stampIcon];
+      return `<rect x="${x}" y="${y}" width="${size}" height="${size}" rx="${radius}" fill="#fbf4eb" fill-opacity="${on ? 1 : 0.45}"/>
+        <g transform="translate(${x + size / 2} ${y + size / 2}) scale(${size * 0.78})" stroke="#201e1d" stroke-opacity="${on || last ? 1 : 0.55}">${icon}</g>`;
+    }).join("");
+  } else {
+    const big = program.type === "Points" ? "40 pts" : program.type === "Cashback" ? "0,00 €" : `−${program.stampsGoal} %`;
+    const small = program.type === "Points" ? `Prochain palier : ${program.stampsGoal} pts` : program.type === "Cashback" ? `${program.stampsGoal} % de chaque achat` : "sur chaque achat";
+    content = `<text x="48" y="140" font-family="Helvetica Neue, Helvetica, Arial" font-weight="700" font-size="86" fill="${bandInk}">${esc(big)}</text>
+      <text x="50" y="190" font-family="Helvetica Neue, Helvetica, Arial" font-weight="600" font-size="30" fill="${bandInk}" fill-opacity="0.8">${esc(small)}</text>`;
+  }
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><rect width="${W}" height="${H}" fill="${bandColor}"/>${content}</svg>`;
+  let base = sharp(Buffer.from(svg));
+  if (design.banner.kind === "image") {
+    const bg = await sharp(dataUrlBuffer(design.banner.src)).resize(W, H, { fit: "cover" }).png().toBuffer();
+    base = sharp(bg).composite([{ input: Buffer.from(svg) }]);
+  }
+  const at2x = await base.png().toBuffer();
+  return { "strip@2x.png": at2x, "strip.png": await sharp(at2x).resize(375, 123).png().toBuffer() };
+}
+
+async function logoImages(design: PassDesign) {
+  const source = design.logo ? dataUrlBuffer(design.logo) : Buffer.from(NINA_HEAD_PNG_BASE64, "base64");
+  const logo2x = await sharp(source).resize(320, 100, { fit: "contain", position: "left", background: { r: 0, g: 0, b: 0, alpha: 0 } }).png().toBuffer();
+  const icon2x = await sharp(source).resize(58, 58, { fit: "contain", background: design.bg }).flatten({ background: design.bg }).png().toBuffer();
+  return {
+    "logo@2x.png": logo2x,
+    "logo.png": await sharp(logo2x).resize(160, 50).png().toBuffer(),
+    "icon@2x.png": icon2x,
+    "icon.png": await sharp(icon2x).resize(29, 29).png().toBuffer(),
+  };
+}
+
+const BACK_LABELS: [keyof PassDesign["back"], string][] = [
+  ["phone", "Téléphone"],
+  ["booking", "Réservation / commande"],
+  ["website", "Site web"],
+  ["google", "Fiche Google"],
+  ["facebook", "Facebook"],
+  ["instagram", "Instagram"],
+  ["linkedin", "LinkedIn"],
+  ["twitter", "X / Twitter"],
+];
+
+/** Fabrique le .pkpass signé d'un client. `origin` doit être en https pour que Wallet récupère les mises à jour. */
+export async function buildPass(found: Found, origin: string) {
+  const certs = loadCerts();
+  if (!certs) throw new Error("Certificat Apple non configuré");
+  const { member, program, business, events } = found;
+  const design = { ...DEFAULT_DESIGN, ...program.design } as PassDesign;
+  const card = cardOf(member, events, program.stampsGoal);
+  const ink = inkOn(design.bg);
+  const shop = business?.name ?? "Mon commerce";
+  const code = memberCode(member);
+
+  const balance =
+    program.type === "Tampons"
+      ? `${card.stamps}/${card.goal}`
+      : program.type === "Points"
+        ? `${card.stamps * 10} pts`
+        : program.type === "Cashback"
+          ? `${program.stampsGoal} %`
+          : `−${program.stampsGoal} %`;
+  const balanceLabel = { Tampons: "TAMPONS", Points: "POINTS", Cashback: "CASHBACK", Réduction: "RÉDUCTION" }[program.type];
+
+  const passJson = {
+    formatVersion: 1,
+    passTypeIdentifier: certs.passTypeIdentifier,
+    teamIdentifier: certs.teamIdentifier,
+    organizationName: shop,
+    description: `Carte de fidélité ${program.name}`,
+    serialNumber: member.id,
+    backgroundColor: hexToRgb(design.bg),
+    foregroundColor: hexToRgb(ink),
+    labelColor: hexToRgb(ink),
+    sharingProhibited: true,
+    ...(origin.startsWith("https://") && member.walletToken ? { webServiceURL: `${origin}${WALLET_BASE}`, authenticationToken: member.walletToken } : {}),
+    storeCard: {
+      headerFields: [{ key: "balance", label: balanceLabel, value: balance, changeMessage: "Votre carte : %@" }],
+      primaryFields: [],
+      secondaryFields: [
+        { key: "member", label: "MEMBRE", value: member.name.split(" ")[0] ?? member.name },
+        ...(card.full ? [{ key: "reward", label: "RÉCOMPENSE", value: "🎁 À récupérer", changeMessage: "%@" }] : []),
+      ],
+      auxiliaryFields: [],
+      backFields: [
+        { key: "program", label: "Programme", value: program.description || program.name },
+        ...(program.hours ? [{ key: "hours", label: "Horaires", value: program.hours }] : []),
+        ...(business?.address ? [{ key: "address", label: "Adresse", value: business.address }] : []),
+        ...BACK_LABELS.filter(([k]) => design.back?.[k]).map(([k, label]) => ({ key: k, label, value: design.back[k] })),
+        { key: "code", label: "Code carte", value: code },
+        ...(design.back?.thanks ? [{ key: "thanks", label: "Merci", value: design.back.thanks }] : []),
+        { key: "by", label: "Propulsé par", value: "Nina Fidélité" },
+      ],
+    },
+    barcodes: [{ format: "PKBarcodeFormatQR", message: code, messageEncoding: "iso-8859-1", altText: code }],
+  };
+
+  const pass = new PKPass(
+    {
+      "pass.json": Buffer.from(JSON.stringify(passJson)),
+      ...(await logoImages(design)),
+      ...(await stripImage(program, design, card.stamps)),
+    },
+    { wwdr: certs.wwdr, signerCert: certs.signerCert, signerKey: certs.signerKey, signerKeyPassphrase: certs.signerKeyPassphrase },
+  );
+  return pass.getAsBuffer();
+}
+
+// ---- iPhone enregistrés et mises à jour ----
+
+/** Un iPhone a ajouté la carte : true si c'est un nouvel enregistrement. */
+export async function register(orgId: string, device: string, serial: string, pushToken: string): Promise<boolean> {
+  const existing = await queryOne("SELECT 1 AS ok FROM fidelite_wallet_devices WHERE device_id = ? AND serial = ?", [device, serial]);
+  await query(
+    "INSERT INTO fidelite_wallet_devices (device_id, serial, org_id, push_token) VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE push_token = VALUES(push_token)",
+    [device, serial, orgId, pushToken],
+  );
+  return !existing;
+}
+
+export async function unregister(device: string, serial: string) {
+  await query("DELETE FROM fidelite_wallet_devices WHERE device_id = ? AND serial = ?", [device, serial]);
+}
+
+export async function updatedSerials(device: string, since: number) {
+  const rows = (await query(
+    `SELECT d.serial, COALESCE(p.updated_ms, 0) AS updated_ms FROM fidelite_wallet_devices d
+       LEFT JOIN fidelite_wallet_passes p ON p.serial = d.serial
+      WHERE d.device_id = ? AND COALESCE(p.updated_ms, 0) > ?`,
+    [device, since],
+  )) as { serial: string; updated_ms: number | string }[];
+  return { serials: rows.map((r) => r.serial), lastUpdated: String(Math.max(0, ...rows.map((r) => Number(r.updated_ms)))) };
+}
+
+export async function lastModified(serial: string): Promise<number> {
+  const row = (await queryOne("SELECT updated_ms FROM fidelite_wallet_passes WHERE serial = ?", [serial])) as { updated_ms: number | string } | null;
+  return Number(row?.updated_ms ?? 0);
+}
+
+function fingerprint(found: Found) {
+  const { member, program, business, events } = found;
+  const card = cardOf(member, events, program.stampsGoal);
+  return JSON.stringify([member.name, card.stamps, card.full, program.name, program.type, program.stampsGoal, program.description, program.hours, program.design, business?.name, business?.address]);
+}
+
+/** Retient ce que montre une carte quand un iPhone l'enregistre, pour détecter le changement suivant. */
+export async function rememberFingerprint(orgId: string, data: FideliteData | null, serial: string) {
+  const found = findPass(data, serial);
+  if (!found) return;
+  await query(
+    "INSERT INTO fidelite_wallet_passes (serial, org_id, fingerprint, updated_ms) VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE fingerprint = VALUES(fingerprint)",
+    [serial, orgId, fingerprint(found), Date.now()],
+  );
+}
+
+/** Après un enregistrement : note les cartes enregistrées qui ont changé et demande aux iPhone de les recharger. */
+export async function notifyChanges(orgId: string, data: FideliteData | null) {
+  if (!walletReady()) return;
+  const devices = (await query("SELECT device_id, serial, push_token FROM fidelite_wallet_devices WHERE org_id = ?", [orgId])) as {
+    device_id: string;
+    serial: string;
+    push_token: string;
+  }[];
+  if (!devices.length) return;
+  const known = new Map(
+    ((await query("SELECT serial, fingerprint FROM fidelite_wallet_passes WHERE org_id = ?", [orgId])) as { serial: string; fingerprint: string }[]).map((r) => [r.serial, r.fingerprint]),
+  );
+  const changed = new Set<string>();
+  for (const serial of new Set(devices.map((d) => d.serial))) {
+    const found = findPass(data, serial);
+    if (!found) continue;
+    const fp = fingerprint(found);
+    if (known.get(serial) === fp) continue;
+    if (known.has(serial)) changed.add(serial);
+    await query(
+      "INSERT INTO fidelite_wallet_passes (serial, org_id, fingerprint, updated_ms) VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE fingerprint = VALUES(fingerprint), updated_ms = VALUES(updated_ms)",
+      [serial, orgId, fp, Date.now()],
+    );
+  }
+  const tokens = [...new Set(devices.filter((d) => changed.has(d.serial)).map((d) => d.push_token))];
+  if (tokens.length) await pushToApple(tokens);
+}
+
+// Push vide sur les serveurs d'Apple, authentifié avec le certificat du pass : Wallet redemande alors la carte.
+async function pushToApple(tokens: string[]) {
+  const certs = loadCerts();
+  if (!certs) return;
+  await new Promise<void>((resolve) => {
+    const client = http2.connect("https://api.push.apple.com:443", { cert: certs.signerCert, key: certs.signerKey, passphrase: certs.signerKeyPassphrase });
+    const timer = setTimeout(() => {
+      client.close();
+      resolve();
+    }, 8000);
+    client.on("error", () => {
+      clearTimeout(timer);
+      resolve();
+    });
+    let pending = tokens.length;
+    for (const token of tokens) {
+      const req = client.request({ ":method": "POST", ":path": `/3/device/${token}`, "apns-topic": certs.passTypeIdentifier });
+      req.on("response", () => undefined);
+      req.on("error", () => undefined);
+      req.on("close", () => {
+        if (--pending === 0) {
+          clearTimeout(timer);
+          client.close();
+          resolve();
+        }
+      });
+      req.end("{}");
+    }
+  });
+}

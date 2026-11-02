@@ -2,11 +2,18 @@
   "regions": [
     "cdg1"
   ],
-  "installCommand": "bash scripts/vercel-install.sh",
   "rewrites": [
     {
       "source": "/api/(.*)",
       "destination": "/api/server"
+    },
+    {
+      "source": "/fidelite",
+      "destination": "/fidelite.html"
+    },
+    {
+      "source": "/fidelite/(.*)",
+      "destination": "/fidelite.html"
     },
     {
       "source": "/(.*)",
@@ -21,10 +28,6 @@
     {
       "path": "/api/cron/google-auto-replies",
       "schedule": "30 8 * * *"
-    },
-    {
-      "path": "/api/loyalty/cron",
-      "schedule": "15 9 * * *"
     }
   ]
 }

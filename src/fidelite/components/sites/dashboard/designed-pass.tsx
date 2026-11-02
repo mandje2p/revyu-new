@@ -1,0 +1,290 @@
+"use client";
+
+import Image from "next/image";
+import type { ReactNode } from "react";
+import {
+  CalendarClock,
+  Check,
+  Coffee,
+  Gift,
+  Heart,
+  Phone,
+  ShoppingBag,
+  ShoppingCart,
+  Sparkles,
+  Star,
+  Tag,
+  type LucideIcon,
+} from "lucide-react";
+import { cn } from "@/lib/utils";
+import { QrMock, RealQr } from "./qr-mock";
+import { DEFAULT_DESIGN, inkOn } from "@/lib/pass-design";
+import type { PassDesign, ProgramType } from "./store";
+import { withBase } from "@/lib/base-path";
+
+export { DEFAULT_DESIGN, inkOn };
+
+// Wallet pass rendered from a programme's PassDesign (wizard preview + loyalty "Pass" tab).
+
+export type WalletView = "ios26" | "ios27" | "google";
+
+
+export const STAMP_ICONS: Record<PassDesign["stampIcon"], { label: string; icon: LucideIcon }> = {
+  check: { label: "Validé", icon: Check },
+  coffee: { label: "Café", icon: Coffee },
+  heart: { label: "Cœur", icon: Heart },
+  star: { label: "Étoile", icon: Star },
+};
+
+export const REWARD_ICONS: Record<PassDesign["rewardIcon"], { label: string; icon: LucideIcon }> = {
+  gift: { label: "Cadeau", icon: Gift },
+  coffee: { label: "Café", icon: Coffee },
+  star: { label: "Étoile", icon: Star },
+};
+
+export const QUICK_ACTIONS: Record<string, { icon: LucideIcon; color: string }> = {
+  "Voir les avantages": { icon: Sparkles, color: "#b04fd6" },
+  "Voir les offres": { icon: Tag, color: "#e07a2e" },
+  "Boutique en ligne": { icon: ShoppingBag, color: "#3d9a5b" },
+  Commander: { icon: ShoppingCart, color: "#2f7fd1" },
+  "Prendre rendez-vous": { icon: CalendarClock, color: "#d1453b" },
+  Appeler: { icon: Phone, color: "#3d9a5b" },
+};
+
+export type PassContent = {
+  name: string;
+  type: ProgramType;
+  goal: number;
+  businessName: string;
+  hours?: string;
+  description?: string;
+  design: PassDesign;
+  /** The member's card code: shows a real, scannable QR code instead of the sample one. */
+  qrValue?: string;
+  memberName?: string;
+};
+
+const SHAPE: Record<PassDesign["stampShape"], string> = { circle: "rounded-full", rounded: "rounded-[30%]", square: "rounded-[4px]" };
+
+
+const FILLED = 2;
+const SAMPLE_MEMBER = "Camille M.";
+
+function fieldValue(label: string, c: PassContent) {
+  switch (label) {
+    case "Commerce":
+      return c.businessName;
+    case "Membre":
+      return c.memberName ?? SAMPLE_MEMBER;
+    case "Membre n°":
+      return "CM-4253";
+    case "Prochaine récompense":
+      return c.type === "Points" ? `${c.goal} pts` : `${c.goal - FILLED} ${c.type === "Tampons" ? "tampons" : ""}`.trim();
+    case "Membre depuis":
+      return "oct. 2026";
+    case "Visites":
+      return String(FILLED);
+    case "Programme":
+      return c.name || "Programme";
+    case "Expiration":
+      return c.design.expirationDays ? `${c.design.expirationDays} j` : "Aucune";
+    case "Tampons":
+      return c.type === "Tampons" ? `${FILLED}/${c.goal}` : c.type === "Points" ? `40 pts` : c.type === "Cashback" ? "0,00 €" : `−${c.goal} %`;
+    default:
+      return "—";
+  }
+}
+
+const fieldLabel = (label: string, type: ProgramType) =>
+  label === "Tampons" ? ({ Tampons: "Tampons", Points: "Points", Cashback: "Cagnotte", Réduction: "Réduction" } as const)[type] : label;
+
+function Field({ label, value, right }: { label: string; value: string; right?: boolean }) {
+  return (
+    <div className={cn("min-w-0", right && "text-right")}>
+      <p className="text-[8px] font-extrabold tracking-[0.06em] uppercase opacity-80">{label}</p>
+      <p className="truncate text-[12.5px] font-medium">{value}</p>
+    </div>
+  );
+}
+
+function Logo({ design, ink }: { design: PassDesign; ink: string }) {
+  if (design.logo) {
+    // eslint-disable-next-line @next/next/no-img-element -- user-uploaded data URL
+    return <img src={design.logo} alt="Logo" className="h-[30px] max-w-[110px] object-contain object-left" />;
+  }
+  return (
+    <span className="flex size-[32px] items-center justify-center overflow-hidden rounded-full" style={{ background: ink === "#201e1d" ? "#fbf4eb" : "#201e1d" }}>
+      <Image src={withBase("/sites/ninaapp/nina-head.png")} alt="" width={147} height={132} className="w-[88%] object-contain" />
+    </span>
+  );
+}
+
+// The middle band: stamp grid for Tampons, a balance for the other types.
+function Banner({ c, tall }: { c: PassContent; tall?: boolean }) {
+  const { design } = c;
+  const style =
+    design.banner.kind === "image"
+      ? { backgroundImage: `url(${design.banner.src})`, backgroundSize: "cover", backgroundPosition: "center" }
+      : { background: design.banner.color };
+  const bandInk = design.banner.kind === "color" ? inkOn(design.banner.color) : "#fbf4eb";
+  let content: ReactNode;
+  if (c.type === "Tampons") {
+    const goal = Math.min(c.goal, 20);
+    const perRow = goal <= 10 ? 5 : goal <= 12 ? 6 : 7;
+    const StampIcon = STAMP_ICONS[design.stampIcon].icon;
+    const RewardIcon = REWARD_ICONS[design.rewardIcon].icon;
+    content = (
+      <div className="grid gap-[6px]" style={{ gridTemplateColumns: `repeat(${perRow}, minmax(0, 1fr))` }}>
+        {Array.from({ length: goal }, (_, i) => {
+          const last = i === goal - 1;
+          const on = i < FILLED;
+          const Icon = last ? RewardIcon : StampIcon;
+          return (
+            <span
+              key={i}
+              className={cn("flex aspect-square items-center justify-center", SHAPE[design.stampShape])}
+              style={{ background: on ? "#fbf4eb" : "rgba(251,244,235,0.45)", color: "#201e1d", opacity: on || last ? 1 : 0.75 }}
+            >
+              <Icon className="w-[55%]" strokeWidth={on ? 2.4 : 1.6} />
+            </span>
+          );
+        })}
+      </div>
+    );
+  } else {
+    const big = c.type === "Points" ? "40 pts" : c.type === "Cashback" ? "0,00 €" : `−${c.goal} %`;
+    const small = c.type === "Points" ? `Prochain palier : ${c.goal} pts` : c.type === "Cashback" ? `${c.goal} % de chaque achat` : "sur chaque achat";
+    content = (
+      <div style={{ color: bandInk }}>
+        <p className="font-heading text-[30px] leading-[34px]">{big}</p>
+        <p className="text-[11px] font-semibold opacity-80">{small}</p>
+        {c.type === "Points" && (
+          <div className="mt-[6px] h-[5px] overflow-hidden rounded-full bg-black/15">
+            <div className="h-full w-[16%] rounded-full" style={{ background: bandInk }} />
+          </div>
+        )}
+      </div>
+    );
+  }
+  return (
+    <div className={cn("relative px-[14px]", tall ? "mx-[12px] rounded-[14px] py-[14px]" : "py-[12px]")} style={style}>
+      {content}
+    </div>
+  );
+}
+
+export function DesignedPass({ c, view, className }: { c: PassContent; view: WalletView; className?: string }) {
+  const ink = inkOn(c.design.bg);
+  const fields = c.design.fields.slice(0, view === "google" ? 5 : 3);
+
+  if (view === "google") {
+    return (
+      <div className={cn("overflow-hidden rounded-[18px] shadow-[0_24px_50px_-28px_rgba(32,30,29,0.7)]", className)} style={{ background: c.design.bg, color: ink }}>
+        <div className="flex items-center gap-[8px] px-[14px] pt-[14px]">
+          <Logo design={c.design} ink={ink} />
+          <p className="truncate text-[12px] font-semibold">{c.businessName}</p>
+        </div>
+        <p className="px-[14px] pt-[10px] font-heading text-[19px] leading-[22px]">{c.name || "Votre programme"}</p>
+        <div className="grid grid-cols-2 gap-[8px] px-[14px] pt-[10px]">
+          {fields.map((f, i) => (
+            <Field key={f + i} label={fieldLabel(f, c.type)} value={fieldValue(f, c)} right={i % 2 === 1} />
+          ))}
+        </div>
+        <div className="flex justify-center py-[14px]">
+          <span className="rounded-[8px] bg-white p-[6px] text-ink">
+            {c.qrValue ? <RealQr value={c.qrValue} className="size-[80px]" /> : <QrMock className="size-[80px]" />}
+          </span>
+        </div>
+        <Banner c={c} />
+      </div>
+    );
+  }
+
+  const tall = view === "ios27";
+  return (
+    <div className={className}>
+      <div
+        className={cn("overflow-hidden shadow-[0_24px_50px_-28px_rgba(32,30,29,0.7)]", tall ? "rounded-[26px] pb-[16px]" : "rounded-[16px]")}
+        style={{ background: c.design.bg, color: ink }}
+      >
+        <div className="flex items-start justify-between gap-[10px] px-[14px] pt-[12px] pb-[10px]">
+          <Logo design={c.design} ink={ink} />
+          <Field label="Commerce" value={c.businessName} right />
+        </div>
+        <Banner c={c} tall={tall} />
+        <div className={cn("grid gap-[8px] px-[14px] pt-[10px]", fields.length > 2 ? "grid-cols-3" : "grid-cols-2")}>
+          {fields.map((f, i) => (
+            <Field key={f + i} label={fieldLabel(f, c.type)} value={fieldValue(f, c)} right={i === fields.length - 1 && i > 0} />
+          ))}
+        </div>
+        <div className={cn("flex justify-center", tall ? "pt-[16px]" : "py-[16px]")}>
+          <span className="rounded-[8px] bg-white p-[6px] text-center text-ink">
+            {c.qrValue ? <RealQr value={c.qrValue} className="size-[84px]" /> : <QrMock className="size-[84px]" />}
+            <span className="block text-[7.5px] tracking-[0.05em]">{c.qrValue ?? "0000000000001"}</span>
+          </span>
+        </div>
+      </div>
+      {tall && (
+        <div className="mt-[8px] grid grid-cols-2 gap-[6px]">
+          {[0, 1].map((i) => {
+            const name = c.design.actions[i];
+            const a = name ? QUICK_ACTIONS[name] : null;
+            return (
+              <div key={i} className={cn("flex items-center gap-[7px] rounded-[14px] px-[9px] py-[8px] text-[11px] font-semibold", a ? "bg-ink text-cream" : "border border-dashed border-ink/25 text-ink/45")}>
+                {a ? (
+                  <>
+                    <span className="flex size-[20px] items-center justify-center rounded-full text-white" style={{ background: a.color }}>
+                      <a.icon className="size-[11px]" />
+                    </span>
+                    <span className="truncate">{name}</span>
+                  </>
+                ) : (
+                  "+ Raccourci"
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+const BACK_ROWS: [keyof PassDesign["back"], string][] = [
+  ["phone", "Téléphone"],
+  ["booking", "Réservation / commande"],
+  ["website", "Site web"],
+  ["google", "Fiche Google"],
+  ["facebook", "Facebook"],
+  ["instagram", "Instagram"],
+  ["linkedin", "LinkedIn"],
+  ["twitter", "X / Twitter"],
+];
+
+export function DesignedPassBack({ c, address, className }: { c: PassContent; address?: string; className?: string }) {
+  const { back } = c.design;
+  const rows: [string, string, boolean?][] = [
+    ["Membre depuis", "oct. 2026"],
+    ...(c.description ? [["Programme", c.description] as [string, string]] : []),
+    ...(c.hours ? [["Horaires", c.hours] as [string, string]] : []),
+    ...(address ? [["Itinéraire", address, true] as [string, string, boolean]] : []),
+    ...BACK_ROWS.filter(([k]) => back[k]).map(([k, l]) => [l, back[k], true] as [string, string, boolean]),
+    ...(c.design.expirationDays ? [["Expiration", `${c.design.expirationDays} jours sans visite`] as [string, string]] : []),
+    ...(c.design.referral ? [["Parrainez un ami", "Partager le lien", true] as [string, string, boolean]] : []),
+    ["Propulsé par", "Nina Fidélité"],
+  ];
+  return (
+    <div className={cn("rounded-[18px] bg-ink p-[12px] text-cream shadow-[0_24px_50px_-28px_rgba(32,30,29,0.7)]", className)}>
+      <p className="pb-[8px] text-center text-[12px] font-semibold">{c.businessName}</p>
+      <div className="divide-y divide-cream/10 rounded-[12px] bg-cream/8 px-[10px]">
+        {rows.map(([l, v, link]) => (
+          <div key={l} className="flex items-start justify-between gap-[10px] py-[7px] text-[11px]">
+            <span className="shrink-0 font-semibold">{l}</span>
+            <span className={cn("min-w-0 text-right break-words", link ? "text-[#8ab4ff]" : "text-cream/65")}>{v}</span>
+          </div>
+        ))}
+      </div>
+      {back.thanks && <p className="mt-[10px] px-[4px] text-center text-[11.5px] text-cream/75 italic">{back.thanks}</p>}
+    </div>
+  );
+}

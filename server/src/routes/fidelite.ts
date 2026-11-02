@@ -1,0 +1,215 @@
+import { Router, type Request, type Response } from "express";
+import { accessOf, type FideliteAccess } from "../lib/fidelite/access.js";
+import { buildMember, memberCode, type FideliteData, type Member } from "../lib/fidelite/members.js";
+import { orgOfRef, readDoc, readOrCreateDoc, tooMany, updateDoc, writeDoc } from "../lib/fidelite/store.js";
+import { buildPass, findPass, lastModified, notifyChanges, publicOrigin, register, rememberFingerprint, unregister, updatedSerials, walletReady } from "../lib/fidelite/wallet.js";
+
+// API de Nina Fidélité, sous /api/fidelite. Reprend les routes du projet d'origine :
+// - /data : le document du tableau de bord (session Nina, un document par compte) ;
+// - /public/* : page d'inscription par QR code et téléchargement de la carte Apple Wallet ;
+// - /wallet/v1/* : service web Apple Wallet (appelé par les iPhone avec le jeton de la carte).
+
+const router = Router();
+
+const clientIp = (req: Request) => (req.headers["x-forwarded-for"]?.toString().split(",")[0] ?? req.socket.remoteAddress ?? "local").trim();
+const clean = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "");
+
+/** Session Nina obligatoire ; 402 quand l'essai est terminé (même blocage que le reste de Nina). */
+async function session(req: Request, res: Response): Promise<FideliteAccess | null> {
+  const access = await accessOf(req.headers.authorization?.split(" ")[1]);
+  if (!access) {
+    res.status(401).json({ error: "Connexion requise" });
+    return null;
+  }
+  if (access.blocked) {
+    res.status(402).json({ error: "Version d'essai expirée" });
+    return null;
+  }
+  return access;
+}
+
+function fail(res: Response, where: string, error: unknown) {
+  console.error(`❌ fidelite ${where}:`, error);
+  if (!res.headersSent) res.status(500).json({ error: "Erreur serveur" });
+}
+
+// ---- Tableau de bord ----
+
+router.get("/fidelite/data", async (req, res) => {
+  try {
+    const access = await session(req, res);
+    if (!access) return;
+    const doc = await readOrCreateDoc(access.orgId, access.owner);
+    const since = Number(req.query.depuis);
+    if (Number.isFinite(since) && req.query.depuis !== undefined && since === doc.rev) return res.status(204).end();
+    res.json(doc);
+  } catch (error) {
+    fail(res, "GET data", error);
+  }
+});
+
+router.put("/fidelite/data", async (req, res) => {
+  try {
+    const access = await session(req, res);
+    if (!access) return;
+    const body = (req.body ?? {}) as { baseRev?: unknown; data?: unknown };
+    if (typeof body.baseRev !== "number" || !body.data || typeof body.data !== "object" || Array.isArray(body.data)) {
+      return res.status(400).json({ error: "Données invalides" });
+    }
+    const saved = await writeDoc(access.orgId, body.data as FideliteData, body.baseRev);
+    if (!saved.ok) return res.status(409).json({ rev: saved.rev, data: saved.data });
+    res.json({ rev: saved.rev });
+    // Cartes Apple Wallet concernées : les iPhone vont chercher la nouvelle version.
+    await notifyChanges(access.orgId, saved.data).catch((error) => console.error("❌ fidelite wallet push:", error));
+  } catch (error) {
+    fail(res, "PUT data", error);
+  }
+});
+
+// ---- Pages publiques (QR code) ----
+
+router.get("/fidelite/public/programme/:passId", async (req, res) => {
+  try {
+    const orgId = await orgOfRef(`p:${req.params.passId}`);
+    const data = orgId ? (await readDoc(orgId)).data : null;
+    const program = data?.programs?.find((p) => p.passId === req.params.passId);
+    if (!program) return res.status(404).json({ error: "Programme introuvable" });
+    const business = data?.businesses?.find((b) => b.id === program.businessId);
+    res.setHeader("Cache-Control", "no-store");
+    res.json({
+      program: {
+        name: program.name,
+        type: program.type,
+        stampsGoal: program.stampsGoal,
+        description: program.description,
+        hours: program.hours,
+        status: program.status,
+        design: program.design ?? null,
+      },
+      businessName: business?.name ?? null,
+      appleWallet: walletReady(),
+    });
+  } catch (error) {
+    fail(res, "programme", error);
+  }
+});
+
+router.post("/fidelite/public/rejoindre/:passId", async (req, res) => {
+  try {
+    if (tooMany(`join:${clientIp(req)}`, 20, 60 * 60_000)) {
+      return res.status(429).json({ error: "Trop d’inscriptions depuis cet appareil. Réessayez plus tard." });
+    }
+    const passId = req.params.passId;
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const firstName = clean(body.firstName, 40);
+    const lastName = clean(body.lastName, 40);
+    const email = clean(body.email, 120).toLowerCase();
+    if (!firstName || !lastName) return res.status(400).json({ error: "Prénom et nom obligatoires." });
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: "E-mail invalide." });
+
+    const orgId = await orgOfRef(`p:${passId}`);
+    const data = orgId ? (await readDoc(orgId)).data : null;
+    const program = data?.programs?.find((p) => p.passId === passId);
+    if (!orgId || !program) return res.status(404).json({ error: "Programme introuvable." });
+    if (program.status !== "Actif") return res.status(409).json({ error: "Ce programme est en pause." });
+
+    // Même e-mail sur le même programme : on ne crée pas de doublon, et on ne donne pas le lien Wallet.
+    const existing = email ? data?.members?.find((m) => m.email === email && (m.programId ?? "p1") === program.id) : undefined;
+    if (existing) return res.json({ member: { firstName, name: existing.name, code: memberCode(existing) }, existing: true });
+
+    const member = buildMember({ firstName, lastName, email, programId: program.id });
+    await updateDoc(orgId, (d) => ({ ...d, members: [...((d.members as Member[]) ?? []), member] }));
+    res.json({ member: { firstName, name: member.name, code: memberCode(member), id: member.id, walletToken: member.walletToken } });
+  } catch (error) {
+    fail(res, "rejoindre", error);
+  }
+});
+
+/** Téléchargement de la carte Apple Wallet d'un client (lien avec son jeton secret). */
+router.get("/fidelite/public/wallet/:memberId", async (req, res) => {
+  try {
+    const memberId = req.params.memberId;
+    const orgId = await orgOfRef(`m:${memberId}`);
+    const found = orgId ? findPass((await readDoc(orgId)).data, memberId) : null;
+    if (!found || !found.member.walletToken || found.member.walletToken !== req.query.t) return res.status(404).json({ error: "Carte introuvable" });
+    if (!walletReady()) return res.status(503).json({ error: "Apple Wallet n'est pas encore configuré" });
+    const pass = await buildPass(found, publicOrigin());
+    res.setHeader("Content-Type", "application/vnd.apple.pkpass");
+    res.setHeader("Content-Disposition", `attachment; filename="carte-${found.member.id}.pkpass"`);
+    res.setHeader("Cache-Control", "no-store");
+    res.send(pass);
+  } catch (error) {
+    fail(res, "wallet download", error);
+  }
+});
+
+// ---- Service web Apple Wallet (https://developer.apple.com/documentation/walletpasses) ----
+
+/** Carte d'un numéro de série, si le jeton « ApplePass … » de l'iPhone est le bon. */
+async function authorizedPass(req: Request, serial: string) {
+  const token = req.headers.authorization?.replace(/^ApplePass\s+/i, "");
+  const orgId = await orgOfRef(`m:${serial}`);
+  if (!orgId || !token) return null;
+  const data = (await readDoc(orgId)).data;
+  const found = findPass(data, serial);
+  return found && found.member.walletToken === token ? { orgId, data, found } : null;
+}
+
+router.post("/fidelite/wallet/v1/devices/:device/registrations/:passType/:serial", async (req, res) => {
+  try {
+    const pass = await authorizedPass(req, req.params.serial);
+    if (!pass) return res.status(401).end();
+    const pushToken = clean((req.body as { pushToken?: unknown } | undefined)?.pushToken, 200);
+    if (!pushToken) return res.status(400).end();
+    const isNew = await register(pass.orgId, req.params.device, req.params.serial, pushToken);
+    await rememberFingerprint(pass.orgId, pass.data, req.params.serial);
+    res.status(isNew ? 201 : 200).end();
+  } catch (error) {
+    fail(res, "wallet register", error);
+  }
+});
+
+router.delete("/fidelite/wallet/v1/devices/:device/registrations/:passType/:serial", async (req, res) => {
+  try {
+    if (!(await authorizedPass(req, req.params.serial))) return res.status(401).end();
+    await unregister(req.params.device, req.params.serial);
+    res.status(200).end();
+  } catch (error) {
+    fail(res, "wallet unregister", error);
+  }
+});
+
+router.get("/fidelite/wallet/v1/devices/:device/registrations/:passType", async (req, res) => {
+  try {
+    const since = Number(req.query.passesUpdatedSince ?? 0) || 0;
+    const { serials, lastUpdated } = await updatedSerials(req.params.device, since);
+    if (!serials.length) return res.status(204).end();
+    res.json({ serialNumbers: serials, lastUpdated });
+  } catch (error) {
+    fail(res, "wallet updated", error);
+  }
+});
+
+router.get("/fidelite/wallet/v1/passes/:passType/:serial", async (req, res) => {
+  try {
+    const pass = await authorizedPass(req, req.params.serial);
+    if (!pass) return res.status(401).end();
+    const modified = (await lastModified(req.params.serial)) || Date.now();
+    const since = req.headers["if-modified-since"] ? Date.parse(String(req.headers["if-modified-since"])) : NaN;
+    if (Number.isFinite(since) && Math.floor(modified / 1000) <= Math.floor(since / 1000)) return res.status(304).end();
+    const buffer = await buildPass(pass.found, publicOrigin());
+    res.setHeader("Content-Type", "application/vnd.apple.pkpass");
+    res.setHeader("Last-Modified", new Date(modified).toUTCString());
+    res.send(buffer);
+  } catch (error) {
+    fail(res, "wallet pass", error);
+  }
+});
+
+router.post("/fidelite/wallet/v1/log", (req, res) => {
+  const logs = (req.body as { logs?: unknown } | undefined)?.logs;
+  if (Array.isArray(logs)) console.log("📱 Apple Wallet:", logs.slice(0, 10).join(" | "));
+  res.status(200).end();
+});
+
+export default router;

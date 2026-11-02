@@ -37,7 +37,7 @@ describe("Sidebar", () => {
     );
 
     // Libellés visibles en mode étendu
-    expect(screen.getAllByText("Tableau de bord")).toHaveLength(2);
+    expect(screen.getByText("Tableau de bord")).toBeInTheDocument();
     expect(screen.getByText("Avis & réputation")).toBeInTheDocument();
     expect(screen.getByText("Performance")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Entreprise" })).toBeInTheDocument();
@@ -47,12 +47,9 @@ describe("Sidebar", () => {
     expect(screen.getByText("Vue d'ensemble")).toBeInTheDocument();
     expect(screen.getByText("Jeu & personnalisation")).toBeInTheDocument();
     expect(screen.getByText("Gains & conditions")).toBeInTheDocument();
-    // Programme de fidélité (loyalty-kit) : un groupe à part, une page par section.
-    expect(screen.getByText("Fidélité")).toBeInTheDocument();
-    for (const label of ["Caisse", "Membres", "Programme", "Carte & Wallet", "Page d'inscription"]) {
-      expect(screen.getByText(label)).toBeInTheDocument();
-    }
-    expect(screen.getAllByText("Tableau de bord")[1].closest("a")).toHaveAttribute("href", "/fidelite/tableau");
+    // Nina Fidélité : application à part, ouverte comme une nouvelle page dans le même onglet.
+    expect(screen.getByText("Fidélité").closest("a")).toHaveAttribute("href", "/fidelite/dashboard");
+    expect(screen.getByText("Fidélité").closest("a")).not.toHaveAttribute("target");
 
     await user.click(screen.getByRole("button", { name: "Collapse sidebar" }));
 
@@ -144,7 +141,7 @@ describe("Sidebar", () => {
       </AuthProvider>,
     );
 
-    expect(screen.getAllByText("Tableau de bord")).toHaveLength(2);
+    expect(screen.getByText("Tableau de bord")).toBeInTheDocument();
     expect(screen.getByText("Performance")).toBeInTheDocument();
     expect(screen.getByText("Utilisateurs")).toBeInTheDocument();
     expect(screen.getByText("Entreprise")).toBeInTheDocument();

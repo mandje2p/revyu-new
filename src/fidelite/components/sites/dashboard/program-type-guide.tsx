@@ -1,0 +1,412 @@
+"use client";
+
+import { AnimatePresence, motion } from "motion/react";
+import { useEffect, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import {
+  Bike,
+  Car,
+  Coffee,
+  Croissant,
+  Gift,
+  Pause,
+  Pizza,
+  Play,
+  QrCode,
+  Scissors,
+  Shirt,
+  ShoppingBag,
+  Sparkles,
+  Store,
+  Truck,
+  Utensils,
+  Wine,
+  X,
+} from "lucide-react";
+import { cn } from "@/lib/utils";
+import type { ProgramType } from "./store";
+
+// "Que choisir ?": an auto-playing, three-step explainer for each programme type
+// (how it works → what the customer gets → ideal for), like the source's wizard.
+
+export const PROGRAM_TYPES: ProgramType[] = ["Tampons", "Cashback", "Réduction", "Points"];
+
+export const TYPE_COLOR: Record<ProgramType, string> = {
+  Tampons: "#e8c98f",
+  Cashback: "#d99a2b",
+  Réduction: "#a8b98a",
+  Points: "#d98c7a",
+};
+
+const STEP_TITLES = ["Comment ça marche", "Ce que gagne le client", "Idéal pour"];
+const STEP_MS = 4500;
+
+type Guide = { texts: [string, string, string]; ideal: { icon: ReactNode; label: string }[] };
+
+const GUIDES: Record<ProgramType, Guide> = {
+  Tampons: {
+    texts: [
+      "Le client passe en caisse, vous scannez sa carte : il reçoit un tampon.",
+      "Carte remplie = un cadeau offert (un café, une coupe…), puis la carte repart à zéro.",
+      "Pour les clients qui reviennent souvent avec des achats proches : le plus simple à expliquer.",
+    ],
+    ideal: [
+      { icon: <Coffee />, label: "Café" },
+      { icon: <Croissant />, label: "Boulangerie" },
+      { icon: <Scissors />, label: "Coiffeur" },
+      { icon: <Pizza />, label: "Snack" },
+      { icon: <Truck />, label: "Food truck" },
+      { icon: <Car />, label: "Lavage auto" },
+    ],
+  },
+  Cashback: {
+    texts: [
+      "À chaque achat, vous entrez le montant : un pourcentage tombe dans la cagnotte du client.",
+      "La cagnotte se dépense comme de l’argent lors d’un prochain achat chez vous.",
+      "Pour les paniers qui varient beaucoup : chaque euro dépensé compte.",
+    ],
+    ideal: [
+      { icon: <ShoppingBag />, label: "Épicerie" },
+      { icon: <Shirt />, label: "Mode" },
+      { icon: <Wine />, label: "Cave" },
+      { icon: <Store />, label: "Concept store" },
+    ],
+  },
+  Réduction: {
+    texts: [
+      "Le client scanne votre QR code : sa carte de réduction arrive dans son téléphone.",
+      "Il montre sa carte en caisse et profite de la remise à chaque achat, sans rien cumuler.",
+      "Pour attirer de nouveaux clients ou remercier les habitués avec un avantage immédiat.",
+    ],
+    ideal: [
+      { icon: <Utensils />, label: "Restaurant" },
+      { icon: <Bike />, label: "Atelier vélo" },
+      { icon: <Sparkles />, label: "Institut" },
+      { icon: <Store />, label: "Commerce de quartier" },
+    ],
+  },
+  Points: {
+    texts: [
+      "Chaque euro dépensé rapporte des points, selon la règle que vous choisissez.",
+      "Arrivé à un palier, le client échange ses points contre une récompense.",
+      "Pour les gros paniers et les récompenses à plusieurs niveaux.",
+    ],
+    ideal: [
+      { icon: <Sparkles />, label: "Beauté" },
+      { icon: <Shirt />, label: "Boutique" },
+      { icon: <Utensils />, label: "Restaurant" },
+      { icon: <Wine />, label: "Bar à vin" },
+    ],
+  },
+};
+
+function CardShell({ type, label, children }: { type: ProgramType; label: string; children: ReactNode }) {
+  return (
+    <div className="w-[230px] shrink-0 rounded-[18px] p-[14px] text-ink shadow-[0_20px_40px_-20px_rgba(0,0,0,0.6)]" style={{ background: TYPE_COLOR[type] }}>
+      <div className="mb-[10px] flex items-center gap-[7px] text-[12.5px] font-bold">
+        <span className="flex size-[24px] items-center justify-center rounded-full bg-ink text-cream">
+          <Store className="size-[12px]" />
+        </span>
+        Votre commerce
+      </div>
+      <p className="text-[10px] font-bold tracking-[0.12em] text-ink/60 uppercase">{label}</p>
+      {children}
+    </div>
+  );
+}
+
+const pop = { initial: { opacity: 0, scale: 0.9, y: 8 }, animate: { opacity: 1, scale: 1, y: 0 } };
+
+function Bubble({ children }: { children: ReactNode }) {
+  return (
+    <motion.div {...pop} transition={{ delay: 0.5, type: "spring", stiffness: 300, damping: 24 }} className="rounded-[16px] bg-cream/10 px-[16px] py-[12px] text-center text-cream ring-1 ring-cream/15">
+      {children}
+    </motion.div>
+  );
+}
+
+// Left: the customer's card for this type; right: what happens at this step.
+function Scene({ type, step }: { type: ProgramType; step: number }) {
+  const ideal = GUIDES[type].ideal;
+  let card: ReactNode;
+  let side: ReactNode;
+
+  if (type === "Tampons") {
+    const filled = step === 0 ? 6 : step === 1 ? 10 : 1;
+    card = (
+      <CardShell type={type} label="Tampons">
+        <p className="-mt-[16px] text-right font-heading text-[20px]">{filled}/10</p>
+        <div className="mt-[8px] grid grid-cols-5 gap-[6px]">
+          {Array.from({ length: 10 }, (_, i) => (
+            <motion.span
+              key={i}
+              className="flex aspect-square items-center justify-center rounded-full"
+              animate={{ backgroundColor: i < filled ? "#fbf4eb" : "rgba(251,244,235,0.35)", scale: i < filled ? 1 : 0.92 }}
+              transition={{ delay: 0.15 + i * 0.08 }}
+            >
+              {i === 9 ? <Gift className="size-[14px] text-ink/60" /> : i < filled && <Coffee className="size-[13px]" />}
+            </motion.span>
+          ))}
+        </div>
+      </CardShell>
+    );
+    side =
+      step === 0 ? (
+        <Bubble>
+          <QrCode className="mx-auto size-[46px]" />
+          <p className="mt-[6px] text-[12px] font-semibold">Scan en caisse</p>
+          <p className="text-[11px] text-cream/60">+1 tampon</p>
+        </Bubble>
+      ) : (
+        <Bubble>
+          <Gift className="mx-auto size-[34px] text-gold" />
+          <p className="mt-[6px] font-heading text-[18px]">Cadeau offert !</p>
+          <p className="text-[11px] text-cream/60">La carte repart à zéro</p>
+        </Bubble>
+      );
+  } else if (type === "Cashback") {
+    const amount = step === 0 ? "1,20 €" : step === 1 ? "3,60 €" : "0,60 €";
+    card = (
+      <CardShell type={type} label="Cagnotte">
+        <motion.p key={amount} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 }} className="font-heading text-[30px] leading-[36px]">
+          {amount}
+        </motion.p>
+        <span className="mt-[6px] inline-block rounded-full bg-cream/45 px-[8px] py-[2px] text-[11px] font-semibold">5 % sur chaque achat</span>
+      </CardShell>
+    );
+    side =
+      step === 0 ? (
+        <Bubble>
+          <p className="text-[10px] font-bold tracking-[0.12em] text-cream/60 uppercase">Commande</p>
+          <div className="mt-[8px] h-[6px] w-[120px] rounded-full bg-cream/15" />
+          <div className="mt-[5px] h-[6px] w-[80px] rounded-full bg-cream/15" />
+          <p className="mt-[10px] flex justify-between gap-[20px] text-[12px]">
+            Total <b className="font-heading text-[16px]">24,00 €</b>
+          </p>
+        </Bubble>
+      ) : (
+        <Bubble>
+          <ShoppingBag className="mx-auto size-[32px] text-gold" />
+          <p className="mt-[6px] font-heading text-[18px]">−3,60 €</p>
+          <p className="text-[11px] text-cream/60">déduits de l’achat suivant</p>
+        </Bubble>
+      );
+  } else if (type === "Réduction") {
+    card = (
+      <CardShell type={type} label="Réduction">
+        <p className="font-heading text-[34px] leading-[40px]">−10 %</p>
+        <p className="text-[11px] font-semibold text-ink/65">sur chaque achat, toute l’année</p>
+      </CardShell>
+    );
+    side =
+      step === 0 ? (
+        <Bubble>
+          <QrCode className="mx-auto size-[46px]" />
+          <p className="mt-[6px] text-[12px] font-semibold">Scanner pour rejoindre</p>
+        </Bubble>
+      ) : (
+        <Bubble>
+          <p className="text-[12px] text-cream/50 line-through">20,00 €</p>
+          <p className="font-heading text-[22px]">18,00 €</p>
+          <p className="text-[11px] text-cream/60">remise appliquée</p>
+        </Bubble>
+      );
+  } else {
+    const pts = step === 0 ? 120 : step === 1 ? 250 : 40;
+    card = (
+      <CardShell type={type} label="Points">
+        <motion.p key={pts} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 }} className="font-heading text-[30px] leading-[36px]">
+          {pts} <span className="text-[14px]">pts</span>
+        </motion.p>
+        <p className="mt-[4px] flex justify-between text-[10px] font-bold tracking-[0.08em] text-ink/60 uppercase">
+          Prochain palier <span>250 pts</span>
+        </p>
+        <div className="mt-[4px] h-[6px] overflow-hidden rounded-full bg-cream/45">
+          <motion.div className="h-full rounded-full bg-ink" initial={{ width: 0 }} animate={{ width: `${(pts / 250) * 100}%` }} transition={{ delay: 0.4, duration: 0.8 }} />
+        </div>
+      </CardShell>
+    );
+    side =
+      step === 0 ? (
+        <Bubble>
+          <p className="font-heading text-[18px]">1 € = 10 pts</p>
+          <p className="text-[11px] text-cream/60">12 € d’achat → +120 pts</p>
+        </Bubble>
+      ) : (
+        <Bubble>
+          <Gift className="mx-auto size-[34px] text-gold" />
+          <p className="mt-[6px] font-heading text-[18px]">Palier atteint</p>
+          <p className="text-[11px] text-cream/60">250 pts échangés contre un cadeau</p>
+        </Bubble>
+      );
+  }
+
+  if (step === 2) {
+    side = (
+      <motion.div {...pop} transition={{ delay: 0.3 }} className="text-cream">
+        <p className="mb-[8px] text-center text-[10px] font-bold tracking-[0.14em] text-cream/55 uppercase">Idéal pour</p>
+        <div className="grid grid-cols-2 gap-[6px]">
+          {ideal.map((it, i) => (
+            <motion.span
+              key={it.label}
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.35 + i * 0.07 }}
+              className="flex items-center gap-[6px] rounded-full bg-cream/10 py-[4px] pr-[10px] pl-[4px] text-[11.5px] font-semibold"
+            >
+              <span className="flex size-[20px] items-center justify-center rounded-full text-ink [&_svg]:size-[11px]" style={{ background: TYPE_COLOR[type] }}>
+                {it.icon}
+              </span>
+              {it.label}
+            </motion.span>
+          ))}
+        </div>
+      </motion.div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col items-center justify-center gap-[22px] sm:flex-row sm:gap-[36px]">
+      {card}
+      {/* Keyed so each step's side panel mounts fresh and replays its entrance. */}
+      <div key={`${type}-${step}`} className="min-w-[170px]">
+        {side}
+      </div>
+    </div>
+  );
+}
+
+export function ProgramTypeGuide({ initial, onChoose, onClose }: { initial: ProgramType; onChoose: (t: ProgramType) => void; onClose: () => void }) {
+  const [type, setType] = useState(initial);
+  // Current step and how far along it is (0–1); steps loop while playing.
+  const [{ step, progress }, setPos] = useState({ step: 0, progress: 0 });
+  const [playing, setPlaying] = useState(true);
+
+  useEffect(() => {
+    if (!playing) return;
+    const id = setInterval(() => {
+      setPos((p) => {
+        const next = p.progress + 100 / STEP_MS;
+        return next < 1 ? { ...p, progress: next } : { step: (p.step + 1) % 3, progress: 0 };
+      });
+    }, 100);
+    return () => clearInterval(id);
+  }, [playing]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      // Close only the guide, not the programme form underneath.
+      e.stopImmediatePropagation();
+      onClose();
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [onClose]);
+
+  const show = (t: ProgramType, s = 0) => {
+    setType(t);
+    setPos({ step: s, progress: 0 });
+  };
+
+  // Portal: the form's modal is transformed, which would trap a fixed overlay inside it.
+  return createPortal(
+    <motion.div
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-ink/55 p-[16px] backdrop-blur-[3px]"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      onMouseDown={(e: React.MouseEvent) => e.target === e.currentTarget && onClose()}
+    >
+      <motion.div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Que choisir ?"
+        className="w-full max-w-[700px] rounded-[24px] bg-panel p-[18px] text-ink shadow-2xl"
+        initial={{ opacity: 0, y: 16, scale: 0.97 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        exit={{ opacity: 0, y: 8, scale: 0.98 }}
+        transition={{ type: "spring", stiffness: 420, damping: 32 }}
+      >
+        <div className="flex items-start justify-between gap-[12px]">
+          <div>
+            <h2 className="font-heading text-[26px] leading-[30px]">Que choisir ?</h2>
+            <p className="mt-[2px] text-[13px] text-ink/60">Regardez comment marche chaque programme, puis prenez celui qui colle à votre commerce.</p>
+          </div>
+          <button type="button" onClick={onClose} aria-label="Fermer" className="flex size-[36px] shrink-0 items-center justify-center rounded-full bg-card2 hover:bg-tile">
+            <X className="size-[16px]" />
+          </button>
+        </div>
+
+        <div className="mt-[14px] grid grid-cols-2 gap-[6px] sm:grid-cols-4">
+          {PROGRAM_TYPES.map((t) => (
+            <button
+              key={t}
+              type="button"
+              onClick={() => show(t)}
+              className={cn(
+                "relative flex h-[40px] items-center justify-center gap-[7px] rounded-[13px] text-[13.5px] font-semibold transition-colors",
+                t === type ? "text-cream" : "bg-card2 text-ink/70 hover:bg-tile",
+              )}
+            >
+              {t === type && <motion.span layoutId="guide-type-pill" className="absolute inset-0 rounded-[13px] bg-bordeaux" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
+              <span className="relative size-[8px] rounded-full" style={{ background: TYPE_COLOR[t] }} />
+              <span className="relative">{t}</span>
+            </button>
+          ))}
+        </div>
+
+        <div className="relative mt-[12px] flex min-h-[260px] items-center justify-center overflow-hidden rounded-[18px] bg-ink px-[16px] py-[24px]">
+          <div className="pointer-events-none absolute inset-0 opacity-40" style={{ background: `radial-gradient(60% 70% at 30% 50%, ${TYPE_COLOR[type]}55, transparent)` }} />
+          <div className="relative">
+            <Scene type={type} step={step} />
+          </div>
+        </div>
+
+        <div className="mt-[12px] flex items-center gap-[12px]">
+          <button
+            type="button"
+            onClick={() => setPlaying((p) => !p)}
+            aria-label={playing ? "Mettre en pause" : "Lecture"}
+            className="flex size-[36px] shrink-0 items-center justify-center rounded-full bg-bordeaux text-cream"
+          >
+            {playing ? <Pause className="size-[15px]" /> : <Play className="size-[15px]" />}
+          </button>
+          <div className="grid flex-1 grid-cols-3 gap-[8px]">
+            {STEP_TITLES.map((title, i) => (
+              <button key={title} type="button" onClick={() => show(type, i)} className="text-left">
+                <span className="block h-[3px] overflow-hidden rounded-full bg-ink/12">
+                  <span className="block h-full rounded-full bg-bordeaux" style={{ width: `${i < step ? 100 : i === step ? progress * 100 : 0}%` }} />
+                </span>
+                <span className={cn("mt-[5px] block text-[11.5px] font-semibold", i === step ? "text-ink" : "text-ink/45")}>{title}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <AnimatePresence mode="wait">
+          <motion.p
+            key={`${type}-${step}`}
+            initial={{ opacity: 0, y: 4 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            className="mt-[12px] min-h-[40px] text-[14.5px] font-medium"
+          >
+            {GUIDES[type].texts[step]}
+          </motion.p>
+        </AnimatePresence>
+
+        <div className="mt-[8px] flex justify-end">
+          <button
+            type="button"
+            onClick={() => onChoose(type)}
+            className="h-[42px] rounded-[13px] bg-bordeaux px-[20px] text-[14px] font-semibold text-cream hover:bg-bordeaux/90"
+          >
+            Choisir {type}
+          </button>
+        </div>
+      </motion.div>
+    </motion.div>,
+    document.body,
+  );
+}

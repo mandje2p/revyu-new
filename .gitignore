@@ -34,3 +34,7 @@ coverage
 debug-*.md
 trae-debug-log-*
 ortype
+
+# Nina Fidélité : styles compilés au build (npm run build:fidelite-css)
+public/fidelite/app.css
+fidelite-css/node_modules

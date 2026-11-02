@@ -41,6 +41,8 @@ type NavItem = {
   label: string;
   path: string;
   proBadge?: boolean;
+  /** Application à part (Nina Fidélité) : chargée comme une nouvelle page, dans le même onglet. */
+  fullPage?: boolean;
 };
 
 type BottomItem = {
@@ -77,7 +79,6 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [showLanguageDropdown, setShowLanguageDropdown] = useState(false);
   const [showLoyaltyMenu, setShowLoyaltyMenu] = useState(true);
-  const [showFidelityMenu, setShowFidelityMenu] = useState(true);
 
   const userMetadata = (user?.user_metadata ?? {}) as Record<string, unknown>;
   const baseUserDisplayName = (() => {
@@ -127,6 +128,7 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
   const navigationItems: NavItem[] = isAdminShell
     ? []
     : [
+        { icon: GiftIcon, label: "Fidélité", path: "/fidelite/dashboard", fullPage: true },
         { icon: StarIcon, label: t('nav.manageReviews'), path: "/google-reviews" },
         { icon: PrinterIcon, label: "Flyer", path: "/flyers", proBadge: planBadge?.tier !== "pro" },
         { icon: UserIcon, label: t('nav.users'), path: "/users" },
@@ -145,15 +147,6 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
     { label: t('nav.loyaltyPreview'), path: "/loyalty/preview" },
   ];
 
-  // Programme de fidélité (loyalty-kit) : une page par section.
-  const fidelityItems: Array<{ label: string; path: string }> = [
-    { label: "Tableau de bord", path: "/fidelite/tableau" },
-    { label: "Caisse", path: "/fidelite/caisse" },
-    { label: "Membres", path: "/fidelite/membres" },
-    { label: "Programme", path: "/fidelite/programme" },
-    { label: "Carte & Wallet", path: "/fidelite/carte" },
-    { label: "Page d'inscription", path: "/fidelite/inscription" },
-  ];
 
   /**
    * Déconnecte l'utilisateur puis le redirige vers l'entrée publique.
@@ -380,27 +373,38 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
         {!isCollapsed && !isAdminShell && (
           <>
             {navGroup(t('nav.loyaltyPerformanceMenu'), BarChart3Icon, loyaltyItems, showLoyaltyMenu, setShowLoyaltyMenu)}
-            {navGroup("Fidélité", GiftIcon, fidelityItems, showFidelityMenu, setShowFidelityMenu)}
           </>
         )}
 
-        {navigationItems.map((item) => (
-          <Link
-            key={item.label}
-            to={item.path}
-            onClick={() => onMobileClose?.()}
-            className={navItemClass(isActive(item.path))}
-            title={isCollapsed ? item.label : undefined}
-          >
-            <item.icon className="h-[18px] w-[18px] shrink-0" />
-            {!isCollapsed && <span>{item.label}</span>}
-            {!isCollapsed && item.proBadge ? (
-              <span className="ml-auto rounded-full bg-nina-gold px-2 py-0.5 text-[10px] font-extrabold tracking-[0.1em] text-nina-bordeaux-ink">
-                PRO
-              </span>
-            ) : null}
-          </Link>
-        ))}
+        {navigationItems.map((item) => {
+          const content = (
+            <>
+              <item.icon className="h-[18px] w-[18px] shrink-0" />
+              {!isCollapsed && <span>{item.label}</span>}
+              {!isCollapsed && item.proBadge ? (
+                <span className="ml-auto rounded-full bg-nina-gold px-2 py-0.5 text-[10px] font-extrabold tracking-[0.1em] text-nina-bordeaux-ink">
+                  PRO
+                </span>
+              ) : null}
+            </>
+          );
+          // Nina Fidélité est une application à part (fidelite.html) : lien classique, même onglet.
+          return item.fullPage ? (
+            <a key={item.label} href={item.path} className={navItemClass(false)} title={isCollapsed ? item.label : undefined}>
+              {content}
+            </a>
+          ) : (
+            <Link
+              key={item.label}
+              to={item.path}
+              onClick={() => onMobileClose?.()}
+              className={navItemClass(isActive(item.path))}
+              title={isCollapsed ? item.label : undefined}
+            >
+              {content}
+            </Link>
+          );
+        })}
 
         <div className="min-h-4 flex-1" />
 

@@ -192,15 +192,38 @@ TABLES.push(`CREATE TABLE IF NOT EXISTS account_reminders (
     INDEX idx_user_sent (user_id, sent_at)
   )`);
 
-// Fidélité (loyalty-kit) : adresse publique /f/<slug> et préfixe de carte réservés pour chaque compte.
-TABLES.push(`CREATE TABLE IF NOT EXISTS loyalty_shops (
+// Nina Fidélité : un document JSON par compte (tableau de bord), l'index des programmes et des clients
+// pour les pages publiques, et les iPhone qui ont ajouté une carte Apple Wallet.
+TABLES.push(`CREATE TABLE IF NOT EXISTS fidelite_docs (
     org_id CHAR(36) PRIMARY KEY,
-    slug VARCHAR(60) NOT NULL,
-    card_prefix VARCHAR(8) NOT NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    UNIQUE KEY uk_loyalty_slug (slug),
-    UNIQUE KEY uk_loyalty_prefix (card_prefix),
+    rev INT NOT NULL,
+    data LONGTEXT NOT NULL,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     FOREIGN KEY (org_id) REFERENCES orgs(id) ON DELETE CASCADE
+  )`);
+
+TABLES.push(`CREATE TABLE IF NOT EXISTS fidelite_refs (
+    ref VARCHAR(80) PRIMARY KEY,
+    org_id CHAR(36) NOT NULL,
+    INDEX idx_fidelite_refs_org (org_id)
+  )`);
+
+TABLES.push(`CREATE TABLE IF NOT EXISTS fidelite_wallet_devices (
+    device_id VARCHAR(128) NOT NULL,
+    serial VARCHAR(80) NOT NULL,
+    org_id CHAR(36) NOT NULL,
+    push_token VARCHAR(255) NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (device_id, serial),
+    INDEX idx_fidelite_devices_org (org_id)
+  )`);
+
+TABLES.push(`CREATE TABLE IF NOT EXISTS fidelite_wallet_passes (
+    serial VARCHAR(80) PRIMARY KEY,
+    org_id CHAR(36) NOT NULL,
+    fingerprint TEXT NOT NULL,
+    updated_ms BIGINT NOT NULL,
+    INDEX idx_fidelite_passes_org (org_id)
   )`);
 
 export async function ensureSchema(): Promise<void> {

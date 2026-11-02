@@ -39,7 +39,6 @@ import { CustomerService } from "./pages/CustomerService";
 import { Invoices } from "./pages/Invoices";
 import { SuperAdminProspection } from "./pages/SuperAdminProspection";
 import { SuperAdminFlyers } from "./pages/SuperAdminFlyers";
-import { FideliteCaisse, FideliteCarte, FideliteInscription, FideliteSection } from "./pages/Fidelite";
 import { useAuth } from "./hooks/useAuth";
 
 // Landing publique chargée à part : les visiteurs ne téléchargent pas le code de l'app.
@@ -181,9 +180,6 @@ function App() {
               />
               <Route path="/play" element={<FortuneWheelPlay />} />
               <Route path="/redeem" element={<Redeem />} />
-              {/* Fidélité : pages publiques de chaque commerce (inscription, carte du membre). */}
-              <Route path="/f/:slug" element={<FideliteInscription />} />
-              <Route path="/f/:slug/carte/:card" element={<FideliteCarte />} />
 
               <Route
                 element={
@@ -219,13 +215,6 @@ function App() {
                 <Route path="/support" element={<CustomerService />} />
                 <Route path="/invoices" element={<Invoices />} />
                 <Route path="/settings" element={<Settings />} />
-                <Route path="/fidelite" element={<Navigate to="/fidelite/tableau" replace />} />
-                <Route path="/fidelite/tableau" element={<FideliteSection section="tableau" />} />
-                <Route path="/fidelite/caisse" element={<FideliteCaisse />} />
-                <Route path="/fidelite/membres" element={<FideliteSection section="membres" />} />
-                <Route path="/fidelite/programme" element={<FideliteSection section="programme" />} />
-                <Route path="/fidelite/carte" element={<FideliteSection section="carte" />} />
-                <Route path="/fidelite/inscription" element={<FideliteSection section="formulaire" />} />
               </Route>
             </Routes>
           </Router>

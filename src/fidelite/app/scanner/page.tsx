@@ -1,0 +1,183 @@
+"use client";
+
+import Image from "next/image";
+import { useState, type FormEvent } from "react";
+import { Gift, Plus, Search } from "lucide-react";
+import { CameraScanner } from "@/components/sites/dashboard/camera-scanner";
+import { memberCode, programMembers, useDashboard } from "@/components/sites/dashboard/store";
+import { Avatar } from "@/components/sites/dashboard/ui";
+import { cn } from "@/lib/utils";
+import { withBase } from "@/lib/base-path";
+
+// Counter-side scanner: staff scan the QR code on the customer's card with the
+// camera (or type its code, or pick the customer) and credit a stamp or a reward.
+export default function ScannerPage() {
+  const store = useDashboard();
+  const { programs, program: selected, countFor, card, addEvent, hydrated, members: allMembers, showToast } = store;
+  const [programId, setProgramId] = useState(selected.id);
+  const [code, setCode] = useState("");
+  const [memberId, setMemberId] = useState<string | null>(null);
+  const [notFound, setNotFound] = useState(false);
+
+  const program = programs.find((p) => p.id === programId) ?? selected;
+  const members = programMembers(store, program.id);
+  const member = members.find((m) => m.id === memberId) ?? null;
+  const memberCard = member ? card(member.id) : { stamps: 0, goal: program.stampsGoal, full: false };
+  const filled = memberCard.stamps;
+
+  const find = (value: string) => {
+    const wanted = value.trim().toLowerCase();
+    const found = members.find((m) => memberCode(m).toLowerCase() === wanted);
+    setMemberId(found?.id ?? null);
+    setNotFound(!found);
+    return found;
+  };
+
+  const lookup = (e: FormEvent) => {
+    e.preventDefault();
+    find(code);
+  };
+
+  // A scanned card may belong to another programme: switch to it.
+  const scanned = (value: string) => {
+    const text = value.toUpperCase();
+    setCode(text);
+    const owner = allMembers.find((m) => memberCode(m) === text);
+    if (owner && (owner.programId ?? "p1") !== program.id && programs.some((p) => p.id === (owner.programId ?? "p1"))) {
+      setProgramId(owner.programId ?? "p1");
+      setMemberId(owner.id);
+      setNotFound(false);
+      showToast(`${owner.name} trouvé`);
+      return;
+    }
+    const found = find(text);
+    if (found) showToast(`${found.name} trouvé`);
+  };
+
+  return (
+    <main className="mx-auto flex min-h-screen w-full max-w-[460px] flex-col bg-cream px-[16px] py-[20px] text-ink">
+      <header className="mb-[18px] flex items-center justify-between">
+        <span className="flex h-[48px] items-center rounded-[18px] bg-bordeaux px-[12px]">
+          <Image src={withBase("/sites/ninaapp/nina-logo-light.png")} alt="Nina" width={349} height={132} priority className="h-[32px] w-auto" />
+        </span>
+        <span className="rounded-full bg-panel px-[12px] py-[6px] text-[12px] font-bold tracking-[0.1em] uppercase">Scanner</span>
+      </header>
+
+      {!hydrated ? null : (
+        <>
+          {programs.length > 1 && (
+            <select
+              value={program.id}
+              onChange={(e) => {
+                setProgramId(e.target.value);
+                setMemberId(null);
+              }}
+              className="mb-[12px] h-[44px] rounded-[14px] bg-panel px-[12px] text-[15px] font-semibold outline-none"
+            >
+              {programs.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
+          )}
+
+          {program.status === "En pause" && (
+            <p className="mb-[12px] rounded-[14px] bg-bordeaux/10 px-[12px] py-[10px] text-[13.5px] font-semibold text-bordeaux">
+              Ce programme est en pause : réactivez-le depuis le tableau de bord pour ajouter des tampons.
+            </p>
+          )}
+
+          <CameraScanner onCode={scanned} />
+
+          <form onSubmit={lookup} className="mt-[12px] rounded-[20px] bg-panel p-[14px]">
+            <p className="font-heading text-[22px]">Ou tapez le code</p>
+            <p className="mb-[10px] text-[13px] text-ink/60">Inscrit sous le QR code de la carte du client.</p>
+            <div className="flex gap-[8px]">
+              <input
+                value={code}
+                onChange={(e) => {
+                  setCode(e.target.value.toUpperCase());
+                  setNotFound(false);
+                }}
+                placeholder="Ex. CM-1234"
+                autoCapitalize="characters"
+                className="h-[48px] min-w-0 flex-1 rounded-[14px] bg-card2 px-[12px] font-mono text-[18px] tracking-[0.08em] outline-none focus:ring-2 focus:ring-bordeaux/40"
+              />
+              <button className="flex h-[48px] items-center gap-[6px] rounded-[14px] bg-bordeaux px-[16px] font-semibold text-cream">
+                <Search className="size-[17px]" /> Trouver
+              </button>
+            </div>
+            {notFound && <p className="mt-[8px] text-[13px] font-semibold text-bordeaux">Aucun client avec ce code dans ce programme.</p>}
+          </form>
+
+          <p className="mt-[16px] mb-[6px] text-[11px] font-bold tracking-[0.12em] text-ink/50 uppercase">Ou choisissez le client</p>
+          <div className="flex flex-col gap-[6px]">
+            {members.length === 0 && <p className="text-[13.5px] text-ink/60">Aucun membre dans ce programme pour l’instant.</p>}
+            {members.map((m) => (
+              <button
+                key={m.id}
+                onClick={() => {
+                  setMemberId(m.id);
+                  setCode(memberCode(m));
+                  setNotFound(false);
+                }}
+                className={cn("flex items-center gap-[10px] rounded-[16px] p-[10px] text-left ring-2", memberId === m.id ? "bg-panel ring-bordeaux" : "bg-panel/60 ring-transparent")}
+              >
+                <Avatar initials={m.initials} size={34} />
+                <span className="flex-1">
+                  <span className="block text-[15px] font-semibold">{m.name}</span>
+                  <span className="block font-mono text-[12px] text-ink/55">{memberCode(m)}</span>
+                </span>
+              </button>
+            ))}
+          </div>
+
+          {member && (
+            <section className="mt-[16px] rounded-[20px] bg-panel p-[14px]">
+              <p className="font-heading text-[22px]">{member.name}</p>
+              <p className="text-[13px] text-ink/60">
+                {filled} / {memberCard.goal} tampons · {countFor(member.id, "reward")} récompense(s) utilisée(s)
+              </p>
+              <div className="my-[12px] flex gap-[4px]">
+                {Array.from({ length: Math.min(memberCard.goal, 20) }).map((_, i) => (
+                  <span key={i} className={cn("h-[8px] flex-1 rounded-full", i < filled ? "bg-bordeaux" : "bg-tile")} />
+                ))}
+              </div>
+              <div className="grid grid-cols-2 gap-[8px]">
+                <button
+                  disabled={program.status === "En pause"}
+                  onClick={() => addEvent(member.id, "visit")}
+                  className="flex h-[54px] items-center justify-center gap-[6px] rounded-[16px] bg-bordeaux text-[15px] font-semibold text-cream disabled:opacity-40"
+                >
+                  <Plus className="size-[18px]" /> 1 tampon
+                </button>
+                <button
+                  disabled={program.status === "En pause" || !memberCard.full}
+                  onClick={() => addEvent(member.id, "reward")}
+                  className="flex h-[54px] items-center justify-center gap-[6px] rounded-[16px] bg-gold text-[15px] font-semibold text-ink disabled:bg-ink/15 disabled:text-ink/45"
+                >
+                  <Gift className="size-[18px]" /> Récompense
+                </button>
+              </div>
+              <p className={cn("mt-[10px] text-center text-[13px]", memberCard.full ? "font-semibold text-olive-dark" : "text-ink/55")}>
+                {memberCard.full ? "Carte complète 🎁 — offrez le cadeau !" : `Carte incomplète — ${filled}/${memberCard.goal} tampons.`}
+              </p>
+            </section>
+          )}
+        </>
+      )}
+      <Toast />
+    </main>
+  );
+}
+
+function Toast() {
+  const { toast } = useDashboard();
+  if (!toast) return null;
+  return (
+    <div role="status" className="fixed inset-x-0 bottom-[20px] mx-auto w-fit rounded-[14px] bg-ink px-[16px] py-[10px] text-[14px] font-semibold text-cream shadow-lg">
+      {toast}
+    </div>
+  );
+}

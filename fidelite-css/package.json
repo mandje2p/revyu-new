@@ -1,0 +1,13 @@
+{
+  "name": "nina-fidelite-css",
+  "private": true,
+  "description": "Compile les styles de Nina Fidélité (Tailwind CSS v4) dans public/fidelite/app.css, à part de Nina (Tailwind v3).",
+  "scripts": {
+    "build": "tailwindcss -i globals.css -o ../public/fidelite/app.css --minify",
+    "watch": "tailwindcss -i globals.css -o ../public/fidelite/app.css --watch"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.1.0",
+    "tailwindcss": "^4.1.0"
+  }
+}
