@@ -1,35 +1,14 @@
 "use client";
 
-import { motion, useAnimate, useMotionTemplate, useMotionValue, useReducedMotion, useSpring, useTransform } from "motion/react";
-import { useEffect, type PointerEvent, type ReactNode } from "react";
+import { motion, useMotionTemplate, useMotionValue, useReducedMotion, useSpring, useTransform } from "motion/react";
+import type { PointerEvent, ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 // Pass preview held "in the hand": it tilts towards the pointer with a light reflection
-// following it, then settles back flat; every few seconds a shine sweeps across it, like on a
-// payment card. Tilt is off for touch screens; everything is off with reduced motion.
+// following it, then settles back flat. Off for touch screens and reduced motion.
 
 const MAX_TILT = 9; // degrees
 const SPRING = { stiffness: 260, damping: 22, mass: 0.6 };
-
-/**
- * The shine band, started imperatively: the card sits in an AnimatePresence that skips mount
- * animations, which would leave a declarative loop stuck at its end.
- */
-function ShineSweep() {
-  const [scope, animate] = useAnimate<HTMLSpanElement>();
-  useEffect(() => {
-    if (!scope.current) return;
-    const controls = animate(scope.current, { x: ["-130%", "130%"] }, { duration: 1.2, ease: "easeInOut", repeat: Infinity, repeatDelay: 3.6, delay: 1.4 });
-    return () => controls.stop();
-  }, [animate, scope]);
-  return (
-    <span
-      ref={scope}
-      className="absolute inset-y-0 left-0 w-full -translate-x-[130%] mix-blend-soft-light"
-      style={{ background: "linear-gradient(105deg, transparent 30%, rgba(255,255,255,0.7) 50%, transparent 70%)" }}
-    />
-  );
-}
 
 export function TiltCard({ children, className, radius = 18 }: { children: ReactNode; className?: string; radius?: number }) {
   const reduce = useReducedMotion();
@@ -67,10 +46,6 @@ export function TiltCard({ children, className, radius = 18 }: { children: React
       className={cn("relative", className)}
     >
       {children}
-      {/* Shine sweeping across the card now and then. */}
-      <span aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden" style={{ borderRadius: radius }}>
-        <ShineSweep />
-      </span>
       <motion.span
         aria-hidden
         className="pointer-events-none absolute inset-0 mix-blend-soft-light"
