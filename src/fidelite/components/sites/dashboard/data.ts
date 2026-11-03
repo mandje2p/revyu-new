@@ -36,6 +36,10 @@ export type Member = {
   walletToken?: string;
   /** Program the member joined; seed members belong to the first program. */
   programId?: string;
+  /** Member who invited them with their « Parrainez un ami » link. */
+  referredBy?: string;
+  /** Set once the referral bonus stamps were given (at their first visit). */
+  referralRewarded?: boolean;
 };
 
 export const members: Member[] = [

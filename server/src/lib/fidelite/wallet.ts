@@ -169,6 +169,12 @@ const BACK_LABELS: [keyof PassDesign["back"], string][] = [
 ];
 
 /** Fabrique le .pkpass signé d'un client. `origin` doit être en https pour que Wallet récupère les mises à jour. */
+/** Verso : lien « Parrainez un ami » vers la page d'inscription, avec l'id du client comme parrain. */
+function referralField(origin: string, passId: string, memberId: string) {
+  const url = `${origin}/fidelite/rejoindre/${encodeURIComponent(passId)}?parrain=${encodeURIComponent(memberId)}`;
+  return { key: "referral", label: "Parrainez un ami", value: url, attributedValue: `<a href="${esc(url)}">Partager le lien</a>` };
+}
+
 export async function buildPass(found: Found, origin: string) {
   const certs = loadCerts();
   if (!certs) throw new Error("Certificat Apple non configuré");
@@ -232,6 +238,7 @@ export async function buildPass(found: Found, origin: string) {
                 : { key: "vipPerk", label: "Devenez VIP", value: `Après ${vipRuleOf.visits} visites${perk ? ` : ${perk.charAt(0).toLowerCase()}${perk.slice(1)}` : ""}` },
             ]
           : []),
+        ...(design.referral && program.passId ? [referralField(origin, program.passId, member.id)] : []),
         { key: "code", label: "Code carte", value: code },
         ...(design.back?.thanks ? [{ key: "thanks", label: "Merci", value: design.back.thanks }] : []),
         { key: "by", label: "Propulsé par", value: "Nina Fidélité" },
