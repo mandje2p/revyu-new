@@ -177,7 +177,7 @@ function Pass({ program }: { program: Program }) {
   const [os, setOs] = useState<PassVariant>("ios26");
   const [back, setBack] = useState(false);
   return (
-    <div className="flex max-h-[420px] flex-col gap-[9px] overflow-y-auto pr-[2px]">
+    <div className="flex flex-col gap-[9px]">
       <Segmented
         value={os}
         onChange={(v) => {
