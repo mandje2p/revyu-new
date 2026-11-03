@@ -1,6 +1,6 @@
 "use client";
 
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Check, ChevronDown, CircleHelp, ImageUp, Plus, Repeat, Trash2, Wand2, X } from "lucide-react";
@@ -9,8 +9,6 @@ import {
   DesignedPass,
   DesignedPassBack,
   QUICK_ACTIONS,
-  REWARD_ICONS,
-  STAMP_ICONS,
   type WalletView,
 } from "@/components/sites/dashboard/designed-pass";
 import { PROGRAM_TYPES, ProgramTypeGuide, TYPE_COLOR } from "@/components/sites/dashboard/program-type-guide";
@@ -18,6 +16,8 @@ import { useDashboard, type PassDesign, type Program, type ProgramType } from "@
 import { cn } from "@/lib/utils";
 import { withBase } from "@/lib/base-path";
 import { LogoEditor, readImage } from "@/components/sites/dashboard/logo-cropper";
+import { StampStyleEditor } from "@/components/sites/dashboard/stamp-style-editor";
+import { TiltCard } from "@/components/sites/dashboard/tilt-card";
 
 // Full-page loyalty programme wizard, used to create (/programmes/nouveau) and
 // to edit (/programmes/<id>/modifier, which skips the type step): 13 steps on
@@ -79,11 +79,28 @@ const GOAL: Record<ProgramType, { step: string; heading: string; min: number; ma
   },
 };
 
-const NAME_IDEAS: Record<ProgramType, string[]> = {
-  Tampons: ["Carte café", "Le 11e offert", "Carte des habitués"],
-  Points: ["Club points", "Mes points gourmands", "Le club fidélité"],
-  Cashback: ["Ma cagnotte", "Cagnotte du quartier", "Le cashback maison"],
-  Réduction: ["Carte privilège", "Membre −10 %", "Carte VIP"],
+/** « Suggérer » ideas: a programme name and the description that goes with it. */
+const NAME_IDEAS: Record<ProgramType, { name: string; description: string }[]> = {
+  Tampons: [
+    { name: "Carte café", description: "Un tampon à chaque passage, un café offert quand la carte est pleine." },
+    { name: "Le 11e offert", description: "Collectez vos tampons : la visite suivante vous est offerte." },
+    { name: "Carte des habitués", description: "Merci de votre fidélité : chaque visite vous rapproche d’un cadeau." },
+  ],
+  Points: [
+    { name: "Club points", description: "Gagnez des points à chaque achat et échangez-les contre des cadeaux." },
+    { name: "Mes points gourmands", description: "Chaque achat vous rapporte des points gourmands à dépenser chez nous." },
+    { name: "Le club fidélité", description: "Cumulez des points et profitez de récompenses réservées aux membres." },
+  ],
+  Cashback: [
+    { name: "Ma cagnotte", description: "Une partie de chaque achat revient dans votre cagnotte." },
+    { name: "Cagnotte du quartier", description: "Vos achats alimentent votre cagnotte, à utiliser quand vous voulez." },
+    { name: "Le cashback maison", description: "Récupérez un pourcentage de vos achats à chaque passage." },
+  ],
+  Réduction: [
+    { name: "Carte privilège", description: "Une remise sur tous vos achats, réservée aux membres." },
+    { name: "Membre −10 %", description: "Présentez votre carte et profitez d’une remise sur vos achats." },
+    { name: "Carte VIP", description: "Des avantages exclusifs à chaque visite, rien que pour vous." },
+  ],
 };
 
 const BG_PRESETS = ["#e8c98f", "#7b1f1f", "#201e1d", "#f0e2cf", "#a8b98a", "#d98c7a", "#d99a2b", "#e9a6e8", "#9ec5f0"];
@@ -103,6 +120,33 @@ const BACK_INPUTS: [keyof PassDesign["back"], string, string][] = [
 
 const inputCls =
   "h-[44px] w-full rounded-[13px] bg-card2 px-[12px] text-[14.5px] font-semibold outline-none placeholder:font-medium placeholder:text-ink/40 focus:ring-1 focus:ring-bordeaux/40";
+
+/** The goal number rolls like a counter: up when it grows, down when it shrinks. */
+function RollingNumber({ value, label }: { value: number; label?: string }) {
+  const previous = useRef(value);
+  const up = value >= previous.current;
+  useEffect(() => {
+    previous.current = value;
+  }, [value]);
+  return (
+    <span className="relative inline-flex overflow-hidden align-bottom">
+      <AnimatePresence mode="popLayout" initial={false} custom={up}>
+        <motion.span
+          key={label ?? value}
+          custom={up}
+          variants={{ enter: (u: boolean) => ({ y: u ? "70%" : "-70%", opacity: 0 }), exit: (u: boolean) => ({ y: u ? "-70%" : "70%", opacity: 0 }) }}
+          initial="enter"
+          animate={{ y: "0%", opacity: 1 }}
+          exit="exit"
+          transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+          className="inline-block"
+        >
+          {label ?? value}
+        </motion.span>
+      </AnimatePresence>
+    </span>
+  );
+}
 
 function Label({ children, aside }: { children: ReactNode; aside?: ReactNode }) {
   return (
@@ -256,12 +300,32 @@ function Wizard({ editing }: { editing?: Program }) {
   const businessName = business?.name ?? "Mon commerce";
   const address = business?.address || business?.city || "";
   const content = { name, type, goal, businessName, hours, description, design };
+  // What the pass preview shows: the design, plus the icon being hovered in the stamp step (never saved).
+  const [hover, setHover] = useState<Partial<PassDesign> | null>(null);
+  // Expiration step: each new delay replays a short demo on the pass (stamps fade away, or bounce for « Jamais »).
+  const [demo, setDemo] = useState<{ kind: "expire" | "keep"; id: number } | null>(null);
+  const [editingDays, setEditingDays] = useState(false);
+  const setDays = (d: number) => {
+    set("expirationDays", d);
+    setDemo({ kind: d ? "expire" : "keep", id: Date.now() });
+  };
+  const withHover = hover && step === 8 ? { ...content, design: { ...design, ...hover } } : content;
+  const withDemo = demo && step === 3 ? { ...withHover, demo } : withHover;
+  // Opening the wizard: the card comes up into place, then its stamps pop in one by one (once).
+  const reduceMotion = useReducedMotion();
+  const [intro, setIntro] = useState(!reduceMotion);
+  useEffect(() => {
+    const id = setTimeout(() => setIntro(false), 2000);
+    return () => clearTimeout(id);
+  }, []);
+  const shown = intro ? { ...withDemo, intro } : withDemo;
   const [startState] = useState(() => JSON.stringify({ type, name, description, hours, goal, design }));
   const dirty = JSON.stringify({ type, name, description, hours, goal, design }) !== startState;
 
   const go = (i: number) => {
     setDir(i > step ? 1 : -1);
     setStep(i);
+    setHover(null);
     // Show the matching side of the pass for steps about the back or iOS 27.
     setBack(i === 10);
     if (i === 11 || i === 12) setView("ios27");
@@ -353,7 +417,11 @@ function Wizard({ editing }: { editing?: Program }) {
                             type="button"
                             onClick={() => {
                               const ideas = NAME_IDEAS[type];
-                              setName(ideas[ideaIndex.current++ % ideas.length]);
+                              const idea = ideas[ideaIndex.current++ % ideas.length];
+                              setName(idea.name);
+                              // Fill the description too, unless the merchant wrote their own.
+                              const ours = Object.values(NAME_IDEAS).some((list) => list.some((i) => i.description === description));
+                              if (!description.trim() || ours) setDescription(idea.description);
                             }}
                             className="flex items-center gap-[4px] rounded-full bg-card2 px-[8px] py-[3px] text-[11.5px] font-semibold hover:bg-tile"
                           >
@@ -381,7 +449,7 @@ function Wizard({ editing }: { editing?: Program }) {
                 {step === 2 && (
                   <div className="w-full max-w-[320px] text-center">
                     <p className="font-heading text-[52px] leading-[56px]">
-                      {goal}
+                      <RollingNumber value={goal} />
                       {g.unit === "%" && <span className="text-[30px]"> %</span>}
                     </p>
                     <input
@@ -407,24 +475,42 @@ function Wizard({ editing }: { editing?: Program }) {
 
                 {step === 3 && (
                   <div className="w-full max-w-[300px] text-center">
-                    <label className="flex items-baseline justify-center gap-[8px]">
-                      <input
-                        type="number"
-                        min={0}
-                        max={3650}
-                        value={design.expirationDays || ""}
-                        placeholder="0"
-                        onChange={(e) => set("expirationDays", Math.max(0, Math.min(3650, Number(e.target.value) || 0)))}
-                        className="w-[120px] bg-transparent text-right font-heading text-[52px] leading-[56px] outline-none placeholder:text-ink/25"
-                      />
-                      <span className="font-heading text-[30px] text-ink/50">jours</span>
-                    </label>
+                    {editingDays ? (
+                      <label className="flex items-baseline justify-center gap-[8px]">
+                        <input
+                          type="number"
+                          min={0}
+                          max={3650}
+                          autoFocus
+                          value={design.expirationDays || ""}
+                          placeholder="0"
+                          onChange={(e) => setDays(Math.max(0, Math.min(3650, Number(e.target.value) || 0)))}
+                          onBlur={() => setEditingDays(false)}
+                          onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+                          className="w-[120px] bg-transparent text-right font-heading text-[52px] leading-[56px] outline-none placeholder:text-ink/25"
+                        />
+                        <span className="font-heading text-[30px] text-ink/50">jours</span>
+                      </label>
+                    ) : (
+                      // The number rolls like the stamps count; a click turns it back into a field to type in.
+                      <button
+                        type="button"
+                        onClick={() => setEditingDays(true)}
+                        aria-label={`Délai d’expiration : ${design.expirationDays ? `${design.expirationDays} jours` : "jamais"}. Modifier`}
+                        className="mx-auto flex items-baseline justify-center gap-[8px] rounded-[16px] px-[10px] hover:bg-card2"
+                      >
+                        <span className="font-heading text-[52px] leading-[56px]">
+                          <RollingNumber value={design.expirationDays} label={design.expirationDays ? String(design.expirationDays) : "Jamais"} />
+                        </span>
+                        {design.expirationDays > 0 && <span className="font-heading text-[30px] text-ink/50">jours</span>}
+                      </button>
+                    )}
                     <div className="mt-[14px] flex flex-wrap justify-center gap-[6px]">
                       {[0, 90, 180, 365].map((d) => (
                         <button
                           key={d}
                           type="button"
-                          onClick={() => set("expirationDays", d)}
+                          onClick={() => setDays(d)}
                           className={cn("rounded-full px-[12px] py-[6px] text-[12.5px] font-semibold", design.expirationDays === d ? "bg-bordeaux text-cream" : "bg-card2 hover:bg-tile")}
                         >
                           {d ? `${d} jours` : "Jamais"}
@@ -483,28 +569,13 @@ function Wizard({ editing }: { editing?: Program }) {
                 )}
 
                 {step === 8 && (
-                  <div className="flex w-full max-w-[340px] flex-col gap-[14px]">
-                    {type !== "Tampons" && <p className="rounded-[12px] bg-card2 px-[12px] py-[9px] text-[12.5px] text-ink/60">Les icônes s’affichent sur les cartes à tampons. Elles seront gardées si vous changez de type.</p>}
-                    <label className="block">
-                      <Label>Forme</Label>
-                      <Select
-                        value={design.stampShape}
-                        onChange={(v) => set("stampShape", v)}
-                        options={[
-                          { value: "circle", label: "Cercle" },
-                          { value: "rounded", label: "Arrondi" },
-                          { value: "square", label: "Carré" },
-                        ]}
-                      />
-                    </label>
-                    <label className="block">
-                      <Label>Tampon</Label>
-                      <Select value={design.stampIcon} onChange={(v) => set("stampIcon", v)} options={Object.entries(STAMP_ICONS).map(([value, o]) => ({ value: value as PassDesign["stampIcon"], label: o.label }))} />
-                    </label>
-                    <label className="block">
-                      <Label>Récompense</Label>
-                      <Select value={design.rewardIcon} onChange={(v) => set("rewardIcon", v)} options={Object.entries(REWARD_ICONS).map(([value, o]) => ({ value: value as PassDesign["rewardIcon"], label: o.label }))} />
-                    </label>
+                  <div className="flex w-full flex-col items-center gap-[14px]">
+                    {type !== "Tampons" && (
+                      <p className="max-w-[360px] rounded-[12px] bg-card2 px-[12px] py-[9px] text-[12.5px] text-ink/60">
+                        Les icônes s’affichent sur les cartes à tampons. Elles seront gardées si vous changez de type.
+                      </p>
+                    )}
+                    <StampStyleEditor design={design} onChange={(patch) => setDesign((d) => ({ ...d, ...patch }))} onPreview={setHover} />
                   </div>
                 )}
 
@@ -642,6 +713,11 @@ function Wizard({ editing }: { editing?: Program }) {
 
         <div className="flex flex-1 items-center justify-center py-[24px] [perspective:1200px]">
           {hydrated && (
+            <motion.div
+              initial={reduceMotion ? false : { opacity: 0, y: 70, rotateX: 28, scale: 0.94 }}
+              animate={{ opacity: 1, y: 0, rotateX: 0, scale: 1 }}
+              transition={{ type: "spring", stiffness: 140, damping: 18, delay: 0.1 }}
+            >
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
                 key={back ? "back" : view}
@@ -651,9 +727,10 @@ function Wizard({ editing }: { editing?: Program }) {
                 exit={{ opacity: 0, rotateY: back ? 90 : 0 }}
                 transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
               >
-                {back ? <DesignedPassBack c={content} address={address} /> : <DesignedPass c={content} view={view} />}
+                <TiltCard>{back ? <DesignedPassBack c={shown} address={address} /> : <DesignedPass c={shown} view={view} />}</TiltCard>
               </motion.div>
             </AnimatePresence>
+            </motion.div>
           )}
         </div>
         {!businesses.length && <p className="mb-[10px] text-[12px] text-ink/55">Aucun commerce : le pass affichera « Mon commerce ».</p>}

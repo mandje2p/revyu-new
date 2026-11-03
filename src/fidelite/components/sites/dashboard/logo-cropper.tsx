@@ -29,7 +29,8 @@ export function readImage(file: File, maxW: number, maxH: number): Promise<strin
         canvas.width = Math.round(img.width * scale);
         canvas.height = Math.round(img.height * scale);
         canvas.getContext("2d")!.drawImage(img, 0, 0, canvas.width, canvas.height);
-        resolve(canvas.toDataURL(file.type === "image/png" ? "image/png" : "image/jpeg", 0.85));
+        // Photos stay JPEG (lighter); PNG, SVG and WebP become PNG to keep their transparency.
+        resolve(canvas.toDataURL(file.type === "image/jpeg" ? "image/jpeg" : "image/png", 0.85));
       };
       img.src = reader.result as string;
     };

@@ -17,6 +17,26 @@ export const DEFAULT_DESIGN: PassDesign = {
   back: { phone: "", booking: "", website: "", google: "", facebook: "", instagram: "", linkedin: "", twitter: "", thanks: "" },
 };
 
+/** Stamp colours used when the merchant hasn't picked any. */
+export const STAMP_COLORS = { shape: "#fbf4eb", stamp: "#201e1d", reward: "#201e1d" };
+
+/**
+ * How the stamps look: icon or image mode, and the colours (null = removed).
+ * Same rules as the real pass (server/src/lib/fidelite/wallet.ts, stampLook).
+ */
+export function stampLook(d: PassDesign) {
+  const pick = (v: string | null | undefined, fallback: string) => (v === null ? null : v || fallback);
+  const image = d.stampMode === "image" && Boolean(d.stampImage);
+  return {
+    image,
+    shape: pick(d.shapeColor, STAMP_COLORS.shape),
+    stamp: pick(d.stampColor, STAMP_COLORS.stamp),
+    reward: pick(d.rewardColor, STAMP_COLORS.reward),
+    stampImage: image ? d.stampImage : undefined,
+    rewardImage: image ? (d.rewardImage ?? d.stampImage) : undefined,
+  };
+}
+
 /** Dark or light text, whichever reads better on the pass colour. */
 export function inkOn(hex: string) {
   const n = parseInt(hex.replace("#", "").padEnd(6, "0").slice(0, 6), 16);

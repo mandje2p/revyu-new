@@ -1,7 +1,11 @@
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { isAccessBlocked } from "./access.js";
 import { buildMember, cardOf, memberCode, type ActivityEvent } from "./members.js";
-import { findPass, loadCerts } from "./wallet.js";
+import { findPass, loadCerts, stampLook } from "./wallet.js";
+import { DEFAULT_DESIGN } from "./members.js";
+import { STAMP_ICON_SVG } from "./stampIcons.js";
+import { STAMP_SHAPE_SVG } from "./stampShapes.js";
 
 const visit = (memberId: string, n: number): ActivityEvent[] => Array.from({ length: n }, (_, i) => ({ id: `e${i}`, memberId, kind: "visit", at: "" }));
 
@@ -51,5 +55,43 @@ describe("Nina Fidélité : accès et Apple Wallet", () => {
     expect(certs?.signerCert.toString()).toContain("BEGIN CERTIFICATE");
     expect(certs?.signerKey.toString()).toContain("\nAAAA\n");
     expect(loadCerts({ ...env, APPLE_WWDR_CERT: "" })).toBeNull();
+  });
+});
+
+describe("Nina Fidélité : tampons personnalisés sur la carte Wallet", () => {
+  const png = "data:image/png;base64,iVBORw0KGgo=";
+  it("garde les couleurs par défaut, applique les couleurs choisies et retire celles mises à null", () => {
+    expect(stampLook(DEFAULT_DESIGN)).toMatchObject({ shape: "#fbf4eb", stamp: "#201e1d", reward: "#201e1d", stampImage: undefined });
+    expect(stampLook({ ...DEFAULT_DESIGN, shapeColor: null, stampColor: "#7B1F1F", rewardColor: null })).toMatchObject({ shape: null, stamp: "#7B1F1F", reward: null });
+  });
+
+  it("refuse les valeurs qui pourraient casser le dessin de la carte", () => {
+    const look = stampLook({ ...DEFAULT_DESIGN, stampColor: 'red" onload="x', stampMode: "image", stampImage: 'data:image/svg+xml;base64,PHN2Zz4="' });
+    expect(look.stamp).toBe("#201e1d");
+    expect(look.stampImage).toBeUndefined();
+  });
+
+  it("utilise les images en mode image, la récompense reprenant le tampon si elle manque", () => {
+    expect(stampLook({ ...DEFAULT_DESIGN, stampMode: "image", stampImage: png })).toMatchObject({ stampImage: png, rewardImage: png });
+    expect(stampLook({ ...DEFAULT_DESIGN, stampMode: "icon", stampImage: png }).stampImage).toBeUndefined();
+  });
+});
+
+describe("Nina Fidélité : icônes des tampons sur la carte Wallet", () => {
+  it("a le dessin des 19 icônes proposées dans l'assistant (src/fidelite/lib/stamp-icons.ts)", () => {
+    expect(Object.keys(STAMP_ICON_SVG)).toEqual(["check", "coffee", "star", "heart", "gift", "pizza", "cupcake", "cookie", "cake", "shopping", "promo", "burger", "icecream", "croissant", "tea", "drink", "scissors", "flower", "crown"]);
+    for (const svg of Object.values(STAMP_ICON_SVG)) expect(svg).toMatch(/^<(path|circle|rect|line|polyline|polygon|ellipse)/);
+  });
+});
+
+describe("Nina Fidélité : formes des tampons sur la carte Wallet", () => {
+  it("dessine exactement les formes proposées dans l'assistant (src/fidelite/lib/stamp-shapes.ts)", async () => {
+    // Chemin construit à l'exécution : le fichier du navigateur reste hors de la compilation du serveur.
+    const root = process.cwd().endsWith("server") ? resolve(process.cwd(), "..") : process.cwd();
+    const clientFile = resolve(root, "src/fidelite/lib/stamp-shapes.ts");
+    const { STAMP_SHAPES } = (await import(clientFile)) as { STAMP_SHAPES: Record<string, { svg: string }> };
+    expect(Object.keys(STAMP_SHAPE_SVG)).toEqual(Object.keys(STAMP_SHAPES));
+    for (const [key, { svg }] of Object.entries(STAMP_SHAPES)) expect(STAMP_SHAPE_SVG[key]).toBe(svg);
+    expect(Object.keys(STAMP_SHAPE_SVG).slice(0, 3)).toEqual(["circle", "rounded", "square"]);
   });
 });

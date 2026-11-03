@@ -23,9 +23,18 @@ export type PassDesign = {
   bg: string;
   logo?: string;
   banner: { kind: "color"; color: string } | { kind: "image"; src: string };
-  stampShape: "circle" | "rounded" | "square";
-  stampIcon: "check" | "coffee" | "heart" | "star";
-  rewardIcon: "gift" | "coffee" | "star";
+  /** Clés de STAMP_SHAPE_SVG (stampShapes.ts) ; une clé inconnue retombe sur le cercle. */
+  stampShape: string;
+  /** Clés de STAMP_ICON_SVG (stampIcons.ts) ; une clé inconnue retombe sur « Validé ». */
+  stampIcon: string;
+  rewardIcon: string;
+  stampMode?: "icon" | "image";
+  /** Couleurs de la forme, de l'icône du tampon et de celle de la récompense ; null = retirée. */
+  shapeColor?: string | null;
+  stampColor?: string | null;
+  rewardColor?: string | null;
+  stampImage?: string;
+  rewardImage?: string;
   back: Record<"phone" | "booking" | "website" | "google" | "facebook" | "instagram" | "linkedin" | "twitter" | "thanks", string>;
 } & Record<string, unknown>;
 export type Program = {

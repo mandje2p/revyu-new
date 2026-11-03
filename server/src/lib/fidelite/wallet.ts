@@ -6,6 +6,8 @@ import { PRIMARY_APP_ORIGIN } from "../mailer.js";
 import { cardOf, DEFAULT_DESIGN, inkOn, memberCode, type ActivityEvent, type Business, type FideliteData, type Member, type PassDesign, type Program } from "./members.js";
 import { NINA_HEAD_PNG_BASE64 } from "./ninaHead.js";
 import { NINA_FIDELITE_LOGO_PNG_BASE64 } from "./ninaLogo.js";
+import { STAMP_ICON_SVG } from "./stampIcons.js";
+import { STAMP_SHAPE_SVG } from "./stampShapes.js";
 
 // Vraies cartes Apple Wallet (.pkpass) de Nina Fidélité, reprises du projet d'origine
 // (src/lib/server/wallet.ts). Différences pour Nina :
@@ -59,17 +61,30 @@ const hexToRgb = (hex: string) => {
 
 const esc = (s: string) => s.replace(/[<>&"]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" })[c]!);
 
-const ICON_PATHS: Record<PassDesign["stampIcon"] | PassDesign["rewardIcon"], string> = {
-  check: '<polyline points="-0.32,0.02 -0.08,0.26 0.34,-0.24" fill="none" stroke-width="0.11" stroke-linecap="round" stroke-linejoin="round"/>',
-  coffee:
-    '<path d="M-0.34,-0.18 h0.52 v0.26 a0.26,0.24 0 0 1 -0.52,0 z" fill="none" stroke-width="0.09" stroke-linejoin="round"/><path d="M0.18,-0.1 h0.08 a0.11,0.11 0 0 1 0,0.22 h-0.08" fill="none" stroke-width="0.08"/>',
-  heart: '<path d="M0,0.3 C-0.42,0.02 -0.38,-0.32 -0.17,-0.32 C-0.06,-0.32 0,-0.22 0,-0.18 C0,-0.22 0.06,-0.32 0.17,-0.32 C0.38,-0.32 0.42,0.02 0,0.3 z" fill="none" stroke-width="0.09" stroke-linejoin="round"/>',
-  star: '<polygon points="0,-0.34 0.1,-0.11 0.33,-0.1 0.15,0.06 0.21,0.3 0,0.17 -0.21,0.3 -0.15,0.06 -0.33,-0.1 -0.1,-0.11" fill="none" stroke-width="0.08" stroke-linejoin="round"/>',
-  gift:
-    '<rect x="-0.3" y="-0.08" width="0.6" height="0.38" rx="0.04" fill="none" stroke-width="0.08"/><rect x="-0.35" y="-0.2" width="0.7" height="0.13" rx="0.03" fill="none" stroke-width="0.08"/><line x1="0" y1="-0.2" x2="0" y2="0.3" stroke-width="0.08"/><path d="M0,-0.2 C-0.06,-0.36 -0.26,-0.34 -0.18,-0.22 M0,-0.2 C0.06,-0.36 0.26,-0.34 0.18,-0.22" fill="none" stroke-width="0.07"/>',
-};
+/** Icône Lucide (24 × 24) centrée dans une case de tampon. */
+function stampIconSvg(key: string, cx: number, cy: number, size: number, color: string, opacity: number, strokeWidth: number) {
+  const s = size * 0.55;
+  return `<svg x="${cx - s / 2}" y="${cy - s / 2}" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-opacity="${opacity}" stroke-width="${strokeWidth}" stroke-linecap="round" stroke-linejoin="round">${STAMP_ICON_SVG[key] ?? STAMP_ICON_SVG.check}</svg>`;
+}
 
 const dataUrlBuffer = (url: string) => Buffer.from(url.slice(url.indexOf(",") + 1), "base64");
+
+/** Couleur #rrggbb sûre pour le SVG (sinon la valeur par défaut). */
+const safeHex = (v: string | null | undefined, fallback: string) => (v === null ? null : typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v) ? v : fallback);
+/** Image importée sûre pour le SVG : PNG ou JPEG en data URL. */
+const safeImage = (v: unknown) => (typeof v === "string" && /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(v) ? v : undefined);
+
+/** Aspect des tampons : mêmes règles que l'aperçu (src/fidelite/lib/pass-design.ts, stampLook). */
+export function stampLook(d: PassDesign) {
+  const stampImage = d.stampMode === "image" ? safeImage(d.stampImage) : undefined;
+  return {
+    shape: safeHex(d.shapeColor, "#fbf4eb"),
+    stamp: safeHex(d.stampColor, "#201e1d"),
+    reward: safeHex(d.rewardColor, "#201e1d"),
+    stampImage,
+    rewardImage: stampImage ? (safeImage(d.rewardImage) ?? stampImage) : undefined,
+  };
+}
 
 /** Bandeau sous l'en-tête : la grille de tampons pour une carte à tampons, un gros solde sinon. */
 async function stripImage(program: Program, design: PassDesign, stamps: number) {
@@ -84,8 +99,8 @@ async function stripImage(program: Program, design: PassDesign, stamps: number) 
     const rows = Math.ceil(goal / perRow);
     const gap = 16;
     const size = Math.min((W - 80 - gap * (perRow - 1)) / perRow, (H - 40 - gap * (rows - 1)) / rows);
-    const radius = design.stampShape === "circle" ? size / 2 : design.stampShape === "rounded" ? size * 0.3 : 6;
     const top = (H - (rows * size + (rows - 1) * gap)) / 2;
+    const look = stampLook(design);
     content = Array.from({ length: goal }, (_, i) => {
       const row = Math.floor(i / perRow);
       const inRow = Math.min(perRow, goal - row * perRow);
@@ -93,10 +108,20 @@ async function stripImage(program: Program, design: PassDesign, stamps: number) 
       const x = left + (i % perRow) * (size + gap);
       const y = top + row * (size + gap);
       const on = i < stamps;
-      const last = i === goal - 1;
-      const icon = ICON_PATHS[last ? design.rewardIcon : design.stampIcon];
-      return `<rect x="${x}" y="${y}" width="${size}" height="${size}" rx="${radius}" fill="#fbf4eb" fill-opacity="${on ? 1 : 0.45}"/>
-        <g transform="translate(${x + size / 2} ${y + size / 2}) scale(${size * 0.78})" stroke="#201e1d" stroke-opacity="${on || last ? 1 : 0.55}">${icon}</g>`;
+      // Icône de récompense retirée : la dernière case ressemble aux autres.
+      const reward = i === goal - 1 && (Boolean(look.stampImage) || look.reward !== null);
+      // Forme dessinée d'un seul bloc (opacité de groupe), pour que ses parties qui se chevauchent ne foncent pas.
+      const shape = look.shape
+        ? `<g opacity="${on ? 1 : 0.45}"><svg x="${x}" y="${y}" width="${size}" height="${size}" viewBox="0 0 100 100" fill="${look.shape}">${STAMP_SHAPE_SVG[design.stampShape] ?? STAMP_SHAPE_SVG.circle}</svg></g>`
+        : "";
+      const image = reward ? look.rewardImage : look.stampImage;
+      if (image) {
+        const s = size * 0.62;
+        return `${shape}<image x="${x + (size - s) / 2}" y="${y + (size - s) / 2}" width="${s}" height="${s}" preserveAspectRatio="xMidYMid meet" opacity="${on || reward ? 1 : 0.35}" xlink:href="${image}" href="${image}"/>`;
+      }
+      const color = reward ? look.reward : look.stamp;
+      const key = reward ? design.rewardIcon : design.stampIcon;
+      return `${shape}${color ? stampIconSvg(key, x + size / 2, y + size / 2, size, color, on || reward ? 1 : 0.55, on ? 2.4 : 1.6) : ""}`;
     }).join("");
   } else {
     const big = program.type === "Points" ? "40 pts" : program.type === "Cashback" ? "0,00 €" : `−${program.stampsGoal} %`;
@@ -104,7 +129,7 @@ async function stripImage(program: Program, design: PassDesign, stamps: number) 
     content = `<text x="48" y="140" font-family="Helvetica Neue, Helvetica, Arial" font-weight="700" font-size="86" fill="${bandInk}">${esc(big)}</text>
       <text x="50" y="190" font-family="Helvetica Neue, Helvetica, Arial" font-weight="600" font-size="30" fill="${bandInk}" fill-opacity="0.8">${esc(small)}</text>`;
   }
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><rect width="${W}" height="${H}" fill="${bandColor}"/>${content}</svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}"><rect width="${W}" height="${H}" fill="${bandColor}"/>${content}</svg>`;
   let base = sharp(Buffer.from(svg));
   if (design.banner.kind === "image") {
     const bg = await sharp(dataUrlBuffer(design.banner.src)).resize(W, H, { fit: "cover" }).png().toBuffer();

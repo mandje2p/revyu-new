@@ -14,6 +14,8 @@ import {
 import { buildMember, memberCode, newWalletToken, uid, type NewMember } from "@/lib/members";
 import { apiFetch, toNinaLogin } from "@/lib/api";
 import { BUSINESS_LIMIT_HINT, MAX_BUSINESSES } from "@/lib/features";
+import type { StampIconKey } from "@/lib/stamp-icons";
+import type { StampShapeKey } from "@/lib/stamp-shapes";
 
 export { memberCode, type NewMember };
 
@@ -49,9 +51,20 @@ export type PassDesign = {
   googleLogoSrc?: string;
   googleCrop?: LogoCrop;
   banner: { kind: "color"; color: string } | { kind: "image"; src: string };
-  stampShape: "circle" | "rounded" | "square";
-  stampIcon: "check" | "coffee" | "heart" | "star";
-  rewardIcon: "gift" | "coffee" | "star";
+  /** Keys of STAMP_SHAPES (src/fidelite/lib/stamp-shapes.ts). */
+  stampShape: StampShapeKey;
+  /** Keys of STAMP_ICONS (src/fidelite/lib/stamp-icons.ts); the same list for both. */
+  stampIcon: StampIconKey;
+  rewardIcon: StampIconKey;
+  /** Stamps drawn with an icon (default) or with the merchant's own images. */
+  stampMode?: "icon" | "image";
+  /** Colours of the stamp shape, stamp icon and reward icon; null = removed (no fill / no icon). */
+  shapeColor?: string | null;
+  stampColor?: string | null;
+  rewardColor?: string | null;
+  /** Own stamp and reward images (PNG data URLs), for the "image" mode. */
+  stampImage?: string;
+  rewardImage?: string;
   /** Fields under the header field ("Commerce"), in display order. */
   fields: string[];
   expirationDays: number;
