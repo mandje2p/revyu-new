@@ -3,7 +3,7 @@ import { PKPass } from "passkit-generator";
 import sharp from "sharp";
 import { query, queryOne } from "../db.js";
 import { PRIMARY_APP_ORIGIN } from "../mailer.js";
-import { cardOf, isVip, DEFAULT_DESIGN, inkOn, memberCode, type ActivityEvent, type Business, type FideliteData, type Member, type PassDesign, type Program } from "./members.js";
+import { cardOf, isVip, vipPerkText, vipRule, DEFAULT_DESIGN, inkOn, memberCode, type ActivityEvent, type Business, type FideliteData, type Member, type PassDesign, type Program } from "./members.js";
 import { NINA_HEAD_PNG_BASE64 } from "./ninaHead.js";
 import { NINA_FIDELITE_LOGO_PNG_BASE64 } from "./ninaLogo.js";
 import { STAMP_ICON_SVG } from "./stampIcons.js";
@@ -87,7 +87,11 @@ export function stampLook(d: PassDesign) {
 }
 
 /** Bandeau sous l'en-tête : la grille de tampons pour une carte à tampons, un gros solde sinon. */
-async function stripImage(program: Program, design: PassDesign, stamps: number) {
+// Étoile dorée dans le coin du bandeau d'un client VIP (même dessin que l'aperçu).
+const VIP_STAR = (W: number) =>
+  `<svg x="${W - 66}" y="10" width="54" height="54" viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17l-5.9 3.3 1.3-6.5L2.5 9.3l6.6-.8z" fill="#d99a2b" stroke="#fbf4eb" stroke-width="1.2" stroke-linejoin="round"/></svg>`;
+
+async function stripImage(program: Program, design: PassDesign, stamps: number, vip = false) {
   const W = 750;
   const H = 246;
   const bandColor = design.banner.kind === "color" ? design.banner.color : "#00000000";
@@ -129,7 +133,7 @@ async function stripImage(program: Program, design: PassDesign, stamps: number) 
     content = `<text x="48" y="140" font-family="Helvetica Neue, Helvetica, Arial" font-weight="700" font-size="86" fill="${bandInk}">${esc(big)}</text>
       <text x="50" y="190" font-family="Helvetica Neue, Helvetica, Arial" font-weight="600" font-size="30" fill="${bandInk}" fill-opacity="0.8">${esc(small)}</text>`;
   }
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}"><rect width="${W}" height="${H}" fill="${bandColor}"/>${content}</svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}"><rect width="${W}" height="${H}" fill="${bandColor}"/>${content}${vip ? VIP_STAR(W) : ""}</svg>`;
   let base = sharp(Buffer.from(svg));
   if (design.banner.kind === "image") {
     const bg = await sharp(dataUrlBuffer(design.banner.src)).resize(W, H, { fit: "cover" }).png().toBuffer();
@@ -171,6 +175,9 @@ export async function buildPass(found: Found, origin: string) {
   const { member, program, business, events } = found;
   const design = { ...DEFAULT_DESIGN, ...program.design } as PassDesign;
   const card = cardOf(member, events, program.stampsGoal);
+  const vipRuleOf = vipRule(program);
+  const vip = isVip(member, events, program);
+  const perk = vipPerkText(vipRuleOf);
   const ink = inkOn(design.bg);
   const shop = business?.name ?? "Mon commerce";
   const code = memberCode(member);
@@ -198,12 +205,18 @@ export async function buildPass(found: Found, origin: string) {
     sharingProhibited: true,
     ...(origin.startsWith("https://") && member.walletToken ? { webServiceURL: `${origin}${WALLET_BASE}`, authenticationToken: member.walletToken } : {}),
     storeCard: {
-      headerFields: [{ key: "balance", label: balanceLabel, value: balance, changeMessage: "Votre carte : %@" }],
+      headerFields: [
+        // « ⭐ VIP » en haut à droite : visible même quand la carte est empilée dans Wallet.
+        ...(vip ? [{ key: "vip", label: "STATUT", value: "⭐ VIP" }] : []),
+        { key: "balance", label: balanceLabel, value: balance, changeMessage: "Votre carte : %@" },
+      ],
       primaryFields: [],
       secondaryFields: [
         { key: "member", label: "MEMBRE", value: member.name.split(" ")[0] ?? member.name },
         // Toujours présent : quand il passe à « Client VIP », l'iPhone l'annonce sur l'écran verrouillé.
-        { key: "status", label: "STATUT", value: isVip(member, events, program) ? "⭐ Client VIP" : "Membre", changeMessage: "Nouveau statut : %@" },
+        ...(vipRuleOf.enabled
+          ? [{ key: "status", label: "STATUT", value: vip ? "⭐ Client VIP" : "Membre", changeMessage: "Nouveau statut : %@" }]
+          : []),
         ...(card.full ? [{ key: "reward", label: "RÉCOMPENSE", value: "🎁 À récupérer", changeMessage: "%@" }] : []),
       ],
       auxiliaryFields: [],
@@ -212,6 +225,13 @@ export async function buildPass(found: Found, origin: string) {
         ...(program.hours ? [{ key: "hours", label: "Horaires", value: program.hours }] : []),
         ...(business?.address ? [{ key: "address", label: "Adresse", value: business.address }] : []),
         ...BACK_LABELS.filter(([k]) => design.back?.[k]).map(([k, label]) => ({ key: k, label, value: design.back[k] })),
+        ...(vipRuleOf.enabled
+          ? [
+              vip
+                ? { key: "vipPerk", label: "Votre avantage VIP", value: perk ?? "Statut VIP ⭐" }
+                : { key: "vipPerk", label: "Devenez VIP", value: `Après ${vipRuleOf.visits} visites${perk ? ` : ${perk.charAt(0).toLowerCase()}${perk.slice(1)}` : ""}` },
+            ]
+          : []),
         { key: "code", label: "Code carte", value: code },
         ...(design.back?.thanks ? [{ key: "thanks", label: "Merci", value: design.back.thanks }] : []),
         { key: "by", label: "Propulsé par", value: "Nina Fidélité" },
@@ -224,7 +244,7 @@ export async function buildPass(found: Found, origin: string) {
     {
       "pass.json": Buffer.from(JSON.stringify(passJson)),
       ...(await logoImages(design)),
-      ...(await stripImage(program, design, card.stamps)),
+      ...(await stripImage(program, design, card.stamps, vip)),
     },
     { wwdr: certs.wwdr, signerCert: certs.signerCert, signerKey: certs.signerKey, signerKeyPassphrase: certs.signerKeyPassphrase },
   );

@@ -12,12 +12,14 @@ import {
   type WalletView,
 } from "@/components/sites/dashboard/designed-pass";
 import { PROGRAM_TYPES, ProgramTypeGuide, TYPE_COLOR } from "@/components/sites/dashboard/program-type-guide";
-import { useDashboard, type PassDesign, type Program, type ProgramType } from "@/components/sites/dashboard/store";
+import { useDashboard, type PassDesign, type Program, type ProgramType, type VipSettings } from "@/components/sites/dashboard/store";
 import { cn } from "@/lib/utils";
 import { withBase } from "@/lib/base-path";
 import { LogoEditor, readImage } from "@/components/sites/dashboard/logo-cropper";
 import { StampStyleEditor } from "@/components/sites/dashboard/stamp-style-editor";
 import { TiltCard } from "@/components/sites/dashboard/tilt-card";
+import { FlipCard } from "@/components/sites/dashboard/flip-card";
+import { DEFAULT_VIP, VIP_PERKS, vipPerkText, vipRule } from "@/lib/vip";
 
 // Full-page loyalty programme wizard, used to create (/programmes/nouveau) and
 // to edit (/programmes/<id>/modifier, which skips the type step): 13 steps on
@@ -34,6 +36,7 @@ const STEPS = [
   { title: "Couleur de fond", heading: "Choisissez la couleur du pass", sub: "Fond de la carte dans le téléphone" },
   { title: "Fond du bandeau", heading: "Choisissez le fond du bandeau", sub: "Image ou couleur derrière les tampons" },
   { title: "Icônes tampons", heading: "Choisissez vos tampons", sub: "Forme, tampon et récompense" },
+  { title: "Statut VIP", heading: "Récompensez vos meilleurs clients", sub: "Après combien de visites, et ce qu’ils gagnent" },
   { title: "Champs du pass", heading: "Organisez les champs du pass", sub: "Les informations visibles sur la carte" },
   { title: "Contenu verso", heading: "Ajoutez un message au verso", sub: "Horaires, réseaux sociaux et remerciement" },
   { title: "Affiche iOS 27", heading: "Passez en grand format", sub: "L’affichage plein écran des nouveaux iPhone" },
@@ -145,6 +148,117 @@ function RollingNumber({ value, label }: { value: number; label?: string }) {
         </motion.span>
       </AnimatePresence>
     </span>
+  );
+}
+
+/** Small 1-of-n picker (VIP bonus stamps, discount). */
+function Choice<T extends number>({ value, options, onChange, format, label }: { value: T; options: T[]; onChange: (v: T) => void; format: (v: T) => string; label: string }) {
+  return (
+    <span role="radiogroup" aria-label={label} className="flex rounded-full bg-cream p-[3px]">
+      {options.map((o) => (
+        <button
+          key={o}
+          type="button"
+          role="radio"
+          aria-checked={value === o}
+          onClick={() => onChange(o)}
+          className={cn("h-[30px] min-w-[44px] rounded-full px-[8px] text-[13px] font-semibold transition-colors", value === o ? "bg-bordeaux text-cream" : "text-ink/50 hover:text-ink")}
+        >
+          {format(o)}
+        </button>
+      ))}
+    </span>
+  );
+}
+
+const PERK_HELP: Record<VipSettings["perk"], string> = {
+  bonus: "Chaque nouvelle carte commence avec des tampons offerts.",
+  double: "Chaque visite rapporte 2 tampons.",
+  discount: "Affichée sur leur carte, à appliquer en caisse.",
+  custom: "Écrivez l’avantage, il s’affiche sur leur carte.",
+  none: "Juste l’étoile et la mention VIP sur la carte.",
+};
+
+/** « Statut VIP » step: after how many visits a customer becomes VIP, and their perk. */
+function VipStep({ vip, type, goal, onChange }: { vip: VipSettings; type: ProgramType; goal: number; onChange: (patch: Partial<VipSettings>) => void }) {
+  const perkText = vipPerkText(vip);
+  return (
+    <div className="flex w-full max-w-[360px] flex-col gap-[12px]">
+      <Toggle on={vip.enabled} onChange={(v) => onChange({ enabled: v })} title="Activer le statut VIP" text="Vos meilleurs clients reçoivent une étoile sur leur carte et un avantage." />
+      {vip.enabled && (
+        <>
+          <div className="rounded-[18px] bg-card2 p-[16px] text-center">
+            <Label>Devenir VIP après</Label>
+            <p className="font-heading text-[46px] leading-[50px]">
+              <RollingNumber value={vip.visits} />
+              <span className="ml-[6px] text-[24px] text-ink/50">visites</span>
+            </p>
+            <input type="range" min={5} max={100} value={vip.visits} onChange={(e) => onChange({ visits: Number(e.target.value) })} className="mt-[8px] w-full accent-bordeaux" aria-label="Nombre de visites pour devenir VIP" />
+            <div className="mt-[8px] flex flex-wrap justify-center gap-[6px]">
+              {[10, 20, 30, 50].map((v) => (
+                <button key={v} type="button" onClick={() => onChange({ visits: v })} className={cn("rounded-full px-[12px] py-[5px] text-[12.5px] font-semibold", vip.visits === v ? "bg-bordeaux text-cream" : "bg-cream hover:bg-tile")}>
+                  {v} visites
+                </button>
+              ))}
+            </div>
+            {type === "Tampons" && goal > 0 && (
+              <p className="mt-[10px] text-[12.5px] text-ink/55">
+                Soit {Math.round((vip.visits / goal) * 10) / 10} carte{vip.visits / goal >= 2 ? "s" : ""} complète{vip.visits / goal >= 2 ? "s" : ""} de {goal} tampons.
+              </p>
+            )}
+          </div>
+
+          <div role="radiogroup" aria-label="Avantage des clients VIP" className="flex flex-col gap-[6px]">
+            <Label>Leur avantage</Label>
+            {(Object.keys(VIP_PERKS) as VipSettings["perk"][]).map((perk) => {
+              const on = vip.perk === perk;
+              return (
+                <div key={perk} className={cn("rounded-[16px] p-[12px] text-left transition-colors", on ? "bg-card2 ring-2 ring-bordeaux" : "bg-card2/70 hover:bg-card2")}>
+                  <button type="button" role="radio" aria-checked={on} onClick={() => onChange({ perk })} className="flex w-full items-start gap-[10px] text-left">
+                    <span className={cn("mt-[3px] flex size-[16px] shrink-0 items-center justify-center rounded-full ring-2", on ? "ring-bordeaux" : "ring-ink/25")}>
+                      {on && <span className="size-[8px] rounded-full bg-bordeaux" />}
+                    </span>
+                    <span className="flex-1">
+                      <span className="block text-[14px] font-semibold">
+                        {VIP_PERKS[perk]}
+                        {perk === "bonus" && <span className="ml-[6px] rounded-full bg-gold/25 px-[7px] py-[1px] text-[11px] text-gold">Conseillé</span>}
+                      </span>
+                      <span className="mt-[2px] block text-[12px] text-ink/55">{PERK_HELP[perk]}</span>
+                    </span>
+                  </button>
+                  {on && perk === "bonus" && (
+                    <div className="mt-[10px] flex items-center justify-between gap-[8px] pl-[26px]">
+                      <span className="text-[12.5px] text-ink/60">Tampons offerts</span>
+                      <Choice label="Tampons offerts" value={vip.bonusStamps ?? 1} options={[1, 2, 3]} onChange={(v) => onChange({ bonusStamps: v })} format={(v) => `+${v}`} />
+                    </div>
+                  )}
+                  {on && perk === "discount" && (
+                    <div className="mt-[10px] flex items-center justify-between gap-[8px] pl-[26px]">
+                      <span className="text-[12.5px] text-ink/60">Remise</span>
+                      <Choice label="Remise" value={vip.discount ?? 10} options={[5, 10, 15, 20]} onChange={(v) => onChange({ discount: v })} format={(v) => `−${v} %`} />
+                    </div>
+                  )}
+                  {on && perk === "custom" && (
+                    <input
+                      value={vip.text ?? ""}
+                      maxLength={80}
+                      onChange={(e) => onChange({ text: e.target.value })}
+                      placeholder="Ex. Café offert le mardi"
+                      className={cn(inputCls, "mt-[10px] bg-cream")}
+                    />
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          <p className="text-center text-[12.5px] leading-[17px] text-ink/55">
+            Sur leur carte : <strong className="text-ink/75">⭐ VIP</strong> en haut à droite, une étoile dorée sur le bandeau
+            {perkText ? <>, et « {perkText} » au verso.</> : "."}
+          </p>
+        </>
+      )}
+    </div>
   );
 }
 
@@ -284,7 +398,8 @@ function Wizard({ editing }: { editing?: Program }) {
   const [description, setDescription] = useState(editing?.description ?? "");
   const [hours, setHours] = useState(editing?.hours ?? "");
   const [goal, setGoal] = useState(editing?.stampsGoal ?? 10);
-  const [design, setDesign] = useState<PassDesign>(editing?.design ?? DEFAULT_DESIGN);
+  // New programmes start with the suggested VIP rule; older ones keep theirs until the step is changed.
+  const [design, setDesign] = useState<PassDesign>(editing?.design ?? { ...DEFAULT_DESIGN, vip: DEFAULT_VIP });
   const [phase, setPhase] = useState<"edit" | "review" | "published">("edit");
   const [view, setView] = useState<WalletView>("ios26");
   const [back, setBack] = useState(false);
@@ -318,7 +433,11 @@ function Wizard({ editing }: { editing?: Program }) {
     const id = setTimeout(() => setIntro(false), 2000);
     return () => clearTimeout(id);
   }, []);
-  const shown = intro ? { ...withDemo, intro } : withDemo;
+  // VIP step: the preview shows the sample member as a VIP (⭐ VIP and a gold star).
+  const vip = design.vip ?? vipRule({ type, stampsGoal: goal });
+  const setVip = (patch: Partial<VipSettings>) => setDesign((d) => ({ ...d, vip: { ...(d.vip ?? vipRule({ type, stampsGoal: goal })), ...patch } }));
+  const withVip = step === 9 && vip.enabled ? { ...withDemo, vip: true } : withDemo;
+  const shown = intro ? { ...withVip, intro } : withVip;
   const [startState] = useState(() => JSON.stringify({ type, name, description, hours, goal, design }));
   const dirty = JSON.stringify({ type, name, description, hours, goal, design }) !== startState;
 
@@ -327,8 +446,8 @@ function Wizard({ editing }: { editing?: Program }) {
     setStep(i);
     setHover(null);
     // Show the matching side of the pass for steps about the back or iOS 27.
-    setBack(i === 10);
-    if (i === 11 || i === 12) setView("ios27");
+    setBack(i === 11);
+    if (i === 12 || i === 13) setView("ios27");
   };
 
   useEffect(() => {
@@ -579,7 +698,9 @@ function Wizard({ editing }: { editing?: Program }) {
                   </div>
                 )}
 
-                {step === 9 && (
+                {step === 9 && <VipStep vip={vip} type={type} goal={goal} onChange={setVip} />}
+
+                {step === 10 && (
                   <div className="flex w-full max-w-[340px] flex-col gap-[8px]">
                     <p className="text-center text-[12px] text-ink/55">Apple : 3 champs max · Google : 5 max</p>
                     <div className="rounded-[14px] bg-card2 px-[12px] py-[10px]">
@@ -615,7 +736,7 @@ function Wizard({ editing }: { editing?: Program }) {
                   </div>
                 )}
 
-                {step === 10 && (
+                {step === 11 && (
                   <div className="flex w-full max-w-[360px] flex-col gap-[10px]">
                     <label className="block">
                       <Label>Horaires d’ouverture</Label>
@@ -636,7 +757,7 @@ function Wizard({ editing }: { editing?: Program }) {
                   </div>
                 )}
 
-                {step === 11 && (
+                {step === 12 && (
                   <Toggle
                     on={design.poster27}
                     onChange={(v) => set("poster27", v)}
@@ -645,7 +766,7 @@ function Wizard({ editing }: { editing?: Program }) {
                   />
                 )}
 
-                {step === 12 && (
+                {step === 13 && (
                   <div className="flex w-full max-w-[340px] flex-col gap-[6px]">
                     <p className="mb-[4px] text-center text-[12.5px] text-ink/55">Choisissez jusqu’à 2 raccourcis. Sans sélection, aucun n’est affiché.</p>
                     {Object.entries(QUICK_ACTIONS).map(([label, a]) => {
@@ -720,14 +841,16 @@ function Wizard({ editing }: { editing?: Program }) {
             >
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
-                key={back ? "back" : view}
+                key={view}
                 className="w-[300px]"
-                initial={{ opacity: 0, rotateY: back ? -90 : 0, y: back ? 0 : 10 }}
-                animate={{ opacity: 1, rotateY: 0, y: 0 }}
-                exit={{ opacity: 0, rotateY: back ? 90 : 0 }}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0 }}
                 transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
               >
-                <TiltCard>{back ? <DesignedPassBack c={shown} address={address} /> : <DesignedPass c={shown} view={view} />}</TiltCard>
+                <TiltCard>
+                  <FlipCard back={back} front={<DesignedPass c={shown} view={view} />} rear={<DesignedPassBack c={shown} address={address} />} />
+                </TiltCard>
               </motion.div>
             </AnimatePresence>
             </motion.div>
@@ -834,9 +957,15 @@ function Wizard({ editing }: { editing?: Program }) {
               <>
                 <p className="text-[12px] font-bold tracking-[0.14em] text-ink/50 uppercase">Vérifier votre pass</p>
                 <h1 className="mt-[4px] text-center font-heading text-[30px] leading-[34px]">Alors ! C’est tout bon ?</h1>
-                <div className="my-[22px] w-[300px]">
-                  <DesignedPass c={content} view={view} />
+                <div className="mt-[22px] w-[300px]">
+                  <FlipCard back={back} front={<DesignedPass c={content} view={view} />} rear={<DesignedPassBack c={content} address={address} />} />
                 </div>
+                <button
+                  onClick={() => setBack((b) => !b)}
+                  className="mt-[14px] mb-[18px] flex h-[36px] items-center gap-[6px] rounded-full bg-panel px-[14px] text-[13px] font-semibold hover:bg-tile"
+                >
+                  <Repeat className="size-[14px]" /> {back ? "Voir le recto" : "Voir le verso"}
+                </button>
                 <div className="flex gap-[8px]">
                   <button onClick={() => setPhase("edit")} className="h-[46px] rounded-[15px] bg-panel px-[20px] text-[15px] font-semibold hover:bg-tile">
                     Précédent

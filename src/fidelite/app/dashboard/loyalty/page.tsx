@@ -23,6 +23,7 @@ import {
   X,
 } from "lucide-react";
 import { DesignedPass, DesignedPassBack } from "@/components/sites/dashboard/designed-pass";
+import { FlipCard } from "@/components/sites/dashboard/flip-card";
 import { DistributionDialog, type DistributionKind } from "@/components/sites/dashboard/distribution-dialogs";
 import { PassBack, PassCard, PhoneThumb, type PassVariant } from "@/components/sites/dashboard/pass-preview";
 import { formatDate, programMembers, useDashboard, type Program } from "@/components/sites/dashboard/store";
@@ -192,24 +193,31 @@ function Pass({ program }: { program: Program }) {
       <div className="flex flex-col items-center gap-[12px] rounded-[16px] bg-card2 px-[12px] py-[16px] [perspective:1000px]">
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
-            key={back ? "back" : os}
+            key={os}
             className="w-[256px]"
-            initial={{ opacity: 0, rotateY: back ? -90 : 0, y: back ? 0 : 8 }}
-            animate={{ opacity: 1, rotateY: 0, y: 0 }}
-            exit={{ opacity: 0, rotateY: back ? 90 : 0, y: back ? 0 : -8 }}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
           >
-            {program.design ? (
-              back ? (
-                <DesignedPassBack c={passContent(program, biz?.name)} address={biz?.address || biz?.city || ""} />
-              ) : (
-                <DesignedPass c={passContent(program, biz?.name)} view={os} />
-              )
-            ) : back ? (
-              <PassBack program={program} business={biz} />
-            ) : (
-              <PassCard variant={os} goal={program.stampsGoal} businessName={biz?.name ?? "Mon commerce"} filled={program.id === "p1" ? 2 : 0} />
-            )}
+            {/* « Voir le verso / le recto »: the card turns over, like in the programme wizard. */}
+            <FlipCard
+              back={back}
+              front={
+                program.design ? (
+                  <DesignedPass c={passContent(program, biz?.name)} view={os} />
+                ) : (
+                  <PassCard variant={os} goal={program.stampsGoal} businessName={biz?.name ?? "Mon commerce"} filled={program.id === "p1" ? 2 : 0} />
+                )
+              }
+              rear={
+                program.design ? (
+                  <DesignedPassBack c={passContent(program, biz?.name)} address={biz?.address || biz?.city || ""} />
+                ) : (
+                  <PassBack program={program} business={biz} />
+                )
+              }
+            />
           </motion.div>
         </AnimatePresence>
         <div className="flex gap-[6px]">

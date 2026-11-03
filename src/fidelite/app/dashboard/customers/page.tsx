@@ -8,15 +8,16 @@ import { Avatar, Badge, Panel, PanelTitle, PageHeader, Segmented, StatTile } fro
 import { cn } from "@/lib/utils";
 import { publicUrl, withBase } from "@/lib/base-path";
 import { isVip } from "@/lib/members";
+import { vipPerkText, vipRule } from "@/lib/vip";
 import type { Member } from "@/components/sites/dashboard/data";
 import { apiUrl, publicApiUrl } from "@/lib/api";
 
 const csvCell = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
 
-/** Small « VIP » badge next to a customer's name (2 full cards, same rule as their Wallet pass). */
+/** Small « VIP » badge next to a customer's name (rule set in the programme's « Statut VIP » step, as on their Wallet pass). */
 function VipBadge() {
   return (
-    <span title="Client VIP : 2 cartes complètes" className="rounded-full bg-gold/20 px-[7px] py-[1px] font-sans text-[11px] font-bold tracking-[0.04em] text-gold uppercase">
+    <span title="Client VIP" className="rounded-full bg-gold/20 px-[7px] py-[1px] font-sans text-[11px] font-bold tracking-[0.04em] text-gold uppercase">
       ⭐ VIP
     </span>
   );
@@ -36,6 +37,10 @@ export default function CustomersPage() {
   const vip = (c: Member) => {
     const p = programs.find((x) => x.id === (c.programId ?? "p1"));
     return p ? isVip(c, events, p) : false;
+  };
+  const vipPerkOf = (c: Member) => {
+    const p = programs.find((x) => x.id === (c.programId ?? "p1"));
+    return p ? vipPerkText(vipRule(p)) : null;
   };
   const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -187,6 +192,7 @@ export default function CustomersPage() {
               <StatTile label="Passages" value={mVisits} />
               <StatTile label="Récompenses" value={mRewards} />
               <StatTile label="Statut" value={vip(m) ? "⭐ Client VIP" : "Membre"} />
+              {vip(m) && vipPerkOf(m) && <StatTile className="col-span-2" label="Avantage VIP" value={vipPerkOf(m)} />}
               <StatTile label="Dernier passage" value={mVisits ? "Aujourd'hui" : "Aucune visite"} />
               <StatTile label="Code carte" value={<span className="font-mono">{memberCode(m)}</span>} />
               {appleWallet && programs.some((p) => p.id === (m.programId ?? "p1")) && (
@@ -210,8 +216,8 @@ export default function CustomersPage() {
             <div className="flex max-h-[260px] flex-col gap-[6px] overflow-y-auto">
               {history.map((e) => (
                 <div key={e.id} className="flex items-center gap-[10px] rounded-[12px] bg-card2 px-[11px] py-[9px]">
-                  <span className="text-[16px]">{e.kind === "visit" ? "☕" : "🎁"}</span>
-                  <span className="flex-1 text-[13px] font-semibold">{e.kind === "visit" ? "Passage" : "Récompense"}</span>
+                  <span className="text-[16px]">{e.kind === "visit" ? "☕" : e.kind === "bonus" ? "⭐" : "🎁"}</span>
+                  <span className="flex-1 text-[13px] font-semibold">{e.kind === "visit" ? "Passage" : e.kind === "bonus" ? "Tampon offert (VIP)" : "Récompense"}</span>
                   <span className="text-[11.5px] text-ink/60">{formatDate(new Date(e.at))}</span>
                 </div>
               ))}

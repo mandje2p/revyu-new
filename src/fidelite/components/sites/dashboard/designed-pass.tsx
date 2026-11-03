@@ -53,6 +53,8 @@ export type PassContent = {
   demo?: { kind: "expire" | "keep"; id: number };
   /** First display of the wizard preview: the stamps pop in one after the other. */
   intro?: boolean;
+  /** VIP customer: « ⭐ VIP » next to the shop name and a gold star on the stamp band. */
+  vip?: boolean;
 };
 
 
@@ -145,6 +147,23 @@ function DemoStamp({ demo, index, children }: { demo?: PassContent["demo"]; inde
   );
 }
 
+/** Gold star in the corner of a VIP's stamp band (the real pass draws the same one). */
+function VipStar() {
+  return (
+    <motion.svg
+      viewBox="0 0 24 24"
+      aria-label="Client VIP"
+      // In the band's side padding, clear of the stamps.
+      className="absolute top-[2px] right-[1px] size-[13px] drop-shadow-[0_1px_1px_rgba(32,30,29,0.35)]"
+      initial={{ scale: 0, rotate: -40 }}
+      animate={{ scale: 1, rotate: 0 }}
+      transition={{ type: "spring", stiffness: 420, damping: 16 }}
+    >
+      <path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17l-5.9 3.3 1.3-6.5L2.5 9.3l6.6-.8z" fill="#d99a2b" stroke="#fbf4eb" strokeWidth="1.2" strokeLinejoin="round" />
+    </motion.svg>
+  );
+}
+
 // The middle band: stamp grid for Tampons, a balance for the other types.
 function Banner({ c, tall }: { c: PassContent; tall?: boolean }) {
   const { design } = c;
@@ -214,6 +233,7 @@ function Banner({ c, tall }: { c: PassContent; tall?: boolean }) {
   return (
     <div className={cn("relative px-[14px]", tall ? "mx-[12px] rounded-[14px] py-[14px]" : "py-[12px]")} style={style}>
       {content}
+      {c.vip && <VipStar />}
     </div>
   );
 }
@@ -254,7 +274,10 @@ export function DesignedPass({ c, view, className }: { c: PassContent; view: Wal
       >
         <div className="flex items-start justify-between gap-[10px] px-[14px] pt-[12px] pb-[10px]">
           <Logo design={c.design} ink={ink} />
-          <Field label="Commerce" value={c.businessName} right />
+          <span className="flex min-w-0 items-start gap-[10px]">
+            {c.vip && <Field label="Statut" value="⭐ VIP" right />}
+            <Field label="Commerce" value={c.businessName} right />
+          </span>
         </div>
         <Banner c={c} tall={tall} />
         <div className={cn("grid gap-[8px] px-[14px] pt-[10px]", fields.length > 2 ? "grid-cols-3" : "grid-cols-2")}>

@@ -14,6 +14,7 @@ import {
 import { buildMember, memberCode, newWalletToken, uid, type NewMember } from "@/lib/members";
 import { apiFetch, toNinaLogin } from "@/lib/api";
 import { BUSINESS_LIMIT_HINT, MAX_BUSINESSES } from "@/lib/features";
+import { withVipPerk } from "@/lib/vip";
 import type { StampIconKey } from "@/lib/stamp-icons";
 import type { StampShapeKey } from "@/lib/stamp-shapes";
 
@@ -65,6 +66,7 @@ export type PassDesign = {
   /** Own stamp and reward images (PNG data URLs), for the "image" mode. */
   stampImage?: string;
   rewardImage?: string;
+  vip?: VipSettings;
   /** Fields under the header field ("Commerce"), in display order. */
   fields: string[];
   expirationDays: number;
@@ -111,7 +113,21 @@ export type Program = {
   automations?: Partial<Record<AutomationKey, Automation>>;
 };
 
-export type ActivityEvent = { id: string; memberId: string; kind: "visit" | "reward"; at: string };
+/** "bonus": stamps given for free (VIP perks); they count on the card, not as visits. */
+export type ActivityEvent = { id: string; memberId: string; kind: "visit" | "reward" | "bonus"; at: string };
+
+/** « Statut VIP » step of the wizard: VIP after `visits` visits, with one perk. */
+export type VipSettings = {
+  enabled: boolean;
+  visits: number;
+  perk: "bonus" | "double" | "discount" | "custom" | "none";
+  /** « bonus »: stamps offered on each new card (1–3). */
+  bonusStamps?: number;
+  /** « discount »: percentage off (1–50). */
+  discount?: number;
+  /** « custom »: perk written by the merchant. */
+  text?: string;
+};
 
 export type StoredNotification = Notification & {
   programId: string;
@@ -524,7 +540,7 @@ export function DashboardStoreProvider({ children }: { children: ReactNode }) {
         if (kind === "reward") {
           const m = data.members.find((x) => x.id === memberId);
           const goal = data.programs.find((p) => p.id === (m?.programId ?? "p1"))?.stampsGoal ?? 10;
-          const visits = data.events.filter((e) => e.memberId === memberId && e.kind === "visit").length + (m?.visits ?? 0);
+          const visits = data.events.filter((e) => e.memberId === memberId && (e.kind === "visit" || e.kind === "bonus")).length + (m?.visits ?? 0);
           const used = data.events.filter((e) => e.memberId === memberId && e.kind === "reward").length;
           const stamps = Math.max(0, visits - used * goal);
           if (stamps < goal) {
@@ -532,8 +548,17 @@ export function DashboardStoreProvider({ children }: { children: ReactNode }) {
             return;
           }
         }
-        setData((d) => ({ ...d, events: [...d.events, { id: uid("e"), memberId, kind, at: new Date().toISOString() }] }));
-        showToast(kind === "visit" ? "Tampon ajouté" : "Récompense utilisée 🎁 — la carte repart à zéro");
+        const at = new Date().toISOString();
+        const withEvent = (d: Data) => ({ ...d, events: [...d.events, { id: uid("e"), memberId, kind, at }] });
+        // A VIP's perk adds bonus stamps on top (double stamps, or a head start on each new card).
+        const perk = withVipPerk(withEvent(data), memberId, kind, () => uid("e"), at);
+        setData((d) => {
+          const next = withEvent(d);
+          return withVipPerk(next, memberId, kind, () => uid("e"), at)?.doc ?? next;
+        });
+        if (perk && kind === "reward") showToast(`Récompense utilisée 🎁 — nouvelle carte VIP : ${perk.bonus} tampon${perk.bonus > 1 ? "s" : ""} offert${perk.bonus > 1 ? "s" : ""} ⭐`);
+        else if (perk) showToast("Tampon ajouté — compte double pour ce client VIP ⭐");
+        else showToast(kind === "visit" ? "Tampon ajouté" : "Récompense utilisée 🎁 — la carte repart à zéro");
       },
       addNotification: ({ scheduledAt, ...n }) => {
         const notif: StoredNotification = {
@@ -557,7 +582,7 @@ export function DashboardStoreProvider({ children }: { children: ReactNode }) {
       card: (memberId) => {
         const m = data.members.find((x) => x.id === memberId);
         const goal = data.programs.find((p) => p.id === (m?.programId ?? "p1"))?.stampsGoal ?? 10;
-        const visits = data.events.filter((e) => e.memberId === memberId && e.kind === "visit").length + (m?.visits ?? 0);
+        const visits = data.events.filter((e) => e.memberId === memberId && (e.kind === "visit" || e.kind === "bonus")).length + (m?.visits ?? 0);
         const used = data.events.filter((e) => e.memberId === memberId && e.kind === "reward").length;
         const stamps = Math.min(goal, Math.max(0, visits - used * goal));
         return { stamps, goal, full: stamps >= goal };

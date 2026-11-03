@@ -17,7 +17,17 @@ export type Member = {
   walletToken?: string;
   programId?: string;
 };
-export type ActivityEvent = { id: string; memberId: string; kind: "visit" | "reward"; at: string };
+/** "bonus" : tampons offerts (avantages VIP) ; ils comptent sur la carte, pas comme des passages. */
+export type ActivityEvent = { id: string; memberId: string; kind: "visit" | "reward" | "bonus"; at: string };
+/** Étape « Statut VIP » de l'assistant (même forme que dans le navigateur). */
+export type VipSettings = {
+  enabled: boolean;
+  visits: number;
+  perk: "bonus" | "double" | "discount" | "custom" | "none";
+  bonusStamps?: number;
+  discount?: number;
+  text?: string;
+};
 export type ProgramType = "Tampons" | "Cashback" | "Réduction" | "Points";
 export type PassDesign = {
   bg: string;
@@ -35,6 +45,7 @@ export type PassDesign = {
   rewardColor?: string | null;
   stampImage?: string;
   rewardImage?: string;
+  vip?: VipSettings;
   back: Record<"phone" | "booking" | "website" | "google" | "facebook" | "instagram" | "linkedin" | "twitter" | "thanks", string>;
 } & Record<string, unknown>;
 export type Program = {
@@ -89,16 +100,45 @@ export const memberCode = (m: Member) => {
 
 /** Tampons sur la carte : chaque récompense utilisée consomme une carte pleine. */
 export function cardOf(member: Member, events: ActivityEvent[], goal: number) {
-  const visits = events.filter((e) => e.memberId === member.id && e.kind === "visit").length + (member.visits ?? 0);
+  const visits = events.filter((e) => e.memberId === member.id && (e.kind === "visit" || e.kind === "bonus")).length + (member.visits ?? 0);
   const used = events.filter((e) => e.memberId === member.id && e.kind === "reward").length;
   const stamps = Math.min(goal, Math.max(0, visits - used * goal));
   return { stamps, goal, full: stamps >= goal, rewards: used };
 }
 
-/** Client VIP : 2 cartes complètes (visites ≥ 2 × objectif) ; 20 visites pour les programmes sans tampons. */
-export function isVip(member: Member, events: ActivityEvent[], program: { type: ProgramType; stampsGoal: number }) {
+const PERKS = ["bonus", "double", "discount", "custom", "none"] as const;
+const clampInt = (n: unknown, min: number, max: number, fallback: number) =>
+  typeof n === "number" && Number.isFinite(n) ? Math.max(min, Math.min(max, Math.round(n))) : fallback;
+
+/** Règle VIP du programme ; programmes créés avant l'étape : statut après 2 cartes complètes (20 visites sans tampons), sans avantage. */
+export function vipRule(p: { type: ProgramType; stampsGoal: number; design?: { vip?: VipSettings } }): VipSettings {
+  const v = p.design?.vip;
+  if (!v) return { enabled: true, visits: p.type === "Tampons" ? 2 * p.stampsGoal : 20, perk: "none" };
+  return {
+    enabled: Boolean(v.enabled),
+    visits: clampInt(v.visits, 1, 500, 20),
+    perk: (PERKS as readonly string[]).includes(v.perk) ? v.perk : "none",
+    bonusStamps: clampInt(v.bonusStamps, 1, 3, 1),
+    discount: clampInt(v.discount, 1, 50, 10),
+    text: typeof v.text === "string" ? v.text.slice(0, 80) : "",
+  };
+}
+
+/** Client VIP selon la règle du programme (seules les vraies visites comptent). */
+export function isVip(member: Member, events: ActivityEvent[], program: { type: ProgramType; stampsGoal: number; design?: { vip?: VipSettings } }) {
+  const rule = vipRule(program);
   const visits = events.filter((e) => e.memberId === member.id && e.kind === "visit").length + (member.visits ?? 0);
-  return visits >= (program.type === "Tampons" ? 2 * program.stampsGoal : 20);
+  return rule.enabled && visits >= rule.visits;
+}
+
+/** Avantage VIP tel qu'il est montré au client (verso de la carte), ou null. */
+export function vipPerkText(rule: VipSettings): string | null {
+  const n = rule.bonusStamps ?? 1;
+  if (rule.perk === "bonus") return `+${n} tampon${n > 1 ? "s" : ""} offert${n > 1 ? "s" : ""} sur chaque nouvelle carte`;
+  if (rule.perk === "double") return "Vos tampons comptent double";
+  if (rule.perk === "discount") return `−${rule.discount ?? 10} % sur vos achats`;
+  if (rule.perk === "custom") return rule.text?.trim() || null;
+  return null;
 }
 
 export const DEFAULT_DESIGN: PassDesign = {
