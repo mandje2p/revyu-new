@@ -1,7 +1,8 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useAnimate, useReducedMotion } from "motion/react";
 import { AlarmClock, Cake, Check, CircleCheck, Gift, MapPin, Stamp, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useDashboard, type Automation, type AutomationKey, type Program } from "./store";
@@ -79,6 +80,37 @@ export const AUTOMATIONS: Spec[] = [
     variables: "{location} (nom du commerce)",
   },
 ];
+
+/**
+ * « À proximité » when it is on: radar waves leave the pin, like the signal a phone picks up near
+ * the shop. Played imperatively so a parent that skips mount animations can't freeze it.
+ */
+function NearbyPing() {
+  const [scope, animate] = useAnimate<HTMLSpanElement>();
+  const reduce = useReducedMotion();
+  useEffect(() => {
+    if (reduce || !scope.current) return;
+    const rings = [...scope.current.querySelectorAll<HTMLElement>("[data-ring]")];
+    const pin = scope.current.querySelector<HTMLElement>("[data-pin]");
+    const controls = [
+      ...rings.map((ring, i) =>
+        animate(ring, { scale: [0.4, 1.9], opacity: [0.55, 0] }, { duration: 1.8, ease: "easeOut", repeat: Infinity, delay: i * 0.9 }),
+      ),
+      ...(pin ? [animate(pin, { y: [0, -2.5, 0] }, { duration: 1.8, ease: "easeInOut", repeat: Infinity })] : []),
+    ];
+    return () => controls.forEach((c) => c.stop());
+  }, [animate, scope, reduce]);
+  return (
+    <span ref={scope} className="relative flex size-full items-center justify-center" aria-hidden>
+      {[0, 1].map((i) => (
+        <span key={i} data-ring className="absolute size-[22px] rounded-full border-2 border-bordeaux" style={{ opacity: 0 }} />
+      ))}
+      <span data-pin className="relative flex">
+        <MapPin className="size-[16px] text-bordeaux" />
+      </span>
+    </span>
+  );
+}
 
 const TITLE_MAX = 54;
 const MESSAGE_MAX = 156;
@@ -234,8 +266,8 @@ export function AutomationsTab({ switcher }: { switcher: React.ReactNode }) {
                     onClick={() => setKey(a.key)}
                     className={cn("flex items-center gap-[11px] rounded-[16px] p-[11px] text-left transition-colors", a.key === key ? "bg-tile" : "bg-card2 hover:bg-tile/60")}
                   >
-                    <span className="flex size-[36px] shrink-0 items-center justify-center rounded-[11px] bg-cream">
-                      <a.icon className="size-[16px]" />
+                    <span className="relative flex size-[36px] shrink-0 items-center justify-center rounded-[11px] bg-cream">
+                      {a.key === "nearby" && state.enabled ? <NearbyPing /> : <a.icon className="size-[16px]" />}
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block text-[14px] font-semibold">{a.name}</span>
