@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Download, FlaskConical, Gift, Plus, Search, Store, Trash2, UserPlus, Wallet } from "lucide-react";
+import { Download, FlaskConical, Gift, Plus, QrCode, Search, Store, Trash2, UserPlus, Wallet } from "lucide-react";
+import { RealQr } from "@/components/sites/dashboard/qr-mock";
 import { FlipNumber } from "@/components/sites/dashboard/flip-number";
 import { formatDate, memberCode, useDashboard } from "@/components/sites/dashboard/store";
 import { Avatar, Badge, Panel, PanelTitle, PageHeader, Segmented, StatTile } from "@/components/sites/dashboard/ui";
@@ -32,6 +33,9 @@ export default function CustomersPage() {
   const mVisits = m ? countFor(m.id, "visit") : 0;
   const mRewards = m ? countFor(m.id, "reward") : 0;
   const mCard = m ? card(m.id) : { stamps: 0, goal: 10, full: false };
+  const mPassId = m ? programs.find((p) => p.id === (m.programId ?? "p1"))?.passId : undefined;
+  // Customer whose card QR code is shown (it carries their secret card token).
+  const [qrFor, setQrFor] = useState<string | null>(null);
   const history = m ? events.filter((e) => e.memberId === m.id).slice().reverse() : [];
   const totalVisits = members.reduce((n, x) => n + countFor(x.id, "visit"), 0);
   const totalRewards = members.reduce((n, x) => n + countFor(x.id, "reward"), 0);
@@ -168,6 +172,33 @@ export default function CustomersPage() {
               <StatTile label="Statut" value="Actif" />
               <StatTile label="Dernier passage" value={mVisits ? "Aujourd'hui" : "Aucune visite"} />
               <StatTile label="Code carte" value={<span className="font-mono">{memberCode(m)}</span>} />
+              {mPassId &&
+                (qrFor === m.id && m.walletToken ? (
+                  <div className="col-span-2 flex items-center gap-[12px] rounded-[14px] bg-card2 p-[12px]">
+                    <span className="shrink-0 rounded-[10px] bg-white p-[8px]">
+                      <RealQr value={publicUrl(`/rejoindre/${mPassId}#carte=${encodeURIComponent(m.id)}&t=${m.walletToken}`)} className="size-[112px]" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[13.5px] font-semibold">Carte de {m.name.split(" ")[0]}</p>
+                      <p className="mt-[3px] text-[12px] leading-[16px] text-ink/60">
+                        Le client scanne ce QR code avec son téléphone pour retrouver sa carte (code, QR code{appleWallet ? ", Apple Wallet" : ""}).
+                      </p>
+                      <button onClick={() => setQrFor(null)} className="mt-[6px] text-[12px] font-semibold text-bordeaux hover:underline">
+                        Masquer
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <button
+                    onClick={() => {
+                      walletTokenFor(m.id);
+                      setQrFor(m.id);
+                    }}
+                    className="col-span-2 flex h-[40px] items-center justify-center gap-[7px] rounded-[12px] bg-bordeaux text-[13px] font-semibold text-cream hover:bg-bordeaux/90"
+                  >
+                    <QrCode className="size-[15px]" /> QR code de sa carte
+                  </button>
+                ))}
               {appleWallet && programs.some((p) => p.id === (m.programId ?? "p1")) && (
                 <button
                   onClick={async () => {

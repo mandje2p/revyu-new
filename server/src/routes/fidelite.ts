@@ -1,6 +1,6 @@
 import { Router, type Request, type Response } from "express";
 import { accessOf, type FideliteAccess } from "../lib/fidelite/access.js";
-import { buildMember, memberCode, type FideliteData, type Member } from "../lib/fidelite/members.js";
+import { buildMember, cardOf, memberCode, type FideliteData, type Member } from "../lib/fidelite/members.js";
 import { orgOfRef, readDoc, readOrCreateDoc, tooMany, updateDoc, writeDoc } from "../lib/fidelite/store.js";
 import { buildPass, findPass, lastModified, notifyChanges, publicOrigin, register, rememberFingerprint, unregister, updatedSerials, walletReady } from "../lib/fidelite/wallet.js";
 
@@ -122,6 +122,27 @@ router.post("/fidelite/public/rejoindre/:passId", async (req, res) => {
     res.json({ member: { firstName, name: member.name, code: memberCode(member), id: member.id, walletToken: member.walletToken } });
   } catch (error) {
     fail(res, "rejoindre", error);
+  }
+});
+
+/** Carte d'un client retrouvée depuis le QR code de sa fiche (lien avec son jeton secret). */
+router.get("/fidelite/public/carte/:memberId", async (req, res) => {
+  try {
+    if (tooMany(`carte:${clientIp(req)}`, 30, 60 * 60_000)) {
+      return res.status(429).json({ error: "Trop de tentatives depuis cet appareil. Réessayez plus tard." });
+    }
+    const memberId = req.params.memberId;
+    const orgId = await orgOfRef(`m:${memberId}`);
+    const found = orgId ? findPass((await readDoc(orgId)).data, memberId) : null;
+    if (!found || !found.member.walletToken || found.member.walletToken !== req.query.t) return res.status(404).json({ error: "Carte introuvable" });
+    const { member, program, events } = found;
+    res.setHeader("Cache-Control", "no-store");
+    res.json({
+      passId: program.passId,
+      member: { firstName: member.name.split(" ")[0], name: member.name, code: memberCode(member), id: member.id, walletToken: member.walletToken, stamps: cardOf(member, events, program.stampsGoal).stamps },
+    });
+  } catch (error) {
+    fail(res, "carte", error);
   }
 });
 

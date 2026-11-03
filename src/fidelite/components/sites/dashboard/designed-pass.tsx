@@ -62,6 +62,8 @@ export type PassContent = {
   /** The member's card code: shows a real, scannable QR code instead of the sample one. */
   qrValue?: string;
   memberName?: string;
+  /** The member's real stamp count; the sample count is shown when it is missing. */
+  filled?: number;
 };
 
 const SHAPE: Record<PassDesign["stampShape"], string> = { circle: "rounded-full", rounded: "rounded-[30%]", square: "rounded-[4px]" };
@@ -79,17 +81,17 @@ function fieldValue(label: string, c: PassContent) {
     case "Membre n°":
       return "CM-4253";
     case "Prochaine récompense":
-      return c.type === "Points" ? `${c.goal} pts` : `${c.goal - FILLED} ${c.type === "Tampons" ? "tampons" : ""}`.trim();
+      return c.type === "Points" ? `${c.goal} pts` : `${c.goal - (c.filled ?? FILLED)} ${c.type === "Tampons" ? "tampons" : ""}`.trim();
     case "Membre depuis":
       return "oct. 2026";
     case "Visites":
-      return String(FILLED);
+      return String(c.filled ?? FILLED);
     case "Programme":
       return c.name || "Programme";
     case "Expiration":
       return c.design.expirationDays ? `${c.design.expirationDays} j` : "Aucune";
     case "Tampons":
-      return c.type === "Tampons" ? `${FILLED}/${c.goal}` : c.type === "Points" ? `40 pts` : c.type === "Cashback" ? "0,00 €" : `−${c.goal} %`;
+      return c.type === "Tampons" ? `${c.filled ?? FILLED}/${c.goal}` : c.type === "Points" ? `40 pts` : c.type === "Cashback" ? "0,00 €" : `−${c.goal} %`;
     default:
       return "—";
   }
@@ -137,7 +139,7 @@ function Banner({ c, tall }: { c: PassContent; tall?: boolean }) {
       <div className="grid gap-[6px]" style={{ gridTemplateColumns: `repeat(${perRow}, minmax(0, 1fr))` }}>
         {Array.from({ length: goal }, (_, i) => {
           const last = i === goal - 1;
-          const on = i < FILLED;
+          const on = i < (c.filled ?? FILLED);
           const Icon = last ? RewardIcon : StampIcon;
           return (
             <span
