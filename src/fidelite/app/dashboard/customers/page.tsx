@@ -203,7 +203,6 @@ export default function CustomersPage() {
               <StatTile label="Dernier passage" value={mVisits ? "Aujourd'hui" : "Aucune visite"} />
               {(sponsor || referred.length > 0) && (
                 <StatTile
-                  className="col-span-2"
                   label="Parrainage"
                   value={[
                     sponsor ? `Parrainé par ${sponsor.name}${m.referralRewarded ? "" : " · bonus à sa 1re visite"}` : "",
