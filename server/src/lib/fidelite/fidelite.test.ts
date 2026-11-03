@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { isAccessBlocked } from "./access.js";
-import { buildMember, cardOf, memberCode, type ActivityEvent } from "./members.js";
+import { buildMember, cardOf, isVip, memberCode, type ActivityEvent } from "./members.js";
 import { findPass, loadCerts } from "./wallet.js";
 
 const visit = (memberId: string, n: number): ActivityEvent[] => Array.from({ length: n }, (_, i) => ({ id: `e${i}`, memberId, kind: "visit", at: "" }));
@@ -30,6 +30,19 @@ describe("Nina Fidélité : règles métier", () => {
     };
     expect(findPass(data, m.id)?.business?.name).toBe("Café");
     expect(findPass(data, "inconnu")).toBeNull();
+  });
+});
+
+describe("Nina Fidélité : clients VIP", () => {
+  it("passe VIP après 2 cartes complètes, ou 20 visites pour les programmes sans tampons", () => {
+    const m = buildMember({ firstName: "Julie", lastName: "Martin", email: "", programId: "p1" });
+    const tampons = { type: "Tampons" as const, stampsGoal: 10 };
+    expect(isVip(m, visit(m.id, 19), tampons)).toBe(false);
+    expect(isVip(m, visit(m.id, 20), tampons)).toBe(true);
+    // Les récompenses utilisées ne retirent pas le statut, et les visites d'autres clients ne comptent pas.
+    expect(isVip(m, [...visit(m.id, 20), { id: "r", memberId: m.id, kind: "reward" as const, at: "" }], tampons)).toBe(true);
+    expect(isVip(m, visit("autre", 30), tampons)).toBe(false);
+    expect(isVip(m, visit(m.id, 20), { type: "Points" as const, stampsGoal: 250 })).toBe(true);
   });
 });
 

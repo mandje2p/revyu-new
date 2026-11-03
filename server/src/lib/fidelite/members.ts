@@ -86,6 +86,12 @@ export function cardOf(member: Member, events: ActivityEvent[], goal: number) {
   return { stamps, goal, full: stamps >= goal, rewards: used };
 }
 
+/** Client VIP : 2 cartes complètes (visites ≥ 2 × objectif) ; 20 visites pour les programmes sans tampons. */
+export function isVip(member: Member, events: ActivityEvent[], program: { type: ProgramType; stampsGoal: number }) {
+  const visits = events.filter((e) => e.memberId === member.id && e.kind === "visit").length + (member.visits ?? 0);
+  return visits >= (program.type === "Tampons" ? 2 * program.stampsGoal : 20);
+}
+
 export const DEFAULT_DESIGN: PassDesign = {
   bg: "#e8c98f",
   banner: { kind: "color", color: "#f3e2bd" },

@@ -3,7 +3,7 @@ import { PKPass } from "passkit-generator";
 import sharp from "sharp";
 import { query, queryOne } from "../db.js";
 import { PRIMARY_APP_ORIGIN } from "../mailer.js";
-import { cardOf, DEFAULT_DESIGN, inkOn, memberCode, type ActivityEvent, type Business, type FideliteData, type Member, type PassDesign, type Program } from "./members.js";
+import { cardOf, isVip, DEFAULT_DESIGN, inkOn, memberCode, type ActivityEvent, type Business, type FideliteData, type Member, type PassDesign, type Program } from "./members.js";
 import { NINA_HEAD_PNG_BASE64 } from "./ninaHead.js";
 
 // Vraies cartes Apple Wallet (.pkpass) de Nina Fidélité, reprises du projet d'origine
@@ -174,6 +174,8 @@ export async function buildPass(found: Found, origin: string) {
       primaryFields: [],
       secondaryFields: [
         { key: "member", label: "MEMBRE", value: member.name.split(" ")[0] ?? member.name },
+        // Toujours présent : quand il passe à « Client VIP », l'iPhone l'annonce sur l'écran verrouillé.
+        { key: "status", label: "STATUT", value: isVip(member, events, program) ? "⭐ Client VIP" : "Membre", changeMessage: "Nouveau statut : %@" },
         ...(card.full ? [{ key: "reward", label: "RÉCOMPENSE", value: "🎁 À récupérer", changeMessage: "%@" }] : []),
       ],
       auxiliaryFields: [],
@@ -235,7 +237,7 @@ export async function lastModified(serial: string): Promise<number> {
 function fingerprint(found: Found) {
   const { member, program, business, events } = found;
   const card = cardOf(member, events, program.stampsGoal);
-  return JSON.stringify([member.name, card.stamps, card.full, program.name, program.type, program.stampsGoal, program.description, program.hours, program.design, business?.name, business?.address]);
+  return JSON.stringify([member.name, card.stamps, card.full, isVip(member, events, program), program.name, program.type, program.stampsGoal, program.description, program.hours, program.design, business?.name, business?.address]);
 }
 
 /** Retient ce que montre une carte quand un iPhone l'enregistre, pour détecter le changement suivant. */

@@ -1,5 +1,5 @@
 import type { Member } from "@/components/sites/dashboard/data";
-import type { ActivityEvent } from "@/components/sites/dashboard/store";
+import type { ActivityEvent, ProgramType } from "@/components/sites/dashboard/store";
 
 // Member helpers shared by the dashboard (browser) and the public sign-up API (server).
 
@@ -41,4 +41,10 @@ export function cardOf(member: Member, events: ActivityEvent[], goal: number) {
   const used = events.filter((e) => e.memberId === member.id && e.kind === "reward").length;
   const stamps = Math.min(goal, Math.max(0, visits - used * goal));
   return { stamps, goal, full: stamps >= goal, rewards: used };
+}
+
+/** VIP customer: 2 full cards (visits ≥ 2 × goal); 20 visits for programmes without stamps. Same rule as the Wallet pass (server). */
+export function isVip(member: Member, events: ActivityEvent[], program: { type: ProgramType; stampsGoal: number }) {
+  const visits = events.filter((e) => e.memberId === member.id && e.kind === "visit").length + (member.visits ?? 0);
+  return visits >= (program.type === "Tampons" ? 2 * program.stampsGoal : 20);
 }
