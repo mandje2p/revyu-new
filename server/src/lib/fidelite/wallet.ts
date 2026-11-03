@@ -41,13 +41,30 @@ export const walletReady = () => loadCerts() !== null;
 /** Adresse https publique de Nina, pour le service de mise à jour des cartes. */
 export const publicOrigin = () => (process.env.NINA_PUBLIC_URL || PRIMARY_APP_ORIGIN).replace(/\/+$/, "");
 
+export type PassNotification = { id: string; title: string; message: string };
+type StoredNotification = PassNotification & { programId?: string; target?: string; status?: string };
+
+/** Dernière notification envoyée à ce client : à tous les membres de son programme ou à lui seul (les programmées attendent). */
+export function latestNotification(data: FideliteData | null, member: Member, program: Program): PassNotification | null {
+  const list = Array.isArray(data?.notifications) ? (data.notifications as StoredNotification[]) : [];
+  const found = list.find((n) => n.status === "sent" && n.programId === program.id && (n.target === "all" || n.target === member.id) && (n.message || n.title));
+  return found ? { id: found.id, title: found.title ?? "", message: found.message ?? "" } : null;
+}
+
 export function findPass(data: FideliteData | null, memberId: string) {
   const member = data?.members?.find((m) => m.id === memberId);
   if (!member) return null;
   const program = data?.programs?.find((p) => p.id === (member.programId ?? "p1"));
   if (!program) return null;
   const business = data?.businesses?.find((b) => b.id === program.businessId);
-  return { member, program, business, events: data?.events ?? [] } as { member: Member; program: Program; business?: Business; events: ActivityEvent[] };
+  const notification = latestNotification(data, member, program);
+  return { member, program, business, events: data?.events ?? [], notification } as {
+    member: Member;
+    program: Program;
+    business?: Business;
+    events: ActivityEvent[];
+    notification: PassNotification | null;
+  };
 }
 type Found = NonNullable<ReturnType<typeof findPass>>;
 
@@ -140,7 +157,7 @@ const BACK_LABELS: [keyof PassDesign["back"], string][] = [
 export async function buildPass(found: Found, origin: string) {
   const certs = loadCerts();
   if (!certs) throw new Error("Certificat Apple non configuré");
-  const { member, program, business, events } = found;
+  const { member, program, business, events, notification } = found;
   const design = { ...DEFAULT_DESIGN, ...program.design } as PassDesign;
   const card = cardOf(member, events, program.stampsGoal);
   const ink = inkOn(design.bg);
@@ -178,6 +195,17 @@ export async function buildPass(found: Found, origin: string) {
       ],
       auxiliaryFields: [],
       backFields: [
+        // Sa valeur change à chaque nouvelle notification : Wallet affiche alors changeMessage sur l'écran verrouillé.
+        ...(notification
+          ? [
+              {
+                key: "news",
+                label: notification.title || "Message",
+                value: notification.message || notification.title,
+                changeMessage: notification.title && notification.message ? `${notification.title.replace(/%/g, "%%")} : %@` : "%@",
+              },
+            ]
+          : []),
         { key: "program", label: "Programme", value: program.description || program.name },
         ...(program.hours ? [{ key: "hours", label: "Horaires", value: program.hours }] : []),
         ...(business?.address ? [{ key: "address", label: "Adresse", value: business.address }] : []),
@@ -233,9 +261,9 @@ export async function lastModified(serial: string): Promise<number> {
 }
 
 function fingerprint(found: Found) {
-  const { member, program, business, events } = found;
+  const { member, program, business, events, notification } = found;
   const card = cardOf(member, events, program.stampsGoal);
-  return JSON.stringify([member.name, card.stamps, card.full, program.name, program.type, program.stampsGoal, program.description, program.hours, program.design, business?.name, business?.address]);
+  return JSON.stringify([member.name, card.stamps, card.full, program.name, program.type, program.stampsGoal, program.description, program.hours, program.design, business?.name, business?.address, notification?.id]);
 }
 
 /** Retient ce que montre une carte quand un iPhone l'enregistre, pour détecter le changement suivant. */

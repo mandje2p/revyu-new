@@ -31,6 +31,18 @@ describe("Nina Fidélité : règles métier", () => {
     expect(findPass(data, m.id)?.business?.name).toBe("Café");
     expect(findPass(data, "inconnu")).toBeNull();
   });
+
+  it("met dans la carte la dernière notification envoyée au client, pas celles des autres ni les programmées", () => {
+    const m = buildMember({ firstName: "A", lastName: "B", email: "", programId: "p1" });
+    const program = { id: "p1", name: "Carte", type: "Tampons" as const, status: "Actif" as const, passId: "X", description: "", hours: "", stampsGoal: 10, businessId: "b1" };
+    const notif = (id: string, extra: Record<string, string>) => ({ id, title: `T${id}`, message: `M${id}`, programId: "p1", target: "all", status: "sent", ...extra });
+    const data = (notifications: unknown[]) => ({ members: [m], programs: [program], notifications });
+    // Les plus récentes sont en tête de liste.
+    const list = [notif("5", { status: "scheduled" }), notif("4", { target: "autre" }), notif("3", { programId: "p2" }), notif("2", { target: m.id }), notif("1", {})];
+    expect(findPass(data(list), m.id)?.notification).toEqual({ id: "2", title: "T2", message: "M2" });
+    expect(findPass(data([notif("1", {})]), m.id)?.notification?.id).toBe("1");
+    expect(findPass(data([]), m.id)?.notification).toBeNull();
+  });
 });
 
 describe("Nina Fidélité : accès et Apple Wallet", () => {
