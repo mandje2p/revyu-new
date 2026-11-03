@@ -7,8 +7,9 @@ import { useEffect, useState, type FormEvent } from "react";
 import { DesignedPass } from "@/components/sites/dashboard/designed-pass";
 import { PassCard } from "@/components/sites/dashboard/pass-preview";
 import { programRule, type PassDesign, type ProgramType } from "@/components/sites/dashboard/store";
-import { withBase } from "@/lib/base-path";
+import { publicUrl, withBase } from "@/lib/base-path";
 import { apiUrl } from "@/lib/api";
+import { referralRewards } from "@/lib/referral";
 
 const inputCls = "h-[46px] w-full rounded-[14px] bg-panel px-[13px] text-[15px] outline-none focus:ring-2 focus:ring-bordeaux/40";
 
@@ -22,6 +23,15 @@ type PublicProgram = {
   design: PassDesign | null;
 };
 type Card = { firstName: string; name: string; code: string; id?: string; walletToken?: string; stamps?: number };
+
+/** « Parrainez un ami » text, from the rewards set in the programme wizard. */
+function referralText({ referrer, referee }: { referrer: number; referee: number }) {
+  const stamps = (n: number) => `${n} tampon${n > 1 ? "s" : ""}`;
+  if (referrer && referee) return `À sa première visite, vous recevez ${stamps(referrer)} et votre ami ${stamps(referee)} en bonus.`;
+  if (referrer) return `Vous recevez ${stamps(referrer)} à la première visite de chaque ami parrainé.`;
+  if (referee) return `Votre ami reçoit ${stamps(referee)} en bonus à sa première visite.`;
+  return "Invitez vos proches à rejoindre la carte de fidélité.";
+}
 
 // Apple Wallet only opens on iPhone, iPad and Safari on a Mac.
 const isAppleDevice = () => typeof navigator !== "undefined" && /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent);
@@ -57,6 +67,10 @@ export default function JoinPage() {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   const [sheet, setSheet] = useState(false);
+  // Opened from a friend's « Parrainez un ami » link (?parrain=<their member id>).
+  const [parrain, setParrain] = useState<string | null>(null);
+  const [invite, setInvite] = useState<{ firstName: string; bonus: number } | null>(null);
+  const [shared, setShared] = useState(false);
   const savedKey = `nina-carte-${passId}`;
 
   useEffect(() => {
@@ -87,14 +101,22 @@ export default function JoinPage() {
         })
         .catch(() => setError("Cette carte est introuvable. Demandez au commerçant de vous montrer à nouveau le QR code."));
     }
-    fetch(apiUrl(`/public/programme/${encodeURIComponent(passId)}`))
+    const sponsor = new URLSearchParams(window.location.search).get("parrain");
+    setParrain(sponsor);
+    fetch(apiUrl(`/public/programme/${encodeURIComponent(passId)}${sponsor ? `?parrain=${encodeURIComponent(sponsor)}` : ""}`))
       .then(async (res) => {
         if (res.status === 404) return setState("missing");
         if (!res.ok) return setState("error");
-        const body = (await res.json()) as { program: PublicProgram; businessName: string | null; appleWallet?: boolean };
+        const body = (await res.json()) as {
+          program: PublicProgram;
+          businessName: string | null;
+          appleWallet?: boolean;
+          referral?: { firstName: string; bonus: number } | null;
+        };
         setProgram(body.program);
         setBusinessName(body.businessName);
         setAppleWallet(Boolean(body.appleWallet));
+        setInvite(body.referral ?? null);
         setState("ready");
       })
       .catch(() => setState("error"));
@@ -142,7 +164,7 @@ export default function JoinPage() {
       const res = await fetch(apiUrl(`/public/rejoindre/${encodeURIComponent(passId)}`), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(f),
+        body: JSON.stringify({ ...f, ...(invite && parrain ? { parrain } : {}) }),
       });
       const body = (await res.json()) as { member?: Card; error?: string };
       if (!res.ok || !body.member) throw new Error(body.error ?? "Inscription impossible pour le moment.");
@@ -244,10 +266,44 @@ export default function JoinPage() {
 
           {walletHref ? <AppleWalletButton href={walletHref} className="mt-[16px]" /> : null}
 
+          {me?.id && program.design?.referral ? (
+            <div className="mt-[18px] w-full rounded-[18px] bg-panel p-[16px] text-left">
+              <p className="font-heading text-[20px] leading-[24px]">Parrainez un ami</p>
+              <p className="mt-[4px] text-[13.5px] leading-[18px] text-ink/65">
+                {referralText(referralRewards(program.design))}
+              </p>
+              <button
+                type="button"
+                onClick={async () => {
+                  const url = publicUrl(`/rejoindre/${passId}?parrain=${encodeURIComponent(me.id!)}`);
+                  const text = `Rejoins la carte de fidélité ${shop} avec mon lien :`;
+                  try {
+                    if (navigator.share) await navigator.share({ title: shop, text, url });
+                    else {
+                      await navigator.clipboard.writeText(`${text} ${url}`);
+                      setShared(true);
+                    }
+                  } catch {
+                    // Share sheet closed: nothing to do.
+                  }
+                }}
+                className="mt-[12px] h-[46px] w-full rounded-[14px] bg-bordeaux text-[15px] font-semibold text-cream hover:bg-bordeaux/90"
+              >
+                {shared ? "Lien copié ✓" : "Partager mon lien"}
+              </button>
+            </div>
+          ) : null}
+
           {me ? null : program.status === "En pause" ? (
             <p className="mt-[18px] text-[13.5px] font-semibold text-bordeaux">Les inscriptions sont en pause pour le moment.</p>
           ) : (
             <form onSubmit={submit} className="mt-[20px] w-full space-y-[8px] text-left">
+              {invite ? (
+                <p className="rounded-[14px] bg-gold/20 px-[12px] py-[10px] text-center text-[13.5px] font-semibold">
+                  🎁 {invite.firstName} vous invite
+                  {invite.bonus ? ` : ${invite.bonus} tampon${invite.bonus > 1 ? "s" : ""} offert${invite.bonus > 1 ? "s" : ""} à votre première visite` : ""}
+                </p>
+              ) : null}
               <p className="text-center font-semibold">Recevez votre carte en 10 secondes</p>
               <div className="grid grid-cols-2 gap-[8px]">
                 <input required maxLength={40} placeholder="Prénom" className={inputCls} value={f.firstName} onChange={(e) => setF({ ...f, firstName: e.target.value })} />

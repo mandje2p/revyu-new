@@ -14,6 +14,7 @@ import {
 import { buildMember, memberCode, newWalletToken, uid, type NewMember } from "@/lib/members";
 import { apiFetch, toNinaLogin } from "@/lib/api";
 import { BUSINESS_LIMIT_HINT, MAX_BUSINESSES } from "@/lib/features";
+import { withReferralBonus } from "@/lib/referral";
 
 export { memberCode, type NewMember };
 
@@ -45,6 +46,10 @@ export type PassDesign = {
   fields: string[];
   expirationDays: number;
   referral: boolean;
+  /** Bonus stamps for the sponsor, per friend whose first visit is recorded (0–3, default 1). */
+  referrerReward?: number;
+  /** Bonus stamps for the friend, on top of their first visit's stamp (0–3, default 1). */
+  refereeReward?: number;
   poster27: boolean;
   actions: string[];
   back: Record<"phone" | "booking" | "website" | "google" | "facebook" | "instagram" | "linkedin" | "twitter" | "thanks", string>;
@@ -87,7 +92,8 @@ export type Program = {
   automations?: Partial<Record<AutomationKey, Automation>>;
 };
 
-export type ActivityEvent = { id: string; memberId: string; kind: "visit" | "reward"; at: string };
+/** "bonus": stamps given by the referral programme (they count on the card, not as visits). */
+export type ActivityEvent = { id: string; memberId: string; kind: "visit" | "reward" | "bonus"; at: string };
 
 export type StoredNotification = Notification & {
   programId: string;
@@ -500,7 +506,7 @@ export function DashboardStoreProvider({ children }: { children: ReactNode }) {
         if (kind === "reward") {
           const m = data.members.find((x) => x.id === memberId);
           const goal = data.programs.find((p) => p.id === (m?.programId ?? "p1"))?.stampsGoal ?? 10;
-          const visits = data.events.filter((e) => e.memberId === memberId && e.kind === "visit").length + (m?.visits ?? 0);
+          const visits = data.events.filter((e) => e.memberId === memberId && (e.kind === "visit" || e.kind === "bonus")).length + (m?.visits ?? 0);
           const used = data.events.filter((e) => e.memberId === memberId && e.kind === "reward").length;
           const stamps = Math.max(0, visits - used * goal);
           if (stamps < goal) {
@@ -508,8 +514,20 @@ export function DashboardStoreProvider({ children }: { children: ReactNode }) {
             return;
           }
         }
-        setData((d) => ({ ...d, events: [...d.events, { id: uid("e"), memberId, kind, at: new Date().toISOString() }] }));
-        showToast(kind === "visit" ? "Tampon ajouté" : "Récompense utilisée 🎁 — la carte repart à zéro");
+        const at = new Date().toISOString();
+        // A referred friend's first visit also gives the referral bonus stamps (to both), once.
+        const referral = kind === "visit" ? withReferralBonus(data, memberId, () => uid("e"), at) : null;
+        setData((d) => {
+          const base = kind === "visit" ? (withReferralBonus(d, memberId, () => uid("e"), at)?.doc ?? d) : d;
+          return { ...base, events: [...base.events, { id: uid("e"), memberId, kind, at }] };
+        });
+        if (referral && (referral.referee || referral.referrer)) {
+          const friend = data.members.find((x) => x.id === memberId)?.name.split(" ")[0] ?? "le client";
+          const sponsor = referral.referrerName?.split(" ")[0];
+          showToast(
+            `Tampon ajouté + parrainage : ${friend} +${referral.referee}${sponsor && referral.referrer ? `, ${sponsor} +${referral.referrer}` : ""} 🎉`,
+          );
+        } else showToast(kind === "visit" ? "Tampon ajouté" : "Récompense utilisée 🎁 — la carte repart à zéro");
       },
       addNotification: ({ scheduledAt, ...n }) => {
         const notif: StoredNotification = {
@@ -533,7 +551,7 @@ export function DashboardStoreProvider({ children }: { children: ReactNode }) {
       card: (memberId) => {
         const m = data.members.find((x) => x.id === memberId);
         const goal = data.programs.find((p) => p.id === (m?.programId ?? "p1"))?.stampsGoal ?? 10;
-        const visits = data.events.filter((e) => e.memberId === memberId && e.kind === "visit").length + (m?.visits ?? 0);
+        const visits = data.events.filter((e) => e.memberId === memberId && (e.kind === "visit" || e.kind === "bonus")).length + (m?.visits ?? 0);
         const used = data.events.filter((e) => e.memberId === memberId && e.kind === "reward").length;
         const stamps = Math.min(goal, Math.max(0, visits - used * goal));
         return { stamps, goal, full: stamps >= goal };

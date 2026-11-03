@@ -68,6 +68,12 @@ router.put("/fidelite/data", async (req, res) => {
 
 // ---- Pages publiques (QR code) ----
 
+/** Parrain d'un lien « Parrainez un ami » : un client du même programme. */
+function referrerOf(data: FideliteData | null, program: { id: string }, id: string): Member | null {
+  return data?.members?.find((m) => m.id === id && (m.programId ?? "p1") === program.id) ?? null;
+}
+const rewardOf = (n: unknown) => (typeof n === "number" && Number.isFinite(n) ? Math.max(0, Math.min(3, Math.round(n))) : 1);
+
 router.get("/fidelite/public/programme/:passId", async (req, res) => {
   try {
     const orgId = await orgOfRef(`p:${req.params.passId}`);
@@ -75,6 +81,8 @@ router.get("/fidelite/public/programme/:passId", async (req, res) => {
     const program = data?.programs?.find((p) => p.passId === req.params.passId);
     if (!program) return res.status(404).json({ error: "Programme introuvable" });
     const business = data?.businesses?.find((b) => b.id === program.businessId);
+    // Lien « Parrainez un ami » (?parrain=<id du client>) : prénom du parrain et tampons offerts au filleul.
+    const sponsor = program.design?.referral && typeof req.query.parrain === "string" ? referrerOf(data, program, req.query.parrain) : null;
     res.setHeader("Cache-Control", "no-store");
     res.json({
       program: {
@@ -88,6 +96,7 @@ router.get("/fidelite/public/programme/:passId", async (req, res) => {
       },
       businessName: business?.name ?? null,
       appleWallet: walletReady(),
+      referral: sponsor ? { firstName: sponsor.name.split(" ")[0], bonus: rewardOf(program.design?.refereeReward) } : null,
     });
   } catch (error) {
     fail(res, "programme", error);
@@ -117,7 +126,8 @@ router.post("/fidelite/public/rejoindre/:passId", async (req, res) => {
     const existing = email ? data?.members?.find((m) => m.email === email && (m.programId ?? "p1") === program.id) : undefined;
     if (existing) return res.json({ member: { firstName, name: existing.name, code: memberCode(existing) }, existing: true });
 
-    const member = buildMember({ firstName, lastName, email, programId: program.id });
+    const sponsor = program.design?.referral && typeof body.parrain === "string" ? referrerOf(data, program, body.parrain) : null;
+    const member = { ...buildMember({ firstName, lastName, email, programId: program.id }), ...(sponsor ? { referredBy: sponsor.id } : {}) };
     await updateDoc(orgId, (d) => ({ ...d, members: [...((d.members as Member[]) ?? []), member] }));
     res.json({ member: { firstName, name: member.name, code: memberCode(member), id: member.id, walletToken: member.walletToken } });
   } catch (error) {

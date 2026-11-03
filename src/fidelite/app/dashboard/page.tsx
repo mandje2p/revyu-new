@@ -103,7 +103,7 @@ export default function DashboardPage() {
         key: e.id,
         at: Date.parse(e.at),
         kind: e.kind,
-        title: e.kind === "visit" ? "Passage" : "Récompense utilisée",
+        title: e.kind === "visit" ? "Passage" : e.kind === "bonus" ? "Tampon de parrainage" : "Récompense utilisée",
         name: nameOf(e.memberId)!,
         ago: "",
       })),

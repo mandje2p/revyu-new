@@ -33,6 +33,9 @@ export default function CustomersPage() {
   const mVisits = m ? countFor(m.id, "visit") : 0;
   const mRewards = m ? countFor(m.id, "reward") : 0;
   const mCard = m ? card(m.id) : { stamps: 0, goal: 10, full: false };
+  // Referral: who invited this customer, and the friends they invited.
+  const sponsor = m?.referredBy ? members.find((x) => x.id === m.referredBy) : undefined;
+  const referred = m ? members.filter((x) => x.referredBy === m.id) : [];
   const mPassId = m ? programs.find((p) => p.id === (m.programId ?? "p1"))?.passId : undefined;
   // Customer whose card QR code is shown (it carries their secret card token).
   const [qrFor, setQrFor] = useState<string | null>(null);
@@ -171,6 +174,18 @@ export default function CustomersPage() {
               <StatTile label="Récompenses" value={mRewards} />
               <StatTile label="Statut" value="Actif" />
               <StatTile label="Dernier passage" value={mVisits ? "Aujourd'hui" : "Aucune visite"} />
+              {(sponsor || referred.length > 0) && (
+                <StatTile
+                  className="col-span-2"
+                  label="Parrainage"
+                  value={[
+                    sponsor ? `Parrainé par ${sponsor.name}${m.referralRewarded ? "" : " · bonus à sa 1re visite"}` : "",
+                    referred.length ? `${referred.length} ami${referred.length > 1 ? "s" : ""} parrainé${referred.length > 1 ? "s" : ""} : ${referred.map((r) => r.name.split(" ")[0]).join(", ")}` : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                />
+              )}
               <StatTile label="Code carte" value={<span className="font-mono">{memberCode(m)}</span>} />
               {mPassId &&
                 (qrFor === m.id && m.walletToken ? (
@@ -220,8 +235,8 @@ export default function CustomersPage() {
             <div className="flex max-h-[260px] flex-col gap-[6px] overflow-y-auto">
               {history.map((e) => (
                 <div key={e.id} className="flex items-center gap-[10px] rounded-[12px] bg-card2 px-[11px] py-[9px]">
-                  <span className="text-[16px]">{e.kind === "visit" ? "☕" : "🎁"}</span>
-                  <span className="flex-1 text-[13px] font-semibold">{e.kind === "visit" ? "Passage" : "Récompense"}</span>
+                  <span className="text-[16px]">{e.kind === "visit" ? "☕" : e.kind === "bonus" ? "🤝" : "🎁"}</span>
+                  <span className="flex-1 text-[13px] font-semibold">{e.kind === "visit" ? "Passage" : e.kind === "bonus" ? "Tampon de parrainage" : "Récompense"}</span>
                   <span className="text-[11.5px] text-ink/60">{formatDate(new Date(e.at))}</span>
                 </div>
               ))}

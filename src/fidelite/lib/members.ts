@@ -37,7 +37,7 @@ export const memberCode = (m: Member) => {
 
 /** Stamps currently on a member's card: each used reward consumes a full card. */
 export function cardOf(member: Member, events: ActivityEvent[], goal: number) {
-  const visits = events.filter((e) => e.memberId === member.id && e.kind === "visit").length + (member.visits ?? 0);
+  const visits = events.filter((e) => e.memberId === member.id && (e.kind === "visit" || e.kind === "bonus")).length + (member.visits ?? 0);
   const used = events.filter((e) => e.memberId === member.id && e.kind === "reward").length;
   const stamps = Math.min(goal, Math.max(0, visits - used * goal));
   return { stamps, goal, full: stamps >= goal, rewards: used };

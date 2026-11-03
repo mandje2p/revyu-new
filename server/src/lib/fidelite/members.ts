@@ -16,8 +16,12 @@ export type Member = {
   joinedAt?: string;
   walletToken?: string;
   programId?: string;
+  /** Client qui l'a invité avec son lien « Parrainez un ami ». */
+  referredBy?: string;
+  referralRewarded?: boolean;
 };
-export type ActivityEvent = { id: string; memberId: string; kind: "visit" | "reward"; at: string };
+/** "bonus" : tampons offerts par le parrainage (comptent sur la carte, pas comme des passages). */
+export type ActivityEvent = { id: string; memberId: string; kind: "visit" | "reward" | "bonus"; at: string };
 export type ProgramType = "Tampons" | "Cashback" | "Réduction" | "Points";
 export type PassDesign = {
   bg: string;
@@ -26,6 +30,9 @@ export type PassDesign = {
   stampShape: "circle" | "rounded" | "square";
   stampIcon: "check" | "coffee" | "heart" | "star";
   rewardIcon: "gift" | "coffee" | "star";
+  referral?: boolean;
+  referrerReward?: number;
+  refereeReward?: number;
   back: Record<"phone" | "booking" | "website" | "google" | "facebook" | "instagram" | "linkedin" | "twitter" | "thanks", string>;
 } & Record<string, unknown>;
 export type Program = {
@@ -80,7 +87,7 @@ export const memberCode = (m: Member) => {
 
 /** Tampons sur la carte : chaque récompense utilisée consomme une carte pleine. */
 export function cardOf(member: Member, events: ActivityEvent[], goal: number) {
-  const visits = events.filter((e) => e.memberId === member.id && e.kind === "visit").length + (member.visits ?? 0);
+  const visits = events.filter((e) => e.memberId === member.id && (e.kind === "visit" || e.kind === "bonus")).length + (member.visits ?? 0);
   const used = events.filter((e) => e.memberId === member.id && e.kind === "reward").length;
   const stamps = Math.min(goal, Math.max(0, visits - used * goal));
   return { stamps, goal, full: stamps >= goal, rewards: used };
@@ -95,6 +102,8 @@ export const DEFAULT_DESIGN: PassDesign = {
   fields: ["Membre", "Tampons"],
   expirationDays: 0,
   referral: false,
+  referrerReward: 1,
+  refereeReward: 1,
   poster27: false,
   actions: [],
   back: { phone: "", booking: "", website: "", google: "", facebook: "", instagram: "", linkedin: "", twitter: "", thanks: "" },
