@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Download, FlaskConical, Gift, Plus, QrCode, Search, Store, Trash2, UserPlus, Wallet } from "lucide-react";
+import { Download, FlaskConical, Gift, Plus, QrCode, Search, Store, Trash2, UserPlus } from "lucide-react";
 import { RealQr } from "@/components/sites/dashboard/qr-mock";
 import { FlipNumber } from "@/components/sites/dashboard/flip-number";
 import { formatDate, memberCode, useDashboard } from "@/components/sites/dashboard/store";
@@ -11,7 +11,7 @@ import { publicUrl, withBase } from "@/lib/base-path";
 import { isVip } from "@/lib/members";
 import { vipPerkText, vipRule } from "@/lib/vip";
 import type { Member } from "@/components/sites/dashboard/data";
-import { apiUrl, publicApiUrl } from "@/lib/api";
+import { apiUrl } from "@/lib/api";
 
 const csvCell = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
 
@@ -241,22 +241,6 @@ export default function CustomersPage() {
                     <QrCode className="size-[15px]" /> QR code de sa carte
                   </button>
                 ))}
-              {appleWallet && programs.some((p) => p.id === (m.programId ?? "p1")) && (
-                <button
-                  onClick={async () => {
-                    const link = publicApiUrl(`/public/wallet/${m.id}?t=${walletTokenFor(m.id)}`);
-                    try {
-                      await navigator.clipboard.writeText(link);
-                      showToast(`Lien Apple Wallet de ${m.name.split(" ")[0]} copié — envoyez-le-lui`);
-                    } catch {
-                      window.prompt("Copiez ce lien et envoyez-le au client :", link);
-                    }
-                  }}
-                  className="col-span-2 flex h-[40px] items-center justify-center gap-[7px] rounded-[12px] bg-black text-[13px] font-semibold text-white"
-                >
-                  <Wallet className="size-[15px]" /> Copier le lien Apple Wallet
-                </button>
-              )}
             </div>
           ) : history.length ? (
             <div className="flex max-h-[260px] flex-col gap-[6px] overflow-y-auto">
