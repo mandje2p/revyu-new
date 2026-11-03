@@ -17,6 +17,7 @@ import { PROGRAM_TYPES, ProgramTypeGuide, TYPE_COLOR } from "@/components/sites/
 import { useDashboard, type PassDesign, type Program, type ProgramType } from "@/components/sites/dashboard/store";
 import { cn } from "@/lib/utils";
 import { withBase } from "@/lib/base-path";
+import { LogoEditor, readImage } from "@/components/sites/dashboard/logo-cropper";
 
 // Full-page loyalty programme wizard, used to create (/programmes/nouveau) and
 // to edit (/programmes/<id>/modifier, which skips the type step): 13 steps on
@@ -163,27 +164,6 @@ function Select<T extends string>({ value, options, onChange }: { value: T; opti
 }
 
 // Shrinks an uploaded image so it fits in the browser's storage.
-function readImage(file: File, maxW: number, maxH: number): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onerror = reject;
-    reader.onload = () => {
-      const img = new window.Image();
-      img.onerror = reject;
-      img.onload = () => {
-        const scale = Math.min(1, maxW / img.width, maxH / img.height);
-        const canvas = document.createElement("canvas");
-        canvas.width = Math.round(img.width * scale);
-        canvas.height = Math.round(img.height * scale);
-        canvas.getContext("2d")!.drawImage(img, 0, 0, canvas.width, canvas.height);
-        resolve(canvas.toDataURL(file.type === "image/png" ? "image/png" : "image/jpeg", 0.85));
-      };
-      img.src = reader.result as string;
-    };
-    reader.readAsDataURL(file);
-  });
-}
-
 function Upload({ label, hint, value, onChange, maxW, maxH, wide }: { label: string; hint: string; value?: string; onChange: (v?: string) => void; maxW: number; maxH: number; wide?: boolean }) {
   const input = useRef<HTMLInputElement>(null);
   const [error, setError] = useState("");
@@ -459,16 +439,7 @@ function Wizard({ editing }: { editing?: Program }) {
                   <Toggle on={design.referral} onChange={(v) => set("referral", v)} title="Activer le parrainage" text="Un lien « Parrainez un ami » apparaît au dos de chaque carte." />
                 )}
 
-                {step === 5 && (
-                  <Upload
-                    label="Ajouter votre logo"
-                    hint="Pour Apple et Google Wallet — PNG transparent idéal, image carrée ou large."
-                    value={design.logo}
-                    onChange={(v) => set("logo", v)}
-                    maxW={400}
-                    maxH={200}
-                  />
-                )}
+                {step === 5 && <LogoEditor design={design} onChange={(patch) => setDesign((d) => ({ ...d, ...patch }))} />}
 
                 {step === 6 && (
                   <div className="w-full max-w-[340px] text-center">

@@ -5,6 +5,7 @@ import { query, queryOne } from "../db.js";
 import { PRIMARY_APP_ORIGIN } from "../mailer.js";
 import { cardOf, DEFAULT_DESIGN, inkOn, memberCode, type ActivityEvent, type Business, type FideliteData, type Member, type PassDesign, type Program } from "./members.js";
 import { NINA_HEAD_PNG_BASE64 } from "./ninaHead.js";
+import { NINA_FIDELITE_LOGO_PNG_BASE64 } from "./ninaLogo.js";
 
 // Vraies cartes Apple Wallet (.pkpass) de Nina Fidélité, reprises du projet d'origine
 // (src/lib/server/wallet.ts). Différences pour Nina :
@@ -114,8 +115,10 @@ async function stripImage(program: Program, design: PassDesign, stamps: number) 
 }
 
 async function logoImages(design: PassDesign) {
+  // Sans logo du commerce : « Nina Fidélité » en en-tête, et la tête de Nina pour l'icône des notifications.
   const source = design.logo ? dataUrlBuffer(design.logo) : Buffer.from(NINA_HEAD_PNG_BASE64, "base64");
-  const logo2x = await sharp(source).resize(320, 100, { fit: "contain", position: "left", background: { r: 0, g: 0, b: 0, alpha: 0 } }).png().toBuffer();
+  const header = design.logo ? source : Buffer.from(NINA_FIDELITE_LOGO_PNG_BASE64, "base64");
+  const logo2x = await sharp(header).resize(320, 100, { fit: "contain", position: "left", background: { r: 0, g: 0, b: 0, alpha: 0 } }).png().toBuffer();
   const icon2x = await sharp(source).resize(58, 58, { fit: "contain", background: design.bg }).flatten({ background: design.bg }).png().toBuffer();
   return {
     "logo@2x.png": logo2x,

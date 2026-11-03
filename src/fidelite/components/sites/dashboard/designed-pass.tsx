@@ -107,16 +107,24 @@ function Field({ label, value, right }: { label: string; value: string; right?: 
   );
 }
 
-function Logo({ design, ink }: { design: PassDesign; ink: string }) {
+function Logo({ design, ink, round }: { design: PassDesign; ink: string; round?: boolean }) {
+  // Google Wallet shows the logo as a round badge.
+  if (round && design.googleLogo) {
+    return <img src={design.googleLogo} alt="Logo" className="size-[32px] shrink-0 rounded-full bg-white object-cover" />;
+  }
   if (design.logo) {
     // eslint-disable-next-line @next/next/no-img-element -- user-uploaded data URL
     return <img src={design.logo} alt="Logo" className="h-[30px] max-w-[110px] object-contain object-left" />;
   }
-  return (
-    <span className="flex size-[32px] items-center justify-center overflow-hidden rounded-full" style={{ background: ink === "#201e1d" ? "#fbf4eb" : "#201e1d" }}>
-      <Image src={withBase("/sites/ninaapp/nina-head.png")} alt="" width={147} height={132} className="w-[88%] object-contain" />
-    </span>
-  );
+  // No logo of their own: the round Nina head for Google, « Nina Fidélité » for the Apple Wallet header.
+  if (round) {
+    return (
+      <span className="flex size-[32px] items-center justify-center overflow-hidden rounded-full" style={{ background: ink === "#201e1d" ? "#fbf4eb" : "#201e1d" }}>
+        <Image src={withBase("/sites/ninaapp/nina-head.png")} alt="" width={147} height={132} className="w-[88%] object-contain" />
+      </span>
+    );
+  }
+  return <Image src={withBase("/sites/ninaapp/nina-fidelite-pass-logo.png")} alt="Nina Fidélité" width={480} height={150} className="h-[30px] w-auto" />;
 }
 
 // The middle band: stamp grid for Tampons, a balance for the other types.
@@ -181,7 +189,7 @@ export function DesignedPass({ c, view, className }: { c: PassContent; view: Wal
     return (
       <div className={cn("overflow-hidden rounded-[18px] shadow-[0_24px_50px_-28px_rgba(32,30,29,0.7)]", className)} style={{ background: c.design.bg, color: ink }}>
         <div className="flex items-center gap-[8px] px-[14px] pt-[14px]">
-          <Logo design={c.design} ink={ink} />
+          <Logo design={c.design} ink={ink} round />
           <p className="truncate text-[12px] font-semibold">{c.businessName}</p>
         </div>
         <p className="px-[14px] pt-[10px] font-heading text-[19px] leading-[22px]">{c.name || "Votre programme"}</p>

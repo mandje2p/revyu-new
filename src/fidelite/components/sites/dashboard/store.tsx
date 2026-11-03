@@ -33,10 +33,21 @@ export const programRule = (p: { type: ProgramType; stampsGoal: number }) =>
       ? `−${p.stampsGoal} % sur vos achats`
       : `${p.stampsGoal} ${p.type.toLowerCase()} = 1 cadeau offert`;
 
+/** Logo crop: zoom over the contained fit, centre moved by (x, y) frame widths / heights. */
+export type LogoCrop = { x: number; y: number; zoom: number };
+
 /** Pass look and extras chosen in the programme wizard (/programmes/nouveau). */
 export type PassDesign = {
   bg: string;
+  /** Cropped Apple Wallet header logo (PNG data URL); the pass uses this one. */
   logo?: string;
+  /** Logo as uploaded, and its crop, to adjust it again later. */
+  logoSrc?: string;
+  logoCrop?: LogoCrop;
+  /** Round Google Wallet badge (PNG data URL), cropped from logoSrc or from its own image. */
+  googleLogo?: string;
+  googleLogoSrc?: string;
+  googleCrop?: LogoCrop;
   banner: { kind: "color"; color: string } | { kind: "image"; src: string };
   stampShape: "circle" | "rounded" | "square";
   stampIcon: "check" | "coffee" | "heart" | "star";
