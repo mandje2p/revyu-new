@@ -7,9 +7,20 @@ import { formatDate, memberCode, useDashboard } from "@/components/sites/dashboa
 import { Avatar, Badge, Panel, PanelTitle, PageHeader, Segmented, StatTile } from "@/components/sites/dashboard/ui";
 import { cn } from "@/lib/utils";
 import { publicUrl, withBase } from "@/lib/base-path";
+import { isVip } from "@/lib/members";
+import type { Member } from "@/components/sites/dashboard/data";
 import { apiUrl, publicApiUrl } from "@/lib/api";
 
 const csvCell = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
+
+/** Small « VIP » badge next to a customer's name (2 full cards, same rule as their Wallet pass). */
+function VipBadge() {
+  return (
+    <span title="Client VIP : 2 cartes complètes" className="rounded-full bg-gold/20 px-[7px] py-[1px] font-sans text-[11px] font-bold tracking-[0.04em] text-gold uppercase">
+      ⭐ VIP
+    </span>
+  );
+}
 
 export default function CustomersPage() {
   const { members, programs, program, events, countFor, card, addEvent, showToast, openModal, addTestMembers, deleteMember, walletTokenFor } = useDashboard();
@@ -22,6 +33,10 @@ export default function CustomersPage() {
       .then((b: { appleWallet?: boolean } | null) => setAppleWallet(Boolean(b?.appleWallet)))
       .catch(() => undefined);
   }, [program?.passId]);
+  const vip = (c: Member) => {
+    const p = programs.find((x) => x.id === (c.programId ?? "p1"));
+    return p ? isVip(c, events, p) : false;
+  };
   const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [tab, setTab] = useState<"infos" | "historique">("infos");
@@ -111,7 +126,10 @@ export default function CustomersPage() {
               >
                 <Avatar initials={c.initials} />
                 <div className="flex-1">
-                  <p className="text-[14.4px] font-semibold">{c.name}</p>
+                  <p className="flex items-center gap-[6px] text-[14.4px] font-semibold">
+                    {c.name}
+                    {vip(c) && <VipBadge />}
+                  </p>
                   <p className="text-[11.84px] text-ink/60">
                     {card(c.id).stamps}/{card(c.id).goal} tampons{card(c.id).full ? " · 🎁 cadeau à offrir" : ""}
                     {countFor(c.id, "reward") > 0 && ` · ${countFor(c.id, "reward")} 🎁`}
@@ -137,7 +155,10 @@ export default function CustomersPage() {
           <div className="mt-[6px] mb-[14px] flex items-center gap-[13px]">
             <Avatar initials={m.initials} size={51} />
             <div>
-              <h2 className="font-heading text-[24px] leading-[26px]">{m.name}</h2>
+              <h2 className="flex flex-wrap items-center gap-[8px] font-heading text-[24px] leading-[26px]">
+                {m.name}
+                {vip(m) && <VipBadge />}
+              </h2>
               <p className="text-[12px] text-ink/60">{m.email || "E-mail non renseigné"}</p>
             </div>
             <button
@@ -165,7 +186,7 @@ export default function CustomersPage() {
               <StatTile label="Carte" value={`${mCard.stamps}/${mCard.goal} tampons${mCard.full ? " 🎁" : ""}`} />
               <StatTile label="Passages" value={mVisits} />
               <StatTile label="Récompenses" value={mRewards} />
-              <StatTile label="Statut" value="Actif" />
+              <StatTile label="Statut" value={vip(m) ? "⭐ Client VIP" : "Membre"} />
               <StatTile label="Dernier passage" value={mVisits ? "Aujourd'hui" : "Aucune visite"} />
               <StatTile label="Code carte" value={<span className="font-mono">{memberCode(m)}</span>} />
               {appleWallet && programs.some((p) => p.id === (m.programId ?? "p1")) && (
