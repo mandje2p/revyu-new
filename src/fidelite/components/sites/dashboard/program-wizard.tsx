@@ -23,6 +23,7 @@ import { DEFAULT_VIP, vipPerks, vipPerkText, vipRule } from "@/lib/vip";
 import { referralRewards } from "@/lib/referral";
 import { cashbackReferral, discountReferral, isPurchaseProgram, noStamps, pointsPerEuro, pointsReferral } from "@/lib/purchases";
 import { TipNote } from "@/components/sites/dashboard/tip-note";
+import { TYPE_PASS_COLORS } from "@/lib/pass-design";
 
 // Full-page loyalty programme wizard, used to create (/programmes/nouveau) and
 // to edit (/programmes/<id>/modifier, which skips the type step): 13 steps on
@@ -666,6 +667,16 @@ function Wizard({ editing }: { editing?: Program }) {
     }
     setType(t);
     setGoal(GOAL[t].initial);
+    // The card takes the new type's background, unless the merchant picked their own colours.
+    const defaults = Object.values(TYPE_PASS_COLORS);
+    setDesign((d) => {
+      const banner = d.banner.kind === "color" ? d.banner.color.toLowerCase() : null;
+      return {
+        ...d,
+        bg: defaults.some((c) => c.bg === d.bg.toLowerCase()) ? TYPE_PASS_COLORS[t].bg : d.bg,
+        banner: defaults.some((c) => c.banner === banner) ? { kind: "color", color: TYPE_PASS_COLORS[t].banner } : d.banner,
+      };
+    });
     // No stamps to offer on a Cashback, Points or Réduction card: its VIP perk becomes the doubled advantage.
     if (noStamps(t)) setDesign((d) => (d.vip?.perk === "bonus" ? { ...d, vip: { ...d.vip, perk: "double" } } : d));
   };
