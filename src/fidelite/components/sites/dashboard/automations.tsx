@@ -1,7 +1,8 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { useAnimate, useReducedMotion } from "motion/react";
 import { AlarmClock, Cake, Check, CircleCheck, Gift, MapPin, Stamp, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useDashboard, type Automation, type AutomationKey, type Program } from "./store";
@@ -79,6 +80,33 @@ export const AUTOMATIONS: Spec[] = [
     variables: "{location} (nom du commerce)",
   },
 ];
+
+/**
+ * « À proximité » when it is on: a bordeaux and gold glow turns around the row, like a radar
+ * sweep. The sweep is a spinning conic gradient behind the row, showing as a 2px ring.
+ * Played imperatively so a parent that skips mount animations can't freeze it.
+ */
+function NearbyGlow({ children }: { children: ReactNode }) {
+  const [scope, animate] = useAnimate<HTMLSpanElement>();
+  const reduce = useReducedMotion();
+  useEffect(() => {
+    if (reduce || !scope.current) return;
+    const controls = animate(scope.current, { rotate: [0, 360] }, { duration: 3.2, ease: "linear", repeat: Infinity });
+    return () => controls.stop();
+  }, [animate, scope, reduce]);
+  return (
+    <span className="relative block overflow-hidden rounded-[18px] p-[2px]">
+      <span
+        ref={scope}
+        aria-hidden
+        className="pointer-events-none absolute top-1/2 left-1/2 aspect-square w-[160%] -translate-x-1/2 -translate-y-1/2"
+        style={{ background: "conic-gradient(from 0deg, #7b1f1f, #d99a2b, #f3e2bd, #d99a2b, #7b1f1f)" }}
+      />
+      {/* Solid backing, so the row's see-through hover colour doesn't show the gradient. */}
+      <span className="relative block rounded-[16px] bg-card2 [&>button]:w-full">{children}</span>
+    </span>
+  );
+}
 
 const TITLE_MAX = 54;
 const MESSAGE_MAX = 156;
@@ -228,7 +256,7 @@ export function AutomationsTab({ switcher }: { switcher: React.ReactNode }) {
             <div className="flex max-h-[430px] flex-col gap-[8px] overflow-y-auto pr-[2px]">
               {AUTOMATIONS.map((a) => {
                 const state = automationOf(program, a);
-                return (
+                const row = (
                   <button
                     key={a.key}
                     onClick={() => setKey(a.key)}
@@ -244,6 +272,7 @@ export function AutomationsTab({ switcher }: { switcher: React.ReactNode }) {
                     {state.enabled && <span className="shrink-0 rounded-[6px] bg-sage px-[6px] py-[2px] text-[10.5px] font-medium text-olive-dark">Activé</span>}
                   </button>
                 );
+                return a.key === "nearby" && state.enabled ? <NearbyGlow key={a.key}>{row}</NearbyGlow> : row;
               })}
             </div>
             <Eyebrow className="mt-[12px] text-[10.5px] text-ink/45">L’envoi réel sur les téléphones arrivera avec les vrais passes Wallet.</Eyebrow>
