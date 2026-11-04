@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useState } from "react";
 import { Check, ChevronDown, MapPin, Plus } from "lucide-react";
 import { AddressSearch } from "@/components/sites/dashboard/address-search";
@@ -9,8 +10,25 @@ import { formatDate, programMembers, useDashboard, type Business } from "@/compo
 import { Badge, Eyebrow, PageHeader, Panel, PanelTitle, WhiteButton } from "@/components/sites/dashboard/ui";
 import { cn } from "@/lib/utils";
 import { BUSINESS_LIMIT_HINT, MAX_BUSINESSES } from "@/lib/features";
+import { withBase } from "@/lib/base-path";
 
 const CATEGORIES = ["Café", "Restaurant", "Bar", "Boulangerie", "Boutique", "Beauté"];
+
+/** The business's logo: the one of a card linked to it, or Nina's head when there is none. */
+function BusinessLogo({ businessId, className, imgClassName }: { businessId: string; className?: string; imgClassName?: string }) {
+  const { programs } = useDashboard();
+  const logo = programs.find((p) => p.businessId === businessId && p.design?.logo)?.design?.logo;
+  return (
+    <span className={cn("flex items-center justify-center overflow-hidden", className)}>
+      {logo ? (
+        // eslint-disable-next-line @next/next/no-img-element -- user-uploaded data URL
+        <img src={logo} alt="" className={cn("size-full object-contain", imgClassName)} />
+      ) : (
+        <Image src={withBase("/sites/ninaapp/nina-head.png")} alt="" width={147} height={132} className={cn("w-[70%] object-contain", imgClassName)} />
+      )}
+    </span>
+  );
+}
 
 // Remounted (via key) whenever the selected business or its saved values change.
 function BusinessForm({ saved }: { saved: Business }) {
@@ -32,9 +50,7 @@ function BusinessForm({ saved }: { saved: Business }) {
           }}
         >
           <div className="grid grid-cols-[139px_1fr_1fr] gap-x-[10px] gap-y-[10px]">
-            <div className="row-span-2 flex items-center justify-center rounded-[16px] bg-card2 font-heading text-[20px] text-ink/40">
-              {(form.name[0] ?? "").toUpperCase()}
-            </div>
+            <BusinessLogo businessId={saved.id} className="row-span-2 rounded-[16px] bg-card2 p-[12px]" />
             <Field label="Nom">
               <input className={inputCls} value={form.name} onChange={set("name")} />
             </Field>
@@ -203,9 +219,7 @@ export default function BusinessesPage() {
                     active ? "bg-tile" : "bg-card2 hover:bg-tile/60",
                   )}
                 >
-                  <span className="flex size-[32px] items-center justify-center rounded-[9px] bg-gold font-heading text-[13px] text-cream">
-                    {(b.name[0] ?? "?").toUpperCase()}
-                  </span>
+                  <BusinessLogo businessId={b.id} className="size-[32px] shrink-0 rounded-[9px] bg-cream p-[3px]" imgClassName="w-[85%]" />
                   <div className="flex-1">
                     <p className="text-[14.4px] font-semibold">{b.name}</p>
                     <p className="text-[11.84px] text-ink/60">{[b.city, b.country].filter(Boolean).join(", ") || "—"}</p>
