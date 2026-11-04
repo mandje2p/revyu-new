@@ -39,6 +39,7 @@ import {
   StatTile,
   WhiteButton,
 } from "@/components/sites/dashboard/ui";
+import { NoProgram } from "@/components/sites/dashboard/no-program";
 import { cn } from "@/lib/utils";
 
 type Tab = "distribution" | "infos" | "pass" | "membres";
@@ -291,7 +292,7 @@ export default function LoyaltyPage() {
   const { programs, program, businesses, selectProgram, openModal, togglePause } = store;
   const router = useRouter();
   const [tab, setTab] = useState<Tab>("distribution");
-  const biz = businesses.find((b) => b.id === program.businessId);
+  const biz = businesses.find((b) => b.id === program?.businessId);
 
   return (
     <>
@@ -304,6 +305,7 @@ export default function LoyaltyPage() {
           </WhiteButton>
         }
       />
+      {program ? (
       <div className="grid flex-1 grid-cols-1 gap-[12px] lg:grid-cols-[473fr_594fr_352fr]">
         <Panel>
           <PanelTitle
@@ -418,6 +420,9 @@ export default function LoyaltyPage() {
           <TeamList />
         </Panel>
       </div>
+      ) : (
+        <NoProgram text="Créez une carte de fidélité pour commencer à distribuer des tampons à vos clients." className="flex-1" />
+      )}
     </>
   );
 }
