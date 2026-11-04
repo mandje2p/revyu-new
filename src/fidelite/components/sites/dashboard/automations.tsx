@@ -209,6 +209,14 @@ function Editor({ program, spec }: { program: Program; spec: Spec }) {
   );
 }
 
+/** The automations a programme offers: a Cashback card has no stamps to count or card to fill. */
+export function automationsFor(type: Program["type"]): Spec[] {
+  if (type !== "Cashback") return AUTOMATIONS;
+  return AUTOMATIONS.filter((a) => a.key !== "nearReward" && a.key !== "rewardUnlocked").map((a) =>
+    a.key === "newStamp" ? { ...a, name: "Nouvel achat", about: "Remercier le client à chaque achat enregistré." } : a,
+  );
+}
+
 export function AutomationsTab({ switcher }: { switcher: React.ReactNode }) {
   const { programs } = useDashboard();
   const [programId, setProgramId] = useState(programs[0]?.id);
@@ -249,12 +257,12 @@ export function AutomationsTab({ switcher }: { switcher: React.ReactNode }) {
       {program ? (
         <>
           <Panel>
-            <PanelTitle eyebrow={program.name} title="Automatisations" size="lg" badge={<span className="rounded-[8px] bg-card2 px-[8px] py-[3px] text-[11.5px]">{AUTOMATIONS.length} disponibles</span>} />
+            <PanelTitle eyebrow={program.name} title="Automatisations" size="lg" badge={<span className="rounded-[8px] bg-card2 px-[8px] py-[3px] text-[11.5px]">{automationsFor(program.type).length} disponibles</span>} />
             <p className="-mt-[4px] mb-[12px] text-[12.8px] text-ink/60">
               Ces notifications partent toutes seules vers vos membres quand l’événement se produit. Sélectionnez-en une pour la personnaliser et l’activer.
             </p>
             <div className="flex max-h-[430px] flex-col gap-[8px] overflow-y-auto pr-[2px]">
-              {AUTOMATIONS.map((a) => {
+              {automationsFor(program.type).map((a) => {
                 const state = automationOf(program, a);
                 const row = (
                   <button

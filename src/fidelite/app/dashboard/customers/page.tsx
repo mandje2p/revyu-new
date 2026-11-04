@@ -10,6 +10,8 @@ import { cn } from "@/lib/utils";
 import { publicUrl, withBase } from "@/lib/base-path";
 import { isVip } from "@/lib/members";
 import { vipPerkText, vipRule } from "@/lib/vip";
+import { euros, eventLabel } from "@/lib/cashback";
+import { CashbackCounter } from "@/components/sites/dashboard/cashback-counter";
 import type { Member } from "@/components/sites/dashboard/data";
 import { apiUrl } from "@/lib/api";
 
@@ -25,7 +27,7 @@ function VipBadge() {
 }
 
 export default function CustomersPage() {
-  const { members, programs, program, events, countFor, card, addEvent, showToast, openModal, addTestMembers, deleteMember, walletTokenFor } = useDashboard();
+  const { members, programs, program, events, countFor, card, balance, addEvent, showToast, openModal, addTestMembers, deleteMember, walletTokenFor } = useDashboard();
   const [appleWallet, setAppleWallet] = useState(false);
   useEffect(() => {
     // Same flag the sign-up page uses: is the Apple certificate installed on the Mac?
@@ -41,7 +43,7 @@ export default function CustomersPage() {
   };
   const vipPerkOf = (c: Member) => {
     const p = programs.find((x) => x.id === (c.programId ?? "p1"));
-    return p ? vipPerkText(vipRule(p)) : null;
+    return p ? vipPerkText(vipRule(p), p.type) : null;
   };
   const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -56,7 +58,9 @@ export default function CustomersPage() {
   // Referral: who invited this customer, and the friends they invited.
   const sponsor = m?.referredBy ? members.find((x) => x.id === m.referredBy) : undefined;
   const referred = m ? members.filter((x) => x.referredBy === m.id) : [];
-  const mPassId = m ? programs.find((p) => p.id === (m.programId ?? "p1"))?.passId : undefined;
+  const mProgram = m ? programs.find((p) => p.id === (m.programId ?? "p1")) : undefined;
+  const mPassId = mProgram?.passId;
+  const isCashback = (c: Member) => programs.find((p) => p.id === (c.programId ?? "p1"))?.type === "Cashback";
   // Customer whose card QR code is shown (it carries their secret card token).
   const [qrFor, setQrFor] = useState<string | null>(null);
   const history = m ? events.filter((e) => e.memberId === m.id).slice().reverse() : [];
@@ -143,8 +147,14 @@ export default function CustomersPage() {
                     {vip(c) && <VipBadge />}
                   </p>
                   <p className="text-[11.84px] text-ink/60">
-                    {card(c.id).stamps}/{card(c.id).goal} tampons{card(c.id).full ? " · 🎁 cadeau à offrir" : ""}
-                    {countFor(c.id, "reward") > 0 && ` · ${countFor(c.id, "reward")} 🎁`}
+                    {isCashback(c) ? (
+                      `Cagnotte ${euros(balance(c.id))}`
+                    ) : (
+                      <>
+                        {card(c.id).stamps}/{card(c.id).goal} tampons{card(c.id).full ? " · 🎁 cadeau à offrir" : ""}
+                        {countFor(c.id, "reward") > 0 && ` · ${countFor(c.id, "reward")} 🎁`}
+                      </>
+                    )}
                   </p>
                 </div>
                 <Badge className="bg-panel">Actif</Badge>
@@ -197,9 +207,19 @@ export default function CustomersPage() {
           />
           {tab === "infos" ? (
             <div className="grid grid-cols-2 gap-[8px]">
-              <StatTile label="Carte" value={`${mCard.stamps}/${mCard.goal} tampons${mCard.full ? " 🎁" : ""}`} />
-              <StatTile label="Passages" value={mVisits} />
-              <StatTile label="Récompenses" value={mRewards} />
+              {mProgram?.type === "Cashback" ? (
+                <>
+                  <StatTile label="Cagnotte" value={euros(balance(m.id))} />
+                  <StatTile label="Achats" value={mVisits} />
+                  <StatTile label="Cagnotte utilisée" value={`${mRewards} fois`} />
+                </>
+              ) : (
+                <>
+                  <StatTile label="Carte" value={`${mCard.stamps}/${mCard.goal} tampons${mCard.full ? " 🎁" : ""}`} />
+                  <StatTile label="Passages" value={mVisits} />
+                  <StatTile label="Récompenses" value={mRewards} />
+                </>
+              )}
               <StatTile label="Statut" value={vip(m) ? "⭐ Client VIP" : "Membre"} />
               {vip(m) && vipPerkOf(m) && <StatTile className="col-span-2" label="Avantage VIP" value={vipPerkOf(m)} />}
               <StatTile label="Dernier passage" value={mVisits ? "Aujourd'hui" : "Aucune visite"} />
@@ -245,13 +265,19 @@ export default function CustomersPage() {
             </div>
           ) : history.length ? (
             <div className="flex max-h-[260px] flex-col gap-[6px] overflow-y-auto">
-              {history.map((e) => (
+              {history.map((e) => {
+                const label = eventLabel(e);
+                return (
                 <div key={e.id} className="flex items-center gap-[10px] rounded-[12px] bg-card2 px-[11px] py-[9px]">
-                  <span className="text-[16px]">{e.kind === "visit" ? "☕" : e.kind === "bonus" ? "⭐" : "🎁"}</span>
-                  <span className="flex-1 text-[13px] font-semibold">{e.kind === "visit" ? "Passage" : e.kind === "bonus" ? "Tampon offert" : "Récompense"}</span>
+                  <span className="text-[16px]">{label.icon}</span>
+                  <span className="flex-1 text-[13px] font-semibold">
+                    {label.title}
+                    {label.detail && <span className={cn("ml-[6px]", label.detail.startsWith("−") ? "text-bordeaux" : "text-olive-dark")}>{label.detail}</span>}
+                  </span>
                   <span className="text-[11.5px] text-ink/60">{formatDate(new Date(e.at))}</span>
                 </div>
-              ))}
+                );
+              })}
             </div>
           ) : (
             <p className="py-10 text-center text-[13px] text-ink/60">Aucun historique</p>
@@ -261,9 +287,14 @@ export default function CustomersPage() {
         <Panel>
           <PanelTitle eyebrow="Actions manuelles" title="Scan manuel" size="lg" className="mb-[4px]" />
           <p className="text-[12.5px] leading-[17px] text-ink/60">
-            Enregistrez un passage ou une récompense pour ce client, comme si sa carte avait été scannée.
+            {mProgram?.type === "Cashback"
+              ? "Enregistrez un achat ou utilisez la cagnotte de ce client, comme si sa carte avait été scannée."
+              : "Enregistrez un passage ou une récompense pour ce client, comme si sa carte avait été scannée."}
           </p>
-          {program && <p className="mt-[14px] mb-[8px] text-[13px] font-medium text-ink/60">{program.name}</p>}
+          {mProgram && <p className="mt-[14px] mb-[8px] text-[13px] font-medium text-ink/60">{mProgram.name}</p>}
+          {mProgram?.type === "Cashback" ? (
+            <CashbackCounter key={m.id} member={m} program={mProgram} />
+          ) : (
           <div className="rounded-[16px] bg-card2 p-[10px]">
             <Segmented
               className="mb-[10px] bg-tile/60"
@@ -312,6 +343,7 @@ export default function CustomersPage() {
               </>
             )}
           </div>
+          )}
         </Panel>
           </>
         ) : (

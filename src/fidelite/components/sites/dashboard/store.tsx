@@ -16,6 +16,7 @@ import { withVipPerk } from "@/lib/vip";
 import type { StampIconKey } from "@/lib/stamp-icons";
 import type { StampShapeKey } from "@/lib/stamp-shapes";
 import { withReferralBonus } from "@/lib/referral";
+import { balanceOf, cashbackFor, cashbackRate, euros } from "@/lib/cashback";
 
 export { memberCode, type NewMember };
 
@@ -74,6 +75,13 @@ export type PassDesign = {
   referrerReward?: number;
   /** Bonus stamps for the friend, on top of their first visit's stamp (0–3, default 1). */
   refereeReward?: number;
+  /** Cashback programmes: euros put in the sponsor's and the friend's cagnotte (0–50, default 5). */
+  referrerCredit?: number;
+  refereeCredit?: number;
+  /** Cashback programmes: boosted rate (%) for a referred friend's purchases, 0 = off. */
+  refereeBoost?: number;
+  /** How long the boosted rate lasts, in days from the friend's sign-up (default 30). */
+  refereeBoostDays?: number;
   poster27: boolean;
   actions: string[];
   back: Record<"phone" | "booking" | "website" | "google" | "facebook" | "instagram" | "linkedin" | "twitter" | "thanks", string>;
@@ -116,8 +124,12 @@ export type Program = {
   automations?: Partial<Record<AutomationKey, Automation>>;
 };
 
-/** "bonus": stamps given for free (VIP perks, referral); they count on the card, not as visits. */
-export type ActivityEvent = { id: string; memberId: string; kind: "visit" | "reward" | "bonus"; at: string };
+/**
+ * "bonus": stamps given for free (VIP perks, referral); they count on the card, not as visits.
+ * Cashback programmes: a "visit" is a purchase (`amount`, in cents) that puts `cashback` cents in
+ * the cagnotte, a "bonus" puts `cashback` cents in it (referral), a "reward" spends `cashback` cents.
+ */
+export type ActivityEvent = { id: string; memberId: string; kind: "visit" | "reward" | "bonus"; at: string; amount?: number; cashback?: number };
 
 /** « Statut VIP » step of the wizard: VIP after `visits` visits, with one perk. */
 export type VipSettings = {
@@ -234,6 +246,12 @@ type Store = Data & {
   countFor: (memberId: string, kind: ActivityEvent["kind"]) => number;
   /** Stamps currently on the member's card: each used reward consumes a full card. */
   card: (memberId: string) => { stamps: number; goal: number; full: boolean };
+  /** Cashback programmes: records a purchase (cents) and puts its percentage in the cagnotte. */
+  addPurchase: (memberId: string, amount: number) => void;
+  /** Cashback programmes: spends `amount` cents of the cagnotte (at most what it holds). */
+  spendCashback: (memberId: string, amount: number) => void;
+  /** Cents in the member's cagnotte. */
+  balance: (memberId: string) => number;
   modal: { kind: ModalKind; programId?: string } | null;
   openModal: (kind: ModalKind, programId?: string) => void;
   closeModal: () => void;
@@ -573,6 +591,41 @@ export function DashboardStoreProvider({ children }: { children: ReactNode }) {
         else if (perk) showToast("Tampon ajouté — compte double pour ce client VIP ⭐");
         else showToast(kind === "visit" ? "Tampon ajouté" : "Récompense utilisée 🎁 — la carte repart à zéro");
       },
+      addPurchase: (memberId, amount) => {
+        const m = data.members.find((x) => x.id === memberId);
+        const program = m && data.programs.find((p) => p.id === (m.programId ?? "p1"));
+        if (!m || !program || amount <= 0) return;
+        const at = new Date().toISOString();
+        const { rate, boosted, vipDouble } = cashbackRate(program, m, data.events, at);
+        const cashback = cashbackFor(amount, rate);
+        // A referred friend's first purchase also credits the referral euros to both, once.
+        const withPurchase = (d: Data) => {
+          const base = withReferralBonus(d, memberId, () => uid("e"), at)?.doc ?? d;
+          return { ...base, events: [...base.events, { id: uid("e"), memberId, kind: "visit" as const, at, amount, cashback }] };
+        };
+        const referral = withReferralBonus(data, memberId, () => uid("e"), at);
+        setData(withPurchase);
+        const why = boosted ? ` (taux parrainage ${rate} %)` : vipDouble ? " (cashback doublé VIP ⭐)" : "";
+        let msg = `Achat de ${euros(amount)} : +${euros(cashback)} dans la cagnotte${why}`;
+        if (referral && (referral.referee || referral.referrer)) {
+          const friend = m.name.split(" ")[0];
+          const sponsor = referral.referrerName?.split(" ")[0];
+          msg += ` · parrainage : ${friend} +${euros(referral.referee)}${sponsor && referral.referrer ? `, ${sponsor} +${euros(referral.referrer)}` : ""} 🎉`;
+        }
+        showToast(msg);
+      },
+      spendCashback: (memberId, amount) => {
+        const available = balanceOf(memberId, data.events);
+        const spent = Math.min(amount, available);
+        if (spent <= 0) {
+          showToast("La cagnotte est vide");
+          return;
+        }
+        const at = new Date().toISOString();
+        setData((d) => ({ ...d, events: [...d.events, { id: uid("e"), memberId, kind: "reward", at, cashback: spent }] }));
+        showToast(`${euros(spent)} utilisés — reste ${euros(available - spent)} dans la cagnotte`);
+      },
+      balance: (memberId) => balanceOf(memberId, data.events),
       addNotification: ({ scheduledAt, ...n }) => {
         const notif: StoredNotification = {
           id: uid("n"),

@@ -13,6 +13,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { euros } from "@/lib/cashback";
 import { QrMock, RealQr } from "./qr-mock";
 import { DEFAULT_DESIGN, inkOn, stampLook } from "@/lib/pass-design";
 import type { PassDesign, ProgramType } from "./store";
@@ -57,6 +58,8 @@ export type PassContent = {
   vip?: boolean;
   /** The member's real stamp count; the sample count is shown when it is missing. */
   filled?: number;
+  /** Cashback: cents in the member's cagnotte. */
+  balance?: number;
 };
 
 
@@ -83,7 +86,7 @@ function fieldValue(label: string, c: PassContent) {
     case "Expiration":
       return c.design.expirationDays ? `${c.design.expirationDays} j` : "Aucune";
     case "Tampons":
-      return c.type === "Tampons" ? `${c.filled ?? FILLED}/${c.goal}` : c.type === "Points" ? `40 pts` : c.type === "Cashback" ? "0,00 €" : `−${c.goal} %`;
+      return c.type === "Tampons" ? `${c.filled ?? FILLED}/${c.goal}` : c.type === "Points" ? `40 pts` : c.type === "Cashback" ? euros(c.balance ?? 0) : `−${c.goal} %`;
     default:
       return "—";
   }
@@ -218,7 +221,7 @@ function Banner({ c, tall }: { c: PassContent; tall?: boolean }) {
       </div>
     );
   } else {
-    const big = c.type === "Points" ? "40 pts" : c.type === "Cashback" ? "0,00 €" : `−${c.goal} %`;
+    const big = c.type === "Points" ? "40 pts" : c.type === "Cashback" ? euros(c.balance ?? 0) : `−${c.goal} %`;
     const small = c.type === "Points" ? `Prochain palier : ${c.goal} pts` : c.type === "Cashback" ? `${c.goal} % de chaque achat` : "sur chaque achat";
     content = (
       <div style={{ color: bandInk }}>

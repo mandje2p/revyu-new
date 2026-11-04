@@ -1,5 +1,6 @@
 "use client";
 
+import { eventLabel } from "@/lib/cashback";
 import { useState } from "react";
 import { motion } from "motion/react";
 import { CircleCheck, Coins, Gift, Store, UserPlus, Users, WalletCards } from "lucide-react";
@@ -103,7 +104,7 @@ export default function DashboardPage() {
         key: e.id,
         at: Date.parse(e.at),
         kind: e.kind,
-        title: e.kind === "visit" ? "Passage" : e.kind === "bonus" ? "Tampon offert ⭐" : "Récompense utilisée",
+        title: eventLabel(e).detail ? `${eventLabel(e).title} (${eventLabel(e).detail})` : e.kind === "bonus" ? "Tampon offert ⭐" : eventLabel(e).title,
         name: nameOf(e.memberId)!,
         ago: "",
       })),

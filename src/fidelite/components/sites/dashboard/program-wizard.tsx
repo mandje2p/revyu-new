@@ -19,8 +19,9 @@ import { LogoEditor, readImage } from "@/components/sites/dashboard/logo-cropper
 import { StampStyleEditor } from "@/components/sites/dashboard/stamp-style-editor";
 import { TiltCard } from "@/components/sites/dashboard/tilt-card";
 import { FlipCard } from "@/components/sites/dashboard/flip-card";
-import { DEFAULT_VIP, VIP_PERKS, vipPerkText, vipRule } from "@/lib/vip";
+import { DEFAULT_VIP, vipPerks, vipPerkText, vipRule } from "@/lib/vip";
 import { referralRewards } from "@/lib/referral";
+import { cashbackReferral } from "@/lib/cashback";
 import { TipNote } from "@/components/sites/dashboard/tip-note";
 
 // Full-page loyalty programme wizard, used to create (/programmes/nouveau) and
@@ -183,7 +184,7 @@ const PERK_HELP: Record<VipSettings["perk"], string> = {
 
 /** « Statut VIP » step: after how many visits a customer becomes VIP, and their perk. */
 function VipStep({ vip, type, goal, onChange }: { vip: VipSettings; type: ProgramType; goal: number; onChange: (patch: Partial<VipSettings>) => void }) {
-  const perkText = vipPerkText(vip);
+  const perkText = vipPerkText(vip, type);
   return (
     <div className="flex w-full max-w-[360px] flex-col gap-[12px]">
       <Toggle on={vip.enabled} onChange={(v) => onChange({ enabled: v })} title="Activer le statut VIP" text="Vos meilleurs clients reçoivent une étoile sur leur carte et un avantage." />
@@ -212,7 +213,7 @@ function VipStep({ vip, type, goal, onChange }: { vip: VipSettings; type: Progra
 
           <div role="radiogroup" aria-label="Avantage des clients VIP" className="flex flex-col gap-[6px]">
             <Label>Leur avantage</Label>
-            {(Object.keys(VIP_PERKS) as VipSettings["perk"][]).map((perk) => {
+            {vipPerks(type).map(([perk, perkLabel]) => {
               const on = vip.perk === perk;
               return (
                 <div key={perk} className={cn("rounded-[16px] p-[12px] text-left transition-colors", on ? "bg-card2 ring-2 ring-bordeaux" : "bg-card2/70 hover:bg-card2")}>
@@ -222,10 +223,12 @@ function VipStep({ vip, type, goal, onChange }: { vip: VipSettings; type: Progra
                     </span>
                     <span className="flex-1">
                       <span className="block text-[14px] font-semibold">
-                        {VIP_PERKS[perk]}
-                        {perk === "bonus" && <span className="ml-[6px] rounded-full bg-gold/25 px-[7px] py-[1px] text-[11px] text-gold">Conseillé</span>}
+                        {perkLabel}
+                        {(perk === "bonus" || (type === "Cashback" && perk === "double")) && (
+                          <span className="ml-[6px] rounded-full bg-gold/25 px-[7px] py-[1px] text-[11px] text-gold">Conseillé</span>
+                        )}
                       </span>
-                      <span className="mt-[2px] block text-[12px] text-ink/55">{PERK_HELP[perk]}</span>
+                      <span className="mt-[2px] block text-[12px] text-ink/55">{type === "Cashback" && perk === "double" ? "Chaque achat remplit leur cagnotte deux fois plus vite." : PERK_HELP[perk]}</span>
                     </span>
                   </button>
                   {on && perk === "bonus" && (
@@ -311,6 +314,51 @@ function RewardPicker({ title, text, value, onChange }: { title: string; text: s
         ))}
       </span>
     </div>
+  );
+}
+
+/** Parrainage of a Cashback programme: euros for both, and a boosted rate during the friend's first days. */
+function CashbackReferralStep({ design, rate, onChange }: { design: PassDesign; rate: number; onChange: (patch: Partial<PassDesign>) => void }) {
+  const ref = cashbackReferral(design);
+  const boostOptions = [...new Set([rate * 2, rate + 5, rate + 10].map((r) => Math.min(50, r)))].filter((r) => r > rate);
+  const row = (title: string, text: string, control: ReactNode) => (
+    <div className="flex w-full items-center gap-[12px] rounded-[16px] bg-card2 p-[14px] text-left">
+      <span className="min-w-0 flex-1">
+        <span className="block text-[14px] font-semibold">{title}</span>
+        <span className="mt-[2px] block text-[12px] text-ink/55">{text}</span>
+      </span>
+      {control}
+    </div>
+  );
+  const euroChoice = (label: string, value: number, key: "referrerCredit" | "refereeCredit") => (
+    <Choice label={label} value={value} options={[...new Set([0, 2, 5, 10, value])].sort((a, b) => a - b)} onChange={(v) => onChange({ [key]: v })} format={(v) => `${v} €`} />
+  );
+  return (
+    <>
+      {row("Le parrain reçoit", "Dans sa cagnotte, pour chaque ami parrainé", euroChoice("Le parrain reçoit", ref.referrer, "referrerCredit"))}
+      {row("Le filleul reçoit", "Dans sa cagnotte, à son premier achat", euroChoice("Le filleul reçoit", ref.referee, "refereeCredit"))}
+      <Toggle
+        on={ref.boost > rate}
+        onChange={(v) => onChange({ refereeBoost: v ? boostOptions[0] ?? rate : 0 })}
+        title="Taux boosté pour le filleul"
+        text="Ses achats remplissent sa cagnotte plus vite pendant ses premiers jours."
+      />
+      {ref.boost > rate && (
+        <div className="flex w-full flex-col gap-[10px] rounded-[16px] bg-card2 p-[14px]">
+          <div className="flex items-center justify-between gap-[8px]">
+            <span className="text-[13px] font-semibold">Taux</span>
+            <Choice label="Taux boosté" value={ref.boost} options={[...new Set([...boostOptions, ref.boost])].sort((a, b) => a - b)} onChange={(v) => onChange({ refereeBoost: v })} format={(v) => `${v} %`} />
+          </div>
+          <div className="flex items-center justify-between gap-[8px]">
+            <span className="text-[13px] font-semibold">Pendant</span>
+            <Choice label="Durée du taux boosté" value={ref.boostDays} options={[...new Set([7, 30, 60, ref.boostDays])].sort((a, b) => a - b)} onChange={(v) => onChange({ refereeBoostDays: v })} format={(v) => `${v} j`} />
+          </div>
+          <p className="text-[12px] text-ink/60">
+            Pendant {ref.boostDays} jours après son inscription, le filleul gagne {ref.boost} % au lieu de {rate} %.
+          </p>
+        </div>
+      )}
+    </>
   );
 }
 
@@ -420,6 +468,13 @@ function Wizard({ editing }: { editing?: Program }) {
   const { addProgram, updateProgram, business, businesses, hydrated } = useDashboard();
   // Editing skips the type step, like the source.
   const first = editing ? 1 : 0;
+  // A Cashback card has no stamps: its wizard skips the stamp icons step.
+  const skipped = (i: number, t: ProgramType = type) => t === "Cashback" && i === 8;
+  const near = (from: number, by: 1 | -1) => {
+    let i = from + by;
+    while (skipped(i)) i += by;
+    return i;
+  };
   const [step, setStep] = useState(first);
   const [dir, setDir] = useState(1);
   const [type, setType] = useState<ProgramType>(editing?.type ?? "Tampons");
@@ -486,6 +541,8 @@ function Wizard({ editing }: { editing?: Program }) {
   const pickType = (t: ProgramType) => {
     setType(t);
     setGoal(GOAL[t].initial);
+    // No stamps to offer on a Cashback card: its VIP perk becomes the double cashback.
+    if (t === "Cashback") setDesign((d) => (d.vip?.perk === "bonus" ? { ...d, vip: { ...d.vip, perk: "double" } } : d));
   };
 
   const quit = () => (dirty ? setQuitting(true) : router.push("/dashboard/loyalty"));
@@ -506,7 +563,14 @@ function Wizard({ editing }: { editing?: Program }) {
   const infoMissing = !name.trim() ? "Donnez un nom au programme pour continuer." : !description.trim() ? "Ajoutez une description à votre programme." : "";
   const canNext = step !== 1 || !infoMissing;
   const heading = step === 2 ? g.heading : STEPS[step].heading;
-  const sub = step === 2 ? `Objectif du programme ${type.toLowerCase()}` : STEPS[step].sub;
+  const sub =
+    step === 2
+      ? `Objectif du programme ${type.toLowerCase()}`
+      : step === 7 && type === "Cashback"
+        ? "Image ou couleur derrière la cagnotte"
+        : step === 4 && type === "Cashback"
+          ? "Vos clients invitent leurs proches, et chacun reçoit de l’argent dans sa cagnotte"
+          : STEPS[step].sub;
 
   return (
     <main className="flex min-h-screen flex-col gap-[10px] bg-cream p-[10px] text-ink lg:h-screen lg:flex-row">
@@ -672,7 +736,16 @@ function Wizard({ editing }: { editing?: Program }) {
                 {step === 4 && (
                   <div className="flex w-full max-w-[340px] flex-col items-center gap-[10px]">
                     <Toggle on={design.referral} onChange={(v) => set("referral", v)} title="Activer le parrainage" text="Un lien « Parrainez un ami » apparaît au dos de chaque carte." />
-                    {design.referral && (
+                    {design.referral && type === "Cashback" && (
+                      <>
+                        <CashbackReferralStep design={design} rate={goal} onChange={(patch) => setDesign((d) => ({ ...d, ...patch }))} />
+                        <p className="mt-[4px] px-[6px] text-center text-[12.5px] leading-[17px] text-ink/55">
+                          Les euros sont crédités automatiquement dès que le premier achat de l’ami est enregistré en magasin.
+                        </p>
+                        <TipNote className="mt-[22px]">Quelques euros de chaque côté suffisent souvent à lancer le bouche-à-oreille.</TipNote>
+                      </>
+                    )}
+                    {design.referral && type !== "Cashback" && (
                       <>
                         <RewardPicker
                           title="Le parrain reçoit"
@@ -763,7 +836,7 @@ function Wizard({ editing }: { editing?: Program }) {
                         <Select
                           value={f}
                           onChange={(v) => set("fields", design.fields.map((x, j) => (j === i ? v : x)))}
-                          options={FIELD_OPTIONS.map((o) => ({ value: o, label: o === "Tampons" && type !== "Tampons" ? `${o} / solde` : o }))}
+                          options={FIELD_OPTIONS.map((o) => ({ value: o, label: o === "Tampons" && type === "Cashback" ? "Cagnotte" : o === "Tampons" && type !== "Tampons" ? `${o} / solde` : o }))}
                         />
                         <button
                           type="button"
@@ -848,13 +921,13 @@ function Wizard({ editing }: { editing?: Program }) {
 
         <div className="mx-auto flex w-full max-w-[340px] gap-[8px]">
           {step > first && (
-            <button onClick={() => go(step - 1)} className="h-[48px] flex-1 rounded-[16px] bg-card2 text-[15px] font-semibold hover:bg-tile">
+            <button onClick={() => go(near(step, -1))} className="h-[48px] flex-1 rounded-[16px] bg-card2 text-[15px] font-semibold hover:bg-tile">
               Précédent
             </button>
           )}
           <button
             disabled={!canNext}
-            onClick={() => (step === last ? setPhase("review") : go(step + 1))}
+            onClick={() => (step === last ? setPhase("review") : go(near(step, 1)))}
             className="h-[48px] flex-[1.6] rounded-[16px] bg-bordeaux text-[15px] font-semibold text-cream hover:bg-bordeaux/90 disabled:bg-bordeaux/35"
           >
             {step === last ? "Vérifier" : "Suivant"}
@@ -865,7 +938,7 @@ function Wizard({ editing }: { editing?: Program }) {
 
       <section className="flex min-h-[640px] flex-1 flex-col items-center rounded-[24px] bg-panel px-[16px] py-[20px]">
         <div ref={pills} className="flex w-full max-w-[640px] gap-[6px] overflow-x-auto rounded-full bg-card2 p-[5px] [scrollbar-width:none]">
-          {STEPS.map((s, i) => i < first ? null : (
+          {STEPS.map((s, i) => i < first || skipped(i) ? null : (
             <button
               key={s.title}
               data-step={i}
@@ -877,7 +950,7 @@ function Wizard({ editing }: { editing?: Program }) {
                 i === step ? "bg-bordeaux text-cream" : "text-ink/60 hover:bg-tile",
               )}
             >
-              <span className={cn("flex size-[20px] items-center justify-center rounded-full text-[10.5px]", i === step ? "bg-cream text-bordeaux" : "bg-tile")}>{i + 1}</span>
+              <span className={cn("flex size-[20px] items-center justify-center rounded-full text-[10.5px]", i === step ? "bg-cream text-bordeaux" : "bg-tile")}>{i + 1 - (skipped(8) && i > 8 ? 1 : 0)}</span>
               {i === 2 ? g.step : s.title}
             </button>
           ))}

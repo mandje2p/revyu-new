@@ -20,8 +20,12 @@ export type Member = {
   referredBy?: string;
   referralRewarded?: boolean;
 };
-/** "bonus" : tampons offerts (avantages VIP, parrainage) ; ils comptent sur la carte, pas comme des passages. */
-export type ActivityEvent = { id: string; memberId: string; kind: "visit" | "reward" | "bonus"; at: string };
+/**
+ * "bonus" : tampons offerts (avantages VIP, parrainage) ; ils comptent sur la carte, pas comme des passages.
+ * Programmes Cashback : un "visit" est un achat (`amount`, en centimes) qui met `cashback` centimes dans la
+ * cagnotte, un "bonus" y met `cashback` centimes (parrainage), un "reward" en dépense `cashback`.
+ */
+export type ActivityEvent = { id: string; memberId: string; kind: "visit" | "reward" | "bonus"; at: string; amount?: number; cashback?: number };
 /** Étape « Statut VIP » de l'assistant (même forme que dans le navigateur). */
 export type VipSettings = {
   enabled: boolean;
@@ -52,6 +56,11 @@ export type PassDesign = {
   referral?: boolean;
   referrerReward?: number;
   refereeReward?: number;
+  /** Cashback : euros crédités au parrain et au filleul, et taux boosté (%) du filleul pendant refereeBoostDays jours. */
+  referrerCredit?: number;
+  refereeCredit?: number;
+  refereeBoost?: number;
+  refereeBoostDays?: number;
   back: Record<"phone" | "booking" | "website" | "google" | "facebook" | "instagram" | "linkedin" | "twitter" | "thanks", string>;
 } & Record<string, unknown>;
 export type Program = {
@@ -123,7 +132,8 @@ export function vipRule(p: { type: ProgramType; stampsGoal: number; design?: { v
   return {
     enabled: Boolean(v.enabled),
     visits: clampInt(v.visits, 1, 500, 20),
-    perk: (PERKS as readonly string[]).includes(v.perk) ? v.perk : "none",
+    // Une carte Cashback n'a pas de tampons à offrir : l'avantage « tampons offerts » devient le cashback doublé.
+    perk: !(PERKS as readonly string[]).includes(v.perk) ? "none" : p.type === "Cashback" && v.perk === "bonus" ? "double" : v.perk,
     bonusStamps: clampInt(v.bonusStamps, 1, 3, 1),
     discount: clampInt(v.discount, 1, 50, 10),
     text: typeof v.text === "string" ? v.text.slice(0, 80) : "",
@@ -138,13 +148,34 @@ export function isVip(member: Member, events: ActivityEvent[], program: { type: 
 }
 
 /** Avantage VIP tel qu'il est montré au client (verso de la carte), ou null. */
-export function vipPerkText(rule: VipSettings): string | null {
+export function vipPerkText(rule: VipSettings, type?: ProgramType): string | null {
   const n = rule.bonusStamps ?? 1;
-  if (rule.perk === "bonus") return `+${n} tampon${n > 1 ? "s" : ""} offert${n > 1 ? "s" : ""} sur chaque nouvelle carte`;
-  if (rule.perk === "double") return "Vos tampons comptent double";
+  if (rule.perk === "bonus") return type === "Cashback" ? null : `+${n} tampon${n > 1 ? "s" : ""} offert${n > 1 ? "s" : ""} sur chaque nouvelle carte`;
+  if (rule.perk === "double") return type === "Cashback" ? "Votre cashback compte double" : "Vos tampons comptent double";
   if (rule.perk === "discount") return `−${rule.discount ?? 10} % sur vos achats`;
   if (rule.perk === "custom") return rule.text?.trim() || null;
   return null;
+}
+
+/** Centimes dans la cagnotte d'un client Cashback : achats et crédits de parrainage, moins ce qui a été dépensé. */
+export function balanceOf(memberId: string, events: ActivityEvent[]) {
+  return events.reduce((sum, e) => {
+    if (e.memberId !== memberId || !e.cashback) return sum;
+    return e.kind === "reward" ? sum - e.cashback : sum + e.cashback;
+  }, 0);
+}
+
+/** « 12,50 € » */
+export const euros = (cents: number) => `${(cents / 100).toFixed(2).replace(".", ",")} €`;
+
+/** Parrainage d'un programme Cashback : euros crédités (0–50, 5 par défaut) et taux boosté du filleul (0 = aucun). */
+export function cashbackReferral(design?: Partial<PassDesign>) {
+  return {
+    referrer: clampInt(design?.referrerCredit, 0, 50, 5),
+    referee: clampInt(design?.refereeCredit, 0, 50, 5),
+    boost: clampInt(design?.refereeBoost, 0, 50, 0),
+    boostDays: clampInt(design?.refereeBoostDays, 1, 365, 30),
+  };
 }
 
 export const DEFAULT_DESIGN: PassDesign = {
