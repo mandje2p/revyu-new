@@ -4,11 +4,13 @@ import { isVip, vipRule } from "@/lib/vip";
 
 // Programmes earned on the purchase amount, typed at the counter:
 // - Cashback: a percentage (Program.stampsGoal) goes into the customer's cagnotte, in cents, spent like money;
-// - Points: 10 points per euro, exchanged for a gift at the threshold (Program.stampsGoal points).
+// - Points: points per euro (10 by default, set in the wizard), exchanged for a gift at the threshold (Program.stampsGoal points).
 // Each event's `credit` is in the programme's unit (cents or points).
 // Same rules as the real pass: server/src/lib/fidelite/members.ts.
 
-export const POINTS_PER_EURO = 10;
+/** Points earned per euro spent, set in the wizard (1–100, 10 by default). */
+export const pointsPerEuro = (design?: Partial<PassDesign>) =>
+  typeof design?.pointsPerEuro === "number" && Number.isFinite(design.pointsPerEuro) ? Math.max(1, Math.min(100, Math.round(design.pointsPerEuro))) : 10;
 const DAY = 86_400_000;
 const clamp = (n: unknown, min: number, max: number, fallback: number) =>
   typeof n === "number" && Number.isFinite(n) ? Math.max(min, Math.min(max, Math.round(n))) : fallback;
@@ -81,7 +83,7 @@ export function boostEnd(program: Program, member: Member, now = Date.now()) {
 }
 
 /**
- * What a purchase made `at` earns: the programme's rate (or 10 points per euro), boosted during a
+ * What a purchase made `at` earns: the programme's rate (or its points per euro), boosted during a
  * referred friend's first days, and doubled for a VIP whose perk is « Cashback / Points doublés ».
  * `earn(amount)` turns a purchase in cents into the programme's unit.
  */
@@ -90,7 +92,7 @@ export function earning(program: Program, member: Member, events: ActivityEvent[
   const boosted = Boolean(boost && member.referredBy && member.joinedAt && Date.parse(at) - Date.parse(member.joinedAt) < boost.days * DAY);
   const vipDouble = vipRule(program).perk === "double" && isVip(member, events, program);
   if (program.type === "Points") {
-    const perEuro = POINTS_PER_EURO * (boosted ? 2 : 1) * (vipDouble ? 2 : 1);
+    const perEuro = pointsPerEuro(program.design) * (boosted ? 2 : 1) * (vipDouble ? 2 : 1);
     return { earn: (amount: number) => Math.floor((amount * perEuro) / 100), label: `${perEuro} pts par €`, boosted, vipDouble };
   }
   const rate = (boosted && boost?.rate ? boost.rate : program.stampsGoal) * (vipDouble ? 2 : 1);

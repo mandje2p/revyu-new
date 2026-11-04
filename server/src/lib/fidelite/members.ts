@@ -60,6 +60,8 @@ export type PassDesign = {
   referrerCredit?: number;
   refereeCredit?: number;
   refereeBoost?: number;
+  /** Points : points gagnés par euro dépensé (10 par défaut). */
+  pointsPerEuro?: number;
   /** Points : points du parrain et du filleul, et points doublés du filleul pendant refereeBoostDays jours. */
   referrerPoints?: number;
   refereePoints?: number;

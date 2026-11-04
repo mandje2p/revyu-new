@@ -95,6 +95,12 @@ describe("Nina Fidélité : points", () => {
     expect(earning(p, friend, [], "2026-11-20T10:00:00Z").earn(2450)).toBe(245);
   });
 
+  it("le taux de points par euro se règle dans l'assistant", () => {
+    const p = program({ pointsPerEuro: 5 }, "Points", 250);
+    expect(earning(p, member("julie"), [], "2026-11-03T10:00:00Z")).toMatchObject({ label: "5 pts par €" });
+    expect(earning(p, member("julie"), [], "2026-11-03T10:00:00Z").earn(2450)).toBe(122);
+  });
+
   it("au premier achat du filleul, le parrainage donne des points aux deux", () => {
     const doc = { members: [member("julie"), member("marc", { referredBy: "julie" })], events: [] as ActivityEvent[], programs: [program({ referral: true, referrerPoints: 200, refereePoints: 50 }, "Points", 250)] };
     const result = withReferralBonus(doc, "marc", id, "2026-11-03T10:00:00Z");

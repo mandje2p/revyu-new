@@ -80,6 +80,8 @@ export type PassDesign = {
   refereeCredit?: number;
   /** Cashback programmes: boosted rate (%) for a referred friend's purchases, 0 = off. */
   refereeBoost?: number;
+  /** Points programmes: points earned per euro spent (1–100, default 10). */
+  pointsPerEuro?: number;
   /** Points programmes: points for the sponsor and for the friend (0–1000, default 100). */
   referrerPoints?: number;
   refereePoints?: number;

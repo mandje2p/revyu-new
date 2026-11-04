@@ -21,7 +21,7 @@ import { TiltCard } from "@/components/sites/dashboard/tilt-card";
 import { FlipCard } from "@/components/sites/dashboard/flip-card";
 import { DEFAULT_VIP, vipPerks, vipPerkText, vipRule } from "@/lib/vip";
 import { referralRewards } from "@/lib/referral";
-import { cashbackReferral, isPurchaseProgram, pointsReferral } from "@/lib/purchases";
+import { cashbackReferral, isPurchaseProgram, pointsPerEuro, pointsReferral } from "@/lib/purchases";
 import { TipNote } from "@/components/sites/dashboard/tip-note";
 
 // Full-page loyalty programme wizard, used to create (/programmes/nouveau) and
@@ -57,13 +57,13 @@ const GOAL: Record<ProgramType, { step: string; heading: string; min: number; ma
     help: (n) => `Votre client collecte ${n} tampons — la ${n + 1}e visite est offerte 🎁`,
   },
   Points: {
-    step: "Palier de points",
-    heading: "Choisissez le palier de points",
+    step: "Points et palier",
+    heading: "Réglez vos points",
     min: 50,
     max: 2000,
     initial: 250,
     unit: "points",
-    help: (n) => `À ${n} points (1 € = 10 pts), le client échange ses points contre un cadeau 🎁`,
+    help: (n) => `À ${n} points, le client échange ses points contre un cadeau 🎁`,
   },
   Cashback: {
     step: "Taux de cashback",
@@ -318,7 +318,7 @@ function RewardPicker({ title, text, value, onChange }: { title: string; text: s
 }
 
 /** One amount typed freely (euros or points), kept as text while typing so it can be emptied. */
-function AmountField({ label, value, unit, max, onChange }: { label: string; value: number; unit: string; max: number; onChange: (n: number) => void }) {
+function AmountField({ label, value, unit, max, onChange, min = 0 }: { label: string; value: number; unit: string; max: number; onChange: (n: number) => void; min?: number }) {
   const [text, setText] = useState(String(value));
   useEffect(() => setText((t) => (Number(t || 0) === value ? t : String(value))), [value]);
   return (
@@ -333,7 +333,7 @@ function AmountField({ label, value, unit, max, onChange }: { label: string; val
             const digits = e.target.value.replace(/\D/g, "").slice(0, 4);
             const n = Math.min(max, Number(digits || 0));
             setText(digits === "" ? "" : String(n));
-            onChange(n);
+            onChange(Math.max(min, n));
           }}
           className="min-w-0 flex-1 bg-transparent font-heading text-[22px] outline-none"
         />
@@ -417,7 +417,9 @@ function PointsReferralStep({ design, onChange }: { design: PassDesign; onChange
             <span className="text-[13px] font-semibold">Pendant</span>
             <Choice label="Durée des points doublés" value={ref.boostDays} options={[...new Set([7, 30, 60, ref.boostDays])].sort((a, b) => a - b)} onChange={(v) => onChange({ refereeBoostDays: v })} format={(v) => `${v} j`} />
           </div>
-          <p className="text-[12px] text-ink/60">Pendant {ref.boostDays} jours après son inscription, chaque euro rapporte 20 points au filleul au lieu de 10.</p>
+          <p className="text-[12px] text-ink/60">
+            Pendant {ref.boostDays} jours après son inscription, chaque euro rapporte {pointsPerEuro(design) * 2} points au filleul au lieu de {pointsPerEuro(design)}.
+          </p>
         </div>
       )}
     </>
@@ -629,6 +631,8 @@ function Wizard({ editing }: { editing?: Program }) {
     step === 2
       ? type === "Cashback"
         ? "Pourcentage crédité au client sur chaque achat"
+        : type === "Points"
+          ? "Points gagnés à chaque euro, et palier du cadeau"
         : `Objectif du programme ${type.toLowerCase()}`
       : step === 7 && isPurchaseProgram(type)
         ? `Image ou couleur derrière ${type === "Points" ? "le solde de points" : "la cagnotte"}`
@@ -764,6 +768,16 @@ function Wizard({ editing }: { editing?: Program }) {
                       ))}
                     </div>
                     <p className="mt-[10px] text-[12.5px] leading-[17px] text-ink/60">Part de chaque achat reversée au client dans sa cagnotte. {g.help(goal)}.</p>
+                  </div>
+                )}
+
+                {step === 2 && type === "Points" && (
+                  <div className="mb-[22px] w-full max-w-[340px] text-left">
+                    <AmountField label="Points par euro dépensé" value={pointsPerEuro(design)} unit="pts/€" min={1} max={100} onChange={(n) => set("pointsPerEuro", n)} />
+                    <p className="mt-[8px] px-[2px] text-[12.5px] leading-[17px] text-ink/55">
+                      Nombre de points crédités au client pour chaque euro dépensé. Pour 20 € d’achat : {20 * pointsPerEuro(design)} points.
+                    </p>
+                    <p className="mt-[18px] px-[2px] text-[11px] font-bold tracking-[0.12em] text-ink/48 uppercase">Palier du cadeau</p>
                   </div>
                 )}
 
