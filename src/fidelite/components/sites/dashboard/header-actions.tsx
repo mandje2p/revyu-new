@@ -5,11 +5,14 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import {
   Bell,
+  CalendarClock,
   CalendarPlus,
   Check,
   ChevronRight,
   Clock,
+  Gift,
   LogOut,
+  PauseCircle,
   Plus,
   ScanLine,
   Send,
@@ -20,7 +23,8 @@ import {
   WalletCards,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useDashboard } from "./store";
+import { programMembers, useDashboard } from "./store";
+import { pointRewards } from "@/lib/purchases";
 import { withBase } from "@/lib/base-path";
 import { MAX_BUSINESSES } from "@/lib/features";
 
@@ -29,6 +33,8 @@ import { MAX_BUSINESSES } from "@/lib/features";
 // is dimmed and blurred.
 
 type Menu = "plus" | "bell" | "profile";
+type BellTab = "important" | "todo";
+const DAY = 86_400_000;
 const CLOSED = { width: 152, height: 54 };
 const OPEN_WIDTH = 320;
 const EASE = [0.22, 1, 0.36, 1] as const;
@@ -69,6 +75,7 @@ export function HeaderActions() {
   const router = useRouter();
   const pathname = usePathname();
   const [menu, setMenu] = useState<Menu | null>(null);
+  const [bellTab, setBellTab] = useState<BellTab | null>(null);
 
   useEffect(() => {
     if (!menu) return;
@@ -84,7 +91,11 @@ export function HeaderActions() {
     setMenu(null);
   }
 
-  const toggle = (m: Menu) => setMenu((cur) => (cur === m ? null : m));
+  const toggle = (m: Menu) => {
+    // The bell opens on « Important » whenever something needs attention.
+    if (m === "bell") setBellTab(null);
+    setMenu((cur) => (cur === m ? null : m));
+  };
   const go = (fn: () => void) => {
     setMenu(null);
     fn();
@@ -99,6 +110,38 @@ export function HeaderActions() {
     { label: "Envoyez une notification", done: notifications.length > 0, icon: <Send />, run: () => router.push("/notifications/nouvelle") },
   ];
   const doneCount = todo.filter((t) => t.done).length;
+
+  // What needs the merchant's attention now, worked out from their data.
+  const now = Date.now();
+  const important: { key: string; icon: ReactNode; label: string; run: () => void }[] = [];
+  for (const p of programs) {
+    if (!businesses.some((b) => b.id === p.businessId))
+      important.push({ key: `biz-${p.id}`, icon: <Store />, label: `« ${p.name} » n’est relié à aucun commerce`, run: () => router.push(`/programmes/${p.id}/modifier`) });
+    if (p.status === "En pause") important.push({ key: `pause-${p.id}`, icon: <PauseCircle />, label: `« ${p.name} » est en pause`, run: () => router.push("/dashboard/loyalty") });
+    const members = programMembers(store, p.id);
+    if (p.status !== "En pause" && members.length === 0)
+      important.push({ key: `empty-${p.id}`, icon: <Users />, label: `Aucun client n’a encore rejoint « ${p.name} »`, run: () => router.push("/dashboard/loyalty") });
+    const cheapest = p.type === "Points" ? pointRewards(p)[0]?.cost : undefined;
+    const waiting = members.filter((m) => (p.type === "Tampons" ? store.card(m.id).full : cheapest !== undefined && store.balance(m.id) >= cheapest)).length;
+    if (waiting)
+      important.push({
+        key: `reward-${p.id}`,
+        icon: <Gift />,
+        label: `${waiting} client${waiting > 1 ? "s ont" : " a"} une récompense à récupérer`,
+        run: () => router.push("/dashboard/customers"),
+      });
+  }
+  for (const e of promos) {
+    const end = Date.parse(e.end);
+    if (Date.parse(e.start) <= now && end >= now && end - now < 2 * DAY)
+      important.push({
+        key: `promo-${e.id}`,
+        icon: <CalendarClock />,
+        label: `L’événement « ${e.title} » se termine ${end - now < DAY && new Date(end).getDate() === new Date(now).getDate() ? "aujourd’hui" : "demain"}`,
+        run: () => router.push("/dashboard/loyalty"),
+      });
+  }
+  const tab: BellTab = bellTab ?? (important.length ? "important" : "todo");
   const quickTodo = programs.length === 0 ? 1 : 0;
   const unread = activityCount > seenActivity;
   const initials = (owner.firstName[0] ?? "?").toUpperCase();
@@ -152,7 +195,11 @@ export function HeaderActions() {
               >
                 <Bell className="size-[20px]" />
               </motion.span>
-              {unread && <span className="absolute top-[9px] right-[10px] size-[8px] rounded-full bg-gold ring-2 ring-bordeaux" />}
+              {important.length > 0 ? (
+                <span className="absolute -top-[4px] -right-[4px] flex size-[18px] items-center justify-center rounded-full bg-gold text-[11px] font-bold text-ink">{important.length}</span>
+              ) : (
+                unread && <span className="absolute top-[9px] right-[10px] size-[8px] rounded-full bg-gold ring-2 ring-bordeaux" />
+              )}
             </button>
             <button
               aria-label="Profil"
@@ -205,19 +252,72 @@ export function HeaderActions() {
 
                 {menu === "bell" && (
                   <>
-                    <Section title="À faire" aside={<span className="rounded-full bg-gold/25 px-[8px] py-[1px] text-[11.5px] font-bold text-gold">{doneCount}/{todo.length}</span>}>
-                      {todo.map((t) => (
-                        <Row
-                          key={t.label}
-                          done={t.done}
-                          icon={t.done ? <Check className="text-sage" /> : <Clock className="text-gold" />}
-                          onClick={() => go(t.run)}
-                          aside={<ChevronRight className="size-[15px] text-cream/50" />}
+                    <motion.div
+                      variants={{ hidden: { opacity: 0, y: -6 }, shown: { opacity: 1, y: 0 } }}
+                      className="mt-[4px] mb-[8px] grid grid-cols-2 gap-[4px] rounded-[14px] bg-cream/10 p-[4px]"
+                      role="tablist"
+                    >
+                      {(
+                        [
+                          { value: "important", label: "Important", count: important.length ? String(important.length) : null },
+                          { value: "todo", label: "À faire", count: `${doneCount}/${todo.length}` },
+                        ] as const
+                      ).map((t) => (
+                        <button
+                          key={t.value}
+                          role="tab"
+                          aria-selected={tab === t.value}
+                          onClick={() => setBellTab(t.value)}
+                          className={cn(
+                            "flex h-[34px] items-center justify-center gap-[6px] rounded-[10px] text-[12.5px] font-bold transition-colors",
+                            tab === t.value ? "bg-cream text-bordeaux" : "text-cream/70 hover:text-cream",
+                          )}
                         >
                           {t.label}
-                        </Row>
+                          {t.count && (
+                            <span
+                              className={cn(
+                                "rounded-full px-[6px] py-[0.5px] text-[11px]",
+                                t.value === "important" ? "bg-gold text-ink" : tab === t.value ? "bg-bordeaux/12" : "bg-gold/25 text-gold",
+                              )}
+                            >
+                              {t.count}
+                            </span>
+                          )}
+                        </button>
                       ))}
-                    </Section>
+                    </motion.div>
+                    {tab === "important" ? (
+                      <div className="flex flex-col gap-[6px]">
+                        {important.map((a) => (
+                          <Row key={a.key} icon={<span className="text-gold">{a.icon}</span>} onClick={() => go(a.run)} aside={<ChevronRight className="size-[15px] text-cream/50" />}>
+                            {a.label}
+                          </Row>
+                        ))}
+                        {important.length === 0 && (
+                          <motion.p
+                            variants={{ hidden: { opacity: 0, y: -6 }, shown: { opacity: 1, y: 0 } }}
+                            className="flex items-center gap-[8px] rounded-[13px] bg-cream/10 px-[10px] py-[10px] text-[12.5px] text-cream/70"
+                          >
+                            <Check className="size-[16px] text-sage" /> Rien d’important pour le moment.
+                          </motion.p>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="flex flex-col gap-[6px]">
+                        {todo.map((t) => (
+                          <Row
+                            key={t.label}
+                            done={t.done}
+                            icon={t.done ? <Check className="text-sage" /> : <Clock className="text-gold" />}
+                            onClick={() => go(t.run)}
+                            aside={<ChevronRight className="size-[15px] text-cream/50" />}
+                          >
+                            {t.label}
+                          </Row>
+                        ))}
+                      </div>
+                    )}
                     <Section
                       title="Notifications"
                       aside={
