@@ -165,7 +165,7 @@ function BusinessStats({ business }: { business: Business }) {
 }
 
 export default function BusinessesPage() {
-  const { businesses, business, selectBusiness, openModal } = useDashboard();
+  const { businesses, business, programs, members, selectBusiness, openModal } = useDashboard();
 
   return (
     <>
@@ -232,7 +232,9 @@ export default function BusinessesPage() {
           <Panel className="flex flex-col items-center justify-center gap-[10px] text-center lg:col-span-2">
             <p className="font-heading text-[22px]">Aucun commerce</p>
             <p className="max-w-[340px] text-[13px] text-ink/60">
-              Vos clients, programmes et leur historique sont toujours là. Créez un commerce pour y rattacher vos programmes.
+              {programs.length || members.length
+                ? "Vos clients, programmes et leur historique sont toujours là. Créez un commerce pour y rattacher vos programmes."
+                : "Créez votre commerce : son nom et son adresse s’afficheront sur les cartes de vos clients."}
             </p>
             <button
               onClick={() => openModal("business")}

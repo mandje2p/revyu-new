@@ -7,7 +7,8 @@ import { cn } from "@/lib/utils";
 import { AddressSearch } from "./address-search";
 import { RealQr } from "./qr-mock";
 import { PROGRAM_TYPES, ProgramTypeGuide, TYPE_COLOR } from "./program-type-guide";
-import { useDashboard, type ModalKind, type ProgramType, type PromoKind, type TeamRole } from "./store";
+import Link from "next/link";
+import { useDashboard, type ModalKind, type Program, type ProgramType, type PromoKind, type TeamRole } from "./store";
 import { publicUrl, withBase } from "@/lib/base-path";
 
 export const inputCls =
@@ -111,11 +112,11 @@ const GOAL: Record<ProgramType, { label: string; initial: number; min: number; m
   Points: { label: "Points pour 1 cadeau", initial: 250, min: 10, max: 5000 },
 };
 
-function ProgramForm({ edit }: { edit?: boolean }) {
-  const { addProgram, updateProgram, closeModal, businesses, business, program } = useDashboard();
+function ProgramForm({ edit }: { edit?: Program }) {
+  const { addProgram, updateProgram, closeModal, businesses, business } = useDashboard();
   const [f, setF] = useState(
     edit
-      ? { name: program.name, type: program.type, stampsGoal: program.stampsGoal, businessId: program.businessId, description: program.description, hours: program.hours }
+      ? { name: edit.name, type: edit.type, stampsGoal: edit.stampsGoal, businessId: edit.businessId, description: edit.description, hours: edit.hours }
       : { name: "", type: "Tampons" as ProgramType, stampsGoal: 10, businessId: business?.id ?? "", description: "", hours: "" },
   );
   const [guide, setGuide] = useState(false);
@@ -123,7 +124,7 @@ function ProgramForm({ edit }: { edit?: boolean }) {
   const setType = (type: ProgramType) => setF((cur) => (cur.type === type ? cur : { ...cur, type, stampsGoal: GOAL[type].initial }));
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (edit) updateProgram({ ...program, ...f });
+    if (edit) updateProgram({ ...edit, ...f });
     else addProgram(f);
     closeModal();
   };
@@ -200,37 +201,52 @@ function ProgramForm({ edit }: { edit?: boolean }) {
   );
 }
 
-function DeleteProgram() {
-  const { program, programs, deleteProgram, closeModal, members } = useDashboard();
+function DeleteProgram({ program }: { program: Program }) {
+  const { programs, deleteProgram, closeModal, members } = useDashboard();
   const last = programs.length <= 1;
   const memberCount = members.filter((m) => (m.programId ?? "p1") === program.id).length;
   return (
     <div>
-      {last ? (
-        <p className="text-[14px] text-ink/70">
-          « {program.name} » est votre seul programme. Créez-en un autre avant de le supprimer, ou mettez-le en pause.
-        </p>
-      ) : (
-        <p className="text-[14px] text-ink/70">
-          Le programme <b className="text-ink">« {program.name} »</b> sera supprimé
-          {memberCount ? `, et ses ${memberCount} membres ne pourront plus utiliser leur carte` : ""}. Cette action est définitive.
-        </p>
-      )}
+      <p className="text-[14px] text-ink/70">
+        Le programme <b className="text-ink">« {program.name} »</b> sera supprimé
+        {memberCount ? `, et ses ${memberCount} membres ne pourront plus utiliser leur carte` : ""}. Cette action est définitive.
+      </p>
+      {last && <p className="mt-[8px] text-[13px] text-ink/60">C’est votre seul programme : vous repartirez sans aucun programme.</p>}
       <div className="mt-[18px] flex justify-end gap-[8px]">
         <button onClick={closeModal} className="h-[38px] rounded-[11px] px-[16px] text-[13.76px] font-semibold text-ink/60 hover:text-ink">
-          {last ? "Fermer" : "Annuler"}
+          Annuler
         </button>
-        {!last && (
-          <button
-            onClick={() => {
-              deleteProgram(program.id);
-              closeModal();
-            }}
-            className="h-[38px] rounded-[11px] bg-bordeaux px-[18px] text-[13.76px] font-semibold text-cream hover:bg-bordeaux/90"
-          >
-            Supprimer définitivement
-          </button>
-        )}
+        <button
+          onClick={() => {
+            deleteProgram(program.id);
+            closeModal();
+          }}
+          className="h-[38px] rounded-[11px] bg-bordeaux px-[18px] text-[13.76px] font-semibold text-cream hover:bg-bordeaux/90"
+        >
+          Supprimer définitivement
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** In a programme-based modal while the account has no programme. */
+function NeedsProgram() {
+  const { closeModal } = useDashboard();
+  return (
+    <div>
+      <p className="text-[14px] text-ink/70">Créez d’abord un programme de fidélité.</p>
+      <div className="mt-[18px] flex justify-end gap-[8px]">
+        <button onClick={closeModal} className="h-[38px] rounded-[11px] px-[16px] text-[13.76px] font-semibold text-ink/60 hover:text-ink">
+          Fermer
+        </button>
+        <Link
+          href="/programmes/nouveau"
+          onClick={closeModal}
+          className="flex h-[38px] items-center rounded-[11px] bg-bordeaux px-[18px] text-[13.76px] font-semibold text-cream hover:bg-bordeaux/90"
+        >
+          Créer un programme
+        </Link>
       </div>
     </div>
   );
@@ -276,8 +292,8 @@ const toLocalInput = (d: Date) => {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
 };
 
-function EventForm() {
-  const { program, addPromo, closeModal } = useDashboard();
+function EventForm({ program }: { program: Program }) {
+  const { addPromo, closeModal } = useDashboard();
   const [f, setF] = useState(() => {
     const start = new Date();
     start.setDate(start.getDate() + 1);
@@ -457,8 +473,8 @@ function InviteForm() {
   );
 }
 
-function MemberForm() {
-  const { programs, program, addMember, closeModal } = useDashboard();
+function MemberForm({ program }: { program: Program }) {
+  const { programs, addMember, closeModal } = useDashboard();
   const [f, setF] = useState({ firstName: "", lastName: "", email: "", programId: program.id });
   return (
     <form
@@ -528,7 +544,7 @@ const TITLES: Record<ModalKind, string> = {
 };
 
 export function Modals() {
-  const { modal, closeModal } = useDashboard();
+  const { modal, closeModal, program } = useDashboard();
   useEffect(() => {
     if (!modal) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && closeModal();
@@ -564,14 +580,14 @@ export function Modals() {
             </div>
             {modal.kind === "business" && <BusinessForm />}
             {modal.kind === "program" && <ProgramForm />}
-            {modal.kind === "edit-program" && <ProgramForm edit />}
-            {modal.kind === "delete-program" && <DeleteProgram />}
+            {modal.kind === "edit-program" && (program ? <ProgramForm edit={program} /> : <NeedsProgram />)}
+            {modal.kind === "delete-program" && (program ? <DeleteProgram program={program} /> : <NeedsProgram />)}
             {modal.kind === "delete-business" && <DeleteBusiness />}
-            {modal.kind === "event" && <EventForm />}
+            {modal.kind === "event" && (program ? <EventForm program={program} /> : <NeedsProgram />)}
             {modal.kind === "scanner" && <ScannerInfo />}
             {modal.kind === "invite" && <InviteForm />}
             {modal.kind === "profile" && <ProfileForm />}
-            {modal.kind === "member" && <MemberForm />}
+            {modal.kind === "member" && (program ? <MemberForm program={program} /> : <NeedsProgram />)}
           </motion.div>
         </motion.div>
       )}

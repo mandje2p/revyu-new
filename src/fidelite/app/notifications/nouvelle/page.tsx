@@ -5,7 +5,8 @@ import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { AlertCircle, ChevronDown, ChevronLeft, ChevronRight, Minus, Plus, Smile, X } from "lucide-react";
-import { programMembers, useDashboard, formatDate } from "@/components/sites/dashboard/store";
+import { NoProgram } from "@/components/sites/dashboard/no-program";
+import { programMembers, useDashboard, formatDate, type Program } from "@/components/sites/dashboard/store";
 import { Avatar } from "@/components/sites/dashboard/ui";
 import { cn } from "@/lib/utils";
 import { withBase } from "@/lib/base-path";
@@ -227,11 +228,11 @@ function DatePicker({ value, onChange }: { value: Date; onChange: (d: Date) => v
   );
 }
 
-function Wizard() {
+function Wizard({ selected }: { selected: Program }) {
   const router = useRouter();
   const params = useSearchParams();
   const store = useDashboard();
-  const { programs, program: selected, members, addNotification, recipientCount } = store;
+  const { programs, members, addNotification, recipientCount } = store;
 
   const [step, setStep] = useState<Step>("target");
   const [dir, setDir] = useState(1);
@@ -535,10 +536,22 @@ function Wizard() {
   );
 }
 
+function WizardOrEmpty() {
+  const { program, hydrated } = useDashboard();
+  if (hydrated && !program) {
+    return (
+      <main className="mx-auto flex min-h-dvh max-w-[520px] flex-col justify-center p-[16px]">
+        <NoProgram text="Les notifications s’envoient aux clients d’un programme : créez d’abord votre carte de fidélité." />
+      </main>
+    );
+  }
+  return program ? <Wizard selected={program} /> : null;
+}
+
 export default function NewNotificationPage() {
   return (
     <Suspense>
-      <Wizard />
+      <WizardOrEmpty />
     </Suspense>
   );
 }

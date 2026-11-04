@@ -4,7 +4,8 @@ import Image from "next/image";
 import { useState, type FormEvent } from "react";
 import { Gift, Plus, Search } from "lucide-react";
 import { CameraScanner } from "@/components/sites/dashboard/camera-scanner";
-import { memberCode, programMembers, useDashboard } from "@/components/sites/dashboard/store";
+import { NoProgram } from "@/components/sites/dashboard/no-program";
+import { memberCode, programMembers, useDashboard, type Program } from "@/components/sites/dashboard/store";
 import { Avatar } from "@/components/sites/dashboard/ui";
 import { cn } from "@/lib/utils";
 import { withBase } from "@/lib/base-path";
@@ -12,8 +13,20 @@ import { withBase } from "@/lib/base-path";
 // Counter-side scanner: staff scan the QR code on the customer's card with the
 // camera (or type its code, or pick the customer) and credit a stamp or a reward.
 export default function ScannerPage() {
+  const { program, hydrated } = useDashboard();
+  if (hydrated && !program) {
+    return (
+      <main className="mx-auto flex min-h-dvh max-w-[520px] flex-col justify-center p-[16px]">
+        <NoProgram text="Le scanner crédite les cartes de vos clients : créez d’abord un programme de fidélité." />
+      </main>
+    );
+  }
+  return program ? <Scanner selected={program} /> : null;
+}
+
+function Scanner({ selected }: { selected: Program }) {
   const store = useDashboard();
-  const { programs, program: selected, countFor, card, addEvent, hydrated, members: allMembers, showToast } = store;
+  const { programs, countFor, card, addEvent, hydrated, members: allMembers, showToast } = store;
   const [programId, setProgramId] = useState(selected.id);
   const [code, setCode] = useState("");
   const [memberId, setMemberId] = useState<string | null>(null);
