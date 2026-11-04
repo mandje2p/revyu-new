@@ -302,22 +302,31 @@ function Membres({ program }: { program: Program }) {
 function ProgramTile({ p, businessName, active, members, onSelect }: { p: Program; businessName?: string; active: boolean; members: number; onSelect: () => void }) {
   const [scope, animate] = useAnimate<HTMLButtonElement>();
   const reduceMotion = useReducedMotion();
-  const wasActive = useRef(active);
+  const played = useRef(0);
 
-  useEffect(() => {
-    const became = active && !wasActive.current;
-    wasActive.current = active;
-    if (!became || reduceMotion) return;
+  // Played on every click, even on the card already selected (with a single programme it always is).
+  const play = () => {
+    if (reduceMotion) return;
+    played.current += 1;
     animate(scope.current, { scale: [0.96, 1.03, 1] }, { type: "spring", stiffness: 420, damping: 14 });
     animate("[data-pass]", { y: [46, -6, 0], rotate: [-4, 2, 0] }, { duration: 0.6, ease: "easeOut" });
     animate("[data-shine]", { x: ["-120%", "220%"], opacity: [0, 0.9, 0] }, { delay: 0.25, duration: 0.7, ease: "easeInOut" });
+    if (active) animate("[data-check]", { scale: [0.6, 1.35, 1] }, { delay: 0.15, type: "spring", stiffness: 500, damping: 15 });
+  };
+
+  // The check is mounted when the card becomes active: pop it in.
+  useEffect(() => {
+    if (!active || !played.current || reduceMotion) return;
     animate("[data-check]", { scale: [0, 1.35, 1], rotate: [-90, 0] }, { delay: 0.15, type: "spring", stiffness: 500, damping: 15 });
-  }, [active, animate, scope, reduceMotion]);
+  }, [active, animate, reduceMotion]);
 
   return (
     <button
       ref={scope}
-      onClick={onSelect}
+      onClick={() => {
+        play();
+        onSelect();
+      }}
       className={cn(
         "shrink-0 overflow-hidden rounded-[16px] bg-tile text-left ring-2 transition-[opacity,box-shadow]",
         active ? "ring-bordeaux" : "opacity-80 ring-transparent hover:opacity-100",

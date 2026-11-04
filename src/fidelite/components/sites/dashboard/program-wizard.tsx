@@ -1,6 +1,6 @@
 "use client";
 
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion, useAnimate, useReducedMotion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Check, ChevronDown, CircleHelp, ImageUp, Minus, Plus, Repeat, Trash2, Wand2, X } from "lucide-react";
@@ -654,7 +654,16 @@ function Wizard({ editing }: { editing?: Program }) {
     pills.current?.querySelector<HTMLElement>(`[data-step="${step}"]`)?.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
   }, [step]);
 
-  const pickType = (t: ProgramType) => {
+  // Picking a type: the preview card spins round to show its new face over a halo of the type's colour.
+  const [cardScope, animateCard] = useAnimate<HTMLDivElement>();
+  const pickType = (t: ProgramType, button?: HTMLElement) => {
+    if (!reduceMotion) {
+      if (button) animateCard(button, { scale: [0.9, 1.08, 1] }, { type: "spring", stiffness: 500, damping: 14 });
+      if (t !== type && cardScope.current) {
+        animateCard("[data-spin]", { rotateY: [0, 360], scale: [1, 0.86, 1] }, { duration: 0.85, ease: [0.22, 1, 0.36, 1] });
+        animateCard("[data-halo]", { opacity: [0, 0.75, 0], scale: [0.6, 1.25, 1.4] }, { duration: 0.9, ease: "easeOut" });
+      }
+    }
     setType(t);
     setGoal(GOAL[t].initial);
     // No stamps to offer on a Cashback, Points or Réduction card: its VIP perk becomes the doubled advantage.
@@ -727,7 +736,7 @@ function Wizard({ editing }: { editing?: Program }) {
                         <button
                           key={t}
                           type="button"
-                          onClick={() => pickType(t)}
+                          onClick={(e) => pickType(t, e.currentTarget)}
                           className={cn(
                             "flex h-[46px] items-center justify-center gap-[7px] rounded-full text-[14.5px] font-semibold transition-colors",
                             type === t ? "bg-bordeaux text-cream" : "bg-card2 text-ink/65 hover:bg-tile",
@@ -1178,9 +1187,18 @@ function Wizard({ editing }: { editing?: Program }) {
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
               >
-                <TiltCard>
-                  <FlipCard back={back} front={<DesignedPass c={shown} view={view} />} rear={<DesignedPassBack c={shown} address={address} />} />
-                </TiltCard>
+                <div ref={cardScope} className="relative [perspective:1200px]">
+                  <span
+                    data-halo
+                    className="pointer-events-none absolute inset-[-30px] rounded-full opacity-0 blur-[40px]"
+                    style={{ background: TYPE_COLOR[type] }}
+                  />
+                  <div data-spin className="relative">
+                    <TiltCard>
+                      <FlipCard back={back} front={<DesignedPass c={shown} view={view} />} rear={<DesignedPassBack c={shown} address={address} />} />
+                    </TiltCard>
+                  </div>
+                </div>
               </motion.div>
             </AnimatePresence>
             </motion.div>
