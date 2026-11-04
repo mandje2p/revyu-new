@@ -93,7 +93,7 @@ export function HeaderActions() {
 
   const todo = [
     { label: "Ajoutez votre commerce", done: businesses.length > 0, icon: <Store />, run: () => router.push("/dashboard/businesses") },
-    { label: "Créez votre programme de fidélité", done: programs.length > 0, icon: <WalletCards />, run: () => router.push("/programmes/nouveau") },
+    { label: "Créez votre carte de fidélité", done: programs.length > 0, icon: <WalletCards />, run: () => router.push("/programmes/nouveau") },
     { label: "Invitez votre équipe", done: team.length > 0, icon: <Users />, run: () => openModal("invite") },
     { label: "Scannez votre première visite", done: events.some((e) => e.kind === "visit"), icon: <ScanLine />, run: () => openModal("scanner") },
     { label: "Créez un événement", done: promos.length > 0, icon: <CalendarPlus />, run: () => router.push("/dashboard/loyalty") },
@@ -203,7 +203,7 @@ export function HeaderActions() {
                         )
                       }
                     >
-                      Créer un programme
+                      Créer une carte
                     </Row>
                     <Row icon={<Send />} onClick={() => go(() => router.push("/notifications/nouvelle"))}>
                       Envoyer une notification

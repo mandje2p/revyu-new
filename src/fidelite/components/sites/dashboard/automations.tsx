@@ -420,7 +420,7 @@ export function AutomationsTab({ switcher, initialKey }: { switcher: React.React
         </>
       ) : (
         <Panel className="flex items-center justify-center text-center text-[13px] text-ink/60 lg:col-span-2">
-          Créez un programme de fidélité pour configurer des notifications automatiques.
+          Créez une carte de fidélité pour configurer des notifications automatiques.
         </Panel>
       )}
     </div>

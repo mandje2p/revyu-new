@@ -385,7 +385,7 @@ export default function LoyaltyPage() {
         title="Programmes"
         action={
           <WhiteButton icon={<Plus className="size-[14px]" />} onClick={() => router.push("/programmes/nouveau")}>
-            Créer un programme
+            Créer une carte
           </WhiteButton>
         }
       />

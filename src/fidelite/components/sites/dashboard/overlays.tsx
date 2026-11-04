@@ -182,7 +182,7 @@ function ProgramForm({ edit }: { edit?: Program }) {
         <input className={inputCls} value={f.hours} onChange={(e) => setF({ ...f, hours: e.target.value })} placeholder="Ex. Lun–Sam 8h–19h" />
       </FormField>
       <SubmitRow
-        label={edit ? "Enregistrer" : "Créer le programme"}
+        label={edit ? "Enregistrer" : "Créer la carte"}
         disabled={!f.name.trim() || f.stampsGoal < GOAL[f.type].min || f.stampsGoal > GOAL[f.type].max}
       />
       <AnimatePresence>
@@ -245,7 +245,7 @@ function NeedsProgram() {
           onClick={closeModal}
           className="flex h-[38px] items-center rounded-[11px] bg-bordeaux px-[18px] text-[13.76px] font-semibold text-cream hover:bg-bordeaux/90"
         >
-          Créer un programme
+          Créer une carte
         </Link>
       </div>
     </div>
@@ -550,7 +550,7 @@ function ProfileForm() {
 }
 
 const TITLES: Record<ModalKind, string> = {
-  program: "Nouveau programme",
+  program: "Nouvelle carte",
   business: "Nouveau commerce",
   "edit-program": "Modifier le programme",
   "delete-program": "Supprimer le programme ?",
