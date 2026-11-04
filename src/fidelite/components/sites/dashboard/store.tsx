@@ -3,10 +3,8 @@
 import { usePathname } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
-  business as seedBusiness,
   members as seedMembers,
   notifications as seedNotifications,
-  program as seedProgram,
   OWNER_FIRST_NAME,
   type Member,
   type Notification,
@@ -177,16 +175,16 @@ type Data = {
 
 export type ModalKind = "program" | "business" | "edit-program" | "delete-program" | "delete-business" | "event" | "scanner" | "invite" | "profile" | "member";
 
-// Shape of an empty dashboard, shown until the account's data arrives from Nina's server
-// (which creates each account's real starting data). No sample customers.
+// Shape of an empty dashboard, shown until the account's data arrives from Nina's server.
+// A new account starts with no business, no programme and no customers.
 const SEED: Data = {
-  businesses: [{ id: "b1", ...seedBusiness, name: "", address: "", city: "" }],
-  programs: [{ id: "p1", ...seedProgram, name: "", passId: "", type: "Tampons", status: "Actif" as const, businessId: "b1" }],
+  businesses: [],
+  programs: [],
   members: [],
   notifications: [],
   events: [],
-  selectedBusinessId: "b1",
-  selectedProgramId: "p1",
+  selectedBusinessId: "",
+  selectedProgramId: "",
   promos: [],
   team: [],
   owner: { firstName: "", email: "" },
@@ -204,7 +202,8 @@ type Store = Data & {
   hydrated: boolean;
   /** Selected business; undefined once every business has been deleted. */
   business: Business | undefined;
-  program: Program;
+  /** Selected programme; undefined once every programme is deleted. */
+  program: Program | undefined;
   selectBusiness: (id: string) => void;
   selectProgram: (id: string) => void;
   addBusiness: (b: Omit<Business, "id">) => void;
@@ -455,10 +454,10 @@ export function DashboardStoreProvider({ children }: { children: ReactNode }) {
       },
       deleteProgram: (id) => {
         const target = data.programs.find((p) => p.id === id);
-        if (!target || data.programs.length <= 1) return;
+        if (!target) return;
         setData((d) => {
           const programs = d.programs.filter((p) => p.id !== id);
-          return { ...d, programs, selectedProgramId: d.selectedProgramId === id ? programs[0].id : d.selectedProgramId };
+          return { ...d, programs, selectedProgramId: d.selectedProgramId === id ? (programs[0]?.id ?? "") : d.selectedProgramId };
         });
         showToast(`Programme « ${target.name} » supprimé`);
       },

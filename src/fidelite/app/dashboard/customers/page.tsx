@@ -152,12 +152,14 @@ export default function CustomersPage() {
             ))}
             {list.length === 0 && <p className="py-6 text-center text-[13px] text-ink/60">Aucun client trouvé</p>}
           </div>
+          {program && (
           <button
             onClick={() => addTestMembers(5, program.id)}
             className="mt-[10px] flex w-full items-center justify-center gap-[6px] rounded-[14px] border border-dashed border-ink/25 py-[9px] text-[12.5px] font-semibold text-ink/65 hover:border-bordeaux/50 hover:text-bordeaux"
           >
             <FlaskConical className="size-[14px]" /> Ajouter 5 clients de test à « {program.name} »
           </button>
+          )}
         </Panel>
 
         {m ? (
@@ -261,7 +263,7 @@ export default function CustomersPage() {
           <p className="text-[12.5px] leading-[17px] text-ink/60">
             Enregistrez un passage ou une récompense pour ce client, comme si sa carte avait été scannée.
           </p>
-          <p className="mt-[14px] mb-[8px] text-[13px] font-medium text-ink/60">{program.name}</p>
+          {program && <p className="mt-[14px] mb-[8px] text-[13px] font-medium text-ink/60">{program.name}</p>}
           <div className="rounded-[16px] bg-card2 p-[10px]">
             <Segmented
               className="mb-[10px] bg-tile/60"

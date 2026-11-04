@@ -1,7 +1,6 @@
 import { randomBytes } from "crypto";
 import { query, queryOne, type SqlWriteResult } from "../db.js";
-import { businessNameOf } from "../gainDelivery.js";
-import type { FideliteData, Member, Program } from "./members.js";
+import type { FideliteData, Member } from "./members.js";
 
 // Données de Nina Fidélité : un document JSON par compte Nina (table fidelite_docs), comme le fichier
 // data/nina.json du projet d'origine. Chaque enregistrement augmente `rev` ; un enregistrement fait
@@ -69,31 +68,16 @@ export async function orgOfRef(ref: string): Promise<string | null> {
 
 export const newPassId = () => randomBytes(4).toString("hex").toUpperCase();
 
-/**
- * Document de départ d'un compte : son commerce (nom de la page Entreprise de Nina), un programme
- * à tampons prêt à distribuer et aucun client. Pas de données d'exemple.
- */
-export async function initialData(orgId: string, owner: { firstName: string; email: string }): Promise<FideliteData> {
-  const name = (await businessNameOf(orgId)) ?? "Mon commerce";
-  const program: Program = {
-    id: "p1",
-    name: "Carte de fidélité",
-    type: "Tampons",
-    status: "Actif",
-    passId: newPassId(),
-    description: `Carte de fidélité ${name}`,
-    hours: "",
-    stampsGoal: 10,
-    businessId: "b1",
-  };
+/** Document de départ d'un compte : aucun commerce, aucun programme, aucun client. Le commerçant crée les siens. */
+export function initialData(owner: { firstName: string; email: string }): FideliteData {
   return {
-    businesses: [{ id: "b1", name, category: "Commerce", address: "", city: "", country: "France" }],
-    programs: [program],
+    businesses: [],
+    programs: [],
     members: [] as Member[],
     notifications: [],
     events: [],
-    selectedBusinessId: "b1",
-    selectedProgramId: "p1",
+    selectedBusinessId: "",
+    selectedProgramId: "",
     promos: [],
     team: [],
     owner,
@@ -105,7 +89,7 @@ export async function initialData(orgId: string, owner: { firstName: string; ema
 export async function readOrCreateDoc(orgId: string, owner: { firstName: string; email: string }): Promise<Doc> {
   const doc = await readDoc(orgId);
   if (doc.data) return doc;
-  await writeDoc(orgId, await initialData(orgId, owner), 0);
+  await writeDoc(orgId, initialData(owner), 0);
   return readDoc(orgId);
 }
 
