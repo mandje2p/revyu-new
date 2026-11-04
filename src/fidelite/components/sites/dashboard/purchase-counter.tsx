@@ -5,7 +5,7 @@ import { Euro, Gift, Wallet } from "lucide-react";
 import type { Member } from "./data";
 import { useDashboard, type Program } from "./store";
 import { Segmented } from "./ui";
-import { balanceName, boostEnd, earning, euros, formatCredit, parseEuros } from "@/lib/purchases";
+import { balanceName, boostEnd, earning, euros, formatCredit, parseEuros, pointRewards } from "@/lib/purchases";
 import { cn } from "@/lib/utils";
 
 // Counter actions for a Cashback or Points programme (scanner page and customer page): type the
@@ -17,7 +17,7 @@ export function PurchaseCounter({ member, program, className }: { member: Member
   const [amount, setAmount] = useState("");
   const paused = program.status === "En pause";
   const held = balance(member.id);
-  const goal = program.stampsGoal;
+  const rewards = points ? pointRewards(program) : [];
   const cents = parseEuros(amount);
   const { earn, label, boosted, vipDouble } = earning(program, member, events, new Date().toISOString());
   const boostUntil = boosted ? boostEnd(program, member) : null;
@@ -27,10 +27,7 @@ export function PurchaseCounter({ member, program, className }: { member: Member
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (paused) return;
-    if (mode === "spend" && points) {
-      if (held >= goal) spendBalance(member.id, goal);
-      return;
-    }
+    if (mode === "spend" && points) return;
     if (!cents || tooMuch) return;
     if (mode === "purchase") addPurchase(member.id, cents);
     else spendBalance(member.id, cents);
@@ -70,19 +67,33 @@ export function PurchaseCounter({ member, program, className }: { member: Member
 
       <form onSubmit={submit}>
         {mode === "spend" && points ? (
-          <div className="rounded-[14px] bg-cream p-[12px]">
-            <div className="mb-[8px] flex items-baseline justify-between text-[13px] font-semibold">
-              <span>Palier du cadeau</span>
-              <span>
-                {Math.min(held, goal).toLocaleString("fr-FR")} / {unit(goal)}
-              </span>
-            </div>
-            <div className="h-[8px] overflow-hidden rounded-full bg-tile">
-              <div className="h-full rounded-full bg-gold transition-[width]" style={{ width: `${Math.min(100, (held / goal) * 100)}%` }} />
-            </div>
-            <p className={cn("mt-[8px] text-[12.5px]", held >= goal ? "font-semibold text-olive-dark" : "text-ink/60")}>
-              {held >= goal ? "Palier atteint 🎁 — le cadeau peut être offert." : `Encore ${unit(goal - held)} avant le cadeau.`}
-            </p>
+          <div className="flex flex-col gap-[6px]">
+            {rewards.map((r) => {
+              const ready = held >= r.cost;
+              return (
+                <div key={r.id} className="rounded-[14px] bg-cream p-[10px]">
+                  <div className="flex items-center gap-[10px]">
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[14px] font-semibold">{r.name}</span>
+                      <span className={cn("block text-[12px]", ready ? "font-semibold text-olive-dark" : "text-ink/55")}>
+                        {ready ? `${unit(r.cost)} · disponible 🎁` : `${unit(r.cost)} · encore ${unit(r.cost - held)}`}
+                      </span>
+                    </span>
+                    <button
+                      type="button"
+                      disabled={paused || !ready}
+                      onClick={() => spendBalance(member.id, r.cost, r.name)}
+                      className="flex h-[38px] shrink-0 items-center gap-[6px] rounded-[12px] bg-gold px-[12px] text-[13px] font-semibold text-ink disabled:bg-ink/15 disabled:text-ink/45"
+                    >
+                      <Gift className="size-[15px]" /> Échanger
+                    </button>
+                  </div>
+                  <div className="mt-[8px] h-[5px] overflow-hidden rounded-full bg-tile">
+                    <div className="h-full rounded-full bg-gold transition-[width]" style={{ width: `${Math.min(100, (held / r.cost) * 100)}%` }} />
+                  </div>
+                </div>
+              );
+            })}
           </div>
         ) : (
           <>
@@ -113,22 +124,22 @@ export function PurchaseCounter({ member, program, className }: { member: Member
             </p>
           </>
         )}
+        {!(mode === "spend" && points) && (
         <button
-          disabled={paused || (mode === "spend" && points ? held < goal : !cents || tooMuch)}
+          disabled={paused || !cents || tooMuch}
           className={cn(
             "mt-[6px] flex h-[48px] w-full items-center justify-center gap-[6px] rounded-[14px] text-[15px] font-semibold disabled:bg-ink/15 disabled:text-ink/45",
             mode === "purchase" ? "bg-bordeaux text-cream" : "bg-gold text-ink",
           )}
         >
-          {mode === "purchase" ? <Euro className="size-[17px]" /> : points ? <Gift className="size-[17px]" /> : <Wallet className="size-[17px]" />}
+          {mode === "purchase" ? <Euro className="size-[17px]" /> : <Wallet className="size-[17px]" />}
           {mode === "purchase"
             ? "Enregistrer l’achat"
-            : points
-              ? `Échanger ${unit(goal)} contre le cadeau`
-              : cents
+            : cents
                 ? `Utiliser ${euros(Math.min(cents, held))}`
                 : "Utiliser la cagnotte"}
         </button>
+        )}
       </form>
     </div>
   );

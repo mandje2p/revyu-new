@@ -3,7 +3,7 @@ import { PKPass } from "passkit-generator";
 import sharp from "sharp";
 import { query, queryOne } from "../db.js";
 import { PRIMARY_APP_ORIGIN } from "../mailer.js";
-import { balanceOf, cardOf, euros, isVip, points, vipPerkText, vipRule, DEFAULT_DESIGN, inkOn, memberCode, type ActivityEvent, type Business, type FideliteData, type Member, type PassDesign, type Program } from "./members.js";
+import { balanceOf, cardOf, euros, isVip, pointRewardsOf, points, vipPerkText, vipRule, DEFAULT_DESIGN, inkOn, memberCode, type ActivityEvent, type Business, type FideliteData, type Member, type PassDesign, type Program } from "./members.js";
 import { NINA_HEAD_PNG_BASE64 } from "./ninaHead.js";
 import { NINA_FIDELITE_LOGO_PNG_BASE64 } from "./ninaLogo.js";
 import { STAMP_ICON_SVG } from "./stampIcons.js";
@@ -147,7 +147,13 @@ async function stripImage(program: Program, design: PassDesign, stamps: number, 
     }).join("");
   } else {
     const big = program.type === "Points" ? points(balance) : program.type === "Cashback" ? euros(balance) : `−${program.stampsGoal} %`;
-    const small = program.type === "Points" ? `Prochain palier : ${program.stampsGoal} pts` : program.type === "Cashback" ? `${program.stampsGoal} % de chaque achat` : "sur chaque achat";
+    const nextGift = program.type === "Points" ? (pointRewardsOf(program).find((r) => r.cost > balance) ?? null) : null;
+    const small =
+      program.type === "Points"
+        ? nextGift
+          ? `Prochain cadeau : ${nextGift.name} à ${points(nextGift.cost)}`
+          : "Tous les cadeaux sont disponibles"
+        : program.type === "Cashback" ? `${program.stampsGoal} % de chaque achat` : "sur chaque achat";
     content = `<text x="48" y="140" font-family="Helvetica Neue, Helvetica, Arial" font-weight="700" font-size="86" fill="${bandInk}">${esc(big)}</text>
       <text x="50" y="190" font-family="Helvetica Neue, Helvetica, Arial" font-weight="600" font-size="30" fill="${bandInk}" fill-opacity="0.8">${esc(small)}</text>`;
   }
@@ -273,6 +279,10 @@ export async function buildPass(found: Found, origin: string) {
             ]
           : []),
         ...(design.referral && program.passId ? [referralField(origin, program.passId, member.id)] : []),
+        // Points : chaque cadeau et son coût.
+        ...(program.type === "Points"
+          ? [{ key: "rewards", label: "Récompenses", value: pointRewardsOf(program).map((r) => `${r.name} : ${points(r.cost)}`).join("\n") }]
+          : []),
         { key: "code", label: "Code carte", value: code },
         ...(design.back?.thanks ? [{ key: "thanks", label: "Merci", value: design.back.thanks }] : []),
         { key: "by", label: "Propulsé par", value: "Nina Fidélité" },

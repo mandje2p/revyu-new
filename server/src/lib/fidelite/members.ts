@@ -25,7 +25,7 @@ export type Member = {
  * Programmes Cashback et Points : un "visit" est un achat (`amount`, en centimes) qui ajoute `credit` au solde
  * (centimes de cagnotte, ou points), un "bonus" ajoute `credit` (parrainage), un "reward" le dépense.
  */
-export type ActivityEvent = { id: string; memberId: string; kind: "visit" | "reward" | "bonus"; at: string; amount?: number; credit?: number };
+export type ActivityEvent = { id: string; memberId: string; kind: "visit" | "reward" | "bonus"; at: string; amount?: number; credit?: number; label?: string };
 /** Étape « Statut VIP » de l'assistant (même forme que dans le navigateur). */
 export type VipSettings = {
   enabled: boolean;
@@ -62,6 +62,8 @@ export type PassDesign = {
   refereeBoost?: number;
   /** Points : points gagnés par euro dépensé (10 par défaut). */
   pointsPerEuro?: number;
+  /** Points : cadeaux et leur coût en points. */
+  pointRewards?: { id: string; name: string; cost: number }[];
   /** Points : points du parrain et du filleul, et points doublés du filleul pendant refereeBoostDays jours. */
   referrerPoints?: number;
   refereePoints?: number;
@@ -176,6 +178,12 @@ export function balanceOf(memberId: string, events: ActivityEvent[]) {
 export const euros = (cents: number) => `${(cents / 100).toFixed(2).replace(".", ",")} €`;
 /** « 1 250 pts » */
 export const points = (n: number) => `${n.toLocaleString("fr-FR")} pts`;
+
+/** Cadeaux d'un programme Points, du moins cher au plus cher (avant l'étape : un cadeau au palier). */
+export function pointRewardsOf(program: { stampsGoal: number; design?: Partial<PassDesign> }) {
+  const list = (program.design?.pointRewards ?? []).filter((r) => r && r.cost > 0).map((r) => ({ ...r, name: r.name?.trim() || "Cadeau" }));
+  return (list.length ? list : [{ id: "r1", name: "Cadeau", cost: program.stampsGoal }]).sort((a, b) => a.cost - b.cost);
+}
 
 /** Parrainage d'un programme Points : points crédités (0–1000, 100 par défaut) et points doublés du filleul. */
 export function pointsReferral(design?: Partial<PassDesign>) {

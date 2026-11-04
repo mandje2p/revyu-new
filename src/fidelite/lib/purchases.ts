@@ -1,5 +1,5 @@
 import type { Member } from "@/components/sites/dashboard/data";
-import type { ActivityEvent, PassDesign, Program, ProgramType } from "@/components/sites/dashboard/store";
+import type { ActivityEvent, PassDesign, PointReward, Program, ProgramType } from "@/components/sites/dashboard/store";
 import { isVip, vipRule } from "@/lib/vip";
 
 // Programmes earned on the purchase amount, typed at the counter:
@@ -30,6 +30,12 @@ export const balanceName = (type: ProgramType) => (type === "Points" ? "Points" 
 export function parseEuros(text: string): number | null {
   const n = Number(text.replace(/\s|€/g, "").replace(",", "."));
   return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : null;
+}
+
+/** Gifts of a Points programme, cheapest first; programmes made before the step have one gift at stampsGoal. */
+export function pointRewards(program: Pick<Program, "stampsGoal" | "design">): PointReward[] {
+  const list = (program.design?.pointRewards ?? []).filter((r) => r && r.cost > 0).map((r) => ({ ...r, name: r.name.trim() || "Cadeau" }));
+  return (list.length ? list : [{ id: "r1", name: "Cadeau", cost: program.stampsGoal }]).sort((a, b) => a.cost - b.cost);
 }
 
 /** Cashback referral settings: euros for both (0–50, 5 by default) and the friend's boosted rate. */
@@ -112,7 +118,7 @@ export function eventLabel(e: ActivityEvent, type: ProgramType = "Tampons"): { i
   const unit = (n: number) => formatCredit(type, n);
   if (e.kind === "visit" && e.amount) return { icon: "🛍️", title: `Achat de ${euros(e.amount)}`, detail: `+${unit(e.credit ?? 0)}` };
   if (e.kind === "bonus" && e.credit) return { icon: "🎁", title: type === "Points" ? "Points de parrainage" : "Crédit parrainage", detail: `+${unit(e.credit)}` };
-  if (e.kind === "reward" && e.credit) return type === "Points" ? { icon: "🎁", title: "Cadeau échangé", detail: `−${unit(e.credit)}` } : { icon: "💶", title: "Cagnotte utilisée", detail: `−${unit(e.credit)}` };
+  if (e.kind === "reward" && e.credit) return type === "Points" ? { icon: "🎁", title: `${e.label || "Cadeau"} échangé`, detail: `−${unit(e.credit)}` } : { icon: "💶", title: "Cagnotte utilisée", detail: `−${unit(e.credit)}` };
   if (e.kind === "visit") return { icon: "☕", title: "Passage" };
   if (e.kind === "bonus") return { icon: "⭐", title: "Tampon offert" };
   return { icon: "🎁", title: "Récompense utilisée" };

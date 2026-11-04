@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Member } from "@/components/sites/dashboard/data";
 import type { ActivityEvent, PassDesign, Program } from "@/components/sites/dashboard/store";
 import { DEFAULT_DESIGN } from "./pass-design";
-import { balanceOf, cashbackReferral, earning, euros, eventLabel, parseEuros, points, pointsReferral } from "./purchases";
+import { balanceOf, cashbackReferral, earning, euros, eventLabel, parseEuros, pointRewards, points, pointsReferral } from "./purchases";
 import { withReferralBonus } from "./referral";
 
 const member = (id: string, extra: Partial<Member> = {}): Member => ({
@@ -106,6 +106,13 @@ describe("Nina Fidélité : points", () => {
     const result = withReferralBonus(doc, "marc", id, "2026-11-03T10:00:00Z");
     expect(result).toMatchObject({ referee: 50, referrer: 200, purchase: true });
     expect(balanceOf("julie", result!.doc.events)).toBe(200);
+  });
+
+  it("les récompenses sont triées par coût ; un ancien programme a un seul cadeau au palier", () => {
+    const p = program({ pointRewards: [{ id: "b", name: "Repas offert", cost: 500 }, { id: "a", name: " ", cost: 100 }] }, "Points", 250);
+    expect(pointRewards(p).map((r) => [r.name, r.cost])).toEqual([["Cadeau", 100], ["Repas offert", 500]]);
+    expect(pointRewards(program({}, "Points", 250))).toEqual([{ id: "r1", name: "Cadeau", cost: 250 }]);
+    expect(eventLabel({ id: "1", memberId: "m", kind: "reward", at: "", credit: 500, label: "Repas offert" }, "Points")).toMatchObject({ title: "Repas offert échangé" });
   });
 
   it("réglages par défaut et libellés", () => {

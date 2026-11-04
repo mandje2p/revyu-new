@@ -82,6 +82,8 @@ export type PassDesign = {
   refereeBoost?: number;
   /** Points programmes: points earned per euro spent (1–100, default 10). */
   pointsPerEuro?: number;
+  /** Points programmes: the gifts and their cost in points (programmes made before: one gift at stampsGoal). */
+  pointRewards?: PointReward[];
   /** Points programmes: points for the sponsor and for the friend (0–1000, default 100). */
   referrerPoints?: number;
   refereePoints?: number;
@@ -136,7 +138,9 @@ export type Program = {
  * Cashback and Points programmes: a "visit" is a purchase (`amount`, in cents) that adds `credit` to
  * the balance (cents of cagnotte, or points), a "bonus" adds `credit` (referral), a "reward" spends it.
  */
-export type ActivityEvent = { id: string; memberId: string; kind: "visit" | "reward" | "bonus"; at: string; amount?: number; credit?: number };
+export type ActivityEvent = { id: string; memberId: string; kind: "visit" | "reward" | "bonus"; at: string; amount?: number; credit?: number; label?: string };
+/** A gift of a Points programme, exchanged for `cost` points. */
+export type PointReward = { id: string; name: string; cost: number };
 
 /** « Statut VIP » step of the wizard: VIP after `visits` visits, with one perk. */
 export type VipSettings = {
@@ -255,8 +259,8 @@ type Store = Data & {
   card: (memberId: string) => { stamps: number; goal: number; full: boolean };
   /** Cashback and Points programmes: records a purchase (cents) and adds what it earns to the balance. */
   addPurchase: (memberId: string, amount: number) => void;
-  /** Spends `amount` of the balance: cents of cagnotte, or the points of a gift (at most what it holds). */
-  spendBalance: (memberId: string, amount: number) => void;
+  /** Spends `amount` of the balance: cents of cagnotte, or the points of a gift named `label` (at most what it holds). */
+  spendBalance: (memberId: string, amount: number, label?: string) => void;
   /** The member's balance: cents of cagnotte, or points. */
   balance: (memberId: string) => number;
   modal: { kind: ModalKind; programId?: string } | null;
@@ -623,7 +627,7 @@ export function DashboardStoreProvider({ children }: { children: ReactNode }) {
         }
         showToast(msg);
       },
-      spendBalance: (memberId, amount) => {
+      spendBalance: (memberId, amount, label) => {
         const m = data.members.find((x) => x.id === memberId);
         const program = m && data.programs.find((p) => p.id === (m.programId ?? "p1"));
         if (!program) return;
@@ -636,10 +640,10 @@ export function DashboardStoreProvider({ children }: { children: ReactNode }) {
           return;
         }
         const at = new Date().toISOString();
-        setData((d) => ({ ...d, events: [...d.events, { id: uid("e"), memberId, kind: "reward", at, credit: spent }] }));
+        setData((d) => ({ ...d, events: [...d.events, { id: uid("e"), memberId, kind: "reward", at, credit: spent, ...(label ? { label } : {}) }] }));
         showToast(
           points
-            ? `Cadeau échangé 🎁 — reste ${formatCredit("Points", available - spent)}`
+            ? `${label || "Cadeau"} échangé 🎁 — reste ${formatCredit("Points", available - spent)}`
             : `${euros(spent)} utilisés — reste ${euros(available - spent)} dans la cagnotte`,
         );
       },

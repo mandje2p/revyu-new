@@ -12,7 +12,7 @@ import {
   type WalletView,
 } from "@/components/sites/dashboard/designed-pass";
 import { PROGRAM_TYPES, ProgramTypeGuide, TYPE_COLOR } from "@/components/sites/dashboard/program-type-guide";
-import { useDashboard, type PassDesign, type Program, type ProgramType, type VipSettings } from "@/components/sites/dashboard/store";
+import { useDashboard, type PassDesign, type PointReward, type Program, type ProgramType, type VipSettings } from "@/components/sites/dashboard/store";
 import { cn } from "@/lib/utils";
 import { withBase } from "@/lib/base-path";
 import { LogoEditor, readImage } from "@/components/sites/dashboard/logo-cropper";
@@ -44,7 +44,12 @@ const STEPS = [
   { title: "Contenu verso", heading: "Ajoutez un message au verso", sub: "Horaires, réseaux sociaux et remerciement" },
   { title: "Affiche iOS 27", heading: "Passez en grand format", sub: "L’affichage plein écran des nouveaux iPhone" },
   { title: "Actions rapides", heading: "Ajoutez des actions rapides", sub: "Deux raccourcis sous le pass sur iOS 27" },
+  // Points programmes only; shown right after « Points par euro » (see ORDER).
+  { title: "Récompenses", heading: "Choisissez vos récompenses", sub: "Les lots et leur coût en points" },
 ];
+/** Step indexes in the order they are shown: « Récompenses » (14) comes after the goal step. */
+const ORDER = [0, 1, 2, 14, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13];
+const REWARDS_STEP = 14;
 
 const GOAL: Record<ProgramType, { step: string; heading: string; min: number; max: number; initial: number; unit: string; help: (n: number) => string }> = {
   Tampons: {
@@ -57,8 +62,8 @@ const GOAL: Record<ProgramType, { step: string; heading: string; min: number; ma
     help: (n) => `Votre client collecte ${n} tampons — la ${n + 1}e visite est offerte 🎁`,
   },
   Points: {
-    step: "Points et palier",
-    heading: "Réglez vos points",
+    step: "Points par euro",
+    heading: "Définissez vos points",
     min: 50,
     max: 2000,
     initial: 250,
@@ -343,6 +348,55 @@ function AmountField({ label, value, unit, max, onChange, min = 0 }: { label: st
   );
 }
 
+/** « Récompenses » step of a Points programme: each gift and its cost in points (1 to 6 gifts). */
+function RewardsStep({ rewards, onChange }: { rewards: PointReward[]; onChange: (list: PointReward[]) => void }) {
+  const update = (id: string, patch: Partial<PointReward>) => onChange(rewards.map((r) => (r.id === id ? { ...r, ...patch } : r)));
+  const next = Math.max(0, ...rewards.map((r) => r.cost));
+  return (
+    <div className="flex w-full max-w-[380px] flex-col gap-[10px]">
+      {rewards.map((r, i) => (
+        <div key={r.id} className="grid grid-cols-[1fr_118px_auto] items-end gap-[8px] rounded-[18px] bg-ink/[0.07] p-[10px] text-left">
+          <div className="min-w-0">
+            <Label>Récompense</Label>
+            <input
+              value={r.name}
+              maxLength={40}
+              onChange={(e) => update(r.id, { name: e.target.value })}
+              placeholder={["Café offert", "Dessert offert", "Repas offert", "Cadeau surprise"][i] ?? "Cadeau"}
+              aria-label={`Récompense ${i + 1}`}
+              className="h-[48px] w-full rounded-[14px] bg-cream px-[12px] text-[15px] font-semibold outline-none placeholder:text-ink/35 focus:ring-2 focus:ring-bordeaux/40"
+            />
+          </div>
+          <div className="[&_label]:h-[48px] [&_label]:bg-cream">
+            <AmountField label="Coût" value={r.cost} unit="pts" min={1} max={100000} onChange={(n) => update(r.id, { cost: n })} />
+          </div>
+          <button
+            type="button"
+            aria-label={`Supprimer la récompense ${i + 1}`}
+            disabled={rewards.length <= 1}
+            onClick={() => onChange(rewards.filter((x) => x.id !== r.id))}
+            className="flex size-[48px] items-center justify-center rounded-[14px] bg-cream text-ink/50 hover:text-bordeaux disabled:opacity-35"
+          >
+            <Trash2 className="size-[17px]" />
+          </button>
+        </div>
+      ))}
+      {rewards.length < 6 && (
+        <button
+          type="button"
+          onClick={() => onChange([...rewards, { id: `r${Date.now().toString(36)}`, name: "", cost: next ? next * 2 : 100 }])}
+          className="flex h-[48px] items-center justify-center gap-[8px] rounded-[16px] bg-card2 text-[14.5px] font-semibold hover:bg-tile"
+        >
+          <Plus className="size-[16px]" /> Ajouter une récompense
+        </button>
+      )}
+      <p className="px-[2px] text-left text-[12.5px] leading-[17px] text-ink/55">
+        Au comptoir, le client choisit la récompense à échanger dès qu’il a assez de points. Le coût est retiré de son solde.
+      </p>
+    </div>
+  );
+}
+
 /** « Le parrain reçoit / Le filleul reçoit », side by side, with what it means underneath. */
 function ReferralAmounts({ unit, max, referrer, referee, onReferrer, onReferee, note }: { unit: string; max: number; referrer: number; referee: number; onReferrer: (n: number) => void; onReferee: (n: number) => void; note: string }) {
   return (
@@ -533,12 +587,10 @@ function Wizard({ editing }: { editing?: Program }) {
   // Editing skips the type step, like the source.
   const first = editing ? 1 : 0;
   // A Cashback or Points card has no stamps: its wizard skips the stamp icons step.
-  const skipped = (i: number, t: ProgramType = type) => isPurchaseProgram(t) && i === 8;
-  const near = (from: number, by: 1 | -1) => {
-    let i = from + by;
-    while (skipped(i)) i += by;
-    return i;
-  };
+  // Only a Points programme has the « Récompenses » step.
+  const skipped = (i: number, t: ProgramType = type) => (isPurchaseProgram(t) && i === 8) || (i === REWARDS_STEP && t !== "Points");
+  const visible = () => ORDER.filter((i) => i >= first && !skipped(i));
+  const near = (from: number, by: 1 | -1) => visible()[visible().indexOf(from) + by] ?? from;
   const [step, setStep] = useState(first);
   const [dir, setDir] = useState(1);
   const [type, setType] = useState<ProgramType>(editing?.type ?? "Tampons");
@@ -559,7 +611,7 @@ function Wizard({ editing }: { editing?: Program }) {
 
   const set = <K extends keyof PassDesign>(k: K, v: PassDesign[K]) => setDesign((d) => ({ ...d, [k]: v }));
   const g = GOAL[type];
-  const last = STEPS.length - 1;
+  const last = ORDER[ORDER.length - 1];
   const businessName = business?.name ?? "Mon commerce";
   const address = business?.address || business?.city || "";
   const content = { name, type, goal, businessName, hours, description, design };
@@ -632,7 +684,7 @@ function Wizard({ editing }: { editing?: Program }) {
       ? type === "Cashback"
         ? "Pourcentage crédité au client sur chaque achat"
         : type === "Points"
-          ? "Points gagnés à chaque euro, et palier du cadeau"
+          ? "Points gagnés à chaque euro dépensé"
         : `Objectif du programme ${type.toLowerCase()}`
       : step === 7 && isPurchaseProgram(type)
         ? `Image ou couleur derrière ${type === "Points" ? "le solde de points" : "la cagnotte"}`
@@ -775,13 +827,25 @@ function Wizard({ editing }: { editing?: Program }) {
                   <div className="mb-[22px] w-full max-w-[340px] text-left">
                     <AmountField label="Points par euro dépensé" value={pointsPerEuro(design)} unit="pts/€" min={1} max={100} onChange={(n) => set("pointsPerEuro", n)} />
                     <p className="mt-[8px] px-[2px] text-[12.5px] leading-[17px] text-ink/55">
-                      Nombre de points crédités au client pour chaque euro dépensé. Pour 20 € d’achat : {20 * pointsPerEuro(design)} points.
+                      Nombre de points crédités au client pour chaque euro dépensé (pour 20 € d’achat : {20 * pointsPerEuro(design)} points). Les récompenses à débloquer se
+                      définissent à l’étape suivante.
                     </p>
-                    <p className="mt-[18px] px-[2px] text-[11px] font-bold tracking-[0.12em] text-ink/48 uppercase">Palier du cadeau</p>
                   </div>
                 )}
 
-                {step === 2 && type !== "Cashback" && (
+                {step === REWARDS_STEP && (
+                  <RewardsStep
+                    rewards={design.pointRewards ?? [{ id: "r1", name: "", cost: goal }]}
+                    onChange={(list) => {
+                      set("pointRewards", list);
+                      // The cheapest gift is the programme's threshold (pass « Prochain palier », card complete).
+                      const costs = list.map((r) => r.cost).filter((c) => c > 0);
+                      if (costs.length) setGoal(Math.min(...costs));
+                    }}
+                  />
+                )}
+
+                {step === 2 && type !== "Cashback" && type !== "Points" && (
                   <div className="w-full max-w-[320px] text-center">
                     <p className="font-heading text-[52px] leading-[56px]">
                       <RollingNumber value={goal} />
@@ -791,7 +855,7 @@ function Wizard({ editing }: { editing?: Program }) {
                       type="range"
                       min={g.min}
                       max={g.max}
-                      step={type === "Points" ? 50 : 1}
+                      step={1}
                       value={goal}
                       onChange={(e) => setGoal(Number(e.target.value))}
                       className="mt-[12px] w-full accent-bordeaux"
@@ -1046,7 +1110,7 @@ function Wizard({ editing }: { editing?: Program }) {
         </div>
 
         <div className="mx-auto flex w-full max-w-[340px] gap-[8px]">
-          {step > first && (
+          {visible().indexOf(step) > 0 && (
             <button onClick={() => go(near(step, -1))} className="h-[48px] flex-1 rounded-[16px] bg-card2 text-[15px] font-semibold hover:bg-tile">
               Précédent
             </button>
@@ -1064,7 +1128,7 @@ function Wizard({ editing }: { editing?: Program }) {
 
       <section className="flex min-h-[640px] flex-1 flex-col items-center rounded-[24px] bg-panel px-[16px] py-[20px]">
         <div ref={pills} className="flex w-full max-w-[640px] gap-[6px] overflow-x-auto rounded-full bg-card2 p-[5px] [scrollbar-width:none]">
-          {STEPS.map((s, i) => i < first || skipped(i) ? null : (
+          {visible().map((i, pos) => ({ s: STEPS[i], i, pos })).map(({ s, i, pos }) => (
             <button
               key={s.title}
               data-step={i}
@@ -1076,7 +1140,7 @@ function Wizard({ editing }: { editing?: Program }) {
                 i === step ? "bg-bordeaux text-cream" : "text-ink/60 hover:bg-tile",
               )}
             >
-              <span className={cn("flex size-[20px] items-center justify-center rounded-full text-[10.5px]", i === step ? "bg-cream text-bordeaux" : "bg-tile")}>{i + 1 - (skipped(8) && i > 8 ? 1 : 0)}</span>
+              <span className={cn("flex size-[20px] items-center justify-center rounded-full text-[10.5px]", i === step ? "bg-cream text-bordeaux" : "bg-tile")}>{pos + first + 1}</span>
               {i === 2 ? g.step : s.title}
             </button>
           ))}

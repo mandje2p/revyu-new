@@ -13,7 +13,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { euros, points } from "@/lib/purchases";
+import { euros, pointRewards, points } from "@/lib/purchases";
 import { QrMock, RealQr } from "./qr-mock";
 import { DEFAULT_DESIGN, inkOn, stampLook } from "@/lib/pass-design";
 import type { PassDesign, ProgramType } from "./store";
@@ -222,7 +222,9 @@ function Banner({ c, tall }: { c: PassContent; tall?: boolean }) {
     );
   } else {
     const big = c.type === "Points" ? (c.balance === undefined ? "40 pts" : points(c.balance)) : c.type === "Cashback" ? euros(c.balance ?? 0) : `−${c.goal} %`;
-    const small = c.type === "Points" ? `Prochain palier : ${c.goal} pts` : c.type === "Cashback" ? `${c.goal} % de chaque achat` : "sur chaque achat";
+    const gifts = c.type === "Points" ? pointRewards({ stampsGoal: c.goal, design: c.design }) : [];
+    const nextGift = gifts.find((r) => r.cost > (c.balance ?? 0));
+    const small = c.type === "Points" ? (nextGift ? `Prochain cadeau : ${nextGift.name} à ${points(nextGift.cost)}` : "Tous les cadeaux sont disponibles 🎁") : c.type === "Cashback" ? `${c.goal} % de chaque achat` : "sur chaque achat";
     content = (
       <div style={{ color: bandInk }}>
         <p className="font-heading text-[30px] leading-[34px]">{big}</p>
