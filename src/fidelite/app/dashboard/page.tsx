@@ -3,7 +3,7 @@
 import { eventLabel } from "@/lib/purchases";
 import { useState } from "react";
 import { motion } from "motion/react";
-import { CircleCheck, Coins, Gift, Store, UserPlus, Users, WalletCards } from "lucide-react";
+import { CircleCheck, Gift, Store, UserPlus, Users, WalletCards } from "lucide-react";
 import { useDashboard } from "@/components/sites/dashboard/store";
 import { FlipNumber } from "@/components/sites/dashboard/flip-number";
 import { Greeting } from "@/components/sites/dashboard/greeting";
@@ -71,11 +71,16 @@ export default function DashboardPage() {
   const [now] = useState(() => new Date());
   const { members, businesses, programs, events, countFor, owner, hydrated } = useDashboard();
   const visits = members.reduce((n, m) => n + countFor(m.id, "visit"), 0);
-  const rewards = members.reduce((n, m) => n + countFor(m.id, "reward"), 0);
+  // Sign-ups of the day (and of yesterday, for comparison), by the members' join date.
+  const dayKey = (d: Date) => d.toDateString();
+  const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+  const joinedOn = (day: Date) => members.filter((m) => m.joinedAt && dayKey(new Date(m.joinedAt)) === dayKey(day)).length;
+  const joinedToday = joinedOn(now);
+  const joinedYesterday = joinedOn(yesterday);
   const KPIS = [
     { label: "Membres", value: members.length, sub: `${businesses.length} commerce${businesses.length > 1 ? "s" : ""}`, icon: Users },
     { label: "Visite", value: visits, sub: "Passages enregistrés", icon: Store },
-    { label: "Point émis", value: 0, sub: `${rewards} récompense${rewards > 1 ? "s" : ""}`, icon: Coins },
+    { label: "Inscrits aujourd’hui", value: joinedToday, sub: `${joinedYesterday} hier`, icon: UserPlus },
     { label: "Programme", value: programs.length, sub: "Actifs et brouillons", icon: WalletCards },
   ];
 
