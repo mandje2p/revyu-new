@@ -22,10 +22,10 @@ export type Member = {
 };
 /**
  * "bonus" : tampons offerts (avantages VIP, parrainage) ; ils comptent sur la carte, pas comme des passages.
- * Programmes Cashback : un "visit" est un achat (`amount`, en centimes) qui met `cashback` centimes dans la
- * cagnotte, un "bonus" y met `cashback` centimes (parrainage), un "reward" en dépense `cashback`.
+ * Programmes Cashback et Points : un "visit" est un achat (`amount`, en centimes) qui ajoute `credit` au solde
+ * (centimes de cagnotte, ou points), un "bonus" ajoute `credit` (parrainage), un "reward" le dépense.
  */
-export type ActivityEvent = { id: string; memberId: string; kind: "visit" | "reward" | "bonus"; at: string; amount?: number; cashback?: number };
+export type ActivityEvent = { id: string; memberId: string; kind: "visit" | "reward" | "bonus"; at: string; amount?: number; credit?: number };
 /** Étape « Statut VIP » de l'assistant (même forme que dans le navigateur). */
 export type VipSettings = {
   enabled: boolean;
@@ -60,6 +60,10 @@ export type PassDesign = {
   referrerCredit?: number;
   refereeCredit?: number;
   refereeBoost?: number;
+  /** Points : points du parrain et du filleul, et points doublés du filleul pendant refereeBoostDays jours. */
+  referrerPoints?: number;
+  refereePoints?: number;
+  refereeDoublePoints?: boolean;
   refereeBoostDays?: number;
   back: Record<"phone" | "booking" | "website" | "google" | "facebook" | "instagram" | "linkedin" | "twitter" | "thanks", string>;
 } & Record<string, unknown>;
@@ -122,6 +126,7 @@ export function cardOf(member: Member, events: ActivityEvent[], goal: number) {
 }
 
 const PERKS = ["bonus", "double", "discount", "custom", "none"] as const;
+const noStamps = (type?: ProgramType) => type === "Cashback" || type === "Points";
 const clampInt = (n: unknown, min: number, max: number, fallback: number) =>
   typeof n === "number" && Number.isFinite(n) ? Math.max(min, Math.min(max, Math.round(n))) : fallback;
 
@@ -132,8 +137,8 @@ export function vipRule(p: { type: ProgramType; stampsGoal: number; design?: { v
   return {
     enabled: Boolean(v.enabled),
     visits: clampInt(v.visits, 1, 500, 20),
-    // Une carte Cashback n'a pas de tampons à offrir : l'avantage « tampons offerts » devient le cashback doublé.
-    perk: !(PERKS as readonly string[]).includes(v.perk) ? "none" : p.type === "Cashback" && v.perk === "bonus" ? "double" : v.perk,
+    // Une carte Cashback ou Points n'a pas de tampons à offrir : l'avantage « tampons offerts » devient le gain doublé.
+    perk: !(PERKS as readonly string[]).includes(v.perk) ? "none" : noStamps(p.type) && v.perk === "bonus" ? "double" : v.perk,
     bonusStamps: clampInt(v.bonusStamps, 1, 3, 1),
     discount: clampInt(v.discount, 1, 50, 10),
     text: typeof v.text === "string" ? v.text.slice(0, 80) : "",
@@ -150,23 +155,35 @@ export function isVip(member: Member, events: ActivityEvent[], program: { type: 
 /** Avantage VIP tel qu'il est montré au client (verso de la carte), ou null. */
 export function vipPerkText(rule: VipSettings, type?: ProgramType): string | null {
   const n = rule.bonusStamps ?? 1;
-  if (rule.perk === "bonus") return type === "Cashback" ? null : `+${n} tampon${n > 1 ? "s" : ""} offert${n > 1 ? "s" : ""} sur chaque nouvelle carte`;
-  if (rule.perk === "double") return type === "Cashback" ? "Votre cashback compte double" : "Vos tampons comptent double";
+  if (rule.perk === "bonus") return noStamps(type) ? null : `+${n} tampon${n > 1 ? "s" : ""} offert${n > 1 ? "s" : ""} sur chaque nouvelle carte`;
+  if (rule.perk === "double") return type === "Cashback" ? "Votre cashback compte double" : type === "Points" ? "Vos points comptent double" : "Vos tampons comptent double";
   if (rule.perk === "discount") return `−${rule.discount ?? 10} % sur vos achats`;
   if (rule.perk === "custom") return rule.text?.trim() || null;
   return null;
 }
 
-/** Centimes dans la cagnotte d'un client Cashback : achats et crédits de parrainage, moins ce qui a été dépensé. */
+/** Solde d'un client Cashback (centimes) ou Points (points) : achats et parrainage, moins ce qui a été dépensé ou échangé. */
 export function balanceOf(memberId: string, events: ActivityEvent[]) {
   return events.reduce((sum, e) => {
-    if (e.memberId !== memberId || !e.cashback) return sum;
-    return e.kind === "reward" ? sum - e.cashback : sum + e.cashback;
+    if (e.memberId !== memberId || !e.credit) return sum;
+    return e.kind === "reward" ? sum - e.credit : sum + e.credit;
   }, 0);
 }
 
 /** « 12,50 € » */
 export const euros = (cents: number) => `${(cents / 100).toFixed(2).replace(".", ",")} €`;
+/** « 1 250 pts » */
+export const points = (n: number) => `${n.toLocaleString("fr-FR")} pts`;
+
+/** Parrainage d'un programme Points : points crédités (0–1000, 100 par défaut) et points doublés du filleul. */
+export function pointsReferral(design?: Partial<PassDesign>) {
+  return {
+    referrer: clampInt(design?.referrerPoints, 0, 1000, 100),
+    referee: clampInt(design?.refereePoints, 0, 1000, 100),
+    double: Boolean(design?.refereeDoublePoints),
+    boostDays: clampInt(design?.refereeBoostDays, 1, 365, 30),
+  };
+}
 
 /** Parrainage d'un programme Cashback : euros crédités (0–50, 5 par défaut) et taux boosté du filleul (0 = aucun). */
 export function cashbackReferral(design?: Partial<PassDesign>) {

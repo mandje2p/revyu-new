@@ -40,7 +40,7 @@ import {
   WhiteButton,
 } from "@/components/sites/dashboard/ui";
 import { NoProgram } from "@/components/sites/dashboard/no-program";
-import { euros } from "@/lib/cashback";
+import { balanceName, formatCredit, isPurchaseProgram } from "@/lib/purchases";
 import { cn } from "@/lib/utils";
 
 type Tab = "distribution" | "infos" | "pass" | "membres";
@@ -269,12 +269,12 @@ function Membres({ program }: { program: Program }) {
                   <div className="flex-1">
                     <p className="text-[13px] font-semibold">{m.name}</p>
                     <p className="text-[11.5px] text-ink/48">
-                      {program.type === "Cashback" ? `Cagnotte ${euros(store.balance(m.id))}` : `${stamps} / ${program.stampsGoal} tampons`} · Membre depuis {m.joined}
+                      {isPurchaseProgram(program.type) ? `${balanceName(program.type)} : ${formatCredit(program.type, store.balance(m.id))}` : `${stamps} / ${program.stampsGoal} tampons`} · Membre depuis {m.joined}
                     </p>
                   </div>
                   <Badge>Actif</Badge>
                 </div>
-                {program.type !== "Cashback" && (
+                {!isPurchaseProgram(program.type) && (
                 <div className="mt-[8px] flex gap-[4px] pr-[40px] pl-[34px]">
                   {Array.from({ length: Math.min(program.stampsGoal, 20) }).map((_, i) => (
                     <span key={i} className={cn("h-[5px] flex-1 rounded-full", i < stamps ? "bg-bordeaux" : "bg-tile")} />

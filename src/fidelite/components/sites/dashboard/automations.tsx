@@ -209,11 +209,18 @@ function Editor({ program, spec }: { program: Program; spec: Spec }) {
   );
 }
 
-/** The automations a programme offers: a Cashback card has no stamps to count or card to fill. */
+/**
+ * The automations a programme offers: a Cashback card has no stamps to count or card to fill;
+ * a Points card has no stamps either, but its threshold works like a full card.
+ */
 export function automationsFor(type: Program["type"]): Spec[] {
-  if (type !== "Cashback") return AUTOMATIONS;
-  return AUTOMATIONS.filter((a) => a.key !== "nearReward" && a.key !== "rewardUnlocked").map((a) =>
-    a.key === "newStamp" ? { ...a, name: "Nouvel achat", about: "Remercier le client à chaque achat enregistré." } : a,
+  if (type !== "Cashback" && type !== "Points") return AUTOMATIONS;
+  return AUTOMATIONS.filter((a) => a.key !== "nearReward" && (type === "Points" || a.key !== "rewardUnlocked")).map((a) =>
+    a.key === "newStamp"
+      ? { ...a, name: "Nouvel achat", about: "Remercier le client à chaque achat enregistré." }
+      : a.key === "rewardUnlocked"
+        ? { ...a, name: "Palier atteint", about: "Prévenir le client dès qu’il a assez de points pour son cadeau." }
+        : a,
   );
 }
 

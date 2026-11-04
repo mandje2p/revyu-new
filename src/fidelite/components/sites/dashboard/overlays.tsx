@@ -285,10 +285,16 @@ const PROMO_KINDS: { value: PromoKind; label: string; title: string }[] = [
   { value: "happy", label: "Happy hour", title: "Happy hour" },
   { value: "other", label: "Autre", title: "" },
 ];
-// A Cashback card has no stamps: the same events, in euros.
+// A Cashback or Points card has no stamps: the same events, in euros or in points.
 const CASHBACK_PROMO_KINDS: { value: PromoKind; label: string; title: string }[] = [
   { value: "double", label: "Cashback doublé", title: "Cashback doublé" },
   { value: "gift", label: "Bonus cagnotte", title: "Bonus dans votre cagnotte" },
+  { value: "happy", label: "Happy hour", title: "Happy hour" },
+  { value: "other", label: "Autre", title: "" },
+];
+const POINTS_PROMO_KINDS: { value: PromoKind; label: string; title: string }[] = [
+  { value: "double", label: "Points doublés", title: "Points doublés" },
+  { value: "gift", label: "Points offerts", title: "Des points offerts" },
   { value: "happy", label: "Happy hour", title: "Happy hour" },
   { value: "other", label: "Autre", title: "" },
 ];
@@ -307,7 +313,7 @@ function EventForm({ program }: { program: Program }) {
     start.setHours(9, 0, 0, 0);
     const end = new Date(start);
     end.setHours(19);
-    return { kind: "double" as PromoKind, title: program.type === "Cashback" ? "Cashback doublé" : "Double tampons", start: toLocalInput(start), end: toLocalInput(end), notify: true };
+    return { kind: "double" as PromoKind, title: program.type === "Cashback" ? "Cashback doublé" : program.type === "Points" ? "Points doublés" : "Double tampons", start: toLocalInput(start), end: toLocalInput(end), notify: true };
   });
   const endBeforeStart = new Date(f.end) <= new Date(f.start);
   const submit = (e: FormEvent) => {
@@ -322,7 +328,7 @@ function EventForm({ program }: { program: Program }) {
     <form onSubmit={submit} className="space-y-[10px]">
       <p className="text-[13px] text-ink/60">Pour le programme « {program.name} ».</p>
       <div className="flex flex-wrap gap-[6px]">
-        {(program.type === "Cashback" ? CASHBACK_PROMO_KINDS : PROMO_KINDS).map((k) => (
+        {(program.type === "Cashback" ? CASHBACK_PROMO_KINDS : program.type === "Points" ? POINTS_PROMO_KINDS : PROMO_KINDS).map((k) => (
           <button
             key={k.value}
             type="button"

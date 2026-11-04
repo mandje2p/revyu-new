@@ -12,11 +12,14 @@ export const VIP_PERKS: Record<VipSettings["perk"], string> = {
   none: "Statut seulement",
 };
 
-/** The perks offered for a programme type: no stamps on a Cashback card, « Tampons doublés » doubles the cashback. */
+const noStamps = (type?: Program["type"]) => type === "Cashback" || type === "Points";
+
+/** The perks offered for a programme type: no stamps on a Cashback or Points card, « Tampons doublés » doubles what it earns. */
 export function vipPerks(type: Program["type"]): [VipSettings["perk"], string][] {
+  const double = type === "Cashback" ? "Cashback doublé" : type === "Points" ? "Points doublés" : VIP_PERKS.double;
   return (Object.keys(VIP_PERKS) as VipSettings["perk"][])
-    .filter((perk) => !(type === "Cashback" && perk === "bonus"))
-    .map((perk) => [perk, type === "Cashback" && perk === "double" ? "Cashback doublé" : VIP_PERKS[perk]]);
+    .filter((perk) => !(noStamps(type) && perk === "bonus"))
+    .map((perk) => [perk, perk === "double" ? double : VIP_PERKS[perk]]);
 }
 
 /** Wizard defaults for a new programme: VIP after 2 full cards, +1 stamp on each new card. */
@@ -34,8 +37,8 @@ export function vipRule(p: ProgramLike): VipSettings {
   return {
     enabled: Boolean(v.enabled),
     visits: clamp(v.visits, 1, 500, 20),
-    // A Cashback card has no stamps to offer: the stamp perk becomes double cashback.
-    perk: !(v.perk in VIP_PERKS) ? "none" : p.type === "Cashback" && v.perk === "bonus" ? "double" : v.perk,
+    // A Cashback or Points card has no stamps to offer: the stamp perk becomes double earnings.
+    perk: !(v.perk in VIP_PERKS) ? "none" : noStamps(p.type) && v.perk === "bonus" ? "double" : v.perk,
     bonusStamps: clamp(v.bonusStamps, 1, 3, 1),
     discount: clamp(v.discount, 1, 50, 10),
     text: typeof v.text === "string" ? v.text.slice(0, 80) : "",
@@ -54,9 +57,9 @@ export function vipPerkText(rule: VipSettings, type?: Program["type"]): string |
   const n = rule.bonusStamps ?? 1;
   switch (rule.perk) {
     case "bonus":
-      return type === "Cashback" ? null : `+${n} tampon${n > 1 ? "s" : ""} offert${n > 1 ? "s" : ""} sur chaque nouvelle carte`;
+      return noStamps(type) ? null : `+${n} tampon${n > 1 ? "s" : ""} offert${n > 1 ? "s" : ""} sur chaque nouvelle carte`;
     case "double":
-      return type === "Cashback" ? "Votre cashback compte double" : "Vos tampons comptent double";
+      return type === "Cashback" ? "Votre cashback compte double" : type === "Points" ? "Vos points comptent double" : "Vos tampons comptent double";
     case "discount":
       return `−${rule.discount ?? 10} % sur vos achats`;
     case "custom":
@@ -76,8 +79,8 @@ type Doc = { members: Member[]; events: ActivityEvent[]; programs: Program[] };
 export function withVipPerk<D extends Doc>(d: D, memberId: string, kind: ActivityEvent["kind"], newId: () => string, at: string): { doc: D; bonus: number } | null {
   const member = d.members.find((m) => m.id === memberId);
   const program = member && d.programs.find((p) => p.id === (member.programId ?? "p1"));
-  // Cashback: the VIP perk is applied to the purchase's rate (lib/cashback.ts), not as stamps.
-  if (!member || !program || program.type === "Cashback" || !isVip(member, d.events, program)) return null;
+  // Cashback and Points: the VIP perk doubles what the purchase earns (lib/purchases.ts), not stamps.
+  if (!member || !program || noStamps(program.type) || !isVip(member, d.events, program)) return null;
   const rule = vipRule(program);
   const bonus = rule.perk === "double" && kind === "visit" ? 1 : rule.perk === "bonus" && kind === "reward" ? (rule.bonusStamps ?? 1) : 0;
   if (!bonus) return null;

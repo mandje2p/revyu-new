@@ -1,6 +1,6 @@
 import { Router, type Request, type Response } from "express";
 import { accessOf, type FideliteAccess } from "../lib/fidelite/access.js";
-import { balanceOf, buildMember, cardOf, cashbackReferral, memberCode, type FideliteData, type Member } from "../lib/fidelite/members.js";
+import { balanceOf, buildMember, cardOf, cashbackReferral, memberCode, pointsReferral, type FideliteData, type Member } from "../lib/fidelite/members.js";
 import { orgOfRef, readDoc, readOrCreateDoc, tooMany, updateDoc, writeDoc } from "../lib/fidelite/store.js";
 import { buildPass, findPass, lastModified, notifyChanges, publicOrigin, register, rememberFingerprint, unregister, updatedSerials, walletReady } from "../lib/fidelite/wallet.js";
 
@@ -103,7 +103,12 @@ router.get("/fidelite/public/programme/:passId", async (req, res) => {
               const ref = cashbackReferral(program.design);
               return { firstName: sponsor.name.split(" ")[0], bonus: 0, credit: ref.referee, ...(ref.boost > program.stampsGoal ? { boost: ref.boost, boostDays: ref.boostDays } : {}) };
             })()
-          : { firstName: sponsor.name.split(" ")[0], bonus: rewardOf(program.design?.refereeReward) }
+          : program.type === "Points"
+            ? (() => {
+                const ref = pointsReferral(program.design);
+                return { firstName: sponsor.name.split(" ")[0], bonus: 0, points: ref.referee, ...(ref.double ? { boostDays: ref.boostDays } : {}) };
+              })()
+            : { firstName: sponsor.name.split(" ")[0], bonus: rewardOf(program.design?.refereeReward) }
         : null,
     });
   } catch (error) {

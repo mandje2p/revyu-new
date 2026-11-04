@@ -21,7 +21,7 @@ import { TiltCard } from "@/components/sites/dashboard/tilt-card";
 import { FlipCard } from "@/components/sites/dashboard/flip-card";
 import { DEFAULT_VIP, vipPerks, vipPerkText, vipRule } from "@/lib/vip";
 import { referralRewards } from "@/lib/referral";
-import { cashbackReferral } from "@/lib/cashback";
+import { cashbackReferral, isPurchaseProgram, pointsReferral } from "@/lib/purchases";
 import { TipNote } from "@/components/sites/dashboard/tip-note";
 
 // Full-page loyalty programme wizard, used to create (/programmes/nouveau) and
@@ -224,11 +224,11 @@ function VipStep({ vip, type, goal, onChange }: { vip: VipSettings; type: Progra
                     <span className="flex-1">
                       <span className="block text-[14px] font-semibold">
                         {perkLabel}
-                        {(perk === "bonus" || (type === "Cashback" && perk === "double")) && (
+                        {(perk === "bonus" || (isPurchaseProgram(type) && perk === "double")) && (
                           <span className="ml-[6px] rounded-full bg-gold/25 px-[7px] py-[1px] text-[11px] text-gold">Conseillé</span>
                         )}
                       </span>
-                      <span className="mt-[2px] block text-[12px] text-ink/55">{type === "Cashback" && perk === "double" ? "Chaque achat remplit leur cagnotte deux fois plus vite." : PERK_HELP[perk]}</span>
+                      <span className="mt-[2px] block text-[12px] text-ink/55">{type === "Cashback" && perk === "double" ? "Chaque achat remplit leur cagnotte deux fois plus vite." : type === "Points" && perk === "double" ? "Chaque euro dépensé leur rapporte deux fois plus de points." : PERK_HELP[perk]}</span>
                     </span>
                   </button>
                   {on && perk === "bonus" && (
@@ -362,6 +362,36 @@ function CashbackReferralStep({ design, rate, onChange }: { design: PassDesign; 
   );
 }
 
+/** Parrainage of a Points programme: points for both, and doubled points during the friend's first days. */
+function PointsReferralStep({ design, onChange }: { design: PassDesign; onChange: (patch: Partial<PassDesign>) => void }) {
+  const ref = pointsReferral(design);
+  const row = (title: string, text: string, value: number, key: "referrerPoints" | "refereePoints") => (
+    <div className="flex w-full items-center gap-[12px] rounded-[16px] bg-card2 p-[14px] text-left">
+      <span className="min-w-0 flex-1">
+        <span className="block text-[14px] font-semibold">{title}</span>
+        <span className="mt-[2px] block text-[12px] text-ink/55">{text}</span>
+      </span>
+      <Choice label={title} value={value} options={[...new Set([0, 50, 100, 200, value])].sort((a, b) => a - b)} onChange={(v) => onChange({ [key]: v })} format={(v) => String(v)} />
+    </div>
+  );
+  return (
+    <>
+      {row("Le parrain reçoit", "Points, pour chaque ami parrainé", ref.referrer, "referrerPoints")}
+      {row("Le filleul reçoit", "Points, à son premier achat", ref.referee, "refereePoints")}
+      <Toggle on={ref.double} onChange={(v) => onChange({ refereeDoublePoints: v })} title="Points doublés pour le filleul" text="Chaque euro lui rapporte deux fois plus de points pendant ses premiers jours." />
+      {ref.double && (
+        <div className="flex w-full flex-col gap-[10px] rounded-[16px] bg-card2 p-[14px]">
+          <div className="flex items-center justify-between gap-[8px]">
+            <span className="text-[13px] font-semibold">Pendant</span>
+            <Choice label="Durée des points doublés" value={ref.boostDays} options={[...new Set([7, 30, 60, ref.boostDays])].sort((a, b) => a - b)} onChange={(v) => onChange({ refereeBoostDays: v })} format={(v) => `${v} j`} />
+          </div>
+          <p className="text-[12px] text-ink/60">Pendant {ref.boostDays} jours après son inscription, chaque euro rapporte 20 points au filleul au lieu de 10.</p>
+        </div>
+      )}
+    </>
+  );
+}
+
 function Swatches({ value, options, onChange }: { value: string; options: string[]; onChange: (c: string) => void }) {
   return (
     <div className="flex flex-wrap items-center justify-center gap-[8px]">
@@ -468,8 +498,8 @@ function Wizard({ editing }: { editing?: Program }) {
   const { addProgram, updateProgram, business, businesses, hydrated } = useDashboard();
   // Editing skips the type step, like the source.
   const first = editing ? 1 : 0;
-  // A Cashback card has no stamps: its wizard skips the stamp icons step.
-  const skipped = (i: number, t: ProgramType = type) => t === "Cashback" && i === 8;
+  // A Cashback or Points card has no stamps: its wizard skips the stamp icons step.
+  const skipped = (i: number, t: ProgramType = type) => isPurchaseProgram(t) && i === 8;
   const near = (from: number, by: 1 | -1) => {
     let i = from + by;
     while (skipped(i)) i += by;
@@ -541,8 +571,8 @@ function Wizard({ editing }: { editing?: Program }) {
   const pickType = (t: ProgramType) => {
     setType(t);
     setGoal(GOAL[t].initial);
-    // No stamps to offer on a Cashback card: its VIP perk becomes the double cashback.
-    if (t === "Cashback") setDesign((d) => (d.vip?.perk === "bonus" ? { ...d, vip: { ...d.vip, perk: "double" } } : d));
+    // No stamps to offer on a Cashback or Points card: its VIP perk becomes double earnings.
+    if (isPurchaseProgram(t)) setDesign((d) => (d.vip?.perk === "bonus" ? { ...d, vip: { ...d.vip, perk: "double" } } : d));
   };
 
   const quit = () => (dirty ? setQuitting(true) : router.push("/dashboard/loyalty"));
@@ -566,10 +596,12 @@ function Wizard({ editing }: { editing?: Program }) {
   const sub =
     step === 2
       ? `Objectif du programme ${type.toLowerCase()}`
-      : step === 7 && type === "Cashback"
-        ? "Image ou couleur derrière la cagnotte"
+      : step === 7 && isPurchaseProgram(type)
+        ? `Image ou couleur derrière ${type === "Points" ? "le solde de points" : "la cagnotte"}`
         : step === 4 && type === "Cashback"
           ? "Vos clients invitent leurs proches, et chacun reçoit de l’argent dans sa cagnotte"
+          : step === 4 && type === "Points"
+            ? "Vos clients invitent leurs proches, et chacun reçoit des points"
           : STEPS[step].sub;
 
   return (
@@ -745,7 +777,16 @@ function Wizard({ editing }: { editing?: Program }) {
                         <TipNote className="mt-[22px]">Quelques euros de chaque côté suffisent souvent à lancer le bouche-à-oreille.</TipNote>
                       </>
                     )}
-                    {design.referral && type !== "Cashback" && (
+                    {design.referral && type === "Points" && (
+                      <>
+                        <PointsReferralStep design={design} onChange={(patch) => setDesign((d) => ({ ...d, ...patch }))} />
+                        <p className="mt-[4px] px-[6px] text-center text-[12.5px] leading-[17px] text-ink/55">
+                          Les points sont ajoutés automatiquement dès que le premier achat de l’ami est enregistré en magasin.
+                        </p>
+                        <TipNote className="mt-[22px]">Offrez assez de points pour que le filleul se rapproche vraiment de son premier cadeau.</TipNote>
+                      </>
+                    )}
+                    {design.referral && !isPurchaseProgram(type) && (
                       <>
                         <RewardPicker
                           title="Le parrain reçoit"
@@ -836,7 +877,7 @@ function Wizard({ editing }: { editing?: Program }) {
                         <Select
                           value={f}
                           onChange={(v) => set("fields", design.fields.map((x, j) => (j === i ? v : x)))}
-                          options={FIELD_OPTIONS.map((o) => ({ value: o, label: o === "Tampons" && type === "Cashback" ? "Cagnotte" : o === "Tampons" && type !== "Tampons" ? `${o} / solde` : o }))}
+                          options={FIELD_OPTIONS.map((o) => ({ value: o, label: o === "Tampons" && type === "Cashback" ? "Cagnotte" : o === "Tampons" && type === "Points" ? "Points" : o === "Tampons" && type !== "Tampons" ? `${o} / solde` : o }))}
                         />
                         <button
                           type="button"

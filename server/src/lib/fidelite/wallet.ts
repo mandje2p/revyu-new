@@ -3,7 +3,7 @@ import { PKPass } from "passkit-generator";
 import sharp from "sharp";
 import { query, queryOne } from "../db.js";
 import { PRIMARY_APP_ORIGIN } from "../mailer.js";
-import { balanceOf, cardOf, euros, isVip, vipPerkText, vipRule, DEFAULT_DESIGN, inkOn, memberCode, type ActivityEvent, type Business, type FideliteData, type Member, type PassDesign, type Program } from "./members.js";
+import { balanceOf, cardOf, euros, isVip, points, vipPerkText, vipRule, DEFAULT_DESIGN, inkOn, memberCode, type ActivityEvent, type Business, type FideliteData, type Member, type PassDesign, type Program } from "./members.js";
 import { NINA_HEAD_PNG_BASE64 } from "./ninaHead.js";
 import { NINA_FIDELITE_LOGO_PNG_BASE64 } from "./ninaLogo.js";
 import { STAMP_ICON_SVG } from "./stampIcons.js";
@@ -108,7 +108,7 @@ export function stampLook(d: PassDesign) {
 const VIP_STAR = (W: number) =>
   `<svg x="${W - 66}" y="10" width="54" height="54" viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17l-5.9 3.3 1.3-6.5L2.5 9.3l6.6-.8z" fill="#d99a2b" stroke="#fbf4eb" stroke-width="1.2" stroke-linejoin="round"/></svg>`;
 
-/** `balance` : centimes dans la cagnotte d'un client Cashback. */
+/** `balance` : centimes dans la cagnotte d'un client Cashback, ou ses points. */
 async function stripImage(program: Program, design: PassDesign, stamps: number, vip = false, balance = 0) {
   const W = 750;
   const H = 246;
@@ -146,7 +146,7 @@ async function stripImage(program: Program, design: PassDesign, stamps: number, 
       return `${shape}${color ? stampIconSvg(key, x + size / 2, y + size / 2, size, color, on || reward ? 1 : 0.55, on ? 2.4 : 1.6) : ""}`;
     }).join("");
   } else {
-    const big = program.type === "Points" ? "40 pts" : program.type === "Cashback" ? euros(balance) : `−${program.stampsGoal} %`;
+    const big = program.type === "Points" ? points(balance) : program.type === "Cashback" ? euros(balance) : `−${program.stampsGoal} %`;
     const small = program.type === "Points" ? `Prochain palier : ${program.stampsGoal} pts` : program.type === "Cashback" ? `${program.stampsGoal} % de chaque achat` : "sur chaque achat";
     content = `<text x="48" y="140" font-family="Helvetica Neue, Helvetica, Arial" font-weight="700" font-size="86" fill="${bandInk}">${esc(big)}</text>
       <text x="50" y="190" font-family="Helvetica Neue, Helvetica, Arial" font-weight="600" font-size="30" fill="${bandInk}" fill-opacity="0.8">${esc(small)}</text>`;
@@ -211,7 +211,7 @@ export async function buildPass(found: Found, origin: string) {
     program.type === "Tampons"
       ? `${card.stamps}/${card.goal}`
       : program.type === "Points"
-        ? `${card.stamps * 10} pts`
+        ? points(cagnotte)
         : program.type === "Cashback"
           ? euros(cagnotte)
           : `−${program.stampsGoal} %`;
@@ -242,8 +242,11 @@ export async function buildPass(found: Found, origin: string) {
         ...(vipRuleOf.enabled
           ? [{ key: "status", label: "STATUT", value: vip ? "⭐ Client VIP" : "Membre", changeMessage: "Nouveau statut : %@" }]
           : []),
-        // Une carte Cashback n'a pas de carte pleine : sa récompense, c'est la cagnotte.
-        ...(card.full && program.type !== "Cashback" ? [{ key: "reward", label: "RÉCOMPENSE", value: "🎁 À récupérer", changeMessage: "%@" }] : []),
+        // Cashback : pas de carte pleine, la récompense c'est la cagnotte. Points : cadeau dès le palier atteint.
+        ...(program.type === "Points" && cagnotte >= program.stampsGoal
+          ? [{ key: "reward", label: "RÉCOMPENSE", value: "🎁 Cadeau à échanger", changeMessage: "%@" }]
+          : []),
+        ...(card.full && program.type !== "Cashback" && program.type !== "Points" ? [{ key: "reward", label: "RÉCOMPENSE", value: "🎁 À récupérer", changeMessage: "%@" }] : []),
       ],
       auxiliaryFields: [],
       backFields: [

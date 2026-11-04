@@ -10,8 +10,8 @@ import { cn } from "@/lib/utils";
 import { publicUrl, withBase } from "@/lib/base-path";
 import { isVip } from "@/lib/members";
 import { vipPerkText, vipRule } from "@/lib/vip";
-import { euros, eventLabel } from "@/lib/cashback";
-import { CashbackCounter } from "@/components/sites/dashboard/cashback-counter";
+import { balanceName, eventLabel, formatCredit, isPurchaseProgram } from "@/lib/purchases";
+import { PurchaseCounter } from "@/components/sites/dashboard/purchase-counter";
 import type { Member } from "@/components/sites/dashboard/data";
 import { apiUrl } from "@/lib/api";
 
@@ -60,7 +60,7 @@ export default function CustomersPage() {
   const referred = m ? members.filter((x) => x.referredBy === m.id) : [];
   const mProgram = m ? programs.find((p) => p.id === (m.programId ?? "p1")) : undefined;
   const mPassId = mProgram?.passId;
-  const isCashback = (c: Member) => programs.find((p) => p.id === (c.programId ?? "p1"))?.type === "Cashback";
+  const typeOf = (c: Member) => programs.find((p) => p.id === (c.programId ?? "p1"))?.type ?? "Tampons";
   // Customer whose card QR code is shown (it carries their secret card token).
   const [qrFor, setQrFor] = useState<string | null>(null);
   const history = m ? events.filter((e) => e.memberId === m.id).slice().reverse() : [];
@@ -147,8 +147,8 @@ export default function CustomersPage() {
                     {vip(c) && <VipBadge />}
                   </p>
                   <p className="text-[11.84px] text-ink/60">
-                    {isCashback(c) ? (
-                      `Cagnotte ${euros(balance(c.id))}`
+                    {isPurchaseProgram(typeOf(c)) ? (
+                      `${balanceName(typeOf(c))} : ${formatCredit(typeOf(c), balance(c.id))}`
                     ) : (
                       <>
                         {card(c.id).stamps}/{card(c.id).goal} tampons{card(c.id).full ? " · 🎁 cadeau à offrir" : ""}
@@ -207,11 +207,11 @@ export default function CustomersPage() {
           />
           {tab === "infos" ? (
             <div className="grid grid-cols-2 gap-[8px]">
-              {mProgram?.type === "Cashback" ? (
+              {mProgram && isPurchaseProgram(mProgram.type) ? (
                 <>
-                  <StatTile label="Cagnotte" value={euros(balance(m.id))} />
+                  <StatTile label={balanceName(mProgram.type)} value={formatCredit(mProgram.type, balance(m.id))} />
                   <StatTile label="Achats" value={mVisits} />
-                  <StatTile label="Cagnotte utilisée" value={`${mRewards} fois`} />
+                  <StatTile label={mProgram.type === "Points" ? "Cadeaux échangés" : "Cagnotte utilisée"} value={`${mRewards} fois`} />
                 </>
               ) : (
                 <>
@@ -266,7 +266,7 @@ export default function CustomersPage() {
           ) : history.length ? (
             <div className="flex max-h-[260px] flex-col gap-[6px] overflow-y-auto">
               {history.map((e) => {
-                const label = eventLabel(e);
+                const label = eventLabel(e, mProgram?.type);
                 return (
                 <div key={e.id} className="flex items-center gap-[10px] rounded-[12px] bg-card2 px-[11px] py-[9px]">
                   <span className="text-[16px]">{label.icon}</span>
@@ -287,13 +287,13 @@ export default function CustomersPage() {
         <Panel>
           <PanelTitle eyebrow="Actions manuelles" title="Scan manuel" size="lg" className="mb-[4px]" />
           <p className="text-[12.5px] leading-[17px] text-ink/60">
-            {mProgram?.type === "Cashback"
-              ? "Enregistrez un achat ou utilisez la cagnotte de ce client, comme si sa carte avait été scannée."
+            {mProgram && isPurchaseProgram(mProgram.type)
+              ? `Enregistrez un achat ou ${mProgram.type === "Points" ? "échangez ses points contre le cadeau" : "utilisez sa cagnotte"}, comme si sa carte avait été scannée.`
               : "Enregistrez un passage ou une récompense pour ce client, comme si sa carte avait été scannée."}
           </p>
           {mProgram && <p className="mt-[14px] mb-[8px] text-[13px] font-medium text-ink/60">{mProgram.name}</p>}
-          {mProgram?.type === "Cashback" ? (
-            <CashbackCounter key={m.id} member={m} program={mProgram} />
+          {mProgram && isPurchaseProgram(mProgram.type) ? (
+            <PurchaseCounter key={m.id} member={m} program={mProgram} />
           ) : (
           <div className="rounded-[16px] bg-card2 p-[10px]">
             <Segmented

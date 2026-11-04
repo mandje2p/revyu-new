@@ -4,7 +4,8 @@ import Image from "next/image";
 import { useState, type FormEvent } from "react";
 import { Gift, Plus, Search } from "lucide-react";
 import { CameraScanner } from "@/components/sites/dashboard/camera-scanner";
-import { CashbackCounter } from "@/components/sites/dashboard/cashback-counter";
+import { PurchaseCounter } from "@/components/sites/dashboard/purchase-counter";
+import { isPurchaseProgram } from "@/lib/purchases";
 import { NoProgram } from "@/components/sites/dashboard/no-program";
 import { memberCode, programMembers, useDashboard, type Program } from "@/components/sites/dashboard/store";
 import { Avatar } from "@/components/sites/dashboard/ui";
@@ -98,7 +99,7 @@ function Scanner({ selected }: { selected: Program }) {
 
           {program.status === "En pause" && (
             <p className="mb-[12px] rounded-[14px] bg-bordeaux/10 px-[12px] py-[10px] text-[13.5px] font-semibold text-bordeaux">
-              Ce programme est en pause : réactivez-le depuis le tableau de bord pour {program.type === "Cashback" ? "enregistrer des achats" : "ajouter des tampons"}.
+              Ce programme est en pause : réactivez-le depuis le tableau de bord pour {isPurchaseProgram(program.type) ? "enregistrer des achats" : "ajouter des tampons"}.
             </p>
           )}
 
@@ -147,14 +148,14 @@ function Scanner({ selected }: { selected: Program }) {
             ))}
           </div>
 
-          {member && program.type === "Cashback" && (
+          {member && isPurchaseProgram(program.type) && (
             <section className="mt-[16px] rounded-[20px] bg-panel p-[14px]">
               <p className="mb-[10px] font-heading text-[22px]">{member.name}</p>
-              <CashbackCounter member={member} program={program} />
+              <PurchaseCounter member={member} program={program} />
             </section>
           )}
 
-          {member && program.type !== "Cashback" && (
+          {member && !isPurchaseProgram(program.type) && (
             <section className="mt-[16px] rounded-[20px] bg-panel p-[14px]">
               <p className="font-heading text-[22px]">{member.name}</p>
               <p className="text-[13px] text-ink/60">

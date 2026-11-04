@@ -1,6 +1,6 @@
 "use client";
 
-import { eventLabel } from "@/lib/cashback";
+import { eventLabel } from "@/lib/purchases";
 import { useState } from "react";
 import { motion } from "motion/react";
 import { CircleCheck, Coins, Gift, Store, UserPlus, Users, WalletCards } from "lucide-react";
@@ -104,7 +104,11 @@ export default function DashboardPage() {
         key: e.id,
         at: Date.parse(e.at),
         kind: e.kind,
-        title: eventLabel(e).detail ? `${eventLabel(e).title} (${eventLabel(e).detail})` : e.kind === "bonus" ? "Tampon offert ⭐" : eventLabel(e).title,
+        title: (() => {
+          const type = programs.find((p) => p.id === (members.find((m) => m.id === e.memberId)?.programId ?? "p1"))?.type;
+          const label = eventLabel(e, type);
+          return label.detail ? `${label.title} (${label.detail})` : e.kind === "bonus" ? "Tampon offert ⭐" : label.title;
+        })(),
         name: nameOf(e.memberId)!,
         ago: "",
       })),

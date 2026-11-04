@@ -10,7 +10,7 @@ import { programRule, type PassDesign, type ProgramType } from "@/components/sit
 import { publicUrl, withBase } from "@/lib/base-path";
 import { apiUrl } from "@/lib/api";
 import { referralRewards } from "@/lib/referral";
-import { cashbackReferral } from "@/lib/cashback";
+import { cashbackReferral, pointsReferral } from "@/lib/purchases";
 
 const inputCls = "h-[46px] w-full rounded-[14px] bg-panel px-[13px] text-[15px] outline-none focus:ring-2 focus:ring-bordeaux/40";
 
@@ -24,7 +24,7 @@ type PublicProgram = {
   design: PassDesign | null;
 };
 type Card = { firstName: string; name: string; code: string; id?: string; walletToken?: string; stamps?: number; balance?: number };
-type Invite = { firstName: string; bonus: number; credit?: number; boost?: number; boostDays?: number };
+type Invite = { firstName: string; bonus: number; credit?: number; points?: number; boost?: number; boostDays?: number };
 
 /** « Parrainez un ami » text, from the rewards set in the programme wizard. */
 function referralText({ referrer, referee }: { referrer: number; referee: number }) {
@@ -51,8 +51,28 @@ function cashbackReferralText(design: Partial<PassDesign>, rate: number) {
   return parts.join(" ") || "Invitez vos proches à rejoindre la carte de fidélité.";
 }
 
+/** Same text for a Points programme: points for both, and the friend's doubled points. */
+function pointsReferralText(design: Partial<PassDesign>) {
+  const { referrer, referee, double, boostDays } = pointsReferral(design);
+  const parts = [
+    referrer && referee
+      ? `À son premier achat, vous recevez ${referrer} points et votre ami ${referee} points.`
+      : referrer
+        ? `Vous recevez ${referrer} points au premier achat de chaque ami parrainé.`
+        : referee
+          ? `Votre ami reçoit ${referee} points à son premier achat.`
+          : "",
+    double ? `Pendant ${boostDays} jours, ses achats lui rapportent deux fois plus de points.` : "",
+  ].filter(Boolean);
+  return parts.join(" ") || "Invitez vos proches à rejoindre la carte de fidélité.";
+}
+
 /** « Julie vous invite » banner: what the friend gets. */
 function inviteText(invite: Invite) {
+  if (invite.points !== undefined) {
+    const parts = [invite.points ? `${invite.points} points offerts à votre premier achat` : "", invite.boostDays ? `points doublés pendant ${invite.boostDays} jours` : ""].filter(Boolean);
+    return parts.length ? ` : ${parts.join(", puis ")}` : "";
+  }
   if (invite.credit !== undefined) {
     const parts = [invite.credit ? `${invite.credit} € offerts dans votre cagnotte à votre premier achat` : "", invite.boost ? `${invite.boost} % de cashback pendant ${invite.boostDays} jours` : ""].filter(Boolean);
     return parts.length ? ` : ${parts.join(", puis ")}` : "";
@@ -279,7 +299,7 @@ export default function JoinPage() {
             <DesignedPass
               className="mt-[20px] w-[280px]"
               view="ios26"
-              c={{ name: program.name, type: program.type, goal: program.stampsGoal, businessName: shop, design: program.design, qrValue: me?.code, memberName: me?.firstName, filled: me ? (me.stamps ?? 0) : undefined, balance: me?.balance }}
+              c={{ name: program.name, type: program.type, goal: program.stampsGoal, businessName: shop, design: program.design, qrValue: me?.code, memberName: me?.firstName, filled: me ? (me.stamps ?? 0) : undefined, balance: me ? (me.balance ?? 0) : undefined }}
             />
           ) : (
             <PassCard className="mt-[20px] w-[280px]" goal={program.stampsGoal} businessName={shop} filled={me?.stamps ?? 0} memberName={me ? me.firstName : "Vous"} qrValue={me?.code} />
@@ -298,7 +318,11 @@ export default function JoinPage() {
             <div className="mt-[18px] w-full rounded-[18px] bg-panel p-[16px] text-left">
               <p className="font-heading text-[20px] leading-[24px]">Parrainez un ami</p>
               <p className="mt-[4px] text-[13.5px] leading-[18px] text-ink/65">
-                {program.type === "Cashback" ? cashbackReferralText(program.design, program.stampsGoal) : referralText(referralRewards(program.design))}
+                {program.type === "Cashback"
+                  ? cashbackReferralText(program.design, program.stampsGoal)
+                  : program.type === "Points"
+                    ? pointsReferralText(program.design)
+                    : referralText(referralRewards(program.design))}
               </p>
               <button
                 type="button"

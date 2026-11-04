@@ -13,7 +13,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { euros } from "@/lib/cashback";
+import { euros, points } from "@/lib/purchases";
 import { QrMock, RealQr } from "./qr-mock";
 import { DEFAULT_DESIGN, inkOn, stampLook } from "@/lib/pass-design";
 import type { PassDesign, ProgramType } from "./store";
@@ -58,7 +58,7 @@ export type PassContent = {
   vip?: boolean;
   /** The member's real stamp count; the sample count is shown when it is missing. */
   filled?: number;
-  /** Cashback: cents in the member's cagnotte. */
+  /** Cashback: cents in the member's cagnotte. Points: the member's points (a sample is shown when missing). */
   balance?: number;
 };
 
@@ -86,7 +86,7 @@ function fieldValue(label: string, c: PassContent) {
     case "Expiration":
       return c.design.expirationDays ? `${c.design.expirationDays} j` : "Aucune";
     case "Tampons":
-      return c.type === "Tampons" ? `${c.filled ?? FILLED}/${c.goal}` : c.type === "Points" ? `40 pts` : c.type === "Cashback" ? euros(c.balance ?? 0) : `−${c.goal} %`;
+      return c.type === "Tampons" ? `${c.filled ?? FILLED}/${c.goal}` : c.type === "Points" ? (c.balance === undefined ? "40 pts" : points(c.balance)) : c.type === "Cashback" ? euros(c.balance ?? 0) : `−${c.goal} %`;
     default:
       return "—";
   }
@@ -221,7 +221,7 @@ function Banner({ c, tall }: { c: PassContent; tall?: boolean }) {
       </div>
     );
   } else {
-    const big = c.type === "Points" ? "40 pts" : c.type === "Cashback" ? euros(c.balance ?? 0) : `−${c.goal} %`;
+    const big = c.type === "Points" ? (c.balance === undefined ? "40 pts" : points(c.balance)) : c.type === "Cashback" ? euros(c.balance ?? 0) : `−${c.goal} %`;
     const small = c.type === "Points" ? `Prochain palier : ${c.goal} pts` : c.type === "Cashback" ? `${c.goal} % de chaque achat` : "sur chaque achat";
     content = (
       <div style={{ color: bandInk }}>
@@ -229,7 +229,7 @@ function Banner({ c, tall }: { c: PassContent; tall?: boolean }) {
         <p className="text-[11px] font-semibold opacity-80">{small}</p>
         {c.type === "Points" && (
           <div className="mt-[6px] h-[5px] overflow-hidden rounded-full bg-black/15">
-            <div className="h-full w-[16%] rounded-full" style={{ background: bandInk }} />
+            <div className="h-full rounded-full" style={{ background: bandInk, width: `${c.balance === undefined ? 16 : Math.min(100, (c.balance / c.goal) * 100)}%` }} />
           </div>
         )}
       </div>
