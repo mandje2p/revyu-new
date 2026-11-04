@@ -1,8 +1,8 @@
 "use client";
 
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, motion, useAnimate, useReducedMotion } from "motion/react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
   Bell,
@@ -294,6 +294,74 @@ function Membres({ program }: { program: Program }) {
   );
 }
 
+/**
+ * A programme in « Vos cartes ». When it gets selected, the tile springs, its pass slides up
+ * into the phone with a little wobble, a shine sweeps across it and the check pops in.
+ * Animated imperatively (see tip-note.tsx) so it also plays on tiles that are already mounted.
+ */
+function ProgramTile({ p, businessName, active, members, onSelect }: { p: Program; businessName?: string; active: boolean; members: number; onSelect: () => void }) {
+  const [scope, animate] = useAnimate<HTMLButtonElement>();
+  const reduceMotion = useReducedMotion();
+  const wasActive = useRef(active);
+
+  useEffect(() => {
+    const became = active && !wasActive.current;
+    wasActive.current = active;
+    if (!became || reduceMotion) return;
+    animate(scope.current, { scale: [0.96, 1.03, 1] }, { type: "spring", stiffness: 420, damping: 14 });
+    animate("[data-pass]", { y: [46, -6, 0], rotate: [-4, 2, 0] }, { duration: 0.6, ease: "easeOut" });
+    animate("[data-shine]", { x: ["-120%", "220%"], opacity: [0, 0.9, 0] }, { delay: 0.25, duration: 0.7, ease: "easeInOut" });
+    animate("[data-check]", { scale: [0, 1.35, 1], rotate: [-90, 0] }, { delay: 0.15, type: "spring", stiffness: 500, damping: 15 });
+  }, [active, animate, scope, reduceMotion]);
+
+  return (
+    <button
+      ref={scope}
+      onClick={onSelect}
+      className={cn(
+        "shrink-0 overflow-hidden rounded-[16px] bg-tile text-left ring-2 transition-[opacity,box-shadow]",
+        active ? "ring-bordeaux" : "opacity-80 ring-transparent hover:opacity-100",
+      )}
+    >
+      <div className="relative overflow-hidden">
+        <div data-pass>
+          {p.design ? (
+            <div className="flex h-[176px] items-start justify-center overflow-hidden bg-pink pt-[18px]">
+              <div className="w-[112px] rounded-t-[20px] border-[3px] border-b-0 border-[#3a3a3a] bg-[#f4f4f4] p-[4px] pb-0">
+                <div className="mx-auto mb-[3px] h-[6px] w-[34px] rounded-full bg-[#2b2b2b]" />
+                <div className="w-[98px] overflow-hidden">
+                  <DesignedPass c={passContent(p, businessName)} view="ios26" className="w-[300px] origin-top-left scale-[0.3267]" />
+                </div>
+              </div>
+            </div>
+          ) : (
+            <PhoneThumb goal={p.stampsGoal} businessName={businessName} filled={p.id === "p1" ? 2 : 0} />
+          )}
+        </div>
+        {/* Shine swept across the card when it gets selected. */}
+        <span data-shine className="pointer-events-none absolute inset-y-0 left-0 w-1/2 opacity-0">
+          <span className="block size-full -skew-x-12 bg-linear-to-r from-transparent via-white/70 to-transparent" />
+        </span>
+        {active && (
+          <span data-check className="absolute top-[10px] right-[10px] flex size-[23px] items-center justify-center rounded-full bg-bordeaux text-cream">
+            <Check className="size-[14px]" strokeWidth={3} />
+          </span>
+        )}
+      </div>
+      <div className="px-[11px] py-[10px]">
+        <div className="flex items-center justify-between">
+          <span className="text-[14.4px] font-semibold">{p.name}</span>
+          <Badge className={cn("bg-panel", p.status === "En pause" && "text-bordeaux")}>{p.status}</Badge>
+        </div>
+        <div className="mt-[2px] flex justify-between text-[11.84px] text-ink/48">
+          <span>{p.type}</span>
+          <span>{members} membres</span>
+        </div>
+      </div>
+    </button>
+  );
+}
+
 export default function LoyaltyPage() {
   const store = useDashboard();
   const { programs, program, businesses, selectProgram, openModal, togglePause } = store;
@@ -325,46 +393,7 @@ export default function LoyaltyPage() {
             {programs.map((p) => {
               const active = p.id === program.id;
               const pBiz = businesses.find((b) => b.id === p.businessId);
-              return (
-                <button
-                  key={p.id}
-                  onClick={() => selectProgram(p.id)}
-                  className={cn(
-                    "shrink-0 overflow-hidden rounded-[16px] bg-tile text-left ring-2 transition",
-                    active ? "ring-bordeaux" : "opacity-80 ring-transparent hover:opacity-100",
-                  )}
-                >
-                  <div className="relative">
-                    {p.design ? (
-                      <div className="flex h-[176px] items-start justify-center overflow-hidden bg-pink pt-[18px]">
-                        <div className="w-[112px] rounded-t-[20px] border-[3px] border-b-0 border-[#3a3a3a] bg-[#f4f4f4] p-[4px] pb-0">
-                          <div className="mx-auto mb-[3px] h-[6px] w-[34px] rounded-full bg-[#2b2b2b]" />
-                          <div className="w-[98px] overflow-hidden">
-                            <DesignedPass c={passContent(p, pBiz?.name)} view="ios26" className="w-[300px] origin-top-left scale-[0.3267]" />
-                          </div>
-                        </div>
-                      </div>
-                    ) : (
-                      <PhoneThumb goal={p.stampsGoal} businessName={pBiz?.name} filled={p.id === "p1" ? 2 : 0} />
-                    )}
-                    {active && (
-                      <span className="absolute top-[10px] right-[10px] flex size-[23px] items-center justify-center rounded-full bg-bordeaux text-cream">
-                        <Check className="size-[14px]" strokeWidth={3} />
-                      </span>
-                    )}
-                  </div>
-                  <div className="px-[11px] py-[10px]">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[14.4px] font-semibold">{p.name}</span>
-                      <Badge className={cn("bg-panel", p.status === "En pause" && "text-bordeaux")}>{p.status}</Badge>
-                    </div>
-                    <div className="mt-[2px] flex justify-between text-[11.84px] text-ink/48">
-                      <span>{p.type}</span>
-                      <span>{programMembers(store, p.id).length} membres</span>
-                    </div>
-                  </div>
-                </button>
-              );
+              return <ProgramTile key={p.id} p={p} businessName={pBiz?.name} active={active} members={programMembers(store, p.id).length} onSelect={() => selectProgram(p.id)} />;
             })}
           </div>
         </Panel>
