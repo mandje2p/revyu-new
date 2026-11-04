@@ -12,6 +12,8 @@ export const DEFAULT_DESIGN: PassDesign = {
   fields: ["Membre", "Tampons"],
   expirationDays: 0,
   referral: false,
+  referrerReward: 1,
+  refereeReward: 1,
   poster27: false,
   actions: [],
   back: { phone: "", booking: "", website: "", google: "", facebook: "", instagram: "", linkedin: "", twitter: "", thanks: "" },

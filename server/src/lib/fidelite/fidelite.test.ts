@@ -16,6 +16,8 @@ describe("Nina Fidélité : règles métier", () => {
     expect(cardOf(m, visit(m.id, 10), 10)).toMatchObject({ stamps: 10, full: true });
     const afterReward = [...visit(m.id, 12), { id: "r", memberId: m.id, kind: "reward" as const, at: "" }];
     expect(cardOf(m, afterReward, 10)).toMatchObject({ stamps: 2, full: false, rewards: 1 });
+    // Les tampons offerts par le parrainage comptent sur la carte.
+    expect(cardOf(m, [...visit(m.id, 1), { id: "b", memberId: m.id, kind: "bonus" as const, at: "" }], 10)).toMatchObject({ stamps: 2 });
   });
 
   it("donne au client un code carte stable et un jeton Wallet assez long pour Apple", () => {

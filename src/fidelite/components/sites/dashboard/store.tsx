@@ -17,6 +17,7 @@ import { BUSINESS_LIMIT_HINT, MAX_BUSINESSES } from "@/lib/features";
 import { withVipPerk } from "@/lib/vip";
 import type { StampIconKey } from "@/lib/stamp-icons";
 import type { StampShapeKey } from "@/lib/stamp-shapes";
+import { withReferralBonus } from "@/lib/referral";
 
 export { memberCode, type NewMember };
 
@@ -71,6 +72,10 @@ export type PassDesign = {
   fields: string[];
   expirationDays: number;
   referral: boolean;
+  /** Bonus stamps for the sponsor, per friend whose first visit is recorded (0–3, default 1). */
+  referrerReward?: number;
+  /** Bonus stamps for the friend, on top of their first visit's stamp (0–3, default 1). */
+  refereeReward?: number;
   poster27: boolean;
   actions: string[];
   back: Record<"phone" | "booking" | "website" | "google" | "facebook" | "instagram" | "linkedin" | "twitter" | "thanks", string>;
@@ -113,7 +118,7 @@ export type Program = {
   automations?: Partial<Record<AutomationKey, Automation>>;
 };
 
-/** "bonus": stamps given for free (VIP perks); they count on the card, not as visits. */
+/** "bonus": stamps given for free (VIP perks, referral); they count on the card, not as visits. */
 export type ActivityEvent = { id: string; memberId: string; kind: "visit" | "reward" | "bonus"; at: string };
 
 /** « Statut VIP » step of the wizard: VIP after `visits` visits, with one perk. */
@@ -549,14 +554,23 @@ export function DashboardStoreProvider({ children }: { children: ReactNode }) {
           }
         }
         const at = new Date().toISOString();
-        const withEvent = (d: Data) => ({ ...d, events: [...d.events, { id: uid("e"), memberId, kind, at }] });
-        // A VIP's perk adds bonus stamps on top (double stamps, or a head start on each new card).
+        // A referred friend's first visit also gives the referral bonus stamps (to both), once;
+        // then a VIP's perk adds its own bonus stamps (double stamps, or a head start on each new card).
+        const withEvent = (d: Data) => {
+          const base = kind === "visit" ? (withReferralBonus(d, memberId, () => uid("e"), at)?.doc ?? d) : d;
+          return { ...base, events: [...base.events, { id: uid("e"), memberId, kind, at }] };
+        };
+        const referral = kind === "visit" ? withReferralBonus(data, memberId, () => uid("e"), at) : null;
         const perk = withVipPerk(withEvent(data), memberId, kind, () => uid("e"), at);
         setData((d) => {
           const next = withEvent(d);
           return withVipPerk(next, memberId, kind, () => uid("e"), at)?.doc ?? next;
         });
-        if (perk && kind === "reward") showToast(`Récompense utilisée 🎁 — nouvelle carte VIP : ${perk.bonus} tampon${perk.bonus > 1 ? "s" : ""} offert${perk.bonus > 1 ? "s" : ""} ⭐`);
+        if (referral && (referral.referee || referral.referrer)) {
+          const friend = data.members.find((x) => x.id === memberId)?.name.split(" ")[0] ?? "le client";
+          const sponsor = referral.referrerName?.split(" ")[0];
+          showToast(`Tampon ajouté + parrainage : ${friend} +${referral.referee}${sponsor && referral.referrer ? `, ${sponsor} +${referral.referrer}` : ""} 🎉`);
+        } else if (perk && kind === "reward") showToast(`Récompense utilisée 🎁 — nouvelle carte VIP : ${perk.bonus} tampon${perk.bonus > 1 ? "s" : ""} offert${perk.bonus > 1 ? "s" : ""} ⭐`);
         else if (perk) showToast("Tampon ajouté — compte double pour ce client VIP ⭐");
         else showToast(kind === "visit" ? "Tampon ajouté" : "Récompense utilisée 🎁 — la carte repart à zéro");
       },

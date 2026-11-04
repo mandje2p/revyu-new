@@ -55,6 +55,8 @@ export type PassContent = {
   intro?: boolean;
   /** VIP customer: « ⭐ VIP » next to the shop name and a gold star on the stamp band. */
   vip?: boolean;
+  /** The member's real stamp count; the sample count is shown when it is missing. */
+  filled?: number;
 };
 
 
@@ -71,17 +73,17 @@ function fieldValue(label: string, c: PassContent) {
     case "Membre n°":
       return "CM-4253";
     case "Prochaine récompense":
-      return c.type === "Points" ? `${c.goal} pts` : `${c.goal - FILLED} ${c.type === "Tampons" ? "tampons" : ""}`.trim();
+      return c.type === "Points" ? `${c.goal} pts` : `${c.goal - (c.filled ?? FILLED)} ${c.type === "Tampons" ? "tampons" : ""}`.trim();
     case "Membre depuis":
       return "oct. 2026";
     case "Visites":
-      return String(FILLED);
+      return String(c.filled ?? FILLED);
     case "Programme":
       return c.name || "Programme";
     case "Expiration":
       return c.design.expirationDays ? `${c.design.expirationDays} j` : "Aucune";
     case "Tampons":
-      return c.type === "Tampons" ? `${FILLED}/${c.goal}` : c.type === "Points" ? `40 pts` : c.type === "Cashback" ? "0,00 €" : `−${c.goal} %`;
+      return c.type === "Tampons" ? `${c.filled ?? FILLED}/${c.goal}` : c.type === "Points" ? `40 pts` : c.type === "Cashback" ? "0,00 €" : `−${c.goal} %`;
     default:
       return "—";
   }
@@ -185,7 +187,7 @@ function Banner({ c, tall }: { c: PassContent; tall?: boolean }) {
         <AnimatePresence initial={Boolean(c.intro)} mode="popLayout">
         {Array.from({ length: goal }, (_, i) => {
           const last = i === goal - 1;
-          const on = i < FILLED;
+          const on = i < (c.filled ?? FILLED);
           // A removed reward icon: the last stamp looks like the others.
           const reward = last && (look.image || look.reward !== null);
           const Icon = reward ? RewardIcon : StampIcon;

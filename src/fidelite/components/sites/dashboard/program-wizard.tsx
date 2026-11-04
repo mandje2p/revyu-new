@@ -20,6 +20,7 @@ import { StampStyleEditor } from "@/components/sites/dashboard/stamp-style-edito
 import { TiltCard } from "@/components/sites/dashboard/tilt-card";
 import { FlipCard } from "@/components/sites/dashboard/flip-card";
 import { DEFAULT_VIP, VIP_PERKS, vipPerkText, vipRule } from "@/lib/vip";
+import { referralRewards } from "@/lib/referral";
 
 // Full-page loyalty programme wizard, used to create (/programmes/nouveau) and
 // to edit (/programmes/<id>/modifier, which skips the type step): 13 steps on
@@ -31,7 +32,7 @@ const STEPS = [
   { title: "Informations", heading: "Nommez votre programme", sub: "Le titre affiché sur le pass" },
   { title: "Objectif", heading: "", sub: "" },
   { title: "Expiration", heading: "Choisissez un délai d’expiration", sub: "Nombre de jours sans visite avant remise à zéro" },
-  { title: "Parrainage", heading: "Activez le parrainage", sub: "Vos clients invitent leurs proches" },
+  { title: "Parrainage", heading: "Activez le parrainage", sub: "Vos clients invitent leurs proches, et chacun reçoit une récompense" },
   { title: "Logo", heading: "Ajoutez votre logo", sub: "Affiché en haut du pass" },
   { title: "Couleur de fond", heading: "Choisissez la couleur du pass", sub: "Fond de la carte dans le téléphone" },
   { title: "Fond du bandeau", heading: "Choisissez le fond du bandeau", sub: "Image ou couleur derrière les tampons" },
@@ -282,6 +283,33 @@ function Toggle({ on, onChange, title, text }: { on: boolean; onChange: (v: bool
         <motion.span layout className={cn("size-[20px] rounded-full bg-cream shadow", on && "ml-auto")} transition={{ type: "spring", stiffness: 500, damping: 32 }} />
       </span>
     </button>
+  );
+}
+
+/** "Le parrain reçoit / Le filleul reçoit": 0 to 3 bonus stamps. */
+function RewardPicker({ title, text, value, onChange }: { title: string; text: string; value: number; onChange: (n: number) => void }) {
+  return (
+    <div className="flex w-full items-center gap-[12px] rounded-[16px] bg-card2 p-[14px] text-left">
+      <span className="min-w-0 flex-1">
+        <span className="block text-[14px] font-semibold">{title}</span>
+        <span className="mt-[2px] block text-[12px] text-ink/55">{text}</span>
+      </span>
+      <span role="radiogroup" aria-label={`${title} (tampons)`} className="flex shrink-0 rounded-full bg-cream p-[3px]">
+        {[0, 1, 2, 3].map((n) => (
+          <button
+            key={n}
+            type="button"
+            role="radio"
+            aria-checked={value === n}
+            aria-label={`${n} tampon${n > 1 ? "s" : ""}`}
+            onClick={() => onChange(n)}
+            className={cn("size-[32px] rounded-full text-[14px] font-semibold transition-colors", value === n ? "bg-bordeaux text-cream" : "text-ink/45 hover:text-ink")}
+          >
+            {n}
+          </button>
+        ))}
+      </span>
+    </div>
   );
 }
 
@@ -641,7 +669,32 @@ function Wizard({ editing }: { editing?: Program }) {
                 )}
 
                 {step === 4 && (
-                  <Toggle on={design.referral} onChange={(v) => set("referral", v)} title="Activer le parrainage" text="Un lien « Parrainez un ami » apparaît au dos de chaque carte." />
+                  <div className="flex w-full max-w-[340px] flex-col items-center gap-[10px]">
+                    <Toggle on={design.referral} onChange={(v) => set("referral", v)} title="Activer le parrainage" text="Un lien « Parrainez un ami » apparaît au dos de chaque carte." />
+                    {design.referral && (
+                      <>
+                        <RewardPicker
+                          title="Le parrain reçoit"
+                          text="Pour chaque ami parrainé"
+                          value={referralRewards(design).referrer}
+                          onChange={(n) => set("referrerReward", n)}
+                        />
+                        <RewardPicker
+                          title="Le filleul reçoit"
+                          text="En bonus, en plus de son tampon de visite"
+                          value={referralRewards(design).referee}
+                          onChange={(n) => set("refereeReward", n)}
+                        />
+                        <p className="mt-[4px] px-[6px] text-center text-[12.5px] leading-[17px] text-ink/55">
+                          Les récompenses sont ajoutées automatiquement dès que la première visite de l’ami est enregistrée en magasin.
+                        </p>
+                        <div className="mt-[14px] max-w-[260px] -rotate-2 rounded-[16px] bg-panel px-[16px] py-[12px] text-left shadow-[0_10px_30px_-18px_rgba(32,30,29,0.5)]">
+                          <p className="font-heading text-[18px] text-bordeaux">Astuce</p>
+                          <p className="mt-[2px] text-[13.5px] leading-[18px]">Une petite récompense de chaque côté suffit souvent à lancer le bouche-à-oreille.</p>
+                        </div>
+                      </>
+                    )}
+                  </div>
                 )}
 
                 {step === 5 && <LogoEditor design={design} onChange={(patch) => setDesign((d) => ({ ...d, ...patch }))} />}

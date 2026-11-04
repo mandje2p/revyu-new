@@ -16,8 +16,11 @@ export type Member = {
   joinedAt?: string;
   walletToken?: string;
   programId?: string;
+  /** Client qui l'a invité avec son lien « Parrainez un ami ». */
+  referredBy?: string;
+  referralRewarded?: boolean;
 };
-/** "bonus" : tampons offerts (avantages VIP) ; ils comptent sur la carte, pas comme des passages. */
+/** "bonus" : tampons offerts (avantages VIP, parrainage) ; ils comptent sur la carte, pas comme des passages. */
 export type ActivityEvent = { id: string; memberId: string; kind: "visit" | "reward" | "bonus"; at: string };
 /** Étape « Statut VIP » de l'assistant (même forme que dans le navigateur). */
 export type VipSettings = {
@@ -46,6 +49,9 @@ export type PassDesign = {
   stampImage?: string;
   rewardImage?: string;
   vip?: VipSettings;
+  referral?: boolean;
+  referrerReward?: number;
+  refereeReward?: number;
   back: Record<"phone" | "booking" | "website" | "google" | "facebook" | "instagram" | "linkedin" | "twitter" | "thanks", string>;
 } & Record<string, unknown>;
 export type Program = {
@@ -150,6 +156,8 @@ export const DEFAULT_DESIGN: PassDesign = {
   fields: ["Membre", "Tampons"],
   expirationDays: 0,
   referral: false,
+  referrerReward: 1,
+  refereeReward: 1,
   poster27: false,
   actions: [],
   back: { phone: "", booking: "", website: "", google: "", facebook: "", instagram: "", linkedin: "", twitter: "", thanks: "" },
