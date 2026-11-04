@@ -101,7 +101,9 @@ export type PassDesign = {
 
 export type AutomationKey = "birthday" | "inactivity" | "nearReward" | "newStamp" | "rewardUnlocked" | "nearby";
 /** An automatic push for one programme; `value` is the delay (days) or the stamps left, when the kind has one. */
-export type Automation = { enabled: boolean; title: string; message: string; value?: number };
+/** « À proximité » message for a time of day (« 07:00 » to « 11:00 »). */
+export type NearbySlot = { id: string; from: string; to: string; message: string };
+export type Automation = { enabled: boolean; title: string; message: string; value?: number; slots?: NearbySlot[] };
 
 export type Owner = {
   firstName: string;
