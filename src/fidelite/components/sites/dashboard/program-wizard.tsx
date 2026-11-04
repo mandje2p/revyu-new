@@ -3,7 +3,7 @@
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Check, ChevronDown, CircleHelp, ImageUp, Plus, Repeat, Trash2, Wand2, X } from "lucide-react";
+import { Check, ChevronDown, CircleHelp, ImageUp, Minus, Plus, Repeat, Trash2, Wand2, X } from "lucide-react";
 import {
   DEFAULT_DESIGN,
   DesignedPass,
@@ -317,26 +317,60 @@ function RewardPicker({ title, text, value, onChange }: { title: string; text: s
   );
 }
 
+/** One amount typed freely (euros or points), kept as text while typing so it can be emptied. */
+function AmountField({ label, value, unit, max, onChange }: { label: string; value: number; unit: string; max: number; onChange: (n: number) => void }) {
+  const [text, setText] = useState(String(value));
+  useEffect(() => setText((t) => (Number(t || 0) === value ? t : String(value))), [value]);
+  return (
+    <div className="min-w-0">
+      <Label>{label}</Label>
+      <label className="flex h-[52px] items-center gap-[6px] rounded-[16px] bg-card2 px-[14px] focus-within:ring-2 focus-within:ring-bordeaux/40">
+        <input
+          inputMode="numeric"
+          value={text}
+          aria-label={`${label} (${unit})`}
+          onChange={(e) => {
+            const digits = e.target.value.replace(/\D/g, "").slice(0, 4);
+            const n = Math.min(max, Number(digits || 0));
+            setText(digits === "" ? "" : String(n));
+            onChange(n);
+          }}
+          className="min-w-0 flex-1 bg-transparent font-heading text-[22px] outline-none"
+        />
+        <span className="text-[15px] font-semibold text-ink/45">{unit}</span>
+      </label>
+    </div>
+  );
+}
+
+/** « Le parrain reçoit / Le filleul reçoit », side by side, with what it means underneath. */
+function ReferralAmounts({ unit, max, referrer, referee, onReferrer, onReferee, note }: { unit: string; max: number; referrer: number; referee: number; onReferrer: (n: number) => void; onReferee: (n: number) => void; note: string }) {
+  return (
+    <div className="w-full">
+      <div className="grid grid-cols-2 gap-[10px]">
+        <AmountField label="Le parrain reçoit" value={referrer} unit={unit} max={max} onChange={onReferrer} />
+        <AmountField label="Le filleul reçoit" value={referee} unit={unit} max={max} onChange={onReferee} />
+      </div>
+      <p className="mt-[8px] px-[2px] text-left text-[12.5px] leading-[17px] text-ink/55">{note}</p>
+    </div>
+  );
+}
+
 /** Parrainage of a Cashback programme: euros for both, and a boosted rate during the friend's first days. */
 function CashbackReferralStep({ design, rate, onChange }: { design: PassDesign; rate: number; onChange: (patch: Partial<PassDesign>) => void }) {
   const ref = cashbackReferral(design);
   const boostOptions = [...new Set([rate * 2, rate + 5, rate + 10].map((r) => Math.min(50, r)))].filter((r) => r > rate);
-  const row = (title: string, text: string, control: ReactNode) => (
-    <div className="flex w-full items-center gap-[12px] rounded-[16px] bg-card2 p-[14px] text-left">
-      <span className="min-w-0 flex-1">
-        <span className="block text-[14px] font-semibold">{title}</span>
-        <span className="mt-[2px] block text-[12px] text-ink/55">{text}</span>
-      </span>
-      {control}
-    </div>
-  );
-  const euroChoice = (label: string, value: number, key: "referrerCredit" | "refereeCredit") => (
-    <Choice label={label} value={value} options={[...new Set([0, 2, 5, 10, value])].sort((a, b) => a - b)} onChange={(v) => onChange({ [key]: v })} format={(v) => `${v} €`} />
-  );
   return (
     <>
-      {row("Le parrain reçoit", "Dans sa cagnotte, pour chaque ami parrainé", euroChoice("Le parrain reçoit", ref.referrer, "referrerCredit"))}
-      {row("Le filleul reçoit", "Dans sa cagnotte, à son premier achat", euroChoice("Le filleul reçoit", ref.referee, "refereeCredit"))}
+      <ReferralAmounts
+        unit="€"
+        max={50}
+        referrer={ref.referrer}
+        referee={ref.referee}
+        onReferrer={(n) => onChange({ referrerCredit: n })}
+        onReferee={(n) => onChange({ refereeCredit: n })}
+        note="Montant crédité dans la cagnotte, en plus du cashback de l’achat. Ajouté automatiquement au premier achat de l’ami : pour le parrain à chaque ami, et pour le filleul."
+      />
       <Toggle
         on={ref.boost > rate}
         onChange={(v) => onChange({ refereeBoost: v ? boostOptions[0] ?? rate : 0 })}
@@ -365,19 +399,17 @@ function CashbackReferralStep({ design, rate, onChange }: { design: PassDesign; 
 /** Parrainage of a Points programme: points for both, and doubled points during the friend's first days. */
 function PointsReferralStep({ design, onChange }: { design: PassDesign; onChange: (patch: Partial<PassDesign>) => void }) {
   const ref = pointsReferral(design);
-  const row = (title: string, text: string, value: number, key: "referrerPoints" | "refereePoints") => (
-    <div className="flex w-full items-center gap-[12px] rounded-[16px] bg-card2 p-[14px] text-left">
-      <span className="min-w-0 flex-1">
-        <span className="block text-[14px] font-semibold">{title}</span>
-        <span className="mt-[2px] block text-[12px] text-ink/55">{text}</span>
-      </span>
-      <Choice label={title} value={value} options={[...new Set([0, 50, 100, 200, value])].sort((a, b) => a - b)} onChange={(v) => onChange({ [key]: v })} format={(v) => String(v)} />
-    </div>
-  );
   return (
     <>
-      {row("Le parrain reçoit", "Points, pour chaque ami parrainé", ref.referrer, "referrerPoints")}
-      {row("Le filleul reçoit", "Points, à son premier achat", ref.referee, "refereePoints")}
+      <ReferralAmounts
+        unit="pts"
+        max={1000}
+        referrer={ref.referrer}
+        referee={ref.referee}
+        onReferrer={(n) => onChange({ referrerPoints: n })}
+        onReferee={(n) => onChange({ refereePoints: n })}
+        note="Points ajoutés au solde, en plus de ceux de l’achat. Ajoutés automatiquement au premier achat de l’ami : pour le parrain à chaque ami, et pour le filleul."
+      />
       <Toggle on={ref.double} onChange={(v) => onChange({ refereeDoublePoints: v })} title="Points doublés pour le filleul" text="Chaque euro lui rapporte deux fois plus de points pendant ses premiers jours." />
       {ref.double && (
         <div className="flex w-full flex-col gap-[10px] rounded-[16px] bg-card2 p-[14px]">
@@ -595,7 +627,9 @@ function Wizard({ editing }: { editing?: Program }) {
   const heading = step === 2 ? g.heading : STEPS[step].heading;
   const sub =
     step === 2
-      ? `Objectif du programme ${type.toLowerCase()}`
+      ? type === "Cashback"
+        ? "Pourcentage crédité au client sur chaque achat"
+        : `Objectif du programme ${type.toLowerCase()}`
       : step === 7 && isPurchaseProgram(type)
         ? `Image ou couleur derrière ${type === "Points" ? "le solde de points" : "la cagnotte"}`
         : step === 4 && type === "Cashback"
@@ -690,7 +724,50 @@ function Wizard({ editing }: { editing?: Program }) {
                   </div>
                 )}
 
-                {step === 2 && (
+                {step === 2 && type === "Cashback" && (
+                  <div className="w-full max-w-[340px] text-left">
+                    <Label>Taux de cashback</Label>
+                    <div className="flex items-center gap-[8px] rounded-[20px] bg-ink/[0.07] p-[8px]">
+                      <button
+                        type="button"
+                        aria-label="Baisser le taux"
+                        disabled={goal <= g.min}
+                        onClick={() => setGoal(Math.max(g.min, goal - 1))}
+                        className="flex size-[52px] items-center justify-center rounded-[14px] bg-cream shadow-[0_1px_3px_rgba(32,30,29,0.12)] hover:bg-white disabled:opacity-40"
+                      >
+                        <Minus className="size-[20px]" />
+                      </button>
+                      <p className="flex-1 text-center font-heading text-[42px] leading-[46px]">
+                        <RollingNumber value={goal} />
+                        <span className="ml-[4px] text-[22px] text-ink/45">%</span>
+                      </p>
+                      <button
+                        type="button"
+                        aria-label="Augmenter le taux"
+                        disabled={goal >= g.max}
+                        onClick={() => setGoal(Math.min(g.max, goal + 1))}
+                        className="flex size-[52px] items-center justify-center rounded-[14px] bg-cream shadow-[0_1px_3px_rgba(32,30,29,0.12)] hover:bg-white disabled:opacity-40"
+                      >
+                        <Plus className="size-[20px]" />
+                      </button>
+                    </div>
+                    <div className="mt-[8px] grid grid-cols-5 gap-[6px]">
+                      {[1, 2, 3, 5, 10].map((r) => (
+                        <button
+                          key={r}
+                          type="button"
+                          onClick={() => setGoal(r)}
+                          className={cn("h-[38px] rounded-[12px] text-[13.5px] font-semibold transition-colors", goal === r ? "bg-bordeaux text-cream" : "bg-card2 text-ink/60 hover:bg-tile")}
+                        >
+                          {r} %
+                        </button>
+                      ))}
+                    </div>
+                    <p className="mt-[10px] text-[12.5px] leading-[17px] text-ink/60">Part de chaque achat reversée au client dans sa cagnotte. {g.help(goal)}.</p>
+                  </div>
+                )}
+
+                {step === 2 && type !== "Cashback" && (
                   <div className="w-full max-w-[320px] text-center">
                     <p className="font-heading text-[52px] leading-[56px]">
                       <RollingNumber value={goal} />
@@ -771,18 +848,12 @@ function Wizard({ editing }: { editing?: Program }) {
                     {design.referral && type === "Cashback" && (
                       <>
                         <CashbackReferralStep design={design} rate={goal} onChange={(patch) => setDesign((d) => ({ ...d, ...patch }))} />
-                        <p className="mt-[4px] px-[6px] text-center text-[12.5px] leading-[17px] text-ink/55">
-                          Les euros sont crédités automatiquement dès que le premier achat de l’ami est enregistré en magasin.
-                        </p>
                         <TipNote className="mt-[22px]">Quelques euros de chaque côté suffisent souvent à lancer le bouche-à-oreille.</TipNote>
                       </>
                     )}
                     {design.referral && type === "Points" && (
                       <>
                         <PointsReferralStep design={design} onChange={(patch) => setDesign((d) => ({ ...d, ...patch }))} />
-                        <p className="mt-[4px] px-[6px] text-center text-[12.5px] leading-[17px] text-ink/55">
-                          Les points sont ajoutés automatiquement dès que le premier achat de l’ami est enregistré en magasin.
-                        </p>
                         <TipNote className="mt-[22px]">Offrez assez de points pour que le filleul se rapproche vraiment de son premier cadeau.</TipNote>
                       </>
                     )}
