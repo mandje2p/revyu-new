@@ -10,8 +10,9 @@ import { cn } from "@/lib/utils";
 import { publicUrl, withBase } from "@/lib/base-path";
 import { isVip } from "@/lib/members";
 import { vipPerkText, vipRule } from "@/lib/vip";
-import { balanceName, eventLabel, formatCredit, isPurchaseProgram } from "@/lib/purchases";
+import { balanceName, euros, eventLabel, formatCredit, isPurchaseProgram } from "@/lib/purchases";
 import { PurchaseCounter } from "@/components/sites/dashboard/purchase-counter";
+import { DiscountCounter } from "@/components/sites/dashboard/discount-counter";
 import type { Member } from "@/components/sites/dashboard/data";
 import { apiUrl } from "@/lib/api";
 
@@ -27,7 +28,7 @@ function VipBadge() {
 }
 
 export default function CustomersPage() {
-  const { members, programs, program, events, countFor, card, balance, addEvent, showToast, openModal, addTestMembers, deleteMember, walletTokenFor } = useDashboard();
+  const { members, programs, program, events, countFor, card, balance, vouchers, addEvent, showToast, openModal, addTestMembers, deleteMember, walletTokenFor } = useDashboard();
   const [appleWallet, setAppleWallet] = useState(false);
   useEffect(() => {
     // Same flag the sign-up page uses: is the Apple certificate installed on the Mac?
@@ -147,7 +148,9 @@ export default function CustomersPage() {
                     {vip(c) && <VipBadge />}
                   </p>
                   <p className="text-[11.84px] text-ink/60">
-                    {isPurchaseProgram(typeOf(c)) ? (
+                    {typeOf(c) === "Réduction" ? (
+                      `${countFor(c.id, "visit")} achat${countFor(c.id, "visit") > 1 ? "s" : ""}${vouchers(c.id).length ? ` · 🎟️ bon −${vouchers(c.id)[0]} %` : ""}`
+                    ) : isPurchaseProgram(typeOf(c)) ? (
                       `${balanceName(typeOf(c))} : ${formatCredit(typeOf(c), balance(c.id))}`
                     ) : (
                       <>
@@ -207,7 +210,14 @@ export default function CustomersPage() {
           />
           {tab === "infos" ? (
             <div className="grid grid-cols-2 gap-[8px]">
-              {mProgram && isPurchaseProgram(mProgram.type) ? (
+              {mProgram?.type === "Réduction" ? (
+                <>
+                  <StatTile label="Réduction" value={`−${mProgram.stampsGoal} %`} />
+                  <StatTile label="Achats" value={mVisits} />
+                  <StatTile label="Économisé" value={euros(events.filter((e) => e.memberId === m.id).reduce((n, e) => n + (e.discount ?? 0), 0))} />
+                  <StatTile label="Bons de réduction" value={vouchers(m.id).length ? vouchers(m.id).map((v) => `−${v} %`).join(", ") : "Aucun"} />
+                </>
+              ) : mProgram && isPurchaseProgram(mProgram.type) ? (
                 <>
                   <StatTile label={balanceName(mProgram.type)} value={formatCredit(mProgram.type, balance(m.id))} />
                   <StatTile label="Achats" value={mVisits} />
@@ -287,12 +297,16 @@ export default function CustomersPage() {
         <Panel>
           <PanelTitle eyebrow="Actions manuelles" title="Scan manuel" size="lg" className="mb-[4px]" />
           <p className="text-[12.5px] leading-[17px] text-ink/60">
-            {mProgram && isPurchaseProgram(mProgram.type)
+            {mProgram?.type === "Réduction"
+              ? "Appliquez la réduction sur un achat de ce client, comme si sa carte avait été scannée."
+              : mProgram && isPurchaseProgram(mProgram.type)
               ? `Enregistrez un achat ou ${mProgram.type === "Points" ? "échangez ses points contre le cadeau" : "utilisez sa cagnotte"}, comme si sa carte avait été scannée.`
               : "Enregistrez un passage ou une récompense pour ce client, comme si sa carte avait été scannée."}
           </p>
           {mProgram && <p className="mt-[14px] mb-[8px] text-[13px] font-medium text-ink/60">{mProgram.name}</p>}
-          {mProgram && isPurchaseProgram(mProgram.type) ? (
+          {mProgram?.type === "Réduction" ? (
+            <DiscountCounter key={m.id} member={m} program={mProgram} />
+          ) : mProgram && isPurchaseProgram(mProgram.type) ? (
             <PurchaseCounter key={m.id} member={m} program={mProgram} />
           ) : (
           <div className="rounded-[16px] bg-card2 p-[10px]">

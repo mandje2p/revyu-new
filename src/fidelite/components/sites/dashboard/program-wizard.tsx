@@ -21,7 +21,7 @@ import { TiltCard } from "@/components/sites/dashboard/tilt-card";
 import { FlipCard } from "@/components/sites/dashboard/flip-card";
 import { DEFAULT_VIP, vipPerks, vipPerkText, vipRule } from "@/lib/vip";
 import { referralRewards } from "@/lib/referral";
-import { cashbackReferral, isPurchaseProgram, pointsPerEuro, pointsReferral } from "@/lib/purchases";
+import { cashbackReferral, discountReferral, isPurchaseProgram, noStamps, pointsPerEuro, pointsReferral } from "@/lib/purchases";
 import { TipNote } from "@/components/sites/dashboard/tip-note";
 
 // Full-page loyalty programme wizard, used to create (/programmes/nouveau) and
@@ -229,11 +229,11 @@ function VipStep({ vip, type, goal, onChange }: { vip: VipSettings; type: Progra
                     <span className="flex-1">
                       <span className="block text-[14px] font-semibold">
                         {perkLabel}
-                        {(perk === "bonus" || (isPurchaseProgram(type) && perk === "double")) && (
+                        {(perk === "bonus" || (noStamps(type) && perk === "double")) && (
                           <span className="ml-[6px] rounded-full bg-gold/25 px-[7px] py-[1px] text-[11px] text-gold">Conseillé</span>
                         )}
                       </span>
-                      <span className="mt-[2px] block text-[12px] text-ink/55">{type === "Cashback" && perk === "double" ? "Chaque achat remplit leur cagnotte deux fois plus vite." : type === "Points" && perk === "double" ? "Chaque euro dépensé leur rapporte deux fois plus de points." : PERK_HELP[perk]}</span>
+                      <span className="mt-[2px] block text-[12px] text-ink/55">{type === "Cashback" && perk === "double" ? "Chaque achat remplit leur cagnotte deux fois plus vite." : type === "Points" && perk === "double" ? "Chaque euro dépensé leur rapporte deux fois plus de points." : type === "Réduction" && perk === "double" ? "Leur réduction est doublée sur chaque achat (50 % maximum)." : type === "Réduction" && perk === "discount" ? "Une réduction plus forte que celle des autres membres." : PERK_HELP[perk]}</span>
                     </span>
                   </button>
                   {on && perk === "bonus" && (
@@ -586,9 +586,9 @@ function Wizard({ editing }: { editing?: Program }) {
   const { addProgram, updateProgram, business, businesses, hydrated } = useDashboard();
   // Editing skips the type step, like the source.
   const first = editing ? 1 : 0;
-  // A Cashback or Points card has no stamps: its wizard skips the stamp icons step.
+  // A Cashback, Points or Réduction card has no stamps: its wizard skips the stamp icons step.
   // Only a Points programme has the « Récompenses » step.
-  const skipped = (i: number, t: ProgramType = type) => (isPurchaseProgram(t) && i === 8) || (i === REWARDS_STEP && t !== "Points");
+  const skipped = (i: number, t: ProgramType = type) => (noStamps(t) && i === 8) || (i === REWARDS_STEP && t !== "Points");
   const visible = () => ORDER.filter((i) => i >= first && !skipped(i));
   const near = (from: number, by: 1 | -1) => visible()[visible().indexOf(from) + by] ?? from;
   const [step, setStep] = useState(first);
@@ -657,8 +657,8 @@ function Wizard({ editing }: { editing?: Program }) {
   const pickType = (t: ProgramType) => {
     setType(t);
     setGoal(GOAL[t].initial);
-    // No stamps to offer on a Cashback or Points card: its VIP perk becomes double earnings.
-    if (isPurchaseProgram(t)) setDesign((d) => (d.vip?.perk === "bonus" ? { ...d, vip: { ...d.vip, perk: "double" } } : d));
+    // No stamps to offer on a Cashback, Points or Réduction card: its VIP perk becomes the doubled advantage.
+    if (noStamps(t)) setDesign((d) => (d.vip?.perk === "bonus" ? { ...d, vip: { ...d.vip, perk: "double" } } : d));
   };
 
   const quit = () => (dirty ? setQuitting(true) : router.push("/dashboard/loyalty"));
@@ -686,12 +686,14 @@ function Wizard({ editing }: { editing?: Program }) {
         : type === "Points"
           ? "Points gagnés à chaque euro dépensé"
         : `Objectif du programme ${type.toLowerCase()}`
-      : step === 7 && isPurchaseProgram(type)
-        ? `Image ou couleur derrière ${type === "Points" ? "le solde de points" : "la cagnotte"}`
+      : step === 7 && noStamps(type)
+        ? `Image ou couleur derrière ${type === "Points" ? "le solde de points" : type === "Réduction" ? "la réduction" : "la cagnotte"}`
         : step === 4 && type === "Cashback"
           ? "Vos clients invitent leurs proches, et chacun reçoit de l’argent dans sa cagnotte"
           : step === 4 && type === "Points"
             ? "Vos clients invitent leurs proches, et chacun reçoit des points"
+            : step === 4 && type === "Réduction"
+              ? "Vos clients invitent leurs proches, et chacun profite d’une réduction en plus"
           : STEPS[step].sub;
 
   return (
@@ -935,7 +937,21 @@ function Wizard({ editing }: { editing?: Program }) {
                         <TipNote className="mt-[22px]">Offrez assez de points pour que le filleul se rapproche vraiment de son premier cadeau.</TipNote>
                       </>
                     )}
-                    {design.referral && !isPurchaseProgram(type) && (
+                    {design.referral && type === "Réduction" && (
+                      <>
+                        <ReferralAmounts
+                          unit="%"
+                          max={50}
+                          referrer={discountReferral({ stampsGoal: goal, design }).referrer}
+                          referee={discountReferral({ stampsGoal: goal, design }).referee}
+                          onReferrer={(n) => set("referrerVoucher", n)}
+                          onReferee={(n) => set("refereeDiscount", n)}
+                          note={`Le filleul a cette réduction sur son premier achat, au lieu de −${goal} %. Le parrain reçoit un bon de réduction à utiliser une fois, dès que l’ami a fait son premier achat.`}
+                        />
+                        <TipNote className="mt-[22px]">Un bon un peu plus fort que votre réduction habituelle donne envie au parrain de revenir.</TipNote>
+                      </>
+                    )}
+                    {design.referral && type === "Tampons" && (
                       <>
                         <RewardPicker
                           title="Le parrain reçoit"
@@ -1026,7 +1042,7 @@ function Wizard({ editing }: { editing?: Program }) {
                         <Select
                           value={f}
                           onChange={(v) => set("fields", design.fields.map((x, j) => (j === i ? v : x)))}
-                          options={FIELD_OPTIONS.map((o) => ({ value: o, label: o === "Tampons" && type === "Cashback" ? "Cagnotte" : o === "Tampons" && type === "Points" ? "Points" : o === "Tampons" && type !== "Tampons" ? `${o} / solde` : o }))}
+                          options={FIELD_OPTIONS.map((o) => ({ value: o, label: o === "Tampons" && type === "Cashback" ? "Cagnotte" : o === "Tampons" && type === "Points" ? "Points" : o === "Tampons" && type === "Réduction" ? "Réduction" : o === "Tampons" && type !== "Tampons" ? `${o} / solde` : o }))}
                         />
                         <button
                           type="button"

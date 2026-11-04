@@ -3,7 +3,7 @@ import { PKPass } from "passkit-generator";
 import sharp from "sharp";
 import { query, queryOne } from "../db.js";
 import { PRIMARY_APP_ORIGIN } from "../mailer.js";
-import { balanceOf, cardOf, euros, isVip, pointRewardsOf, points, vipPerkText, vipRule, DEFAULT_DESIGN, inkOn, memberCode, type ActivityEvent, type Business, type FideliteData, type Member, type PassDesign, type Program } from "./members.js";
+import { balanceOf, cardOf, euros, isVip, pointRewardsOf, points, vouchersOf, vipPerkText, vipRule, DEFAULT_DESIGN, inkOn, memberCode, type ActivityEvent, type Business, type FideliteData, type Member, type PassDesign, type Program } from "./members.js";
 import { NINA_HEAD_PNG_BASE64 } from "./ninaHead.js";
 import { NINA_FIDELITE_LOGO_PNG_BASE64 } from "./ninaLogo.js";
 import { STAMP_ICON_SVG } from "./stampIcons.js";
@@ -252,7 +252,11 @@ export async function buildPass(found: Found, origin: string) {
         ...(program.type === "Points" && cagnotte >= program.stampsGoal
           ? [{ key: "reward", label: "RÉCOMPENSE", value: "🎁 Cadeau à échanger", changeMessage: "%@" }]
           : []),
-        ...(card.full && program.type !== "Cashback" && program.type !== "Points" ? [{ key: "reward", label: "RÉCOMPENSE", value: "🎁 À récupérer", changeMessage: "%@" }] : []),
+        // Réduction : le bon du parrain, jusqu'à ce qu'il soit utilisé (l'iPhone l'annonce quand il arrive).
+        ...(program.type === "Réduction" && vouchersOf(member.id, events).length
+          ? [{ key: "voucher", label: "BON", value: `−${vouchersOf(member.id, events)[0]} % au prochain achat`, changeMessage: "Nouveau bon : %@" }]
+          : []),
+        ...(card.full && program.type === "Tampons" ? [{ key: "reward", label: "RÉCOMPENSE", value: "🎁 À récupérer", changeMessage: "%@" }] : []),
       ],
       auxiliaryFields: [],
       backFields: [
@@ -336,7 +340,7 @@ export async function lastModified(serial: string): Promise<number> {
 function fingerprint(found: Found) {
   const { member, program, business, events, notification } = found;
   const card = cardOf(member, events, program.stampsGoal);
-  return JSON.stringify([member.name, card.stamps, card.full, isVip(member, events, program), program.name, program.type, program.stampsGoal, program.description, program.hours, program.design, business?.name, business?.address, notification?.id, balanceOf(member.id, events)]);
+  return JSON.stringify([member.name, card.stamps, card.full, isVip(member, events, program), program.name, program.type, program.stampsGoal, program.description, program.hours, program.design, business?.name, business?.address, notification?.id, balanceOf(member.id, events), vouchersOf(member.id, events)]);
 }
 
 /** Retient ce que montre une carte quand un iPhone l'enregistre, pour détecter le changement suivant. */

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Member } from "@/components/sites/dashboard/data";
 import type { ActivityEvent, PassDesign, Program } from "@/components/sites/dashboard/store";
 import { DEFAULT_DESIGN } from "./pass-design";
-import { balanceOf, cashbackReferral, earning, euros, eventLabel, parseEuros, pointRewards, points, pointsReferral } from "./purchases";
+import { balanceOf, cashbackReferral, discountOn, earning, euros, eventLabel, parseEuros, pointRewards, points, pointsReferral, vouchersOf } from "./purchases";
 import { withReferralBonus } from "./referral";
 
 const member = (id: string, extra: Partial<Member> = {}): Member => ({
@@ -119,5 +119,34 @@ describe("Nina Fidélité : points", () => {
     expect(pointsReferral({})).toEqual({ referrer: 100, referee: 100, double: false, boostDays: 30 });
     expect(points(1250)).toMatch(/^1\D?250 pts$/);
     expect(eventLabel({ id: "1", memberId: "m", kind: "reward", at: "", credit: 250 }, "Points")).toMatchObject({ title: "Cadeau échangé", detail: "−250 pts" });
+  });
+});
+
+describe("Nina Fidélité : réduction", () => {
+  const p = program({ referral: true, refereeDiscount: 20, referrerVoucher: 15 }, "Réduction", 10);
+
+  it("réduction normale, et réduction renforcée sur le premier achat du filleul", () => {
+    expect(discountOn(p, member("julie"), [])).toMatchObject({ rate: 10, reason: "" });
+    expect(discountOn(p, member("julie"), []).off(2400)).toBe(240);
+    const friend = member("marc", { referredBy: "julie" });
+    expect(discountOn(p, friend, [])).toMatchObject({ rate: 20, reason: "premier achat parrainé" });
+    const after: ActivityEvent[] = [{ id: "1", memberId: "marc", kind: "visit", at: "", amount: 1000, discount: 200 }];
+    expect(discountOn(p, friend, after)).toMatchObject({ rate: 10 });
+  });
+
+  it("le parrain reçoit un bon unique, utilisé à son prochain achat", () => {
+    const doc = { members: [member("julie"), member("marc", { referredBy: "julie" })], events: [] as ActivityEvent[], programs: [p] };
+    const result = withReferralBonus(doc, "marc", id, "2026-11-03T10:00:00Z");
+    expect(result).toMatchObject({ referee: 20, referrer: 15, discount: true });
+    expect(vouchersOf("julie", result!.doc.events)).toEqual([15]);
+    expect(discountOn(p, member("julie"), result!.doc.events, true)).toMatchObject({ rate: 15, voucher: 15 });
+    const used = [...result!.doc.events, { id: "u", memberId: "julie", kind: "reward" as const, at: "", voucher: 15 }];
+    expect(vouchersOf("julie", used)).toEqual([]);
+  });
+
+  it("la réduction est doublée pour un client VIP avec cet avantage", () => {
+    const vip = program({ vip: { enabled: true, visits: 1, perk: "double" } }, "Réduction", 10);
+    const events: ActivityEvent[] = [{ id: "1", memberId: "julie", kind: "visit", at: "", amount: 1000, discount: 100 }];
+    expect(discountOn(vip, member("julie"), events)).toMatchObject({ rate: 20, reason: "réduction doublée VIP ⭐" });
   });
 });

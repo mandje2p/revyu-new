@@ -32,6 +32,48 @@ export function parseEuros(text: string): number | null {
   return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : null;
 }
 
+/** A programme without stamps: Cashback, Points or Réduction. */
+export const noStamps = (type: ProgramType) => type !== "Tampons";
+
+/** Réduction referral: the friend's discount on their first purchase, the sponsor's one-time voucher (twice the rate by default). */
+export function discountReferral(program: Pick<Program, "stampsGoal" | "design">) {
+  const fallback = Math.min(50, program.stampsGoal * 2);
+  return { referee: clamp(program.design?.refereeDiscount, 0, 50, fallback), referrer: clamp(program.design?.referrerVoucher, 0, 50, fallback) };
+}
+
+/** Vouchers (%) the member hasn't used yet, oldest first. */
+export function vouchersOf(memberId: string, events: ActivityEvent[]) {
+  const earned = events.filter((e) => e.memberId === memberId && e.kind === "bonus" && e.voucher).map((e) => e.voucher!);
+  const used = events.filter((e) => e.memberId === memberId && e.kind === "reward" && e.voucher).length;
+  return earned.slice(used);
+}
+
+/** A referred friend who hasn't made their first purchase yet (the referral isn't given yet). */
+export function isFirstReferredPurchase(program: Pick<Program, "design">, member: Member, events: ActivityEvent[]) {
+  return Boolean(
+    program.design?.referral && member.referredBy && !member.referralRewarded && !(member.visits ?? 0) && !events.some((e) => e.memberId === member.id && e.kind === "visit"),
+  );
+}
+
+/**
+ * Discount on a purchase in a Réduction programme: the programme's rate, or a better one — the
+ * friend's first purchase, the VIP perk, or the oldest voucher when `useVoucher` is set.
+ */
+export function discountOn(program: Program, member: Member, events: ActivityEvent[], useVoucher = false) {
+  const base = program.stampsGoal;
+  const options: { rate: number; reason: string }[] = [{ rate: base, reason: "" }];
+  if (isFirstReferredPurchase(program, member, events)) options.push({ rate: discountReferral(program).referee, reason: "premier achat parrainé" });
+  const rule = vipRule(program);
+  if (isVip(member, events, program)) {
+    if (rule.perk === "double") options.push({ rate: Math.min(50, base * 2), reason: "réduction doublée VIP ⭐" });
+    if (rule.perk === "discount") options.push({ rate: rule.discount ?? base, reason: "remise VIP ⭐" });
+  }
+  const voucher = useVoucher ? vouchersOf(member.id, events)[0] : undefined;
+  if (voucher) options.push({ rate: voucher, reason: `bon de réduction −${voucher} %` });
+  const best = options.reduce((a, b) => (b.rate > a.rate ? b : a));
+  return { ...best, voucher, off: (amount: number) => Math.round((amount * best.rate) / 100) };
+}
+
 /** Gifts of a Points programme, cheapest first; programmes made before the step have one gift at stampsGoal. */
 export function pointRewards(program: Pick<Program, "stampsGoal" | "design">): PointReward[] {
   const list = (program.design?.pointRewards ?? []).filter((r) => r && r.cost > 0).map((r) => ({ ...r, name: r.name.trim() || "Cadeau" }));
@@ -116,6 +158,9 @@ export function balanceOf(memberId: string, events: ActivityEvent[]) {
 /** How an event reads in a history: icon, title and, for purchase programmes, the credit moved. */
 export function eventLabel(e: ActivityEvent, type: ProgramType = "Tampons"): { icon: string; title: string; detail?: string } {
   const unit = (n: number) => formatCredit(type, n);
+  if (e.kind === "visit" && e.amount && type === "Réduction") return { icon: "🏷️", title: `Achat de ${euros(e.amount)}${e.label ? ` (${e.label})` : ""}`, detail: `−${euros(e.discount ?? 0)}` };
+  if (e.kind === "bonus" && e.voucher) return { icon: "🎟️", title: "Bon de réduction gagné", detail: `−${e.voucher} %` };
+  if (e.kind === "reward" && e.voucher) return { icon: "🎟️", title: "Bon de réduction utilisé", detail: `−${e.voucher} %` };
   if (e.kind === "visit" && e.amount) return { icon: "🛍️", title: `Achat de ${euros(e.amount)}`, detail: `+${unit(e.credit ?? 0)}` };
   if (e.kind === "bonus" && e.credit) return { icon: "🎁", title: type === "Points" ? "Points de parrainage" : "Crédit parrainage", detail: `+${unit(e.credit)}` };
   if (e.kind === "reward" && e.credit) return type === "Points" ? { icon: "🎁", title: `${e.label || "Cadeau"} échangé`, detail: `−${unit(e.credit)}` } : { icon: "💶", title: "Cagnotte utilisée", detail: `−${unit(e.credit)}` };

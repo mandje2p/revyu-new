@@ -211,10 +211,10 @@ function Editor({ program, spec }: { program: Program; spec: Spec }) {
 
 /**
  * The automations a programme offers: a Cashback card has no stamps to count or card to fill;
- * a Points card has no stamps either, but its threshold works like a full card.
+ * a Points card has no stamps either, but its threshold works like a full card; a Réduction card has neither.
  */
 export function automationsFor(type: Program["type"]): Spec[] {
-  if (type !== "Cashback" && type !== "Points") return AUTOMATIONS;
+  if (type === "Tampons") return AUTOMATIONS;
   return AUTOMATIONS.filter((a) => a.key !== "nearReward" && (type === "Points" || a.key !== "rewardUnlocked")).map((a) =>
     a.key === "newStamp"
       ? { ...a, name: "Nouvel achat", about: "Remercier le client à chaque achat enregistré." }

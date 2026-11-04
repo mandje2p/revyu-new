@@ -12,11 +12,11 @@ export const VIP_PERKS: Record<VipSettings["perk"], string> = {
   none: "Statut seulement",
 };
 
-const noStamps = (type?: Program["type"]) => type === "Cashback" || type === "Points";
+const noStamps = (type?: Program["type"]) => type === "Cashback" || type === "Points" || type === "Réduction";
 
 /** The perks offered for a programme type: no stamps on a Cashback or Points card, « Tampons doublés » doubles what it earns. */
 export function vipPerks(type: Program["type"]): [VipSettings["perk"], string][] {
-  const double = type === "Cashback" ? "Cashback doublé" : type === "Points" ? "Points doublés" : VIP_PERKS.double;
+  const double = type === "Cashback" ? "Cashback doublé" : type === "Points" ? "Points doublés" : type === "Réduction" ? "Réduction doublée" : VIP_PERKS.double;
   return (Object.keys(VIP_PERKS) as VipSettings["perk"][])
     .filter((perk) => !(noStamps(type) && perk === "bonus"))
     .map((perk) => [perk, perk === "double" ? double : VIP_PERKS[perk]]);
@@ -59,7 +59,13 @@ export function vipPerkText(rule: VipSettings, type?: Program["type"]): string |
     case "bonus":
       return noStamps(type) ? null : `+${n} tampon${n > 1 ? "s" : ""} offert${n > 1 ? "s" : ""} sur chaque nouvelle carte`;
     case "double":
-      return type === "Cashback" ? "Votre cashback compte double" : type === "Points" ? "Vos points comptent double" : "Vos tampons comptent double";
+      return type === "Cashback"
+        ? "Votre cashback compte double"
+        : type === "Points"
+          ? "Vos points comptent double"
+          : type === "Réduction"
+            ? "Votre réduction est doublée"
+            : "Vos tampons comptent double";
     case "discount":
       return `−${rule.discount ?? 10} % sur vos achats`;
     case "custom":
