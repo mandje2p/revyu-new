@@ -348,10 +348,10 @@ export function automationsFor(type: Program["type"]): Spec[] {
   );
 }
 
-export function AutomationsTab({ switcher }: { switcher: React.ReactNode }) {
+export function AutomationsTab({ switcher, initialKey }: { switcher: React.ReactNode; initialKey?: AutomationKey }) {
   const { programs } = useDashboard();
   const [programId, setProgramId] = useState(programs[0]?.id);
-  const [key, setKey] = useState<AutomationKey>("birthday");
+  const [key, setKey] = useState<AutomationKey>(initialKey && AUTOMATIONS.some((a) => a.key === initialKey) ? initialKey : "birthday");
   const program = programs.find((p) => p.id === programId) ?? programs[0];
   const spec = AUTOMATIONS.find((a) => a.key === key)!;
 

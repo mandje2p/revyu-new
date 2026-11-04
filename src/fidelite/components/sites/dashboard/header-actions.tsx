@@ -10,6 +10,7 @@ import {
   ChevronRight,
   Clock,
   LogOut,
+  MapPin,
   Plus,
   ScanLine,
   Send,
@@ -97,6 +98,13 @@ export function HeaderActions() {
     { label: "Scannez votre première visite", done: events.some((e) => e.kind === "visit"), icon: <ScanLine />, run: () => openModal("scanner") },
     { label: "Créez un événement", done: promos.length > 0, icon: <CalendarPlus />, run: () => router.push("/dashboard/loyalty") },
     { label: "Envoyez une notification", done: notifications.length > 0, icon: <Send />, run: () => router.push("/notifications/nouvelle") },
+    {
+      label: "Ajoutez la proximité",
+      // Done once « À proximité » has been set up and saved for a programme.
+      done: programs.some((p) => p.automations?.nearby?.enabled),
+      icon: <MapPin />,
+      run: () => router.push("/dashboard/push-notifications?automatisation=nearby"),
+    },
   ];
   const doneCount = todo.filter((t) => t.done).length;
   const quickTodo = programs.length === 0 ? 1 : 0;

@@ -1,11 +1,12 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { Plus } from "lucide-react";
 import { AutomationsTab } from "@/components/sites/dashboard/automations";
 import {
   useDashboard,
+  type AutomationKey,
   type StoredNotification,
 } from "@/components/sites/dashboard/store";
 import {
@@ -36,7 +37,9 @@ export default function NotificationsPage() {
   const store = useDashboard();
   const { notifications, programs, members, recipientCount } = store;
   const router = useRouter();
-  const [kind, setKind] = useState<"instant" | "auto">("instant");
+  // « ?automatisation=nearby » (from the bell's to-do list) opens that automation directly.
+  const opened = useSearchParams().get("automatisation") as AutomationKey | null;
+  const [kind, setKind] = useState<"instant" | "auto">(opened ? "auto" : "instant");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const list = notifications.filter((n) => n.kind === kind);
   // Default to the most recent one, so a just-sent notification shows its details.
@@ -70,7 +73,7 @@ export default function NotificationsPage() {
         }
       />
       {kind === "auto" ? (
-        <AutomationsTab switcher={switcher} />
+        <AutomationsTab switcher={switcher} initialKey={opened ?? undefined} />
       ) : (
         <div className="grid flex-1 grid-cols-1 gap-[12px] lg:grid-cols-[958fr_472fr]">
           <Panel>
