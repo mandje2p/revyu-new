@@ -21,6 +21,7 @@ import { TiltCard } from "@/components/sites/dashboard/tilt-card";
 import { FlipCard } from "@/components/sites/dashboard/flip-card";
 import { DEFAULT_VIP, VIP_PERKS, vipPerkText, vipRule } from "@/lib/vip";
 import { referralRewards } from "@/lib/referral";
+import { TipNote } from "@/components/sites/dashboard/tip-note";
 
 // Full-page loyalty programme wizard, used to create (/programmes/nouveau) and
 // to edit (/programmes/<id>/modifier, which skips the type step): 13 steps on
@@ -688,10 +689,7 @@ function Wizard({ editing }: { editing?: Program }) {
                         <p className="mt-[4px] px-[6px] text-center text-[12.5px] leading-[17px] text-ink/55">
                           Les récompenses sont ajoutées automatiquement dès que la première visite de l’ami est enregistrée en magasin.
                         </p>
-                        <div className="mt-[14px] max-w-[260px] -rotate-2 rounded-[16px] bg-panel px-[16px] py-[12px] text-left shadow-[0_10px_30px_-18px_rgba(32,30,29,0.5)]">
-                          <p className="font-heading text-[18px] text-bordeaux">Astuce</p>
-                          <p className="mt-[2px] text-[13.5px] leading-[18px]">Une petite récompense de chaque côté suffit souvent à lancer le bouche-à-oreille.</p>
-                        </div>
+                        <TipNote className="mt-[22px]">Une petite récompense de chaque côté suffit souvent à lancer le bouche-à-oreille.</TipNote>
                       </>
                     )}
                   </div>
