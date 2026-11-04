@@ -1,6 +1,6 @@
 import { Router, type Request, type Response } from "express";
 import { accessOf, type FideliteAccess } from "../lib/fidelite/access.js";
-import { buildMember, memberCode, type FideliteData, type Member } from "../lib/fidelite/members.js";
+import { buildMember, cardOf, memberCode, type FideliteData, type Member } from "../lib/fidelite/members.js";
 import { orgOfRef, readDoc, readOrCreateDoc, tooMany, updateDoc, writeDoc } from "../lib/fidelite/store.js";
 import { buildPass, findPass, lastModified, notifyChanges, publicOrigin, register, rememberFingerprint, unregister, updatedSerials, walletReady } from "../lib/fidelite/wallet.js";
 
@@ -68,6 +68,12 @@ router.put("/fidelite/data", async (req, res) => {
 
 // ---- Pages publiques (QR code) ----
 
+/** Parrain d'un lien « Parrainez un ami » : un client du même programme. */
+function referrerOf(data: FideliteData | null, program: { id: string }, id: string): Member | null {
+  return data?.members?.find((m) => m.id === id && (m.programId ?? "p1") === program.id) ?? null;
+}
+const rewardOf = (n: unknown) => (typeof n === "number" && Number.isFinite(n) ? Math.max(0, Math.min(3, Math.round(n))) : 1);
+
 router.get("/fidelite/public/programme/:passId", async (req, res) => {
   try {
     const orgId = await orgOfRef(`p:${req.params.passId}`);
@@ -75,6 +81,8 @@ router.get("/fidelite/public/programme/:passId", async (req, res) => {
     const program = data?.programs?.find((p) => p.passId === req.params.passId);
     if (!program) return res.status(404).json({ error: "Programme introuvable" });
     const business = data?.businesses?.find((b) => b.id === program.businessId);
+    // Lien « Parrainez un ami » (?parrain=<id du client>) : prénom du parrain et tampons offerts au filleul.
+    const sponsor = program.design?.referral && typeof req.query.parrain === "string" ? referrerOf(data, program, req.query.parrain) : null;
     res.setHeader("Cache-Control", "no-store");
     res.json({
       program: {
@@ -88,6 +96,7 @@ router.get("/fidelite/public/programme/:passId", async (req, res) => {
       },
       businessName: business?.name ?? null,
       appleWallet: walletReady(),
+      referral: sponsor ? { firstName: sponsor.name.split(" ")[0], bonus: rewardOf(program.design?.refereeReward) } : null,
     });
   } catch (error) {
     fail(res, "programme", error);
@@ -117,11 +126,33 @@ router.post("/fidelite/public/rejoindre/:passId", async (req, res) => {
     const existing = email ? data?.members?.find((m) => m.email === email && (m.programId ?? "p1") === program.id) : undefined;
     if (existing) return res.json({ member: { firstName, name: existing.name, code: memberCode(existing) }, existing: true });
 
-    const member = buildMember({ firstName, lastName, email, programId: program.id });
+    const sponsor = program.design?.referral && typeof body.parrain === "string" ? referrerOf(data, program, body.parrain) : null;
+    const member = { ...buildMember({ firstName, lastName, email, programId: program.id }), ...(sponsor ? { referredBy: sponsor.id } : {}) };
     await updateDoc(orgId, (d) => ({ ...d, members: [...((d.members as Member[]) ?? []), member] }));
     res.json({ member: { firstName, name: member.name, code: memberCode(member), id: member.id, walletToken: member.walletToken } });
   } catch (error) {
     fail(res, "rejoindre", error);
+  }
+});
+
+/** Carte d'un client retrouvée depuis le QR code de sa fiche (lien avec son jeton secret). */
+router.get("/fidelite/public/carte/:memberId", async (req, res) => {
+  try {
+    if (tooMany(`carte:${clientIp(req)}`, 30, 60 * 60_000)) {
+      return res.status(429).json({ error: "Trop de tentatives depuis cet appareil. Réessayez plus tard." });
+    }
+    const memberId = req.params.memberId;
+    const orgId = await orgOfRef(`m:${memberId}`);
+    const found = orgId ? findPass((await readDoc(orgId)).data, memberId) : null;
+    if (!found || !found.member.walletToken || found.member.walletToken !== req.query.t) return res.status(404).json({ error: "Carte introuvable" });
+    const { member, program, events } = found;
+    res.setHeader("Cache-Control", "no-store");
+    res.json({
+      passId: program.passId,
+      member: { firstName: member.name.split(" ")[0], name: member.name, code: memberCode(member), id: member.id, walletToken: member.walletToken, stamps: cardOf(member, events, program.stampsGoal).stamps },
+    });
+  } catch (error) {
+    fail(res, "carte", error);
   }
 });
 

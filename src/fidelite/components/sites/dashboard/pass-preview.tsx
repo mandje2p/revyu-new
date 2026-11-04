@@ -21,6 +21,11 @@ function Mascot({ size = 34 }: { size?: number }) {
   );
 }
 
+/** Default Apple Wallet header logo: « Nina Fidélité » in its bordeaux pill, as on the real pass. */
+function NinaLogo() {
+  return <Image src={withBase("/sites/ninaapp/nina-fidelite-pass-logo.png")} alt="Nina Fidélité" width={480} height={150} className="h-[30px] w-auto" />;
+}
+
 function Stamp({ index, filled, goal, size = 18 }: { index: number; filled: number; goal: number; size?: number }) {
   const last = index === goal - 1;
   return (
@@ -116,7 +121,7 @@ export function PassCard({
         )}
       >
         <div className="flex items-start justify-between p-[12px]">
-          <Mascot size={38} />
+          <NinaLogo />
           <Field label="Commerce" value={businessName} align="right" />
         </div>
         <div className="mx-[16px] rounded-[12px] bg-ink/10 p-[10px] backdrop-blur">
@@ -138,7 +143,7 @@ export function PassCard({
   return (
     <div className={cn("relative overflow-hidden rounded-[12px] bg-pink text-ink", STRIPES, className)}>
       <div className="flex items-start justify-between p-[10px]">
-        <Mascot />
+        <NinaLogo />
         <Field label="Commerce" value={businessName} align="right" />
       </div>
       <div className="px-[14px] pb-[10px]">

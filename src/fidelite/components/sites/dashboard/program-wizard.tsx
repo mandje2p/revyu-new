@@ -1,6 +1,6 @@
 "use client";
 
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Check, ChevronDown, CircleHelp, ImageUp, Plus, Repeat, Trash2, Wand2, X } from "lucide-react";
@@ -9,14 +9,18 @@ import {
   DesignedPass,
   DesignedPassBack,
   QUICK_ACTIONS,
-  REWARD_ICONS,
-  STAMP_ICONS,
   type WalletView,
 } from "@/components/sites/dashboard/designed-pass";
 import { PROGRAM_TYPES, ProgramTypeGuide, TYPE_COLOR } from "@/components/sites/dashboard/program-type-guide";
-import { useDashboard, type PassDesign, type Program, type ProgramType } from "@/components/sites/dashboard/store";
+import { useDashboard, type PassDesign, type Program, type ProgramType, type VipSettings } from "@/components/sites/dashboard/store";
 import { cn } from "@/lib/utils";
 import { withBase } from "@/lib/base-path";
+import { LogoEditor, readImage } from "@/components/sites/dashboard/logo-cropper";
+import { StampStyleEditor } from "@/components/sites/dashboard/stamp-style-editor";
+import { TiltCard } from "@/components/sites/dashboard/tilt-card";
+import { FlipCard } from "@/components/sites/dashboard/flip-card";
+import { DEFAULT_VIP, VIP_PERKS, vipPerkText, vipRule } from "@/lib/vip";
+import { referralRewards } from "@/lib/referral";
 
 // Full-page loyalty programme wizard, used to create (/programmes/nouveau) and
 // to edit (/programmes/<id>/modifier, which skips the type step): 13 steps on
@@ -28,11 +32,12 @@ const STEPS = [
   { title: "Informations", heading: "Nommez votre programme", sub: "Le titre affiché sur le pass" },
   { title: "Objectif", heading: "", sub: "" },
   { title: "Expiration", heading: "Choisissez un délai d’expiration", sub: "Nombre de jours sans visite avant remise à zéro" },
-  { title: "Parrainage", heading: "Activez le parrainage", sub: "Vos clients invitent leurs proches" },
+  { title: "Parrainage", heading: "Activez le parrainage", sub: "Vos clients invitent leurs proches, et chacun reçoit une récompense" },
   { title: "Logo", heading: "Ajoutez votre logo", sub: "Affiché en haut du pass" },
   { title: "Couleur de fond", heading: "Choisissez la couleur du pass", sub: "Fond de la carte dans le téléphone" },
   { title: "Fond du bandeau", heading: "Choisissez le fond du bandeau", sub: "Image ou couleur derrière les tampons" },
   { title: "Icônes tampons", heading: "Choisissez vos tampons", sub: "Forme, tampon et récompense" },
+  { title: "Statut VIP", heading: "Récompensez vos meilleurs clients", sub: "Après combien de visites, et ce qu’ils gagnent" },
   { title: "Champs du pass", heading: "Organisez les champs du pass", sub: "Les informations visibles sur la carte" },
   { title: "Contenu verso", heading: "Ajoutez un message au verso", sub: "Horaires, réseaux sociaux et remerciement" },
   { title: "Affiche iOS 27", heading: "Passez en grand format", sub: "L’affichage plein écran des nouveaux iPhone" },
@@ -78,11 +83,28 @@ const GOAL: Record<ProgramType, { step: string; heading: string; min: number; ma
   },
 };
 
-const NAME_IDEAS: Record<ProgramType, string[]> = {
-  Tampons: ["Carte café", "Le 11e offert", "Carte des habitués"],
-  Points: ["Club points", "Mes points gourmands", "Le club fidélité"],
-  Cashback: ["Ma cagnotte", "Cagnotte du quartier", "Le cashback maison"],
-  Réduction: ["Carte privilège", "Membre −10 %", "Carte VIP"],
+/** « Suggérer » ideas: a programme name and the description that goes with it. */
+const NAME_IDEAS: Record<ProgramType, { name: string; description: string }[]> = {
+  Tampons: [
+    { name: "Carte café", description: "Un tampon à chaque passage, un café offert quand la carte est pleine." },
+    { name: "Le 11e offert", description: "Collectez vos tampons : la visite suivante vous est offerte." },
+    { name: "Carte des habitués", description: "Merci de votre fidélité : chaque visite vous rapproche d’un cadeau." },
+  ],
+  Points: [
+    { name: "Club points", description: "Gagnez des points à chaque achat et échangez-les contre des cadeaux." },
+    { name: "Mes points gourmands", description: "Chaque achat vous rapporte des points gourmands à dépenser chez nous." },
+    { name: "Le club fidélité", description: "Cumulez des points et profitez de récompenses réservées aux membres." },
+  ],
+  Cashback: [
+    { name: "Ma cagnotte", description: "Une partie de chaque achat revient dans votre cagnotte." },
+    { name: "Cagnotte du quartier", description: "Vos achats alimentent votre cagnotte, à utiliser quand vous voulez." },
+    { name: "Le cashback maison", description: "Récupérez un pourcentage de vos achats à chaque passage." },
+  ],
+  Réduction: [
+    { name: "Carte privilège", description: "Une remise sur tous vos achats, réservée aux membres." },
+    { name: "Membre −10 %", description: "Présentez votre carte et profitez d’une remise sur vos achats." },
+    { name: "Carte VIP", description: "Des avantages exclusifs à chaque visite, rien que pour vous." },
+  ],
 };
 
 const BG_PRESETS = ["#e8c98f", "#7b1f1f", "#201e1d", "#f0e2cf", "#a8b98a", "#d98c7a", "#d99a2b", "#e9a6e8", "#9ec5f0"];
@@ -102,6 +124,144 @@ const BACK_INPUTS: [keyof PassDesign["back"], string, string][] = [
 
 const inputCls =
   "h-[44px] w-full rounded-[13px] bg-card2 px-[12px] text-[14.5px] font-semibold outline-none placeholder:font-medium placeholder:text-ink/40 focus:ring-1 focus:ring-bordeaux/40";
+
+/** The goal number rolls like a counter: up when it grows, down when it shrinks. */
+function RollingNumber({ value, label }: { value: number; label?: string }) {
+  const previous = useRef(value);
+  const up = value >= previous.current;
+  useEffect(() => {
+    previous.current = value;
+  }, [value]);
+  return (
+    <span className="relative inline-flex overflow-hidden align-bottom">
+      <AnimatePresence mode="popLayout" initial={false} custom={up}>
+        <motion.span
+          key={label ?? value}
+          custom={up}
+          variants={{ enter: (u: boolean) => ({ y: u ? "70%" : "-70%", opacity: 0 }), exit: (u: boolean) => ({ y: u ? "-70%" : "70%", opacity: 0 }) }}
+          initial="enter"
+          animate={{ y: "0%", opacity: 1 }}
+          exit="exit"
+          transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+          className="inline-block"
+        >
+          {label ?? value}
+        </motion.span>
+      </AnimatePresence>
+    </span>
+  );
+}
+
+/** Small 1-of-n picker (VIP bonus stamps, discount). */
+function Choice<T extends number>({ value, options, onChange, format, label }: { value: T; options: T[]; onChange: (v: T) => void; format: (v: T) => string; label: string }) {
+  return (
+    <span role="radiogroup" aria-label={label} className="flex rounded-full bg-cream p-[3px]">
+      {options.map((o) => (
+        <button
+          key={o}
+          type="button"
+          role="radio"
+          aria-checked={value === o}
+          onClick={() => onChange(o)}
+          className={cn("h-[30px] min-w-[44px] rounded-full px-[8px] text-[13px] font-semibold transition-colors", value === o ? "bg-bordeaux text-cream" : "text-ink/50 hover:text-ink")}
+        >
+          {format(o)}
+        </button>
+      ))}
+    </span>
+  );
+}
+
+const PERK_HELP: Record<VipSettings["perk"], string> = {
+  bonus: "Chaque nouvelle carte commence avec des tampons offerts.",
+  double: "Chaque visite rapporte 2 tampons.",
+  discount: "Affichée sur leur carte, à appliquer en caisse.",
+  custom: "Écrivez l’avantage, il s’affiche sur leur carte.",
+  none: "Juste l’étoile et la mention VIP sur la carte.",
+};
+
+/** « Statut VIP » step: after how many visits a customer becomes VIP, and their perk. */
+function VipStep({ vip, type, goal, onChange }: { vip: VipSettings; type: ProgramType; goal: number; onChange: (patch: Partial<VipSettings>) => void }) {
+  const perkText = vipPerkText(vip);
+  return (
+    <div className="flex w-full max-w-[360px] flex-col gap-[12px]">
+      <Toggle on={vip.enabled} onChange={(v) => onChange({ enabled: v })} title="Activer le statut VIP" text="Vos meilleurs clients reçoivent une étoile sur leur carte et un avantage." />
+      {vip.enabled && (
+        <>
+          <div className="rounded-[18px] bg-card2 p-[16px] text-center">
+            <Label>Devenir VIP après</Label>
+            <p className="font-heading text-[46px] leading-[50px]">
+              <RollingNumber value={vip.visits} />
+              <span className="ml-[6px] text-[24px] text-ink/50">visites</span>
+            </p>
+            <input type="range" min={5} max={100} value={vip.visits} onChange={(e) => onChange({ visits: Number(e.target.value) })} className="mt-[8px] w-full accent-bordeaux" aria-label="Nombre de visites pour devenir VIP" />
+            <div className="mt-[8px] flex flex-wrap justify-center gap-[6px]">
+              {[10, 20, 30, 50].map((v) => (
+                <button key={v} type="button" onClick={() => onChange({ visits: v })} className={cn("rounded-full px-[12px] py-[5px] text-[12.5px] font-semibold", vip.visits === v ? "bg-bordeaux text-cream" : "bg-cream hover:bg-tile")}>
+                  {v} visites
+                </button>
+              ))}
+            </div>
+            {type === "Tampons" && goal > 0 && (
+              <p className="mt-[10px] text-[12.5px] text-ink/55">
+                Soit {Math.round((vip.visits / goal) * 10) / 10} carte{vip.visits / goal >= 2 ? "s" : ""} complète{vip.visits / goal >= 2 ? "s" : ""} de {goal} tampons.
+              </p>
+            )}
+          </div>
+
+          <div role="radiogroup" aria-label="Avantage des clients VIP" className="flex flex-col gap-[6px]">
+            <Label>Leur avantage</Label>
+            {(Object.keys(VIP_PERKS) as VipSettings["perk"][]).map((perk) => {
+              const on = vip.perk === perk;
+              return (
+                <div key={perk} className={cn("rounded-[16px] p-[12px] text-left transition-colors", on ? "bg-card2 ring-2 ring-bordeaux" : "bg-card2/70 hover:bg-card2")}>
+                  <button type="button" role="radio" aria-checked={on} onClick={() => onChange({ perk })} className="flex w-full items-start gap-[10px] text-left">
+                    <span className={cn("mt-[3px] flex size-[16px] shrink-0 items-center justify-center rounded-full ring-2", on ? "ring-bordeaux" : "ring-ink/25")}>
+                      {on && <span className="size-[8px] rounded-full bg-bordeaux" />}
+                    </span>
+                    <span className="flex-1">
+                      <span className="block text-[14px] font-semibold">
+                        {VIP_PERKS[perk]}
+                        {perk === "bonus" && <span className="ml-[6px] rounded-full bg-gold/25 px-[7px] py-[1px] text-[11px] text-gold">Conseillé</span>}
+                      </span>
+                      <span className="mt-[2px] block text-[12px] text-ink/55">{PERK_HELP[perk]}</span>
+                    </span>
+                  </button>
+                  {on && perk === "bonus" && (
+                    <div className="mt-[10px] flex items-center justify-between gap-[8px] pl-[26px]">
+                      <span className="text-[12.5px] text-ink/60">Tampons offerts</span>
+                      <Choice label="Tampons offerts" value={vip.bonusStamps ?? 1} options={[1, 2, 3]} onChange={(v) => onChange({ bonusStamps: v })} format={(v) => `+${v}`} />
+                    </div>
+                  )}
+                  {on && perk === "discount" && (
+                    <div className="mt-[10px] flex items-center justify-between gap-[8px] pl-[26px]">
+                      <span className="text-[12.5px] text-ink/60">Remise</span>
+                      <Choice label="Remise" value={vip.discount ?? 10} options={[5, 10, 15, 20]} onChange={(v) => onChange({ discount: v })} format={(v) => `−${v} %`} />
+                    </div>
+                  )}
+                  {on && perk === "custom" && (
+                    <input
+                      value={vip.text ?? ""}
+                      maxLength={80}
+                      onChange={(e) => onChange({ text: e.target.value })}
+                      placeholder="Ex. Café offert le mardi"
+                      className={cn(inputCls, "mt-[10px] bg-cream")}
+                    />
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          <p className="text-center text-[12.5px] leading-[17px] text-ink/55">
+            Sur leur carte : <strong className="text-ink/75">⭐ VIP</strong> en haut à droite, une étoile dorée sur le bandeau
+            {perkText ? <>, et « {perkText} » au verso.</> : "."}
+          </p>
+        </>
+      )}
+    </div>
+  );
+}
 
 function Label({ children, aside }: { children: ReactNode; aside?: ReactNode }) {
   return (
@@ -123,6 +283,33 @@ function Toggle({ on, onChange, title, text }: { on: boolean; onChange: (v: bool
         <motion.span layout className={cn("size-[20px] rounded-full bg-cream shadow", on && "ml-auto")} transition={{ type: "spring", stiffness: 500, damping: 32 }} />
       </span>
     </button>
+  );
+}
+
+/** "Le parrain reçoit / Le filleul reçoit": 0 to 3 bonus stamps. */
+function RewardPicker({ title, text, value, onChange }: { title: string; text: string; value: number; onChange: (n: number) => void }) {
+  return (
+    <div className="flex w-full items-center gap-[12px] rounded-[16px] bg-card2 p-[14px] text-left">
+      <span className="min-w-0 flex-1">
+        <span className="block text-[14px] font-semibold">{title}</span>
+        <span className="mt-[2px] block text-[12px] text-ink/55">{text}</span>
+      </span>
+      <span role="radiogroup" aria-label={`${title} (tampons)`} className="flex shrink-0 rounded-full bg-cream p-[3px]">
+        {[0, 1, 2, 3].map((n) => (
+          <button
+            key={n}
+            type="button"
+            role="radio"
+            aria-checked={value === n}
+            aria-label={`${n} tampon${n > 1 ? "s" : ""}`}
+            onClick={() => onChange(n)}
+            className={cn("size-[32px] rounded-full text-[14px] font-semibold transition-colors", value === n ? "bg-bordeaux text-cream" : "text-ink/45 hover:text-ink")}
+          >
+            {n}
+          </button>
+        ))}
+      </span>
+    </div>
   );
 }
 
@@ -163,27 +350,6 @@ function Select<T extends string>({ value, options, onChange }: { value: T; opti
 }
 
 // Shrinks an uploaded image so it fits in the browser's storage.
-function readImage(file: File, maxW: number, maxH: number): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onerror = reject;
-    reader.onload = () => {
-      const img = new window.Image();
-      img.onerror = reject;
-      img.onload = () => {
-        const scale = Math.min(1, maxW / img.width, maxH / img.height);
-        const canvas = document.createElement("canvas");
-        canvas.width = Math.round(img.width * scale);
-        canvas.height = Math.round(img.height * scale);
-        canvas.getContext("2d")!.drawImage(img, 0, 0, canvas.width, canvas.height);
-        resolve(canvas.toDataURL(file.type === "image/png" ? "image/png" : "image/jpeg", 0.85));
-      };
-      img.src = reader.result as string;
-    };
-    reader.readAsDataURL(file);
-  });
-}
-
 function Upload({ label, hint, value, onChange, maxW, maxH, wide }: { label: string; hint: string; value?: string; onChange: (v?: string) => void; maxW: number; maxH: number; wide?: boolean }) {
   const input = useRef<HTMLInputElement>(null);
   const [error, setError] = useState("");
@@ -260,7 +426,8 @@ function Wizard({ editing }: { editing?: Program }) {
   const [description, setDescription] = useState(editing?.description ?? "");
   const [hours, setHours] = useState(editing?.hours ?? "");
   const [goal, setGoal] = useState(editing?.stampsGoal ?? 10);
-  const [design, setDesign] = useState<PassDesign>(editing?.design ?? DEFAULT_DESIGN);
+  // New programmes start with the suggested VIP rule; older ones keep theirs until the step is changed.
+  const [design, setDesign] = useState<PassDesign>(editing?.design ?? { ...DEFAULT_DESIGN, vip: DEFAULT_VIP });
   const [phase, setPhase] = useState<"edit" | "review" | "published">("edit");
   const [view, setView] = useState<WalletView>("ios26");
   const [back, setBack] = useState(false);
@@ -276,15 +443,39 @@ function Wizard({ editing }: { editing?: Program }) {
   const businessName = business?.name ?? "Mon commerce";
   const address = business?.address || business?.city || "";
   const content = { name, type, goal, businessName, hours, description, design };
+  // What the pass preview shows: the design, plus the icon being hovered in the stamp step (never saved).
+  const [hover, setHover] = useState<Partial<PassDesign> | null>(null);
+  // Expiration step: each new delay replays a short demo on the pass (stamps fade away, or bounce for « Jamais »).
+  const [demo, setDemo] = useState<{ kind: "expire" | "keep"; id: number } | null>(null);
+  const [editingDays, setEditingDays] = useState(false);
+  const setDays = (d: number) => {
+    set("expirationDays", d);
+    setDemo({ kind: d ? "expire" : "keep", id: Date.now() });
+  };
+  const withHover = hover && step === 8 ? { ...content, design: { ...design, ...hover } } : content;
+  const withDemo = demo && step === 3 ? { ...withHover, demo } : withHover;
+  // Opening the wizard: the card comes up into place, then its stamps pop in one by one (once).
+  const reduceMotion = useReducedMotion();
+  const [intro, setIntro] = useState(!reduceMotion);
+  useEffect(() => {
+    const id = setTimeout(() => setIntro(false), 2000);
+    return () => clearTimeout(id);
+  }, []);
+  // VIP step: the preview shows the sample member as a VIP (⭐ VIP and a gold star).
+  const vip = design.vip ?? vipRule({ type, stampsGoal: goal });
+  const setVip = (patch: Partial<VipSettings>) => setDesign((d) => ({ ...d, vip: { ...(d.vip ?? vipRule({ type, stampsGoal: goal })), ...patch } }));
+  const withVip = step === 9 && vip.enabled ? { ...withDemo, vip: true } : withDemo;
+  const shown = intro ? { ...withVip, intro } : withVip;
   const [startState] = useState(() => JSON.stringify({ type, name, description, hours, goal, design }));
   const dirty = JSON.stringify({ type, name, description, hours, goal, design }) !== startState;
 
   const go = (i: number) => {
     setDir(i > step ? 1 : -1);
     setStep(i);
+    setHover(null);
     // Show the matching side of the pass for steps about the back or iOS 27.
-    setBack(i === 10);
-    if (i === 11 || i === 12) setView("ios27");
+    setBack(i === 11);
+    if (i === 12 || i === 13) setView("ios27");
   };
 
   useEffect(() => {
@@ -373,7 +564,11 @@ function Wizard({ editing }: { editing?: Program }) {
                             type="button"
                             onClick={() => {
                               const ideas = NAME_IDEAS[type];
-                              setName(ideas[ideaIndex.current++ % ideas.length]);
+                              const idea = ideas[ideaIndex.current++ % ideas.length];
+                              setName(idea.name);
+                              // Fill the description too, unless the merchant wrote their own.
+                              const ours = Object.values(NAME_IDEAS).some((list) => list.some((i) => i.description === description));
+                              if (!description.trim() || ours) setDescription(idea.description);
                             }}
                             className="flex items-center gap-[4px] rounded-full bg-card2 px-[8px] py-[3px] text-[11.5px] font-semibold hover:bg-tile"
                           >
@@ -401,7 +596,7 @@ function Wizard({ editing }: { editing?: Program }) {
                 {step === 2 && (
                   <div className="w-full max-w-[320px] text-center">
                     <p className="font-heading text-[52px] leading-[56px]">
-                      {goal}
+                      <RollingNumber value={goal} />
                       {g.unit === "%" && <span className="text-[30px]"> %</span>}
                     </p>
                     <input
@@ -427,24 +622,42 @@ function Wizard({ editing }: { editing?: Program }) {
 
                 {step === 3 && (
                   <div className="w-full max-w-[300px] text-center">
-                    <label className="flex items-baseline justify-center gap-[8px]">
-                      <input
-                        type="number"
-                        min={0}
-                        max={3650}
-                        value={design.expirationDays || ""}
-                        placeholder="0"
-                        onChange={(e) => set("expirationDays", Math.max(0, Math.min(3650, Number(e.target.value) || 0)))}
-                        className="w-[120px] bg-transparent text-right font-heading text-[52px] leading-[56px] outline-none placeholder:text-ink/25"
-                      />
-                      <span className="font-heading text-[30px] text-ink/50">jours</span>
-                    </label>
+                    {editingDays ? (
+                      <label className="flex items-baseline justify-center gap-[8px]">
+                        <input
+                          type="number"
+                          min={0}
+                          max={3650}
+                          autoFocus
+                          value={design.expirationDays || ""}
+                          placeholder="0"
+                          onChange={(e) => setDays(Math.max(0, Math.min(3650, Number(e.target.value) || 0)))}
+                          onBlur={() => setEditingDays(false)}
+                          onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+                          className="w-[120px] bg-transparent text-right font-heading text-[52px] leading-[56px] outline-none placeholder:text-ink/25"
+                        />
+                        <span className="font-heading text-[30px] text-ink/50">jours</span>
+                      </label>
+                    ) : (
+                      // The number rolls like the stamps count; a click turns it back into a field to type in.
+                      <button
+                        type="button"
+                        onClick={() => setEditingDays(true)}
+                        aria-label={`Délai d’expiration : ${design.expirationDays ? `${design.expirationDays} jours` : "jamais"}. Modifier`}
+                        className="mx-auto flex items-baseline justify-center gap-[8px] rounded-[16px] px-[10px] hover:bg-card2"
+                      >
+                        <span className="font-heading text-[52px] leading-[56px]">
+                          <RollingNumber value={design.expirationDays} label={design.expirationDays ? String(design.expirationDays) : "Jamais"} />
+                        </span>
+                        {design.expirationDays > 0 && <span className="font-heading text-[30px] text-ink/50">jours</span>}
+                      </button>
+                    )}
                     <div className="mt-[14px] flex flex-wrap justify-center gap-[6px]">
                       {[0, 90, 180, 365].map((d) => (
                         <button
                           key={d}
                           type="button"
-                          onClick={() => set("expirationDays", d)}
+                          onClick={() => setDays(d)}
                           className={cn("rounded-full px-[12px] py-[6px] text-[12.5px] font-semibold", design.expirationDays === d ? "bg-bordeaux text-cream" : "bg-card2 hover:bg-tile")}
                         >
                           {d ? `${d} jours` : "Jamais"}
@@ -456,19 +669,35 @@ function Wizard({ editing }: { editing?: Program }) {
                 )}
 
                 {step === 4 && (
-                  <Toggle on={design.referral} onChange={(v) => set("referral", v)} title="Activer le parrainage" text="Un lien « Parrainez un ami » apparaît au dos de chaque carte." />
+                  <div className="flex w-full max-w-[340px] flex-col items-center gap-[10px]">
+                    <Toggle on={design.referral} onChange={(v) => set("referral", v)} title="Activer le parrainage" text="Un lien « Parrainez un ami » apparaît au dos de chaque carte." />
+                    {design.referral && (
+                      <>
+                        <RewardPicker
+                          title="Le parrain reçoit"
+                          text="Pour chaque ami parrainé"
+                          value={referralRewards(design).referrer}
+                          onChange={(n) => set("referrerReward", n)}
+                        />
+                        <RewardPicker
+                          title="Le filleul reçoit"
+                          text="En bonus, en plus de son tampon de visite"
+                          value={referralRewards(design).referee}
+                          onChange={(n) => set("refereeReward", n)}
+                        />
+                        <p className="mt-[4px] px-[6px] text-center text-[12.5px] leading-[17px] text-ink/55">
+                          Les récompenses sont ajoutées automatiquement dès que la première visite de l’ami est enregistrée en magasin.
+                        </p>
+                        <div className="mt-[14px] max-w-[260px] -rotate-2 rounded-[16px] bg-panel px-[16px] py-[12px] text-left shadow-[0_10px_30px_-18px_rgba(32,30,29,0.5)]">
+                          <p className="font-heading text-[18px] text-bordeaux">Astuce</p>
+                          <p className="mt-[2px] text-[13.5px] leading-[18px]">Une petite récompense de chaque côté suffit souvent à lancer le bouche-à-oreille.</p>
+                        </div>
+                      </>
+                    )}
+                  </div>
                 )}
 
-                {step === 5 && (
-                  <Upload
-                    label="Ajouter votre logo"
-                    hint="Pour Apple et Google Wallet — PNG transparent idéal, image carrée ou large."
-                    value={design.logo}
-                    onChange={(v) => set("logo", v)}
-                    maxW={400}
-                    maxH={200}
-                  />
-                )}
+                {step === 5 && <LogoEditor design={design} onChange={(patch) => setDesign((d) => ({ ...d, ...patch }))} />}
 
                 {step === 6 && (
                   <div className="w-full max-w-[340px] text-center">
@@ -512,32 +741,19 @@ function Wizard({ editing }: { editing?: Program }) {
                 )}
 
                 {step === 8 && (
-                  <div className="flex w-full max-w-[340px] flex-col gap-[14px]">
-                    {type !== "Tampons" && <p className="rounded-[12px] bg-card2 px-[12px] py-[9px] text-[12.5px] text-ink/60">Les icônes s’affichent sur les cartes à tampons. Elles seront gardées si vous changez de type.</p>}
-                    <label className="block">
-                      <Label>Forme</Label>
-                      <Select
-                        value={design.stampShape}
-                        onChange={(v) => set("stampShape", v)}
-                        options={[
-                          { value: "circle", label: "Cercle" },
-                          { value: "rounded", label: "Arrondi" },
-                          { value: "square", label: "Carré" },
-                        ]}
-                      />
-                    </label>
-                    <label className="block">
-                      <Label>Tampon</Label>
-                      <Select value={design.stampIcon} onChange={(v) => set("stampIcon", v)} options={Object.entries(STAMP_ICONS).map(([value, o]) => ({ value: value as PassDesign["stampIcon"], label: o.label }))} />
-                    </label>
-                    <label className="block">
-                      <Label>Récompense</Label>
-                      <Select value={design.rewardIcon} onChange={(v) => set("rewardIcon", v)} options={Object.entries(REWARD_ICONS).map(([value, o]) => ({ value: value as PassDesign["rewardIcon"], label: o.label }))} />
-                    </label>
+                  <div className="flex w-full flex-col items-center gap-[14px]">
+                    {type !== "Tampons" && (
+                      <p className="max-w-[360px] rounded-[12px] bg-card2 px-[12px] py-[9px] text-[12.5px] text-ink/60">
+                        Les icônes s’affichent sur les cartes à tampons. Elles seront gardées si vous changez de type.
+                      </p>
+                    )}
+                    <StampStyleEditor design={design} onChange={(patch) => setDesign((d) => ({ ...d, ...patch }))} onPreview={setHover} />
                   </div>
                 )}
 
-                {step === 9 && (
+                {step === 9 && <VipStep vip={vip} type={type} goal={goal} onChange={setVip} />}
+
+                {step === 10 && (
                   <div className="flex w-full max-w-[340px] flex-col gap-[8px]">
                     <p className="text-center text-[12px] text-ink/55">Apple : 3 champs max · Google : 5 max</p>
                     <div className="rounded-[14px] bg-card2 px-[12px] py-[10px]">
@@ -573,7 +789,7 @@ function Wizard({ editing }: { editing?: Program }) {
                   </div>
                 )}
 
-                {step === 10 && (
+                {step === 11 && (
                   <div className="flex w-full max-w-[360px] flex-col gap-[10px]">
                     <label className="block">
                       <Label>Horaires d’ouverture</Label>
@@ -594,7 +810,7 @@ function Wizard({ editing }: { editing?: Program }) {
                   </div>
                 )}
 
-                {step === 11 && (
+                {step === 12 && (
                   <Toggle
                     on={design.poster27}
                     onChange={(v) => set("poster27", v)}
@@ -603,7 +819,7 @@ function Wizard({ editing }: { editing?: Program }) {
                   />
                 )}
 
-                {step === 12 && (
+                {step === 13 && (
                   <div className="flex w-full max-w-[340px] flex-col gap-[6px]">
                     <p className="mb-[4px] text-center text-[12.5px] text-ink/55">Choisissez jusqu’à 2 raccourcis. Sans sélection, aucun n’est affiché.</p>
                     {Object.entries(QUICK_ACTIONS).map(([label, a]) => {
@@ -671,18 +887,26 @@ function Wizard({ editing }: { editing?: Program }) {
 
         <div className="flex flex-1 items-center justify-center py-[24px] [perspective:1200px]">
           {hydrated && (
+            <motion.div
+              initial={reduceMotion ? false : { opacity: 0, y: 70, rotateX: 28, scale: 0.94 }}
+              animate={{ opacity: 1, y: 0, rotateX: 0, scale: 1 }}
+              transition={{ type: "spring", stiffness: 140, damping: 18, delay: 0.1 }}
+            >
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
-                key={back ? "back" : view}
+                key={view}
                 className="w-[300px]"
-                initial={{ opacity: 0, rotateY: back ? -90 : 0, y: back ? 0 : 10 }}
-                animate={{ opacity: 1, rotateY: 0, y: 0 }}
-                exit={{ opacity: 0, rotateY: back ? 90 : 0 }}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0 }}
                 transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
               >
-                {back ? <DesignedPassBack c={content} address={address} /> : <DesignedPass c={content} view={view} />}
+                <TiltCard>
+                  <FlipCard back={back} front={<DesignedPass c={shown} view={view} />} rear={<DesignedPassBack c={shown} address={address} />} />
+                </TiltCard>
               </motion.div>
             </AnimatePresence>
+            </motion.div>
           )}
         </div>
         {!businesses.length && <p className="mb-[10px] text-[12px] text-ink/55">Aucun commerce : le pass affichera « Mon commerce ».</p>}
@@ -786,9 +1010,15 @@ function Wizard({ editing }: { editing?: Program }) {
               <>
                 <p className="text-[12px] font-bold tracking-[0.14em] text-ink/50 uppercase">Vérifier votre pass</p>
                 <h1 className="mt-[4px] text-center font-heading text-[30px] leading-[34px]">Alors ! C’est tout bon ?</h1>
-                <div className="my-[22px] w-[300px]">
-                  <DesignedPass c={content} view={view} />
+                <div className="mt-[22px] w-[300px]">
+                  <FlipCard back={back} front={<DesignedPass c={content} view={view} />} rear={<DesignedPassBack c={content} address={address} />} />
                 </div>
+                <button
+                  onClick={() => setBack((b) => !b)}
+                  className="mt-[14px] mb-[18px] flex h-[36px] items-center gap-[6px] rounded-full bg-panel px-[14px] text-[13px] font-semibold hover:bg-tile"
+                >
+                  <Repeat className="size-[14px]" /> {back ? "Voir le recto" : "Voir le verso"}
+                </button>
                 <div className="flex gap-[8px]">
                   <button onClick={() => setPhase("edit")} className="h-[46px] rounded-[15px] bg-panel px-[20px] text-[15px] font-semibold hover:bg-tile">
                     Précédent

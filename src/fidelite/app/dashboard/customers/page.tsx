@@ -1,15 +1,28 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Download, FlaskConical, Gift, Plus, Search, Store, Trash2, UserPlus, Wallet } from "lucide-react";
+import { Download, FlaskConical, Gift, Plus, QrCode, Search, Store, Trash2, UserPlus } from "lucide-react";
+import { RealQr } from "@/components/sites/dashboard/qr-mock";
 import { FlipNumber } from "@/components/sites/dashboard/flip-number";
 import { formatDate, memberCode, useDashboard } from "@/components/sites/dashboard/store";
 import { Avatar, Badge, Panel, PanelTitle, PageHeader, Segmented, StatTile } from "@/components/sites/dashboard/ui";
 import { cn } from "@/lib/utils";
 import { publicUrl, withBase } from "@/lib/base-path";
-import { apiUrl, publicApiUrl } from "@/lib/api";
+import { isVip } from "@/lib/members";
+import { vipPerkText, vipRule } from "@/lib/vip";
+import type { Member } from "@/components/sites/dashboard/data";
+import { apiUrl } from "@/lib/api";
 
 const csvCell = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
+
+/** Small « VIP » badge next to a customer's name (rule set in the programme's « Statut VIP » step, as on their Wallet pass). */
+function VipBadge() {
+  return (
+    <span title="Client VIP" className="rounded-full bg-gold/20 px-[7px] py-[1px] font-sans text-[11px] font-bold tracking-[0.04em] text-gold uppercase">
+      ⭐ VIP
+    </span>
+  );
+}
 
 export default function CustomersPage() {
   const { members, programs, program, events, countFor, card, addEvent, showToast, openModal, addTestMembers, deleteMember, walletTokenFor } = useDashboard();
@@ -22,6 +35,14 @@ export default function CustomersPage() {
       .then((b: { appleWallet?: boolean } | null) => setAppleWallet(Boolean(b?.appleWallet)))
       .catch(() => undefined);
   }, [program?.passId]);
+  const vip = (c: Member) => {
+    const p = programs.find((x) => x.id === (c.programId ?? "p1"));
+    return p ? isVip(c, events, p) : false;
+  };
+  const vipPerkOf = (c: Member) => {
+    const p = programs.find((x) => x.id === (c.programId ?? "p1"));
+    return p ? vipPerkText(vipRule(p)) : null;
+  };
   const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [tab, setTab] = useState<"infos" | "historique">("infos");
@@ -32,6 +53,12 @@ export default function CustomersPage() {
   const mVisits = m ? countFor(m.id, "visit") : 0;
   const mRewards = m ? countFor(m.id, "reward") : 0;
   const mCard = m ? card(m.id) : { stamps: 0, goal: 10, full: false };
+  // Referral: who invited this customer, and the friends they invited.
+  const sponsor = m?.referredBy ? members.find((x) => x.id === m.referredBy) : undefined;
+  const referred = m ? members.filter((x) => x.referredBy === m.id) : [];
+  const mPassId = m ? programs.find((p) => p.id === (m.programId ?? "p1"))?.passId : undefined;
+  // Customer whose card QR code is shown (it carries their secret card token).
+  const [qrFor, setQrFor] = useState<string | null>(null);
   const history = m ? events.filter((e) => e.memberId === m.id).slice().reverse() : [];
   const totalVisits = members.reduce((n, x) => n + countFor(x.id, "visit"), 0);
   const totalRewards = members.reduce((n, x) => n + countFor(x.id, "reward"), 0);
@@ -111,7 +138,10 @@ export default function CustomersPage() {
               >
                 <Avatar initials={c.initials} />
                 <div className="flex-1">
-                  <p className="text-[14.4px] font-semibold">{c.name}</p>
+                  <p className="flex items-center gap-[6px] text-[14.4px] font-semibold">
+                    {c.name}
+                    {vip(c) && <VipBadge />}
+                  </p>
                   <p className="text-[11.84px] text-ink/60">
                     {card(c.id).stamps}/{card(c.id).goal} tampons{card(c.id).full ? " · 🎁 cadeau à offrir" : ""}
                     {countFor(c.id, "reward") > 0 && ` · ${countFor(c.id, "reward")} 🎁`}
@@ -137,7 +167,10 @@ export default function CustomersPage() {
           <div className="mt-[6px] mb-[14px] flex items-center gap-[13px]">
             <Avatar initials={m.initials} size={51} />
             <div>
-              <h2 className="font-heading text-[24px] leading-[26px]">{m.name}</h2>
+              <h2 className="flex flex-wrap items-center gap-[8px] font-heading text-[24px] leading-[26px]">
+                {m.name}
+                {vip(m) && <VipBadge />}
+              </h2>
               <p className="text-[12px] text-ink/60">{m.email || "E-mail non renseigné"}</p>
             </div>
             <button
@@ -165,32 +198,55 @@ export default function CustomersPage() {
               <StatTile label="Carte" value={`${mCard.stamps}/${mCard.goal} tampons${mCard.full ? " 🎁" : ""}`} />
               <StatTile label="Passages" value={mVisits} />
               <StatTile label="Récompenses" value={mRewards} />
-              <StatTile label="Statut" value="Actif" />
+              <StatTile label="Statut" value={vip(m) ? "⭐ Client VIP" : "Membre"} />
+              {vip(m) && vipPerkOf(m) && <StatTile className="col-span-2" label="Avantage VIP" value={vipPerkOf(m)} />}
               <StatTile label="Dernier passage" value={mVisits ? "Aujourd'hui" : "Aucune visite"} />
-              <StatTile label="Code carte" value={<span className="font-mono">{memberCode(m)}</span>} />
-              {appleWallet && programs.some((p) => p.id === (m.programId ?? "p1")) && (
-                <button
-                  onClick={async () => {
-                    const link = publicApiUrl(`/public/wallet/${m.id}?t=${walletTokenFor(m.id)}`);
-                    try {
-                      await navigator.clipboard.writeText(link);
-                      showToast(`Lien Apple Wallet de ${m.name.split(" ")[0]} copié — envoyez-le-lui`);
-                    } catch {
-                      window.prompt("Copiez ce lien et envoyez-le au client :", link);
-                    }
-                  }}
-                  className="col-span-2 flex h-[40px] items-center justify-center gap-[7px] rounded-[12px] bg-black text-[13px] font-semibold text-white"
-                >
-                  <Wallet className="size-[15px]" /> Copier le lien Apple Wallet
-                </button>
+              {(sponsor || referred.length > 0) && (
+                <StatTile
+                  label="Parrainage"
+                  value={[
+                    sponsor ? `Parrainé par ${sponsor.name}${m.referralRewarded ? "" : " · bonus à sa 1re visite"}` : "",
+                    referred.length ? `${referred.length} ami${referred.length > 1 ? "s" : ""} parrainé${referred.length > 1 ? "s" : ""} : ${referred.map((r) => r.name.split(" ")[0]).join(", ")}` : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                />
               )}
+              <StatTile label="Code carte" value={<span className="font-mono">{memberCode(m)}</span>} />
+              {mPassId &&
+                (qrFor === m.id && m.walletToken ? (
+                  <div className="col-span-2 flex items-center gap-[12px] rounded-[14px] bg-card2 p-[12px]">
+                    <span className="shrink-0 rounded-[10px] bg-white p-[8px]">
+                      <RealQr value={publicUrl(`/rejoindre/${mPassId}#carte=${encodeURIComponent(m.id)}&t=${m.walletToken}`)} className="size-[112px]" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[13.5px] font-semibold">Carte de {m.name.split(" ")[0]}</p>
+                      <p className="mt-[3px] text-[12px] leading-[16px] text-ink/60">
+                        Le client scanne ce QR code avec son téléphone pour retrouver sa carte (code, QR code{appleWallet ? ", Apple Wallet" : ""}).
+                      </p>
+                      <button onClick={() => setQrFor(null)} className="mt-[6px] text-[12px] font-semibold text-bordeaux hover:underline">
+                        Masquer
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <button
+                    onClick={() => {
+                      walletTokenFor(m.id);
+                      setQrFor(m.id);
+                    }}
+                    className="col-span-2 flex h-[40px] items-center justify-center gap-[7px] rounded-[12px] bg-bordeaux text-[13px] font-semibold text-cream hover:bg-bordeaux/90"
+                  >
+                    <QrCode className="size-[15px]" /> QR code de sa carte
+                  </button>
+                ))}
             </div>
           ) : history.length ? (
             <div className="flex max-h-[260px] flex-col gap-[6px] overflow-y-auto">
               {history.map((e) => (
                 <div key={e.id} className="flex items-center gap-[10px] rounded-[12px] bg-card2 px-[11px] py-[9px]">
-                  <span className="text-[16px]">{e.kind === "visit" ? "☕" : "🎁"}</span>
-                  <span className="flex-1 text-[13px] font-semibold">{e.kind === "visit" ? "Passage" : "Récompense"}</span>
+                  <span className="text-[16px]">{e.kind === "visit" ? "☕" : e.kind === "bonus" ? "⭐" : "🎁"}</span>
+                  <span className="flex-1 text-[13px] font-semibold">{e.kind === "visit" ? "Passage" : e.kind === "bonus" ? "Tampon offert" : "Récompense"}</span>
                   <span className="text-[11.5px] text-ink/60">{formatDate(new Date(e.at))}</span>
                 </div>
               ))}
