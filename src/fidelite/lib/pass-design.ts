@@ -22,7 +22,7 @@ export const DEFAULT_DESIGN: PassDesign = {
 /** Default pass background and banner of each programme type, set when the type is picked in the wizard. */
 export const TYPE_PASS_COLORS: Record<ProgramType, { bg: string; banner: string }> = {
   Tampons: { bg: "#e8c98f", banner: "#f3e2bd" },
-  Cashback: { bg: "#d99a2b", banner: "#f2cf7e" },
+  Cashback: { bg: "#9ec5f0", banner: "#d6e7f9" },
   Réduction: { bg: "#a8b98a", banner: "#dbe4c8" },
   Points: { bg: "#d98c7a", banner: "#f2c6b8" },
 };
