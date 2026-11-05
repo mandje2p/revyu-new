@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import {
   Bike,
@@ -24,6 +24,7 @@ import {
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { withBase } from "@/lib/base-path";
 import type { ProgramType } from "./store";
 
 // "Que choisir ?": an auto-playing, three-step explainer for each programme type
@@ -40,6 +41,11 @@ export const TYPE_COLOR: Record<ProgramType, string> = {
 
 const STEP_TITLES = ["Comment ça marche", "Ce que gagne le client", "Idéal pour"];
 const STEP_MS = 4500;
+
+// Steps shown as a video instead of the drawn scene; the step lasts as long as the video.
+const VIDEOS: Partial<Record<ProgramType, Partial<Record<number, string>>>> = {
+  Tampons: { 0: "/sites/videos/tampons-comment-ca-marche" },
+};
 
 type Guide = { texts: [string, string, string]; ideal: { icon: ReactNode; label: string }[] };
 
@@ -281,9 +287,19 @@ export function ProgramTypeGuide({ initial, onChoose, onClose }: { initial: Prog
   // Current step and how far along it is (0–1); steps loop while playing.
   const [{ step, progress }, setPos] = useState({ step: 0, progress: 0 });
   const [playing, setPlaying] = useState(true);
+  const video = VIDEOS[type]?.[step];
+  const videoRef = useRef<HTMLVideoElement>(null);
+
+  // The video drives its own step: it follows play / pause and moves on when it ends.
+  useEffect(() => {
+    const v = videoRef.current;
+    if (!v) return;
+    if (playing) v.play().catch(() => setPlaying(false));
+    else v.pause();
+  }, [playing, video]);
 
   useEffect(() => {
-    if (!playing) return;
+    if (!playing || video) return;
     const id = setInterval(() => {
       setPos((p) => {
         const next = p.progress + 100 / STEP_MS;
@@ -291,7 +307,7 @@ export function ProgramTypeGuide({ initial, onChoose, onClose }: { initial: Prog
       });
     }, 100);
     return () => clearInterval(id);
-  }, [playing]);
+  }, [playing, video]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -307,6 +323,8 @@ export function ProgramTypeGuide({ initial, onChoose, onClose }: { initial: Prog
   const show = (t: ProgramType, s = 0) => {
     setType(t);
     setPos({ step: s, progress: 0 });
+    // Clicking the step that is already playing restarts its video.
+    if (videoRef.current) videoRef.current.currentTime = 0;
   };
 
   // Portal: the form's modal is transformed, which would trap a fixed overlay inside it.
@@ -356,12 +374,31 @@ export function ProgramTypeGuide({ initial, onChoose, onClose }: { initial: Prog
           ))}
         </div>
 
-        <div className="relative mt-[12px] flex min-h-[260px] items-center justify-center overflow-hidden rounded-[18px] bg-ink px-[16px] py-[24px]">
-          <div className="pointer-events-none absolute inset-0 opacity-40" style={{ background: `radial-gradient(60% 70% at 30% 50%, ${TYPE_COLOR[type]}55, transparent)` }} />
-          <div className="relative">
-            <Scene type={type} step={step} />
+        {video ? (
+          <video
+            key={video}
+            ref={videoRef}
+            src={withBase(`${video}.mp4`)}
+            poster={withBase(`${video}.jpg`)}
+            muted
+            playsInline
+            preload="auto"
+            aria-label={`${type} : ${STEP_TITLES[step].toLowerCase()}`}
+            onTimeUpdate={(e) => {
+              const v = e.currentTarget;
+              if (v.duration) setPos({ step, progress: v.currentTime / v.duration });
+            }}
+            onEnded={() => setPos({ step: (step + 1) % 3, progress: 0 })}
+            className="mt-[12px] aspect-video w-full rounded-[18px] bg-ink object-cover"
+          />
+        ) : (
+          <div className="relative mt-[12px] flex min-h-[260px] items-center justify-center overflow-hidden rounded-[18px] bg-ink px-[16px] py-[24px]">
+            <div className="pointer-events-none absolute inset-0 opacity-40" style={{ background: `radial-gradient(60% 70% at 30% 50%, ${TYPE_COLOR[type]}55, transparent)` }} />
+            <div className="relative">
+              <Scene type={type} step={step} />
+            </div>
           </div>
-        </div>
+        )}
 
         <div className="mt-[12px] flex items-center gap-[12px]">
           <button
