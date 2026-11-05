@@ -678,7 +678,9 @@ function Wizard({ editing }: { editing?: Program }) {
       };
     });
     // No stamps to offer on a Cashback, Points or Réduction card: its VIP perk becomes the doubled advantage.
-    if (noStamps(t)) setDesign((d) => (d.vip?.perk === "bonus" ? { ...d, vip: { ...d.vip, perk: "double" } } : d));
+    // No « Remise permanente » on a Points card either.
+    if (noStamps(t))
+      setDesign((d) => (d.vip?.perk === "bonus" || (t === "Points" && d.vip?.perk === "discount") ? { ...d, vip: { ...d.vip, perk: "double" } } : d));
   };
 
   const quit = () => (dirty ? setQuitting(true) : router.push("/dashboard/loyalty"));

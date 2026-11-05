@@ -156,8 +156,12 @@ export function vipRule(p: { type: ProgramType; stampsGoal: number; design?: { v
   return {
     enabled: Boolean(v.enabled),
     visits: clampInt(v.visits, 1, 500, 20),
-    // Une carte Cashback ou Points n'a pas de tampons à offrir : l'avantage « tampons offerts » devient le gain doublé.
-    perk: !(PERKS as readonly string[]).includes(v.perk) ? "none" : noStamps(p.type) && v.perk === "bonus" ? "double" : v.perk,
+    // Un avantage que la carte ne peut pas offrir (tampons sans tampons, remise sur une carte Points) devient le gain doublé.
+    perk: !(PERKS as readonly string[]).includes(v.perk)
+      ? "none"
+      : (noStamps(p.type) && v.perk === "bonus") || (p.type === "Points" && v.perk === "discount")
+        ? "double"
+        : v.perk,
     bonusStamps: clampInt(v.bonusStamps, 1, 3, 1),
     discount: clampInt(v.discount, 1, 50, 10),
     text: typeof v.text === "string" ? v.text.slice(0, 80) : "",

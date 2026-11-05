@@ -3,7 +3,7 @@ import type { Member } from "@/components/sites/dashboard/data";
 import type { ActivityEvent, Program, VipSettings } from "@/components/sites/dashboard/store";
 import { DEFAULT_DESIGN } from "./pass-design";
 import { cardOf } from "./members";
-import { DEFAULT_VIP, isVip, vipPerkText, vipRule, withVipPerk } from "./vip";
+import { DEFAULT_VIP, isVip, vipPerkText, vipPerks, vipRule, withVipPerk } from "./vip";
 
 const member: Member = { id: "m1", name: "Julie Martin", email: "", initials: "JM", visits: 0, points: 0, stamps: 0, joined: "", joinedAgo: "", programId: "p1" };
 const program = (vip?: Partial<VipSettings>): Program => ({
@@ -53,5 +53,11 @@ describe("Nina Fidélité : statut VIP", () => {
     expect(vipPerkText({ ...DEFAULT_VIP, perk: "discount", discount: 15 })).toBe("−15 % sur vos achats");
     expect(vipPerkText({ ...DEFAULT_VIP, perk: "custom", text: "  " })).toBeNull();
     expect(vipPerkText({ ...DEFAULT_VIP, perk: "none" })).toBeNull();
+  });
+
+  it("ne propose pas de remise permanente sur une carte Points", () => {
+    expect(vipPerks("Points").map(([perk]) => perk)).not.toContain("discount");
+    expect(vipPerks("Cashback").map(([perk]) => perk)).toContain("discount");
+    expect(vipRule({ ...program({ perk: "discount" }), type: "Points" }).perk).toBe("double");
   });
 });

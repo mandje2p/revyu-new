@@ -14,11 +14,14 @@ export const VIP_PERKS: Record<VipSettings["perk"], string> = {
 
 const noStamps = (type?: Program["type"]) => type === "Cashback" || type === "Points" || type === "Réduction";
 
+/** Perks a programme type can't offer: no stamps on a Cashback, Points or Réduction card, no « Remise permanente » on a Points card. */
+const unavailable = (type: Program["type"] | undefined, perk: VipSettings["perk"]) => (noStamps(type) && perk === "bonus") || (type === "Points" && perk === "discount");
+
 /** The perks offered for a programme type: no stamps on a Cashback or Points card, « Tampons doublés » doubles what it earns. */
 export function vipPerks(type: Program["type"]): [VipSettings["perk"], string][] {
   const double = type === "Cashback" ? "Cashback doublé" : type === "Points" ? "Points doublés" : type === "Réduction" ? "Réduction doublée" : VIP_PERKS.double;
   return (Object.keys(VIP_PERKS) as VipSettings["perk"][])
-    .filter((perk) => !(noStamps(type) && perk === "bonus"))
+    .filter((perk) => !unavailable(type, perk))
     .map((perk) => [perk, perk === "double" ? double : VIP_PERKS[perk]]);
 }
 
@@ -37,8 +40,8 @@ export function vipRule(p: ProgramLike): VipSettings {
   return {
     enabled: Boolean(v.enabled),
     visits: clamp(v.visits, 1, 500, 20),
-    // A Cashback or Points card has no stamps to offer: the stamp perk becomes double earnings.
-    perk: !(v.perk in VIP_PERKS) ? "none" : noStamps(p.type) && v.perk === "bonus" ? "double" : v.perk,
+    // A perk the card can't offer (stamps without stamps, a discount on Points) becomes double earnings.
+    perk: !(v.perk in VIP_PERKS) ? "none" : unavailable(p.type, v.perk) ? "double" : v.perk,
     bonusStamps: clamp(v.bonusStamps, 1, 3, 1),
     discount: clamp(v.discount, 1, 50, 10),
     text: typeof v.text === "string" ? v.text.slice(0, 80) : "",
