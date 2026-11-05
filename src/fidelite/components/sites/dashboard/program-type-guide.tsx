@@ -42,9 +42,11 @@ export const TYPE_COLOR: Record<ProgramType, string> = {
 const STEP_TITLES = ["Comment ça marche", "Ce que gagne le client", "Idéal pour"];
 const STEP_MS = 4500;
 
-// Steps shown as a video instead of the drawn scene; the step lasts as long as the video.
-const VIDEOS: Partial<Record<ProgramType, Partial<Record<number, string>>>> = {
-  Tampons: { 0: "/sites/videos/tampons-comment-ca-marche" },
+// Types explained by a video instead of the drawn scene. `marks` are the seconds where each step
+// starts in the video: the steps follow the video, and the ones after it use the drawn scene.
+const VIDEOS: Partial<Record<ProgramType, { src: string; marks: number[] }>> = {
+  // 0 s: the scans fill the card; 6.65 s: the card is full, the gift unlocks, the card starts over.
+  Tampons: { src: "/sites/videos/tampons-comment-ca-marche", marks: [0, 6.65] },
 };
 
 type Guide = { texts: [string, string, string]; ideal: { icon: ReactNode; label: string }[] };
@@ -287,15 +289,34 @@ export function ProgramTypeGuide({ initial, onChoose, onClose }: { initial: Prog
   // Current step and how far along it is (0–1); steps loop while playing.
   const [{ step, progress }, setPos] = useState({ step: 0, progress: 0 });
   const [playing, setPlaying] = useState(true);
-  const video = VIDEOS[type]?.[step];
+  const media = VIDEOS[type];
+  const video = media && step < media.marks.length ? media : undefined;
   const videoRef = useRef<HTMLVideoElement>(null);
+  // Where to seek once the video is on screen, after a click on one of its steps.
+  const seekTo = useRef<number | null>(null);
 
-  // The video drives its own step: it follows play / pause and moves on when it ends.
+  // The video drives its steps: it follows play / pause, and the bar follows where it is.
   useEffect(() => {
     const v = videoRef.current;
-    if (!v) return;
+    if (!v || !video) return;
+    if (seekTo.current !== null) {
+      v.currentTime = seekTo.current;
+      seekTo.current = null;
+    }
     if (playing) v.play().catch(() => setPlaying(false));
     else v.pause();
+    let frame = 0;
+    const follow = () => {
+      if (v.duration) {
+        const at = v.currentTime;
+        const i = video.marks.findLastIndex((m) => at >= m);
+        const end = video.marks[i + 1] ?? v.duration;
+        setPos({ step: i, progress: Math.min(1, (at - video.marks[i]) / (end - video.marks[i])) });
+      }
+      frame = requestAnimationFrame(follow);
+    };
+    if (playing) frame = requestAnimationFrame(follow);
+    return () => cancelAnimationFrame(frame);
   }, [playing, video]);
 
   useEffect(() => {
@@ -323,8 +344,15 @@ export function ProgramTypeGuide({ initial, onChoose, onClose }: { initial: Prog
   const show = (t: ProgramType, s = 0) => {
     setType(t);
     setPos({ step: s, progress: 0 });
-    // Clicking the step that is already playing restarts its video.
-    if (videoRef.current) videoRef.current.currentTime = 0;
+    // A step inside a video plays the video from that step.
+    const marks = VIDEOS[t]?.marks;
+    if (marks && s < marks.length) {
+      seekTo.current = marks[s];
+      if (videoRef.current) {
+        videoRef.current.currentTime = marks[s];
+        seekTo.current = null;
+      }
+    }
   };
 
   // Portal: the form's modal is transformed, which would trap a fixed overlay inside it.
@@ -376,19 +404,15 @@ export function ProgramTypeGuide({ initial, onChoose, onClose }: { initial: Prog
 
         {video ? (
           <video
-            key={video}
+            key={video.src}
             ref={videoRef}
-            src={withBase(`${video}.mp4`)}
-            poster={withBase(`${video}.jpg`)}
+            src={withBase(`${video.src}.mp4`)}
+            poster={withBase(`${video.src}.jpg`)}
             muted
             playsInline
             preload="auto"
-            aria-label={`${type} : ${STEP_TITLES[step].toLowerCase()}`}
-            onTimeUpdate={(e) => {
-              const v = e.currentTarget;
-              if (v.duration) setPos({ step, progress: v.currentTime / v.duration });
-            }}
-            onEnded={() => setPos({ step: (step + 1) % 3, progress: 0 })}
+            aria-label={`${type} : comment ça marche et ce que gagne le client`}
+            onEnded={() => setPos({ step: video.marks.length % 3, progress: 0 })}
             className="mt-[12px] aspect-video w-full rounded-[18px] bg-ink object-cover"
           />
         ) : (
