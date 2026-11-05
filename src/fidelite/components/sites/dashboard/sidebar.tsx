@@ -54,15 +54,17 @@ export function Sidebar({ className }: { className?: string }) {
 
   useEffect(() => {
     if (collapsed) return;
-    const onPress = (e: PointerEvent) => {
+    // On « click », after the page has handled it: folding on press would slide the page left
+    // before the release, and the button would no longer be under the cursor.
+    const onPress = (e: MouseEvent) => {
       const target = e.target as Element | null;
       if (!target || aside.current?.contains(target)) return;
       if (!target.closest('button, a, input, select, textarea, label, [role="button"], [role="tab"]')) return;
       setCollapsed(true);
       remember(true);
     };
-    document.addEventListener("pointerdown", onPress);
-    return () => document.removeEventListener("pointerdown", onPress);
+    document.addEventListener("click", onPress);
+    return () => document.removeEventListener("click", onPress);
   }, [collapsed]);
 
   const initial = (owner.firstName[0] ?? owner.email[0] ?? "?").toUpperCase();
