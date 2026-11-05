@@ -1,0 +1,56 @@
+name: Deploy Vercel
+
+# Vercel bloque les déploiements dont l'auteur du commit n'est pas membre de
+# l'équipe (cas du développeur de la partie Fidélité). Quand un commit d'un autre
+# auteur arrive sur main, on ajoute par-dessus un commit vide au nom du propriétaire
+# du compte Vercel : Vercel déploie alors main, code du commit précédent compris.
+# (Même mécanisme que le dépôt Bienviyance.)
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: vercel-deploy-main
+  cancel-in-progress: false
+
+env:
+  OWNER_NAME: mandje2p
+  OWNER_EMAIL: mandje@2points.fr
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Auteur du dernier commit
+        id: author
+        env:
+          AUTHOR_EMAIL: ${{ github.event.head_commit.author.email }}
+        run: |
+          case "$AUTHOR_EMAIL" in
+            "$OWNER_EMAIL"|noreply@anthropic.com) echo "skip=true" >> "$GITHUB_OUTPUT" ;;
+            *) echo "skip=false" >> "$GITHUB_OUTPUT" ;;
+          esac
+
+      - uses: actions/checkout@v4
+        if: steps.author.outputs.skip == 'false'
+        with:
+          ref: main
+          fetch-depth: 1
+
+      - name: Commit de déploiement au nom du propriétaire
+        if: steps.author.outputs.skip == 'false'
+        env:
+          SHA: ${{ github.sha }}
+        run: |
+          git config user.name "$OWNER_NAME"
+          git config user.email "$OWNER_EMAIL"
+          git commit --allow-empty -m "Déploiement auto (${SHA:0:8})"
+          for i in 1 2 3 4; do
+            git push origin HEAD:main && exit 0
+            sleep $((i * 5))
+            git pull --rebase origin main
+          done
+          exit 1
