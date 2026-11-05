@@ -146,3 +146,32 @@
     @apply font-sans;
   }
 }
+/* Nina's head sways like on ninaapp.co (landing chat bubble, `chat-head-wiggle`). */
+@keyframes nina-head-wiggle {
+  0%,
+  60%,
+  100% {
+    transform: rotate(0) translateY(0);
+  }
+  65% {
+    transform: rotate(-14deg) translateY(-3px);
+  }
+  72% {
+    transform: rotate(12deg) translateY(-5px);
+  }
+  79% {
+    transform: rotate(-8deg) translateY(-2px);
+  }
+  86% {
+    transform: rotate(5deg) translateY(0);
+  }
+}
+.nina-head-wiggle {
+  animation: nina-head-wiggle 3.6s ease-in-out infinite;
+  transform-origin: 50% 80%;
+}
+@media (prefers-reduced-motion: reduce) {
+  .nina-head-wiggle {
+    animation: none;
+  }
+}

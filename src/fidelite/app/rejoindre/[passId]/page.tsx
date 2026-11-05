@@ -1,13 +1,13 @@
 "use client";
 
-import Image from "next/image";
 import { useParams } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState, type FormEvent } from "react";
 import { DesignedPass } from "@/components/sites/dashboard/designed-pass";
 import { PassCard } from "@/components/sites/dashboard/pass-preview";
 import { programRule, type PassDesign, type ProgramType } from "@/components/sites/dashboard/store";
-import { publicUrl, withBase } from "@/lib/base-path";
+import { publicUrl } from "@/lib/base-path";
+import { NinaFideliteLogo } from "@/components/sites/dashboard/nina-logo";
 import { apiUrl } from "@/lib/api";
 import { referralRewards } from "@/lib/referral";
 import { cashbackReferral, discountReferral, pointsReferral } from "@/lib/purchases";
@@ -292,7 +292,7 @@ export default function JoinPage() {
         ) : null}
       </AnimatePresence>
       <div className="mb-[24px] flex h-[54px] items-center rounded-[22.4px] bg-bordeaux px-[14px]">
-        <Image src={withBase("/sites/ninaapp/nina-fidelite-logo.png")} alt="Nina Fidélité" width={981} height={360} priority className="h-[34px] w-auto" />
+        <NinaFideliteLogo priority className="h-[34px]" />
       </div>
       {state === "loading" ? null : state === "missing" ? (
         <p className="mt-[40px] text-[14px] text-ink/60">Cette carte de fidélité n’existe pas ou plus.</p>

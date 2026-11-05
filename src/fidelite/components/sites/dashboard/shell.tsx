@@ -18,6 +18,7 @@ import { HeaderActions } from "./header-actions";
 import { Modals, Toast } from "./overlays";
 import { SPRING } from "./ui";
 import { withBase } from "@/lib/base-path";
+import { NinaFideliteLogo } from "./nina-logo";
 
 const NAV = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutGrid },
@@ -37,8 +38,8 @@ export function DashboardShell({ children }: { children: ReactNode }) {
           aria-label={BRAND}
           className="flex h-[54px] shrink-0 items-center rounded-[22.4px] bg-bordeaux px-[10px] lg:px-[14px]"
         >
-          <Image src={withBase("/sites/ninaapp/nina-fidelite-logo.png")} alt={`${BRAND} Fidélité`} width={981} height={360} priority className="hidden h-[36px] w-auto lg:block" />
-          <Image src={withBase("/sites/ninaapp/nina-head.png")} alt={BRAND} width={147} height={132} priority className="h-[38px] w-auto lg:hidden" />
+          <NinaFideliteLogo priority className="hidden h-[36px] lg:inline-block" />
+          <Image src={withBase("/sites/ninaapp/nina-head.png")} alt={BRAND} width={147} height={132} priority className="nina-head-wiggle h-[38px] w-auto lg:hidden" />
         </Link>
 
         <div className="flex flex-col">
