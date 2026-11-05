@@ -45,9 +45,11 @@ const STEP_MS = 4500;
 // Types explained by a video instead of the drawn scene. `marks` are the seconds where each step
 // starts in the video: the steps follow the video, and the ones after it use the drawn scene.
 const VIDEOS: Partial<Record<ProgramType, { src: string; marks: number[] }>> = {
-  // 0 s: the scans fill the card; 6.65 s: the card is full, the gift unlocks, the card starts over.
-  Tampons: { src: "/sites/videos/tampons-comment-ca-marche", marks: [0, 6.65] },
+  // 0 s: three scans fill the card; 3.05 s: the card is full, the gift unlocks, the card starts over.
+  Tampons: { src: "/sites/videos/tampons-comment-ca-marche", marks: [0, 3.05] },
 };
+// The video's background, so the drawn steps after it look the same.
+const VIDEO_BG = "radial-gradient(90% 110% at 29% 31%, #432a2a 0%, #302626 55%, #212121 100%)";
 
 type Guide = { texts: [string, string, string]; ideal: { icon: ReactNode; label: string }[] };
 
@@ -109,15 +111,20 @@ const GUIDES: Record<ProgramType, Guide> = {
 };
 
 function CardShell({ type, label, children }: { type: ProgramType; label: string; children: ReactNode }) {
+  // Types with a video keep the video's card, in Nina's colours.
+  const nina = Boolean(VIDEOS[type]);
   return (
-    <div className="w-[230px] shrink-0 rounded-[18px] p-[14px] text-ink shadow-[0_20px_40px_-20px_rgba(0,0,0,0.6)]" style={{ background: TYPE_COLOR[type] }}>
+    <div
+      className={cn("w-[230px] shrink-0 rounded-[18px] p-[14px] shadow-[0_20px_40px_-20px_rgba(0,0,0,0.6)]", nina ? "text-cream" : "text-ink")}
+      style={{ background: nina ? "#7b1f1f" : TYPE_COLOR[type] }}
+    >
       <div className="mb-[10px] flex items-center gap-[7px] text-[12.5px] font-bold">
-        <span className="flex size-[24px] items-center justify-center rounded-full bg-ink text-cream">
-          <Store className="size-[12px]" />
+        <span className={cn("flex size-[24px] items-center justify-center rounded-full", nina ? "bg-cream" : "bg-ink text-cream")}>
+          {nina ? <img src={withBase("/sites/ninaapp/nina-head.png")} alt="" className="w-[17px]" /> : <Store className="size-[12px]" />}
         </span>
         Votre commerce
       </div>
-      <p className="text-[10px] font-bold tracking-[0.12em] text-ink/60 uppercase">{label}</p>
+      <p className={cn("text-[10px] font-bold tracking-[0.12em] uppercase", nina ? "text-[#e8c98f]" : "text-ink/60")}>{label}</p>
       {children}
     </div>
   );
@@ -149,10 +156,10 @@ function Scene({ type, step }: { type: ProgramType; step: number }) {
             <motion.span
               key={i}
               className="flex aspect-square items-center justify-center rounded-full"
-              animate={{ backgroundColor: i < filled ? "#fbf4eb" : "rgba(251,244,235,0.35)", scale: i < filled ? 1 : 0.92 }}
+              animate={{ backgroundColor: i < filled ? "#fbf4eb" : "#94403b", scale: i < filled ? 1 : 0.92 }}
               transition={{ delay: 0.15 + i * 0.08 }}
             >
-              {i === 9 ? <Gift className="size-[14px] text-ink/60" /> : i < filled && <Coffee className="size-[13px]" />}
+              {i === 9 ? <Gift className="size-[14px] text-[#e8c98f]" /> : i < filled && <Coffee className="size-[13px] text-bordeaux" />}
             </motion.span>
           ))}
         </div>
@@ -416,8 +423,16 @@ export function ProgramTypeGuide({ initial, onChoose, onClose }: { initial: Prog
             className="mt-[12px] aspect-video w-full rounded-[18px] bg-ink object-cover"
           />
         ) : (
-          <div className="relative mt-[12px] flex min-h-[260px] items-center justify-center overflow-hidden rounded-[18px] bg-ink px-[16px] py-[24px]">
-            <div className="pointer-events-none absolute inset-0 opacity-40" style={{ background: `radial-gradient(60% 70% at 30% 50%, ${TYPE_COLOR[type]}55, transparent)` }} />
+          <div
+            className={cn(
+              "relative mt-[12px] flex items-center justify-center overflow-hidden rounded-[18px] bg-ink px-[16px] py-[24px]",
+              media ? "min-h-[260px] sm:aspect-video sm:min-h-0" : "min-h-[260px]",
+            )}
+            style={media ? { background: VIDEO_BG } : undefined}
+          >
+            {!media && (
+              <div className="pointer-events-none absolute inset-0 opacity-40" style={{ background: `radial-gradient(60% 70% at 30% 50%, ${TYPE_COLOR[type]}55, transparent)` }} />
+            )}
             <div className="relative">
               <Scene type={type} step={step} />
             </div>
