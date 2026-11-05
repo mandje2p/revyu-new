@@ -37,7 +37,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
           aria-label={BRAND}
           className="flex h-[54px] shrink-0 items-center rounded-[22.4px] bg-bordeaux px-[10px] lg:px-[14px]"
         >
-          <Image src={withBase("/sites/ninaapp/nina-fidelite-logo.png")} alt={`${BRAND} Fidélité`} width={1578} height={360} priority className="hidden h-[36px] w-auto lg:block" />
+          <Image src={withBase("/sites/ninaapp/nina-fidelite-logo.png")} alt={`${BRAND} Fidélité`} width={981} height={360} priority className="hidden h-[36px] w-auto lg:block" />
           <Image src={withBase("/sites/ninaapp/nina-head.png")} alt={BRAND} width={147} height={132} priority className="h-[38px] w-auto lg:hidden" />
         </Link>
 

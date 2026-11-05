@@ -42,7 +42,7 @@ export default function PosterPage() {
 
       <article className="mx-auto flex aspect-[210/297] w-full max-w-[600px] flex-col items-center justify-between rounded-[24px] bg-cream px-[48px] py-[48px] text-center shadow-xl print:max-w-none print:rounded-none print:shadow-none">
         <div className="flex h-[64px] items-center rounded-[26px] bg-bordeaux px-[18px] [print-color-adjust:exact]">
-          <Image src={withBase("/sites/ninaapp/nina-fidelite-logo.png")} alt="Nina Fidélité" width={1578} height={360} priority className="h-[40px] w-auto" />
+          <Image src={withBase("/sites/ninaapp/nina-fidelite-logo.png")} alt="Nina Fidélité" width={981} height={360} priority className="h-[40px] w-auto" />
         </div>
 
         <div>

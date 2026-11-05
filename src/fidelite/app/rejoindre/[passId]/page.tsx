@@ -292,7 +292,7 @@ export default function JoinPage() {
         ) : null}
       </AnimatePresence>
       <div className="mb-[24px] flex h-[54px] items-center rounded-[22.4px] bg-bordeaux px-[14px]">
-        <Image src={withBase("/sites/ninaapp/nina-fidelite-logo.png")} alt="Nina Fidélité" width={1578} height={360} priority className="h-[34px] w-auto" />
+        <Image src={withBase("/sites/ninaapp/nina-fidelite-logo.png")} alt="Nina Fidélité" width={981} height={360} priority className="h-[34px] w-auto" />
       </div>
       {state === "loading" ? null : state === "missing" ? (
         <p className="mt-[40px] text-[14px] text-ink/60">Cette carte de fidélité n’existe pas ou plus.</p>
