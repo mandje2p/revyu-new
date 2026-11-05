@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, LayoutGrid, LogOut, MessageSquareDot, Settings, Store, Users, WalletCards } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { withBase } from "@/lib/base-path";
@@ -22,13 +22,15 @@ const COLLAPSED_KEY = "fidelite-sidebar-collapsed";
 
 /**
  * Left sidebar on large screens, like the Nina admin: logo, pages, then the account at the bottom.
- * It folds down to icons only; the choice is remembered in this browser.
+ * It folds down to icons only; the choice is remembered in this browser. Pressing a button or a
+ * link in the page folds it too, to give the page more room.
  */
 export function Sidebar({ className }: { className?: string }) {
   const pathname = usePathname();
   const router = useRouter();
   const { owner } = useDashboard();
   const [collapsed, setCollapsed] = useState(false);
+  const aside = useRef<HTMLElement>(null);
 
   useEffect(() => {
     try {
@@ -37,21 +39,37 @@ export function Sidebar({ className }: { className?: string }) {
       // Storage blocked (private window): keep it open.
     }
   }, []);
+  const remember = (folded: boolean) => {
+    try {
+      localStorage.setItem(COLLAPSED_KEY, folded ? "1" : "0");
+    } catch {
+      // Not remembered, it still folds.
+    }
+  };
   const toggle = () =>
     setCollapsed((c) => {
-      try {
-        localStorage.setItem(COLLAPSED_KEY, c ? "0" : "1");
-      } catch {
-        // Not remembered, it still folds.
-      }
+      remember(!c);
       return !c;
     });
+
+  useEffect(() => {
+    if (collapsed) return;
+    const onPress = (e: PointerEvent) => {
+      const target = e.target as Element | null;
+      if (!target || aside.current?.contains(target)) return;
+      if (!target.closest('button, a, input, select, textarea, label, [role="button"], [role="tab"]')) return;
+      setCollapsed(true);
+      remember(true);
+    };
+    document.addEventListener("pointerdown", onPress);
+    return () => document.removeEventListener("pointerdown", onPress);
+  }, [collapsed]);
 
   const initial = (owner.firstName[0] ?? owner.email[0] ?? "?").toUpperCase();
   const roundBtn = "flex size-[44px] shrink-0 items-center justify-center rounded-full bg-cream/12 text-cream transition-colors hover:bg-cream/22";
 
   return (
-    <aside className={cn("sticky top-0 h-screen shrink-0 p-[16px] pr-0 transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]", collapsed ? "w-[112px]" : "w-[316px]", className)}>
+    <aside ref={aside} className={cn("sticky top-0 h-screen shrink-0 p-[16px] pr-0 transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]", collapsed ? "w-[112px]" : "w-[316px]", className)}>
       <div className="flex h-full flex-col rounded-[30px] bg-bordeaux p-[16px] text-cream">
         <div className={cn("mb-[22px] flex items-center", collapsed ? "flex-col gap-[16px]" : "justify-between gap-[8px] pl-[6px]")}>
           <Link href="/dashboard" aria-label="Nina Fidélité" className="flex items-center">
