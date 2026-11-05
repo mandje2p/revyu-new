@@ -1364,31 +1364,97 @@ function Wizard({ editing }: { editing?: Program }) {
 }
 
 // Final screen: the pass shows on its own for a moment, then the confirmation.
+/** Confetti thrown when the card lands in the wallet: brand colours, spread all around. */
+const CONFETTI = Array.from({ length: 22 }, (_, i) => {
+  const angle = (i / 22) * Math.PI * 2 + (i % 2 ? 0.2 : -0.2);
+  const reach = 120 + (i % 5) * 26;
+  return {
+    x: Math.cos(angle) * reach,
+    y: Math.sin(angle) * reach * 0.8 - 70,
+    rotate: (i % 2 ? 1 : -1) * (180 + i * 23),
+    color: ["#7b1f1f", "#d99a2b", "#e8c98f", "#a8b98a", "#9ec5f0", "#d98c7a"][i % 6],
+    round: i % 3 === 0,
+  };
+});
+
+/**
+ * End of the wizard: the card swings in, a shine sweeps across it, it slides into a wallet
+ * pocket that bounces and throws confetti, then the success message shows.
+ * Played imperatively (see tip-note.tsx), the parent's AnimatePresence skips mount animations.
+ */
 function Published({ editing, content, view, onDone }: { editing: boolean; content: Parameters<typeof DesignedPass>[0]["c"]; view: WalletView; onDone: () => void }) {
-  const [done, setDone] = useState(false);
+  const reduceMotion = useReducedMotion();
+  const [done, setDone] = useState(Boolean(reduceMotion));
+  const [stage, animate] = useAnimate<HTMLDivElement>();
+
   useEffect(() => {
-    const id = setTimeout(() => setDone(true), 1600);
-    return () => clearTimeout(id);
-  }, []);
+    if (reduceMotion || !stage.current) return;
+    let cancelled = false;
+    (async () => {
+      await animate("[data-card]", { opacity: [0, 1], y: [60, 0], rotateY: [-35, 0], scale: [0.8, 1] }, { type: "spring", stiffness: 160, damping: 17 });
+      await animate("[data-shine]", { x: ["-120%", "240%"], opacity: [0, 1, 0] }, { duration: 0.65, ease: "easeInOut" });
+      animate("[data-pocket]", { opacity: [0, 1], y: [80, 0] }, { duration: 0.45, ease: [0.22, 1, 0.36, 1] });
+      await animate("[data-card]", { y: [0, -18] }, { duration: 0.3, ease: "easeOut", delay: 0.15 });
+      await animate("[data-card]", { y: 440, scale: 0.9 }, { duration: 0.55, ease: [0.55, 0, 0.75, 0.2] });
+      animate("[data-pocket]", { scale: [1, 1.1, 0.97, 1] }, { duration: 0.45 });
+      animate("[data-bit]", { opacity: [0, 1, 1, 0], scale: [0.4, 1, 1, 0.8] }, { duration: 1.3, times: [0, 0.1, 0.7, 1] });
+      for (const [i, bit] of CONFETTI.entries())
+        animate(`[data-bit="${i}"]`, { x: [0, bit.x], y: [0, bit.y, bit.y + 90], rotate: [0, bit.rotate] }, { duration: 1.3, ease: [0.2, 0.8, 0.4, 1] });
+      await new Promise((r) => setTimeout(r, 900));
+      if (!cancelled) setDone(true);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [animate, stage, reduceMotion]);
+
   return (
     <AnimatePresence mode="wait">
       {!done ? (
-        <motion.div key="pass" className="w-[300px]" initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1.05, opacity: 1 }} exit={{ scale: 0.6, opacity: 0, y: -30 }} transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}>
-          <DesignedPass c={content} view={view} />
+        <motion.div key="stage" ref={stage} className="relative h-[540px] w-[300px] [perspective:1200px]" exit={{ opacity: 0, transition: { duration: 0.25 } }}>
+          {/* Clipped at the pocket's mouth, so the card disappears into it. */}
+          <div className="absolute inset-x-[-20px] top-[-40px] bottom-[126px] overflow-hidden px-[20px] pt-[40px]">
+          <div data-card className="opacity-0">
+            <div className="relative overflow-hidden rounded-[18px]">
+              <DesignedPass c={content} view={view} />
+              <span data-shine className="pointer-events-none absolute inset-y-0 left-0 w-1/2 opacity-0">
+                <span className="block size-full -skew-x-12 bg-linear-to-r from-transparent via-white/75 to-transparent" />
+              </span>
+            </div>
+          </div>
+          </div>
+          {/* Wallet pocket: its front hides the card sliding in. */}
+          <div data-pocket className="absolute inset-x-[-14px] bottom-0 z-10 h-[150px] opacity-0">
+            <div className="absolute inset-x-0 top-0 h-[16px] rounded-t-[14px] bg-ink/80" />
+            <div className="absolute inset-x-0 top-[8px] bottom-0 flex flex-col items-center justify-center gap-[6px] rounded-[26px] bg-bordeaux text-cream shadow-[0_24px_50px_-20px_rgba(32,30,29,0.7)]">
+              <span className="h-[5px] w-[60px] rounded-full bg-cream/25" />
+              <span className="text-[13px] font-semibold tracking-[0.12em] uppercase opacity-80">Wallet</span>
+            </div>
+            <div className="pointer-events-none absolute top-[40px] left-1/2">
+              {CONFETTI.map((bit, i) => (
+                <span
+                  key={i}
+                  data-bit={i}
+                  className={cn("absolute block opacity-0", bit.round ? "size-[9px] rounded-full" : "h-[12px] w-[6px] rounded-[2px]")}
+                  style={{ background: bit.color }}
+                />
+              ))}
+            </div>
+          </div>
         </motion.div>
       ) : (
         <motion.div key="ok" className="flex flex-col items-center text-center" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
           <motion.span
             className="flex size-[64px] items-center justify-center rounded-full bg-green text-cream"
-            initial={{ scale: 0 }}
-            animate={{ scale: 1 }}
-            transition={{ type: "spring", stiffness: 380, damping: 18, delay: 0.1 }}
+            initial={{ scale: 0, rotate: -90 }}
+            animate={{ scale: 1, rotate: 0 }}
+            transition={{ type: "spring", stiffness: 380, damping: 15, delay: 0.1 }}
           >
             <Check className="size-[30px]" strokeWidth={3} />
           </motion.span>
-          <h1 className="mt-[16px] font-heading text-[28px] leading-[32px]">{editing ? "Programme mis à jour !" : "Programme publié !"}</h1>
+          <h1 className="mt-[16px] font-heading text-[28px] leading-[32px]">{editing ? "Carte mise à jour !" : "Carte validée !"}</h1>
           <p className="mt-[6px] max-w-[320px] text-[14px] text-ink/60">
-            {editing ? "Vos changements sont enregistrés." : "Votre programme est maintenant en ligne et prêt à être utilisé par vos clients."}
+            {editing ? "Vos changements sont enregistrés." : "Votre carte est maintenant en ligne et prête à rejoindre le Wallet de vos clients."}
           </p>
           <button onClick={onDone} className="mt-[18px] h-[42px] rounded-[13px] bg-bordeaux px-[18px] text-[14px] font-semibold text-cream hover:bg-bordeaux/90">
             Retour aux programmes
