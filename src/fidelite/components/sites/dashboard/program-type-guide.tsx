@@ -51,7 +51,8 @@ const VIDEOS: Partial<Record<ProgramType, { src: string; marks: number[] }>> = {
 // The video's background, so the drawn steps after it look the same.
 const VIDEO_BG = "radial-gradient(90% 110% at 29% 31%, #432a2a 0%, #302626 55%, #212121 100%)";
 
-type Guide = { texts: [string, string, string]; ideal: { icon: ReactNode; label: string }[] };
+// An ideal business without an icon shows just its name.
+type Guide = { texts: [string, string, string]; ideal: { icon?: ReactNode; label: string }[] };
 
 const GUIDES: Record<ProgramType, Guide> = {
   Tampons: {
@@ -67,6 +68,12 @@ const GUIDES: Record<ProgramType, Guide> = {
       { icon: <Pizza />, label: "Snack" },
       { icon: <Truck />, label: "Food truck" },
       { icon: <Car />, label: "Lavage auto" },
+      { label: "Pizzeria" },
+      { label: "Barbier" },
+      { label: "Onglerie" },
+      { label: "Pressing" },
+      { label: "Bar à jus" },
+      { label: "Toilettage" },
     ],
   },
   Cashback: {
@@ -267,11 +274,13 @@ function Scene({ type, step }: { type: ProgramType; step: number }) {
               initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.35 + i * 0.07 }}
-              className="flex items-center gap-[6px] rounded-full bg-cream/10 py-[4px] pr-[10px] pl-[4px] text-[11.5px] font-semibold"
+              className={cn("flex items-center gap-[6px] rounded-full bg-cream/10 py-[4px] pr-[10px] text-[11.5px] font-semibold", it.icon ? "pl-[4px]" : "min-h-[28px] pl-[10px]")}
             >
-              <span className="flex size-[20px] items-center justify-center rounded-full text-ink [&_svg]:size-[11px]" style={{ background: TYPE_COLOR[type] }}>
-                {it.icon}
-              </span>
+              {it.icon && (
+                <span className="flex size-[20px] items-center justify-center rounded-full text-ink [&_svg]:size-[11px]" style={{ background: TYPE_COLOR[type] }}>
+                  {it.icon}
+                </span>
+              )}
               {it.label}
             </motion.span>
           ))}
