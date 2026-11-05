@@ -10,6 +10,7 @@ import { programRule, type PassDesign, type ProgramType } from "@/components/sit
 import { publicUrl, withBase } from "@/lib/base-path";
 import { apiUrl } from "@/lib/api";
 import { referralRewards } from "@/lib/referral";
+import { cashbackReferral, discountReferral, pointsReferral } from "@/lib/purchases";
 
 const inputCls = "h-[46px] w-full rounded-[14px] bg-panel px-[13px] text-[15px] outline-none focus:ring-2 focus:ring-bordeaux/40";
 
@@ -22,7 +23,8 @@ type PublicProgram = {
   status: "Actif" | "En pause";
   design: PassDesign | null;
 };
-type Card = { firstName: string; name: string; code: string; id?: string; walletToken?: string; stamps?: number };
+type Card = { firstName: string; name: string; code: string; id?: string; walletToken?: string; stamps?: number; balance?: number };
+type Invite = { firstName: string; bonus: number; credit?: number; points?: number; discount?: number; boost?: number; boostDays?: number };
 
 /** « Parrainez un ami » text, from the rewards set in the programme wizard. */
 function referralText({ referrer, referee }: { referrer: number; referee: number }) {
@@ -31,6 +33,62 @@ function referralText({ referrer, referee }: { referrer: number; referee: number
   if (referrer) return `Vous recevez ${stamps(referrer)} à la première visite de chaque ami parrainé.`;
   if (referee) return `Votre ami reçoit ${stamps(referee)} en bonus à sa première visite.`;
   return "Invitez vos proches à rejoindre la carte de fidélité.";
+}
+
+/** Same text for a Cashback programme: euros in the cagnotte, and the friend's boosted rate. */
+function cashbackReferralText(design: Partial<PassDesign>, rate: number) {
+  const { referrer, referee, boost, boostDays } = cashbackReferral(design);
+  const parts = [
+    referrer && referee
+      ? `À son premier achat, vous recevez ${referrer} € et votre ami ${referee} € dans votre cagnotte.`
+      : referrer
+        ? `Vous recevez ${referrer} € dans votre cagnotte au premier achat de chaque ami parrainé.`
+        : referee
+          ? `Votre ami reçoit ${referee} € dans sa cagnotte à son premier achat.`
+          : "",
+    boost > rate ? `Pendant ${boostDays} jours, ses achats lui rapportent ${boost} % au lieu de ${rate} %.` : "",
+  ].filter(Boolean);
+  return parts.join(" ") || "Invitez vos proches à rejoindre la carte de fidélité.";
+}
+
+/** Same text for a Points programme: points for both, and the friend's doubled points. */
+function pointsReferralText(design: Partial<PassDesign>) {
+  const { referrer, referee, double, boostDays } = pointsReferral(design);
+  const parts = [
+    referrer && referee
+      ? `À son premier achat, vous recevez ${referrer} points et votre ami ${referee} points.`
+      : referrer
+        ? `Vous recevez ${referrer} points au premier achat de chaque ami parrainé.`
+        : referee
+          ? `Votre ami reçoit ${referee} points à son premier achat.`
+          : "",
+    double ? `Pendant ${boostDays} jours, ses achats lui rapportent deux fois plus de points.` : "",
+  ].filter(Boolean);
+  return parts.join(" ") || "Invitez vos proches à rejoindre la carte de fidélité.";
+}
+
+/** Same text for a Réduction programme: the friend's first purchase, and the sponsor's voucher. */
+function discountReferralText(program: { stampsGoal: number; design: PassDesign | null }) {
+  const { referee, referrer } = discountReferral({ stampsGoal: program.stampsGoal, design: program.design ?? undefined });
+  const parts = [
+    referee > program.stampsGoal ? `Votre ami a −${referee} % sur son premier achat.` : "",
+    referrer ? `Vous recevez un bon de −${referrer} % pour votre prochain achat dès qu’il est venu.` : "",
+  ].filter(Boolean);
+  return parts.join(" ") || "Invitez vos proches à rejoindre la carte de fidélité.";
+}
+
+/** « Julie vous invite » banner: what the friend gets. */
+function inviteText(invite: Invite) {
+  if (invite.discount !== undefined) return invite.discount ? ` : −${invite.discount} % sur votre premier achat` : "";
+  if (invite.points !== undefined) {
+    const parts = [invite.points ? `${invite.points} points offerts à votre premier achat` : "", invite.boostDays ? `points doublés pendant ${invite.boostDays} jours` : ""].filter(Boolean);
+    return parts.length ? ` : ${parts.join(", puis ")}` : "";
+  }
+  if (invite.credit !== undefined) {
+    const parts = [invite.credit ? `${invite.credit} € offerts dans votre cagnotte à votre premier achat` : "", invite.boost ? `${invite.boost} % de cashback pendant ${invite.boostDays} jours` : ""].filter(Boolean);
+    return parts.length ? ` : ${parts.join(", puis ")}` : "";
+  }
+  return invite.bonus ? ` : ${invite.bonus} tampon${invite.bonus > 1 ? "s" : ""} offert${invite.bonus > 1 ? "s" : ""} à votre première visite` : "";
 }
 
 // Apple Wallet only opens on iPhone, iPad and Safari on a Mac.
@@ -69,7 +127,7 @@ export default function JoinPage() {
   const [sheet, setSheet] = useState(false);
   // Opened from a friend's « Parrainez un ami » link (?parrain=<their member id>).
   const [parrain, setParrain] = useState<string | null>(null);
-  const [invite, setInvite] = useState<{ firstName: string; bonus: number } | null>(null);
+  const [invite, setInvite] = useState<Invite | null>(null);
   const [shared, setShared] = useState(false);
   const savedKey = `nina-carte-${passId}`;
 
@@ -111,7 +169,7 @@ export default function JoinPage() {
           program: PublicProgram;
           businessName: string | null;
           appleWallet?: boolean;
-          referral?: { firstName: string; bonus: number } | null;
+          referral?: Invite | null;
         };
         setProgram(body.program);
         setBusinessName(body.businessName);
@@ -133,10 +191,11 @@ export default function JoinPage() {
         .then((res) => (res.ok ? res.json() : null))
         .then((body: { member?: Card } | null) => {
           const stamps = body?.member?.stamps;
+          const balance = body?.member?.balance ?? 0;
           if (typeof stamps !== "number") return;
           setMe((cur) => {
-            if (!cur || cur.stamps === stamps) return cur;
-            const next = { ...cur, stamps };
+            if (!cur || (cur.stamps === stamps && (cur.balance ?? 0) === balance)) return cur;
+            const next = { ...cur, stamps, balance };
             try {
               localStorage.setItem(savedKey, JSON.stringify(next));
             } catch {
@@ -251,7 +310,7 @@ export default function JoinPage() {
             <DesignedPass
               className="mt-[20px] w-[280px]"
               view="ios26"
-              c={{ name: program.name, type: program.type, goal: program.stampsGoal, businessName: shop, design: program.design, qrValue: me?.code, memberName: me?.firstName, filled: me ? (me.stamps ?? 0) : undefined }}
+              c={{ name: program.name, type: program.type, goal: program.stampsGoal, businessName: shop, design: program.design, qrValue: me?.code, memberName: me?.firstName, filled: me ? (me.stamps ?? 0) : undefined, balance: me ? (me.balance ?? 0) : undefined }}
             />
           ) : (
             <PassCard className="mt-[20px] w-[280px]" goal={program.stampsGoal} businessName={shop} filled={me?.stamps ?? 0} memberName={me ? me.firstName : "Vous"} qrValue={me?.code} />
@@ -270,7 +329,13 @@ export default function JoinPage() {
             <div className="mt-[18px] w-full rounded-[18px] bg-panel p-[16px] text-left">
               <p className="font-heading text-[20px] leading-[24px]">Parrainez un ami</p>
               <p className="mt-[4px] text-[13.5px] leading-[18px] text-ink/65">
-                {referralText(referralRewards(program.design))}
+                {program.type === "Cashback"
+                  ? cashbackReferralText(program.design, program.stampsGoal)
+                  : program.type === "Points"
+                    ? pointsReferralText(program.design)
+                    : program.type === "Réduction"
+                      ? discountReferralText(program)
+                    : referralText(referralRewards(program.design))}
               </p>
               <button
                 type="button"
@@ -301,7 +366,7 @@ export default function JoinPage() {
               {invite ? (
                 <p className="rounded-[14px] bg-gold/20 px-[12px] py-[10px] text-center text-[13.5px] font-semibold">
                   🎁 {invite.firstName} vous invite
-                  {invite.bonus ? ` : ${invite.bonus} tampon${invite.bonus > 1 ? "s" : ""} offert${invite.bonus > 1 ? "s" : ""} à votre première visite` : ""}
+                  {inviteText(invite)}
                 </p>
               ) : null}
               <p className="text-center font-semibold">Recevez votre carte en 10 secondes</p>

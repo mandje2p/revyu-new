@@ -20,8 +20,24 @@ export type Member = {
   referredBy?: string;
   referralRewarded?: boolean;
 };
-/** "bonus" : tampons offerts (avantages VIP, parrainage) ; ils comptent sur la carte, pas comme des passages. */
-export type ActivityEvent = { id: string; memberId: string; kind: "visit" | "reward" | "bonus"; at: string };
+/**
+ * "bonus" : tampons offerts (avantages VIP, parrainage) ; ils comptent sur la carte, pas comme des passages.
+ * Programmes Cashback et Points : un "visit" est un achat (`amount`, en centimes) qui ajoute `credit` au solde
+ * (centimes de cagnotte, ou points), un "bonus" ajoute `credit` (parrainage), un "reward" le dépense.
+ */
+export type ActivityEvent = {
+  id: string;
+  memberId: string;
+  kind: "visit" | "reward" | "bonus";
+  at: string;
+  amount?: number;
+  credit?: number;
+  label?: string;
+  /** Réduction : centimes retirés de cet achat. */
+  discount?: number;
+  /** Réduction : bon de réduction unique (%), gagné ("bonus") ou utilisé ("reward"). */
+  voucher?: number;
+};
 /** Étape « Statut VIP » de l'assistant (même forme que dans le navigateur). */
 export type VipSettings = {
   enabled: boolean;
@@ -52,6 +68,22 @@ export type PassDesign = {
   referral?: boolean;
   referrerReward?: number;
   refereeReward?: number;
+  /** Cashback : euros crédités au parrain et au filleul, et taux boosté (%) du filleul pendant refereeBoostDays jours. */
+  referrerCredit?: number;
+  refereeCredit?: number;
+  refereeBoost?: number;
+  /** Réduction : réduction du filleul (%) sur son premier achat, et bon unique (%) du parrain. */
+  refereeDiscount?: number;
+  referrerVoucher?: number;
+  /** Points : points gagnés par euro dépensé (10 par défaut). */
+  pointsPerEuro?: number;
+  /** Points : cadeaux et leur coût en points. */
+  pointRewards?: { id: string; name: string; cost: number }[];
+  /** Points : points du parrain et du filleul, et points doublés du filleul pendant refereeBoostDays jours. */
+  referrerPoints?: number;
+  refereePoints?: number;
+  refereeDoublePoints?: boolean;
+  refereeBoostDays?: number;
   back: Record<"phone" | "booking" | "website" | "google" | "facebook" | "instagram" | "linkedin" | "twitter" | "thanks", string>;
 } & Record<string, unknown>;
 export type Program = {
@@ -113,6 +145,7 @@ export function cardOf(member: Member, events: ActivityEvent[], goal: number) {
 }
 
 const PERKS = ["bonus", "double", "discount", "custom", "none"] as const;
+const noStamps = (type?: ProgramType) => type === "Cashback" || type === "Points" || type === "Réduction";
 const clampInt = (n: unknown, min: number, max: number, fallback: number) =>
   typeof n === "number" && Number.isFinite(n) ? Math.max(min, Math.min(max, Math.round(n))) : fallback;
 
@@ -123,7 +156,12 @@ export function vipRule(p: { type: ProgramType; stampsGoal: number; design?: { v
   return {
     enabled: Boolean(v.enabled),
     visits: clampInt(v.visits, 1, 500, 20),
-    perk: (PERKS as readonly string[]).includes(v.perk) ? v.perk : "none",
+    // Un avantage que la carte ne peut pas offrir (tampons sans tampons, remise sur une carte Points) devient le gain doublé.
+    perk: !(PERKS as readonly string[]).includes(v.perk)
+      ? "none"
+      : (noStamps(p.type) && v.perk === "bonus") || (p.type === "Points" && v.perk === "discount")
+        ? "double"
+        : v.perk,
     bonusStamps: clampInt(v.bonusStamps, 1, 3, 1),
     discount: clampInt(v.discount, 1, 50, 10),
     text: typeof v.text === "string" ? v.text.slice(0, 80) : "",
@@ -138,13 +176,72 @@ export function isVip(member: Member, events: ActivityEvent[], program: { type: 
 }
 
 /** Avantage VIP tel qu'il est montré au client (verso de la carte), ou null. */
-export function vipPerkText(rule: VipSettings): string | null {
+export function vipPerkText(rule: VipSettings, type?: ProgramType): string | null {
   const n = rule.bonusStamps ?? 1;
-  if (rule.perk === "bonus") return `+${n} tampon${n > 1 ? "s" : ""} offert${n > 1 ? "s" : ""} sur chaque nouvelle carte`;
-  if (rule.perk === "double") return "Vos tampons comptent double";
+  if (rule.perk === "bonus") return noStamps(type) ? null : `+${n} tampon${n > 1 ? "s" : ""} offert${n > 1 ? "s" : ""} sur chaque nouvelle carte`;
+  if (rule.perk === "double")
+    return type === "Cashback"
+      ? "Votre cashback compte double"
+      : type === "Points"
+        ? "Vos points comptent double"
+        : type === "Réduction"
+          ? "Votre réduction est doublée"
+          : "Vos tampons comptent double";
   if (rule.perk === "discount") return `−${rule.discount ?? 10} % sur vos achats`;
   if (rule.perk === "custom") return rule.text?.trim() || null;
   return null;
+}
+
+/** Solde d'un client Cashback (centimes) ou Points (points) : achats et parrainage, moins ce qui a été dépensé ou échangé. */
+export function balanceOf(memberId: string, events: ActivityEvent[]) {
+  return events.reduce((sum, e) => {
+    if (e.memberId !== memberId || !e.credit) return sum;
+    return e.kind === "reward" ? sum - e.credit : sum + e.credit;
+  }, 0);
+}
+
+/** « 12,50 € » */
+export const euros = (cents: number) => `${(cents / 100).toFixed(2).replace(".", ",")} €`;
+/** « 1 250 pts » */
+export const points = (n: number) => `${n.toLocaleString("fr-FR")} pts`;
+
+/** Réduction : parrainage (réduction du filleul au premier achat, bon du parrain), deux fois la réduction par défaut. */
+export function discountReferral(program: { stampsGoal: number; design?: Partial<PassDesign> }) {
+  const fallback = Math.min(50, program.stampsGoal * 2);
+  return { referee: clampInt(program.design?.refereeDiscount, 0, 50, fallback), referrer: clampInt(program.design?.referrerVoucher, 0, 50, fallback) };
+}
+
+/** Bons de réduction pas encore utilisés (%), du plus ancien au plus récent. */
+export function vouchersOf(memberId: string, events: ActivityEvent[]) {
+  const earned = events.filter((e) => e.memberId === memberId && e.kind === "bonus" && e.voucher).map((e) => e.voucher!);
+  const used = events.filter((e) => e.memberId === memberId && e.kind === "reward" && e.voucher).length;
+  return earned.slice(used);
+}
+
+/** Cadeaux d'un programme Points, du moins cher au plus cher (avant l'étape : un cadeau au palier). */
+export function pointRewardsOf(program: { stampsGoal: number; design?: Partial<PassDesign> }) {
+  const list = (program.design?.pointRewards ?? []).filter((r) => r && r.cost > 0).map((r) => ({ ...r, name: r.name?.trim() || "Cadeau" }));
+  return (list.length ? list : [{ id: "r1", name: "Cadeau", cost: program.stampsGoal }]).sort((a, b) => a.cost - b.cost);
+}
+
+/** Parrainage d'un programme Points : points crédités (0–1000, 100 par défaut) et points doublés du filleul. */
+export function pointsReferral(design?: Partial<PassDesign>) {
+  return {
+    referrer: clampInt(design?.referrerPoints, 0, 1000, 100),
+    referee: clampInt(design?.refereePoints, 0, 1000, 100),
+    double: Boolean(design?.refereeDoublePoints),
+    boostDays: clampInt(design?.refereeBoostDays, 1, 365, 30),
+  };
+}
+
+/** Parrainage d'un programme Cashback : euros crédités (0–50, 5 par défaut) et taux boosté du filleul (0 = aucun). */
+export function cashbackReferral(design?: Partial<PassDesign>) {
+  return {
+    referrer: clampInt(design?.referrerCredit, 0, 50, 5),
+    referee: clampInt(design?.refereeCredit, 0, 50, 5),
+    boost: clampInt(design?.refereeBoost, 0, 50, 0),
+    boostDays: clampInt(design?.refereeBoostDays, 1, 365, 30),
+  };
 }
 
 export const DEFAULT_DESIGN: PassDesign = {

@@ -10,6 +10,7 @@ import {
   ChevronRight,
   Clock,
   LogOut,
+  MapPin,
   Plus,
   ScanLine,
   Send,
@@ -92,11 +93,18 @@ export function HeaderActions() {
 
   const todo = [
     { label: "Ajoutez votre commerce", done: businesses.length > 0, icon: <Store />, run: () => router.push("/dashboard/businesses") },
-    { label: "Créez votre programme de fidélité", done: programs.length > 0, icon: <WalletCards />, run: () => router.push("/programmes/nouveau") },
+    { label: "Créez votre carte de fidélité", done: programs.length > 0, icon: <WalletCards />, run: () => router.push("/programmes/nouveau") },
     { label: "Invitez votre équipe", done: team.length > 0, icon: <Users />, run: () => openModal("invite") },
     { label: "Scannez votre première visite", done: events.some((e) => e.kind === "visit"), icon: <ScanLine />, run: () => openModal("scanner") },
     { label: "Créez un événement", done: promos.length > 0, icon: <CalendarPlus />, run: () => router.push("/dashboard/loyalty") },
     { label: "Envoyez une notification", done: notifications.length > 0, icon: <Send />, run: () => router.push("/notifications/nouvelle") },
+    {
+      label: "Ajoutez la proximité",
+      // Done once « À proximité » has been set up and saved for a programme.
+      done: programs.some((p) => p.automations?.nearby?.enabled),
+      icon: <MapPin />,
+      run: () => router.push("/dashboard/push-notifications?automatisation=nearby"),
+    },
   ];
   const doneCount = todo.filter((t) => t.done).length;
   const quickTodo = programs.length === 0 ? 1 : 0;
@@ -195,7 +203,7 @@ export function HeaderActions() {
                         )
                       }
                     >
-                      Créer un programme
+                      Créer une carte
                     </Row>
                     <Row icon={<Send />} onClick={() => go(() => router.push("/notifications/nouvelle"))}>
                       Envoyer une notification
@@ -205,7 +213,7 @@ export function HeaderActions() {
 
                 {menu === "bell" && (
                   <>
-                    <Section title="À faire" aside={<span className="rounded-full bg-gold/25 px-[8px] py-[1px] text-[11.5px] font-bold text-gold">{doneCount}/{todo.length}</span>}>
+                    <Section title="À faire (important)" aside={<span className="rounded-full bg-gold/25 px-[8px] py-[1px] text-[11.5px] font-bold text-gold">{doneCount}/{todo.length}</span>}>
                       {todo.map((t) => (
                         <Row
                           key={t.label}

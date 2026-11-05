@@ -1,6 +1,6 @@
 import { Router, type Request, type Response } from "express";
 import { accessOf, type FideliteAccess } from "../lib/fidelite/access.js";
-import { buildMember, cardOf, memberCode, type FideliteData, type Member } from "../lib/fidelite/members.js";
+import { balanceOf, buildMember, cardOf, cashbackReferral, discountReferral, memberCode, pointsReferral, type FideliteData, type Member } from "../lib/fidelite/members.js";
 import { orgOfRef, readDoc, readOrCreateDoc, tooMany, updateDoc, writeDoc } from "../lib/fidelite/store.js";
 import { buildPass, findPass, lastModified, notifyChanges, publicOrigin, register, rememberFingerprint, unregister, updatedSerials, walletReady } from "../lib/fidelite/wallet.js";
 
@@ -96,7 +96,22 @@ router.get("/fidelite/public/programme/:passId", async (req, res) => {
       },
       businessName: business?.name ?? null,
       appleWallet: walletReady(),
-      referral: sponsor ? { firstName: sponsor.name.split(" ")[0], bonus: rewardOf(program.design?.refereeReward) } : null,
+      // Cashback : `credit` en euros et taux boosté (`boost` %, `boostDays` jours) au lieu de tampons.
+      referral: sponsor
+        ? program.type === "Cashback"
+          ? (() => {
+              const ref = cashbackReferral(program.design);
+              return { firstName: sponsor.name.split(" ")[0], bonus: 0, credit: ref.referee, ...(ref.boost > program.stampsGoal ? { boost: ref.boost, boostDays: ref.boostDays } : {}) };
+            })()
+          : program.type === "Réduction"
+            ? { firstName: sponsor.name.split(" ")[0], bonus: 0, discount: discountReferral(program).referee }
+          : program.type === "Points"
+            ? (() => {
+                const ref = pointsReferral(program.design);
+                return { firstName: sponsor.name.split(" ")[0], bonus: 0, points: ref.referee, ...(ref.double ? { boostDays: ref.boostDays } : {}) };
+              })()
+            : { firstName: sponsor.name.split(" ")[0], bonus: rewardOf(program.design?.refereeReward) }
+        : null,
     });
   } catch (error) {
     fail(res, "programme", error);
@@ -149,7 +164,7 @@ router.get("/fidelite/public/carte/:memberId", async (req, res) => {
     res.setHeader("Cache-Control", "no-store");
     res.json({
       passId: program.passId,
-      member: { firstName: member.name.split(" ")[0], name: member.name, code: memberCode(member), id: member.id, walletToken: member.walletToken, stamps: cardOf(member, events, program.stampsGoal).stamps },
+      member: { firstName: member.name.split(" ")[0], name: member.name, code: memberCode(member), id: member.id, walletToken: member.walletToken, stamps: cardOf(member, events, program.stampsGoal).stamps, balance: balanceOf(member.id, events) },
     });
   } catch (error) {
     fail(res, "carte", error);

@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from "motion/react";
 import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
-import { AlertCircle, ChevronDown, ChevronLeft, ChevronRight, Minus, Plus, Smile, X } from "lucide-react";
+import { AlertCircle, ChevronDown, ChevronLeft, ChevronRight, Minus, Plus, Search, Smile, X } from "lucide-react";
 import { NoProgram } from "@/components/sites/dashboard/no-program";
 import { programMembers, useDashboard, formatDate, type Program } from "@/components/sites/dashboard/store";
 import { Avatar } from "@/components/sites/dashboard/ui";
@@ -17,6 +17,8 @@ import { withBase } from "@/lib/base-path";
 type Step = "target" | "compose" | "when" | "date" | "review";
 const TITLE_MAX = 54;
 const MESSAGE_MAX = 156;
+/** « Inès » matches « ines »: lower case, no accents. */
+const fold = (text: string) => text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 const EMOJIS = ["🎁", "☕", "🔥", "✨", "💜", "😉", "🥐", "🎉", "⏳", "🚀", "❤️", "👋"];
 const SUGGESTIONS = [
   { label: "Attirer", title: "☕ Une pause s’impose", message: "Votre carte vous attend au comptoir. Passez nous voir, on s’occupe du reste." },
@@ -239,6 +241,7 @@ function Wizard({ selected }: { selected: Program }) {
   const [programId, setProgramId] = useState(params.get("programme") ?? selected.id);
   const [target, setTarget] = useState<"all" | "one" | null>(null);
   const [memberId, setMemberId] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
   const [title, setTitle] = useState("");
   const [message, setMessage] = useState("");
   const [when, setWhen] = useState<"now" | "later" | null>(null);
@@ -306,6 +309,7 @@ function Wizard({ selected }: { selected: Program }) {
     return () => window.removeEventListener("keydown", onKey);
   });
 
+  const found = pMembers.filter((m) => !search.trim() || fold(`${m.name} ${m.email}`).includes(fold(search.trim())));
   const targetLabel = target === "all" ? `Tous les membres (${pMembers.length})` : (members.find((m) => m.id === memberId)?.name ?? "—");
   const reviewRows = [
     ["Programme", program.name],
@@ -373,7 +377,26 @@ function Wizard({ selected }: { selected: Program }) {
                     {target === "one" && (
                       <div className="flex w-full flex-col gap-[6px]">
                         {pMembers.length === 0 && <p className="text-center text-[13px] text-ink/55">Ce programme n’a pas encore de membres.</p>}
-                        {pMembers.map((m) => (
+                        {pMembers.length > 0 && (
+                          <label className="flex h-[42px] items-center gap-[8px] rounded-[14px] bg-card2 px-[12px] focus-within:ring-2 focus-within:ring-bordeaux/40">
+                            <Search className="size-[16px] shrink-0 text-ink/45" />
+                            <input
+                              autoFocus
+                              value={search}
+                              onChange={(e) => setSearch(e.target.value)}
+                              placeholder="Rechercher un client (nom ou e-mail)"
+                              aria-label="Rechercher un client"
+                              className="min-w-0 flex-1 bg-transparent text-[13.5px] outline-none placeholder:text-ink/40"
+                            />
+                            {search && (
+                              <button type="button" onClick={() => setSearch("")} aria-label="Effacer la recherche" className="text-ink/45 hover:text-ink">
+                                <X className="size-[15px]" />
+                              </button>
+                            )}
+                          </label>
+                        )}
+                        {pMembers.length > 0 && found.length === 0 && <p className="py-[6px] text-center text-[13px] text-ink/55">Aucun client ne correspond à « {search.trim()} ».</p>}
+                        {found.map((m) => (
                           <button
                             key={m.id}
                             onClick={() => setMemberId(m.id)}

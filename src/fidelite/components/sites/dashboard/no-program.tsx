@@ -15,7 +15,7 @@ export function NoProgram({ text, className }: { text: string; className?: strin
         href="/programmes/nouveau"
         className="flex h-[36px] items-center gap-[6px] rounded-[11px] bg-bordeaux px-[14px] text-[13px] font-semibold text-cream"
       >
-        <Plus className="size-[14px]" /> Créer mon premier programme
+        <Plus className="size-[14px]" /> Créer ma première carte
       </Link>
     </Panel>
   );

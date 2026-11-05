@@ -33,7 +33,7 @@ export const PROGRAM_TYPES: ProgramType[] = ["Tampons", "Cashback", "Réduction"
 
 export const TYPE_COLOR: Record<ProgramType, string> = {
   Tampons: "#e8c98f",
-  Cashback: "#d99a2b",
+  Cashback: "#9ec5f0",
   Réduction: "#a8b98a",
   Points: "#d98c7a",
 };

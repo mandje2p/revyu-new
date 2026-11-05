@@ -182,7 +182,7 @@ function ProgramForm({ edit }: { edit?: Program }) {
         <input className={inputCls} value={f.hours} onChange={(e) => setF({ ...f, hours: e.target.value })} placeholder="Ex. Lun–Sam 8h–19h" />
       </FormField>
       <SubmitRow
-        label={edit ? "Enregistrer" : "Créer le programme"}
+        label={edit ? "Enregistrer" : "Créer la carte"}
         disabled={!f.name.trim() || f.stampsGoal < GOAL[f.type].min || f.stampsGoal > GOAL[f.type].max}
       />
       <AnimatePresence>
@@ -245,7 +245,7 @@ function NeedsProgram() {
           onClick={closeModal}
           className="flex h-[38px] items-center rounded-[11px] bg-bordeaux px-[18px] text-[13.76px] font-semibold text-cream hover:bg-bordeaux/90"
         >
-          Créer un programme
+          Créer une carte
         </Link>
       </div>
     </div>
@@ -285,6 +285,25 @@ const PROMO_KINDS: { value: PromoKind; label: string; title: string }[] = [
   { value: "happy", label: "Happy hour", title: "Happy hour" },
   { value: "other", label: "Autre", title: "" },
 ];
+// A Cashback or Points card has no stamps: the same events, in euros or in points.
+const CASHBACK_PROMO_KINDS: { value: PromoKind; label: string; title: string }[] = [
+  { value: "double", label: "Cashback doublé", title: "Cashback doublé" },
+  { value: "gift", label: "Bonus cagnotte", title: "Bonus dans votre cagnotte" },
+  { value: "happy", label: "Happy hour", title: "Happy hour" },
+  { value: "other", label: "Autre", title: "" },
+];
+const DISCOUNT_PROMO_KINDS: { value: PromoKind; label: string; title: string }[] = [
+  { value: "double", label: "Réduction doublée", title: "Réduction doublée" },
+  { value: "gift", label: "Remise flash", title: "Remise flash" },
+  { value: "happy", label: "Happy hour", title: "Happy hour" },
+  { value: "other", label: "Autre", title: "" },
+];
+const POINTS_PROMO_KINDS: { value: PromoKind; label: string; title: string }[] = [
+  { value: "double", label: "Points doublés", title: "Points doublés" },
+  { value: "gift", label: "Points offerts", title: "Des points offerts" },
+  { value: "happy", label: "Happy hour", title: "Happy hour" },
+  { value: "other", label: "Autre", title: "" },
+];
 
 // Value for <input type="datetime-local"> in local time.
 const toLocalInput = (d: Date) => {
@@ -300,7 +319,7 @@ function EventForm({ program }: { program: Program }) {
     start.setHours(9, 0, 0, 0);
     const end = new Date(start);
     end.setHours(19);
-    return { kind: "double" as PromoKind, title: "Double tampons", start: toLocalInput(start), end: toLocalInput(end), notify: true };
+    return { kind: "double" as PromoKind, title: program.type === "Cashback" ? "Cashback doublé" : program.type === "Points" ? "Points doublés" : program.type === "Réduction" ? "Réduction doublée" : "Double tampons", start: toLocalInput(start), end: toLocalInput(end), notify: true };
   });
   const endBeforeStart = new Date(f.end) <= new Date(f.start);
   const submit = (e: FormEvent) => {
@@ -315,7 +334,7 @@ function EventForm({ program }: { program: Program }) {
     <form onSubmit={submit} className="space-y-[10px]">
       <p className="text-[13px] text-ink/60">Pour le programme « {program.name} ».</p>
       <div className="flex flex-wrap gap-[6px]">
-        {PROMO_KINDS.map((k) => (
+        {(program.type === "Cashback" ? CASHBACK_PROMO_KINDS : program.type === "Points" ? POINTS_PROMO_KINDS : program.type === "Réduction" ? DISCOUNT_PROMO_KINDS : PROMO_KINDS).map((k) => (
           <button
             key={k.value}
             type="button"
@@ -531,7 +550,7 @@ function ProfileForm() {
 }
 
 const TITLES: Record<ModalKind, string> = {
-  program: "Nouveau programme",
+  program: "Nouvelle carte",
   business: "Nouveau commerce",
   "edit-program": "Modifier le programme",
   "delete-program": "Supprimer le programme ?",

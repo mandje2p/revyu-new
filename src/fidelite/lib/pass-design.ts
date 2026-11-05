@@ -1,4 +1,4 @@
-import type { PassDesign } from "@/components/sites/dashboard/store";
+import type { PassDesign, ProgramType } from "@/components/sites/dashboard/store";
 
 // Pass look defaults and colour helper, shared by the preview (browser) and the
 // real Apple Wallet pass built on the server.
@@ -17,6 +17,14 @@ export const DEFAULT_DESIGN: PassDesign = {
   poster27: false,
   actions: [],
   back: { phone: "", booking: "", website: "", google: "", facebook: "", instagram: "", linkedin: "", twitter: "", thanks: "" },
+};
+
+/** Default pass background and banner of each programme type, set when the type is picked in the wizard. */
+export const TYPE_PASS_COLORS: Record<ProgramType, { bg: string; banner: string }> = {
+  Tampons: { bg: "#e8c98f", banner: "#f3e2bd" },
+  Cashback: { bg: "#9ec5f0", banner: "#d6e7f9" },
+  Réduction: { bg: "#a8b98a", banner: "#dbe4c8" },
+  Points: { bg: "#d98c7a", banner: "#f2c6b8" },
 };
 
 /** Stamp colours used when the merchant hasn't picked any. */

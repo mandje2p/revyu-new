@@ -1,9 +1,9 @@
 "use client";
 
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion, useAnimate, useReducedMotion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Check, ChevronDown, CircleHelp, ImageUp, Plus, Repeat, Trash2, Wand2, X } from "lucide-react";
+import { Check, ChevronDown, CircleHelp, ImageUp, Minus, Plus, Repeat, Trash2, Wand2, X } from "lucide-react";
 import {
   DEFAULT_DESIGN,
   DesignedPass,
@@ -12,15 +12,18 @@ import {
   type WalletView,
 } from "@/components/sites/dashboard/designed-pass";
 import { PROGRAM_TYPES, ProgramTypeGuide, TYPE_COLOR } from "@/components/sites/dashboard/program-type-guide";
-import { useDashboard, type PassDesign, type Program, type ProgramType, type VipSettings } from "@/components/sites/dashboard/store";
+import { useDashboard, type PassDesign, type PointReward, type Program, type ProgramType, type VipSettings } from "@/components/sites/dashboard/store";
 import { cn } from "@/lib/utils";
 import { withBase } from "@/lib/base-path";
 import { LogoEditor, readImage } from "@/components/sites/dashboard/logo-cropper";
 import { StampStyleEditor } from "@/components/sites/dashboard/stamp-style-editor";
 import { TiltCard } from "@/components/sites/dashboard/tilt-card";
 import { FlipCard } from "@/components/sites/dashboard/flip-card";
-import { DEFAULT_VIP, VIP_PERKS, vipPerkText, vipRule } from "@/lib/vip";
+import { DEFAULT_VIP, vipPerks, vipPerkText, vipRule } from "@/lib/vip";
 import { referralRewards } from "@/lib/referral";
+import { cashbackReferral, discountReferral, isPurchaseProgram, noStamps, pointsPerEuro, pointsReferral } from "@/lib/purchases";
+import { TipNote } from "@/components/sites/dashboard/tip-note";
+import { TYPE_PASS_COLORS } from "@/lib/pass-design";
 
 // Full-page loyalty programme wizard, used to create (/programmes/nouveau) and
 // to edit (/programmes/<id>/modifier, which skips the type step): 13 steps on
@@ -42,7 +45,12 @@ const STEPS = [
   { title: "Contenu verso", heading: "Ajoutez un message au verso", sub: "Horaires, réseaux sociaux et remerciement" },
   { title: "Affiche iOS 27", heading: "Passez en grand format", sub: "L’affichage plein écran des nouveaux iPhone" },
   { title: "Actions rapides", heading: "Ajoutez des actions rapides", sub: "Deux raccourcis sous le pass sur iOS 27" },
+  // Points programmes only; shown right after « Points par euro » (see ORDER).
+  { title: "Récompenses", heading: "Choisissez vos récompenses", sub: "Les lots et leur coût en points" },
 ];
+/** Step indexes in the order they are shown: « Récompenses » (14) comes after the goal step. */
+const ORDER = [0, 1, 2, 14, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13];
+const REWARDS_STEP = 14;
 
 const GOAL: Record<ProgramType, { step: string; heading: string; min: number; max: number; initial: number; unit: string; help: (n: number) => string }> = {
   Tampons: {
@@ -55,13 +63,13 @@ const GOAL: Record<ProgramType, { step: string; heading: string; min: number; ma
     help: (n) => `Votre client collecte ${n} tampons — la ${n + 1}e visite est offerte 🎁`,
   },
   Points: {
-    step: "Palier de points",
-    heading: "Choisissez le palier de points",
+    step: "Points par euro",
+    heading: "Définissez vos points",
     min: 50,
     max: 2000,
     initial: 250,
     unit: "points",
-    help: (n) => `À ${n} points (1 € = 10 pts), le client échange ses points contre un cadeau 🎁`,
+    help: (n) => `À ${n} points, le client échange ses points contre un cadeau 🎁`,
   },
   Cashback: {
     step: "Taux de cashback",
@@ -182,7 +190,7 @@ const PERK_HELP: Record<VipSettings["perk"], string> = {
 
 /** « Statut VIP » step: after how many visits a customer becomes VIP, and their perk. */
 function VipStep({ vip, type, goal, onChange }: { vip: VipSettings; type: ProgramType; goal: number; onChange: (patch: Partial<VipSettings>) => void }) {
-  const perkText = vipPerkText(vip);
+  const perkText = vipPerkText(vip, type);
   return (
     <div className="flex w-full max-w-[360px] flex-col gap-[12px]">
       <Toggle on={vip.enabled} onChange={(v) => onChange({ enabled: v })} title="Activer le statut VIP" text="Vos meilleurs clients reçoivent une étoile sur leur carte et un avantage." />
@@ -211,7 +219,7 @@ function VipStep({ vip, type, goal, onChange }: { vip: VipSettings; type: Progra
 
           <div role="radiogroup" aria-label="Avantage des clients VIP" className="flex flex-col gap-[6px]">
             <Label>Leur avantage</Label>
-            {(Object.keys(VIP_PERKS) as VipSettings["perk"][]).map((perk) => {
+            {vipPerks(type).map(([perk, perkLabel]) => {
               const on = vip.perk === perk;
               return (
                 <div key={perk} className={cn("rounded-[16px] p-[12px] text-left transition-colors", on ? "bg-card2 ring-2 ring-bordeaux" : "bg-card2/70 hover:bg-card2")}>
@@ -221,10 +229,12 @@ function VipStep({ vip, type, goal, onChange }: { vip: VipSettings; type: Progra
                     </span>
                     <span className="flex-1">
                       <span className="block text-[14px] font-semibold">
-                        {VIP_PERKS[perk]}
-                        {perk === "bonus" && <span className="ml-[6px] rounded-full bg-gold/25 px-[7px] py-[1px] text-[11px] text-gold">Conseillé</span>}
+                        {perkLabel}
+                        {(perk === "bonus" || (noStamps(type) && perk === "double")) && (
+                          <span className="ml-[6px] rounded-full bg-gold/25 px-[7px] py-[1px] text-[11px] text-gold">Conseillé</span>
+                        )}
                       </span>
-                      <span className="mt-[2px] block text-[12px] text-ink/55">{PERK_HELP[perk]}</span>
+                      <span className="mt-[2px] block text-[12px] text-ink/55">{type === "Cashback" && perk === "double" ? "Chaque achat remplit leur cagnotte deux fois plus vite." : type === "Points" && perk === "double" ? "Chaque euro dépensé leur rapporte deux fois plus de points." : type === "Réduction" && perk === "double" ? "Leur réduction est doublée sur chaque achat (50 % maximum)." : type === "Réduction" && perk === "discount" ? "Une réduction plus forte que celle des autres membres." : PERK_HELP[perk]}</span>
                     </span>
                   </button>
                   {on && perk === "bonus" && (
@@ -310,6 +320,164 @@ function RewardPicker({ title, text, value, onChange }: { title: string; text: s
         ))}
       </span>
     </div>
+  );
+}
+
+/** One amount typed freely (euros or points), kept as text while typing so it can be emptied. */
+function AmountField({ label, value, unit, max, onChange, min = 0 }: { label: string; value: number; unit: string; max: number; onChange: (n: number) => void; min?: number }) {
+  const [text, setText] = useState(String(value));
+  useEffect(() => setText((t) => (Number(t || 0) === value ? t : String(value))), [value]);
+  return (
+    <div className="min-w-0">
+      <Label>{label}</Label>
+      <label className="flex h-[52px] items-center gap-[6px] rounded-[16px] bg-card2 px-[14px] focus-within:ring-2 focus-within:ring-bordeaux/40">
+        <input
+          inputMode="numeric"
+          value={text}
+          aria-label={`${label} (${unit})`}
+          onChange={(e) => {
+            const digits = e.target.value.replace(/\D/g, "").slice(0, 4);
+            const n = Math.min(max, Number(digits || 0));
+            setText(digits === "" ? "" : String(n));
+            onChange(Math.max(min, n));
+          }}
+          className="min-w-0 flex-1 bg-transparent font-heading text-[22px] outline-none"
+        />
+        <span className="text-[15px] font-semibold text-ink/45">{unit}</span>
+      </label>
+    </div>
+  );
+}
+
+/** « Récompenses » step of a Points programme: each gift and its cost in points (1 to 6 gifts). */
+function RewardsStep({ rewards, onChange }: { rewards: PointReward[]; onChange: (list: PointReward[]) => void }) {
+  const update = (id: string, patch: Partial<PointReward>) => onChange(rewards.map((r) => (r.id === id ? { ...r, ...patch } : r)));
+  const next = Math.max(0, ...rewards.map((r) => r.cost));
+  return (
+    <div className="flex w-full max-w-[380px] flex-col gap-[10px]">
+      {rewards.map((r, i) => (
+        <div key={r.id} className="grid grid-cols-[1fr_118px_auto] items-end gap-[8px] rounded-[18px] bg-ink/[0.07] p-[10px] text-left">
+          <div className="min-w-0">
+            <Label>Récompense</Label>
+            <input
+              value={r.name}
+              maxLength={40}
+              onChange={(e) => update(r.id, { name: e.target.value })}
+              placeholder={["Café offert", "Dessert offert", "Repas offert", "Cadeau surprise"][i] ?? "Cadeau"}
+              aria-label={`Récompense ${i + 1}`}
+              className="h-[48px] w-full rounded-[14px] bg-cream px-[12px] text-[15px] font-semibold outline-none placeholder:text-ink/35 focus:ring-2 focus:ring-bordeaux/40"
+            />
+          </div>
+          <div className="[&_label]:h-[48px] [&_label]:bg-cream">
+            <AmountField label="Coût" value={r.cost} unit="pts" min={1} max={100000} onChange={(n) => update(r.id, { cost: n })} />
+          </div>
+          <button
+            type="button"
+            aria-label={`Supprimer la récompense ${i + 1}`}
+            disabled={rewards.length <= 1}
+            onClick={() => onChange(rewards.filter((x) => x.id !== r.id))}
+            className="flex size-[48px] items-center justify-center rounded-[14px] bg-cream text-ink/50 hover:text-bordeaux disabled:opacity-35"
+          >
+            <Trash2 className="size-[17px]" />
+          </button>
+        </div>
+      ))}
+      {rewards.length < 6 && (
+        <button
+          type="button"
+          onClick={() => onChange([...rewards, { id: `r${Date.now().toString(36)}`, name: "", cost: next ? next * 2 : 100 }])}
+          className="flex h-[48px] items-center justify-center gap-[8px] rounded-[16px] bg-card2 text-[14.5px] font-semibold hover:bg-tile"
+        >
+          <Plus className="size-[16px]" /> Ajouter une récompense
+        </button>
+      )}
+      <p className="px-[2px] text-left text-[12.5px] leading-[17px] text-ink/55">
+        Au comptoir, le client choisit la récompense à échanger dès qu’il a assez de points. Le coût est retiré de son solde.
+      </p>
+    </div>
+  );
+}
+
+/** « Le parrain reçoit / Le filleul reçoit », side by side, with what it means underneath. */
+function ReferralAmounts({ unit, max, referrer, referee, onReferrer, onReferee, note }: { unit: string; max: number; referrer: number; referee: number; onReferrer: (n: number) => void; onReferee: (n: number) => void; note: string }) {
+  return (
+    <div className="w-full">
+      <div className="grid grid-cols-2 gap-[10px]">
+        <AmountField label="Le parrain reçoit" value={referrer} unit={unit} max={max} onChange={onReferrer} />
+        <AmountField label="Le filleul reçoit" value={referee} unit={unit} max={max} onChange={onReferee} />
+      </div>
+      <p className="mt-[8px] px-[2px] text-left text-[12.5px] leading-[17px] text-ink/55">{note}</p>
+    </div>
+  );
+}
+
+/** Parrainage of a Cashback programme: euros for both, and a boosted rate during the friend's first days. */
+function CashbackReferralStep({ design, rate, onChange }: { design: PassDesign; rate: number; onChange: (patch: Partial<PassDesign>) => void }) {
+  const ref = cashbackReferral(design);
+  const boostOptions = [...new Set([rate * 2, rate + 5, rate + 10].map((r) => Math.min(50, r)))].filter((r) => r > rate);
+  return (
+    <>
+      <ReferralAmounts
+        unit="€"
+        max={50}
+        referrer={ref.referrer}
+        referee={ref.referee}
+        onReferrer={(n) => onChange({ referrerCredit: n })}
+        onReferee={(n) => onChange({ refereeCredit: n })}
+        note="Montant crédité dans la cagnotte, en plus du cashback de l’achat. Ajouté automatiquement au premier achat de l’ami : pour le parrain à chaque ami, et pour le filleul."
+      />
+      <Toggle
+        on={ref.boost > rate}
+        onChange={(v) => onChange({ refereeBoost: v ? boostOptions[0] ?? rate : 0 })}
+        title="Taux boosté pour le filleul"
+        text="Ses achats remplissent sa cagnotte plus vite pendant ses premiers jours."
+      />
+      {ref.boost > rate && (
+        <div className="flex w-full flex-col gap-[10px] rounded-[16px] bg-card2 p-[14px]">
+          <div className="flex items-center justify-between gap-[8px]">
+            <span className="text-[13px] font-semibold">Taux</span>
+            <Choice label="Taux boosté" value={ref.boost} options={[...new Set([...boostOptions, ref.boost])].sort((a, b) => a - b)} onChange={(v) => onChange({ refereeBoost: v })} format={(v) => `${v} %`} />
+          </div>
+          <div className="flex items-center justify-between gap-[8px]">
+            <span className="text-[13px] font-semibold">Pendant</span>
+            <Choice label="Durée du taux boosté" value={ref.boostDays} options={[...new Set([7, 30, 60, ref.boostDays])].sort((a, b) => a - b)} onChange={(v) => onChange({ refereeBoostDays: v })} format={(v) => `${v} j`} />
+          </div>
+          <p className="text-[12px] text-ink/60">
+            Pendant {ref.boostDays} jours après son inscription, le filleul gagne {ref.boost} % au lieu de {rate} %.
+          </p>
+        </div>
+      )}
+    </>
+  );
+}
+
+/** Parrainage of a Points programme: points for both, and doubled points during the friend's first days. */
+function PointsReferralStep({ design, onChange }: { design: PassDesign; onChange: (patch: Partial<PassDesign>) => void }) {
+  const ref = pointsReferral(design);
+  return (
+    <>
+      <ReferralAmounts
+        unit="pts"
+        max={1000}
+        referrer={ref.referrer}
+        referee={ref.referee}
+        onReferrer={(n) => onChange({ referrerPoints: n })}
+        onReferee={(n) => onChange({ refereePoints: n })}
+        note="Points ajoutés au solde, en plus de ceux de l’achat. Ajoutés automatiquement au premier achat de l’ami : pour le parrain à chaque ami, et pour le filleul."
+      />
+      <Toggle on={ref.double} onChange={(v) => onChange({ refereeDoublePoints: v })} title="Points doublés pour le filleul" text="Chaque euro lui rapporte deux fois plus de points pendant ses premiers jours." />
+      {ref.double && (
+        <div className="flex w-full flex-col gap-[10px] rounded-[16px] bg-card2 p-[14px]">
+          <div className="flex items-center justify-between gap-[8px]">
+            <span className="text-[13px] font-semibold">Pendant</span>
+            <Choice label="Durée des points doublés" value={ref.boostDays} options={[...new Set([7, 30, 60, ref.boostDays])].sort((a, b) => a - b)} onChange={(v) => onChange({ refereeBoostDays: v })} format={(v) => `${v} j`} />
+          </div>
+          <p className="text-[12px] text-ink/60">
+            Pendant {ref.boostDays} jours après son inscription, chaque euro rapporte {pointsPerEuro(design) * 2} points au filleul au lieu de {pointsPerEuro(design)}.
+          </p>
+        </div>
+      )}
+    </>
   );
 }
 
@@ -419,6 +587,11 @@ function Wizard({ editing }: { editing?: Program }) {
   const { addProgram, updateProgram, business, businesses, hydrated } = useDashboard();
   // Editing skips the type step, like the source.
   const first = editing ? 1 : 0;
+  // A Cashback, Points or Réduction card has no stamps: its wizard skips the stamp icons step.
+  // Only a Points programme has the « Récompenses » step.
+  const skipped = (i: number, t: ProgramType = type) => (noStamps(t) && i === 8) || (i === REWARDS_STEP && t !== "Points");
+  const visible = () => ORDER.filter((i) => i >= first && !skipped(i));
+  const near = (from: number, by: 1 | -1) => visible()[visible().indexOf(from) + by] ?? from;
   const [step, setStep] = useState(first);
   const [dir, setDir] = useState(1);
   const [type, setType] = useState<ProgramType>(editing?.type ?? "Tampons");
@@ -439,7 +612,7 @@ function Wizard({ editing }: { editing?: Program }) {
 
   const set = <K extends keyof PassDesign>(k: K, v: PassDesign[K]) => setDesign((d) => ({ ...d, [k]: v }));
   const g = GOAL[type];
-  const last = STEPS.length - 1;
+  const last = ORDER[ORDER.length - 1];
   const businessName = business?.name ?? "Mon commerce";
   const address = business?.address || business?.city || "";
   const content = { name, type, goal, businessName, hours, description, design };
@@ -482,9 +655,32 @@ function Wizard({ editing }: { editing?: Program }) {
     pills.current?.querySelector<HTMLElement>(`[data-step="${step}"]`)?.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
   }, [step]);
 
-  const pickType = (t: ProgramType) => {
+  // Picking a type: the preview card spins round to show its new face over a halo of the type's colour.
+  const [cardScope, animateCard] = useAnimate<HTMLDivElement>();
+  const pickType = (t: ProgramType, button?: HTMLElement) => {
+    if (!reduceMotion) {
+      if (button) animateCard(button, { scale: [0.9, 1.08, 1] }, { type: "spring", stiffness: 500, damping: 14 });
+      if (t !== type && cardScope.current) {
+        animateCard("[data-spin]", { rotateY: [0, 360], scale: [1, 0.86, 1] }, { duration: 0.85, ease: [0.22, 1, 0.36, 1] });
+        animateCard("[data-halo]", { opacity: [0, 0.75, 0], scale: [0.6, 1.25, 1.4] }, { duration: 0.9, ease: "easeOut" });
+      }
+    }
     setType(t);
     setGoal(GOAL[t].initial);
+    // The card takes the new type's background, unless the merchant picked their own colours.
+    const defaults = Object.values(TYPE_PASS_COLORS);
+    setDesign((d) => {
+      const banner = d.banner.kind === "color" ? d.banner.color.toLowerCase() : null;
+      return {
+        ...d,
+        bg: defaults.some((c) => c.bg === d.bg.toLowerCase()) ? TYPE_PASS_COLORS[t].bg : d.bg,
+        banner: defaults.some((c) => c.banner === banner) ? { kind: "color", color: TYPE_PASS_COLORS[t].banner } : d.banner,
+      };
+    });
+    // No stamps to offer on a Cashback, Points or Réduction card: its VIP perk becomes the doubled advantage.
+    // No « Remise permanente » on a Points card either.
+    if (noStamps(t))
+      setDesign((d) => (d.vip?.perk === "bonus" || (t === "Points" && d.vip?.perk === "discount") ? { ...d, vip: { ...d.vip, perk: "double" } } : d));
   };
 
   const quit = () => (dirty ? setQuitting(true) : router.push("/dashboard/loyalty"));
@@ -505,7 +701,22 @@ function Wizard({ editing }: { editing?: Program }) {
   const infoMissing = !name.trim() ? "Donnez un nom au programme pour continuer." : !description.trim() ? "Ajoutez une description à votre programme." : "";
   const canNext = step !== 1 || !infoMissing;
   const heading = step === 2 ? g.heading : STEPS[step].heading;
-  const sub = step === 2 ? `Objectif du programme ${type.toLowerCase()}` : STEPS[step].sub;
+  const sub =
+    step === 2
+      ? type === "Cashback"
+        ? "Pourcentage crédité au client sur chaque achat"
+        : type === "Points"
+          ? "Points gagnés à chaque euro dépensé"
+        : `Objectif du programme ${type.toLowerCase()}`
+      : step === 7 && noStamps(type)
+        ? `Image ou couleur derrière ${type === "Points" ? "le solde de points" : type === "Réduction" ? "la réduction" : "la cagnotte"}`
+        : step === 4 && type === "Cashback"
+          ? "Vos clients invitent leurs proches, et chacun reçoit de l’argent dans sa cagnotte"
+          : step === 4 && type === "Points"
+            ? "Vos clients invitent leurs proches, et chacun reçoit des points"
+            : step === 4 && type === "Réduction"
+              ? "Vos clients invitent leurs proches, et chacun profite d’une réduction en plus"
+          : STEPS[step].sub;
 
   return (
     <main className="flex min-h-screen flex-col gap-[10px] bg-cream p-[10px] text-ink lg:h-screen lg:flex-row">
@@ -538,7 +749,7 @@ function Wizard({ editing }: { editing?: Program }) {
                         <button
                           key={t}
                           type="button"
-                          onClick={() => pickType(t)}
+                          onClick={(e) => pickType(t, e.currentTarget)}
                           className={cn(
                             "flex h-[46px] items-center justify-center gap-[7px] rounded-full text-[14.5px] font-semibold transition-colors",
                             type === t ? "bg-bordeaux text-cream" : "bg-card2 text-ink/65 hover:bg-tile",
@@ -593,7 +804,72 @@ function Wizard({ editing }: { editing?: Program }) {
                   </div>
                 )}
 
-                {step === 2 && (
+                {step === 2 && type === "Cashback" && (
+                  <div className="w-full max-w-[340px] text-left">
+                    <Label>Taux de cashback</Label>
+                    <div className="flex items-center gap-[8px] rounded-[20px] bg-ink/[0.07] p-[8px]">
+                      <button
+                        type="button"
+                        aria-label="Baisser le taux"
+                        disabled={goal <= g.min}
+                        onClick={() => setGoal(Math.max(g.min, goal - 1))}
+                        className="flex size-[52px] items-center justify-center rounded-[14px] bg-cream shadow-[0_1px_3px_rgba(32,30,29,0.12)] hover:bg-white disabled:opacity-40"
+                      >
+                        <Minus className="size-[20px]" />
+                      </button>
+                      <p className="flex-1 text-center font-heading text-[42px] leading-[46px]">
+                        <RollingNumber value={goal} />
+                        <span className="ml-[4px] text-[22px] text-ink/45">%</span>
+                      </p>
+                      <button
+                        type="button"
+                        aria-label="Augmenter le taux"
+                        disabled={goal >= g.max}
+                        onClick={() => setGoal(Math.min(g.max, goal + 1))}
+                        className="flex size-[52px] items-center justify-center rounded-[14px] bg-cream shadow-[0_1px_3px_rgba(32,30,29,0.12)] hover:bg-white disabled:opacity-40"
+                      >
+                        <Plus className="size-[20px]" />
+                      </button>
+                    </div>
+                    <div className="mt-[8px] grid grid-cols-5 gap-[6px]">
+                      {[1, 2, 3, 5, 10].map((r) => (
+                        <button
+                          key={r}
+                          type="button"
+                          onClick={() => setGoal(r)}
+                          className={cn("h-[38px] rounded-[12px] text-[13.5px] font-semibold transition-colors", goal === r ? "bg-bordeaux text-cream" : "bg-card2 text-ink/60 hover:bg-tile")}
+                        >
+                          {r} %
+                        </button>
+                      ))}
+                    </div>
+                    <p className="mt-[10px] text-[12.5px] leading-[17px] text-ink/60">Part de chaque achat reversée au client dans sa cagnotte. {g.help(goal)}.</p>
+                  </div>
+                )}
+
+                {step === 2 && type === "Points" && (
+                  <div className="mb-[22px] w-full max-w-[340px] text-left">
+                    <AmountField label="Points par euro dépensé" value={pointsPerEuro(design)} unit="pts/€" min={1} max={100} onChange={(n) => set("pointsPerEuro", n)} />
+                    <p className="mt-[8px] px-[2px] text-[12.5px] leading-[17px] text-ink/55">
+                      Nombre de points crédités au client pour chaque euro dépensé (pour 20 € d’achat : {20 * pointsPerEuro(design)} points). Les récompenses à débloquer se
+                      définissent à l’étape suivante.
+                    </p>
+                  </div>
+                )}
+
+                {step === REWARDS_STEP && (
+                  <RewardsStep
+                    rewards={design.pointRewards ?? [{ id: "r1", name: "", cost: goal }]}
+                    onChange={(list) => {
+                      set("pointRewards", list);
+                      // The cheapest gift is the programme's threshold (pass « Prochain palier », card complete).
+                      const costs = list.map((r) => r.cost).filter((c) => c > 0);
+                      if (costs.length) setGoal(Math.min(...costs));
+                    }}
+                  />
+                )}
+
+                {step === 2 && type !== "Cashback" && type !== "Points" && (
                   <div className="w-full max-w-[320px] text-center">
                     <p className="font-heading text-[52px] leading-[56px]">
                       <RollingNumber value={goal} />
@@ -603,7 +879,7 @@ function Wizard({ editing }: { editing?: Program }) {
                       type="range"
                       min={g.min}
                       max={g.max}
-                      step={type === "Points" ? 50 : 1}
+                      step={1}
                       value={goal}
                       onChange={(e) => setGoal(Number(e.target.value))}
                       className="mt-[12px] w-full accent-bordeaux"
@@ -671,7 +947,33 @@ function Wizard({ editing }: { editing?: Program }) {
                 {step === 4 && (
                   <div className="flex w-full max-w-[340px] flex-col items-center gap-[10px]">
                     <Toggle on={design.referral} onChange={(v) => set("referral", v)} title="Activer le parrainage" text="Un lien « Parrainez un ami » apparaît au dos de chaque carte." />
-                    {design.referral && (
+                    {design.referral && type === "Cashback" && (
+                      <>
+                        <CashbackReferralStep design={design} rate={goal} onChange={(patch) => setDesign((d) => ({ ...d, ...patch }))} />
+                        <TipNote className="mt-[22px]">Quelques euros de chaque côté suffisent souvent à lancer le bouche-à-oreille.</TipNote>
+                      </>
+                    )}
+                    {design.referral && type === "Points" && (
+                      <>
+                        <PointsReferralStep design={design} onChange={(patch) => setDesign((d) => ({ ...d, ...patch }))} />
+                        <TipNote className="mt-[22px]">Offrez assez de points pour que le filleul se rapproche vraiment de son premier cadeau.</TipNote>
+                      </>
+                    )}
+                    {design.referral && type === "Réduction" && (
+                      <>
+                        <ReferralAmounts
+                          unit="%"
+                          max={50}
+                          referrer={discountReferral({ stampsGoal: goal, design }).referrer}
+                          referee={discountReferral({ stampsGoal: goal, design }).referee}
+                          onReferrer={(n) => set("referrerVoucher", n)}
+                          onReferee={(n) => set("refereeDiscount", n)}
+                          note={`Le filleul a cette réduction sur son premier achat, au lieu de −${goal} %. Le parrain reçoit un bon de réduction à utiliser une fois, dès que l’ami a fait son premier achat.`}
+                        />
+                        <TipNote className="mt-[22px]">Un bon un peu plus fort que votre réduction habituelle donne envie au parrain de revenir.</TipNote>
+                      </>
+                    )}
+                    {design.referral && type === "Tampons" && (
                       <>
                         <RewardPicker
                           title="Le parrain reçoit"
@@ -688,10 +990,7 @@ function Wizard({ editing }: { editing?: Program }) {
                         <p className="mt-[4px] px-[6px] text-center text-[12.5px] leading-[17px] text-ink/55">
                           Les récompenses sont ajoutées automatiquement dès que la première visite de l’ami est enregistrée en magasin.
                         </p>
-                        <div className="mt-[14px] max-w-[260px] -rotate-2 rounded-[16px] bg-panel px-[16px] py-[12px] text-left shadow-[0_10px_30px_-18px_rgba(32,30,29,0.5)]">
-                          <p className="font-heading text-[18px] text-bordeaux">Astuce</p>
-                          <p className="mt-[2px] text-[13.5px] leading-[18px]">Une petite récompense de chaque côté suffit souvent à lancer le bouche-à-oreille.</p>
-                        </div>
+                        <TipNote className="mt-[22px]">Une petite récompense de chaque côté suffit souvent à lancer le bouche-à-oreille.</TipNote>
                       </>
                     )}
                   </div>
@@ -765,7 +1064,7 @@ function Wizard({ editing }: { editing?: Program }) {
                         <Select
                           value={f}
                           onChange={(v) => set("fields", design.fields.map((x, j) => (j === i ? v : x)))}
-                          options={FIELD_OPTIONS.map((o) => ({ value: o, label: o === "Tampons" && type !== "Tampons" ? `${o} / solde` : o }))}
+                          options={FIELD_OPTIONS.map((o) => ({ value: o, label: o === "Tampons" && type === "Cashback" ? "Cagnotte" : o === "Tampons" && type === "Points" ? "Points" : o === "Tampons" && type === "Réduction" ? "Réduction" : o === "Tampons" && type !== "Tampons" ? `${o} / solde` : o }))}
                         />
                         <button
                           type="button"
@@ -849,14 +1148,14 @@ function Wizard({ editing }: { editing?: Program }) {
         </div>
 
         <div className="mx-auto flex w-full max-w-[340px] gap-[8px]">
-          {step > first && (
-            <button onClick={() => go(step - 1)} className="h-[48px] flex-1 rounded-[16px] bg-card2 text-[15px] font-semibold hover:bg-tile">
+          {visible().indexOf(step) > 0 && (
+            <button onClick={() => go(near(step, -1))} className="h-[48px] flex-1 rounded-[16px] bg-card2 text-[15px] font-semibold hover:bg-tile">
               Précédent
             </button>
           )}
           <button
             disabled={!canNext}
-            onClick={() => (step === last ? setPhase("review") : go(step + 1))}
+            onClick={() => (step === last ? setPhase("review") : go(near(step, 1)))}
             className="h-[48px] flex-[1.6] rounded-[16px] bg-bordeaux text-[15px] font-semibold text-cream hover:bg-bordeaux/90 disabled:bg-bordeaux/35"
           >
             {step === last ? "Vérifier" : "Suivant"}
@@ -867,7 +1166,7 @@ function Wizard({ editing }: { editing?: Program }) {
 
       <section className="flex min-h-[640px] flex-1 flex-col items-center rounded-[24px] bg-panel px-[16px] py-[20px]">
         <div ref={pills} className="flex w-full max-w-[640px] gap-[6px] overflow-x-auto rounded-full bg-card2 p-[5px] [scrollbar-width:none]">
-          {STEPS.map((s, i) => i < first ? null : (
+          {visible().map((i, pos) => ({ s: STEPS[i], i, pos })).map(({ s, i, pos }) => (
             <button
               key={s.title}
               data-step={i}
@@ -879,7 +1178,7 @@ function Wizard({ editing }: { editing?: Program }) {
                 i === step ? "bg-bordeaux text-cream" : "text-ink/60 hover:bg-tile",
               )}
             >
-              <span className={cn("flex size-[20px] items-center justify-center rounded-full text-[10.5px]", i === step ? "bg-cream text-bordeaux" : "bg-tile")}>{i + 1}</span>
+              <span className={cn("flex size-[20px] items-center justify-center rounded-full text-[10.5px]", i === step ? "bg-cream text-bordeaux" : "bg-tile")}>{pos + first + 1}</span>
               {i === 2 ? g.step : s.title}
             </button>
           ))}
@@ -901,9 +1200,18 @@ function Wizard({ editing }: { editing?: Program }) {
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
               >
-                <TiltCard>
-                  <FlipCard back={back} front={<DesignedPass c={shown} view={view} />} rear={<DesignedPassBack c={shown} address={address} />} />
-                </TiltCard>
+                <div ref={cardScope} className="relative [perspective:1200px]">
+                  <span
+                    data-halo
+                    className="pointer-events-none absolute inset-[-30px] rounded-full opacity-0 blur-[40px]"
+                    style={{ background: TYPE_COLOR[type] }}
+                  />
+                  <div data-spin className="relative">
+                    <TiltCard>
+                      <FlipCard back={back} front={<DesignedPass c={shown} view={view} />} rear={<DesignedPassBack c={shown} address={address} />} />
+                    </TiltCard>
+                  </div>
+                </div>
               </motion.div>
             </AnimatePresence>
             </motion.div>
@@ -1056,31 +1364,97 @@ function Wizard({ editing }: { editing?: Program }) {
 }
 
 // Final screen: the pass shows on its own for a moment, then the confirmation.
+/** Confetti thrown when the card lands in the wallet: brand colours, spread all around. */
+const CONFETTI = Array.from({ length: 22 }, (_, i) => {
+  const angle = (i / 22) * Math.PI * 2 + (i % 2 ? 0.2 : -0.2);
+  const reach = 120 + (i % 5) * 26;
+  return {
+    x: Math.cos(angle) * reach,
+    y: Math.sin(angle) * reach * 0.8 - 70,
+    rotate: (i % 2 ? 1 : -1) * (180 + i * 23),
+    color: ["#7b1f1f", "#d99a2b", "#e8c98f", "#a8b98a", "#9ec5f0", "#d98c7a"][i % 6],
+    round: i % 3 === 0,
+  };
+});
+
+/**
+ * End of the wizard: the card swings in, a shine sweeps across it, it slides into a wallet
+ * pocket that bounces and throws confetti, then the success message shows.
+ * Played imperatively (see tip-note.tsx), the parent's AnimatePresence skips mount animations.
+ */
 function Published({ editing, content, view, onDone }: { editing: boolean; content: Parameters<typeof DesignedPass>[0]["c"]; view: WalletView; onDone: () => void }) {
-  const [done, setDone] = useState(false);
+  const reduceMotion = useReducedMotion();
+  const [done, setDone] = useState(Boolean(reduceMotion));
+  const [stage, animate] = useAnimate<HTMLDivElement>();
+
   useEffect(() => {
-    const id = setTimeout(() => setDone(true), 1600);
-    return () => clearTimeout(id);
-  }, []);
+    if (reduceMotion || !stage.current) return;
+    let cancelled = false;
+    (async () => {
+      await animate("[data-card]", { opacity: [0, 1], y: [60, 0], rotateY: [-35, 0], scale: [0.8, 1] }, { type: "spring", stiffness: 160, damping: 17 });
+      await animate("[data-shine]", { x: ["-120%", "240%"], opacity: [0, 1, 0] }, { duration: 0.65, ease: "easeInOut" });
+      animate("[data-pocket]", { opacity: [0, 1], y: [80, 0] }, { duration: 0.45, ease: [0.22, 1, 0.36, 1] });
+      await animate("[data-card]", { y: [0, -18] }, { duration: 0.3, ease: "easeOut", delay: 0.15 });
+      await animate("[data-card]", { y: 440, scale: 0.9 }, { duration: 0.55, ease: [0.55, 0, 0.75, 0.2] });
+      animate("[data-pocket]", { scale: [1, 1.1, 0.97, 1] }, { duration: 0.45 });
+      animate("[data-bit]", { opacity: [0, 1, 1, 0], scale: [0.4, 1, 1, 0.8] }, { duration: 1.3, times: [0, 0.1, 0.7, 1] });
+      for (const [i, bit] of CONFETTI.entries())
+        animate(`[data-bit="${i}"]`, { x: [0, bit.x], y: [0, bit.y, bit.y + 90], rotate: [0, bit.rotate] }, { duration: 1.3, ease: [0.2, 0.8, 0.4, 1] });
+      await new Promise((r) => setTimeout(r, 900));
+      if (!cancelled) setDone(true);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [animate, stage, reduceMotion]);
+
   return (
     <AnimatePresence mode="wait">
       {!done ? (
-        <motion.div key="pass" className="w-[300px]" initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1.05, opacity: 1 }} exit={{ scale: 0.6, opacity: 0, y: -30 }} transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}>
-          <DesignedPass c={content} view={view} />
+        <motion.div key="stage" ref={stage} className="relative h-[540px] w-[300px] [perspective:1200px]" exit={{ opacity: 0, transition: { duration: 0.25 } }}>
+          {/* Clipped at the pocket's mouth, so the card disappears into it. */}
+          <div className="absolute inset-x-[-20px] top-[-40px] bottom-[126px] overflow-hidden px-[20px] pt-[40px]">
+          <div data-card className="opacity-0">
+            <div className="relative overflow-hidden rounded-[18px]">
+              <DesignedPass c={content} view={view} />
+              <span data-shine className="pointer-events-none absolute inset-y-0 left-0 w-1/2 opacity-0">
+                <span className="block size-full -skew-x-12 bg-linear-to-r from-transparent via-white/75 to-transparent" />
+              </span>
+            </div>
+          </div>
+          </div>
+          {/* Wallet pocket: its front hides the card sliding in. */}
+          <div data-pocket className="absolute inset-x-[-14px] bottom-0 z-10 h-[150px] opacity-0">
+            <div className="absolute inset-x-0 top-0 h-[16px] rounded-t-[14px] bg-ink/80" />
+            <div className="absolute inset-x-0 top-[8px] bottom-0 flex flex-col items-center justify-center gap-[6px] rounded-[26px] bg-bordeaux text-cream shadow-[0_24px_50px_-20px_rgba(32,30,29,0.7)]">
+              <span className="h-[5px] w-[60px] rounded-full bg-cream/25" />
+              <span className="text-[13px] font-semibold tracking-[0.12em] uppercase opacity-80">Wallet</span>
+            </div>
+            <div className="pointer-events-none absolute top-[40px] left-1/2">
+              {CONFETTI.map((bit, i) => (
+                <span
+                  key={i}
+                  data-bit={i}
+                  className={cn("absolute block opacity-0", bit.round ? "size-[9px] rounded-full" : "h-[12px] w-[6px] rounded-[2px]")}
+                  style={{ background: bit.color }}
+                />
+              ))}
+            </div>
+          </div>
         </motion.div>
       ) : (
         <motion.div key="ok" className="flex flex-col items-center text-center" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
           <motion.span
             className="flex size-[64px] items-center justify-center rounded-full bg-green text-cream"
-            initial={{ scale: 0 }}
-            animate={{ scale: 1 }}
-            transition={{ type: "spring", stiffness: 380, damping: 18, delay: 0.1 }}
+            initial={{ scale: 0, rotate: -90 }}
+            animate={{ scale: 1, rotate: 0 }}
+            transition={{ type: "spring", stiffness: 380, damping: 15, delay: 0.1 }}
           >
             <Check className="size-[30px]" strokeWidth={3} />
           </motion.span>
-          <h1 className="mt-[16px] font-heading text-[28px] leading-[32px]">{editing ? "Programme mis à jour !" : "Programme publié !"}</h1>
+          <h1 className="mt-[16px] font-heading text-[28px] leading-[32px]">{editing ? "Carte mise à jour !" : "Carte validée !"}</h1>
           <p className="mt-[6px] max-w-[320px] text-[14px] text-ink/60">
-            {editing ? "Vos changements sont enregistrés." : "Votre programme est maintenant en ligne et prêt à être utilisé par vos clients."}
+            {editing ? "Vos changements sont enregistrés." : "Votre carte est maintenant en ligne et prête à rejoindre le Wallet de vos clients."}
           </p>
           <button onClick={onDone} className="mt-[18px] h-[42px] rounded-[13px] bg-bordeaux px-[18px] text-[14px] font-semibold text-cream hover:bg-bordeaux/90">
             Retour aux programmes
