@@ -295,7 +295,8 @@ const StoreContext = createContext<Store | null>(null);
 
 // Pages a customer opens without the dashboard password: they never load the shop's data.
 const PUBLIC_PAGE = /^\/(rejoindre|connexion)(\/|$)/;
-const POLL_MS = 5000;
+// Nouvelles inscriptions et changements des autres appareils : toutes les 30 s (chaque appel interroge MySQL).
+const POLL_MS = 30_000;
 
 type Change = (d: Data) => Data;
 
