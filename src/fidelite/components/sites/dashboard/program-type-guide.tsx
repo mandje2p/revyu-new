@@ -5,15 +5,15 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import {
   Bike,
-  Car,
+  CarFront,
   Coffee,
   Croissant,
   Gift,
+  Hamburger,
   Pause,
-  Pizza,
   Play,
   QrCode,
-  Scissors,
+  ScissorsSquare,
   Shirt,
   ShoppingBag,
   Sparkles,
@@ -51,8 +51,7 @@ const VIDEOS: Partial<Record<ProgramType, { src: string; marks: number[] }>> = {
 // The video's background, so the drawn steps after it look the same.
 const VIDEO_BG = "radial-gradient(90% 110% at 29% 31%, #432a2a 0%, #302626 55%, #212121 100%)";
 
-// An ideal business without an icon shows just its name.
-type Guide = { texts: [string, string, string]; ideal: { icon?: ReactNode; label: string }[] };
+type Guide = { texts: [string, string, string]; ideal: { icon: ReactNode; label: string }[] };
 
 const GUIDES: Record<ProgramType, Guide> = {
   Tampons: {
@@ -64,16 +63,10 @@ const GUIDES: Record<ProgramType, Guide> = {
     ideal: [
       { icon: <Coffee />, label: "Café" },
       { icon: <Croissant />, label: "Boulangerie" },
-      { icon: <Scissors />, label: "Coiffeur" },
-      { icon: <Pizza />, label: "Snack" },
+      { icon: <Hamburger />, label: "Fast-food" },
       { icon: <Truck />, label: "Food truck" },
-      { icon: <Car />, label: "Lavage auto" },
-      { label: "Pizzeria" },
-      { label: "Barbier" },
-      { label: "Onglerie" },
-      { label: "Pressing" },
-      { label: "Bar à jus" },
-      { label: "Toilettage" },
+      { icon: <ScissorsSquare />, label: "Coiffeur" },
+      { icon: <CarFront />, label: "Lavage auto" },
     ],
   },
   Cashback: {
@@ -266,21 +259,22 @@ function Scene({ type, step }: { type: ProgramType; step: number }) {
   if (step === 2) {
     side = (
       <motion.div {...pop} transition={{ delay: 0.3 }} className="text-cream">
-        <p className="mb-[8px] text-center text-[10px] font-bold tracking-[0.14em] text-cream/55 uppercase">Idéal pour</p>
-        <div className="grid grid-cols-2 gap-[6px]">
+        <p className="mb-[10px] text-center text-[11px] font-bold tracking-[0.14em] text-cream/55 uppercase">Idéal pour</p>
+        <div className="grid grid-cols-2 gap-[8px]">
           {ideal.map((it, i) => (
             <motion.span
               key={it.label}
               initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.35 + i * 0.07 }}
-              className={cn("flex items-center gap-[6px] rounded-full bg-cream/10 py-[4px] pr-[10px] text-[11.5px] font-semibold", it.icon ? "pl-[4px]" : "min-h-[28px] pl-[10px]")}
+              className="flex items-center gap-[8px] rounded-full bg-black/45 py-[5px] pr-[14px] pl-[5px] text-[14px] font-bold"
             >
-              {it.icon && (
-                <span className="flex size-[20px] items-center justify-center rounded-full text-ink [&_svg]:size-[11px]" style={{ background: TYPE_COLOR[type] }}>
-                  {it.icon}
-                </span>
-              )}
+              <span
+                className={cn("flex size-[28px] shrink-0 items-center justify-center rounded-full [&_svg]:size-[15px]", VIDEOS[type] ? "text-cream" : "text-ink")}
+                style={{ background: VIDEOS[type] ? "#7b1f1f" : TYPE_COLOR[type] }}
+              >
+                {it.icon}
+              </span>
               {it.label}
             </motion.span>
           ))}
