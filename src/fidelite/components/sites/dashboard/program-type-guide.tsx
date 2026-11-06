@@ -408,7 +408,7 @@ function VideoEnd({ type }: { type: ProgramType }) {
               className="flex items-center rounded-full bg-black/45 font-bold whitespace-nowrap"
               style={{ height: vpx(106), gap: vpx(22), paddingLeft: vpx(14), paddingRight: vpx(30), fontSize: vpx(40) }}
             >
-              <span className="flex shrink-0 items-center justify-center rounded-full [&_svg]:size-[55%]" style={{ width: vpx(78), height: vpx(78), background: NINA.card }}>
+              <span className="flex shrink-0 items-center justify-center rounded-full text-ink [&_svg]:size-[55%]" style={{ width: vpx(78), height: vpx(78), background: TYPE_COLOR[type] }}>
                 {it.icon}
               </span>
               {it.label}
