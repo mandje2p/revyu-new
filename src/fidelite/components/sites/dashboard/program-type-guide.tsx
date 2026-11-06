@@ -443,6 +443,12 @@ export function ProgramTypeGuide({ initial, onChoose, onClose }: { initial: Prog
     else v.pause();
     let frame = 0;
     const follow = () => {
+      // At the end, move on here too: a last update of the bar after « ended » would put the
+      // video's own step back and the next step would never start.
+      if (v.ended) {
+        setPos({ step: video.marks.length % 3, progress: 0 });
+        return;
+      }
       if (v.duration) {
         const at = v.currentTime;
         const i = video.marks.findLastIndex((m) => at >= m);
