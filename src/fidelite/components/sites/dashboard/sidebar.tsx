@@ -56,9 +56,9 @@ export function Sidebar({ className }: { className?: string }) {
         )}
       >
         <div className={cn("flex h-full flex-col transition-[width]", ease, open ? "w-[268px]" : "w-[64px]")}>
-          {/* The logo is clipped to Nina's head while the bar is narrow, and uncovered as it opens. */}
+          {/* Narrow, only Nina's head shows; the words fade in as the bar opens. */}
           <Link href="/dashboard" aria-label="Nina Fidélité" className="mb-[22px] flex h-[56px] items-center overflow-hidden">
-            <NinaFideliteLogo priority className="h-[56px]" />
+            <NinaFideliteLogo priority headOnly={collapsed} className="h-[56px]" />
           </Link>
 
           <nav className="flex flex-col gap-[8px]">
