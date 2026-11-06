@@ -1,22 +1,29 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import {
   Bike,
-  Car,
+  BookOpen,
+  CarFront,
   Coffee,
   Croissant,
+  Dumbbell,
+  Flower2,
+  Gem,
   Gift,
+  Glasses,
+  Hamburger,
   Pause,
-  Pizza,
   Play,
   QrCode,
-  Scissors,
+  ScissorsSquare,
   Shirt,
   ShoppingBag,
+  ShoppingBasket,
   Sparkles,
+  SprayCan,
   Store,
   Truck,
   Utensils,
@@ -24,6 +31,7 @@ import {
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { withBase } from "@/lib/base-path";
 import type { ProgramType } from "./store";
 
 // "Que choisir ?": an auto-playing, three-step explainer for each programme type
@@ -41,6 +49,21 @@ export const TYPE_COLOR: Record<ProgramType, string> = {
 const STEP_TITLES = ["Comment ça marche", "Ce que gagne le client", "Idéal pour"];
 const STEP_MS = 4500;
 
+// Types explained by a video instead of the drawn scene. `marks` are the seconds where each step
+// starts in the video: the steps follow the video, and the ones after it use the drawn scene.
+const VIDEOS: Partial<Record<ProgramType, { src: string; marks: number[] }>> = {
+  // 0 s: three scans fill the card; 3.05 s: the card is full, the gift unlocks, the card starts over.
+  Tampons: { src: "/sites/videos/tampons-comment-ca-marche", marks: [0, 3.05] },
+  // 0 s: three purchases fill the cagnotte; 3.95 s: it is spent at the counter.
+  Cashback: { src: "/sites/videos/cashback-comment-ca-marche", marks: [0, 3.95] },
+  // 0 s: the customer scans the QR code and gets the card; 2.7 s: the discount at the counter.
+  Réduction: { src: "/sites/videos/reduction-comment-ca-marche", marks: [0, 2.7] },
+  // 0 s: three receipts earn points (1 € = 10 pts); 3.5 s: the rewards list, a dessert is exchanged.
+  Points: { src: "/sites/videos/points-comment-ca-marche", marks: [0, 3.5] },
+};
+// The video's background, so the drawn steps after it look the same.
+const VIDEO_BG = "radial-gradient(90% 110% at 29% 31%, #432a2a 0%, #302626 55%, #212121 100%)";
+
 type Guide = { texts: [string, string, string]; ideal: { icon: ReactNode; label: string }[] };
 
 const GUIDES: Record<ProgramType, Guide> = {
@@ -53,10 +76,10 @@ const GUIDES: Record<ProgramType, Guide> = {
     ideal: [
       { icon: <Coffee />, label: "Café" },
       { icon: <Croissant />, label: "Boulangerie" },
-      { icon: <Scissors />, label: "Coiffeur" },
-      { icon: <Pizza />, label: "Snack" },
+      { icon: <Hamburger />, label: "Fast-food" },
       { icon: <Truck />, label: "Food truck" },
-      { icon: <Car />, label: "Lavage auto" },
+      { icon: <ScissorsSquare />, label: "Coiffeur" },
+      { icon: <CarFront />, label: "Lavage auto" },
     ],
   },
   Cashback: {
@@ -66,10 +89,12 @@ const GUIDES: Record<ProgramType, Guide> = {
       "Pour les paniers qui varient beaucoup : chaque euro dépensé compte.",
     ],
     ideal: [
-      { icon: <ShoppingBag />, label: "Épicerie" },
+      { icon: <ShoppingBasket />, label: "Épicerie" },
       { icon: <Shirt />, label: "Mode" },
       { icon: <Wine />, label: "Cave" },
       { icon: <Store />, label: "Concept store" },
+      { icon: <Flower2 />, label: "Fleuriste" },
+      { icon: <BookOpen />, label: "Librairie" },
     ],
   },
   Réduction: {
@@ -82,7 +107,9 @@ const GUIDES: Record<ProgramType, Guide> = {
       { icon: <Utensils />, label: "Restaurant" },
       { icon: <Bike />, label: "Atelier vélo" },
       { icon: <Sparkles />, label: "Institut" },
-      { icon: <Store />, label: "Commerce de quartier" },
+      { icon: <Store />, label: "Commerce local" },
+      { icon: <Glasses />, label: "Opticien" },
+      { icon: <Dumbbell />, label: "Salle de sport" },
     ],
   },
   Points: {
@@ -93,23 +120,30 @@ const GUIDES: Record<ProgramType, Guide> = {
     ],
     ideal: [
       { icon: <Sparkles />, label: "Beauté" },
-      { icon: <Shirt />, label: "Boutique" },
+      { icon: <ShoppingBag />, label: "Boutique" },
       { icon: <Utensils />, label: "Restaurant" },
       { icon: <Wine />, label: "Bar à vin" },
+      { icon: <SprayCan />, label: "Parfumerie" },
+      { icon: <Gem />, label: "Bijouterie" },
     ],
   },
 };
 
 function CardShell({ type, label, children }: { type: ProgramType; label: string; children: ReactNode }) {
+  // Types with a video keep the video's card, in Nina's colours.
+  const nina = Boolean(VIDEOS[type]);
   return (
-    <div className="w-[230px] shrink-0 rounded-[18px] p-[14px] text-ink shadow-[0_20px_40px_-20px_rgba(0,0,0,0.6)]" style={{ background: TYPE_COLOR[type] }}>
+    <div
+      className={cn("w-[230px] shrink-0 rounded-[18px] p-[14px] shadow-[0_20px_40px_-20px_rgba(0,0,0,0.6)]", nina ? "text-cream" : "text-ink")}
+      style={{ background: nina ? "#7b1f1f" : TYPE_COLOR[type] }}
+    >
       <div className="mb-[10px] flex items-center gap-[7px] text-[12.5px] font-bold">
-        <span className="flex size-[24px] items-center justify-center rounded-full bg-ink text-cream">
-          <Store className="size-[12px]" />
+        <span className={cn("flex size-[24px] items-center justify-center rounded-full", nina ? "bg-cream" : "bg-ink text-cream")}>
+          {nina ? <img src={withBase("/sites/ninaapp/nina-head.png")} alt="" className="w-[17px]" /> : <Store className="size-[12px]" />}
         </span>
         Votre commerce
       </div>
-      <p className="text-[10px] font-bold tracking-[0.12em] text-ink/60 uppercase">{label}</p>
+      <p className={cn("text-[10px] font-bold tracking-[0.12em] uppercase", nina ? "text-[#e8c98f]" : "text-ink/60")}>{label}</p>
       {children}
     </div>
   );
@@ -141,10 +175,10 @@ function Scene({ type, step }: { type: ProgramType; step: number }) {
             <motion.span
               key={i}
               className="flex aspect-square items-center justify-center rounded-full"
-              animate={{ backgroundColor: i < filled ? "#fbf4eb" : "rgba(251,244,235,0.35)", scale: i < filled ? 1 : 0.92 }}
+              animate={{ backgroundColor: i < filled ? "#fbf4eb" : "#94403b", scale: i < filled ? 1 : 0.92 }}
               transition={{ delay: 0.15 + i * 0.08 }}
             >
-              {i === 9 ? <Gift className="size-[14px] text-ink/60" /> : i < filled && <Coffee className="size-[13px]" />}
+              {i === 9 ? <Gift className="size-[14px] text-[#e8c98f]" /> : i < filled && <Coffee className="size-[13px] text-bordeaux" />}
             </motion.span>
           ))}
         </div>
@@ -171,7 +205,7 @@ function Scene({ type, step }: { type: ProgramType; step: number }) {
         <motion.p key={amount} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 }} className="font-heading text-[30px] leading-[36px]">
           {amount}
         </motion.p>
-        <span className="mt-[6px] inline-block rounded-full bg-cream/45 px-[8px] py-[2px] text-[11px] font-semibold">5 % sur chaque achat</span>
+        <span className="mt-[6px] inline-block rounded-full bg-cream/15 px-[8px] py-[2px] text-[11px] font-semibold">5 % sur chaque achat</span>
       </CardShell>
     );
     side =
@@ -195,7 +229,7 @@ function Scene({ type, step }: { type: ProgramType; step: number }) {
     card = (
       <CardShell type={type} label="Réduction">
         <p className="font-heading text-[34px] leading-[40px]">−10 %</p>
-        <p className="text-[11px] font-semibold text-ink/65">sur chaque achat, toute l’année</p>
+        <p className="text-[11px] font-semibold text-cream/70">sur chaque achat, toute l’année</p>
       </CardShell>
     );
     side =
@@ -212,17 +246,17 @@ function Scene({ type, step }: { type: ProgramType; step: number }) {
         </Bubble>
       );
   } else {
-    const pts = step === 0 ? 120 : step === 1 ? 250 : 40;
+    const pts = step === 0 ? 120 : step === 1 ? 250 : 20;
     card = (
       <CardShell type={type} label="Points">
         <motion.p key={pts} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 }} className="font-heading text-[30px] leading-[36px]">
           {pts} <span className="text-[14px]">pts</span>
         </motion.p>
-        <p className="mt-[4px] flex justify-between text-[10px] font-bold tracking-[0.08em] text-ink/60 uppercase">
+        <p className="mt-[4px] flex justify-between text-[10px] font-bold tracking-[0.08em] text-[#e8c98f] uppercase">
           Prochain palier <span>250 pts</span>
         </p>
-        <div className="mt-[4px] h-[6px] overflow-hidden rounded-full bg-cream/45">
-          <motion.div className="h-full rounded-full bg-ink" initial={{ width: 0 }} animate={{ width: `${(pts / 250) * 100}%` }} transition={{ delay: 0.4, duration: 0.8 }} />
+        <div className="mt-[4px] h-[6px] overflow-hidden rounded-full bg-[#94403b]">
+          <motion.div className="h-full rounded-full bg-[#e8c98f]" initial={{ width: 0 }} animate={{ width: `${(pts / 250) * 100}%` }} transition={{ delay: 0.4, duration: 0.8 }} />
         </div>
       </CardShell>
     );
@@ -244,17 +278,20 @@ function Scene({ type, step }: { type: ProgramType; step: number }) {
   if (step === 2) {
     side = (
       <motion.div {...pop} transition={{ delay: 0.3 }} className="text-cream">
-        <p className="mb-[8px] text-center text-[10px] font-bold tracking-[0.14em] text-cream/55 uppercase">Idéal pour</p>
-        <div className="grid grid-cols-2 gap-[6px]">
+        <p className="mb-[10px] text-center text-[11px] font-bold tracking-[0.14em] text-cream/55 uppercase">Idéal pour</p>
+        <div className="grid grid-cols-2 gap-[8px]">
           {ideal.map((it, i) => (
             <motion.span
               key={it.label}
               initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.35 + i * 0.07 }}
-              className="flex items-center gap-[6px] rounded-full bg-cream/10 py-[4px] pr-[10px] pl-[4px] text-[11.5px] font-semibold"
+              className="flex items-center gap-[8px] rounded-full bg-black/45 py-[5px] pr-[14px] pl-[5px] text-[14px] font-bold"
             >
-              <span className="flex size-[20px] items-center justify-center rounded-full text-ink [&_svg]:size-[11px]" style={{ background: TYPE_COLOR[type] }}>
+              <span
+                className={cn("flex size-[28px] shrink-0 items-center justify-center rounded-full [&_svg]:size-[15px]", VIDEOS[type] ? "text-cream" : "text-ink")}
+                style={{ background: VIDEOS[type] ? "#7b1f1f" : TYPE_COLOR[type] }}
+              >
                 {it.icon}
               </span>
               {it.label}
@@ -281,9 +318,38 @@ export function ProgramTypeGuide({ initial, onChoose, onClose }: { initial: Prog
   // Current step and how far along it is (0–1); steps loop while playing.
   const [{ step, progress }, setPos] = useState({ step: 0, progress: 0 });
   const [playing, setPlaying] = useState(true);
+  const media = VIDEOS[type];
+  const video = media && step < media.marks.length ? media : undefined;
+  const videoRef = useRef<HTMLVideoElement>(null);
+  // Where to seek once the video is on screen, after a click on one of its steps.
+  const seekTo = useRef<number | null>(null);
+
+  // The video drives its steps: it follows play / pause, and the bar follows where it is.
+  useEffect(() => {
+    const v = videoRef.current;
+    if (!v || !video) return;
+    if (seekTo.current !== null) {
+      v.currentTime = seekTo.current;
+      seekTo.current = null;
+    }
+    if (playing) v.play().catch(() => setPlaying(false));
+    else v.pause();
+    let frame = 0;
+    const follow = () => {
+      if (v.duration) {
+        const at = v.currentTime;
+        const i = video.marks.findLastIndex((m) => at >= m);
+        const end = video.marks[i + 1] ?? v.duration;
+        setPos({ step: i, progress: Math.min(1, (at - video.marks[i]) / (end - video.marks[i])) });
+      }
+      frame = requestAnimationFrame(follow);
+    };
+    if (playing) frame = requestAnimationFrame(follow);
+    return () => cancelAnimationFrame(frame);
+  }, [playing, video]);
 
   useEffect(() => {
-    if (!playing) return;
+    if (!playing || video) return;
     const id = setInterval(() => {
       setPos((p) => {
         const next = p.progress + 100 / STEP_MS;
@@ -291,7 +357,7 @@ export function ProgramTypeGuide({ initial, onChoose, onClose }: { initial: Prog
       });
     }, 100);
     return () => clearInterval(id);
-  }, [playing]);
+  }, [playing, video]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -307,6 +373,15 @@ export function ProgramTypeGuide({ initial, onChoose, onClose }: { initial: Prog
   const show = (t: ProgramType, s = 0) => {
     setType(t);
     setPos({ step: s, progress: 0 });
+    // A step inside a video plays the video from that step.
+    const marks = VIDEOS[t]?.marks;
+    if (marks && s < marks.length) {
+      seekTo.current = marks[s];
+      if (videoRef.current) {
+        videoRef.current.currentTime = marks[s];
+        seekTo.current = null;
+      }
+    }
   };
 
   // Portal: the form's modal is transformed, which would trap a fixed overlay inside it.
@@ -356,12 +431,35 @@ export function ProgramTypeGuide({ initial, onChoose, onClose }: { initial: Prog
           ))}
         </div>
 
-        <div className="relative mt-[12px] flex min-h-[260px] items-center justify-center overflow-hidden rounded-[18px] bg-ink px-[16px] py-[24px]">
-          <div className="pointer-events-none absolute inset-0 opacity-40" style={{ background: `radial-gradient(60% 70% at 30% 50%, ${TYPE_COLOR[type]}55, transparent)` }} />
-          <div className="relative">
-            <Scene type={type} step={step} />
+        {video ? (
+          <video
+            key={video.src}
+            ref={videoRef}
+            src={withBase(`${video.src}.mp4`)}
+            poster={withBase(`${video.src}.jpg`)}
+            muted
+            playsInline
+            preload="auto"
+            aria-label={`${type} : comment ça marche et ce que gagne le client`}
+            onEnded={() => setPos({ step: video.marks.length % 3, progress: 0 })}
+            className="mt-[12px] aspect-video w-full rounded-[18px] bg-ink object-cover"
+          />
+        ) : (
+          <div
+            className={cn(
+              "relative mt-[12px] flex items-center justify-center overflow-hidden rounded-[18px] bg-ink px-[16px] py-[24px]",
+              media ? "min-h-[260px] sm:aspect-video sm:min-h-0" : "min-h-[260px]",
+            )}
+            style={media ? { background: VIDEO_BG } : undefined}
+          >
+            {!media && (
+              <div className="pointer-events-none absolute inset-0 opacity-40" style={{ background: `radial-gradient(60% 70% at 30% 50%, ${TYPE_COLOR[type]}55, transparent)` }} />
+            )}
+            <div className="relative">
+              <Scene type={type} step={step} />
+            </div>
           </div>
-        </div>
+        )}
 
         <div className="mt-[12px] flex items-center gap-[12px]">
           <button

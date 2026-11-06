@@ -4,13 +4,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
-import {
-  LayoutGrid,
-  MessageSquareDot,
-  Store,
-  Users,
-  WalletCards,
-} from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { cn } from "@/lib/utils";
 import { BRAND } from "./data";
@@ -18,30 +11,25 @@ import { HeaderActions } from "./header-actions";
 import { Modals, Toast } from "./overlays";
 import { SPRING } from "./ui";
 import { withBase } from "@/lib/base-path";
-
-const NAV = [
-  { href: "/dashboard", label: "Dashboard", icon: LayoutGrid },
-  { href: "/dashboard/businesses", label: "Commerces", icon: Store },
-  { href: "/dashboard/loyalty", label: "Fidélité", icon: WalletCards },
-  { href: "/dashboard/customers", label: "Clients", icon: Users },
-  { href: "/dashboard/push-notifications", label: "Notifications", icon: MessageSquareDot },
-];
+import { NAV, Sidebar } from "./sidebar";
 
 export function DashboardShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   return (
-    <div className="flex min-h-screen flex-col bg-cream px-[20px] text-ink">
-      <header className="flex items-start justify-between gap-[8px] pt-[20px]">
+    <div className="min-h-screen bg-cream text-ink lg:flex">
+      {/* Large screens: sidebar like the Nina admin. Smaller screens keep the top bar. */}
+      <Sidebar className="hidden lg:block" />
+      <div className="flex min-h-screen min-w-0 flex-1 flex-col px-[20px] lg:px-[28px]">
+      <header className="flex items-start justify-between gap-[8px] pt-[20px] lg:justify-end">
         <Link
           href="/dashboard"
           aria-label={BRAND}
-          className="flex h-[54px] shrink-0 items-center rounded-[22.4px] bg-bordeaux px-[10px] lg:px-[14px]"
+          className="flex h-[54px] shrink-0 items-center rounded-[22.4px] bg-bordeaux px-[10px] lg:hidden"
         >
-          <Image src={withBase("/sites/ninaapp/nina-fidelite-logo.png")} alt={`${BRAND} Fidélité`} width={1578} height={360} priority className="hidden h-[36px] w-auto lg:block" />
-          <Image src={withBase("/sites/ninaapp/nina-head.png")} alt={BRAND} width={147} height={132} priority className="h-[38px] w-auto lg:hidden" />
+          <Image src={withBase("/sites/ninaapp/nina-head.png")} alt={BRAND} width={147} height={132} priority className="nina-head-wiggle h-[38px] w-auto" />
         </Link>
 
-        <div className="flex flex-col">
+        <div className="flex flex-col lg:hidden">
           <nav className="flex h-[54px] items-center gap-[4px] rounded-[22.4px] bg-bordeaux p-[5px]">
             {NAV.map(({ href, label, icon: Icon }) => {
               const active = pathname === href;
@@ -67,7 +55,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                     {active && (
                       <motion.span
                         key="label"
-                        className="relative hidden overflow-hidden whitespace-nowrap lg:block"
+                        className="relative hidden overflow-hidden whitespace-nowrap sm:block"
                         initial={{ width: 0, opacity: 0, marginLeft: 0 }}
                         animate={{ width: "auto", opacity: 1, marginLeft: 8 }}
                         exit={{ width: 0, opacity: 0, marginLeft: 0 }}
@@ -95,6 +83,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
         <a href="#">CGV</a>
         <a href="#">Confidentialité</a>
       </footer>
+      </div>
       <Modals />
       <Toast />
     </div>
