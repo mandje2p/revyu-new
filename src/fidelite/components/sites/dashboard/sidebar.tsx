@@ -1,12 +1,10 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { LayoutGrid, LogOut, MessageSquareDot, Settings, Store, Users, WalletCards } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { withBase } from "@/lib/base-path";
 import { NinaFideliteLogo } from "./nina-logo";
 import { useDashboard } from "./store";
 
@@ -38,7 +36,9 @@ export function Sidebar({ className }: { className?: string }) {
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
   const initial = (owner.firstName[0] ?? owner.email[0] ?? "?").toUpperCase();
-  const roundBtn = "flex size-[44px] shrink-0 items-center justify-center rounded-full bg-cream/12 text-cream transition-colors hover:bg-cream/22";
+  // One layout for both states: icons keep their place, the bar's width slides and the words fade in.
+  const ease = "duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]";
+  const words = cn("whitespace-nowrap transition-opacity", open ? "opacity-100 delay-100 duration-200" : "opacity-0 duration-100");
 
   return (
     <aside
@@ -50,21 +50,16 @@ export function Sidebar({ className }: { className?: string }) {
     >
       <div
         className={cn(
-          "absolute top-[16px] bottom-[16px] left-[16px] overflow-hidden rounded-[30px] bg-bordeaux p-[16px] text-cream transition-[width,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
-          open ? "w-[300px] shadow-[0_24px_60px_-20px_rgba(0,0,0,0.5)]" : "w-[96px]",
+          "absolute top-[16px] bottom-[16px] left-[16px] overflow-hidden rounded-[30px] bg-bordeaux p-[16px] text-cream transition-[width,box-shadow]",
+          ease,
+          open ? "w-[300px] shadow-[0_24px_60px_-20px_rgba(0,0,0,0.5)]" : "w-[96px] shadow-none",
         )}
       >
-        {/* Fixed width inside: while the bar slides, the content is uncovered rather than squeezed. */}
-        <div className={cn("flex h-full flex-col", open ? "w-[268px]" : "w-[64px]")}>
-          <div className={cn("mb-[22px] flex h-[56px] items-center", collapsed ? "justify-center" : "pl-[6px]")}>
-            <Link href="/dashboard" aria-label="Nina Fidélité" className="flex items-center">
-              {collapsed ? (
-                <Image src={withBase("/sites/ninaapp/nina-head.png")} alt="Nina Fidélité" width={147} height={132} priority className="nina-head-wiggle h-[52px] w-auto" />
-              ) : (
-                <NinaFideliteLogo priority className="h-[56px]" />
-              )}
-            </Link>
-          </div>
+        <div className={cn("flex h-full flex-col transition-[width]", ease, open ? "w-[268px]" : "w-[64px]")}>
+          {/* The logo is clipped to Nina's head while the bar is narrow, and uncovered as it opens. */}
+          <Link href="/dashboard" aria-label="Nina Fidélité" className="mb-[22px] flex h-[56px] items-center overflow-hidden">
+            <NinaFideliteLogo priority className="h-[56px]" />
+          </Link>
 
           <nav className="flex flex-col gap-[8px]">
             {NAV.map(({ href, label, icon: Icon }) => {
@@ -76,50 +71,43 @@ export function Sidebar({ className }: { className?: string }) {
                   aria-label={label}
                   title={collapsed ? label : undefined}
                   className={cn(
-                    "flex h-[52px] items-center gap-[12px] rounded-full text-[16px] font-semibold transition-colors",
-                    collapsed ? "justify-center" : "px-[18px]",
+                    "flex h-[52px] items-center gap-[12px] overflow-hidden rounded-full pl-[21px] text-[16px] font-semibold transition-colors",
                     active ? "bg-cream text-bordeaux" : "text-cream hover:bg-cream/10",
                   )}
                 >
                   <Icon className="size-[21px] shrink-0" strokeWidth={1.8} />
-                  {!collapsed && <span className="truncate">{label}</span>}
+                  <span className={words}>{label}</span>
                 </Link>
               );
             })}
           </nav>
 
           <div className="mt-auto flex flex-col gap-[10px]">
-            {collapsed ? (
-              <div className="flex flex-col items-center gap-[10px]">
-                <span className="flex size-[48px] items-center justify-center rounded-full bg-cream font-heading text-[18px] text-bordeaux">{initial}</span>
-                <button type="button" onClick={() => router.push("/dashboard/profile")} aria-label="Mon profil" className={roundBtn}>
-                  <Settings className="size-[18px]" />
-                </button>
-                <button type="button" onClick={() => window.location.assign("/dashboard")} aria-label="Retour à Nina" className={roundBtn}>
-                  <LogOut className="size-[18px]" />
-                </button>
-              </div>
-            ) : (
-              <>
-                <div className="flex items-center gap-[12px] rounded-[22px] bg-cream/10 p-[12px]">
-                  <span className="flex size-[48px] shrink-0 items-center justify-center rounded-full bg-cream font-heading text-[18px] text-bordeaux">{initial}</span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[14.5px] font-semibold">{owner.firstName || "Mon compte"}</span>
-                    <span className="block truncate text-[12.5px] text-cream/65">{owner.email || "E-mail non renseigné"}</span>
-                  </span>
-                  <button type="button" onClick={() => router.push("/dashboard/profile")} aria-label="Mon profil" className="flex size-[36px] shrink-0 items-center justify-center rounded-full text-cream/80 hover:bg-cream/12 hover:text-cream">
-                    <Settings className="size-[18px]" />
-                  </button>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => window.location.assign("/dashboard")}
-                  className="flex h-[48px] items-center gap-[10px] rounded-full bg-cream/10 px-[18px] text-[14.5px] font-semibold hover:bg-cream/18"
-                >
-                  <LogOut className="size-[18px]" /> Retour à Nina
-                </button>
-              </>
-            )}
+            <div className="flex items-center gap-[12px] overflow-hidden rounded-[24px] bg-cream/10 p-[8px]">
+              <span className="flex size-[48px] shrink-0 items-center justify-center rounded-full bg-cream font-heading text-[18px] text-bordeaux">{initial}</span>
+              <span className={cn("min-w-0 flex-1", words)}>
+                <span className="block truncate text-[14.5px] font-semibold">{owner.firstName || "Mon compte"}</span>
+                <span className="block truncate text-[12.5px] text-cream/65">{owner.email || "E-mail non renseigné"}</span>
+              </span>
+              <button
+                type="button"
+                onClick={() => router.push("/dashboard/profile")}
+                aria-label="Mon profil"
+                className={cn("flex size-[36px] shrink-0 items-center justify-center rounded-full text-cream/80 hover:bg-cream/12 hover:text-cream", words)}
+              >
+                <Settings className="size-[18px]" />
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={() => window.location.assign("/dashboard")}
+              aria-label="Retour à Nina"
+              title={collapsed ? "Retour à Nina" : undefined}
+              className="flex h-[48px] items-center gap-[10px] overflow-hidden rounded-full bg-cream/10 pl-[23px] text-[14.5px] font-semibold hover:bg-cream/18"
+            >
+              <LogOut className="size-[18px] shrink-0" />
+              <span className={words}>Retour à Nina</span>
+            </button>
           </div>
         </div>
       </div>
