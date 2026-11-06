@@ -56,8 +56,8 @@ export function Sidebar({ className }: { className?: string }) {
         )}
       >
         <div className={cn("flex h-full flex-col transition-[width]", ease, open ? "w-[268px]" : "w-[64px]")}>
-          {/* Narrow, only Nina's head shows; the words fade in as the bar opens. */}
-          <Link href="/dashboard" aria-label="Nina Fidélité" className="mb-[22px] flex h-[56px] items-center overflow-hidden">
+          {/* Narrow, only Nina's head shows; the words fade in as the bar opens. Not clipped, so the head can sway. */}
+          <Link href="/dashboard" aria-label="Nina Fidélité" className="mb-[22px] flex h-[56px] items-center">
             <NinaFideliteLogo priority headOnly={collapsed} className="h-[56px]" />
           </Link>
 
