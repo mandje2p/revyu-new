@@ -738,8 +738,9 @@ function Wizard({ editing }: { editing?: Program }) {
               transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
               className="flex min-h-0 flex-1 flex-col items-center"
             >
-              <h1 className="mt-[4px] max-w-[290px] text-center font-heading text-[27px] leading-[31px]">{heading}</h1>
-              <p className="mt-[4px] text-center text-[13.5px] text-ink/55">{sub}</p>
+              {/* Side margins keep the title clear of the close and help buttons in the corners. */}
+              <h1 className="mt-[4px] max-w-[428px] px-[44px] text-center font-heading text-[32px] leading-[36px]">{heading}</h1>
+              <p className="mt-[6px] text-center text-[15px] text-ink/55">{sub}</p>
 
               <div className="my-auto flex w-full flex-col items-center overflow-y-auto px-[2px] py-[20px]">
                 {step === 0 && (
@@ -1317,7 +1318,7 @@ function Wizard({ editing }: { editing?: Program }) {
             {phase === "review" ? (
               <>
                 <p className="text-[12px] font-bold tracking-[0.14em] text-ink/50 uppercase">Vérifier votre pass</p>
-                <h1 className="mt-[4px] text-center font-heading text-[30px] leading-[34px]">Alors ! C’est tout bon ?</h1>
+                <h1 className="mt-[4px] text-center font-heading text-[34px] leading-[38px]">Alors ! C’est tout bon ?</h1>
                 <div className="mt-[22px] w-[300px]">
                   <FlipCard back={back} front={<DesignedPass c={content} view={view} />} rear={<DesignedPassBack c={content} address={address} />} />
                 </div>
