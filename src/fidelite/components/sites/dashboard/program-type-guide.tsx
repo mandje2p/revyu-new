@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import {
   Bike,
@@ -313,6 +313,113 @@ function Scene({ type, step }: { type: ProgramType; step: number }) {
   );
 }
 
+/** A length in the 1920-wide videos, as a share of the box's width: the step after a video is laid out like its last frame. */
+const vpx = (n: number) => `${(n / 19.2).toFixed(3)}cqw`;
+const NINA = { card: "#7b1f1f", cream: "#fbf4eb", sand: "#e8c98f", empty: "#94403b" };
+
+/** Text placed like on the videos' canvas: `y` is its middle, `align: "right"` puts its end at `x`. */
+function VText({ x, y, size, weight, color = NINA.cream, align, spacing, children }: { x: number; y: number; size: number; weight: number; color?: string; align?: "right"; spacing?: number; children: ReactNode }) {
+  const style: CSSProperties = { position: "absolute", top: vpx(y), transform: "translateY(-50%)", fontSize: vpx(size), fontWeight: weight, color, lineHeight: 1, whiteSpace: "nowrap" };
+  if (align === "right") style.right = vpx(730 - x);
+  else style.left = vpx(x);
+  if (spacing) style.letterSpacing = vpx(spacing);
+  return <span style={style}>{children}</span>;
+}
+
+// After a video: its last frame, still — the card where the video leaves it, « Idéal pour » where the phone was.
+function VideoEnd({ type }: { type: ProgramType }) {
+  const label = { Tampons: "TAMPONS", Cashback: "CAGNOTTE", Réduction: "RÉDUCTION", Points: "POINTS" }[type];
+  let body: ReactNode;
+  if (type === "Tampons") {
+    body = (
+      <>
+        <VText x={682} y={200} size={56} weight={900} align="right">0/10</VText>
+        {Array.from({ length: 10 }, (_, i) => (
+          <span
+            key={i}
+            className="absolute flex items-center justify-center rounded-full"
+            style={{ left: vpx(48 + (i % 5) * 131), top: vpx(288 + Math.floor(i / 5) * 131), width: vpx(112), height: vpx(112), background: NINA.empty }}
+          >
+            {i === 9 && <Gift style={{ width: vpx(54), height: vpx(54), color: NINA.sand }} />}
+          </span>
+        ))}
+      </>
+    );
+  } else if (type === "Cashback") {
+    body = (
+      <>
+        <VText x={48} y={315} size={120} weight={900}>0,00 €</VText>
+        <span
+          className="absolute flex items-center justify-center rounded-full font-bold"
+          style={{ left: vpx(48), top: vpx(410), width: vpx(330), height: vpx(60), fontSize: vpx(28), background: "rgba(251,244,235,0.14)" }}
+        >
+          5 % sur chaque achat
+        </span>
+      </>
+    );
+  } else if (type === "Réduction") {
+    body = (
+      <>
+        <VText x={48} y={320} size={150} weight={900}>−10 %</VText>
+        <VText x={48} y={450} size={30} weight={700} color="rgba(251,244,235,0.7)">sur chaque achat, toute l’année</VText>
+      </>
+    );
+  } else {
+    body = (
+      <>
+        <span className="absolute flex items-baseline" style={{ left: vpx(48), top: vpx(310), transform: "translateY(-50%)", gap: vpx(16), lineHeight: 1 }}>
+          <span style={{ fontSize: vpx(120), fontWeight: 900 }}>20</span>
+          <span style={{ fontSize: vpx(44), fontWeight: 800 }}>pts</span>
+        </span>
+        <VText x={48} y={412} size={24} weight={700} color={NINA.sand} spacing={2}>PROCHAIN PALIER</VText>
+        <VText x={682} y={412} size={28} weight={800} align="right">250 pts</VText>
+        <span className="absolute rounded-full" style={{ left: vpx(48), top: vpx(446), width: vpx(634), height: vpx(24), background: NINA.empty }}>
+          <span className="block h-full rounded-full" style={{ width: vpx(51), background: NINA.sand }} />
+        </span>
+      </>
+    );
+  }
+
+  return (
+    <>
+      <div
+        className="absolute shadow-[0_18px_50px_rgba(0,0,0,0.35)]"
+        style={{ left: vpx(150), top: vpx(300), width: vpx(730), height: vpx(545), borderRadius: vpx(70), background: NINA.card, color: NINA.cream }}
+      >
+        <span className="absolute flex items-center justify-center rounded-full" style={{ left: vpx(42), top: vpx(47), width: vpx(82), height: vpx(82), background: NINA.cream }}>
+          <img src={withBase("/sites/ninaapp/nina-head.png")} alt="" style={{ width: vpx(62), marginTop: vpx(4) }} />
+        </span>
+        <VText x={148} y={90} size={37} weight={800}>Votre commerce</VText>
+        <VText x={48} y={203} size={28} weight={700} color={NINA.sand} spacing={3}>{label}</VText>
+        {body}
+      </div>
+
+      <div className="absolute text-cream" style={{ left: vpx(948), top: "50%", width: vpx(864), transform: "translateY(-50%)" }}>
+        <p className="text-center font-bold text-cream/55 uppercase" style={{ fontSize: vpx(32), letterSpacing: "0.14em", marginBottom: vpx(28) }}>
+          Idéal pour
+        </p>
+        <div className="grid grid-cols-2" style={{ gap: vpx(24) }}>
+          {GUIDES[type].ideal.map((it, i) => (
+            <motion.span
+              key={it.label}
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.15 + i * 0.07 }}
+              className="flex items-center rounded-full bg-black/45 font-bold whitespace-nowrap"
+              style={{ height: vpx(106), gap: vpx(22), paddingLeft: vpx(14), paddingRight: vpx(30), fontSize: vpx(40) }}
+            >
+              <span className="flex shrink-0 items-center justify-center rounded-full [&_svg]:size-[55%]" style={{ width: vpx(78), height: vpx(78), background: NINA.card }}>
+                {it.icon}
+              </span>
+              {it.label}
+            </motion.span>
+          ))}
+        </div>
+      </div>
+    </>
+  );
+}
+
 export function ProgramTypeGuide({ initial, onChoose, onClose }: { initial: ProgramType; onChoose: (t: ProgramType) => void; onClose: () => void }) {
   const [type, setType] = useState(initial);
   // Current step and how far along it is (0–1); steps loop while playing.
@@ -444,17 +551,13 @@ export function ProgramTypeGuide({ initial, onChoose, onClose }: { initial: Prog
             onEnded={() => setPos({ step: video.marks.length % 3, progress: 0 })}
             className="mt-[12px] aspect-video w-full rounded-[18px] bg-ink object-cover"
           />
+        ) : media ? (
+          <div className="relative mt-[12px] aspect-video w-full overflow-hidden rounded-[18px]" style={{ background: VIDEO_BG, containerType: "inline-size" }}>
+            <VideoEnd key={type} type={type} />
+          </div>
         ) : (
-          <div
-            className={cn(
-              "relative mt-[12px] flex items-center justify-center overflow-hidden rounded-[18px] bg-ink px-[16px] py-[24px]",
-              media ? "min-h-[260px] sm:aspect-video sm:min-h-0" : "min-h-[260px]",
-            )}
-            style={media ? { background: VIDEO_BG } : undefined}
-          >
-            {!media && (
-              <div className="pointer-events-none absolute inset-0 opacity-40" style={{ background: `radial-gradient(60% 70% at 30% 50%, ${TYPE_COLOR[type]}55, transparent)` }} />
-            )}
+          <div className="relative mt-[12px] flex min-h-[260px] items-center justify-center overflow-hidden rounded-[18px] bg-ink px-[16px] py-[24px]">
+            <div className="pointer-events-none absolute inset-0 opacity-40" style={{ background: `radial-gradient(60% 70% at 30% 50%, ${TYPE_COLOR[type]}55, transparent)` }} />
             <div className="relative">
               <Scene type={type} step={step} />
             </div>
