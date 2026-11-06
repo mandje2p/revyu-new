@@ -5,10 +5,15 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import {
   Bike,
+  BookOpen,
   CarFront,
   Coffee,
   Croissant,
+  Dumbbell,
+  Flower2,
+  Gem,
   Gift,
+  Glasses,
   Hamburger,
   Pause,
   Play,
@@ -16,7 +21,9 @@ import {
   ScissorsSquare,
   Shirt,
   ShoppingBag,
+  ShoppingBasket,
   Sparkles,
+  SprayCan,
   Store,
   Truck,
   Utensils,
@@ -47,6 +54,12 @@ const STEP_MS = 4500;
 const VIDEOS: Partial<Record<ProgramType, { src: string; marks: number[] }>> = {
   // 0 s: three scans fill the card; 3.05 s: the card is full, the gift unlocks, the card starts over.
   Tampons: { src: "/sites/videos/tampons-comment-ca-marche", marks: [0, 3.05] },
+  // 0 s: three purchases fill the cagnotte; 3.95 s: it is spent at the counter.
+  Cashback: { src: "/sites/videos/cashback-comment-ca-marche", marks: [0, 3.95] },
+  // 0 s: the customer scans the QR code and gets the card; 2.7 s: the discount at the counter.
+  Réduction: { src: "/sites/videos/reduction-comment-ca-marche", marks: [0, 2.7] },
+  // 0 s: two purchases earn points; 2.7 s: the threshold is reached and exchanged for a gift.
+  Points: { src: "/sites/videos/points-comment-ca-marche", marks: [0, 2.7] },
 };
 // The video's background, so the drawn steps after it look the same.
 const VIDEO_BG = "radial-gradient(90% 110% at 29% 31%, #432a2a 0%, #302626 55%, #212121 100%)";
@@ -76,10 +89,12 @@ const GUIDES: Record<ProgramType, Guide> = {
       "Pour les paniers qui varient beaucoup : chaque euro dépensé compte.",
     ],
     ideal: [
-      { icon: <ShoppingBag />, label: "Épicerie" },
+      { icon: <ShoppingBasket />, label: "Épicerie" },
       { icon: <Shirt />, label: "Mode" },
       { icon: <Wine />, label: "Cave" },
       { icon: <Store />, label: "Concept store" },
+      { icon: <Flower2 />, label: "Fleuriste" },
+      { icon: <BookOpen />, label: "Librairie" },
     ],
   },
   Réduction: {
@@ -92,7 +107,9 @@ const GUIDES: Record<ProgramType, Guide> = {
       { icon: <Utensils />, label: "Restaurant" },
       { icon: <Bike />, label: "Atelier vélo" },
       { icon: <Sparkles />, label: "Institut" },
-      { icon: <Store />, label: "Commerce de quartier" },
+      { icon: <Store />, label: "Commerce local" },
+      { icon: <Glasses />, label: "Opticien" },
+      { icon: <Dumbbell />, label: "Salle de sport" },
     ],
   },
   Points: {
@@ -103,9 +120,11 @@ const GUIDES: Record<ProgramType, Guide> = {
     ],
     ideal: [
       { icon: <Sparkles />, label: "Beauté" },
-      { icon: <Shirt />, label: "Boutique" },
+      { icon: <ShoppingBag />, label: "Boutique" },
       { icon: <Utensils />, label: "Restaurant" },
       { icon: <Wine />, label: "Bar à vin" },
+      { icon: <SprayCan />, label: "Parfumerie" },
+      { icon: <Gem />, label: "Bijouterie" },
     ],
   },
 };
@@ -186,7 +205,7 @@ function Scene({ type, step }: { type: ProgramType; step: number }) {
         <motion.p key={amount} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 }} className="font-heading text-[30px] leading-[36px]">
           {amount}
         </motion.p>
-        <span className="mt-[6px] inline-block rounded-full bg-cream/45 px-[8px] py-[2px] text-[11px] font-semibold">5 % sur chaque achat</span>
+        <span className="mt-[6px] inline-block rounded-full bg-cream/15 px-[8px] py-[2px] text-[11px] font-semibold">5 % sur chaque achat</span>
       </CardShell>
     );
     side =
@@ -210,7 +229,7 @@ function Scene({ type, step }: { type: ProgramType; step: number }) {
     card = (
       <CardShell type={type} label="Réduction">
         <p className="font-heading text-[34px] leading-[40px]">−10 %</p>
-        <p className="text-[11px] font-semibold text-ink/65">sur chaque achat, toute l’année</p>
+        <p className="text-[11px] font-semibold text-cream/70">sur chaque achat, toute l’année</p>
       </CardShell>
     );
     side =
@@ -233,11 +252,11 @@ function Scene({ type, step }: { type: ProgramType; step: number }) {
         <motion.p key={pts} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 }} className="font-heading text-[30px] leading-[36px]">
           {pts} <span className="text-[14px]">pts</span>
         </motion.p>
-        <p className="mt-[4px] flex justify-between text-[10px] font-bold tracking-[0.08em] text-ink/60 uppercase">
+        <p className="mt-[4px] flex justify-between text-[10px] font-bold tracking-[0.08em] text-[#e8c98f] uppercase">
           Prochain palier <span>250 pts</span>
         </p>
-        <div className="mt-[4px] h-[6px] overflow-hidden rounded-full bg-cream/45">
-          <motion.div className="h-full rounded-full bg-ink" initial={{ width: 0 }} animate={{ width: `${(pts / 250) * 100}%` }} transition={{ delay: 0.4, duration: 0.8 }} />
+        <div className="mt-[4px] h-[6px] overflow-hidden rounded-full bg-[#94403b]">
+          <motion.div className="h-full rounded-full bg-[#e8c98f]" initial={{ width: 0 }} animate={{ width: `${(pts / 250) * 100}%` }} transition={{ delay: 0.4, duration: 0.8 }} />
         </div>
       </CardShell>
     );
