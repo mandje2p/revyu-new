@@ -1365,7 +1365,7 @@ function Wizard({ editing }: { editing?: Program }) {
 }
 
 // Final screen: the pass shows on its own for a moment, then the confirmation.
-/** Confetti thrown when the card lands in the wallet: brand colours, spread all around. */
+/** Confetti thrown when the card lands in the phone: brand colours, spread all around. */
 const CONFETTI = Array.from({ length: 22 }, (_, i) => {
   const angle = (i / 22) * Math.PI * 2 + (i % 2 ? 0.2 : -0.2);
   const reach = 120 + (i % 5) * 26;
@@ -1379,8 +1379,9 @@ const CONFETTI = Array.from({ length: 22 }, (_, i) => {
 });
 
 /**
- * End of the wizard: the card swings in, a shine sweeps across it, it slides into a wallet
- * pocket that bounces and throws confetti, then the success message shows.
+ * End of the wizard: the card swings in, a shine sweeps across it, a phone rises behind it and the
+ * card shrinks into the phone's Wallet; the phone bounces, « Ajoutée » shows and confetti flies,
+ * then the success message shows.
  * Played imperatively (see tip-note.tsx), the parent's AnimatePresence skips mount animations.
  */
 function Published({ editing, content, view, onDone }: { editing: boolean; content: Parameters<typeof DesignedPass>[0]["c"]; view: WalletView; onDone: () => void }) {
@@ -1394,14 +1395,18 @@ function Published({ editing, content, view, onDone }: { editing: boolean; conte
     (async () => {
       await animate("[data-card]", { opacity: [0, 1], y: [60, 0], rotateY: [-35, 0], scale: [0.8, 1] }, { type: "spring", stiffness: 160, damping: 17 });
       await animate("[data-shine]", { x: ["-120%", "240%"], opacity: [0, 1, 0] }, { duration: 0.65, ease: "easeInOut" });
-      animate("[data-pocket]", { opacity: [0, 1], y: [80, 0] }, { duration: 0.45, ease: [0.22, 1, 0.36, 1] });
+      animate("[data-phone]", { opacity: [0, 1], y: [90, 0] }, { duration: 0.5, ease: [0.22, 1, 0.36, 1] });
       await animate("[data-card]", { y: [0, -18] }, { duration: 0.3, ease: "easeOut", delay: 0.15 });
-      await animate("[data-card]", { y: 440, scale: 0.9 }, { duration: 0.55, ease: [0.55, 0, 0.75, 0.2] });
-      animate("[data-pocket]", { scale: [1, 1.1, 0.97, 1] }, { duration: 0.45 });
+      // Into the phone's screen, under the « Wallet » title.
+      await animate("[data-card]", { y: 196, scale: 0.6 }, { duration: 0.6, ease: [0.65, 0, 0.35, 1] });
+      // The phone dips under the card's weight, the card with it.
+      animate("[data-phone]", { y: [0, 8, 0] }, { duration: 0.35, ease: "easeOut" });
+      animate("[data-card]", { y: [196, 204, 196] }, { duration: 0.35, ease: "easeOut" });
+      animate("[data-added]", { opacity: [0, 1], scale: [0.6, 1] }, { type: "spring", stiffness: 420, damping: 18, delay: 0.1 });
       animate("[data-bit]", { opacity: [0, 1, 1, 0], scale: [0.4, 1, 1, 0.8] }, { duration: 1.3, times: [0, 0.1, 0.7, 1] });
       for (const [i, bit] of CONFETTI.entries())
         animate(`[data-bit="${i}"]`, { x: [0, bit.x], y: [0, bit.y, bit.y + 90], rotate: [0, bit.rotate] }, { duration: 1.3, ease: [0.2, 0.8, 0.4, 1] });
-      await new Promise((r) => setTimeout(r, 900));
+      await new Promise((r) => setTimeout(r, 1100));
       if (!cancelled) setDone(true);
     })();
     return () => {
@@ -1413,25 +1418,21 @@ function Published({ editing, content, view, onDone }: { editing: boolean; conte
     <AnimatePresence mode="wait">
       {!done ? (
         <motion.div key="stage" ref={stage} className="relative h-[540px] w-[300px] [perspective:1200px]" exit={{ opacity: 0, transition: { duration: 0.25 } }}>
-          {/* Clipped at the pocket's mouth, so the card disappears into it. */}
-          <div className="absolute inset-x-[-20px] top-[-40px] bottom-[126px] overflow-hidden px-[20px] pt-[40px]">
-          <div data-card className="opacity-0">
-            <div className="relative overflow-hidden rounded-[18px]">
-              <DesignedPass c={content} view={view} />
-              <span data-shine className="pointer-events-none absolute inset-y-0 left-0 w-1/2 opacity-0">
-                <span className="block size-full -skew-x-12 bg-linear-to-r from-transparent via-white/75 to-transparent" />
+          {/* Phone, with the Wallet open: two cards peek at the top, the new one lands under them. */}
+          <div data-phone className="absolute top-[100px] left-1/2 h-[440px] w-[220px] -translate-x-1/2 rounded-[40px] bg-ink p-[9px] opacity-0 shadow-[0_30px_60px_-24px_rgba(32,30,29,0.7)]">
+            <div className="relative h-full overflow-hidden rounded-[32px] bg-[#1d1d1d]">
+              <span className="absolute top-[10px] left-1/2 h-[16px] w-[64px] -translate-x-1/2 rounded-full bg-black" />
+              <p className="absolute top-[36px] left-[16px] text-[15px] font-bold text-cream">Wallet</p>
+              <span className="absolute inset-x-[12px] top-[64px] h-[30px] rounded-t-[12px] bg-[#9ec5f0]/70" />
+              <span className="absolute inset-x-[12px] top-[78px] h-[30px] rounded-t-[12px] bg-[#a8b98a]/80" />
+              <span
+                data-added
+                className="absolute bottom-[18px] left-1/2 flex -translate-x-1/2 items-center gap-[5px] rounded-full bg-cream px-[11px] py-[5px] text-[12px] font-bold whitespace-nowrap text-bordeaux opacity-0"
+              >
+                <Check className="size-[13px]" strokeWidth={3} /> Ajoutée
               </span>
             </div>
-          </div>
-          </div>
-          {/* Wallet pocket: its front hides the card sliding in. */}
-          <div data-pocket className="absolute inset-x-[-14px] bottom-0 z-10 h-[150px] opacity-0">
-            <div className="absolute inset-x-0 top-0 h-[16px] rounded-t-[14px] bg-ink/80" />
-            <div className="absolute inset-x-0 top-[8px] bottom-0 flex flex-col items-center justify-center gap-[6px] rounded-[26px] bg-bordeaux text-cream shadow-[0_24px_50px_-20px_rgba(32,30,29,0.7)]">
-              <span className="h-[5px] w-[60px] rounded-full bg-cream/25" />
-              <span className="text-[13px] font-semibold tracking-[0.12em] uppercase opacity-80">Wallet</span>
-            </div>
-            <div className="pointer-events-none absolute top-[40px] left-1/2">
+            <div className="pointer-events-none absolute top-[200px] left-1/2">
               {CONFETTI.map((bit, i) => (
                 <span
                   key={i}
@@ -1440,6 +1441,14 @@ function Published({ editing, content, view, onDone }: { editing: boolean; conte
                   style={{ background: bit.color }}
                 />
               ))}
+            </div>
+          </div>
+          <div data-card className="relative origin-top opacity-0">
+            <div className="relative overflow-hidden rounded-[18px]">
+              <DesignedPass c={content} view={view} />
+              <span data-shine className="pointer-events-none absolute inset-y-0 left-0 w-1/2 opacity-0">
+                <span className="block size-full -skew-x-12 bg-linear-to-r from-transparent via-white/75 to-transparent" />
+              </span>
             </div>
           </div>
         </motion.div>
