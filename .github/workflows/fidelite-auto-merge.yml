@@ -1,10 +1,13 @@
 name: Fidélité - vérification et fusion automatique
 
-# Pull requests du développeur de la partie Fidélité : si elles ne touchent que la Fidélité
-# et que les vérifications passent (types, tests, build), elles sont fusionnées dans main
-# puis déployées. Un commit vide au nom du propriétaire du compte Vercel est ajouté par-dessus,
-# sinon Vercel refuse de déployer un commit d'un auteur hors de l'équipe (voir deploy.yml).
+# Travail du développeur de la partie Fidélité : à chaque envoi sur une branche fidelite/…
+# (avec ou sans pull request), si la branche ne touche que la Fidélité et que les vérifications
+# passent (types, tests, build), elle est fusionnée dans main puis déployée.
+# Le commit de fusion est fait au nom du propriétaire du compte Vercel : sinon Vercel refuse
+# de déployer un commit d'un auteur hors de l'équipe (voir aussi deploy.yml).
 on:
+  push:
+    branches: ['fidelite/**']
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
     branches: [main]
@@ -25,29 +28,55 @@ env:
 
 jobs:
   verify-and-merge:
-    # Pull requests du dépôt lui-même (pas de fork), non brouillons.
-    if: github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft
+    # Envois sur une branche fidelite/…, ou pull requests du dépôt lui-même (pas de fork), non brouillons.
+    if: >-
+      github.event_name == 'push' ||
+      (github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
+      - name: Branche à fusionner
+        id: branch
+        env:
+          PR_REF: ${{ github.event.pull_request.head.ref }}
+          PUSH_REF: ${{ github.ref_name }}
+        run: echo "name=${PR_REF:-$PUSH_REF}" >> "$GITHUB_OUTPUT"
+
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
+          ref: ${{ steps.branch.outputs.name }}
           fetch-depth: 0
+
+      - name: Déjà dans main ?
+        id: todo
+        run: |
+          git fetch origin main
+          if [ "$(git rev-list --count origin/main..HEAD)" = "0" ]; then
+            echo "Rien de nouveau par rapport à main."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Périmètre Fidélité uniquement
         id: scope
-        env:
-          BASE: ${{ github.event.pull_request.base.sha }}
+        if: steps.todo.outputs.run == 'true'
         run: |
-          OUT=$(git diff --name-only "$BASE"...HEAD | grep -vE "$ALLOWED" || true)
+          OUT=$(git diff --name-only origin/main...HEAD | grep -vE "$ALLOWED" || true)
           if [ -n "$OUT" ]; then
-            echo "Fichiers hors de la partie Fidélité : fusion manuelle nécessaire."
+            echo "::warning::Fichiers hors de la partie Fidélité : fusion manuelle nécessaire."
             echo "$OUT"
             echo "ok=false" >> "$GITHUB_OUTPUT"
           else
             echo "ok=true" >> "$GITHUB_OUTPUT"
           fi
+
+      - name: Fusion de main dans la branche (vérifiée telle qu'elle sera en ligne)
+        if: steps.scope.outputs.ok == 'true'
+        run: |
+          git config user.name "$OWNER_NAME"
+          git config user.email "$OWNER_EMAIL"
+          git merge --no-edit origin/main
 
       - uses: actions/setup-node@v4
         if: steps.scope.outputs.ok == 'true'
@@ -78,29 +107,19 @@ jobs:
         if: steps.scope.outputs.ok == 'true'
         run: npm run build
 
-      - name: Fusion dans main
+      # Commit de fusion au nom du propriétaire : Vercel le déploie. Une pull request ouverte
+      # sur cette branche est marquée fusionnée par GitHub.
+      - name: Fusion dans main et déploiement
         if: steps.scope.outputs.ok == 'true'
         env:
-          GH_TOKEN: ${{ github.token }}
-          PR: ${{ github.event.pull_request.number }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: gh pr merge "$PR" --repo "$GITHUB_REPOSITORY" --merge --match-head-commit "$HEAD_SHA"
-
-      # Une fusion faite par GitHub Actions ne relance pas deploy.yml : on ajoute ici
-      # le commit de déploiement au nom du propriétaire.
-      - name: Commit de déploiement au nom du propriétaire
-        if: steps.scope.outputs.ok == 'true'
-        env:
-          PR: ${{ github.event.pull_request.number }}
+          BRANCH: ${{ steps.branch.outputs.name }}
         run: |
-          git fetch origin main
-          git checkout -B main origin/main
-          git config user.name "$OWNER_NAME"
-          git config user.email "$OWNER_EMAIL"
-          git commit --allow-empty -m "Déploiement auto (PR #$PR)"
+          git checkout --detach
           for i in 1 2 3 4; do
+            git fetch origin main "$BRANCH"
+            git checkout -B main origin/main
+            git merge --no-ff -m "Fidélité : fusion automatique de $BRANCH" "origin/$BRANCH"
             git push origin HEAD:main && exit 0
             sleep $((i * 5))
-            git pull --rebase origin main
           done
           exit 1
