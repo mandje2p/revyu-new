@@ -58,8 +58,8 @@ const VIDEOS: Partial<Record<ProgramType, { src: string; marks: number[] }>> = {
   Cashback: { src: "/sites/videos/cashback-comment-ca-marche", marks: [0, 3.95] },
   // 0 s: the customer scans the QR code and gets the card; 2.7 s: the discount at the counter.
   Réduction: { src: "/sites/videos/reduction-comment-ca-marche", marks: [0, 2.7] },
-  // 0 s: two purchases earn points; 2.7 s: the threshold is reached and exchanged for a gift.
-  Points: { src: "/sites/videos/points-comment-ca-marche", marks: [0, 2.7] },
+  // 0 s: three receipts earn points (1 € = 10 pts); 3.5 s: the rewards list, a dessert is exchanged.
+  Points: { src: "/sites/videos/points-comment-ca-marche", marks: [0, 3.5] },
 };
 // The video's background, so the drawn steps after it look the same.
 const VIDEO_BG = "radial-gradient(90% 110% at 29% 31%, #432a2a 0%, #302626 55%, #212121 100%)";
@@ -246,7 +246,7 @@ function Scene({ type, step }: { type: ProgramType; step: number }) {
         </Bubble>
       );
   } else {
-    const pts = step === 0 ? 120 : step === 1 ? 250 : 40;
+    const pts = step === 0 ? 120 : step === 1 ? 250 : 20;
     card = (
       <CardShell type={type} label="Points">
         <motion.p key={pts} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 }} className="font-heading text-[30px] leading-[36px]">
