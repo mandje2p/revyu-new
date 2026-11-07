@@ -210,7 +210,10 @@ type Data = {
   promos: Promo[];
   team: Invite[];
   owner: Owner;
+  /** No longer used: read state was a count of all activity, so a scan made old notifications unread again. */
   seenActivity: number;
+  /** Notifications the owner has read; missing on accounts from before it existed, where all count as read. */
+  readNotifications?: string[];
 };
 
 export type ModalKind = "program" | "business" | "edit-program" | "delete-program" | "delete-business" | "event" | "scanner" | "invite" | "profile" | "member";
@@ -267,8 +270,9 @@ type Store = Data & {
   deleteMember: (id: string) => void;
   /** The member's Apple Wallet token, created if they signed up before passes existed. */
   walletTokenFor: (id: string) => string;
-  activityCount: number;
-  markActivitySeen: () => void;
+  /** Ids of the notifications not read yet. */
+  unreadNotifications: string[];
+  markNotificationsRead: () => void;
   addNotification: (n: NewNotification) => void;
   recipientCount: (programId: string, target: string) => number;
   countFor: (memberId: string, kind: ActivityEvent["kind"]) => number;
@@ -588,9 +592,8 @@ export function DashboardStoreProvider({ children }: { children: ReactNode }) {
         setData((d) => ({ ...d, owner }));
         showToast("Informations enregistrées");
       },
-      activityCount: data.notifications.length + data.promos.length + data.team.length + data.events.length,
-      markActivitySeen: () =>
-        setData((d) => ({ ...d, seenActivity: d.notifications.length + d.promos.length + d.team.length + d.events.length })),
+      unreadNotifications: data.readNotifications ? data.notifications.filter((n) => !data.readNotifications!.includes(n.id)).map((n) => n.id) : [],
+      markNotificationsRead: () => setData((d) => ({ ...d, readNotifications: d.notifications.map((n) => n.id) })),
       addEvent: (memberId, kind) => {
         if (kind === "reward") {
           const m = data.members.find((x) => x.id === memberId);
