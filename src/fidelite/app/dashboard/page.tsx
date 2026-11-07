@@ -7,6 +7,8 @@ import { CircleCheck, Gift, Store, UserPlus, Users, WalletCards } from "lucide-r
 import { useDashboard } from "@/components/sites/dashboard/store";
 import { FlipNumber } from "@/components/sites/dashboard/flip-number";
 import { Greeting } from "@/components/sites/dashboard/greeting";
+import { GettingStarted, useGettingStarted } from "@/components/sites/dashboard/getting-started";
+import { cn } from "@/lib/utils";
 import { Avatar, Badge, Eyebrow, PageHeader, Panel, PanelTitle, Segmented } from "@/components/sites/dashboard/ui";
 
 type Range = "today" | "7d" | "month" | "6m" | "year" | "all";
@@ -69,7 +71,8 @@ function timeAgo(at: number, now: number) {
 export default function DashboardPage() {
   const [range, setRange] = useState<Range>("7d");
   const [now] = useState(() => new Date());
-  const { members, businesses, programs, events, countFor, owner, hydrated } = useDashboard();
+  const { members, businesses, business, programs, events, countFor, owner, hydrated } = useDashboard();
+  const guide = useGettingStarted();
   const visits = members.reduce((n, m) => n + countFor(m.id, "visit"), 0);
   // Sign-ups of the day (and of yesterday, for comparison), by the members' join date.
   const dayKey = (d: Date) => d.toDateString();
@@ -131,8 +134,10 @@ export default function DashboardPage() {
 
   return (
     <>
-      <PageHeader eyebrow="Tableau de bord" title={<Greeting name={owner.firstName} />} />
-      <div className="grid grid-cols-2 gap-[12px] lg:grid-cols-4">
+      <PageHeader eyebrow="Tableau de bord" title={<Greeting name={owner.firstName || business?.name || ""} />} />
+      {/* A new account sees its first steps instead of empty figures. */}
+      {guide.show && <GettingStarted guide={guide} />}
+      <div className={cn("grid grid-cols-2 gap-[12px] lg:grid-cols-4", guide.show && guide.left > 0 && "hidden", guide.show && "mt-[12px]")}>
         {KPIS.map(({ label, value, sub, icon: Icon }, i) => (
           <Panel key={label} className="h-[120px]">
             <div className="flex items-start justify-between">

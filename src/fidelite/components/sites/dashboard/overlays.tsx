@@ -8,6 +8,7 @@ import { AddressSearch } from "./address-search";
 import { RealQr } from "./qr-mock";
 import { PROGRAM_TYPES, ProgramTypeGuide, TYPE_COLOR } from "./program-type-guide";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useDashboard, type ModalKind, type Program, type ProgramType, type PromoKind, type TeamRole } from "./store";
 import { publicUrl, withBase } from "@/lib/base-path";
 
@@ -59,12 +60,15 @@ function SubmitRow({ label, disabled }: { label: string; disabled?: boolean }) {
 const CATEGORIES = ["Café", "Restaurant", "Bar", "Boulangerie", "Boutique", "Beauté"];
 
 function BusinessForm() {
-  const { addBusiness, closeModal } = useDashboard();
+  const router = useRouter();
+  const { addBusiness, closeModal, businesses, programs } = useDashboard();
   const [f, setF] = useState({ name: "", category: "Café", address: "", city: "", country: "France" });
   const submit = (e: FormEvent) => {
     e.preventDefault();
     addBusiness(f);
     closeModal();
+    // A new merchant goes straight on to their first loyalty card.
+    if (!businesses.length && !programs.length) router.push("/programmes/nouveau");
   };
   return (
     <form onSubmit={submit} className="space-y-[10px]">
