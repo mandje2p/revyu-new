@@ -15,6 +15,8 @@ export default function PosterPage() {
   const { programs, businesses, hydrated } = useDashboard();
   const program = programs.find((p) => p.passId === passId);
   const biz = businesses.find((b) => b.id === program?.businessId);
+  // The merchant's logo: this card's, or another card's of the same business.
+  const logo = program?.design?.logo ?? programs.find((p) => p.businessId === program?.businessId && p.design?.logo)?.design?.logo;
   const [joinUrl, setJoinUrl] = useState("");
 
   useEffect(() => {
@@ -40,13 +42,20 @@ export default function PosterPage() {
         </button>
       </div>
 
-      <article className="mx-auto flex aspect-[210/297] w-full max-w-[600px] flex-col items-center justify-between rounded-[24px] bg-cream px-[48px] py-[48px] text-center shadow-xl print:max-w-none print:rounded-none print:shadow-none">
-        <div className="flex h-[64px] items-center rounded-[26px] bg-bordeaux px-[18px] [print-color-adjust:exact]">
-          <NinaFideliteLogo priority className="h-[40px]" />
+      <article className="relative mx-auto flex aspect-[210/297] w-full max-w-[600px] flex-col items-center justify-between rounded-[24px] bg-cream px-[48px] py-[48px] text-center shadow-xl print:max-w-none print:rounded-none print:shadow-none">
+        {/* Nina signs the poster discreetly; the top belongs to the merchant. */}
+        <div className="absolute top-[20px] left-[20px] flex h-[32px] items-center rounded-[13px] bg-bordeaux px-[9px] [print-color-adjust:exact]">
+          <NinaFideliteLogo className="h-[20px]" />
         </div>
 
+        {logo ? (
+          <img src={logo} alt={biz?.name ?? ""} className="mt-[16px] h-[96px] max-w-[300px] object-contain" />
+        ) : (
+          <p className="mt-[16px] font-heading text-[34px] leading-[38px]">{biz?.name ?? "Carte de fidélité"}</p>
+        )}
+
         <div>
-          <p className="text-[15px] font-bold tracking-[0.14em] text-ink/55 uppercase">{biz?.name ?? "Carte de fidélité"}</p>
+          {logo && <p className="text-[15px] font-bold tracking-[0.14em] text-ink/55 uppercase">{biz?.name ?? "Carte de fidélité"}</p>}
           <h1 className="mt-[8px] font-heading text-[46px] leading-[50px]">Votre carte de fidélité</h1>
           <p className="mt-[10px] text-[19px] text-ink/70">
             {program.description || programRule(program)}
