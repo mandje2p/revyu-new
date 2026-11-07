@@ -2,21 +2,31 @@
 
 import { useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowRight, Check, PartyPopper, ScanLine, Store, WalletCards } from "lucide-react";
+import { ArrowRight, Check, PartyPopper, Printer, ScanLine, Store, WalletCards } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
+import { withBase } from "@/lib/base-path";
 import { useDashboard } from "./store";
 import { Panel } from "./ui";
 
-type Step = { title: string; text: string; action: string; icon: ReactNode; done: boolean; run: () => void };
+type Step = {
+  title: string;
+  text: string;
+  action: string;
+  icon: ReactNode;
+  done: boolean;
+  run: () => void;
+  /** A second way to do the step, as a quiet link under the button. */
+  alt?: { label: string; run: () => void };
+};
 
 /**
- * The three steps a new merchant goes through, in order: the business, the loyalty card, then the first visit.
+ * The steps a new merchant goes through, in order: the business, the loyalty card, a first customer, then their first visit.
  * `show` is true while one is left (and once the last one is done in this visit, to say the programme is ready).
  */
 export function useGettingStarted() {
   const router = useRouter();
-  const { businesses, programs, events, openModal, hydrated } = useDashboard();
+  const { businesses, programs, program, members, events, openModal, hydrated } = useDashboard();
   const steps: Step[] = [
     {
       title: "Ajoutez votre commerce",
@@ -35,8 +45,18 @@ export function useGettingStarted() {
       run: () => router.push("/programmes/nouveau"),
     },
     {
-      title: "Scannez votre première visite",
-      text: "Ouvrez le scanner sur le téléphone du comptoir et scannez la carte d’un client.",
+      // Done once a customer has signed up: the app can't see a poster being printed, but it sees the sign-up.
+      title: "Inscrivez votre premier client",
+      text: "Posez l’affiche au comptoir : vos clients scannent son QR code et la carte arrive dans leur téléphone.",
+      action: "Imprimer mon affiche",
+      icon: <Printer />,
+      done: members.length > 0,
+      run: () => (program?.passId ? window.open(withBase(`/affiche/${program.passId}`), "_blank", "noopener") : router.push("/dashboard/loyalty")),
+      alt: { label: "Ou partager le lien d’inscription", run: () => router.push("/dashboard/loyalty") },
+    },
+    {
+      title: "Scannez sa première visite",
+      text: "Ouvrez le scanner sur le téléphone du comptoir et scannez la carte du client.",
       action: "Ouvrir le scanner",
       icon: <ScanLine />,
       done: events.some((e) => e.kind === "visit"),
@@ -51,7 +71,7 @@ export function useGettingStarted() {
   return { steps, left, show: hydrated && !closed && (left > 0 || sawLeft.current), close: () => setClosed(true) };
 }
 
-const POPUP_INTRO = ["Bienvenue sur Nina Fidélité", "Bravo, votre commerce est créé", "Plus qu’une étape"];
+const POPUP_INTRO = ["Bienvenue sur Nina Fidélité", "Bravo, votre commerce est créé", "Faites connaître votre carte", "Plus qu’une étape"];
 
 /**
  * The next step, in a window in the middle of the page, when a new merchant lands on the dashboard.
@@ -125,6 +145,18 @@ export function StepPopup({ guide }: { guide: ReturnType<typeof useGettingStarte
               {step.action}
               <ArrowRight className="size-[16px]" />
             </button>
+            {step.alt && (
+              <button
+                type="button"
+                onClick={() => {
+                  hide();
+                  step.alt!.run();
+                }}
+                className="mt-[8px] h-[40px] w-full rounded-[12px] bg-card2 text-[14px] font-semibold hover:bg-tile"
+              >
+                {step.alt.label}
+              </button>
+            )}
             <button type="button" onClick={hide} className="mt-[8px] h-[40px] w-full rounded-[12px] text-[14px] font-semibold text-ink/55 hover:text-ink">
               Plus tard
             </button>
@@ -168,7 +200,7 @@ export function GettingStarted({ guide }: { guide: ReturnType<typeof useGettingS
             <div className="flex items-end justify-between gap-[12px]">
               <div>
                 <h2 className="font-heading text-[24px] leading-[28px]">Pour bien démarrer</h2>
-                <p className="mt-[4px] text-[14px] text-ink/60">Trois étapes pour lancer votre carte de fidélité.</p>
+                <p className="mt-[4px] text-[14px] text-ink/60">Quatre étapes pour lancer votre carte de fidélité.</p>
               </div>
               <span className="shrink-0 rounded-full bg-gold/25 px-[10px] py-[2px] text-[13px] font-bold text-ink/80 tabular-nums">
                 {doneCount}/{steps.length}
@@ -188,7 +220,7 @@ export function GettingStarted({ guide }: { guide: ReturnType<typeof useGettingS
               ))}
             </div>
 
-            <ol className="mt-[16px] grid gap-[8px] lg:grid-cols-3">
+            <ol className="mt-[16px] grid gap-[8px] md:grid-cols-2 xl:grid-cols-4">
               {steps.map((s, i) => {
                 const now = i === current;
                 const locked = !s.done && !now;
@@ -222,6 +254,11 @@ export function GettingStarted({ guide }: { guide: ReturnType<typeof useGettingS
                       >
                         {s.action}
                         <ArrowRight className="size-[16px]" />
+                      </button>
+                    )}
+                    {now && s.alt && (
+                      <button type="button" onClick={s.alt.run} className="mt-[8px] text-[13px] font-semibold text-ink/60 underline decoration-ink/25 underline-offset-[3px] hover:text-ink">
+                        {s.alt.label}
                       </button>
                     )}
                     {locked && <p className="mt-[16px] text-[12px] font-semibold text-ink/45">Après l’étape {i}</p>}
