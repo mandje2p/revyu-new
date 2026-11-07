@@ -7,7 +7,7 @@ import { CircleCheck, Gift, Store, UserPlus, Users, WalletCards } from "lucide-r
 import { useDashboard } from "@/components/sites/dashboard/store";
 import { FlipNumber } from "@/components/sites/dashboard/flip-number";
 import { Greeting } from "@/components/sites/dashboard/greeting";
-import { GettingStarted, useGettingStarted } from "@/components/sites/dashboard/getting-started";
+import { GettingStarted, StepPopup, useGettingStarted } from "@/components/sites/dashboard/getting-started";
 import { cn } from "@/lib/utils";
 import { Avatar, Badge, Eyebrow, PageHeader, Panel, PanelTitle, Segmented } from "@/components/sites/dashboard/ui";
 
@@ -137,6 +137,7 @@ export default function DashboardPage() {
       <PageHeader eyebrow="Tableau de bord" title={<Greeting name={owner.firstName || business?.name || ""} />} />
       {/* A new account sees its first steps instead of empty figures. */}
       {guide.show && <GettingStarted guide={guide} />}
+      <StepPopup guide={guide} />
       <div className={cn("grid grid-cols-2 gap-[12px] lg:grid-cols-4", guide.show && guide.left > 0 && "hidden", guide.show && "mt-[12px]")}>
         {KPIS.map(({ label, value, sub, icon: Icon }, i) => (
           <Panel key={label} className="h-[120px]">

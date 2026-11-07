@@ -51,6 +51,90 @@ export function useGettingStarted() {
   return { steps, left, show: hydrated && !closed && (left > 0 || sawLeft.current), close: () => setClosed(true) };
 }
 
+const POPUP_INTRO = ["Bienvenue sur Nina Fidélité", "Bravo, votre commerce est créé", "Plus qu’une étape"];
+
+/**
+ * The next step, in a window in the middle of the page, when a new merchant lands on the dashboard.
+ * « Plus tard » hides it for that step until the browser is closed; the card on the page stays.
+ */
+export function StepPopup({ guide }: { guide: ReturnType<typeof useGettingStarted> }) {
+  const { modal } = useDashboard();
+  const { steps, left } = guide;
+  const current = steps.findIndex((s) => !s.done);
+  const key = `fidelite-guide-vu-${current}`;
+  const [seen, setSeen] = useState<string[]>(() => {
+    try {
+      return Object.keys(sessionStorage).filter((k) => k.startsWith("fidelite-guide-vu-"));
+    } catch {
+      return [];
+    }
+  });
+  const hide = () => {
+    try {
+      sessionStorage.setItem(key, "1");
+    } catch {
+      // Private mode: it just shows again next time.
+    }
+    setSeen((s) => [...s, key]);
+  };
+  const open = guide.show && left > 0 && !modal && !seen.includes(key);
+  const step = steps[current];
+
+  return (
+    <AnimatePresence>
+      {open && step && (
+        <motion.div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-[16px] backdrop-blur-[2px]"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.2 }}
+          onMouseDown={(e: React.MouseEvent) => e.target === e.currentTarget && hide()}
+        >
+          <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-label={POPUP_INTRO[current]}
+            className="w-full max-w-[420px] rounded-[24px] bg-panel p-[24px] text-center text-ink shadow-2xl"
+            initial={{ opacity: 0, y: 16, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 8, scale: 0.98 }}
+            transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1], delay: 0.3 }}
+          >
+            <span className="mx-auto flex size-[56px] items-center justify-center rounded-full bg-bordeaux text-cream [&_svg]:size-[26px]">{step.icon}</span>
+            <p className="mt-[16px] text-[13px] font-semibold text-ink/50">
+              Étape {current + 1} sur {steps.length}
+            </p>
+            <h2 className="mt-[4px] font-heading text-[26px] leading-[30px]">{POPUP_INTRO[current]}</h2>
+            <p className="mt-[8px] text-[15px] text-ink/70">
+              <strong className="font-semibold text-ink">{step.title}.</strong> {step.text}
+            </p>
+            <div className="mt-[16px] flex justify-center gap-[6px]">
+              {steps.map((s, i) => (
+                <span key={s.title} className={cn("h-[6px] rounded-full", i === current ? "w-[20px] bg-bordeaux" : s.done ? "w-[6px] bg-bordeaux" : "w-[6px] bg-ink/15")} />
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                hide();
+                step.run();
+              }}
+              className="mt-[20px] flex h-[48px] w-full items-center justify-center gap-[8px] rounded-[14px] bg-bordeaux text-[15px] font-semibold text-cream hover:bg-bordeaux/90"
+            >
+              {step.action}
+              <ArrowRight className="size-[16px]" />
+            </button>
+            <button type="button" onClick={hide} className="mt-[8px] h-[40px] w-full rounded-[12px] text-[14px] font-semibold text-ink/55 hover:text-ink">
+              Plus tard
+            </button>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}
+
 /** « Pour bien démarrer »: shown on the dashboard of a new account instead of its empty figures. */
 export function GettingStarted({ guide }: { guide: ReturnType<typeof useGettingStarted> }) {
   const { steps, left, close } = guide;
