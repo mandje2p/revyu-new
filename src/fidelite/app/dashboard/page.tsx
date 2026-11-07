@@ -2,6 +2,7 @@
 
 import { eventLabel } from "@/lib/purchases";
 import { useState } from "react";
+import Link from "next/link";
 import { motion } from "motion/react";
 import { CircleCheck, Gift, Store, UserPlus, Users, WalletCards } from "lucide-react";
 import { useDashboard } from "@/components/sites/dashboard/store";
@@ -200,14 +201,20 @@ export default function DashboardPage() {
             {ranking.length ? (
               <div className="flex flex-col gap-[6px]">
                 {ranking.map(({ m, n }, i) => (
-                  <div key={m.id} className="flex items-center gap-[10px] rounded-[12px] bg-card2 px-[10px] py-[7px]">
+                  // Opens the customer's sheet on the Clients page.
+                  <Link
+                    key={m.id}
+                    href={`/dashboard/customers?client=${encodeURIComponent(m.id)}`}
+                    title={`Voir la fiche de ${m.name}`}
+                    className="flex items-center gap-[10px] rounded-[12px] bg-card2 px-[10px] py-[7px] transition-colors hover:bg-tile"
+                  >
                     <span className="w-[16px] text-center font-heading text-[14px] text-ink/50">{i + 1}</span>
                     <Avatar initials={m.initials} size={30} />
                     <span className="flex-1 text-[13.5px] font-semibold">{m.name}</span>
                     <span className="text-[12.5px] text-ink/60">
                       {n} visite{n > 1 ? "s" : ""}
                     </span>
-                  </div>
+                  </Link>
                 ))}
               </div>
             ) : (
