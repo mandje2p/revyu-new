@@ -167,7 +167,7 @@ export default function DashboardPage() {
                   <div key={`${range}-${i}`} className="group relative flex h-full flex-1 items-end justify-center">
                     {/* The current period is the one that matters: full bordeaux, the earlier ones lighter. */}
                     <motion.div
-                      className={cn("w-full max-w-[40px] rounded-t-[6px]", i === counts.length - 1 ? "bg-bordeaux" : "bg-bordeaux/35")}
+                      className={cn("w-full max-w-[40px] rounded-t-[6px]", i === counts.length - 1 ? "bg-bordeaux" : "bg-bordeaux/20")}
                       initial={{ height: 0 }}
                       animate={{ height: n ? `${(n / max) * 100}%` : 2 }}
                       transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1], delay: i * 0.015 }}
