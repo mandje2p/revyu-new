@@ -226,6 +226,21 @@ TABLES.push(`CREATE TABLE IF NOT EXISTS fidelite_wallet_passes (
     INDEX idx_fidelite_passes_org (org_id)
   )`);
 
+// Accès « serveur » de Nina Fidélité (QR code personnel) : seules les empreintes des secrets sont gardées.
+TABLES.push(`CREATE TABLE IF NOT EXISTS fidelite_staff (
+    id VARCHAR(40) PRIMARY KEY,
+    org_id CHAR(36) NOT NULL,
+    name VARCHAR(60) NOT NULL,
+    code_hash CHAR(64) NULL,
+    code_expires BIGINT NULL,
+    session_hash CHAR(64) NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_fidelite_staff_org (org_id),
+    INDEX idx_fidelite_staff_code (code_hash),
+    INDEX idx_fidelite_staff_session (session_hash),
+    FOREIGN KEY (org_id) REFERENCES orgs(id) ON DELETE CASCADE
+  )`);
+
 export async function ensureSchema(): Promise<void> {
   // Une seule requête de lecture : on ne modifie la base que si quelque chose manque.
   const existing = (await query(

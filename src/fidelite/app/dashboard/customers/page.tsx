@@ -284,7 +284,10 @@ export default function CustomersPage() {
                     {label.title}
                     {label.detail && <span className={cn("ml-[6px]", label.detail.startsWith("−") ? "text-bordeaux" : "text-olive-dark")}>{label.detail}</span>}
                   </span>
-                  <span className="text-[11.5px] text-ink/60">{formatDate(new Date(e.at))}</span>
+                  <span className="text-[11.5px] text-ink/60">
+                    {e.by ? `${e.by} · ` : ""}
+                    {formatDate(new Date(e.at))}
+                  </span>
                 </div>
                 );
               })}

@@ -155,6 +155,8 @@ export type ActivityEvent = {
   discount?: number;
   /** Réduction programmes: a one-time voucher (%), earned ("bonus") or used ("reward"). */
   voucher?: number;
+  /** First name of the waiter who recorded it (personal QR code). */
+  by?: string;
 };
 /** A gift of a Points programme, exchanged for `cost` points. */
 export type PointReward = { id: string; name: string; cost: number };
@@ -294,7 +296,7 @@ type Store = Data & {
 const StoreContext = createContext<Store | null>(null);
 
 // Pages a customer opens without the dashboard password: they never load the shop's data.
-const PUBLIC_PAGE = /^\/(rejoindre|connexion)(\/|$)/;
+const PUBLIC_PAGE = /^\/(rejoindre|connexion|serveur)(\/|$)/;
 // Nouvelles inscriptions et changements des autres appareils : toutes les 30 s (chaque appel interroge MySQL).
 const POLL_MS = 30_000;
 

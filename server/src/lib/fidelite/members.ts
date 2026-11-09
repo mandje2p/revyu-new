@@ -37,6 +37,8 @@ export type ActivityEvent = {
   discount?: number;
   /** Réduction : bon de réduction unique (%), gagné ("bonus") ou utilisé ("reward"). */
   voucher?: number;
+  /** Prénom du serveur qui a enregistré ce passage (QR code serveur). */
+  by?: string;
 };
 /** Étape « Statut VIP » de l'assistant (même forme que dans le navigateur). */
 export type VipSettings = {

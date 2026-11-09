@@ -2,6 +2,7 @@ import { Router, type Request, type Response } from "express";
 import { accessOf, type FideliteAccess } from "../lib/fidelite/access.js";
 import { balanceOf, buildMember, cardOf, cashbackReferral, discountReferral, memberCode, pointsReferral, type FideliteData, type Member } from "../lib/fidelite/members.js";
 import { orgOfRef, readDoc, readOrCreateDoc, tooMany, updateDoc, writeDoc } from "../lib/fidelite/store.js";
+import { applyScan, cardView, createStaff, endStaffSession, findByCode, listStaff, redeemStaffCode, removeStaff, renewStaffCode, ScanRefused, staffOfToken, type ScanAction, type StaffAccess } from "../lib/fidelite/staff.js";
 import { buildPass, findPass, lastModified, notifyChanges, publicOrigin, register, rememberFingerprint, unregister, updatedSerials, walletReady } from "../lib/fidelite/wallet.js";
 
 // API de Nina Fidélité, sous /api/fidelite. Reprend les routes du projet d'origine :
@@ -63,6 +64,141 @@ router.put("/fidelite/data", async (req, res) => {
     await notifyChanges(access.orgId, saved.data).catch((error) => console.error("❌ fidelite wallet push:", error));
   } catch (error) {
     fail(res, "PUT data", error);
+  }
+});
+
+// ---- Accès serveurs (QR code) ----
+
+router.get("/fidelite/staff", async (req, res) => {
+  try {
+    const access = await session(req, res);
+    if (!access) return;
+    res.json({ staff: await listStaff(access.orgId) });
+  } catch (error) {
+    fail(res, "GET staff", error);
+  }
+});
+
+router.post("/fidelite/staff", async (req, res) => {
+  try {
+    const access = await session(req, res);
+    if (!access) return;
+    const name = clean((req.body as { name?: unknown } | undefined)?.name, 40);
+    if (!name) return res.status(400).json({ error: "Indiquez le prénom du serveur." });
+    const created = await createStaff(access.orgId, name);
+    if (!created) return res.status(409).json({ error: "Nombre maximum de serveurs atteint." });
+    res.json(created);
+  } catch (error) {
+    fail(res, "POST staff", error);
+  }
+});
+
+router.post("/fidelite/staff/:id/code", async (req, res) => {
+  try {
+    const access = await session(req, res);
+    if (!access) return;
+    const renewed = await renewStaffCode(access.orgId, req.params.id);
+    if (!renewed) return res.status(404).json({ error: "Serveur introuvable." });
+    res.json(renewed);
+  } catch (error) {
+    fail(res, "POST staff code", error);
+  }
+});
+
+router.delete("/fidelite/staff/:id", async (req, res) => {
+  try {
+    const access = await session(req, res);
+    if (!access) return;
+    if (!(await removeStaff(access.orgId, req.params.id))) return res.status(404).json({ error: "Serveur introuvable." });
+    res.status(204).end();
+  } catch (error) {
+    fail(res, "DELETE staff", error);
+  }
+});
+
+/** Téléphone d'un serveur : son jeton, jamais une session Nina ; 402 quand l'essai du compte est terminé. */
+async function staffSession(req: Request, res: Response): Promise<StaffAccess | null> {
+  const staff = await staffOfToken(req.headers.authorization?.split(" ")[1]);
+  if (!staff) {
+    res.status(401).json({ error: "Connexion requise" });
+    return null;
+  }
+  if (staff.blocked) {
+    res.status(402).json({ error: "Version d'essai expirée" });
+    return null;
+  }
+  return staff;
+}
+
+router.post("/fidelite/serveur/connexion", async (req, res) => {
+  try {
+    if (tooMany(`staff-login:${clientIp(req)}`, 20, 15 * 60_000)) return res.status(429).json({ error: "Trop de tentatives. Réessayez plus tard." });
+    const code = clean((req.body as { code?: unknown } | undefined)?.code, 80);
+    const token = code ? await redeemStaffCode(code) : null;
+    if (!token) return res.status(401).json({ error: "Ce QR code a expiré ou a déjà servi. Demandez-en un nouveau au responsable." });
+    res.json({ token });
+  } catch (error) {
+    fail(res, "serveur connexion", error);
+  }
+});
+
+router.get("/fidelite/serveur/moi", async (req, res) => {
+  try {
+    const staff = await staffSession(req, res);
+    if (!staff) return;
+    const { data } = await readDoc(staff.orgId);
+    res.json({ name: staff.name, business: data?.businesses?.[0]?.name ?? "" });
+  } catch (error) {
+    fail(res, "serveur moi", error);
+  }
+});
+
+router.post("/fidelite/serveur/deconnexion", async (req, res) => {
+  try {
+    const staff = await staffSession(req, res);
+    if (!staff) return;
+    await endStaffSession(staff.id);
+    res.status(204).end();
+  } catch (error) {
+    fail(res, "serveur deconnexion", error);
+  }
+});
+
+router.post("/fidelite/serveur/client", async (req, res) => {
+  try {
+    const staff = await staffSession(req, res);
+    if (!staff) return;
+    if (tooMany(`staff-find:${staff.id}`, 120, 60_000)) return res.status(429).json({ error: "Trop de recherches. Patientez un instant." });
+    const { data } = await readDoc(staff.orgId);
+    const member = data ? findByCode(data, clean((req.body as { code?: unknown } | undefined)?.code, 20)) : null;
+    const card = data && member ? cardView(data, member) : null;
+    if (!card) return res.status(404).json({ error: "Aucun client avec ce code." });
+    res.json({ card });
+  } catch (error) {
+    fail(res, "serveur client", error);
+  }
+});
+
+router.post("/fidelite/serveur/action", async (req, res) => {
+  try {
+    const staff = await staffSession(req, res);
+    if (!staff) return;
+    const body = (req.body ?? {}) as { memberId?: unknown; action?: ScanAction };
+    if (typeof body.memberId !== "string" || !body.action || typeof body.action !== "object") return res.status(400).json({ error: "Données invalides" });
+    const memberId = body.memberId;
+    const action = body.action;
+    let message = "";
+    const saved = await updateDoc(staff.orgId, (d) => {
+      const result = applyScan(d, memberId, action, staff.name);
+      message = result.message;
+      return result.data;
+    });
+    const member = saved.data?.members?.find((m) => m.id === memberId);
+    res.json({ message, card: saved.data && member ? cardView(saved.data, member) : null });
+    await notifyChanges(staff.orgId, saved.data).catch((error) => console.error("❌ fidelite wallet push:", error));
+  } catch (error) {
+    if (error instanceof ScanRefused) return res.status(409).json({ error: error.message });
+    fail(res, "serveur action", error);
   }
 });
 

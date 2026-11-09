@@ -6,6 +6,7 @@ import { formatDate, useDashboard } from "@/components/sites/dashboard/store";
 import { ActionRow, Badge, PageHeader, Panel, PanelTitle, StatTile, WhiteButton } from "@/components/sites/dashboard/ui";
 import { cn } from "@/lib/utils";
 import { publicUrl } from "@/lib/base-path";
+import { StaffAccess } from "@/components/sites/dashboard/staff-access";
 
 // "Gérer le staff": team list, the selected person's card, and what you can do with their access.
 
@@ -28,6 +29,7 @@ export default function StaffPage() {
           </WhiteButton>
         }
       />
+      <StaffAccess />
       <div className="grid flex-1 grid-cols-1 gap-[12px] lg:grid-cols-[594fr_472fr_352fr]">
         <Panel className="flex min-h-[360px] flex-col">
           <PanelTitle eyebrow="Équipe" title="Membres du staff" size="lg" badge={<Badge>{team.length} membre{team.length > 1 ? "s" : ""}</Badge>} />
