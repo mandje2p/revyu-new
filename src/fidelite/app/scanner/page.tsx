@@ -29,11 +29,14 @@ export default function ScannerPage() {
 
 function Scanner({ selected }: { selected: Program }) {
   const store = useDashboard();
-  const { programs, countFor, card, addEvent, hydrated, members: allMembers, showToast } = store;
+  const { programs, countFor, card, addEvent, attachMember, hydrated, members: allMembers, showToast } = store;
   const [programId, setProgramId] = useState(selected.id);
   const [code, setCode] = useState("");
   const [memberId, setMemberId] = useState<string | null>(null);
   const [notFound, setNotFound] = useState(false);
+  // A customer whose card was deleted: found by their code, offered to join the current card.
+  const [orphanId, setOrphanId] = useState<string | null>(null);
+  const orphan = allMembers.find((m) => m.id === orphanId) ?? null;
 
   const program = programs.find((p) => p.id === programId) ?? selected;
   const members = programMembers(store, program.id);
@@ -41,12 +44,16 @@ function Scanner({ selected }: { selected: Program }) {
   const memberCard = member ? card(member.id) : { stamps: 0, goal: program.stampsGoal, full: false };
   const filled = memberCard.stamps;
 
+  // Searches every customer, not only the selected card's: a code may belong to another card, or to a deleted one.
   const find = (value: string) => {
     const wanted = value.trim().toLowerCase();
-    const found = members.find((m) => memberCode(m).toLowerCase() === wanted);
-    setMemberId(found?.id ?? null);
+    const found = allMembers.find((m) => memberCode(m).toLowerCase() === wanted);
+    const cardOfFound = found ? programs.find((p) => p.id === (found.programId ?? "p1")) : undefined;
+    setOrphanId(found && !cardOfFound ? found.id : null);
+    setMemberId(cardOfFound ? found!.id : null);
     setNotFound(!found);
-    return found;
+    if (cardOfFound && cardOfFound.id !== program.id) setProgramId(cardOfFound.id);
+    return cardOfFound ? found : undefined;
   };
 
   const lookup = (e: FormEvent) => {
@@ -54,18 +61,9 @@ function Scanner({ selected }: { selected: Program }) {
     find(code);
   };
 
-  // A scanned card may belong to another programme: switch to it.
   const scanned = (value: string) => {
     const text = value.toUpperCase();
     setCode(text);
-    const owner = allMembers.find((m) => memberCode(m) === text);
-    if (owner && (owner.programId ?? "p1") !== program.id && programs.some((p) => p.id === (owner.programId ?? "p1"))) {
-      setProgramId(owner.programId ?? "p1");
-      setMemberId(owner.id);
-      setNotFound(false);
-      showToast(`${owner.name} trouvé`);
-      return;
-    }
     const found = find(text);
     if (found) showToast(`${found.name} trouvé`);
   };
@@ -124,8 +122,25 @@ function Scanner({ selected }: { selected: Program }) {
                 <Search className="size-[17px]" /> Trouver
               </button>
             </div>
-            {notFound && <p className="mt-[8px] text-[13px] font-semibold text-bordeaux">Aucun client avec ce code dans ce programme.</p>}
+            {notFound && <p className="mt-[8px] text-[13px] font-semibold text-bordeaux">Aucun client avec ce code.</p>}
           </form>
+
+          {orphan && (
+            <section className="mt-[12px] rounded-[20px] bg-panel p-[14px]">
+              <p className="font-heading text-[22px]">{orphan.name}</p>
+              <p className="mt-[2px] text-[13.5px] text-ink/70">Sa carte de fidélité a été supprimée. Rattachez ce client à « {program.name} » pour continuer.</p>
+              <button
+                onClick={() => {
+                  attachMember(orphan.id, program.id);
+                  setMemberId(orphan.id);
+                  setOrphanId(null);
+                }}
+                className="mt-[12px] flex h-[48px] w-full items-center justify-center rounded-[14px] bg-bordeaux text-[15px] font-semibold text-cream"
+              >
+                Rattacher à « {program.name} »
+              </button>
+            </section>
+          )}
 
           <p className="mt-[16px] mb-[6px] text-[11px] font-bold tracking-[0.12em] text-ink/50 uppercase">Ou choisissez le client</p>
           <div className="flex flex-col gap-[6px]">
