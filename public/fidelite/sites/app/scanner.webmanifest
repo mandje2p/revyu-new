@@ -1,0 +1,18 @@
+{
+  "id": "/fidelite/scanner",
+  "name": "Nina Scanner",
+  "short_name": "Nina Scanner",
+  "description": "Le scanner du comptoir : tampons, achats et récompenses des cartes de fidélité Nina.",
+  "lang": "fr",
+  "start_url": "/fidelite/scanner",
+  "scope": "/fidelite/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fbf4eb",
+  "theme_color": "#fbf4eb",
+  "icons": [
+    { "src": "/fidelite/sites/app/icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/fidelite/sites/app/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/fidelite/sites/app/icone-masquable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
