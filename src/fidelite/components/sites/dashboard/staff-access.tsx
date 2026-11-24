@@ -1,15 +1,16 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { Plus, QrCode, Trash2, X } from "lucide-react";
+import { Copy, Link2, Plus, QrCode, Share2, Trash2, X } from "lucide-react";
 import { RealQr } from "./qr-mock";
 import { useDashboard } from "./store";
 import { Badge, Panel, PanelTitle } from "./ui";
 import { apiFetch } from "@/lib/api";
 import { publicUrl } from "@/lib/base-path";
 
-type Staff = { id: string; name: string; connected: boolean; createdAt: string };
+type Staff = { id: string; name: string; email: string | null; connected: boolean; createdAt: string };
 type Shown = { name: string; code: string; expires: number };
+type Invite = { name: string; link: string };
 
 /** Waiters: a personal QR code opens a scanner-only access on their phone, no account or password. */
 export function StaffAccess() {
@@ -17,6 +18,7 @@ export function StaffAccess() {
   const [staff, setStaff] = useState<Staff[] | null>(null);
   const [name, setName] = useState("");
   const [shown, setShown] = useState<Shown | null>(null);
+  const [invite, setInvite] = useState<Invite | null>(null);
 
   const load = async () => {
     const res = await apiFetch("/staff");
@@ -44,6 +46,13 @@ export function StaffAccess() {
     void load();
   };
 
+  const sendInvite = async (s: Staff) => {
+    const res = await apiFetch(`/staff/${s.id}/invitation`, { method: "POST" });
+    if (!res.ok) return showToast("Lien impossible à créer");
+    const { code } = (await res.json()) as { code: string };
+    setInvite({ name: s.name, link: publicUrl(`/serveur#invitation=${code}`) });
+  };
+
   const remove = async (s: Staff) => {
     if (!window.confirm(`Retirer l’accès de ${s.name} ? Son téléphone sera déconnecté.`)) return;
     const res = await apiFetch(`/staff/${s.id}`, { method: "DELETE" });
@@ -55,7 +64,7 @@ export function StaffAccess() {
     <Panel className="mb-[12px]">
       <PanelTitle eyebrow="Serveurs" title="Accès par QR code" size="lg" badge={<Badge>Scanner seulement</Badge>} />
       <p className="mb-[12px] max-w-[620px] text-[13px] text-ink/60">
-        Chaque serveur scanne son QR code et accède au scanner, sans compte ni mot de passe. Il ne voit ni le tableau de bord, ni les statistiques, ni les e-mails des clients.
+        Chaque serveur accède au scanner avec son QR code, ou avec l’e-mail et le mot de passe qu’il choisit grâce à son lien d’invitation. Il ne voit ni le tableau de bord, ni les statistiques, ni les e-mails des clients.
       </p>
       <form onSubmit={add} className="flex max-w-[420px] gap-[8px]">
         <input
@@ -78,8 +87,14 @@ export function StaffAccess() {
             <li key={s.id} className="flex items-center gap-[8px] rounded-[14px] bg-card2 p-[10px]">
               <span className="min-w-0 flex-1 pl-[4px]">
                 <span className="block truncate text-[14px] font-semibold">{s.name}</span>
-                <span className="block text-[12px] text-ink/60">{s.connected ? "Téléphone connecté" : "Pas encore connecté"}</span>
+                <span className="block truncate text-[12px] text-ink/60">
+                  {s.connected ? "Téléphone connecté" : "Pas encore connecté"}
+                  {s.email ? ` · ${s.email}` : ""}
+                </span>
               </span>
+              <button onClick={() => void sendInvite(s)} className="flex h-[36px] items-center gap-[6px] rounded-[10px] bg-panel px-[10px] text-[13px] font-semibold hover:bg-tile">
+                <Link2 className="size-[15px]" /> Inviter
+              </button>
               <button onClick={() => void renew(s)} className="flex h-[36px] items-center gap-[6px] rounded-[10px] bg-panel px-[10px] text-[13px] font-semibold hover:bg-tile">
                 <QrCode className="size-[15px]" /> QR code
               </button>
@@ -92,6 +107,7 @@ export function StaffAccess() {
       )}
 
       {shown && <CodeDialog shown={shown} onClose={() => setShown(null)} />}
+      {invite && <InviteDialog invite={invite} onClose={() => setInvite(null)} />}
     </Panel>
   );
 }
@@ -122,6 +138,48 @@ function CodeDialog({ shown, onClose }: { shown: Shown; onClose: () => void }) {
         ) : (
           <p className="mt-[16px] text-[14px] text-ink/70">Ce QR code a expiré. Créez-en un nouveau depuis la liste.</p>
         )}
+      </div>
+    </div>
+  );
+}
+
+function InviteDialog({ invite, onClose }: { invite: Invite; onClose: () => void }) {
+  const { showToast } = useDashboard();
+  const canShare = typeof navigator !== "undefined" && "share" in navigator;
+  const message = `Votre accès au scanner Nina : ouvrez ce lien et choisissez votre mot de passe (valable 24 h).\n${invite.link}`;
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(invite.link);
+      showToast("Lien copié");
+    } catch {
+      showToast("Copie bloquée : sélectionnez le lien");
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-[16px] backdrop-blur-[2px]" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div role="dialog" aria-modal="true" aria-label={`Inviter ${invite.name}`} className="relative w-full max-w-[420px] rounded-[24px] bg-panel p-[24px] text-ink shadow-2xl">
+        <button onClick={onClose} aria-label="Fermer" className="absolute top-[12px] right-[12px] flex size-[36px] items-center justify-center rounded-full hover:bg-tile">
+          <X className="size-[16px]" />
+        </button>
+        <h2 className="pr-[32px] font-heading text-[24px] leading-[28px]">Inviter {invite.name}</h2>
+        <p className="mt-[8px] text-[14px] text-ink/70">
+          Envoyez-lui ce lien par message. Il y choisit son e-mail et son mot de passe, puis se connecte au scanner sur n’importe quel téléphone.
+        </p>
+        <p className="mt-[14px] rounded-[12px] bg-card2 px-[12px] py-[10px] font-mono text-[12.5px] break-all select-all">{invite.link}</p>
+        <div className="mt-[12px] grid grid-cols-2 gap-[8px]">
+          <button onClick={() => void copy()} className="flex h-[44px] items-center justify-center gap-[6px] rounded-[12px] bg-card2 text-[14px] font-semibold hover:bg-tile">
+            <Copy className="size-[15px]" /> Copier le lien
+          </button>
+          <button
+            disabled={!canShare}
+            onClick={() => void navigator.share({ title: "Accès au scanner Nina", text: message }).catch(() => undefined)}
+            className="flex h-[44px] items-center justify-center gap-[6px] rounded-[12px] bg-bordeaux text-[14px] font-semibold text-cream disabled:opacity-40"
+          >
+            <Share2 className="size-[15px]" /> Partager
+          </button>
+        </div>
+        <p className="mt-[12px] text-[12.5px] text-ink/55">Valable 24 h et une seule fois. Il sert aussi à choisir un nouveau mot de passe en cas d’oubli.</p>
       </div>
     </div>
   );

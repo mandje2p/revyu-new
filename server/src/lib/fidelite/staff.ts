@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from "crypto";
+import bcrypt from "bcryptjs";
 import { query, queryOne, type SqlWriteResult } from "../db.js";
 import { isAccessBlocked } from "./access.js";
 import {
@@ -21,27 +22,39 @@ import {
   type Program,
 } from "./members.js";
 
-// Accès « serveur » : un QR code personnel, valable une fois, ouvre un scanner limité sur le téléphone
-// du serveur. Le jeton de ce téléphone ne sert qu'aux routes /fidelite/serveur/* : ce n'est pas une
-// session Nina, il ne donne ni le tableau de bord ni le document du compte.
+// Accès « serveur » : un QR code personnel (10 min), ou un lien d'invitation (24 h) où le serveur choisit
+// son e-mail et son mot de passe, ouvre un scanner limité sur son téléphone. Le jeton de ce téléphone ne
+// sert qu'aux routes /fidelite/serveur/* : ce n'est pas une session Nina, il ne donne ni le tableau de
+// bord ni le document du compte.
 // Les règles des scans sont celles du navigateur (lib/purchases.ts, lib/referral.ts, lib/vip.ts).
 
 export const STAFF_CODE_TTL_MS = 10 * 60_000;
+export const STAFF_INVITE_TTL_MS = 24 * 60 * 60_000;
 const MAX_STAFF = 50;
 
 const sha256 = (value: string) => createHash("sha256").update(value).digest("hex");
 const secret = () => randomBytes(32).toString("hex");
 
-type StaffRow = { id: string; org_id: string; name: string; code_expires: number | null; session_hash: string | null; created_at: Date | string };
+type StaffRow = { id: string; org_id: string; name: string; email: string | null; sessions: number; created_at: Date | string };
 
-const publicStaff = (row: StaffRow) => ({ id: row.id, name: row.name, connected: Boolean(row.session_hash), createdAt: new Date(row.created_at).toISOString() });
+const publicStaff = (row: StaffRow) => ({
+  id: row.id,
+  name: row.name,
+  email: row.email,
+  connected: Number(row.sessions) > 0,
+  createdAt: new Date(row.created_at).toISOString(),
+});
 
 export async function listStaff(orgId: string) {
-  const rows = (await query("SELECT id, org_id, name, code_expires, session_hash, created_at FROM fidelite_staff WHERE org_id = ? ORDER BY created_at", [orgId])) as StaffRow[];
+  const rows = (await query(
+    `SELECT s.id, s.org_id, s.name, s.email, s.created_at, (SELECT COUNT(*) FROM fidelite_staff_sessions x WHERE x.staff_id = s.id) AS sessions
+       FROM fidelite_staff s WHERE s.org_id = ? ORDER BY s.created_at`,
+    [orgId],
+  )) as StaffRow[];
   return rows.map(publicStaff);
 }
 
-/** Crée un serveur et son premier code ; null quand le compte a atteint la limite. */
+/** Crée un serveur et son premier QR code ; null quand le compte a atteint la limite. */
 export async function createStaff(orgId: string, name: string) {
   const count = (await queryOne("SELECT COUNT(*) AS n FROM fidelite_staff WHERE org_id = ?", [orgId])) as { n: number };
   if (Number(count.n) >= MAX_STAFF) return null;
@@ -52,11 +65,21 @@ export async function createStaff(orgId: string, name: string) {
   return { id, name, connected: false, code, expires };
 }
 
-/** Nouveau code : l'ancien code et le téléphone déjà connecté ne fonctionnent plus. */
+/** Nouveau QR code (10 min) : l'ancien ne fonctionne plus, et les téléphones déjà connectés sont déconnectés. */
 export async function renewStaffCode(orgId: string, id: string) {
   const code = secret();
   const expires = Date.now() + STAFF_CODE_TTL_MS;
-  const result = await query<SqlWriteResult>("UPDATE fidelite_staff SET code_hash = ?, code_expires = ?, session_hash = NULL WHERE id = ? AND org_id = ?", [sha256(code), expires, id, orgId]);
+  const result = await query<SqlWriteResult>("UPDATE fidelite_staff SET code_hash = ?, code_expires = ? WHERE id = ? AND org_id = ?", [sha256(code), expires, id, orgId]);
+  if (result.affectedRows !== 1) return null;
+  await query("DELETE FROM fidelite_staff_sessions WHERE staff_id = ?", [id]);
+  return { code, expires };
+}
+
+/** Lien d'invitation (24 h) : le serveur y choisit son e-mail et son mot de passe, ou en change. */
+export async function inviteStaff(orgId: string, id: string) {
+  const code = secret();
+  const expires = Date.now() + STAFF_INVITE_TTL_MS;
+  const result = await query<SqlWriteResult>("UPDATE fidelite_staff SET invite_hash = ?, invite_expires = ? WHERE id = ? AND org_id = ?", [sha256(code), expires, id, orgId]);
   return result.affectedRows === 1 ? { code, expires } : null;
 }
 
@@ -65,30 +88,72 @@ export async function removeStaff(orgId: string, id: string) {
   return result.affectedRows === 1;
 }
 
-/** Échange un code valable contre le jeton du téléphone. Une seule requête : un code ne peut servir qu'une fois. */
-export async function redeemStaffCode(code: string) {
+async function openSession(staffId: string) {
   const token = secret();
-  const tokenHash = sha256(token);
-  const result = await query<SqlWriteResult>(
-    "UPDATE fidelite_staff SET session_hash = ?, code_hash = NULL, code_expires = NULL WHERE code_hash = ? AND code_expires > ?",
-    [tokenHash, sha256(code), Date.now()],
-  );
-  return result.affectedRows === 1 ? token : null;
+  await query("INSERT INTO fidelite_staff_sessions (token_hash, staff_id) VALUES (?, ?)", [sha256(token), staffId]);
+  return token;
 }
 
-export type StaffAccess = { id: string; orgId: string; name: string; blocked: boolean };
+/** Échange un QR code valable contre le jeton du téléphone. Une seule requête : un code ne peut servir qu'une fois. */
+export async function redeemStaffCode(code: string) {
+  const row = (await queryOne("SELECT id FROM fidelite_staff WHERE code_hash = ? AND code_expires > ?", [sha256(code), Date.now()])) as { id: string } | null;
+  if (!row) return null;
+  const result = await query<SqlWriteResult>("UPDATE fidelite_staff SET code_hash = NULL, code_expires = NULL WHERE id = ? AND code_hash = ?", [row.id, sha256(code)]);
+  return result.affectedRows === 1 ? openSession(row.id) : null;
+}
+
+/** Ce que montre une invitation encore valable (sans la consommer). */
+export async function invitationOf(code: string) {
+  const row = (await queryOne("SELECT id, org_id, name, email FROM fidelite_staff WHERE invite_hash = ? AND invite_expires > ?", [sha256(code), Date.now()])) as {
+    id: string;
+    org_id: string;
+    name: string;
+    email: string | null;
+  } | null;
+  return row;
+}
+
+export type InvitationResult = { token: string } | { error: string };
+
+/** Le serveur accepte l'invitation : e-mail et mot de passe enregistrés, invitation consommée, téléphone connecté. */
+export async function acceptInvitation(code: string, email: string, password: string): Promise<InvitationResult> {
+  const row = await invitationOf(code);
+  if (!row) return { error: "Ce lien a expiré ou a déjà servi. Demandez-en un nouveau au responsable." };
+  const taken = (await queryOne("SELECT id FROM fidelite_staff WHERE email = ? AND id <> ?", [email, row.id])) as { id: string } | null;
+  if (taken) return { error: "Cette adresse e-mail est déjà utilisée par un autre accès serveur." };
+  const hash = await bcrypt.hash(password, 10);
+  const result = await query<SqlWriteResult>(
+    "UPDATE fidelite_staff SET email = ?, password_hash = ?, invite_hash = NULL, invite_expires = NULL WHERE id = ? AND invite_hash = ?",
+    [email, hash, row.id, sha256(code)],
+  );
+  if (result.affectedRows !== 1) return { error: "Ce lien a expiré ou a déjà servi. Demandez-en un nouveau au responsable." };
+  return { token: await openSession(row.id) };
+}
+
+/** Connexion d'un serveur avec son e-mail et son mot de passe ; null quand ils ne correspondent pas. */
+export async function staffLogin(email: string, password: string) {
+  const row = (await queryOne("SELECT id, password_hash FROM fidelite_staff WHERE email = ?", [email])) as { id: string; password_hash: string | null } | null;
+  if (!row?.password_hash || !(await bcrypt.compare(password, row.password_hash))) return null;
+  return openSession(row.id);
+}
+
+export type StaffAccess = { id: string; orgId: string; name: string; blocked: boolean; tokenHash: string };
 
 export async function staffOfToken(token: string | null | undefined): Promise<StaffAccess | null> {
   if (!token) return null;
-  const row = (await queryOne("SELECT id, org_id, name FROM fidelite_staff WHERE session_hash = ?", [sha256(token)])) as Pick<StaffRow, "id" | "org_id" | "name"> | null;
+  const tokenHash = sha256(token);
+  const row = (await queryOne(
+    "SELECT s.id, s.org_id, s.name FROM fidelite_staff_sessions x JOIN fidelite_staff s ON s.id = x.staff_id WHERE x.token_hash = ?",
+    [tokenHash],
+  )) as { id: string; org_id: string; name: string } | null;
   if (!row) return null;
   const billing = (await queryOne("SELECT subscription_status, current_period_end FROM org_billing_subscriptions WHERE org_id = ?", [row.org_id])) as Parameters<typeof isAccessBlocked>[0];
-  return { id: row.id, orgId: row.org_id, name: row.name, blocked: isAccessBlocked(billing) };
+  return { id: row.id, orgId: row.org_id, name: row.name, blocked: isAccessBlocked(billing), tokenHash };
 }
 
-/** Le téléphone du serveur se déconnecte : son jeton ne vaut plus rien. */
-export async function endStaffSession(id: string) {
-  await query("UPDATE fidelite_staff SET session_hash = NULL WHERE id = ?", [id]);
+/** Ce téléphone se déconnecte : son jeton ne vaut plus rien, les autres téléphones du serveur restent connectés. */
+export async function endStaffSession(tokenHash: string) {
+  await query("DELETE FROM fidelite_staff_sessions WHERE token_hash = ?", [tokenHash]);
 }
 
 // ---- Scans ----

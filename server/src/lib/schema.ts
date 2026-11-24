@@ -226,19 +226,31 @@ TABLES.push(`CREATE TABLE IF NOT EXISTS fidelite_wallet_passes (
     INDEX idx_fidelite_passes_org (org_id)
   )`);
 
-// Accès « serveur » de Nina Fidélité (QR code personnel) : seules les empreintes des secrets sont gardées.
+// Accès « serveur » de Nina Fidélité (QR code, lien d'invitation, e-mail et mot de passe) :
+// seules les empreintes des secrets sont gardées ; un serveur peut être connecté sur plusieurs téléphones.
 TABLES.push(`CREATE TABLE IF NOT EXISTS fidelite_staff (
     id VARCHAR(40) PRIMARY KEY,
     org_id CHAR(36) NOT NULL,
     name VARCHAR(60) NOT NULL,
+    email VARCHAR(120) NULL UNIQUE,
+    password_hash VARCHAR(100) NULL,
     code_hash CHAR(64) NULL,
     code_expires BIGINT NULL,
-    session_hash CHAR(64) NULL,
+    invite_hash CHAR(64) NULL,
+    invite_expires BIGINT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     INDEX idx_fidelite_staff_org (org_id),
     INDEX idx_fidelite_staff_code (code_hash),
-    INDEX idx_fidelite_staff_session (session_hash),
+    INDEX idx_fidelite_staff_invite (invite_hash),
     FOREIGN KEY (org_id) REFERENCES orgs(id) ON DELETE CASCADE
+  )`);
+
+TABLES.push(`CREATE TABLE IF NOT EXISTS fidelite_staff_sessions (
+    token_hash CHAR(64) PRIMARY KEY,
+    staff_id VARCHAR(40) NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_fidelite_staff_sessions_staff (staff_id),
+    FOREIGN KEY (staff_id) REFERENCES fidelite_staff(id) ON DELETE CASCADE
   )`);
 
 export async function ensureSchema(): Promise<void> {

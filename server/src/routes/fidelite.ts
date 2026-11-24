@@ -2,7 +2,7 @@ import { Router, type Request, type Response } from "express";
 import { accessOf, type FideliteAccess } from "../lib/fidelite/access.js";
 import { balanceOf, buildMember, cardOf, cashbackReferral, discountReferral, memberCode, pointsReferral, type FideliteData, type Member } from "../lib/fidelite/members.js";
 import { orgOfRef, readDoc, readOrCreateDoc, tooMany, updateDoc, writeDoc } from "../lib/fidelite/store.js";
-import { applyScan, cardView, createStaff, endStaffSession, findByCode, listStaff, redeemStaffCode, removeStaff, renewStaffCode, ScanRefused, staffOfToken, type ScanAction, type StaffAccess } from "../lib/fidelite/staff.js";
+import { acceptInvitation, applyScan, cardView, createStaff, endStaffSession, findByCode, invitationOf, inviteStaff, listStaff, redeemStaffCode, removeStaff, renewStaffCode, ScanRefused, staffLogin, staffOfToken, type ScanAction, type StaffAccess } from "../lib/fidelite/staff.js";
 import { buildPass, findPass, lastModified, notifyChanges, publicOrigin, register, rememberFingerprint, unregister, updatedSerials, walletReady } from "../lib/fidelite/wallet.js";
 
 // API de Nina Fidélité, sous /api/fidelite. Reprend les routes du projet d'origine :
@@ -105,6 +105,18 @@ router.post("/fidelite/staff/:id/code", async (req, res) => {
   }
 });
 
+router.post("/fidelite/staff/:id/invitation", async (req, res) => {
+  try {
+    const access = await session(req, res);
+    if (!access) return;
+    const invited = await inviteStaff(access.orgId, req.params.id);
+    if (!invited) return res.status(404).json({ error: "Serveur introuvable." });
+    res.json(invited);
+  } catch (error) {
+    fail(res, "POST staff invitation", error);
+  }
+});
+
 router.delete("/fidelite/staff/:id", async (req, res) => {
   try {
     const access = await session(req, res);
@@ -142,6 +154,51 @@ router.post("/fidelite/serveur/connexion", async (req, res) => {
   }
 });
 
+const validEmail = (email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+
+router.get("/fidelite/serveur/invitation", async (req, res) => {
+  try {
+    if (tooMany(`staff-invite:${clientIp(req)}`, 30, 15 * 60_000)) return res.status(429).json({ error: "Trop de tentatives. Réessayez plus tard." });
+    const row = await invitationOf(clean(req.query.code, 80));
+    if (!row) return res.status(404).json({ error: "Ce lien a expiré ou a déjà servi. Demandez-en un nouveau au responsable." });
+    const { data } = await readDoc(row.org_id);
+    res.json({ name: row.name, email: row.email ?? "", business: data?.businesses?.[0]?.name ?? "" });
+  } catch (error) {
+    fail(res, "serveur invitation", error);
+  }
+});
+
+router.post("/fidelite/serveur/invitation", async (req, res) => {
+  try {
+    if (tooMany(`staff-invite:${clientIp(req)}`, 30, 15 * 60_000)) return res.status(429).json({ error: "Trop de tentatives. Réessayez plus tard." });
+    const body = (req.body ?? {}) as { code?: unknown; email?: unknown; password?: unknown };
+    const email = clean(body.email, 120).toLowerCase();
+    const password = typeof body.password === "string" ? body.password : "";
+    if (!validEmail(email)) return res.status(400).json({ error: "Adresse e-mail invalide." });
+    if (password.length < 8 || password.length > 200) return res.status(400).json({ error: "Le mot de passe doit faire au moins 8 caractères." });
+    const result = await acceptInvitation(clean(body.code, 80), email, password);
+    if ("error" in result) return res.status(409).json(result);
+    res.json(result);
+  } catch (error) {
+    fail(res, "serveur invitation acceptée", error);
+  }
+});
+
+router.post("/fidelite/serveur/login", async (req, res) => {
+  try {
+    const body = (req.body ?? {}) as { email?: unknown; password?: unknown };
+    const email = clean(body.email, 120).toLowerCase();
+    if (tooMany(`staff-login:${clientIp(req)}`, 20, 15 * 60_000) || tooMany(`staff-login-email:${email}`, 10, 15 * 60_000)) {
+      return res.status(429).json({ error: "Trop de tentatives. Réessayez plus tard." });
+    }
+    const token = typeof body.password === "string" && email ? await staffLogin(email, body.password) : null;
+    if (!token) return res.status(401).json({ error: "E-mail ou mot de passe incorrect." });
+    res.json({ token });
+  } catch (error) {
+    fail(res, "serveur login", error);
+  }
+});
+
 router.get("/fidelite/serveur/moi", async (req, res) => {
   try {
     const staff = await staffSession(req, res);
@@ -157,7 +214,7 @@ router.post("/fidelite/serveur/deconnexion", async (req, res) => {
   try {
     const staff = await staffSession(req, res);
     if (!staff) return;
-    await endStaffSession(staff.id);
+    await endStaffSession(staff.tokenHash);
     res.status(204).end();
   } catch (error) {
     fail(res, "serveur deconnexion", error);

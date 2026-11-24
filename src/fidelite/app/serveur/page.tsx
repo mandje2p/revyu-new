@@ -48,45 +48,66 @@ const send = (path: string, token: string | null, body?: unknown) =>
     body: body === undefined ? undefined : JSON.stringify(body),
   });
 
+type Invitation = { code: string; name: string; business: string; email: string };
+
+const errorOf = async (res: Response | null, fallback: string) =>
+  res ? (((await res.json().catch(() => ({}))) as { error?: string }).error ?? fallback) : "Serveur injoignable. Vérifiez la connexion.";
+
 export default function StaffScannerPage() {
   const [token, setToken] = useState<string | null>(null);
   const [me, setMe] = useState<{ name: string; business: string } | null>(null);
-  const [status, setStatus] = useState<"loading" | "out" | "ready">("loading");
+  const [status, setStatus] = useState<"loading" | "out" | "invite" | "ready">("loading");
+  const [invitation, setInvitation] = useState<Invitation | null>(null);
   const [error, setError] = useState("");
   const started = useRef(false);
+
+  /** Opens the scanner with a phone token, or shows the sign-in when it no longer works. */
+  const enter = async (current: string | null) => {
+    if (!current) return setStatus("out");
+    const res = await send("moi", current).catch(() => null);
+    if (res?.status === 401) store(null);
+    if (!res?.ok) {
+      if (res?.status === 402) setError("L’accès de ce commerce est suspendu.");
+      return setStatus("out");
+    }
+    store(current);
+    setToken(current);
+    setMe((await res.json()) as { name: string; business: string });
+    setError("");
+    setStatus("ready");
+  };
 
   useEffect(() => {
     // A code only works once: React's double effect in development must not send it twice.
     if (started.current) return;
     started.current = true;
     void (async () => {
-      const code = new URLSearchParams(window.location.hash.slice(1)).get("code");
-      let current = stored();
-      if (code) {
-        // The code must not stay in the address bar or the history.
-        window.history.replaceState(null, "", window.location.pathname);
-        const res = await send("connexion", null, { code }).catch(() => null);
+      const hash = new URLSearchParams(window.location.hash.slice(1));
+      const code = hash.get("code");
+      const invite = hash.get("invitation");
+      // Codes must not stay in the address bar or the history.
+      if (code || invite) window.history.replaceState(null, "", window.location.pathname);
+      if (invite) {
+        const res = await fetch(apiUrl(`/serveur/invitation?code=${encodeURIComponent(invite)}`), { cache: "no-store" }).catch(() => null);
         if (res?.ok) {
-          current = ((await res.json()) as { token: string }).token;
-          store(current);
-        } else {
-          setError(res ? ((await res.json().catch(() => ({}))) as { error?: string }).error ?? "Connexion impossible." : "Serveur injoignable. Vérifiez la connexion.");
+          setInvitation({ code: invite, ...((await res.json()) as Omit<Invitation, "code">) });
+          return setStatus("invite");
         }
-      }
-      if (!current) return setStatus("out");
-      const res = await send("moi", current).catch(() => null);
-      if (res?.status === 401) store(null);
-      if (!res?.ok) {
-        if (res?.status === 402) setError("L’accès de ce commerce est suspendu.");
+        setError(await errorOf(res, "Lien invalide."));
         return setStatus("out");
       }
-      setToken(current);
-      setMe((await res.json()) as { name: string; business: string });
-      setStatus("ready");
+      let current = stored();
+      if (code) {
+        const res = await send("connexion", null, { code }).catch(() => null);
+        if (res?.ok) current = ((await res.json()) as { token: string }).token;
+        else setError(await errorOf(res, "Connexion impossible."));
+      }
+      await enter(current);
     })();
   }, []);
 
   const signOut = async () => {
+    if (!window.confirm("Se déconnecter de ce téléphone ? Pour revenir, il faudra votre e-mail et votre mot de passe, ou un nouveau QR code du responsable.")) return;
     await send("deconnexion", token, {}).catch(() => undefined);
     store(null);
     setToken(null);
@@ -114,14 +135,92 @@ export default function StaffScannerPage() {
       </header>
 
       {status === "ready" && token ? (
-        <Scanner token={token} onLost={() => void signOut()} />
+        <Scanner token={token} onLost={() => void enter(null)} />
+      ) : status === "invite" && invitation ? (
+        <InviteForm invitation={invitation} onDone={(t) => void enter(t)} />
       ) : status === "out" ? (
-        <section className="m-auto max-w-[320px] text-center">
-          <h1 className="font-heading text-[28px] leading-[32px]">Accès serveur</h1>
-          <p className="mt-[8px] text-[15px] text-ink/70">{error || "Demandez à votre responsable votre QR code personnel, puis scannez-le."}</p>
-        </section>
+        <SignIn error={error} onDone={(t) => void enter(t)} />
       ) : null}
     </main>
+  );
+}
+
+const field = "mt-[4px] h-[48px] w-full rounded-[14px] bg-card2 px-[12px] text-[16px] outline-none focus:ring-2 focus:ring-bordeaux/40";
+const submit = "mt-[16px] h-[52px] w-full rounded-[16px] bg-bordeaux text-[15px] font-semibold text-cream disabled:opacity-50";
+
+/** The invitation link: the waiter chooses their e-mail and password, then lands on the scanner. */
+function InviteForm({ invitation, onDone }: { invitation: Invitation; onDone: (token: string) => void }) {
+  const [email, setEmail] = useState(invitation.email);
+  const [password, setPassword] = useState("");
+  const [again, setAgain] = useState("");
+  const [problem, setProblem] = useState("");
+  const [busy, setBusy] = useState(false);
+  const save = async (e: FormEvent) => {
+    e.preventDefault();
+    if (password.length < 8) return setProblem("Le mot de passe doit faire au moins 8 caractères.");
+    if (password !== again) return setProblem("Les deux mots de passe sont différents.");
+    setBusy(true);
+    const res = await send("invitation", null, { code: invitation.code, email, password }).catch(() => null);
+    setBusy(false);
+    if (!res?.ok) return setProblem(await errorOf(res, "Enregistrement impossible."));
+    onDone(((await res.json()) as { token: string }).token);
+  };
+  return (
+    <form onSubmit={save} className="rounded-[24px] bg-panel p-[20px]">
+      <h1 className="font-heading text-[28px] leading-[32px]">Bienvenue {invitation.name}</h1>
+      <p className="mt-[6px] text-[14px] text-ink/70">Choisissez votre e-mail et votre mot de passe pour le scanner{invitation.business ? ` de ${invitation.business}` : ""}.</p>
+      <label className="mt-[16px] block text-[13px] text-ink/60">
+        E-mail
+        <input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={field} />
+      </label>
+      <label className="mt-[12px] block text-[13px] text-ink/60">
+        Mot de passe (8 caractères minimum)
+        <input type="password" required autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} className={field} />
+      </label>
+      <label className="mt-[12px] block text-[13px] text-ink/60">
+        Encore une fois
+        <input type="password" required autoComplete="new-password" value={again} onChange={(e) => setAgain(e.target.value)} className={field} />
+      </label>
+      {problem && <p className="mt-[10px] text-[13px] font-semibold text-bordeaux">{problem}</p>}
+      <button disabled={busy} className={submit}>
+        Accéder au scanner
+      </button>
+    </form>
+  );
+}
+
+/** A waiter's sign-in: e-mail and password, or their QR code. */
+function SignIn({ error, onDone }: { error: string; onDone: (token: string) => void }) {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [problem, setProblem] = useState(error);
+  const [busy, setBusy] = useState(false);
+  const login = async (e: FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    const res = await send("login", null, { email, password }).catch(() => null);
+    setBusy(false);
+    if (!res?.ok) return setProblem(await errorOf(res, "Connexion impossible."));
+    onDone(((await res.json()) as { token: string }).token);
+  };
+  return (
+    <form onSubmit={login} className="rounded-[24px] bg-panel p-[20px]">
+      <h1 className="font-heading text-[28px] leading-[32px]">Accès serveur</h1>
+      <p className="mt-[6px] text-[14px] text-ink/70">Connectez-vous avec l’e-mail et le mot de passe choisis grâce à votre lien d’invitation, ou scannez votre QR code.</p>
+      <label className="mt-[16px] block text-[13px] text-ink/60">
+        E-mail
+        <input type="email" required autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} className={field} />
+      </label>
+      <label className="mt-[12px] block text-[13px] text-ink/60">
+        Mot de passe
+        <input type="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className={field} />
+      </label>
+      {problem && <p className="mt-[10px] text-[13px] font-semibold text-bordeaux">{problem}</p>}
+      <button disabled={busy} className={submit}>
+        Se connecter
+      </button>
+      <p className="mt-[12px] text-center text-[12.5px] text-ink/55">Mot de passe oublié ? Demandez un nouveau lien d’invitation à votre responsable.</p>
+    </form>
   );
 }
 
