@@ -6,7 +6,7 @@ import { Gift, Plus, Search } from "lucide-react";
 import { CameraScanner } from "@/components/sites/dashboard/camera-scanner";
 import { PurchaseCounter } from "@/components/sites/dashboard/purchase-counter";
 import { DiscountCounter } from "@/components/sites/dashboard/discount-counter";
-import { isPurchaseProgram, noStamps } from "@/lib/purchases";
+import { eventLabel, isPurchaseProgram, noStamps } from "@/lib/purchases";
 import { NoProgram } from "@/components/sites/dashboard/no-program";
 import { memberCode, programMembers, useDashboard, type Program } from "@/components/sites/dashboard/store";
 import { Avatar } from "@/components/sites/dashboard/ui";
@@ -101,6 +101,8 @@ function Scanner({ selected }: { selected: Program }) {
               Ce programme est en pause : réactivez-le depuis le tableau de bord pour {noStamps(program.type) ? "enregistrer des achats" : "ajouter des tampons"}.
             </p>
           )}
+
+          <TodayFigures />
 
           <CameraScanner onCode={scanned} />
 
@@ -210,6 +212,8 @@ function Scanner({ selected }: { selected: Program }) {
               </p>
             </section>
           )}
+
+          <RecentScans />
         </>
       )}
       <Toast />
@@ -223,6 +227,66 @@ function Toast() {
   return (
     <div role="status" className="fixed inset-x-0 bottom-[20px] mx-auto w-fit rounded-[14px] bg-ink px-[16px] py-[10px] text-[14px] font-semibold text-cream shadow-lg">
       {toast}
+    </div>
+  );
+}
+
+const isToday = (at: string) => new Date(at).toDateString() === new Date().toDateString();
+
+/** The day at the counter: scans, new customers and rewards since this morning. */
+function TodayFigures() {
+  const { events, members } = useDashboard();
+  const today = events.filter((e) => isToday(e.at));
+  const figures = [
+    { label: "Scans du jour", value: today.filter((e) => e.kind === "visit").length, dot: "bg-bordeaux" },
+    { label: "Nouveaux clients", value: members.filter((m) => m.joinedAt && isToday(m.joinedAt)).length, dot: "bg-gold" },
+    { label: "Récompenses", value: today.filter((e) => e.kind === "reward").length, dot: "bg-olive-dark" },
+  ];
+  return (
+    <div className="mb-[12px] grid grid-cols-3 gap-[8px] rounded-[20px] bg-panel p-[14px]">
+      {figures.map((f) => (
+        <div key={f.label}>
+          <p className="flex items-start gap-[6px] text-[12.5px] leading-[15px] text-ink/60">
+            <span className={cn("mt-[3px] size-[8px] shrink-0 rounded-full", f.dot)} />
+            {f.label}
+          </p>
+          <p className="mt-[4px] font-heading text-[28px] leading-[32px] tabular-nums">{f.value}</p>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+const timeOf = (at: string) =>
+  isToday(at) ? new Date(at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) : new Date(at).toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
+
+/** The last scans, to check at a glance that a stamp or a reward went through. */
+function RecentScans() {
+  const { events, members, programs } = useDashboard();
+  const recent = [...events].sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).slice(0, 5);
+  if (!recent.length) return null;
+  const memberOf = (id: string) => members.find((m) => m.id === id);
+  return (
+    <div className="mt-[16px]">
+      <p className="mb-[6px] text-[11px] font-bold tracking-[0.12em] text-ink/50 uppercase">Derniers passages</p>
+      <ul className="divide-y divide-ink/10 rounded-[20px] bg-panel px-[14px]">
+        {recent.map((e) => {
+          const m = memberOf(e.memberId);
+          const label = eventLabel(e, programs.find((p) => p.id === (m?.programId ?? "p1"))?.type);
+          return (
+            <li key={e.id} className="flex items-center gap-[10px] py-[10px]">
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[14px] font-semibold">{m?.name ?? "Client supprimé"}</span>
+                <span className="block truncate text-[12.5px] text-ink/60">
+                  {label.title}
+                  {label.detail ? ` · ${label.detail}` : ""}
+                </span>
+              </span>
+              <span className="shrink-0 text-[12.5px] text-ink/55 tabular-nums">{timeOf(e.at)}</span>
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }
