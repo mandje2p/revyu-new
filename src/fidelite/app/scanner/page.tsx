@@ -1,8 +1,9 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useRef, useState, type FormEvent } from "react";
-import { Gift, Keyboard, Plus, Search } from "lucide-react";
+import { ArrowUpRight, Gift, Keyboard, Plus, Search } from "lucide-react";
 import { CameraScanner } from "@/components/sites/dashboard/camera-scanner";
 import { PurchaseCounter } from "@/components/sites/dashboard/purchase-counter";
 import { DiscountCounter } from "@/components/sites/dashboard/discount-counter";
@@ -237,16 +238,24 @@ function TodayFigures() {
     { label: "Récompenses", value: today.filter((e) => e.kind === "reward").length, dot: "bg-olive-dark" },
   ];
   return (
-    <div className="mb-[12px] grid grid-cols-3 gap-[8px] rounded-[20px] bg-panel p-[14px]">
-      {figures.map((f) => (
-        <div key={f.label}>
-          <p className="flex items-start gap-[6px] text-[12.5px] leading-[15px] text-ink/60">
-            <span className={cn("mt-[3px] size-[8px] shrink-0 rounded-full", f.dot)} />
-            {f.label}
-          </p>
-          <p className="mt-[4px] font-heading text-[28px] leading-[32px] tabular-nums">{f.value}</p>
-        </div>
-      ))}
+    <div className="mb-[12px] rounded-[20px] bg-panel p-[14px]">
+      <div className="mb-[10px] flex items-center justify-between">
+        <p className="text-[11px] font-bold tracking-[0.12em] text-ink/50 uppercase">Aperçu</p>
+        <Link href="/scanner/statistiques" className="flex h-[32px] items-center gap-[4px] rounded-full bg-card2 px-[12px] text-[13px] font-semibold">
+          Tout voir <ArrowUpRight className="size-[14px]" />
+        </Link>
+      </div>
+      <div className="grid grid-cols-3 gap-[8px]">
+        {figures.map((f) => (
+          <div key={f.label}>
+            <p className="flex items-start gap-[6px] text-[12.5px] leading-[15px] text-ink/60">
+              <span className={cn("mt-[3px] size-[8px] shrink-0 rounded-full", f.dot)} />
+              {f.label}
+            </p>
+            <p className="mt-[4px] font-heading text-[28px] leading-[32px] tabular-nums">{f.value}</p>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
