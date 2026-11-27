@@ -266,12 +266,19 @@ const timeOf = (at: string) =>
 /** The last scans, to check at a glance that a stamp or a reward went through. */
 function RecentScans() {
   const { events, members, programs } = useDashboard();
-  const recent = [...events].sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).slice(0, 5);
+  const recent = [...events].sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).slice(0, 3);
   if (!recent.length) return null;
   const memberOf = (id: string) => members.find((m) => m.id === id);
   return (
     <div className="mt-[16px]">
-      <p className="mb-[6px] text-[11px] font-bold tracking-[0.12em] text-ink/50 uppercase">Derniers passages</p>
+      <div className="mb-[6px] flex items-center justify-between">
+        <p className="text-[11px] font-bold tracking-[0.12em] text-ink/50 uppercase">Derniers passages</p>
+        {events.length > 3 && (
+          <Link href="/scanner/statistiques#activite" className="flex h-[28px] items-center gap-[4px] rounded-full bg-panel px-[10px] text-[12.5px] font-semibold">
+            Voir la suite <ArrowUpRight className="size-[13px]" />
+          </Link>
+        )}
+      </div>
       <ul className="divide-y divide-ink/10 rounded-[20px] bg-panel px-[14px]">
         {recent.map((e) => {
           const m = memberOf(e.memberId);

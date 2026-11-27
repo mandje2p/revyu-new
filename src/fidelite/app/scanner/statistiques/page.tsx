@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect } from "react";
 import { X } from "lucide-react";
 import { useDashboard } from "@/components/sites/dashboard/store";
 import { eventLabel } from "@/lib/purchases";
@@ -60,8 +61,13 @@ export default function AppStatsPage() {
     .sort((a, b) => b.n - a.n)
     .slice(0, 5);
   const typeOf = (memberId: string) => programs.find((p) => p.id === (members.find((m) => m.id === memberId)?.programId ?? "p1"))?.type;
-  const recent = [...events].sort((a, b) => at(b) - at(a)).slice(0, 6);
+  const recent = [...events].sort((a, b) => at(b) - at(a)).slice(0, 20);
   const nameOf = (id: string) => members.find((m) => m.id === id)?.name ?? "Client";
+
+  // « Voir la suite » on the scanner lands on the recent activity, once the data is there.
+  useEffect(() => {
+    if (hydrated && location.hash === "#activite") document.getElementById("activite")?.scrollIntoView();
+  }, [hydrated]);
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-[460px] flex-col bg-cream px-[16px] py-[20px] text-ink">
@@ -167,7 +173,7 @@ export default function AppStatsPage() {
 
           {recent.length > 0 && (
             <>
-              <h2 className="mt-[24px] mb-[8px] px-[4px] font-heading text-[22px]">Activité récente</h2>
+              <h2 id="activite" className="mt-[24px] mb-[8px] scroll-mt-[16px] px-[4px] font-heading text-[22px]">Activité récente</h2>
               <ul className="divide-y divide-ink/10 rounded-[20px] bg-panel px-[16px]">
                 {recent.map((e) => {
                   const label = eventLabel(e, typeOf(e.memberId));
