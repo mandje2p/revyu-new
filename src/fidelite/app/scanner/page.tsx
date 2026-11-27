@@ -73,11 +73,11 @@ function Scanner({ selected }: { selected: Program }) {
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-[460px] flex-col bg-cream px-[16px] py-[20px] text-ink">
       <header className="mb-[18px] flex items-start justify-between gap-[12px]">
-        <div className="min-w-0">
+        <div className="flex min-w-0 flex-col items-center">
           <span className="flex h-[48px] w-fit items-center rounded-[18px] bg-bordeaux px-[12px]">
             <Image src={withBase("/sites/ninaapp/nina-logo-light.png")} alt="Nina" width={349} height={132} priority className="h-[32px] w-auto" />
           </span>
-          {store.business?.name && <p className="mt-[6px] truncate pl-[2px] font-heading text-[18px] leading-[22px]">{store.business.name}</p>}
+          {store.business?.name && <p className="mt-[6px] max-w-full truncate text-center font-heading text-[18px] leading-[22px]">{store.business.name}</p>}
         </div>
         <span className="mt-[11px] shrink-0 rounded-full bg-panel px-[12px] py-[6px] text-[12px] font-bold tracking-[0.1em] uppercase">Scanner</span>
       </header>
