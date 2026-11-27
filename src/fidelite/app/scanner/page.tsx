@@ -239,7 +239,7 @@ function TodayFigures() {
   const today = events.filter((e) => isToday(e.at));
   const figures = [
     { label: "Scans du jour", value: today.filter((e) => e.kind === "visit").length, dot: "bg-bordeaux" },
-    { label: "Nouveaux clients", value: members.filter((m) => m.joinedAt && isToday(m.joinedAt)).length, dot: "bg-gold" },
+    { label: "Inscrits", value: members.filter((m) => m.joinedAt && isToday(m.joinedAt)).length, dot: "bg-gold" },
     { label: "Récompenses", value: today.filter((e) => e.kind === "reward").length, dot: "bg-olive-dark" },
   ];
   return (
