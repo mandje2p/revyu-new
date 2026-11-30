@@ -4,19 +4,20 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { motion } from "motion/react";
-import { ArrowUpRight, Gift, Keyboard, Search } from "lucide-react";
+import { BarChart3, Gift, Keyboard, Search } from "lucide-react";
 import { CameraScanner } from "@/components/sites/dashboard/camera-scanner";
-import { ScanAmount } from "@/components/sites/dashboard/scan-amount";
+import { AmountPad, PurchaseCustomer } from "@/components/sites/dashboard/scan-amount";
 import { DiscountCounter } from "@/components/sites/dashboard/discount-counter";
-import { eventLabel, isPurchaseProgram, noStamps } from "@/lib/purchases";
+import { earning, formatCredit, isPurchaseProgram, noStamps, parseEuros, pointRewards, pointsPerEuro } from "@/lib/purchases";
 import { NoProgram } from "@/components/sites/dashboard/no-program";
+import type { Member } from "@/components/sites/dashboard/data";
 import { InstallTip, inNativeApp, standalone, useWebApp } from "@/components/sites/dashboard/web-app";
 import { memberCode, programMembers, useDashboard, type Program } from "@/components/sites/dashboard/store";
 import { cn } from "@/lib/utils";
 import { withBase } from "@/lib/base-path";
 
-// Counter-side scanner: staff scan the QR code on the customer's card with the
-// camera (or type its code, or pick the customer) and credit a stamp or a reward.
+// Counter-side scanner: nothing but the camera. A stamp card gets its stamp as soon as it is scanned;
+// for Points or Cashback the amount is typed first on the keypad under the camera, then the scan credits it.
 /** One stamp per card at most every 5 minutes. */
 const STAMP_EVERY = 5 * 60_000;
 
@@ -35,7 +36,7 @@ export default function ScannerPage() {
 
 function Scanner({ selected, installPrompt }: { selected: Program; installPrompt: ReturnType<typeof useWebApp> }) {
   const store = useDashboard();
-  const { programs, countFor, card, addEvent, attachMember, hydrated, members: allMembers, showToast } = store;
+  const { programs, countFor, card, addEvent, addPurchase, balance, attachMember, hydrated, members: allMembers, showToast } = store;
   const [programId, setProgramId] = useState(selected.id);
   const [code, setCode] = useState("");
   const [memberId, setMemberId] = useState<string | null>(null);
@@ -44,11 +45,15 @@ function Scanner({ selected, installPrompt }: { selected: Program; installPrompt
   // The stamp just given, shown full screen for a moment; then the scanner is ready for the next customer.
   const [validated, setValidated] = useState<Validated | null>(null);
   const [reopenCamera, setReopenCamera] = useState(0);
+  // Points or Cashback: the amount of the purchase, typed before scanning.
+  const [amount, setAmount] = useState("");
+  const amountProgram = programs.find((p) => isPurchaseProgram(p.type));
   // The same card scanned again within 5 minutes: a red screen says so, then the scanner comes back.
   const [tooSoon, setTooSoon] = useState<{ name: string; minutes: number } | null>(null);
 
   const nextCustomer = () => {
     setMemberId(null);
+    setAmount("");
     setCode("");
     setTyping(false);
     if (inNativeApp()) history.replaceState(history.state, "", `${location.pathname}#scan`);
@@ -82,11 +87,25 @@ function Scanner({ selected, installPrompt }: { selected: Program; installPrompt
     return cardOfFound ? found : undefined;
   };
 
-  // A scanned card is a visit: the stamp goes on at once. Not on a full card (the reward comes first),
-  // nor more than once every 5 minutes for the same card, whichever phone stamped it.
-  const stampOnScan = (found: { id: string; name: string; programId?: string }) => {
+  // A scanned card is credited at once. Stamp card: one stamp, not on a full card (the reward comes
+  // first), nor more than once every 5 minutes for the same card, whichever phone stamped it.
+  // Points or Cashback: the amount typed before the scan; with no amount, the customer opens.
+  const creditOnScan = (found: Member) => {
     const target = programs.find((p) => p.id === (found.programId ?? "p1"));
-    if (!target || noStamps(target.type) || target.status === "En pause") return showToast(`${found.name} trouvé`);
+    if (!target || target.status === "En pause") return showToast(`${found.name} trouvé`);
+    if (isPurchaseProgram(target.type)) {
+      const cents = parseEuros(amount);
+      if (!cents) return;
+      const won = earning(target, found, store.events, new Date().toISOString()).earn(cents);
+      const total = balance(found.id) + won;
+      addPurchase(found.id, cents);
+      setAmount("");
+      // A gift now paid for: the customer stays on screen to receive it.
+      const gift = target.type === "Points" && pointRewards(target).some((r) => total >= r.cost);
+      const unit = (n: number) => formatCredit(target.type, n);
+      return setValidated({ name: found.name, title: `+${unit(won)}`, detail: gift ? "Un cadeau est disponible 🎁" : `${target.type === "Points" ? "Points" : "Cagnotte"} : ${unit(total)}`, full: gift });
+    }
+    if (noStamps(target.type)) return;
     if (card(found.id).full) return showToast(`${found.name} : carte complète, offrez le cadeau !`);
     const lastVisit = Math.max(0, ...store.events.filter((e) => e.memberId === found.id && e.kind === "visit").map((e) => Date.parse(e.at)));
     const wait = Math.ceil((lastVisit + STAMP_EVERY - Date.now()) / 60_000);
@@ -98,17 +117,24 @@ function Scanner({ selected, installPrompt }: { selected: Program; installPrompt
     setValidated({ name: found.name, title: "+1 tampon", detail: full ? "Carte complète 🎁 — offrez le cadeau !" : `${stamps} / ${before.goal} tampons`, stamps, goal: before.goal, full });
   };
 
+  // What the typed amount will earn (the card's usual rate; a VIP or a referral may get more).
+  const typedCents = parseEuros(amount);
+  const amountHint =
+    amountProgram && typedCents
+      ? `+${formatCredit(amountProgram.type, Math.floor((typedCents * (amountProgram.type === "Points" ? pointsPerEuro(amountProgram.design) : amountProgram.stampsGoal)) / 100))} au scan`
+      : "";
+
   const lookup = (e: FormEvent) => {
     e.preventDefault();
     const found = find(code);
-    if (found) stampOnScan(found);
+    if (found) creditOnScan(found);
   };
 
   const scanned = (value: string) => {
     const text = value.toUpperCase();
     setCode(text);
     const found = find(text);
-    if (found) stampOnScan(found);
+    if (found) creditOnScan(found);
   };
 
   return (
@@ -120,39 +146,26 @@ function Scanner({ selected, installPrompt }: { selected: Program; installPrompt
           </span>
           {store.business?.name && <p className="mt-[6px] max-w-full truncate text-center font-heading text-[18px] leading-[22px]">{store.business.name}</p>}
         </div>
-        <span className="mt-[11px] shrink-0 rounded-full bg-panel px-[12px] py-[6px] text-[12px] font-bold tracking-[0.1em] uppercase">Scanner</span>
+        <Link href="/scanner/statistiques" aria-label="Statistiques" className="mt-[4px] flex size-[42px] shrink-0 items-center justify-center rounded-full bg-panel">
+          <BarChart3 className="size-[19px]" />
+        </Link>
       </header>
 
       {!hydrated ? null : (
         <>
-          {programs.length > 1 && (
-            <select
-              value={program.id}
-              onChange={(e) => {
-                setProgramId(e.target.value);
-                setMemberId(null);
-              }}
-              className="mb-[12px] h-[44px] rounded-[14px] bg-panel px-[12px] text-[15px] font-semibold outline-none"
-            >
-              {programs.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
-          )}
-
           {program.status === "En pause" && (
             <p className="mb-[12px] rounded-[14px] bg-bordeaux/10 px-[12px] py-[10px] text-[13.5px] font-semibold text-bordeaux">
               Ce programme est en pause : réactivez-le depuis le tableau de bord pour {noStamps(program.type) ? "enregistrer des achats" : "ajouter des tampons"}.
             </p>
           )}
 
-          <TodayFigures />
-
           <InstallTip prompt={installPrompt} />
           {/* Opened from the home screen icon, the scanner is the camera straight away. */}
           <CameraScanner onCode={scanned} autoOpen={standalone() && !inNativeApp()} reopen={reopenCamera} />
+
+          {amountProgram && (
+            <AmountPad value={amount} onChange={setAmount} hint={amountHint} />
+          )}
 
           {/* Typing the code is the fallback: a button opens the field. The form stays in the page, hidden,
               because the Nina Scanner iPhone app fills it after a native scan. */}
@@ -163,9 +176,9 @@ function Scanner({ selected, installPrompt }: { selected: Program; installPrompt
                 setTyping(true);
                 requestAnimationFrame(() => codeInput.current?.focus());
               }}
-              className="mt-[12px] flex h-[52px] w-full items-center justify-center gap-[8px] rounded-[16px] bg-panel text-[15px] font-semibold"
+              className="mx-auto mt-[10px] flex h-[40px] items-center justify-center gap-[6px] px-[12px] text-[14px] font-semibold text-ink/60"
             >
-              <Keyboard className="size-[18px]" /> Taper le code
+              <Keyboard className="size-[16px]" /> Taper le code de la carte
             </button>
           )}
           <form onSubmit={lookup} className={cn("mt-[12px] rounded-[20px] bg-panel p-[14px]", !typing && "hidden")}>
@@ -209,10 +222,10 @@ function Scanner({ selected, installPrompt }: { selected: Program; installPrompt
 
           {/* The customer just found: brought into view, below the camera and the code field. */}
           <div ref={customerTop} className="scroll-mt-[12px]" />
-          {member && isPurchaseProgram(program.type) && (
+          {member && isPurchaseProgram(program.type) && !validated && (
             <section className="mt-[16px] rounded-[20px] bg-panel p-[14px]">
-              <p className="mb-[10px] font-heading text-[22px]">{member.name}</p>
-              <ScanAmount member={member} program={program} onDone={(d) => setValidated({ name: member.name, ...d, full: false })} />
+              <p className="mb-[6px] font-heading text-[22px]">{member.name}</p>
+              <PurchaseCustomer member={member} program={program} onDone={(d) => setValidated({ name: member.name, ...d, full: false })} onClose={nextCustomer} />
             </section>
           )}
 
@@ -248,7 +261,6 @@ function Scanner({ selected, installPrompt }: { selected: Program; installPrompt
             </section>
           )}
 
-          <RecentScans />
         </>
       )}
       <Toast />
@@ -395,81 +407,6 @@ function Toast() {
   return (
     <div role="status" className="fixed inset-x-0 bottom-[20px] mx-auto w-fit rounded-[14px] bg-ink px-[16px] py-[10px] text-[14px] font-semibold text-cream shadow-lg">
       {toast}
-    </div>
-  );
-}
-
-const isToday = (at: string) => new Date(at).toDateString() === new Date().toDateString();
-
-/** The day at the counter: scans, new customers and rewards since this morning. */
-function TodayFigures() {
-  const { events, members } = useDashboard();
-  const today = events.filter((e) => isToday(e.at));
-  const figures = [
-    { label: "Scans du jour", value: today.filter((e) => e.kind === "visit").length, dot: "bg-bordeaux" },
-    { label: "Inscrits", value: members.filter((m) => m.joinedAt && isToday(m.joinedAt)).length, dot: "bg-gold" },
-    { label: "Récompenses", value: today.filter((e) => e.kind === "reward").length, dot: "bg-olive-dark" },
-  ];
-  return (
-    <div className="mb-[12px] rounded-[20px] bg-panel p-[14px]">
-      <div className="mb-[10px] flex items-center justify-between">
-        <p className="text-[11px] font-bold tracking-[0.12em] text-ink/50 uppercase">Aperçu</p>
-        <Link href="/scanner/statistiques" className="flex h-[32px] items-center gap-[4px] rounded-full bg-card2 px-[12px] text-[13px] font-semibold">
-          Tout voir <ArrowUpRight className="size-[14px]" />
-        </Link>
-      </div>
-      <div className="grid grid-cols-3 gap-[8px]">
-        {figures.map((f) => (
-          <div key={f.label}>
-            <p className="flex items-start gap-[6px] text-[12.5px] leading-[15px] text-ink/60">
-              <span className={cn("mt-[3px] size-[8px] shrink-0 rounded-full", f.dot)} />
-              {f.label}
-            </p>
-            <p className="mt-[4px] font-heading text-[28px] leading-[32px] tabular-nums">{f.value}</p>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-const timeOf = (at: string) =>
-  isToday(at) ? new Date(at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) : new Date(at).toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
-
-/** The last scans, to check at a glance that a stamp or a reward went through. */
-function RecentScans() {
-  const { events, members, programs } = useDashboard();
-  const recent = [...events].sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).slice(0, 3);
-  if (!recent.length) return null;
-  const memberOf = (id: string) => members.find((m) => m.id === id);
-  return (
-    <div className="mt-[16px]">
-      <div className="mb-[6px] flex items-center justify-between">
-        <p className="text-[11px] font-bold tracking-[0.12em] text-ink/50 uppercase">Derniers passages</p>
-        {events.length > 3 && (
-          <Link href="/scanner/statistiques#activite" className="flex h-[28px] items-center gap-[4px] rounded-full bg-panel px-[10px] text-[12.5px] font-semibold">
-            Voir la suite <ArrowUpRight className="size-[13px]" />
-          </Link>
-        )}
-      </div>
-      <ul className="divide-y divide-ink/10 rounded-[20px] bg-panel px-[14px]">
-        {recent.map((e) => {
-          const m = memberOf(e.memberId);
-          const label = eventLabel(e, programs.find((p) => p.id === (m?.programId ?? "p1"))?.type);
-          return (
-            <li key={e.id} className="flex items-center gap-[10px] py-[10px]">
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-[14px] font-semibold">{m?.name ?? "Client supprimé"}</span>
-                <span className="block truncate text-[12.5px] text-ink/60">
-                  {label.title}
-                  {label.detail ? ` · ${label.detail}` : ""}
-                </span>
-              </span>
-              <span className="shrink-0 text-[12.5px] text-ink/55 tabular-nums">{timeOf(e.at)}</span>
-            </li>
-          );
-        })}
-      </ul>
     </div>
   );
 }

@@ -1,15 +1,15 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect } from "react";
 import { Delete, Gift, Wallet } from "lucide-react";
 import type { Member } from "./data";
 import { useDashboard, type Program } from "./store";
-import { earning, euros, formatCredit, parseEuros, pointRewards } from "@/lib/purchases";
+import { euros, formatCredit, pointRewards } from "@/lib/purchases";
 import { cn } from "@/lib/utils";
 
-// The scanner's screen for a Points or Cashback card: the amount of the purchase on a big keypad
-// (no phone keyboard to wait for), one button to validate. The gift or the cagnotte is offered
-// only when there is one to give.
+// Points and Cashback at the counter: the amount is typed first on a keypad under the camera,
+// then the scanned card is credited at once (like a card terminal). A card scanned with no amount
+// opens the customer, for the gift or the cagnotte.
 
 /** What just happened, for the scanner's green screen. */
 export type AmountDone = { title: string; detail: string };
@@ -26,50 +26,59 @@ function press(text: string, key: string) {
   return whole.length >= 5 ? text : text + key;
 }
 
-export function ScanAmount({ member, program, onDone }: { member: Member; program: Program; onDone: (done: AmountDone) => void }) {
-  const { addPurchase, spendBalance, balance, events } = useDashboard();
-  const [text, setText] = useState("");
+/** The amount of the purchase and its keypad (a computer's keyboard works too). `hint`: what it will earn. */
+export function AmountPad({ value, onChange, hint }: { value: string; onChange: (next: string) => void; hint?: string }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      const key = /^\d$/.test(e.key) ? e.key : e.key === "," || e.key === "." ? "," : e.key === "Backspace" ? "del" : null;
+      if (!key) return;
+      e.preventDefault();
+      onChange(press(value, key));
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [value, onChange]);
+
+  return (
+    <div className="mt-[12px] rounded-[20px] bg-panel p-[12px]">
+      <div className="rounded-[16px] bg-cream px-[14px] py-[10px] text-center">
+        <p className="text-[11px] font-bold tracking-[0.12em] text-ink/50 uppercase">Montant de l’achat</p>
+        <p className={cn("font-heading text-[40px] leading-[46px] tabular-nums", !value && "text-ink/25")}>{value || "0"} €</p>
+        <p className="min-h-[18px] text-[13px] font-semibold text-olive-dark">{value ? hint : "Tapez le montant, puis scannez la carte"}</p>
+      </div>
+      <div className="mt-[8px] grid grid-cols-3 gap-[6px]" role="group" aria-label="Clavier du montant">
+        {KEYS.map((k) => (
+          <button
+            key={k}
+            type="button"
+            onClick={() => onChange(press(value, k))}
+            aria-label={k === "del" ? "Effacer" : k}
+            className="flex h-[50px] items-center justify-center rounded-[14px] bg-cream font-heading text-[22px] active:bg-tile"
+          >
+            {k === "del" ? <Delete className="size-[20px]" /> : k}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** A Points or Cashback customer scanned without an amount: their balance, the gift or the cagnotte. */
+export function PurchaseCustomer({ member, program, onDone, onClose }: { member: Member; program: Program; onDone: (done: AmountDone) => void; onClose: () => void }) {
+  const { spendBalance, balance } = useDashboard();
   const points = program.type === "Points";
   const paused = program.status === "En pause";
   const held = balance(member.id);
-  const cents = parseEuros(text);
-  const { earn, label } = earning(program, member, events, new Date().toISOString());
   const unit = (n: number) => formatCredit(program.type, n);
   // The best gift the points already pay for, if any.
   const gift = points ? [...pointRewards(program)].reverse().find((r) => held >= r.cost) : undefined;
 
-  const validate = () => {
-    if (paused || !cents) return;
-    const won = earn(cents);
-    addPurchase(member.id, cents);
-    onDone({ title: `+${unit(won)}`, detail: `${points ? "Points" : "Cagnotte"} : ${unit(held + won)}` });
-  };
-
-  // A computer's keyboard works too: digits, comma, backspace, Enter.
-  const latest = useRef({ validate });
-  latest.current = { validate };
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
-      if (/^\d$/.test(e.key)) setText((t) => press(t, e.key));
-      else if (e.key === "," || e.key === ".") setText((t) => press(t, ","));
-      else if (e.key === "Backspace") setText((t) => press(t, "del"));
-      else if (e.key === "Enter") latest.current.validate();
-      else return;
-      e.preventDefault();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
-
   return (
     <div>
-      <div className="flex items-baseline justify-between gap-[10px]">
-        <p className="text-[13px] text-ink/60">
-          {points ? "Points" : "Cagnotte"} : <span className="font-semibold text-ink">{unit(held)}</span>
-        </p>
-        <span className="rounded-full bg-cream px-[9px] py-[3px] text-[12px] font-semibold">{label}</span>
-      </div>
+      <p className="text-[14px] text-ink/60">
+        {points ? "Points" : "Cagnotte"} : <span className="font-semibold text-ink">{unit(held)}</span>
+      </p>
 
       {gift && (
         <button
@@ -89,50 +98,27 @@ export function ScanAmount({ member, program, onDone }: { member: Member; progra
         </button>
       )}
 
-      <div className="mt-[12px] rounded-[18px] bg-cream px-[16px] py-[14px] text-center">
-        <p className="text-[12px] font-bold tracking-[0.12em] text-ink/50 uppercase">Montant de l’achat</p>
-        <p className={cn("font-heading text-[44px] leading-[50px] tabular-nums", !text && "text-ink/25")}>{text || "0"} €</p>
-        <p className="min-h-[20px] text-[14px] font-semibold text-olive-dark">{cents ? `+${unit(earn(cents))}${points ? "" : " dans la cagnotte"}` : ""}</p>
-      </div>
-
-      <div className="mt-[10px] grid grid-cols-3 gap-[8px]" role="group" aria-label="Clavier du montant">
-        {KEYS.map((k) => (
-          <button
-            key={k}
-            type="button"
-            onClick={() => setText((t) => press(t, k))}
-            aria-label={k === "del" ? "Effacer" : k}
-            className="flex h-[56px] items-center justify-center rounded-[14px] bg-cream font-heading text-[24px] active:bg-tile"
-          >
-            {k === "del" ? <Delete className="size-[22px]" /> : k}
-          </button>
-        ))}
-      </div>
-
-      <button
-        type="button"
-        disabled={paused || !cents}
-        onClick={validate}
-        className="mt-[10px] h-[58px] w-full rounded-[16px] bg-bordeaux text-[17px] font-semibold text-cream disabled:bg-ink/15 disabled:text-ink/45"
-      >
-        {paused ? "Carte en pause" : cents ? `Valider · +${unit(earn(cents))}` : "Valider l’achat"}
-      </button>
-
       {!points && held > 0 && (
         <button
           type="button"
           disabled={paused}
           onClick={() => {
-            const used = cents ? Math.min(cents, held) : held;
-            spendBalance(member.id, used);
-            onDone({ title: `−${euros(used)}`, detail: `Cagnotte utilisée · il reste ${euros(held - used)}` });
+            spendBalance(member.id, held);
+            onDone({ title: `−${euros(held)}`, detail: "Cagnotte utilisée" });
           }}
-          className="mt-[8px] flex h-[48px] w-full items-center justify-center gap-[6px] rounded-[14px] bg-gold text-[15px] font-semibold text-ink disabled:opacity-50"
+          className="mt-[10px] flex h-[50px] w-full items-center justify-center gap-[6px] rounded-[14px] bg-gold text-[15px] font-semibold text-ink disabled:opacity-50"
         >
-          <Wallet className="size-[17px]" />
-          {cents ? `Utiliser ${euros(Math.min(cents, held))} de cagnotte` : `Utiliser la cagnotte (${euros(held)})`}
+          <Wallet className="size-[17px]" /> Utiliser la cagnotte ({euros(held)})
         </button>
       )}
+
+      {!gift && !(!points && held > 0) && (
+        <p className="mt-[8px] text-[13px] text-ink/60">Pour ajouter {points ? "des points" : "du cashback"}, tapez le montant puis scannez la carte.</p>
+      )}
+
+      <button type="button" onClick={onClose} className="mt-[10px] h-[44px] w-full rounded-[14px] bg-cream text-[14px] font-semibold">
+        Client suivant
+      </button>
     </div>
   );
 }
