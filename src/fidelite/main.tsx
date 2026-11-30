@@ -18,6 +18,7 @@ import ScannerPage from "./app/scanner/page";
 import ScannerStatsPage from "./app/scanner/statistiques/page";
 import PosterPage from "./app/affiche/[passId]/page";
 import JoinPage from "./app/rejoindre/[passId]/page";
+import ScannerSignInPage from "./app/connexion/page";
 
 // Nina Fidélité : application à part (fidelite.html), servie par Nina sous /fidelite.
 // Mêmes adresses que le projet d'origine (/dashboard, /scanner, /rejoindre/<passId>…).
@@ -43,6 +44,7 @@ function App() {
           <Route path="/scanner/statistiques" element={<ScannerStatsPage />} />
           <Route path="/affiche/:passId" element={<PosterPage />} />
           <Route path="/rejoindre/:passId" element={<JoinPage />} />
+          <Route path="/connexion" element={<ScannerSignInPage />} />
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Routes>
       </DashboardStoreProvider>
