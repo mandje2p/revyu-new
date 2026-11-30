@@ -9,6 +9,7 @@ import { PurchaseCounter } from "@/components/sites/dashboard/purchase-counter";
 import { DiscountCounter } from "@/components/sites/dashboard/discount-counter";
 import { eventLabel, isPurchaseProgram, noStamps } from "@/lib/purchases";
 import { NoProgram } from "@/components/sites/dashboard/no-program";
+import { InstallTip, useWebApp } from "@/components/sites/dashboard/web-app";
 import { memberCode, programMembers, useDashboard, type Program } from "@/components/sites/dashboard/store";
 import { cn } from "@/lib/utils";
 import { withBase } from "@/lib/base-path";
@@ -17,6 +18,7 @@ import { withBase } from "@/lib/base-path";
 // camera (or type its code, or pick the customer) and credit a stamp or a reward.
 export default function ScannerPage() {
   const { program, hydrated } = useDashboard();
+  const installPrompt = useWebApp();
   if (hydrated && !program) {
     return (
       <main className="mx-auto flex min-h-dvh max-w-[520px] flex-col justify-center p-[16px]">
@@ -24,10 +26,10 @@ export default function ScannerPage() {
       </main>
     );
   }
-  return program ? <Scanner selected={program} /> : null;
+  return program ? <Scanner selected={program} installPrompt={installPrompt} /> : null;
 }
 
-function Scanner({ selected }: { selected: Program }) {
+function Scanner({ selected, installPrompt }: { selected: Program; installPrompt: ReturnType<typeof useWebApp> }) {
   const store = useDashboard();
   const { programs, countFor, card, addEvent, attachMember, hydrated, members: allMembers, showToast } = store;
   const [programId, setProgramId] = useState(selected.id);
@@ -109,6 +111,7 @@ function Scanner({ selected }: { selected: Program }) {
 
           <TodayFigures />
 
+          <InstallTip prompt={installPrompt} />
           <CameraScanner onCode={scanned} />
 
           {/* Typing the code is the fallback: a button opens the field. The form stays in the page, hidden,
