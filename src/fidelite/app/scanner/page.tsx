@@ -6,9 +6,9 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { motion } from "motion/react";
 import { ArrowUpRight, Gift, Keyboard, Search } from "lucide-react";
 import { CameraScanner } from "@/components/sites/dashboard/camera-scanner";
-import { PurchaseCounter } from "@/components/sites/dashboard/purchase-counter";
+import { ScanAmount } from "@/components/sites/dashboard/scan-amount";
 import { DiscountCounter } from "@/components/sites/dashboard/discount-counter";
-import { balanceName, eventLabel, formatCredit, isPurchaseProgram, noStamps } from "@/lib/purchases";
+import { eventLabel, isPurchaseProgram, noStamps } from "@/lib/purchases";
 import { NoProgram } from "@/components/sites/dashboard/no-program";
 import { InstallTip, inNativeApp, standalone, useWebApp } from "@/components/sites/dashboard/web-app";
 import { memberCode, programMembers, useDashboard, type Program } from "@/components/sites/dashboard/store";
@@ -55,9 +55,14 @@ function Scanner({ selected, installPrompt }: { selected: Program; installPrompt
     else setReopenCamera((n) => n + 1);
   };
   const codeInput = useRef<HTMLInputElement>(null);
+  const customerTop = useRef<HTMLDivElement>(null);
   // A customer whose card was deleted: found by their code, offered to join the current card.
   const [orphanId, setOrphanId] = useState<string | null>(null);
   const orphan = allMembers.find((m) => m.id === orphanId) ?? null;
+
+  useEffect(() => {
+    if (memberId) customerTop.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [memberId]);
 
   const program = programs.find((p) => p.id === programId) ?? selected;
   const members = programMembers(store, program.id);
@@ -202,17 +207,12 @@ function Scanner({ selected, installPrompt }: { selected: Program; installPrompt
             </section>
           )}
 
+          {/* The customer just found: brought into view, below the camera and the code field. */}
+          <div ref={customerTop} className="scroll-mt-[12px]" />
           {member && isPurchaseProgram(program.type) && (
             <section className="mt-[16px] rounded-[20px] bg-panel p-[14px]">
               <p className="mb-[10px] font-heading text-[22px]">{member.name}</p>
-              <PurchaseCounter
-                member={member}
-                program={program}
-                autoFocus
-                onPurchase={(earned, total) =>
-                  setValidated({ name: member.name, title: `+${formatCredit(program.type, earned)}`, detail: `${balanceName(program.type)} : ${formatCredit(program.type, total)}`, full: false })
-                }
-              />
+              <ScanAmount member={member} program={program} onDone={(d) => setValidated({ name: member.name, ...d, full: false })} />
             </section>
           )}
 
