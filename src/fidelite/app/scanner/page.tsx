@@ -6,9 +6,9 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { motion } from "motion/react";
 import { BarChart3, Gift, Keyboard, Search } from "lucide-react";
 import { CameraScanner } from "@/components/sites/dashboard/camera-scanner";
-import { AmountPad, PurchaseCustomer } from "@/components/sites/dashboard/scan-amount";
+import { PurchaseScreen } from "@/components/sites/dashboard/scan-amount";
 import { DiscountCounter } from "@/components/sites/dashboard/discount-counter";
-import { earning, formatCredit, isPurchaseProgram, noStamps, parseEuros, pointRewards, pointsPerEuro } from "@/lib/purchases";
+import { isPurchaseProgram, noStamps } from "@/lib/purchases";
 import { NoProgram } from "@/components/sites/dashboard/no-program";
 import type { Member } from "@/components/sites/dashboard/data";
 import { InstallTip, inNativeApp, standalone, useWebApp } from "@/components/sites/dashboard/web-app";
@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils";
 import { withBase } from "@/lib/base-path";
 
 // Counter-side scanner: nothing but the camera. A stamp card gets its stamp as soon as it is scanned;
-// for Points or Cashback the amount is typed first on the keypad under the camera, then the scan credits it.
+// a Points or Cashback card opens a full screen to type the amount of the purchase.
 /** One stamp per card at most every 5 minutes. */
 const STAMP_EVERY = 5 * 60_000;
 
@@ -36,7 +36,7 @@ export default function ScannerPage() {
 
 function Scanner({ selected, installPrompt }: { selected: Program; installPrompt: ReturnType<typeof useWebApp> }) {
   const store = useDashboard();
-  const { programs, countFor, card, addEvent, addPurchase, balance, attachMember, hydrated, members: allMembers, showToast } = store;
+  const { programs, countFor, card, addEvent, attachMember, hydrated, members: allMembers, showToast } = store;
   const [programId, setProgramId] = useState(selected.id);
   const [code, setCode] = useState("");
   const [memberId, setMemberId] = useState<string | null>(null);
@@ -45,15 +45,11 @@ function Scanner({ selected, installPrompt }: { selected: Program; installPrompt
   // The stamp just given, shown full screen for a moment; then the scanner is ready for the next customer.
   const [validated, setValidated] = useState<Validated | null>(null);
   const [reopenCamera, setReopenCamera] = useState(0);
-  // Points or Cashback: the amount of the purchase, typed before scanning.
-  const [amount, setAmount] = useState("");
-  const amountProgram = programs.find((p) => isPurchaseProgram(p.type));
   // The same card scanned again within 5 minutes: a red screen says so, then the scanner comes back.
   const [tooSoon, setTooSoon] = useState<{ name: string; minutes: number } | null>(null);
 
   const nextCustomer = () => {
     setMemberId(null);
-    setAmount("");
     setCode("");
     setTyping(false);
     if (inNativeApp()) history.replaceState(history.state, "", `${location.pathname}#scan`);
@@ -89,22 +85,10 @@ function Scanner({ selected, installPrompt }: { selected: Program; installPrompt
 
   // A scanned card is credited at once. Stamp card: one stamp, not on a full card (the reward comes
   // first), nor more than once every 5 minutes for the same card, whichever phone stamped it.
-  // Points or Cashback: the amount typed before the scan; with no amount, the customer opens.
+  // Points or Cashback: the customer opens on the amount screen.
   const creditOnScan = (found: Member) => {
     const target = programs.find((p) => p.id === (found.programId ?? "p1"));
     if (!target || target.status === "En pause") return showToast(`${found.name} trouvé`);
-    if (isPurchaseProgram(target.type)) {
-      const cents = parseEuros(amount);
-      if (!cents) return;
-      const won = earning(target, found, store.events, new Date().toISOString()).earn(cents);
-      const total = balance(found.id) + won;
-      addPurchase(found.id, cents);
-      setAmount("");
-      // A gift now paid for: the customer stays on screen to receive it.
-      const gift = target.type === "Points" && pointRewards(target).some((r) => total >= r.cost);
-      const unit = (n: number) => formatCredit(target.type, n);
-      return setValidated({ name: found.name, title: `+${unit(won)}`, detail: gift ? "Un cadeau est disponible 🎁" : `${target.type === "Points" ? "Points" : "Cagnotte"} : ${unit(total)}`, full: gift });
-    }
     if (noStamps(target.type)) return;
     if (card(found.id).full) return showToast(`${found.name} : carte complète, offrez le cadeau !`);
     const lastVisit = Math.max(0, ...store.events.filter((e) => e.memberId === found.id && e.kind === "visit").map((e) => Date.parse(e.at)));
@@ -116,13 +100,6 @@ function Scanner({ selected, installPrompt }: { selected: Program; installPrompt
     const full = stamps >= before.goal;
     setValidated({ name: found.name, title: "+1 tampon", detail: full ? "Carte complète 🎁 — offrez le cadeau !" : `${stamps} / ${before.goal} tampons`, stamps, goal: before.goal, full });
   };
-
-  // What the typed amount will earn (the card's usual rate; a VIP or a referral may get more).
-  const typedCents = parseEuros(amount);
-  const amountHint =
-    amountProgram && typedCents
-      ? `+${formatCredit(amountProgram.type, Math.floor((typedCents * (amountProgram.type === "Points" ? pointsPerEuro(amountProgram.design) : amountProgram.stampsGoal)) / 100))} au scan`
-      : "";
 
   const lookup = (e: FormEvent) => {
     e.preventDefault();
@@ -162,10 +139,6 @@ function Scanner({ selected, installPrompt }: { selected: Program; installPrompt
           <InstallTip prompt={installPrompt} />
           {/* Opened from the home screen icon, the scanner is the camera straight away. */}
           <CameraScanner onCode={scanned} autoOpen={standalone() && !inNativeApp()} reopen={reopenCamera} />
-
-          {amountProgram && (
-            <AmountPad value={amount} onChange={setAmount} hint={amountHint} />
-          )}
 
           {/* Typing the code is the fallback: a button opens the field. The form stays in the page, hidden,
               because the Nina Scanner iPhone app fills it after a native scan. */}
@@ -222,12 +195,6 @@ function Scanner({ selected, installPrompt }: { selected: Program; installPrompt
 
           {/* The customer just found: brought into view, below the camera and the code field. */}
           <div ref={customerTop} className="scroll-mt-[12px]" />
-          {member && isPurchaseProgram(program.type) && !validated && (
-            <section className="mt-[16px] rounded-[20px] bg-panel p-[14px]">
-              <p className="mb-[6px] font-heading text-[22px]">{member.name}</p>
-              <PurchaseCustomer member={member} program={program} onDone={(d) => setValidated({ name: member.name, ...d, full: false })} onClose={nextCustomer} />
-            </section>
-          )}
 
           {member && program.type === "Réduction" && (
             <section className="mt-[16px] rounded-[20px] bg-panel p-[14px]">
@@ -264,6 +231,9 @@ function Scanner({ selected, installPrompt }: { selected: Program; installPrompt
         </>
       )}
       <Toast />
+      {member && isPurchaseProgram(program.type) && !validated && (
+        <PurchaseScreen member={member} program={program} onDone={(d) => setValidated({ name: member.name, ...d })} onClose={nextCustomer} />
+      )}
       {/* No exit animation: a fading screen left in the page would cover the scanner and block taps. */}
         {validated && (
           <ScanValidated
