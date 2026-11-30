@@ -322,7 +322,7 @@ function ScanTooSoon({ name, minutes, onDone }: { name: string; minutes: number;
 
 type Validated = { name: string; stamps: number; goal: number; full: boolean };
 
-/** Full screen check mark after a scan: who got the stamp and where their card stands, then it fades out. */
+/** Green full screen check mark after a scan: who got the stamp and where their card stands, then it fades out. */
 function ScanValidated({ name, stamps, goal, full, onDone }: Validated & { onDone: () => void }) {
   const done = useRef(onDone);
   done.current = onDone;
@@ -339,7 +339,7 @@ function ScanValidated({ name, stamps, goal, full, onDone }: Validated & { onDon
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.18 }}
-      className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-bordeaux px-[24px] text-cream"
+      className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-green-600 px-[24px] text-white"
     >
       <motion.svg
         viewBox="0 0 120 120"
