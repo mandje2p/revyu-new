@@ -60,16 +60,31 @@ function Scanner({ selected, installPrompt }: { selected: Program; installPrompt
     return cardOfFound ? found : undefined;
   };
 
+  // A scanned card is a visit: the stamp goes on at once. Not on a full card (the reward comes first),
+  // nor twice for the same card within a minute (a card read twice by mistake).
+  const lastStamp = useRef<{ id: string; at: number } | null>(null);
+  const stampOnScan = (found: { id: string; name: string; programId?: string }) => {
+    const target = programs.find((p) => p.id === (found.programId ?? "p1"));
+    if (!target || noStamps(target.type) || target.status === "En pause") return showToast(`${found.name} trouvé`);
+    if (card(found.id).full) return showToast(`${found.name} : carte complète, offrez le cadeau !`);
+    const now = Date.now();
+    if (lastStamp.current?.id === found.id && now - lastStamp.current.at < 60_000) return showToast(`${found.name} : déjà tamponné à l’instant`);
+    lastStamp.current = { id: found.id, at: now };
+    addEvent(found.id, "visit");
+    showToast(`+1 tampon pour ${found.name}`);
+  };
+
   const lookup = (e: FormEvent) => {
     e.preventDefault();
-    find(code);
+    const found = find(code);
+    if (found) stampOnScan(found);
   };
 
   const scanned = (value: string) => {
     const text = value.toUpperCase();
     setCode(text);
     const found = find(text);
-    if (found) showToast(`${found.name} trouvé`);
+    if (found) stampOnScan(found);
   };
 
   return (
