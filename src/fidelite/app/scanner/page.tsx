@@ -16,6 +16,9 @@ import { withBase } from "@/lib/base-path";
 
 // Counter-side scanner: staff scan the QR code on the customer's card with the
 // camera (or type its code, or pick the customer) and credit a stamp or a reward.
+/** One stamp per card at most every 5 minutes. */
+const STAMP_EVERY = 5 * 60_000;
+
 export default function ScannerPage() {
   const { program, hydrated } = useDashboard();
   const installPrompt = useWebApp();
@@ -61,15 +64,14 @@ function Scanner({ selected, installPrompt }: { selected: Program; installPrompt
   };
 
   // A scanned card is a visit: the stamp goes on at once. Not on a full card (the reward comes first),
-  // nor twice for the same card within a minute (a card read twice by mistake).
-  const lastStamp = useRef<{ id: string; at: number } | null>(null);
+  // nor more than once every 5 minutes for the same card, whichever phone stamped it.
   const stampOnScan = (found: { id: string; name: string; programId?: string }) => {
     const target = programs.find((p) => p.id === (found.programId ?? "p1"));
     if (!target || noStamps(target.type) || target.status === "En pause") return showToast(`${found.name} trouvé`);
     if (card(found.id).full) return showToast(`${found.name} : carte complète, offrez le cadeau !`);
-    const now = Date.now();
-    if (lastStamp.current?.id === found.id && now - lastStamp.current.at < 60_000) return showToast(`${found.name} : déjà tamponné à l’instant`);
-    lastStamp.current = { id: found.id, at: now };
+    const lastVisit = Math.max(0, ...store.events.filter((e) => e.memberId === found.id && e.kind === "visit").map((e) => Date.parse(e.at)));
+    const wait = Math.ceil((lastVisit + STAMP_EVERY - Date.now()) / 60_000);
+    if (wait > 0) return showToast(`${found.name} : déjà tamponné, prochain tampon dans ${wait} min`);
     addEvent(found.id, "visit");
     showToast(`+1 tampon pour ${found.name}`);
   };
