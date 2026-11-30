@@ -44,6 +44,16 @@ function Scanner({ selected, installPrompt }: { selected: Program; installPrompt
   // The stamp just given, shown full screen for a moment; then the scanner is ready for the next customer.
   const [validated, setValidated] = useState<Validated | null>(null);
   const [reopenCamera, setReopenCamera] = useState(0);
+  // The same card scanned again within 5 minutes: a red screen says so, then the scanner comes back.
+  const [tooSoon, setTooSoon] = useState<{ name: string; minutes: number } | null>(null);
+
+  const nextCustomer = () => {
+    setMemberId(null);
+    setCode("");
+    setTyping(false);
+    if (inNativeApp()) history.replaceState(history.state, "", `${location.pathname}#scan`);
+    else setReopenCamera((n) => n + 1);
+  };
   const codeInput = useRef<HTMLInputElement>(null);
   // A customer whose card was deleted: found by their code, offered to join the current card.
   const [orphanId, setOrphanId] = useState<string | null>(null);
@@ -75,7 +85,7 @@ function Scanner({ selected, installPrompt }: { selected: Program; installPrompt
     if (card(found.id).full) return showToast(`${found.name} : carte complète, offrez le cadeau !`);
     const lastVisit = Math.max(0, ...store.events.filter((e) => e.memberId === found.id && e.kind === "visit").map((e) => Date.parse(e.at)));
     const wait = Math.ceil((lastVisit + STAMP_EVERY - Date.now()) / 60_000);
-    if (wait > 0) return showToast(`${found.name} : déjà tamponné, prochain tampon dans ${wait} min`);
+    if (wait > 0) return setTooSoon({ name: found.name, minutes: wait });
     const before = card(found.id);
     addEvent(found.id, "visit");
     const stamps = Math.min(before.stamps + 1, before.goal);
@@ -242,17 +252,71 @@ function Scanner({ selected, installPrompt }: { selected: Program; installPrompt
             onDone={() => {
               setValidated(null);
               // A full card stays on screen for the reward; otherwise the next customer can be scanned.
-              if (validated.full) return;
-              setMemberId(null);
-              setCode("");
-              setTyping(false);
-              if (inNativeApp()) history.replaceState(history.state, "", `${location.pathname}#scan`);
-              else setReopenCamera((n) => n + 1);
+              if (!validated.full) nextCustomer();
+            }}
+          />
+        )}
+        {tooSoon && (
+          <ScanTooSoon
+            key="too-soon"
+            {...tooSoon}
+            onDone={() => {
+              setTooSoon(null);
+              nextCustomer();
             }}
           />
         )}
       </AnimatePresence>
     </main>
+  );
+}
+
+/** Red screen with a shaking cross: this card already got its stamp a moment ago. */
+function ScanTooSoon({ name, minutes, onDone }: { name: string; minutes: number; onDone: () => void }) {
+  const done = useRef(onDone);
+  done.current = onDone;
+  useEffect(() => {
+    navigator.vibrate?.([120, 80, 120]);
+    const t = setTimeout(() => done.current(), 2200);
+    return () => clearTimeout(t);
+  }, []);
+  return (
+    <motion.div
+      role="alert"
+      onClick={() => done.current()}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.18 }}
+      className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-red-600 px-[24px] text-white"
+    >
+      <motion.svg
+        viewBox="0 0 120 120"
+        className="size-[132px]"
+        initial={{ scale: 0.4, x: 0 }}
+        animate={{ scale: 1, x: [0, -14, 14, -10, 10, -5, 5, 0] }}
+        transition={{ scale: { type: "spring", stiffness: 320, damping: 18 }, x: { duration: 0.5, delay: 0.25 } }}
+      >
+        <circle cx="60" cy="60" r="56" className="fill-white/15" />
+        <motion.path
+          d="M42 42 L78 78 M78 42 L42 78"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="10"
+          strokeLinecap="round"
+          initial={{ pathLength: 0 }}
+          animate={{ pathLength: 1 }}
+          transition={{ duration: 0.3, delay: 0.1, ease: "easeOut" }}
+        />
+      </motion.svg>
+      <motion.div initial={{ y: 12, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.2 }} className="mt-[20px] text-center">
+        <p className="font-heading text-[32px] leading-[36px]">Déjà tamponné</p>
+        <p className="mt-[4px] max-w-[320px] truncate text-[18px] font-semibold text-white/85">{name}</p>
+        <p className="mt-[14px] text-[15px] text-white/85">
+          Prochain tampon dans {minutes} min
+        </p>
+      </motion.div>
+    </motion.div>
   );
 }
 
