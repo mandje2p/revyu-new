@@ -3,12 +3,12 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { AnimatePresence, motion } from "motion/react";
+import { motion } from "motion/react";
 import { ArrowUpRight, Gift, Keyboard, Search } from "lucide-react";
 import { CameraScanner } from "@/components/sites/dashboard/camera-scanner";
 import { PurchaseCounter } from "@/components/sites/dashboard/purchase-counter";
 import { DiscountCounter } from "@/components/sites/dashboard/discount-counter";
-import { eventLabel, isPurchaseProgram, noStamps } from "@/lib/purchases";
+import { balanceName, eventLabel, formatCredit, isPurchaseProgram, noStamps } from "@/lib/purchases";
 import { NoProgram } from "@/components/sites/dashboard/no-program";
 import { InstallTip, inNativeApp, standalone, useWebApp } from "@/components/sites/dashboard/web-app";
 import { memberCode, programMembers, useDashboard, type Program } from "@/components/sites/dashboard/store";
@@ -89,7 +89,8 @@ function Scanner({ selected, installPrompt }: { selected: Program; installPrompt
     const before = card(found.id);
     addEvent(found.id, "visit");
     const stamps = Math.min(before.stamps + 1, before.goal);
-    setValidated({ name: found.name, stamps, goal: before.goal, full: stamps >= before.goal });
+    const full = stamps >= before.goal;
+    setValidated({ name: found.name, title: "+1 tampon", detail: full ? "Carte complète 🎁 — offrez le cadeau !" : `${stamps} / ${before.goal} tampons`, stamps, goal: before.goal, full });
   };
 
   const lookup = (e: FormEvent) => {
@@ -204,7 +205,14 @@ function Scanner({ selected, installPrompt }: { selected: Program; installPrompt
           {member && isPurchaseProgram(program.type) && (
             <section className="mt-[16px] rounded-[20px] bg-panel p-[14px]">
               <p className="mb-[10px] font-heading text-[22px]">{member.name}</p>
-              <PurchaseCounter member={member} program={program} />
+              <PurchaseCounter
+                member={member}
+                program={program}
+                autoFocus
+                onPurchase={(earned, total) =>
+                  setValidated({ name: member.name, title: `+${formatCredit(program.type, earned)}`, detail: `${balanceName(program.type)} : ${formatCredit(program.type, total)}`, full: false })
+                }
+              />
             </section>
           )}
 
@@ -244,7 +252,7 @@ function Scanner({ selected, installPrompt }: { selected: Program; installPrompt
         </>
       )}
       <Toast />
-      <AnimatePresence>
+      {/* No exit animation: a fading screen left in the page would cover the scanner and block taps. */}
         {validated && (
           <ScanValidated
             key="validated"
@@ -266,7 +274,6 @@ function Scanner({ selected, installPrompt }: { selected: Program; installPrompt
             }}
           />
         )}
-      </AnimatePresence>
     </main>
   );
 }
@@ -286,7 +293,6 @@ function ScanTooSoon({ name, minutes, onDone }: { name: string; minutes: number;
       onClick={() => done.current()}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
       transition={{ duration: 0.18 }}
       className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-red-600 px-[24px] text-white"
     >
@@ -320,10 +326,11 @@ function ScanTooSoon({ name, minutes, onDone }: { name: string; minutes: number;
   );
 }
 
-type Validated = { name: string; stamps: number; goal: number; full: boolean };
+/** A stamp (with the card's stamps) or a purchase on a points or cashback card (with the new balance). */
+type Validated = { name: string; title: string; detail: string; full: boolean; stamps?: number; goal?: number };
 
 /** Green full screen check mark after a scan: who got the stamp and where their card stands, then it fades out. */
-function ScanValidated({ name, stamps, goal, full, onDone }: Validated & { onDone: () => void }) {
+function ScanValidated({ name, title, detail, stamps, goal, full, onDone }: Validated & { onDone: () => void }) {
   const done = useRef(onDone);
   done.current = onDone;
   useEffect(() => {
@@ -337,7 +344,6 @@ function ScanValidated({ name, stamps, goal, full, onDone }: Validated & { onDon
       onClick={() => done.current()}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
       transition={{ duration: 0.18 }}
       className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-green-600 px-[24px] text-white"
     >
@@ -362,9 +368,10 @@ function ScanValidated({ name, stamps, goal, full, onDone }: Validated & { onDon
         />
       </motion.svg>
       <motion.div initial={{ y: 12, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.2 }} className="mt-[20px] text-center">
-        <p className="font-heading text-[34px] leading-[38px]">+1 tampon</p>
+        <p className="font-heading text-[34px] leading-[38px]">{title}</p>
         <p className="mt-[4px] max-w-[320px] truncate text-[18px] font-semibold text-cream/85">{name}</p>
       </motion.div>
+      {stamps !== undefined && goal !== undefined && (
       <div className="mt-[22px] flex max-w-[320px] flex-wrap justify-center gap-[6px]">
         {Array.from({ length: Math.min(goal, 20) }).map((_, i) => (
           <motion.span
@@ -376,9 +383,8 @@ function ScanValidated({ name, stamps, goal, full, onDone }: Validated & { onDon
           />
         ))}
       </div>
-      <p className="mt-[12px] text-[15px] text-cream/80">
-        {full ? "Carte complète 🎁 — offrez le cadeau !" : `${stamps} / ${goal} tampons`}
-      </p>
+      )}
+      <p className="mt-[12px] text-[15px] text-cream/80">{detail}</p>
     </motion.div>
   );
 }

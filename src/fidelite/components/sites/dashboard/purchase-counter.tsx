@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Euro, Gift, Wallet } from "lucide-react";
 import type { Member } from "./data";
 import { useDashboard, type Program } from "./store";
@@ -10,7 +10,23 @@ import { cn } from "@/lib/utils";
 
 // Counter actions for a Cashback or Points programme (scanner page and customer page): type the
 // purchase amount to add to the balance, then spend the cagnotte or exchange points for the gift.
-export function PurchaseCounter({ member, program, className }: { member: Member; program: Program; className?: string }) {
+/**
+ * `onPurchase(earned, balance)`: called once a purchase is recorded (the scanner shows its green screen).
+ * `autoFocus`: the amount field is ready to type in as soon as the card is scanned.
+ */
+export function PurchaseCounter({
+  member,
+  program,
+  className,
+  onPurchase,
+  autoFocus = false,
+}: {
+  member: Member;
+  program: Program;
+  className?: string;
+  onPurchase?: (earned: number, balance: number) => void;
+  autoFocus?: boolean;
+}) {
   const { addPurchase, spendBalance, balance, events } = useDashboard();
   const points = program.type === "Points";
   const [mode, setMode] = useState<"purchase" | "spend">("purchase");
@@ -23,14 +39,21 @@ export function PurchaseCounter({ member, program, className }: { member: Member
   const boostUntil = boosted ? boostEnd(program, member) : null;
   const tooMuch = !points && mode === "spend" && cents !== null && cents > held;
   const unit = (n: number) => formatCredit(program.type, n);
+  const amountInput = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (autoFocus) amountInput.current?.focus();
+  }, [autoFocus, member.id]);
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (paused) return;
     if (mode === "spend" && points) return;
     if (!cents || tooMuch) return;
-    if (mode === "purchase") addPurchase(member.id, cents);
-    else spendBalance(member.id, cents);
+    if (mode === "purchase") {
+      addPurchase(member.id, cents);
+      onPurchase?.(earn(cents), held + earn(cents));
+    } else spendBalance(member.id, cents);
     setAmount("");
   };
 
@@ -100,6 +123,7 @@ export function PurchaseCounter({ member, program, className }: { member: Member
             <label className="flex h-[52px] items-center gap-[8px] rounded-[14px] bg-cream px-[14px] focus-within:ring-2 focus-within:ring-bordeaux/40">
               <span className="text-[13px] font-semibold whitespace-nowrap text-ink/55">{mode === "purchase" ? "Montant de l’achat" : "Montant utilisé"}</span>
               <input
+                ref={amountInput}
                 inputMode="decimal"
                 value={amount}
                 onChange={(e) => setAmount(e.target.value.replace(/[^\d,.]/g, ""))}
