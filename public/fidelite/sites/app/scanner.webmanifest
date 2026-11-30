@@ -5,7 +5,7 @@
   "description": "Le scanner du comptoir : tampons, achats et récompenses des cartes de fidélité Nina.",
   "lang": "fr",
   "start_url": "/fidelite/scanner",
-  "scope": "/fidelite/",
+  "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#fbf4eb",
