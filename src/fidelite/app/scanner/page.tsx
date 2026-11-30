@@ -2,7 +2,8 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import { ArrowUpRight, Gift, Keyboard, Search } from "lucide-react";
 import { CameraScanner } from "@/components/sites/dashboard/camera-scanner";
 import { PurchaseCounter } from "@/components/sites/dashboard/purchase-counter";
@@ -40,6 +41,9 @@ function Scanner({ selected, installPrompt }: { selected: Program; installPrompt
   const [memberId, setMemberId] = useState<string | null>(null);
   const [notFound, setNotFound] = useState(false);
   const [typing, setTyping] = useState(false);
+  // The stamp just given, shown full screen for a moment; then the scanner is ready for the next customer.
+  const [validated, setValidated] = useState<Validated | null>(null);
+  const [reopenCamera, setReopenCamera] = useState(0);
   const codeInput = useRef<HTMLInputElement>(null);
   // A customer whose card was deleted: found by their code, offered to join the current card.
   const [orphanId, setOrphanId] = useState<string | null>(null);
@@ -72,8 +76,10 @@ function Scanner({ selected, installPrompt }: { selected: Program; installPrompt
     const lastVisit = Math.max(0, ...store.events.filter((e) => e.memberId === found.id && e.kind === "visit").map((e) => Date.parse(e.at)));
     const wait = Math.ceil((lastVisit + STAMP_EVERY - Date.now()) / 60_000);
     if (wait > 0) return showToast(`${found.name} : déjà tamponné, prochain tampon dans ${wait} min`);
+    const before = card(found.id);
     addEvent(found.id, "visit");
-    showToast(`+1 tampon pour ${found.name}`);
+    const stamps = Math.min(before.stamps + 1, before.goal);
+    setValidated({ name: found.name, stamps, goal: before.goal, full: stamps >= before.goal });
   };
 
   const lookup = (e: FormEvent) => {
@@ -130,7 +136,7 @@ function Scanner({ selected, installPrompt }: { selected: Program; installPrompt
 
           <InstallTip prompt={installPrompt} />
           {/* Opened from the home screen icon, the scanner is the camera straight away. */}
-          <CameraScanner onCode={scanned} autoOpen={standalone() && !inNativeApp()} />
+          <CameraScanner onCode={scanned} autoOpen={standalone() && !inNativeApp()} reopen={reopenCamera} />
 
           {/* Typing the code is the fallback: a button opens the field. The form stays in the page, hidden,
               because the Nina Scanner iPhone app fills it after a native scan. */}
@@ -228,7 +234,88 @@ function Scanner({ selected, installPrompt }: { selected: Program; installPrompt
         </>
       )}
       <Toast />
+      <AnimatePresence>
+        {validated && (
+          <ScanValidated
+            key="validated"
+            {...validated}
+            onDone={() => {
+              setValidated(null);
+              // A full card stays on screen for the reward; otherwise the next customer can be scanned.
+              if (validated.full) return;
+              setMemberId(null);
+              setCode("");
+              setTyping(false);
+              if (inNativeApp()) history.replaceState(history.state, "", `${location.pathname}#scan`);
+              else setReopenCamera((n) => n + 1);
+            }}
+          />
+        )}
+      </AnimatePresence>
     </main>
+  );
+}
+
+type Validated = { name: string; stamps: number; goal: number; full: boolean };
+
+/** Full screen check mark after a scan: who got the stamp and where their card stands, then it fades out. */
+function ScanValidated({ name, stamps, goal, full, onDone }: Validated & { onDone: () => void }) {
+  const done = useRef(onDone);
+  done.current = onDone;
+  useEffect(() => {
+    navigator.vibrate?.([40, 60, 40]);
+    const t = setTimeout(() => done.current(), full ? 2600 : 1800);
+    return () => clearTimeout(t);
+  }, [full]);
+  return (
+    <motion.div
+      role="status"
+      onClick={() => done.current()}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.18 }}
+      className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-bordeaux px-[24px] text-cream"
+    >
+      <motion.svg
+        viewBox="0 0 120 120"
+        className="size-[132px]"
+        initial={{ scale: 0.4 }}
+        animate={{ scale: 1 }}
+        transition={{ type: "spring", stiffness: 320, damping: 18 }}
+      >
+        <circle cx="60" cy="60" r="56" className="fill-cream/15" />
+        <motion.path
+          d="M36 62 L53 78 L86 44"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="10"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          initial={{ pathLength: 0 }}
+          animate={{ pathLength: 1 }}
+          transition={{ duration: 0.35, delay: 0.15, ease: "easeOut" }}
+        />
+      </motion.svg>
+      <motion.div initial={{ y: 12, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.2 }} className="mt-[20px] text-center">
+        <p className="font-heading text-[34px] leading-[38px]">+1 tampon</p>
+        <p className="mt-[4px] max-w-[320px] truncate text-[18px] font-semibold text-cream/85">{name}</p>
+      </motion.div>
+      <div className="mt-[22px] flex max-w-[320px] flex-wrap justify-center gap-[6px]">
+        {Array.from({ length: Math.min(goal, 20) }).map((_, i) => (
+          <motion.span
+            key={i}
+            className={cn("size-[14px] rounded-full", i < stamps ? "bg-cream" : "bg-cream/20")}
+            initial={i === stamps - 1 ? { scale: 0 } : false}
+            animate={{ scale: 1 }}
+            transition={{ type: "spring", stiffness: 400, damping: 14, delay: 0.45 }}
+          />
+        ))}
+      </div>
+      <p className="mt-[12px] text-[15px] text-cream/80">
+        {full ? "Carte complète 🎁 — offrez le cadeau !" : `${stamps} / ${goal} tampons`}
+      </p>
+    </motion.div>
   );
 }
 

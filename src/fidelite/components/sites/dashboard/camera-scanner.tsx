@@ -48,7 +48,8 @@ function releaseStream(s: MediaStream | null, keep: boolean) {
 }
 
 /** `autoOpen`: the camera starts with the page and again each time the app comes back on screen, on one stream. */
-export function CameraScanner({ onCode, autoOpen = false }: { onCode: (code: string) => void; autoOpen?: boolean }) {
+/** `reopen`: each new value opens the camera again (the next customer, after a scan). */
+export function CameraScanner({ onCode, autoOpen = false, reopen = 0 }: { onCode: (code: string) => void; autoOpen?: boolean; reopen?: number }) {
   const [open, setOpen] = useState(() => autoOpen && canUseCamera());
   const [error, setError] = useState("");
   const video = useRef<HTMLVideoElement>(null);
@@ -57,6 +58,10 @@ export function CameraScanner({ onCode, autoOpen = false }: { onCode: (code: str
   useEffect(() => {
     onCodeRef.current = onCode;
   }, [onCode]);
+
+  useEffect(() => {
+    if (reopen && canUseCamera()) setOpen(true);
+  }, [reopen]);
 
   // Back from another app or from the lock screen: the camera is ready again.
   useEffect(() => {
