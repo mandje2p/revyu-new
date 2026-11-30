@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRef, useState, type FormEvent } from "react";
-import { ArrowUpRight, Gift, Keyboard, Plus, Search } from "lucide-react";
+import { ArrowUpRight, Gift, Keyboard, Search } from "lucide-react";
 import { CameraScanner } from "@/components/sites/dashboard/camera-scanner";
 import { PurchaseCounter } from "@/components/sites/dashboard/purchase-counter";
 import { DiscountCounter } from "@/components/sites/dashboard/discount-counter";
@@ -210,22 +210,14 @@ function Scanner({ selected, installPrompt }: { selected: Program; installPrompt
                   <span key={i} className={cn("h-[8px] flex-1 rounded-full", i < filled ? "bg-bordeaux" : "bg-tile")} />
                 ))}
               </div>
-              <div className="grid grid-cols-2 gap-[8px]">
-                <button
-                  disabled={program.status === "En pause"}
-                  onClick={() => addEvent(member.id, "visit")}
-                  className="flex h-[54px] items-center justify-center gap-[6px] rounded-[16px] bg-bordeaux text-[15px] font-semibold text-cream disabled:opacity-40"
-                >
-                  <Plus className="size-[18px]" /> 1 tampon
-                </button>
-                <button
-                  disabled={program.status === "En pause" || !memberCard.full}
-                  onClick={() => addEvent(member.id, "reward")}
-                  className="flex h-[54px] items-center justify-center gap-[6px] rounded-[16px] bg-gold text-[15px] font-semibold text-ink disabled:bg-ink/15 disabled:text-ink/45"
-                >
-                  <Gift className="size-[18px]" /> Récompense
-                </button>
-              </div>
+              {/* The stamp went on with the scan: only the reward is left to give here. */}
+              <button
+                disabled={program.status === "En pause" || !memberCard.full}
+                onClick={() => addEvent(member.id, "reward")}
+                className="flex h-[54px] w-full items-center justify-center gap-[6px] rounded-[16px] bg-gold text-[15px] font-semibold text-ink disabled:bg-ink/15 disabled:text-ink/45"
+              >
+                <Gift className="size-[18px]" /> Récompense
+              </button>
               <p className={cn("mt-[10px] text-center text-[13px]", memberCard.full ? "font-semibold text-olive-dark" : "text-ink/55")}>
                 {memberCard.full ? "Carte complète 🎁 — offrez le cadeau !" : `Carte incomplète — ${filled}/${memberCard.goal} tampons.`}
               </p>
