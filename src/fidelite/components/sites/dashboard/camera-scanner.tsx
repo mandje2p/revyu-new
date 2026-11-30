@@ -10,8 +10,11 @@ import { Camera, X } from "lucide-react";
 type Detector = { detect: (source: CanvasImageSource) => Promise<{ rawValue: string }[]> };
 type DetectorCtor = new (opts: { formats: string[] }) => Detector;
 
-export function CameraScanner({ onCode }: { onCode: (code: string) => void }) {
-  const [open, setOpen] = useState(false);
+const canUseCamera = () => typeof navigator !== "undefined" && Boolean(navigator.mediaDevices);
+
+/** `autoOpen`: the camera starts with the page, and again each time the app comes back on screen. */
+export function CameraScanner({ onCode, autoOpen = false }: { onCode: (code: string) => void; autoOpen?: boolean }) {
+  const [open, setOpen] = useState(() => autoOpen && canUseCamera());
   const [error, setError] = useState("");
   const video = useRef<HTMLVideoElement>(null);
   const onCodeRef = useRef(onCode);
@@ -19,6 +22,14 @@ export function CameraScanner({ onCode }: { onCode: (code: string) => void }) {
   useEffect(() => {
     onCodeRef.current = onCode;
   }, [onCode]);
+
+  // Back from another app or from the lock screen: the camera is ready again; it stops while hidden.
+  useEffect(() => {
+    if (!autoOpen || !canUseCamera()) return;
+    const onVisibility = () => setOpen(document.visibilityState === "visible");
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
+  }, [autoOpen]);
 
   useEffect(() => {
     if (!open) return;

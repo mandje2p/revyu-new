@@ -9,7 +9,7 @@ import { PurchaseCounter } from "@/components/sites/dashboard/purchase-counter";
 import { DiscountCounter } from "@/components/sites/dashboard/discount-counter";
 import { eventLabel, isPurchaseProgram, noStamps } from "@/lib/purchases";
 import { NoProgram } from "@/components/sites/dashboard/no-program";
-import { InstallTip, useWebApp } from "@/components/sites/dashboard/web-app";
+import { InstallTip, inNativeApp, standalone, useWebApp } from "@/components/sites/dashboard/web-app";
 import { memberCode, programMembers, useDashboard, type Program } from "@/components/sites/dashboard/store";
 import { cn } from "@/lib/utils";
 import { withBase } from "@/lib/base-path";
@@ -112,7 +112,8 @@ function Scanner({ selected, installPrompt }: { selected: Program; installPrompt
           <TodayFigures />
 
           <InstallTip prompt={installPrompt} />
-          <CameraScanner onCode={scanned} />
+          {/* Opened from the home screen icon, the scanner is the camera straight away. */}
+          <CameraScanner onCode={scanned} autoOpen={standalone() && !inNativeApp()} />
 
           {/* Typing the code is the fallback: a button opens the field. The form stays in the page, hidden,
               because the Nina Scanner iPhone app fills it after a native scan. */}

@@ -25,10 +25,10 @@ function setHead(tag: "link" | "meta", attrs: Record<string, string>) {
   };
 }
 
-const standalone = () =>
+export const standalone = () =>
   window.matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
 // Inside the Nina Scanner iPhone app there is nothing to install.
-const inNativeApp = () => Boolean((window as Window & { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.());
+export const inNativeApp = () => Boolean((window as Window & { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.());
 
 /** Makes the current page installable as « Nina Scanner » and remembers the browser's install prompt. */
 export function useWebApp() {
