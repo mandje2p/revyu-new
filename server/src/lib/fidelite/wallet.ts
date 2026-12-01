@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import http2 from "node:http2";
 import { PKPass } from "passkit-generator";
 import sharp from "sharp";
@@ -109,9 +110,16 @@ const VIP_STAR = (W: number) =>
   `<svg x="${W - 66}" y="10" width="54" height="54" viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17l-5.9 3.3 1.3-6.5L2.5 9.3l6.6-.8z" fill="#d99a2b" stroke="#fbf4eb" stroke-width="1.2" stroke-linejoin="round"/></svg>`;
 
 /** `balance` : centimes dans la cagnotte d'un client Cashback, ou ses points. */
+// Taille du bandeau d'une carte de fidélité (storeCard) chez Apple : 375 × 144 points. Un bandeau
+// plus plat est agrandi pour remplir la hauteur et ses côtés sont coupés (le texte à gauche disparaissait).
 async function stripImage(program: Program, design: PassDesign, stamps: number, vip = false, balance = 0) {
   const W = 750;
-  const H = 246;
+  const H = 288;
+  // Bandeau arrondi, en retrait des bords : la couleur de la carte se voit autour des coins (comme l'aperçu).
+  const BX = 24;
+  const BY = 14;
+  const RADIUS = 28;
+  const band = (fill: string) => `<rect x="${BX}" y="${BY}" width="${W - 2 * BX}" height="${H - 2 * BY}" rx="${RADIUS}" fill="${fill}"/>`;
   const bandColor = design.banner.kind === "color" ? design.banner.color : "#00000000";
   const bandInk = design.banner.kind === "color" ? inkOn(design.banner.color) : "#fbf4eb";
   let content: string;
@@ -120,7 +128,7 @@ async function stripImage(program: Program, design: PassDesign, stamps: number, 
     const perRow = goal <= 10 ? 5 : goal <= 12 ? 6 : 7;
     const rows = Math.ceil(goal / perRow);
     const gap = 16;
-    const size = Math.min((W - 80 - gap * (perRow - 1)) / perRow, (H - 40 - gap * (rows - 1)) / rows);
+    const size = Math.min((W - 2 * BX - 56 - gap * (perRow - 1)) / perRow, (H - 2 * BY - 40 - gap * (rows - 1)) / rows);
     const top = (H - (rows * size + (rows - 1) * gap)) / 2;
     const look = stampLook(design);
     content = Array.from({ length: goal }, (_, i) => {
@@ -154,17 +162,22 @@ async function stripImage(program: Program, design: PassDesign, stamps: number, 
           ? `Prochain cadeau : ${nextGift.name} à ${points(nextGift.cost)}`
           : "Tous les cadeaux sont disponibles"
         : program.type === "Cashback" ? `${program.stampsGoal} % de chaque achat` : "sur chaque achat";
-    content = `<text x="48" y="140" font-family="Helvetica Neue, Helvetica, Arial" font-weight="700" font-size="86" fill="${bandInk}">${esc(big)}</text>
-      <text x="50" y="190" font-family="Helvetica Neue, Helvetica, Arial" font-weight="600" font-size="30" fill="${bandInk}" fill-opacity="0.8">${esc(small)}</text>`;
+    content = `<text x="62" y="158" font-family="Helvetica Neue, Helvetica, Arial" font-weight="700" font-size="86" fill="${bandInk}">${esc(big)}</text>
+      <text x="64" y="212" font-family="Helvetica Neue, Helvetica, Arial" font-weight="600" font-size="30" fill="${bandInk}" fill-opacity="0.8">${esc(small)}</text>`;
   }
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}"><rect width="${W}" height="${H}" fill="${bandColor}"/>${content}${vip ? VIP_STAR(W) : ""}</svg>`;
-  let base = sharp(Buffer.from(svg));
-  if (design.banner.kind === "image") {
-    const bg = await sharp(dataUrlBuffer(design.banner.src)).resize(W, H, { fit: "cover" }).png().toBuffer();
-    base = sharp(bg).composite([{ input: Buffer.from(svg) }]);
-  }
-  const at2x = await base.png().toBuffer();
-  return { "strip@2x.png": at2x, "strip.png": await sharp(at2x).resize(375, 123).png().toBuffer() };
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}">${design.banner.kind === "color" ? band(bandColor) : ""}${content}${vip ? VIP_STAR(W) : ""}</svg>`;
+  // Dessin vectoriel rendu à chaque taille (@3x net sur les grands iPhone), photo de fond recadrée dessous.
+  const render = async (scale: number) => {
+    const w = Math.round((W * scale) / 2);
+    const h = Math.round((H * scale) / 2);
+    const drawing = await sharp(Buffer.from(svg), { density: 36 * scale }).resize(w, h).png().toBuffer();
+    if (design.banner.kind !== "image") return drawing;
+    // Photo recadrée au bandeau puis découpée aux coins arrondis, le dessin par-dessus.
+    const mask = await sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">${band("#fff")}</svg>`), { density: 36 * scale }).resize(w, h).png().toBuffer();
+    const bg = await sharp(dataUrlBuffer(design.banner.src)).resize(w, h, { fit: "cover" }).ensureAlpha().composite([{ input: mask, blend: "dest-in" }]).png().toBuffer();
+    return sharp(bg).composite([{ input: drawing }]).png().toBuffer();
+  };
+  return { "strip@3x.png": await render(3), "strip@2x.png": await render(2), "strip.png": await render(1) };
 }
 
 async function logoImages(design: PassDesign) {
@@ -222,6 +235,19 @@ export async function buildPass(found: Found, origin: string) {
           ? euros(cagnotte)
           : `−${program.stampsGoal} %`;
   const balanceLabel = { Tampons: "TAMPONS", Points: "POINTS", Cashback: "CAGNOTTE", Réduction: "RÉDUCTION" }[program.type];
+  // Ce que l'écran verrouillé annonce à chaque gain : ce qu'il reste avant le prochain cadeau.
+  // (Wallet n'affiche un message que quand la valeur d'un champ change ; celle-ci change à chaque gain.)
+  const gifts = program.type === "Points" ? pointRewardsOf(program) : [];
+  const nextGift = gifts.find((r) => r.cost > cagnotte);
+  const readyGift = [...gifts].reverse().find((r) => r.cost <= cagnotte);
+  const nextText =
+    program.type === "Points"
+      ? nextGift
+        ? `✨ Plus que ${points(nextGift.cost - cagnotte)} avant votre ${nextGift.name} 🎁`
+        : "🎉 Tous les cadeaux sont disponibles 🎁"
+      : program.type === "Tampons" && !card.full
+        ? `✨ Plus que ${program.stampsGoal - card.stamps} tampon${program.stampsGoal - card.stamps > 1 ? "s" : ""} avant votre cadeau 🎁`
+        : null;
 
   const passJson = {
     formatVersion: 1,
@@ -239,27 +265,29 @@ export async function buildPass(found: Found, origin: string) {
       headerFields: [
         // « ⭐ VIP » en haut à droite : visible même quand la carte est empilée dans Wallet.
         ...(vip ? [{ key: "vip", label: "STATUT", value: "⭐ VIP" }] : []),
-        { key: "balance", label: balanceLabel, value: balance, changeMessage: "Votre carte : %@" },
+        // Points et tampons : le message vient de « Prochain cadeau » (au dos), pas du solde, pour n'en avoir qu'un.
+        { key: "balance", label: balanceLabel, value: balance, ...(nextText ? {} : { changeMessage: "💰 Votre carte : %@" }) },
       ],
       primaryFields: [],
       secondaryFields: [
         { key: "member", label: "MEMBRE", value: member.name.split(" ")[0] ?? member.name },
         // Toujours présent : quand il passe à « Client VIP », l'iPhone l'annonce sur l'écran verrouillé.
         ...(vipRuleOf.enabled
-          ? [{ key: "status", label: "STATUT", value: vip ? "⭐ Client VIP" : "Membre", changeMessage: "Nouveau statut : %@" }]
+          ? [{ key: "status", label: "STATUT", value: vip ? "⭐ Client VIP" : "Membre", changeMessage: "🌟 Nouveau statut : %@" }]
           : []),
         // Cashback : pas de carte pleine, la récompense c'est la cagnotte. Points : cadeau dès le palier atteint.
-        ...(program.type === "Points" && cagnotte >= program.stampsGoal
-          ? [{ key: "reward", label: "RÉCOMPENSE", value: "🎁 Cadeau à échanger", changeMessage: "%@" }]
+        ...(program.type === "Points" && readyGift
+          ? [{ key: "reward", label: "RÉCOMPENSE", value: readyGift.name, changeMessage: "🎁 Votre %@ vous attend ! 🎉" }]
           : []),
         // Réduction : le bon du parrain, jusqu'à ce qu'il soit utilisé (l'iPhone l'annonce quand il arrive).
         ...(program.type === "Réduction" && vouchersOf(member.id, events).length
-          ? [{ key: "voucher", label: "BON", value: `−${vouchersOf(member.id, events)[0]} % au prochain achat`, changeMessage: "Nouveau bon : %@" }]
+          ? [{ key: "voucher", label: "BON", value: `−${vouchersOf(member.id, events)[0]} % au prochain achat`, changeMessage: "🎟️ Nouveau bon : %@" }]
           : []),
-        ...(card.full && program.type === "Tampons" ? [{ key: "reward", label: "RÉCOMPENSE", value: "🎁 À récupérer", changeMessage: "%@" }] : []),
+        ...(card.full && program.type === "Tampons" ? [{ key: "reward", label: "RÉCOMPENSE", value: "🎁 À récupérer", changeMessage: "🎁 Votre cadeau vous attend ! 🎉" }] : []),
       ],
       auxiliaryFields: [],
       backFields: [
+        ...(nextText ? [{ key: "next", label: "Prochain cadeau", value: nextText, changeMessage: "%@" }] : []),
         // Sa valeur change à chaque nouvelle notification : Wallet affiche alors changeMessage sur l'écran verrouillé.
         ...(notification
           ? [
@@ -340,7 +368,9 @@ export async function lastModified(serial: string): Promise<number> {
 function fingerprint(found: Found) {
   const { member, program, business, events, notification } = found;
   const card = cardOf(member, events, program.stampsGoal);
-  return JSON.stringify([member.name, card.stamps, card.full, isVip(member, events, program), program.name, program.type, program.stampsGoal, program.description, program.hours, program.design, business?.name, business?.address, notification?.id, balanceOf(member.id, events), vouchersOf(member.id, events)]);
+  const shown = JSON.stringify([member.name, card.stamps, card.full, isVip(member, events, program), program.name, program.type, program.stampsGoal, program.description, program.hours, program.design, business?.name, business?.address, notification?.id, balanceOf(member.id, events), vouchersOf(member.id, events)]);
+  // Empreinte courte : le design contient les images (logo, photo du bandeau), trop longues pour la colonne.
+  return createHash("sha256").update(shown).digest("hex");
 }
 
 /** Retient ce que montre une carte quand un iPhone l'enregistre, pour détecter le changement suivant. */

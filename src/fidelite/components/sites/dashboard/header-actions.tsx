@@ -107,7 +107,12 @@ export function HeaderActions() {
     },
   ];
   const doneCount = todo.filter((t) => t.done).length;
-  const quickTodo = programs.length === 0 ? 1 : 0;
+  const quickTodo = (businesses.length === 0 ? 1 : 0) + (programs.length === 0 ? 1 : 0);
+  const todoTag = (
+    <span className="flex items-center gap-[3px] rounded-full bg-gold/25 px-[7px] py-[2px] text-[11px] text-gold">
+      <Clock className="size-[11px]" /> À faire
+    </span>
+  );
   const unread = unreadNotifications.length > 0;
   const initials = (owner.firstName[0] ?? "?").toUpperCase();
 
@@ -188,20 +193,16 @@ export function HeaderActions() {
                       icon={<Store />}
                       onClick={() => go(() => openModal("business"))}
                       disabled={businesses.length >= MAX_BUSINESSES}
-                      aside={businesses.length >= MAX_BUSINESSES && <span className="text-[11px] text-cream/60">1 max</span>}
+                      aside={
+                        businesses.length >= MAX_BUSINESSES ? <span className="text-[11px] text-cream/60">1 max</span> : businesses.length === 0 && todoTag
+                      }
                     >
                       Ajouter un commerce
                     </Row>
                     <Row
                       icon={<WalletCards />}
                       onClick={() => go(() => router.push("/programmes/nouveau"))}
-                      aside={
-                        programs.length === 0 && (
-                          <span className="flex items-center gap-[3px] rounded-full bg-gold/25 px-[7px] py-[2px] text-[11px] text-gold">
-                            <Clock className="size-[11px]" /> À faire
-                          </span>
-                        )
-                      }
+                      aside={programs.length === 0 && todoTag}
                     >
                       Créer une carte
                     </Row>

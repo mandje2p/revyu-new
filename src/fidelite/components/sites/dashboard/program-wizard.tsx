@@ -584,7 +584,10 @@ export function ProgramWizard({ editId }: { editId?: string }) {
 
 function Wizard({ editing }: { editing?: Program }) {
   const router = useRouter();
-  const { addProgram, updateProgram, business, businesses, hydrated } = useDashboard();
+  const { addProgram, updateProgram, business, businesses, programs, hydrated } = useDashboard();
+  // The very first card goes back to the dashboard, where « Pour bien démarrer » shows the next step.
+  const firstCard = useRef<boolean | null>(null);
+  if (hydrated && firstCard.current === null) firstCard.current = !editing && programs.length === 0;
   // Editing skips the type step, like the source.
   const first = editing ? 1 : 0;
   // A Cashback, Points or Réduction card has no stamps: its wizard skips the stamp icons step.
@@ -1355,7 +1358,9 @@ function Wizard({ editing }: { editing?: Program }) {
                 </div>
               </>
             ) : (
-              <Published editing={Boolean(editing)} content={content} view={view} onDone={() => router.push("/dashboard/loyalty")} />
+              <Published editing={Boolean(editing)} content={content} view={view} onDone={() => router.push(firstCard.current ? "/dashboard" : "/dashboard/loyalty")}
+                doneLabel={firstCard.current ? "Étape suivante : le premier scan" : "Retour aux programmes"}
+              />
             )}
           </motion.div>
         )}
@@ -1384,7 +1389,19 @@ const CONFETTI = Array.from({ length: 22 }, (_, i) => {
  * then the success message shows.
  * Played imperatively (see tip-note.tsx), the parent's AnimatePresence skips mount animations.
  */
-function Published({ editing, content, view, onDone }: { editing: boolean; content: Parameters<typeof DesignedPass>[0]["c"]; view: WalletView; onDone: () => void }) {
+function Published({
+  editing,
+  content,
+  view,
+  onDone,
+  doneLabel,
+}: {
+  editing: boolean;
+  content: Parameters<typeof DesignedPass>[0]["c"];
+  view: WalletView;
+  onDone: () => void;
+  doneLabel: string;
+}) {
   const reduceMotion = useReducedMotion();
   const [done, setDone] = useState(Boolean(reduceMotion));
   const [stage, animate] = useAnimate<HTMLDivElement>();
@@ -1467,7 +1484,7 @@ function Published({ editing, content, view, onDone }: { editing: boolean; conte
             {editing ? "Vos changements sont enregistrés." : "Votre carte est maintenant en ligne et prête à rejoindre le Wallet de vos clients."}
           </p>
           <button onClick={onDone} className="mt-[18px] h-[42px] rounded-[13px] bg-bordeaux px-[18px] text-[14px] font-semibold text-cream hover:bg-bordeaux/90">
-            Retour aux programmes
+            {doneLabel}
           </button>
         </motion.div>
       )}
