@@ -47,7 +47,8 @@ export default function CustomersPage() {
     return p ? vipPerkText(vipRule(p), p.type) : null;
   };
   const [query, setQuery] = useState("");
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  // « ?client=<id> » (from the dashboard's ranking) opens that customer's sheet.
+  const [selectedId, setSelectedId] = useState<string | null>(() => new URLSearchParams(window.location.search).get("client"));
   const [tab, setTab] = useState<"infos" | "historique">("infos");
   const [mode, setMode] = useState<"add" | "reward">("add");
 
