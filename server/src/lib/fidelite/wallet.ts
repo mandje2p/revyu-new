@@ -109,9 +109,11 @@ const VIP_STAR = (W: number) =>
   `<svg x="${W - 66}" y="10" width="54" height="54" viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17l-5.9 3.3 1.3-6.5L2.5 9.3l6.6-.8z" fill="#d99a2b" stroke="#fbf4eb" stroke-width="1.2" stroke-linejoin="round"/></svg>`;
 
 /** `balance` : centimes dans la cagnotte d'un client Cashback, ou ses points. */
+// Taille du bandeau d'une carte de fidélité (storeCard) chez Apple : 375 × 144 points. Un bandeau
+// plus plat est agrandi pour remplir la hauteur et ses côtés sont coupés (le texte à gauche disparaissait).
 async function stripImage(program: Program, design: PassDesign, stamps: number, vip = false, balance = 0) {
   const W = 750;
-  const H = 246;
+  const H = 288;
   const bandColor = design.banner.kind === "color" ? design.banner.color : "#00000000";
   const bandInk = design.banner.kind === "color" ? inkOn(design.banner.color) : "#fbf4eb";
   let content: string;
@@ -154,17 +156,20 @@ async function stripImage(program: Program, design: PassDesign, stamps: number, 
           ? `Prochain cadeau : ${nextGift.name} à ${points(nextGift.cost)}`
           : "Tous les cadeaux sont disponibles"
         : program.type === "Cashback" ? `${program.stampsGoal} % de chaque achat` : "sur chaque achat";
-    content = `<text x="48" y="140" font-family="Helvetica Neue, Helvetica, Arial" font-weight="700" font-size="86" fill="${bandInk}">${esc(big)}</text>
-      <text x="50" y="190" font-family="Helvetica Neue, Helvetica, Arial" font-weight="600" font-size="30" fill="${bandInk}" fill-opacity="0.8">${esc(small)}</text>`;
+    content = `<text x="48" y="158" font-family="Helvetica Neue, Helvetica, Arial" font-weight="700" font-size="86" fill="${bandInk}">${esc(big)}</text>
+      <text x="50" y="212" font-family="Helvetica Neue, Helvetica, Arial" font-weight="600" font-size="30" fill="${bandInk}" fill-opacity="0.8">${esc(small)}</text>`;
   }
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}"><rect width="${W}" height="${H}" fill="${bandColor}"/>${content}${vip ? VIP_STAR(W) : ""}</svg>`;
-  let base = sharp(Buffer.from(svg));
-  if (design.banner.kind === "image") {
-    const bg = await sharp(dataUrlBuffer(design.banner.src)).resize(W, H, { fit: "cover" }).png().toBuffer();
-    base = sharp(bg).composite([{ input: Buffer.from(svg) }]);
-  }
-  const at2x = await base.png().toBuffer();
-  return { "strip@2x.png": at2x, "strip.png": await sharp(at2x).resize(375, 123).png().toBuffer() };
+  // Dessin vectoriel rendu à chaque taille (@3x net sur les grands iPhone), photo de fond recadrée dessous.
+  const render = async (scale: number) => {
+    const w = Math.round((W * scale) / 2);
+    const h = Math.round((H * scale) / 2);
+    const drawing = await sharp(Buffer.from(svg), { density: 36 * scale }).resize(w, h).png().toBuffer();
+    if (design.banner.kind !== "image") return drawing;
+    const bg = await sharp(dataUrlBuffer(design.banner.src)).resize(w, h, { fit: "cover" }).png().toBuffer();
+    return sharp(bg).composite([{ input: drawing }]).png().toBuffer();
+  };
+  return { "strip@3x.png": await render(3), "strip@2x.png": await render(2), "strip.png": await render(1) };
 }
 
 async function logoImages(design: PassDesign) {
