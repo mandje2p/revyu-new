@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import http2 from "node:http2";
 import { PKPass } from "passkit-generator";
 import sharp from "sharp";
@@ -352,7 +353,9 @@ export async function lastModified(serial: string): Promise<number> {
 function fingerprint(found: Found) {
   const { member, program, business, events, notification } = found;
   const card = cardOf(member, events, program.stampsGoal);
-  return JSON.stringify([member.name, card.stamps, card.full, isVip(member, events, program), program.name, program.type, program.stampsGoal, program.description, program.hours, program.design, business?.name, business?.address, notification?.id, balanceOf(member.id, events), vouchersOf(member.id, events)]);
+  const shown = JSON.stringify([member.name, card.stamps, card.full, isVip(member, events, program), program.name, program.type, program.stampsGoal, program.description, program.hours, program.design, business?.name, business?.address, notification?.id, balanceOf(member.id, events), vouchersOf(member.id, events)]);
+  // Empreinte courte : le design contient les images (logo, photo du bandeau), trop longues pour la colonne.
+  return createHash("sha256").update(shown).digest("hex");
 }
 
 /** Retient ce que montre une carte quand un iPhone l'enregistre, pour détecter le changement suivant. */
