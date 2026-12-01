@@ -4,6 +4,7 @@ import { eventLabel } from "@/lib/purchases";
 import { useState } from "react";
 import Link from "next/link";
 import { motion } from "motion/react";
+import { cn } from "@/lib/utils";
 import { CircleCheck, Gift, Store, UserPlus, Users, WalletCards } from "lucide-react";
 import { useDashboard } from "@/components/sites/dashboard/store";
 import { FlipNumber } from "@/components/sites/dashboard/flip-number";
@@ -157,23 +158,24 @@ export default function DashboardPage() {
             className="mb-[12px]"
           />
           <Segmented value={range} onChange={setRange} options={RANGES} />
-          <div className="relative mt-[16px] min-h-[228px] flex-1 rounded-[12px] bg-card2 px-[10px] pt-[14px]">
+          <div className="relative mt-[16px] min-h-[228px] flex-1 rounded-[12px] bg-card2 px-[12px] pt-[16px]">
             {[0.06, 0.5, 0.94].map((t) => (
               <div key={t} className="absolute inset-x-0 h-px bg-ink/10" style={{ top: `${t * 100}%` }} />
             ))}
             {hydrated && (
-              <div className="absolute inset-x-[10px] top-[6%] bottom-[6%] flex items-end gap-[3px]">
+              <div className="absolute inset-x-[12px] top-[6%] bottom-[6%] flex items-end gap-[4px]">
                 {counts.map((n, i) => (
                   <div key={`${range}-${i}`} className="group relative flex h-full flex-1 items-end justify-center">
+                    {/* The current period is the one that matters: full bordeaux, the earlier ones lighter. */}
                     <motion.div
-                      className="w-full max-w-[38px] rounded-t-[6px] bg-bordeaux"
+                      className={cn("w-full max-w-[40px] rounded-t-[6px]", i === counts.length - 1 ? "bg-bordeaux" : "bg-bordeaux/20")}
                       initial={{ height: 0 }}
                       animate={{ height: n ? `${(n / max) * 100}%` : 2 }}
-                      transition={{ type: "spring", stiffness: 260, damping: 28, delay: i * 0.015 }}
-                      style={{ opacity: n ? 1 : 0.25 }}
+                      transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1], delay: i * 0.015 }}
+                      style={{ opacity: n ? 1 : 0.4 }}
                     />
                     {n > 0 && (
-                      <span className="pointer-events-none absolute -top-[22px] rounded-[6px] bg-ink px-[5px] py-[1px] text-[11px] font-semibold text-cream opacity-0 group-hover:opacity-100">
+                      <span className="pointer-events-none absolute -top-[24px] rounded-[6px] bg-ink px-[6px] py-[2px] text-[12px] font-semibold text-cream tabular-nums opacity-0 transition-opacity group-hover:opacity-100">
                         {n}
                       </span>
                     )}
@@ -185,7 +187,7 @@ export default function DashboardPage() {
               <p className="absolute inset-0 flex items-center justify-center text-[13px] text-ink/50">Aucune visite sur cette période</p>
             )}
           </div>
-          <div className="mt-[8px] flex gap-[3px] px-[10px] text-[11.5px] text-ink/60">
+          <div className="mt-[8px] flex gap-[4px] px-[12px] text-[12px] text-ink/60 tabular-nums">
             {hydrated &&
               cols.map((c, i) => (
                 <span key={c.start} className="flex-1 text-center whitespace-nowrap">

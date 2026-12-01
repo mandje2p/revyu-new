@@ -10,8 +10,47 @@ import { Camera, X } from "lucide-react";
 type Detector = { detect: (source: CanvasImageSource) => Promise<{ rawValue: string }[]> };
 type DetectorCtor = new (opts: { formats: string[] }) => Detector;
 
-export function CameraScanner({ onCode }: { onCode: (code: string) => void }) {
-  const [open, setOpen] = useState(false);
+const canUseCamera = () => typeof navigator !== "undefined" && Boolean(navigator.mediaDevices);
+
+// In the home screen web app, the iPhone asks for the camera each time a new stream is requested.
+// So the app keeps its stream for the whole session (paused while the camera is closed) and asks once.
+let kept: MediaStream | null = null;
+let asking: Promise<MediaStream> | null = null;
+const live = (s: MediaStream | null) => Boolean(s?.getVideoTracks().some((t) => t.readyState === "live"));
+
+function cameraStream(keep: boolean): Promise<MediaStream> {
+  if (keep && live(kept)) {
+    kept!.getTracks().forEach((t) => (t.enabled = true));
+    return Promise.resolve(kept!);
+  }
+  if (keep && asking) return asking;
+  const request = navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
+  if (!keep) return request;
+  // Two openings in a row (or React's double start in development) share one request.
+  asking = request.then(
+    (s) => {
+      kept = s;
+      asking = null;
+      return s;
+    },
+    (err) => {
+      asking = null;
+      throw err;
+    },
+  );
+  return asking;
+}
+
+function releaseStream(s: MediaStream | null, keep: boolean) {
+  if (!s) return;
+  if (keep && s === kept) s.getTracks().forEach((t) => (t.enabled = false));
+  else s.getTracks().forEach((t) => t.stop());
+}
+
+/** `autoOpen`: the camera starts with the page and again each time the app comes back on screen, on one stream. */
+/** `reopen`: each new value opens the camera again (the next customer, after a scan). */
+export function CameraScanner({ onCode, autoOpen = false, reopen = 0 }: { onCode: (code: string) => void; autoOpen?: boolean; reopen?: number }) {
+  const [open, setOpen] = useState(() => autoOpen && canUseCamera());
   const [error, setError] = useState("");
   const video = useRef<HTMLVideoElement>(null);
   const onCodeRef = useRef(onCode);
@@ -19,6 +58,20 @@ export function CameraScanner({ onCode }: { onCode: (code: string) => void }) {
   useEffect(() => {
     onCodeRef.current = onCode;
   }, [onCode]);
+
+  useEffect(() => {
+    if (reopen && canUseCamera()) setOpen(true);
+  }, [reopen]);
+
+  // Back from another app or from the lock screen: the camera is ready again.
+  useEffect(() => {
+    if (!autoOpen || !canUseCamera()) return;
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") setOpen(true);
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
+  }, [autoOpen]);
 
   useEffect(() => {
     if (!open) return;
@@ -64,11 +117,11 @@ export function CameraScanner({ onCode }: { onCode: (code: string) => void }) {
       raf = requestAnimationFrame(tick);
     };
 
-    navigator.mediaDevices
-      .getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false })
+    cameraStream(autoOpen)
       .then(async (s) => {
         stream = s;
-        if (stopped || !video.current) return s.getTracks().forEach((t) => t.stop());
+        if (stopped || !video.current) return releaseStream(s, autoOpen);
+        s.getTracks().forEach((t) => (t.enabled = true));
         video.current.srcObject = s;
         await video.current.play().catch(() => undefined);
         raf = requestAnimationFrame(tick);
@@ -85,9 +138,9 @@ export function CameraScanner({ onCode }: { onCode: (code: string) => void }) {
     return () => {
       stopped = true;
       cancelAnimationFrame(raf);
-      stream?.getTracks().forEach((t) => t.stop());
+      releaseStream(stream, autoOpen);
     };
-  }, [open]);
+  }, [open, autoOpen]);
 
   if (!open) {
     return (
