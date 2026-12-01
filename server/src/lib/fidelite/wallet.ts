@@ -114,6 +114,11 @@ const VIP_STAR = (W: number) =>
 async function stripImage(program: Program, design: PassDesign, stamps: number, vip = false, balance = 0) {
   const W = 750;
   const H = 288;
+  // Bandeau arrondi, en retrait des bords : la couleur de la carte se voit autour des coins (comme l'aperçu).
+  const BX = 24;
+  const BY = 14;
+  const RADIUS = 28;
+  const band = (fill: string) => `<rect x="${BX}" y="${BY}" width="${W - 2 * BX}" height="${H - 2 * BY}" rx="${RADIUS}" fill="${fill}"/>`;
   const bandColor = design.banner.kind === "color" ? design.banner.color : "#00000000";
   const bandInk = design.banner.kind === "color" ? inkOn(design.banner.color) : "#fbf4eb";
   let content: string;
@@ -122,7 +127,7 @@ async function stripImage(program: Program, design: PassDesign, stamps: number, 
     const perRow = goal <= 10 ? 5 : goal <= 12 ? 6 : 7;
     const rows = Math.ceil(goal / perRow);
     const gap = 16;
-    const size = Math.min((W - 80 - gap * (perRow - 1)) / perRow, (H - 40 - gap * (rows - 1)) / rows);
+    const size = Math.min((W - 2 * BX - 56 - gap * (perRow - 1)) / perRow, (H - 2 * BY - 40 - gap * (rows - 1)) / rows);
     const top = (H - (rows * size + (rows - 1) * gap)) / 2;
     const look = stampLook(design);
     content = Array.from({ length: goal }, (_, i) => {
@@ -156,17 +161,19 @@ async function stripImage(program: Program, design: PassDesign, stamps: number, 
           ? `Prochain cadeau : ${nextGift.name} à ${points(nextGift.cost)}`
           : "Tous les cadeaux sont disponibles"
         : program.type === "Cashback" ? `${program.stampsGoal} % de chaque achat` : "sur chaque achat";
-    content = `<text x="48" y="158" font-family="Helvetica Neue, Helvetica, Arial" font-weight="700" font-size="86" fill="${bandInk}">${esc(big)}</text>
-      <text x="50" y="212" font-family="Helvetica Neue, Helvetica, Arial" font-weight="600" font-size="30" fill="${bandInk}" fill-opacity="0.8">${esc(small)}</text>`;
+    content = `<text x="62" y="158" font-family="Helvetica Neue, Helvetica, Arial" font-weight="700" font-size="86" fill="${bandInk}">${esc(big)}</text>
+      <text x="64" y="212" font-family="Helvetica Neue, Helvetica, Arial" font-weight="600" font-size="30" fill="${bandInk}" fill-opacity="0.8">${esc(small)}</text>`;
   }
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}"><rect width="${W}" height="${H}" fill="${bandColor}"/>${content}${vip ? VIP_STAR(W) : ""}</svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}">${design.banner.kind === "color" ? band(bandColor) : ""}${content}${vip ? VIP_STAR(W) : ""}</svg>`;
   // Dessin vectoriel rendu à chaque taille (@3x net sur les grands iPhone), photo de fond recadrée dessous.
   const render = async (scale: number) => {
     const w = Math.round((W * scale) / 2);
     const h = Math.round((H * scale) / 2);
     const drawing = await sharp(Buffer.from(svg), { density: 36 * scale }).resize(w, h).png().toBuffer();
     if (design.banner.kind !== "image") return drawing;
-    const bg = await sharp(dataUrlBuffer(design.banner.src)).resize(w, h, { fit: "cover" }).png().toBuffer();
+    // Photo recadrée au bandeau puis découpée aux coins arrondis, le dessin par-dessus.
+    const mask = await sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">${band("#fff")}</svg>`), { density: 36 * scale }).resize(w, h).png().toBuffer();
+    const bg = await sharp(dataUrlBuffer(design.banner.src)).resize(w, h, { fit: "cover" }).ensureAlpha().composite([{ input: mask, blend: "dest-in" }]).png().toBuffer();
     return sharp(bg).composite([{ input: drawing }]).png().toBuffer();
   };
   return { "strip@3x.png": await render(3), "strip@2x.png": await render(2), "strip.png": await render(1) };
