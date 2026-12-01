@@ -10,7 +10,6 @@ import { useDashboard } from "@/components/sites/dashboard/store";
 import { FlipNumber } from "@/components/sites/dashboard/flip-number";
 import { Greeting } from "@/components/sites/dashboard/greeting";
 import { GettingStarted, StepPopup, useGettingStarted } from "@/components/sites/dashboard/getting-started";
-import { cn } from "@/lib/utils";
 import { Avatar, Badge, Eyebrow, PageHeader, Panel, PanelTitle, Segmented } from "@/components/sites/dashboard/ui";
 
 type Range = "today" | "7d" | "month" | "6m" | "year" | "all";
