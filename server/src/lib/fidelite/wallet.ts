@@ -243,10 +243,10 @@ export async function buildPass(found: Found, origin: string) {
   const nextText =
     program.type === "Points"
       ? nextGift
-        ? `Plus que ${points(nextGift.cost - cagnotte)} avant votre ${nextGift.name}`
-        : "Tous les cadeaux sont disponibles 🎁"
+        ? `✨ Plus que ${points(nextGift.cost - cagnotte)} avant votre ${nextGift.name} 🎁`
+        : "🎉 Tous les cadeaux sont disponibles 🎁"
       : program.type === "Tampons" && !card.full
-        ? `Plus que ${program.stampsGoal - card.stamps} tampon${program.stampsGoal - card.stamps > 1 ? "s" : ""} avant votre cadeau`
+        ? `✨ Plus que ${program.stampsGoal - card.stamps} tampon${program.stampsGoal - card.stamps > 1 ? "s" : ""} avant votre cadeau 🎁`
         : null;
 
   const passJson = {
@@ -266,24 +266,24 @@ export async function buildPass(found: Found, origin: string) {
         // « ⭐ VIP » en haut à droite : visible même quand la carte est empilée dans Wallet.
         ...(vip ? [{ key: "vip", label: "STATUT", value: "⭐ VIP" }] : []),
         // Points et tampons : le message vient de « Prochain cadeau » (au dos), pas du solde, pour n'en avoir qu'un.
-        { key: "balance", label: balanceLabel, value: balance, ...(nextText ? {} : { changeMessage: "Votre carte : %@" }) },
+        { key: "balance", label: balanceLabel, value: balance, ...(nextText ? {} : { changeMessage: "💰 Votre carte : %@" }) },
       ],
       primaryFields: [],
       secondaryFields: [
         { key: "member", label: "MEMBRE", value: member.name.split(" ")[0] ?? member.name },
         // Toujours présent : quand il passe à « Client VIP », l'iPhone l'annonce sur l'écran verrouillé.
         ...(vipRuleOf.enabled
-          ? [{ key: "status", label: "STATUT", value: vip ? "⭐ Client VIP" : "Membre", changeMessage: "Nouveau statut : %@" }]
+          ? [{ key: "status", label: "STATUT", value: vip ? "⭐ Client VIP" : "Membre", changeMessage: "🌟 Nouveau statut : %@" }]
           : []),
         // Cashback : pas de carte pleine, la récompense c'est la cagnotte. Points : cadeau dès le palier atteint.
         ...(program.type === "Points" && readyGift
-          ? [{ key: "reward", label: "RÉCOMPENSE", value: readyGift.name, changeMessage: "🎁 Votre %@ vous attend !" }]
+          ? [{ key: "reward", label: "RÉCOMPENSE", value: readyGift.name, changeMessage: "🎁 Votre %@ vous attend ! 🎉" }]
           : []),
         // Réduction : le bon du parrain, jusqu'à ce qu'il soit utilisé (l'iPhone l'annonce quand il arrive).
         ...(program.type === "Réduction" && vouchersOf(member.id, events).length
-          ? [{ key: "voucher", label: "BON", value: `−${vouchersOf(member.id, events)[0]} % au prochain achat`, changeMessage: "Nouveau bon : %@" }]
+          ? [{ key: "voucher", label: "BON", value: `−${vouchersOf(member.id, events)[0]} % au prochain achat`, changeMessage: "🎟️ Nouveau bon : %@" }]
           : []),
-        ...(card.full && program.type === "Tampons" ? [{ key: "reward", label: "RÉCOMPENSE", value: "🎁 À récupérer", changeMessage: "🎁 Votre cadeau vous attend !" }] : []),
+        ...(card.full && program.type === "Tampons" ? [{ key: "reward", label: "RÉCOMPENSE", value: "🎁 À récupérer", changeMessage: "🎁 Votre cadeau vous attend ! 🎉" }] : []),
       ],
       auxiliaryFields: [],
       backFields: [
