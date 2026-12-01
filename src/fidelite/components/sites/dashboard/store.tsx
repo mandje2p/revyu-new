@@ -265,6 +265,8 @@ type Store = Data & {
   addMember: (m: NewMember, opts?: { silent?: boolean }) => Member;
   addTestMembers: (count: number, programId: string) => void;
   deleteMember: (id: string) => void;
+  /** Moves a customer to another card (e.g. their card was deleted). */
+  attachMember: (memberId: string, programId: string) => void;
   /** The member's Apple Wallet token, created if they signed up before passes existed. */
   walletTokenFor: (id: string) => string;
   activityCount: number;
@@ -482,8 +484,19 @@ export function DashboardStoreProvider({ children }: { children: ReactNode }) {
       addProgram: (p) => {
         const id = uid("p");
         const full: Program = { id, hours: "", ...p, status: "Actif", passId: passId() };
-        setData((d) => ({ ...d, programs: [...d.programs, full], selectedProgramId: id }));
-        showToast(`Programme « ${p.name} » créé`);
+        // Customers whose card was deleted join the new card, so the scanner still finds them.
+        const known = new Set(data.programs.map((x) => x.id));
+        const orphans = data.members.filter((m) => !known.has(m.programId ?? "p1")).length;
+        setData((d) => {
+          const ids = new Set(d.programs.map((x) => x.id));
+          return {
+            ...d,
+            programs: [...d.programs, full],
+            members: d.members.map((m) => (ids.has(m.programId ?? "p1") ? m : { ...m, programId: id })),
+            selectedProgramId: id,
+          };
+        });
+        showToast(`Programme « ${p.name} » créé${orphans ? ` · ${orphans} client${orphans > 1 ? "s" : ""} sans carte rattaché${orphans > 1 ? "s" : ""}` : ""}`);
       },
       updateProgram: (p) => {
         setData((d) => ({ ...d, programs: d.programs.map((x) => (x.id === p.id ? p : x)) }));
@@ -583,6 +596,13 @@ export function DashboardStoreProvider({ children }: { children: ReactNode }) {
         const target = data.members.find((m) => m.id === id);
         setData((d) => ({ ...d, members: d.members.filter((m) => m.id !== id), events: d.events.filter((e) => e.memberId !== id) }));
         if (target) showToast(`${target.name} supprimé`);
+      },
+      attachMember: (memberId, programId) => {
+        const target = data.members.find((m) => m.id === memberId);
+        const program = data.programs.find((p) => p.id === programId);
+        if (!target || !program) return;
+        setData((d) => ({ ...d, members: d.members.map((m) => (m.id === memberId ? { ...m, programId } : m)) }));
+        showToast(`${target.name} rattaché à « ${program.name} »`);
       },
       updateOwner: (owner) => {
         setData((d) => ({ ...d, owner }));
