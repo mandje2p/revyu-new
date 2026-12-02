@@ -114,6 +114,9 @@ export function HeaderActions() {
     </span>
   );
   const unread = unreadNotifications.length > 0;
+  // La cloche bouge tant qu'il reste des choses à faire ou une notification non lue ; la pastille les compte.
+  const pending = todo.length - doneCount + unreadNotifications.length;
+  const ringing = pending > 0 && !menu;
   const initials = (owner.firstName[0] ?? "?").toUpperCase();
 
   return (
@@ -160,12 +163,16 @@ export function HeaderActions() {
             >
               <motion.span
                 className="flex origin-top"
-                animate={unread && !menu ? { rotate: [0, 14, -12, 8, -4, 0] } : { rotate: 0 }}
-                transition={{ duration: 0.8, repeat: unread && !menu ? Infinity : 0, repeatDelay: 3 }}
+                animate={ringing ? { rotate: [0, 14, -12, 8, -4, 0] } : { rotate: 0 }}
+                transition={{ duration: 0.8, repeat: ringing ? Infinity : 0, repeatDelay: 3 }}
               >
                 <Bell className="size-[20px]" />
               </motion.span>
-              {unread && <span className="absolute top-[9px] right-[10px] size-[8px] rounded-full bg-gold ring-2 ring-bordeaux" />}
+              {pending > 0 && (
+                <span aria-label={`${pending} à voir`} className="absolute -top-[4px] -right-[4px] flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-gold px-[4px] text-[11px] font-bold text-ink tabular-nums">
+                  {pending > 9 ? "9+" : pending}
+                </span>
+              )}
             </button>
             <button
               aria-label="Profil"
