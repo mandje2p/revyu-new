@@ -446,6 +446,8 @@ export function DashboardStoreProvider({ children }: { children: ReactNode }) {
     const program = data.programs.find((p) => p.id === data.selectedProgramId) ?? data.programs[0];
     return {
       ...data,
+      // Notification programmée dont l'heure est passée (événement commencé) : elle est partie, on l'affiche « Envoyée ».
+      notifications: data.notifications.map((n) => (n.status === "scheduled" && n.scheduledAt && Date.parse(n.scheduledAt) <= Date.now() ? { ...n, status: "sent" as const } : n)),
       hydrated,
       business,
       program,
@@ -612,7 +614,9 @@ export function DashboardStoreProvider({ children }: { children: ReactNode }) {
         setData((d) => ({ ...d, owner }));
         showToast("Informations enregistrées");
       },
-      unreadNotifications: data.readNotifications ? data.notifications.filter((n) => !data.readNotifications!.includes(n.id)).map((n) => n.id) : [],
+      // Compte créé avant la liste des notifications lues : rien n'est encore marqué lu, tout compte comme non lu
+      // (avant, rien ne l'était jamais et la cloche ne s'allumait pas, même après la création d'un événement).
+      unreadNotifications: data.notifications.filter((n) => !(data.readNotifications ?? []).includes(n.id)).map((n) => n.id),
       markNotificationsRead: () => setData((d) => ({ ...d, readNotifications: d.notifications.map((n) => n.id) })),
       addEvent: (memberId, kind) => {
         if (kind === "reward") {
