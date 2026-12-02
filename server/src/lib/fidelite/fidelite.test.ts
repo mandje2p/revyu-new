@@ -45,7 +45,8 @@ describe("Nina Fidélité : règles métier", () => {
     const data = (notifications: unknown[]) => ({ members: [m], programs: [program], notifications });
     // Les plus récentes sont en tête de liste.
     const list = [notif("5", { status: "scheduled" }), notif("4", { target: "autre" }), notif("3", { programId: "p2" }), notif("2", { target: m.id }), notif("1", {})];
-    expect(findPass(data(list), m.id)?.notification).toEqual({ id: "2", title: "T2", message: "M2" });
+    // rank : nombre de notifications reçues par ce client (ici « 2 » et « 1 »), sert à les différencier pour Wallet.
+    expect(findPass(data(list), m.id)?.notification).toEqual({ id: "2", title: "T2", message: "M2", rank: 2 });
     expect(findPass(data([notif("1", {})]), m.id)?.notification?.id).toBe("1");
     expect(findPass(data([]), m.id)?.notification).toBeNull();
   });
