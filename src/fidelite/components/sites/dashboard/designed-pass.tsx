@@ -238,7 +238,7 @@ function Banner({ c, tall }: { c: PassContent; tall?: boolean }) {
     );
   }
   return (
-    <div className={cn("relative px-[14px]", tall ? "mx-[12px] rounded-[14px] py-[14px]" : "py-[12px]")} style={style}>
+    <div className={cn("relative mx-[12px] rounded-[14px] px-[14px]", tall ? "py-[14px]" : "py-[12px]")} style={style}>
       {content}
       {c.vip && <VipStar />}
     </div>
