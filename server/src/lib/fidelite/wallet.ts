@@ -47,7 +47,7 @@ export const walletReady = () => loadCerts() !== null;
 /** Adresse https publique de Nina, pour le service de mise à jour des cartes. */
 export const publicOrigin = () => (process.env.NINA_PUBLIC_URL || PRIMARY_APP_ORIGIN).replace(/\/+$/, "");
 
-export type PassNotification = { id: string; title: string; message: string };
+export type PassNotification = { id: string; title: string; message: string; rank?: number };
 type StoredNotification = PassNotification & { programId?: string; target?: string; status?: string; scheduledAt?: string };
 
 /** Dernière notification envoyée à ce client : à tous les membres de son programme ou à lui seul (les programmées attendent). */
@@ -62,8 +62,10 @@ export function hasDueNotification(data: FideliteData | null) {
 
 export function latestNotification(data: FideliteData | null, member: Member, program: Program): PassNotification | null {
   const list = Array.isArray(data?.notifications) ? (data.notifications as StoredNotification[]) : [];
-  const found = list.find((n) => isOut(n) && n.programId === program.id && (n.target === "all" || n.target === member.id) && (n.message || n.title));
-  return found ? { id: found.id, title: found.title ?? "", message: found.message ?? "" } : null;
+  const mine = list.filter((n) => isOut(n) && n.programId === program.id && (n.target === "all" || n.target === member.id) && (n.message || n.title));
+  const found = mine[0];
+  // Rang de la notification parmi celles reçues : sert à rendre le texte différent pour Wallet (voir buildPass).
+  return found ? { id: found.id, title: found.title ?? "", message: found.message ?? "", rank: mine.length } : null;
 }
 
 export function findPass(data: FideliteData | null, memberId: string) {
@@ -352,7 +354,9 @@ export async function buildPass(found: Found, origin: string) {
           ? {
               key: "news",
               label: notification.title || "Message",
-              value: notification.message || notification.title,
+              // Même texte que la notification précédente (« ☕ Une pause s'impose » chaque matin) : Wallet n'y voit
+              // aucun changement et n'affiche rien. Une marque invisible, différente d'un envoi à l'autre, l'évite.
+              value: (notification.message || notification.title) + "\u200B".repeat(((notification.rank ?? 0) % 2) + 1),
               changeMessage: notification.title && notification.message ? `${notification.title.replace(/%/g, "%%")} : %@` : "%@",
             }
           : { key: "news", label: "Message du commerce", value: "Aucun message pour l’instant" },

@@ -22,4 +22,12 @@ describe("Nina Fidélité : notification d'un événement programmé", () => {
     expect(latestNotification(data("sent"), member, program)?.id).toBe("n1");
     expect(hasDueNotification(data("sent"))).toBe(false);
   });
+
+  it("deux notifications identiques à la suite restent différentes pour Wallet (rang qui change)", () => {
+    const n = (id: string) => ({ id, title: "☕ Une pause s'impose", message: "On vous attend", programId: "p1", target: "all", status: "sent" });
+    const one = latestNotification({ notifications: [n("a")] } as never, member, program);
+    const two = latestNotification({ notifications: [n("b"), n("a")] } as never, member, program);
+    expect(one?.message).toBe(two?.message);
+    expect((one?.rank ?? 0) % 2).not.toBe((two?.rank ?? 0) % 2);
+  });
 });
