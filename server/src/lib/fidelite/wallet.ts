@@ -246,6 +246,47 @@ export async function buildPass(found: Found, origin: string) {
         ? `✨ Plus que ${program.stampsGoal - card.stamps} tampon${program.stampsGoal - card.stamps > 1 ? "s" : ""} avant votre cadeau 🎁`
         : null;
 
+  // Les champs du recto, comme dans l'aperçu (designed-pass.tsx) mais avec les vraies valeurs du client.
+  const visits = events.filter((e) => e.memberId === member.id && e.kind === "visit").length + (member.visits ?? 0);
+  const fieldOf = (name: string) => {
+    switch (name) {
+      case "Membre":
+        return { key: "member", label: "MEMBRE", value: member.name.split(" ")[0] || member.name };
+      case "Tampons":
+        // Points et tampons : le message vient de « Prochain cadeau » (au dos), pas du solde, pour n'en avoir qu'un.
+        return { key: "balance", label: balanceLabel, value: balance, ...(nextText ? {} : { changeMessage: "💰 Votre carte : %@" }) };
+      case "Membre n°":
+        return { key: "number", label: "MEMBRE N°", value: code };
+      case "Prochaine récompense":
+        return {
+          key: "nextReward",
+          label: "PROCHAINE RÉCOMPENSE",
+          value:
+            program.type === "Points"
+              ? nextGift ? points(nextGift.cost) : "Disponible 🎁"
+              : program.type === "Tampons"
+                ? card.full ? "Disponible 🎁" : `${program.stampsGoal - card.stamps} tampon${program.stampsGoal - card.stamps > 1 ? "s" : ""}`
+                : "—",
+        };
+      case "Membre depuis":
+        return { key: "since", label: "MEMBRE DEPUIS", value: member.joinedAt ? new Date(member.joinedAt).toLocaleDateString("fr-FR", { month: "short", year: "numeric" }) : "—" };
+      case "Visites":
+        return { key: "visits", label: "VISITES", value: String(visits) };
+      case "Programme":
+        return { key: "programName", label: "PROGRAMME", value: program.name || "Programme" };
+      case "Expiration":
+        return { key: "expiration", label: "EXPIRATION", value: design.expirationDays ? `${design.expirationDays} j` : "Aucune" };
+      default:
+        return null;
+    }
+  };
+  const picked = (design as { fields?: unknown }).fields;
+  const chosen = (Array.isArray(picked) && picked.length ? picked.filter((f): f is string => typeof f === "string") : ["Membre", "Tampons"]).slice(0, 3);
+  type FrontField = NonNullable<ReturnType<typeof fieldOf>> & { textAlignment?: string };
+  const frontFields: FrontField[] = chosen.map(fieldOf).filter((f): f is NonNullable<ReturnType<typeof fieldOf>> => f !== null);
+  // Le dernier champ à droite, comme l'aperçu.
+  if (frontFields.length > 1) frontFields[frontFields.length - 1].textAlignment = "PKTextAlignmentRight";
+
   const passJson = {
     formatVersion: 1,
     passTypeIdentifier: certs.passTypeIdentifier,
@@ -259,32 +300,26 @@ export async function buildPass(found: Found, origin: string) {
     sharingProhibited: true,
     ...(origin.startsWith("https://") && member.walletToken ? { webServiceURL: `${origin}${WALLET_BASE}`, authenticationToken: member.walletToken } : {}),
     storeCard: {
+      // Même présentation que l'aperçu du site : le commerce en haut (« ⭐ VIP » à côté pour un VIP),
+      // puis les champs choisis par le commerçant dans l'assistant (Membre, Tampons, Visites…).
       headerFields: [
-        // « ⭐ VIP » en haut à droite : visible même quand la carte est empilée dans Wallet.
         ...(vip ? [{ key: "vip", label: "STATUT", value: "⭐ VIP" }] : []),
-        // Points et tampons : le message vient de « Prochain cadeau » (au dos), pas du solde, pour n'en avoir qu'un.
-        { key: "balance", label: balanceLabel, value: balance, ...(nextText ? {} : { changeMessage: "💰 Votre carte : %@" }) },
+        { key: "shop", label: "COMMERCE", value: shop },
       ],
       primaryFields: [],
-      secondaryFields: [
-        { key: "member", label: "MEMBRE", value: member.name.split(" ")[0] ?? member.name },
-        // Toujours présent : quand il passe à « Client VIP », l'iPhone l'annonce sur l'écran verrouillé.
-        ...(vipRuleOf.enabled
-          ? [{ key: "status", label: "STATUT", value: vip ? "⭐ Client VIP" : "Membre", changeMessage: "🌟 Nouveau statut : %@" }]
-          : []),
-        // Cashback : pas de carte pleine, la récompense c'est la cagnotte. Points : cadeau dès le palier atteint.
-        ...(program.type === "Points" && readyGift
-          ? [{ key: "reward", label: "RÉCOMPENSE", value: readyGift.name, changeMessage: "🎁 Votre %@ vous attend ! 🎉" }]
-          : []),
-        // Réduction : le bon du parrain, jusqu'à ce qu'il soit utilisé (l'iPhone l'annonce quand il arrive).
-        ...(program.type === "Réduction" && vouchersOf(member.id, events).length
-          ? [{ key: "voucher", label: "BON", value: `−${vouchersOf(member.id, events)[0]} % au prochain achat`, changeMessage: "🎟️ Nouveau bon : %@" }]
-          : []),
-        ...(card.full && program.type === "Tampons" ? [{ key: "reward", label: "RÉCOMPENSE", value: "🎁 À récupérer", changeMessage: "🎁 Votre cadeau vous attend ! 🎉" }] : []),
-      ],
+      secondaryFields: frontFields,
       auxiliaryFields: [],
       backFields: [
         ...(nextText ? [{ key: "next", label: "Prochain cadeau", value: nextText, changeMessage: "%@" }] : []),
+        // Annonces de l'écran verrouillé (au dos pour ne pas ajouter de champ que l'aperçu n'a pas).
+        ...(program.type === "Points" && readyGift
+          ? [{ key: "reward", label: "Récompense", value: readyGift.name, changeMessage: "🎁 Votre %@ vous attend ! 🎉" }]
+          : []),
+        ...(card.full && program.type === "Tampons" ? [{ key: "reward", label: "Récompense", value: "🎁 À récupérer", changeMessage: "🎁 Votre cadeau vous attend ! 🎉" }] : []),
+        ...(program.type === "Réduction" && vouchersOf(member.id, events).length
+          ? [{ key: "voucher", label: "Bon", value: `−${vouchersOf(member.id, events)[0]} % au prochain achat`, changeMessage: "🎟️ Nouveau bon : %@" }]
+          : []),
+        ...(vipRuleOf.enabled ? [{ key: "status", label: "Statut", value: vip ? "⭐ Client VIP" : "Membre", changeMessage: "🌟 Nouveau statut : %@" }] : []),
         // Sa valeur change à chaque nouvelle notification : Wallet affiche alors changeMessage sur l'écran verrouillé.
         ...(notification
           ? [
