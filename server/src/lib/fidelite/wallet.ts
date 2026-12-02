@@ -48,12 +48,21 @@ export const walletReady = () => loadCerts() !== null;
 export const publicOrigin = () => (process.env.NINA_PUBLIC_URL || PRIMARY_APP_ORIGIN).replace(/\/+$/, "");
 
 export type PassNotification = { id: string; title: string; message: string };
-type StoredNotification = PassNotification & { programId?: string; target?: string; status?: string };
+type StoredNotification = PassNotification & { programId?: string; target?: string; status?: string; scheduledAt?: string };
 
 /** Dernière notification envoyée à ce client : à tous les membres de son programme ou à lui seul (les programmées attendent). */
+/** Envoyée, ou programmée et son heure est passée (un événement qui commence). */
+const isOut = (n: StoredNotification, now = Date.now()) => n.status === "sent" || (n.status === "scheduled" && Boolean(n.scheduledAt) && Date.parse(n.scheduledAt!) <= now);
+
+/** Une notification programmée dont l'heure est venue : les iPhone doivent recharger leur carte. */
+export function hasDueNotification(data: FideliteData | null) {
+  const list = Array.isArray(data?.notifications) ? (data.notifications as StoredNotification[]) : [];
+  return list.some((n) => n.status === "scheduled" && isOut(n));
+}
+
 export function latestNotification(data: FideliteData | null, member: Member, program: Program): PassNotification | null {
   const list = Array.isArray(data?.notifications) ? (data.notifications as StoredNotification[]) : [];
-  const found = list.find((n) => n.status === "sent" && n.programId === program.id && (n.target === "all" || n.target === member.id) && (n.message || n.title));
+  const found = list.find((n) => isOut(n) && n.programId === program.id && (n.target === "all" || n.target === member.id) && (n.message || n.title));
   return found ? { id: found.id, title: found.title ?? "", message: found.message ?? "" } : null;
 }
 
