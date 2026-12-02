@@ -5,7 +5,9 @@ import sharp from "sharp";
 import { query, queryOne } from "../db.js";
 import { PRIMARY_APP_ORIGIN } from "../mailer.js";
 import { balanceOf, cardOf, euros, isVip, pointRewardsOf, points, vouchersOf, vipPerkText, vipRule, DEFAULT_DESIGN, inkOn, memberCode, type ActivityEvent, type Business, type FideliteData, type Member, type PassDesign, type Program } from "./members.js";
+import { FIGTREE_600_TTF_BASE64, FIGTREE_700_TTF_BASE64 } from "./figtreeFont.js";
 import { NINA_HEAD_PNG_BASE64 } from "./ninaHead.js";
+import { fontFrom, textPath } from "./textPath.js";
 import { NINA_FIDELITE_LOGO_PNG_BASE64 } from "./ninaLogo.js";
 import { STAMP_ICON_SVG } from "./stampIcons.js";
 import { STAMP_SHAPE_SVG } from "./stampShapes.js";
@@ -105,14 +107,16 @@ export function stampLook(d: PassDesign) {
 }
 
 /** Bandeau sous l'en-tête : la grille de tampons pour une carte à tampons, un gros solde sinon. */
-// Étoile dorée dans le coin du bandeau d'un client VIP (même dessin que l'aperçu).
-const VIP_STAR = (W: number) =>
-  `<svg x="${W - 66}" y="10" width="54" height="54" viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17l-5.9 3.3 1.3-6.5L2.5 9.3l6.6-.8z" fill="#d99a2b" stroke="#fbf4eb" stroke-width="1.2" stroke-linejoin="round"/></svg>`;
+// Client VIP : « ⭐ VIP » en haut de la carte suffit (plus d'étoile dans le coin du bandeau, en doublon).
+// Les serveurs de production n'ont aucune police : un <text> SVG y sortait vide (bandeau des cartes
+// à points ou cashback). Le texte du bandeau est donc dessiné en tracés, lettre par lettre, avec Figtree.
+const figtreeBold = () => fontFrom("figtree-700", FIGTREE_700_TTF_BASE64);
+const figtreeSemiBold = () => fontFrom("figtree-600", FIGTREE_600_TTF_BASE64);
 
 /** `balance` : centimes dans la cagnotte d'un client Cashback, ou ses points. */
 // Taille du bandeau d'une carte de fidélité (storeCard) chez Apple : 375 × 144 points. Un bandeau
 // plus plat est agrandi pour remplir la hauteur et ses côtés sont coupés (le texte à gauche disparaissait).
-async function stripImage(program: Program, design: PassDesign, stamps: number, vip = false, balance = 0) {
+async function stripImage(program: Program, design: PassDesign, stamps: number, balance = 0) {
   const W = 750;
   const H = 288;
   // Bandeau arrondi, en retrait des bords : la couleur de la carte se voit autour des coins (comme l'aperçu).
@@ -122,7 +126,7 @@ async function stripImage(program: Program, design: PassDesign, stamps: number, 
   const band = (fill: string) => `<rect x="${BX}" y="${BY}" width="${W - 2 * BX}" height="${H - 2 * BY}" rx="${RADIUS}" fill="${fill}"/>`;
   const bandColor = design.banner.kind === "color" ? design.banner.color : "#00000000";
   const bandInk = design.banner.kind === "color" ? inkOn(design.banner.color) : "#fbf4eb";
-  let content: string;
+  let content = "";
   if (program.type === "Tampons") {
     const goal = Math.min(program.stampsGoal, 20);
     const perRow = goal <= 10 ? 5 : goal <= 12 ? 6 : 7;
@@ -162,10 +166,12 @@ async function stripImage(program: Program, design: PassDesign, stamps: number, 
           ? `Prochain cadeau : ${nextGift.name} à ${points(nextGift.cost)}`
           : "Tous les cadeaux sont disponibles"
         : program.type === "Cashback" ? `${program.stampsGoal} % de chaque achat` : "sur chaque achat";
-    content = `<text x="62" y="158" font-family="Helvetica Neue, Helvetica, Arial" font-weight="700" font-size="86" fill="${bandInk}">${esc(big)}</text>
-      <text x="64" y="212" font-family="Helvetica Neue, Helvetica, Arial" font-weight="600" font-size="30" fill="${bandInk}" fill-opacity="0.8">${esc(small)}</text>`;
+    const room = W - BX - 24;
+    content =
+      textPath(figtreeBold(), big, { x: 62, baseline: 158, size: 86, fill: bandInk, maxWidth: room - 62 }).svg +
+      textPath(figtreeSemiBold(), small, { x: 64, baseline: 212, size: 30, fill: bandInk, opacity: 0.8, maxWidth: room - 64 }).svg;
   }
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}">${design.banner.kind === "color" ? band(bandColor) : ""}${content}${vip ? VIP_STAR(W) : ""}</svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}">${design.banner.kind === "color" ? band(bandColor) : ""}${content}</svg>`;
   // Dessin vectoriel rendu à chaque taille (@3x net sur les grands iPhone), photo de fond recadrée dessous.
   const render = async (scale: number) => {
     const w = Math.round((W * scale) / 2);
@@ -249,6 +255,47 @@ export async function buildPass(found: Found, origin: string) {
         ? `✨ Plus que ${program.stampsGoal - card.stamps} tampon${program.stampsGoal - card.stamps > 1 ? "s" : ""} avant votre cadeau 🎁`
         : null;
 
+  // Les champs du recto, comme dans l'aperçu (designed-pass.tsx) mais avec les vraies valeurs du client.
+  const visits = events.filter((e) => e.memberId === member.id && e.kind === "visit").length + (member.visits ?? 0);
+  const fieldOf = (name: string) => {
+    switch (name) {
+      case "Membre":
+        return { key: "member", label: "MEMBRE", value: member.name.split(" ")[0] || member.name };
+      case "Tampons":
+        // Points et tampons : le message vient de « Prochain cadeau » (au dos), pas du solde, pour n'en avoir qu'un.
+        return { key: "balance", label: balanceLabel, value: balance, ...(nextText ? {} : { changeMessage: "💰 Votre carte : %@" }) };
+      case "Membre n°":
+        return { key: "number", label: "MEMBRE N°", value: code };
+      case "Prochaine récompense":
+        return {
+          key: "nextReward",
+          label: "PROCHAINE RÉCOMPENSE",
+          value:
+            program.type === "Points"
+              ? nextGift ? points(nextGift.cost) : "Disponible 🎁"
+              : program.type === "Tampons"
+                ? card.full ? "Disponible 🎁" : `${program.stampsGoal - card.stamps} tampon${program.stampsGoal - card.stamps > 1 ? "s" : ""}`
+                : "—",
+        };
+      case "Membre depuis":
+        return { key: "since", label: "MEMBRE DEPUIS", value: member.joinedAt ? new Date(member.joinedAt).toLocaleDateString("fr-FR", { month: "short", year: "numeric" }) : "—" };
+      case "Visites":
+        return { key: "visits", label: "VISITES", value: String(visits) };
+      case "Programme":
+        return { key: "programName", label: "PROGRAMME", value: program.name || "Programme" };
+      case "Expiration":
+        return { key: "expiration", label: "EXPIRATION", value: design.expirationDays ? `${design.expirationDays} j` : "Aucune" };
+      default:
+        return null;
+    }
+  };
+  const picked = (design as { fields?: unknown }).fields;
+  const chosen = (Array.isArray(picked) && picked.length ? picked.filter((f): f is string => typeof f === "string") : ["Membre", "Tampons"]).slice(0, 3);
+  type FrontField = NonNullable<ReturnType<typeof fieldOf>> & { textAlignment?: string };
+  const frontFields: FrontField[] = chosen.map(fieldOf).filter((f): f is NonNullable<ReturnType<typeof fieldOf>> => f !== null);
+  // Le dernier champ à droite, comme l'aperçu.
+  if (frontFields.length > 1) frontFields[frontFields.length - 1].textAlignment = "PKTextAlignmentRight";
+
   const passJson = {
     formatVersion: 1,
     passTypeIdentifier: certs.passTypeIdentifier,
@@ -262,32 +309,26 @@ export async function buildPass(found: Found, origin: string) {
     sharingProhibited: true,
     ...(origin.startsWith("https://") && member.walletToken ? { webServiceURL: `${origin}${WALLET_BASE}`, authenticationToken: member.walletToken } : {}),
     storeCard: {
+      // Même présentation que l'aperçu du site : le commerce en haut (« ⭐ VIP » à côté pour un VIP),
+      // puis les champs choisis par le commerçant dans l'assistant (Membre, Tampons, Visites…).
       headerFields: [
-        // « ⭐ VIP » en haut à droite : visible même quand la carte est empilée dans Wallet.
         ...(vip ? [{ key: "vip", label: "STATUT", value: "⭐ VIP" }] : []),
-        // Points et tampons : le message vient de « Prochain cadeau » (au dos), pas du solde, pour n'en avoir qu'un.
-        { key: "balance", label: balanceLabel, value: balance, ...(nextText ? {} : { changeMessage: "💰 Votre carte : %@" }) },
+        { key: "shop", label: "COMMERCE", value: shop },
       ],
       primaryFields: [],
-      secondaryFields: [
-        { key: "member", label: "MEMBRE", value: member.name.split(" ")[0] ?? member.name },
-        // Toujours présent : quand il passe à « Client VIP », l'iPhone l'annonce sur l'écran verrouillé.
-        ...(vipRuleOf.enabled
-          ? [{ key: "status", label: "STATUT", value: vip ? "⭐ Client VIP" : "Membre", changeMessage: "🌟 Nouveau statut : %@" }]
-          : []),
-        // Cashback : pas de carte pleine, la récompense c'est la cagnotte. Points : cadeau dès le palier atteint.
-        ...(program.type === "Points" && readyGift
-          ? [{ key: "reward", label: "RÉCOMPENSE", value: readyGift.name, changeMessage: "🎁 Votre %@ vous attend ! 🎉" }]
-          : []),
-        // Réduction : le bon du parrain, jusqu'à ce qu'il soit utilisé (l'iPhone l'annonce quand il arrive).
-        ...(program.type === "Réduction" && vouchersOf(member.id, events).length
-          ? [{ key: "voucher", label: "BON", value: `−${vouchersOf(member.id, events)[0]} % au prochain achat`, changeMessage: "🎟️ Nouveau bon : %@" }]
-          : []),
-        ...(card.full && program.type === "Tampons" ? [{ key: "reward", label: "RÉCOMPENSE", value: "🎁 À récupérer", changeMessage: "🎁 Votre cadeau vous attend ! 🎉" }] : []),
-      ],
+      secondaryFields: frontFields,
       auxiliaryFields: [],
       backFields: [
         ...(nextText ? [{ key: "next", label: "Prochain cadeau", value: nextText, changeMessage: "%@" }] : []),
+        // Annonces de l'écran verrouillé (au dos pour ne pas ajouter de champ que l'aperçu n'a pas).
+        ...(program.type === "Points" && readyGift
+          ? [{ key: "reward", label: "Récompense", value: readyGift.name, changeMessage: "🎁 Votre %@ vous attend ! 🎉" }]
+          : []),
+        ...(card.full && program.type === "Tampons" ? [{ key: "reward", label: "Récompense", value: "🎁 À récupérer", changeMessage: "🎁 Votre cadeau vous attend ! 🎉" }] : []),
+        ...(program.type === "Réduction" && vouchersOf(member.id, events).length
+          ? [{ key: "voucher", label: "Bon", value: `−${vouchersOf(member.id, events)[0]} % au prochain achat`, changeMessage: "🎟️ Nouveau bon : %@" }]
+          : []),
+        ...(vipRuleOf.enabled ? [{ key: "status", label: "Statut", value: vip ? "⭐ Client VIP" : "Membre", changeMessage: "🌟 Nouveau statut : %@" }] : []),
         // Sa valeur change à chaque nouvelle notification : Wallet affiche alors changeMessage sur l'écran verrouillé.
         ...(notification
           ? [
@@ -327,7 +368,7 @@ export async function buildPass(found: Found, origin: string) {
     {
       "pass.json": Buffer.from(JSON.stringify(passJson)),
       ...(await logoImages(design)),
-      ...(await stripImage(program, design, card.stamps, vip, cagnotte)),
+      ...(await stripImage(program, design, card.stamps, cagnotte)),
     },
     { wwdr: certs.wwdr, signerCert: certs.signerCert, signerKey: certs.signerKey, signerKeyPassphrase: certs.signerKeyPassphrase },
   );

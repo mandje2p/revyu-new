@@ -82,6 +82,7 @@ export function initialData(owner: { firstName: string; email: string }): Fideli
     team: [],
     owner,
     seenActivity: 0,
+    readNotifications: [],
   };
 }
 

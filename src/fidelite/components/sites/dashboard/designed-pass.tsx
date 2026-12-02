@@ -54,7 +54,7 @@ export type PassContent = {
   demo?: { kind: "expire" | "keep"; id: number };
   /** First display of the wizard preview: the stamps pop in one after the other. */
   intro?: boolean;
-  /** VIP customer: « ⭐ VIP » next to the shop name and a gold star on the stamp band. */
+  /** VIP customer: « ⭐ VIP » next to the shop name. */
   vip?: boolean;
   /** The member's real stamp count; the sample count is shown when it is missing. */
   filled?: number;
@@ -152,22 +152,6 @@ function DemoStamp({ demo, index, children }: { demo?: PassContent["demo"]; inde
   );
 }
 
-/** Gold star in the corner of a VIP's stamp band (the real pass draws the same one). */
-function VipStar() {
-  return (
-    <motion.svg
-      viewBox="0 0 24 24"
-      aria-label="Client VIP"
-      // In the band's side padding, clear of the stamps.
-      className="absolute top-[2px] right-[1px] size-[13px] drop-shadow-[0_1px_1px_rgba(32,30,29,0.35)]"
-      initial={{ scale: 0, rotate: -40 }}
-      animate={{ scale: 1, rotate: 0 }}
-      transition={{ type: "spring", stiffness: 420, damping: 16 }}
-    >
-      <path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17l-5.9 3.3 1.3-6.5L2.5 9.3l6.6-.8z" fill="#d99a2b" stroke="#fbf4eb" strokeWidth="1.2" strokeLinejoin="round" />
-    </motion.svg>
-  );
-}
 
 // The middle band: stamp grid for Tampons, a balance for the other types.
 function Banner({ c, tall }: { c: PassContent; tall?: boolean }) {
@@ -240,7 +224,6 @@ function Banner({ c, tall }: { c: PassContent; tall?: boolean }) {
   return (
     <div className={cn("relative mx-[12px] rounded-[14px] px-[14px]", tall ? "py-[14px]" : "py-[12px]")} style={style}>
       {content}
-      {c.vip && <VipStar />}
     </div>
   );
 }
