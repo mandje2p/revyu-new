@@ -96,7 +96,8 @@ export function HeaderActions() {
     { label: "Créez votre carte de fidélité", done: programs.length > 0, icon: <WalletCards />, run: () => router.push("/programmes/nouveau") },
     { label: "Invitez votre équipe", done: team.length > 0, icon: <Users />, run: () => openModal("invite") },
     { label: "Scannez votre première visite", done: events.some((e) => e.kind === "visit"), icon: <ScanLine />, run: () => openModal("scanner") },
-    { label: "Créez un événement", done: promos.length > 0, icon: <CalendarPlus />, run: () => router.push("/dashboard/loyalty") },
+    // Ouvre directement la fenêtre de création (avant : seulement la page Fidélité, sans rien ouvrir).
+    { label: "Créez un événement", done: promos.length > 0, icon: <CalendarPlus />, run: () => openModal("event") },
     { label: "Envoyez une notification", done: notifications.length > 0, icon: <Send />, run: () => router.push("/notifications/nouvelle") },
     {
       label: "Ajoutez la proximité",

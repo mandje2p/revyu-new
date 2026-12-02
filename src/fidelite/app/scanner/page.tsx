@@ -95,10 +95,20 @@ function Scanner({ selected, installPrompt }: { selected: Program; installPrompt
     const wait = Math.ceil((lastVisit + STAMP_EVERY - Date.now()) / 60_000);
     if (wait > 0) return setTooSoon({ name: found.name, minutes: wait });
     const before = card(found.id);
-    addEvent(found.id, "visit");
-    const stamps = Math.min(before.stamps + 1, before.goal);
+    // Un événement en cours (double tampons, tampon offert) ajoute ses tampons au passage.
+    const credited = addEvent(found.id, "visit");
+    const added = 1 + (credited?.bonus ?? 0);
+    const promo = credited?.bonus ? credited.promo : undefined;
+    const stamps = Math.min(before.stamps + added, before.goal);
     const full = stamps >= before.goal;
-    setValidated({ name: found.name, title: "+1 tampon", detail: full ? "Carte complète 🎁 — offrez le cadeau !" : `${stamps} / ${before.goal} tampons`, stamps, goal: before.goal, full });
+    setValidated({
+      name: found.name,
+      title: `+${added} tampon${added > 1 ? "s" : ""}`,
+      detail: full ? "Carte complète 🎁 — offrez le cadeau !" : `${stamps} / ${before.goal} tampons${promo ? ` · ${promo} 🎉` : ""}`,
+      stamps,
+      goal: before.goal,
+      full,
+    });
   };
 
   const lookup = (e: FormEvent) => {

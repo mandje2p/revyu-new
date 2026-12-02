@@ -162,9 +162,9 @@ export function eventLabel(e: ActivityEvent, type: ProgramType = "Tampons"): { i
   if (e.kind === "bonus" && e.voucher) return { icon: "🎟️", title: "Bon de réduction gagné", detail: `−${e.voucher} %` };
   if (e.kind === "reward" && e.voucher) return { icon: "🎟️", title: "Bon de réduction utilisé", detail: `−${e.voucher} %` };
   if (e.kind === "visit" && e.amount) return { icon: "🛍️", title: `Achat de ${euros(e.amount)}`, detail: `+${unit(e.credit ?? 0)}` };
-  if (e.kind === "bonus" && e.credit) return { icon: "🎁", title: type === "Points" ? "Points de parrainage" : "Crédit parrainage", detail: `+${unit(e.credit)}` };
+  if (e.kind === "bonus" && e.credit) return { icon: "🎁", title: e.promoId && e.label ? e.label : type === "Points" ? "Points de parrainage" : "Crédit parrainage", detail: `+${unit(e.credit)}` };
   if (e.kind === "reward" && e.credit) return type === "Points" ? { icon: "🎁", title: `${e.label || "Cadeau"} échangé`, detail: `−${unit(e.credit)}` } : { icon: "💶", title: "Cagnotte utilisée", detail: `−${unit(e.credit)}` };
   if (e.kind === "visit") return { icon: "☕", title: "Passage" };
-  if (e.kind === "bonus") return { icon: "⭐", title: "Tampon offert" };
+  if (e.kind === "bonus") return { icon: "⭐", title: e.promoId && e.label ? `Tampon offert (${e.label})` : "Tampon offert" };
   return { icon: "🎁", title: "Récompense utilisée" };
 }
