@@ -1,5 +1,6 @@
 "use client";
 
+import { apiFetch } from "@/lib/api";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Check, ChevronDown, Copy, ExternalLink, X } from "lucide-react";
@@ -430,9 +431,36 @@ function InviteForm() {
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<TeamRole>("staff");
   const [sent, setSent] = useState<string | null>(null);
+  // Employé : un vrai accès serveur (prénom), invité par e-mail. Gérant : reste dans la liste de l'équipe.
+  const [firstName, setFirstName] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [mailed, setMailed] = useState<boolean | null>(null);
   const exists = team.some((t) => t.email.toLowerCase() === email.trim().toLowerCase());
   const path = role === "manager" ? "/dashboard" : "/scanner";
   const link = publicUrl(path);
+
+  if (sent && mailed !== null) {
+    return (
+      <div className="space-y-[12px]">
+        <p className="flex items-center gap-[8px] text-[14px] font-semibold">
+          <span className="flex size-[24px] items-center justify-center rounded-full bg-sage text-olive-dark">
+            <Check className="size-[14px]" />
+          </span>
+          {mailed ? `Invitation envoyée à ${sent}.` : `Accès créé pour ${firstName.trim()}.`}
+        </p>
+        <p className="text-[13px] text-ink/65">
+          {mailed
+            ? "Elle contient un lien valable 24 h pour choisir son mot de passe et ouvrir le scanner."
+            : "L’e-mail n’a pas pu partir : dans Profil → Équipe, utilisez « Inviter » pour copier ou partager son lien."}
+        </p>
+        <div className="flex justify-end">
+          <button onClick={closeModal} className="h-[38px] rounded-[11px] bg-bordeaux px-[18px] text-[13.76px] font-semibold text-cream hover:bg-bordeaux/90">
+            Terminé
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   if (sent) {
     return (
@@ -467,13 +495,33 @@ function InviteForm() {
 
   return (
     <form
-      onSubmit={(e) => {
+      onSubmit={async (e) => {
         e.preventDefault();
-        invite(email.trim(), role);
+        if (role === "manager") {
+          invite(email.trim(), role);
+          setSent(email.trim());
+          return;
+        }
+        setBusy(true);
+        const created = await apiFetch("/staff", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: firstName.trim() }) });
+        const staff = (await created.json().catch(() => ({}))) as { id?: string; error?: string };
+        if (!created.ok || !staff.id) {
+          setBusy(false);
+          return showToast(staff.error ?? "Ajout impossible");
+        }
+        const res = await apiFetch(`/staff/${staff.id}/invitation`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: email.trim() }) });
+        const body = (await res.json().catch(() => ({}))) as { sent?: boolean };
+        setBusy(false);
         setSent(email.trim());
+        setMailed(Boolean(res.ok && body.sent));
       }}
       className="space-y-[10px]"
     >
+      {role === "staff" && (
+        <FormField label="Prénom">
+          <input required className={inputCls} value={firstName} onChange={(e) => setFirstName(e.target.value)} placeholder="Léa" maxLength={40} />
+        </FormField>
+      )}
       <FormField label="E-mail de la personne">
         <input autoFocus required type="email" className={inputCls} value={email} onChange={(e) => setEmail(e.target.value)} placeholder="prenom@exemple.fr" />
       </FormField>
@@ -491,7 +539,7 @@ function InviteForm() {
           </button>
         ))}
       </div>
-      <SubmitRow label="Inviter" disabled={!email.includes("@") || exists} />
+      <SubmitRow label={busy ? "Envoi…" : role === "staff" ? "Envoyer l’invitation" : "Inviter"} disabled={busy || !email.includes("@") || exists || (role === "staff" && !firstName.trim())} />
     </form>
   );
 }

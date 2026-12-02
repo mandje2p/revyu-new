@@ -1,8 +1,9 @@
 import { Router, type Request, type Response } from "express";
 import { accessOf, type FideliteAccess } from "../lib/fidelite/access.js";
+import { sendMail } from "../lib/mailer.js";
 import { balanceOf, buildMember, cardOf, cashbackReferral, discountReferral, memberCode, pointsReferral, type FideliteData, type Member } from "../lib/fidelite/members.js";
 import { orgOfRef, readDoc, readOrCreateDoc, tooMany, updateDoc, writeDoc } from "../lib/fidelite/store.js";
-import { acceptInvitation, applyScan, cardView, createStaff, endStaffSession, findByCode, invitationOf, inviteStaff, listStaff, redeemStaffCode, removeStaff, renewStaffCode, ScanRefused, staffLogin, staffOfToken, type ScanAction, type StaffAccess } from "../lib/fidelite/staff.js";
+import { acceptInvitation, applyScan, invitationEmail, cardView, createStaff, endStaffSession, findByCode, invitationOf, inviteStaff, listStaff, redeemStaffCode, removeStaff, renewStaffCode, ScanRefused, staffLogin, staffOfToken, type ScanAction, type StaffAccess } from "../lib/fidelite/staff.js";
 import { buildPass, findPass, lastModified, notifyChanges, publicOrigin, register, rememberFingerprint, unregister, updatedSerials, walletReady } from "../lib/fidelite/wallet.js";
 
 // API de Nina Fidélité, sous /api/fidelite. Reprend les routes du projet d'origine :
@@ -109,9 +110,24 @@ router.post("/fidelite/staff/:id/invitation", async (req, res) => {
   try {
     const access = await session(req, res);
     if (!access) return;
+    // Avec une adresse : le lien part aussi par e-mail (sinon le commerçant le partage lui-même).
+    const email = clean((req.body as { email?: unknown } | undefined)?.email, 120).toLowerCase();
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: "Adresse e-mail invalide." });
+    if (email && tooMany(`staff-invite-mail:${access.orgId}`, 20, 60 * 60_000)) return res.status(429).json({ error: "Trop d’invitations envoyées. Réessayez dans une heure." });
     const invited = await inviteStaff(access.orgId, req.params.id);
     if (!invited) return res.status(404).json({ error: "Serveur introuvable." });
-    res.json(invited);
+    if (!email) return res.json(invited);
+    const staff = (await listStaff(access.orgId)).find((s) => s.id === req.params.id);
+    const { data } = await readDoc(access.orgId);
+    const shop = data?.businesses?.[0]?.name?.trim() || "Votre commerce";
+    const link = `${publicOrigin()}/fidelite/serveur#invitation=${invited.code}`;
+    try {
+      await sendMail({ to: email, ...invitationEmail(shop, staff?.name ?? "", link) });
+    } catch (error) {
+      console.error("❌ fidelite staff invitation mail:", error);
+      return res.json({ ...invited, sent: false });
+    }
+    res.json({ ...invited, sent: true });
   } catch (error) {
     fail(res, "POST staff invitation", error);
   }

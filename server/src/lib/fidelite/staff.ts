@@ -83,6 +83,30 @@ export async function inviteStaff(orgId: string, id: string) {
   return result.affectedRows === 1 ? { code, expires } : null;
 }
 
+const escHtml = (v: string) => v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+/** E-mail d'invitation d'un serveur : le lien personnel qui crée son accès au scanner (valable 24 h). */
+export function invitationEmail(shop: string, name: string, link: string) {
+  const subject = `${shop} vous invite sur le scanner Nina`;
+  const text = [
+    name ? `Bonjour ${name},` : "Bonjour,",
+    "",
+    `${shop} vous donne accès au scanner Nina pour créditer les cartes de fidélité des clients.`,
+    "",
+    "Créez votre accès (e-mail et mot de passe) avec ce lien, valable 24 heures :",
+    link,
+    "",
+    "Si vous n'attendiez pas cette invitation, ignorez simplement cet e-mail.",
+  ].join("\n");
+  const html = `<div style="font-family:Helvetica,Arial,sans-serif;max-width:480px;margin:0 auto;color:#201e1d">
+  <p style="font-size:16px">${name ? `Bonjour ${escHtml(name)},` : "Bonjour,"}</p>
+  <p style="font-size:16px"><strong>${escHtml(shop)}</strong> vous donne accès au scanner Nina pour créditer les cartes de fidélité des clients.</p>
+  <p style="margin:28px 0"><a href="${escHtml(link)}" style="background:#7b1f1f;color:#fbf4eb;text-decoration:none;font-weight:600;padding:14px 22px;border-radius:14px;display:inline-block">Créer mon accès au scanner</a></p>
+  <p style="font-size:13px;color:#6b6460">Ce lien est valable 24 heures. Si vous n'attendiez pas cette invitation, ignorez simplement cet e-mail.</p>
+</div>`;
+  return { subject, text, html };
+}
+
 export async function removeStaff(orgId: string, id: string) {
   const result = await query<SqlWriteResult>("DELETE FROM fidelite_staff WHERE id = ? AND org_id = ?", [id, orgId]);
   return result.affectedRows === 1;

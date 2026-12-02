@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_DESIGN, buildMember, memberCode, type ActivityEvent, type FideliteData, type Member, type Program, type ProgramType } from "./members.js";
-import { applyScan, cardView, findByCode, ScanRefused } from "./staff.js";
+import { applyScan, cardView, findByCode, invitationEmail, ScanRefused } from "./staff.js";
 
 const program = (type: ProgramType, stampsGoal: number, design: Partial<Program["design"]> = {}): Program => ({
   id: "p1",
@@ -106,5 +106,25 @@ describe("Nina Fidélité : scans d'un serveur", () => {
     const data = doc(program("Tampons", 10), [m]);
     expect(findByCode(data, memberCode(m).toLowerCase())?.id).toBe(m.id);
     expect(findByCode(data, "XX-0000")).toBeNull();
+  });
+});
+
+describe("Nina Fidélité : e-mail d'invitation d'un serveur", () => {
+  it("contient le commerce, le prénom et le lien, en texte et en HTML", () => {
+    const mail = invitationEmail("Le Petit Comptoir", "Léa", "https://ninaapp.co/fidelite/serveur#invitation=abc");
+    expect(mail.subject).toBe("Le Petit Comptoir vous invite sur le scanner Nina");
+    expect(mail.text).toContain("Bonjour Léa,");
+    expect(mail.text).toContain("https://ninaapp.co/fidelite/serveur#invitation=abc");
+    expect(mail.html).toContain('href="https://ninaapp.co/fidelite/serveur#invitation=abc"');
+  });
+
+  it("échappe le HTML venu du commerce ou du prénom", () => {
+    const mail = invitationEmail("<b>Shop</b>", "<script>", "https://x.test/l");
+    expect(mail.html).not.toContain("<script>");
+    expect(mail.html).toContain("&lt;b&gt;Shop&lt;/b&gt;");
+  });
+
+  it("dit simplement « Bonjour, » sans prénom", () => {
+    expect(invitationEmail("Shop", "", "https://x.test/l").text.startsWith("Bonjour,")).toBe(true);
   });
 });

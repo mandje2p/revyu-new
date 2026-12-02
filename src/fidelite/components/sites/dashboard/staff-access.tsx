@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { Copy, Link2, Plus, QrCode, Share2, Trash2, X } from "lucide-react";
+import { Copy, Link2, Mail, Plus, QrCode, Share2, Trash2, X } from "lucide-react";
 import { RealQr } from "./qr-mock";
 import { useDashboard } from "./store";
 import { Badge, Panel, PanelTitle } from "./ui";
@@ -10,7 +10,7 @@ import { publicUrl } from "@/lib/base-path";
 
 type Staff = { id: string; name: string; email: string | null; connected: boolean; createdAt: string };
 type Shown = { name: string; code: string; expires: number };
-type Invite = { name: string; link: string };
+type Invite = { id: string; name: string; link: string };
 
 /** Waiters: a personal QR code opens a scanner-only access on their phone, no account or password. */
 export function StaffAccess() {
@@ -50,7 +50,7 @@ export function StaffAccess() {
     const res = await apiFetch(`/staff/${s.id}/invitation`, { method: "POST" });
     if (!res.ok) return showToast("Lien impossible à créer");
     const { code } = (await res.json()) as { code: string };
-    setInvite({ name: s.name, link: publicUrl(`/serveur#invitation=${code}`) });
+    setInvite({ id: s.id, name: s.name, link: publicUrl(`/serveur#invitation=${code}`) });
   };
 
   const remove = async (s: Staff) => {
@@ -107,7 +107,7 @@ export function StaffAccess() {
       )}
 
       {shown && <CodeDialog shown={shown} onClose={() => setShown(null)} />}
-      {invite && <InviteDialog invite={invite} onClose={() => setInvite(null)} />}
+      {invite && <InviteDialog invite={invite} onClose={() => setInvite(null)} onRenewed={(link) => setInvite({ ...invite, link })} />}
     </Panel>
   );
 }
@@ -143,8 +143,23 @@ function CodeDialog({ shown, onClose }: { shown: Shown; onClose: () => void }) {
   );
 }
 
-function InviteDialog({ invite, onClose }: { invite: Invite; onClose: () => void }) {
+function InviteDialog({ invite, onClose, onRenewed }: { invite: Invite; onClose: () => void; onRenewed: (link: string) => void }) {
   const { showToast } = useDashboard();
+  const [email, setEmail] = useState("");
+  const [sending, setSending] = useState(false);
+  // Envoi par e-mail : le serveur crée un nouveau lien et l'envoie (l'ancien lien ne sert plus).
+  const sendByMail = async (e: FormEvent) => {
+    e.preventDefault();
+    setSending(true);
+    const res = await apiFetch(`/staff/${invite.id}/invitation`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: email.trim() }) });
+    const body = (await res.json().catch(() => ({}))) as { error?: string; code?: string; sent?: boolean };
+    setSending(false);
+    if (!res.ok || !body.code) return showToast(body.error ?? "Envoi impossible");
+    onRenewed(publicUrl(`/serveur#invitation=${body.code}`));
+    if (!body.sent) return showToast("L’e-mail n’a pas pu partir : copiez ou partagez le lien");
+    setEmail("");
+    showToast(`Invitation envoyée à ${email.trim()}`);
+  };
   const canShare = typeof navigator !== "undefined" && "share" in navigator;
   const message = `Votre accès au scanner Nina : ouvrez ce lien et choisissez votre mot de passe (valable 24 h).\n${invite.link}`;
   const copy = async () => {
@@ -179,6 +194,27 @@ function InviteDialog({ invite, onClose }: { invite: Invite; onClose: () => void
             <Share2 className="size-[15px]" /> Partager
           </button>
         </div>
+        <form onSubmit={sendByMail} className="mt-[14px] border-t border-ink/10 pt-[14px]">
+          <label htmlFor="invite-email" className="text-[13px] font-semibold">
+            Ou envoyez-le par e-mail
+          </label>
+          <div className="mt-[6px] flex gap-[8px]">
+            <input
+              id="invite-email"
+              type="email"
+              inputMode="email"
+              autoComplete="off"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="serveur@exemple.fr"
+              className="h-[44px] min-w-0 flex-1 rounded-[12px] bg-card2 px-[12px] text-[15px] outline-none focus:ring-2 focus:ring-bordeaux/40"
+            />
+            <button disabled={sending || !email.includes("@")} className="flex h-[44px] shrink-0 items-center gap-[6px] rounded-[12px] bg-bordeaux px-[14px] text-[14px] font-semibold text-cream disabled:opacity-40">
+              <Mail className="size-[15px]" /> {sending ? "Envoi…" : "Envoyer"}
+            </button>
+          </div>
+        </form>
         <p className="mt-[12px] text-[12.5px] text-ink/55">Valable 24 h et une seule fois. Il sert aussi à choisir un nouveau mot de passe en cas d’oubli.</p>
       </div>
     </div>
