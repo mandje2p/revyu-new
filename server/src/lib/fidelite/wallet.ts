@@ -105,14 +105,11 @@ export function stampLook(d: PassDesign) {
 }
 
 /** Bandeau sous l'en-tête : la grille de tampons pour une carte à tampons, un gros solde sinon. */
-// Étoile dorée dans le coin du bandeau d'un client VIP (même dessin que l'aperçu).
-const VIP_STAR = (W: number) =>
-  `<svg x="${W - 66}" y="10" width="54" height="54" viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17l-5.9 3.3 1.3-6.5L2.5 9.3l6.6-.8z" fill="#d99a2b" stroke="#fbf4eb" stroke-width="1.2" stroke-linejoin="round"/></svg>`;
-
+// Client VIP : « ⭐ VIP » en haut de la carte suffit (plus d'étoile dans le coin du bandeau, en doublon).
 /** `balance` : centimes dans la cagnotte d'un client Cashback, ou ses points. */
 // Taille du bandeau d'une carte de fidélité (storeCard) chez Apple : 375 × 144 points. Un bandeau
 // plus plat est agrandi pour remplir la hauteur et ses côtés sont coupés (le texte à gauche disparaissait).
-async function stripImage(program: Program, design: PassDesign, stamps: number, vip = false, balance = 0) {
+async function stripImage(program: Program, design: PassDesign, stamps: number, balance = 0) {
   const W = 750;
   const H = 288;
   // Bandeau arrondi, en retrait des bords : la couleur de la carte se voit autour des coins (comme l'aperçu).
@@ -165,7 +162,7 @@ async function stripImage(program: Program, design: PassDesign, stamps: number, 
     content = `<text x="62" y="158" font-family="Helvetica Neue, Helvetica, Arial" font-weight="700" font-size="86" fill="${bandInk}">${esc(big)}</text>
       <text x="64" y="212" font-family="Helvetica Neue, Helvetica, Arial" font-weight="600" font-size="30" fill="${bandInk}" fill-opacity="0.8">${esc(small)}</text>`;
   }
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}">${design.banner.kind === "color" ? band(bandColor) : ""}${content}${vip ? VIP_STAR(W) : ""}</svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}">${design.banner.kind === "color" ? band(bandColor) : ""}${content}</svg>`;
   // Dessin vectoriel rendu à chaque taille (@3x net sur les grands iPhone), photo de fond recadrée dessous.
   const render = async (scale: number) => {
     const w = Math.round((W * scale) / 2);
@@ -327,7 +324,7 @@ export async function buildPass(found: Found, origin: string) {
     {
       "pass.json": Buffer.from(JSON.stringify(passJson)),
       ...(await logoImages(design)),
-      ...(await stripImage(program, design, card.stamps, vip, cagnotte)),
+      ...(await stripImage(program, design, card.stamps, cagnotte)),
     },
     { wwdr: certs.wwdr, signerCert: certs.signerCert, signerKey: certs.signerKey, signerKeyPassphrase: certs.signerKeyPassphrase },
   );
