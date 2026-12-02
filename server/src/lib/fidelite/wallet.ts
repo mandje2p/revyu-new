@@ -330,25 +330,32 @@ export async function buildPass(found: Found, origin: string) {
       backFields: [
         ...(nextText ? [{ key: "next", label: "Prochain cadeau", value: nextText, changeMessage: "%@" }] : []),
         // Annonces de l'écran verrouillé (au dos pour ne pas ajouter de champ que l'aperçu n'a pas).
-        ...(program.type === "Points" && readyGift
-          ? [{ key: "reward", label: "Récompense", value: readyGift.name, changeMessage: "🎁 Votre %@ vous attend ! 🎉" }]
+        // Présentes dès le départ (« Pas encore ») pour que leur arrivée soit annoncée ; message seulement quand il y a quelque chose.
+        ...(program.type === "Points"
+          ? [readyGift ? { key: "reward", label: "Récompense", value: readyGift.name, changeMessage: "🎁 Votre %@ vous attend ! 🎉" } : { key: "reward", label: "Récompense", value: "Pas encore" }]
           : []),
-        ...(card.full && program.type === "Tampons" ? [{ key: "reward", label: "Récompense", value: "🎁 À récupérer", changeMessage: "🎁 Votre cadeau vous attend ! 🎉" }] : []),
-        ...(program.type === "Réduction" && vouchersOf(member.id, events).length
-          ? [{ key: "voucher", label: "Bon", value: `−${vouchersOf(member.id, events)[0]} % au prochain achat`, changeMessage: "🎟️ Nouveau bon : %@" }]
+        ...(program.type === "Tampons"
+          ? [card.full ? { key: "reward", label: "Récompense", value: "🎁 À récupérer", changeMessage: "🎁 Votre cadeau vous attend ! 🎉" } : { key: "reward", label: "Récompense", value: "Pas encore" }]
+          : []),
+        ...(program.type === "Réduction"
+          ? [
+              vouchersOf(member.id, events).length
+                ? { key: "voucher", label: "Bon", value: `−${vouchersOf(member.id, events)[0]} % au prochain achat`, changeMessage: "🎟️ Nouveau bon : %@" }
+                : { key: "voucher", label: "Bon", value: "Aucun pour l’instant" },
+            ]
           : []),
         ...(vipRuleOf.enabled ? [{ key: "status", label: "Statut", value: vip ? "⭐ Client VIP" : "Membre", changeMessage: "🌟 Nouveau statut : %@" }] : []),
         // Sa valeur change à chaque nouvelle notification : Wallet affiche alors changeMessage sur l'écran verrouillé.
-        ...(notification
-          ? [
-              {
-                key: "news",
-                label: notification.title || "Message",
-                value: notification.message || notification.title,
-                changeMessage: notification.title && notification.message ? `${notification.title.replace(/%/g, "%%")} : %@` : "%@",
-              },
-            ]
-          : []),
+        // Toujours présente, même sans notification : Wallet n'annonce que le CHANGEMENT d'une ligne existante,
+        // pas une ligne ajoutée — sinon la toute première notification n'apparaissait jamais.
+        notification
+          ? {
+              key: "news",
+              label: notification.title || "Message",
+              value: notification.message || notification.title,
+              changeMessage: notification.title && notification.message ? `${notification.title.replace(/%/g, "%%")} : %@` : "%@",
+            }
+          : { key: "news", label: "Message du commerce", value: "Aucun message pour l’instant" },
         { key: "program", label: "Programme", value: program.description || program.name },
         ...(program.hours ? [{ key: "hours", label: "Horaires", value: program.hours }] : []),
         ...(business?.address ? [{ key: "address", label: "Adresse", value: business.address }] : []),
