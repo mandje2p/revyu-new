@@ -66,7 +66,7 @@ function Row({ icon, children, onClick, aside, done, disabled }: { icon: ReactNo
 
 export function HeaderActions() {
   const store = useDashboard();
-  const { programs, businesses, team, events, promos, notifications, owner, activityCount, seenActivity, markActivitySeen, openModal } = store;
+  const { programs, businesses, team, events, promos, notifications, owner, unreadNotifications, markNotificationsRead, openModal } = store;
   const router = useRouter();
   const pathname = usePathname();
   const [menu, setMenu] = useState<Menu | null>(null);
@@ -113,7 +113,7 @@ export function HeaderActions() {
       <Clock className="size-[11px]" /> À faire
     </span>
   );
-  const unread = activityCount > seenActivity;
+  const unread = unreadNotifications.length > 0;
   const initials = (owner.firstName[0] ?? "?").toUpperCase();
 
   return (
@@ -230,18 +230,18 @@ export function HeaderActions() {
                     <Section
                       title="Notifications"
                       aside={
-                        <button onClick={markActivitySeen} disabled={!unread} className="text-[11.5px] text-cream/60 hover:text-cream disabled:opacity-40">
+                        <button onClick={markNotificationsRead} disabled={!unread} className="text-[11.5px] text-cream/60 hover:text-cream disabled:opacity-40">
                           Marquer comme lu
                         </button>
                       }
                     >
-                      {notifications.slice(0, 3).map((n, i) => (
+                      {notifications.slice(0, 3).map((n) => (
                         <motion.div
                           key={n.id}
                           variants={{ hidden: { opacity: 0, y: -6 }, shown: { opacity: 1, y: 0 } }}
                           className="flex items-start gap-[8px] rounded-[13px] bg-cream/10 px-[10px] py-[8px] text-cream"
                         >
-                          <span className={cn("mt-[6px] size-[7px] shrink-0 rounded-full", unread && i < activityCount - seenActivity ? "bg-gold" : "bg-transparent")} />
+                          <span className={cn("mt-[6px] size-[7px] shrink-0 rounded-full", unreadNotifications.includes(n.id) ? "bg-gold" : "bg-transparent")} />
                           <span className="min-w-0 flex-1">
                             <span className="block truncate text-[13px] font-semibold">{[n.emoji, n.title].filter(Boolean).join(" ")}</span>
                             <span className="block text-[11.5px] text-cream/60">
