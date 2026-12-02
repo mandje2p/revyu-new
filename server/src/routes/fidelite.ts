@@ -2,7 +2,7 @@ import { Router, type Request, type Response } from "express";
 import { accessOf, type FideliteAccess } from "../lib/fidelite/access.js";
 import { balanceOf, buildMember, cardOf, cashbackReferral, discountReferral, memberCode, pointsReferral, type FideliteData, type Member } from "../lib/fidelite/members.js";
 import { orgOfRef, readDoc, readOrCreateDoc, tooMany, updateDoc, writeDoc } from "../lib/fidelite/store.js";
-import { buildPass, findPass, lastModified, notifyChanges, publicOrigin, register, rememberFingerprint, unregister, updatedSerials, walletReady } from "../lib/fidelite/wallet.js";
+import { buildPass, findPass, hasDueNotification, lastModified, notifyChanges, publicOrigin, register, rememberFingerprint, unregister, updatedSerials, walletReady } from "../lib/fidelite/wallet.js";
 
 // API de Nina Fidélité, sous /api/fidelite. Reprend les routes du projet d'origine :
 // - /data : le document du tableau de bord (session Nina, un document par compte) ;
@@ -41,6 +41,9 @@ router.get("/fidelite/data", async (req, res) => {
     if (!access) return;
     const doc = await readOrCreateDoc(access.orgId, access.owner);
     const since = Number(req.query.depuis);
+    // Aucune tâche planifiée n'envoie les notifications programmées (événement qui commence) : le tableau de
+    // bord interroge ici toutes les 30 s, on en profite pour prévenir les iPhone quand l'heure est venue.
+    if (hasDueNotification(doc.data)) await notifyChanges(access.orgId, doc.data).catch((error) => console.error("❌ fidelite wallet push:", error));
     if (Number.isFinite(since) && req.query.depuis !== undefined && since === doc.rev) return res.status(204).end();
     res.json(doc);
   } catch (error) {

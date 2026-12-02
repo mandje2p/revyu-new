@@ -446,6 +446,8 @@ export function DashboardStoreProvider({ children }: { children: ReactNode }) {
     const program = data.programs.find((p) => p.id === data.selectedProgramId) ?? data.programs[0];
     return {
       ...data,
+      // Notification programmée dont l'heure est passée (événement commencé) : elle est partie, on l'affiche « Envoyée ».
+      notifications: data.notifications.map((n) => (n.status === "scheduled" && n.scheduledAt && Date.parse(n.scheduledAt) <= Date.now() ? { ...n, status: "sent" as const } : n)),
       hydrated,
       business,
       program,
