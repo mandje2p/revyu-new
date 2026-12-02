@@ -462,25 +462,35 @@ export async function notifyChanges(orgId: string, data: FideliteData | null) {
 }
 
 // Push vide sur les serveurs d'Apple, authentifié avec le certificat du pass : Wallet redemande alors la carte.
+// La réponse d'Apple est écrite dans les journaux : sans elle, un refus (certificat, jeton) passait inaperçu.
 async function pushToApple(tokens: string[]) {
   const certs = loadCerts();
-  if (!certs) return;
+  if (!certs) return console.error("❌ Wallet push : certificat Apple absent");
   await new Promise<void>((resolve) => {
     const client = http2.connect("https://api.push.apple.com:443", { cert: certs.signerCert, key: certs.signerKey, passphrase: certs.signerKeyPassphrase });
     const timer = setTimeout(() => {
+      console.error(`❌ Wallet push : pas de réponse d'Apple en 8 s (${tokens.length} iPhone)`);
       client.close();
       resolve();
     }, 8000);
-    client.on("error", () => {
+    client.on("error", (error) => {
+      console.error("❌ Wallet push : connexion à Apple impossible :", error.message);
       clearTimeout(timer);
       resolve();
     });
     let pending = tokens.length;
     for (const token of tokens) {
+      const short = `${token.slice(0, 8)}…`;
+      let status = 0;
+      let body = "";
       const req = client.request({ ":method": "POST", ":path": `/3/device/${token}`, "apns-topic": certs.passTypeIdentifier });
-      req.on("response", () => undefined);
-      req.on("error", () => undefined);
+      req.setEncoding("utf8");
+      req.on("response", (headers) => (status = Number(headers[":status"]) || 0));
+      req.on("data", (chunk: string) => (body += chunk));
+      req.on("error", (error) => console.error(`❌ Wallet push ${short} :`, error.message));
       req.on("close", () => {
+        if (status === 200) console.log(`📲 Wallet push ${short} : accepté par Apple`);
+        else console.error(`❌ Wallet push ${short} : refusé par Apple (${status}) ${body}`);
         if (--pending === 0) {
           clearTimeout(timer);
           client.close();
