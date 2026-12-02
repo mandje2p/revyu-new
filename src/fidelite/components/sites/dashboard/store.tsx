@@ -10,6 +10,7 @@ import {
   type Notification,
 } from "./data";
 import { buildMember, memberCode, newWalletToken, uid, type NewMember } from "@/lib/members";
+import { activePromo, promoBonus } from "@/lib/promos";
 import { apiFetch, toNinaLogin } from "@/lib/api";
 import { BUSINESS_LIMIT_HINT, MAX_BUSINESSES } from "@/lib/features";
 import { withVipPerk } from "@/lib/vip";
@@ -148,6 +149,8 @@ export type ActivityEvent = {
   memberId: string;
   kind: "visit" | "reward" | "bonus";
   at: string;
+  /** Bonus donné par un événement (promotion) en cours. */
+  promoId?: string;
   amount?: number;
   credit?: number;
   label?: string;
@@ -193,6 +196,8 @@ export type Promo = {
   title: string;
   start: string;
   end: string;
+  /** « Offert » : tampons, points ou centimes offerts (sinon la valeur par défaut, voir lib/promos). */
+  amount?: number;
 };
 
 export type TeamRole = "staff" | "manager";
@@ -258,7 +263,8 @@ type Store = Data & {
   saveAutomation: (programId: string, key: AutomationKey, a: Automation) => void;
   togglePause: (id: string) => void;
   deleteProgram: (id: string) => void;
-  addEvent: (memberId: string, kind: ActivityEvent["kind"]) => void;
+  /** Pour un passage : le bonus d'un événement en cours (tampons en plus) et son nom. */
+  addEvent: (memberId: string, kind: ActivityEvent["kind"]) => { bonus: number; promo?: string } | void;
   addPromo: (p: Omit<Promo, "id">, notify: boolean) => void;
   deletePromo: (id: string) => void;
   invite: (email: string, role: TeamRole) => void;
@@ -281,7 +287,8 @@ type Store = Data & {
   /** Stamps currently on the member's card: each used reward consumes a full card. */
   card: (memberId: string) => { stamps: number; goal: number; full: boolean };
   /** Cashback and Points programmes: records a purchase (cents) and adds what it earns to the balance. */
-  addPurchase: (memberId: string, amount: number) => void;
+  /** Ce que l'achat a rapporté en tout (événement en cours compris) et le nom de l'événement. */
+  addPurchase: (memberId: string, amount: number) => { credit: number; promo?: string } | void;
   /** Réduction programmes: records a purchase (cents) with its discount, using the oldest voucher when asked. */
   addDiscountPurchase: (memberId: string, amount: number, useVoucher?: boolean) => void;
   /** Réduction programmes: the member's unused vouchers (%). */
@@ -633,10 +640,16 @@ export function DashboardStoreProvider({ children }: { children: ReactNode }) {
         const at = new Date().toISOString();
         // A referred friend's first visit also gives the referral bonus stamps (to both), once;
         // then a VIP's perk adds its own bonus stamps (double stamps, or a head start on each new card).
+        // Événement en cours (double tampons, tampon offert…) : ses tampons en plus suivent le passage.
+        const member = data.members.find((x) => x.id === memberId);
+        const card = data.programs.find((p) => p.id === (member?.programId ?? "p1"));
+        const promoFor = (d: Data) =>
+          kind === "visit" && card ? promoBonus({ promo: activePromo(d.promos, card.id, at), type: card.type, memberId, events: d.events, at, newId: () => uid("e") }) : { events: [], bonus: 0 };
         const withEvent = (d: Data) => {
           const base = kind === "visit" ? (withReferralBonus(d, memberId, () => uid("e"), at)?.doc ?? d) : d;
-          return { ...base, events: [...base.events, { id: uid("e"), memberId, kind, at }] };
+          return { ...base, events: [...base.events, { id: uid("e"), memberId, kind, at }, ...promoFor(d).events] };
         };
+        const promoNow = promoFor(data);
         const referral = kind === "visit" ? withReferralBonus(data, memberId, () => uid("e"), at) : null;
         const perk = withVipPerk(withEvent(data), memberId, kind, () => uid("e"), at);
         setData((d) => {
@@ -649,7 +662,9 @@ export function DashboardStoreProvider({ children }: { children: ReactNode }) {
           showToast(`Tampon ajouté + parrainage : ${friend} +${referral.referee}${sponsor && referral.referrer ? `, ${sponsor} +${referral.referrer}` : ""} 🎉`);
         } else if (perk && kind === "reward") showToast(`Récompense utilisée 🎁 — nouvelle carte VIP : ${perk.bonus} tampon${perk.bonus > 1 ? "s" : ""} offert${perk.bonus > 1 ? "s" : ""} ⭐`);
         else if (perk) showToast("Tampon ajouté — compte double pour ce client VIP ⭐");
+        else if (promoNow.bonus) showToast(`Tampon ajouté + ${promoNow.bonus} offert${promoNow.bonus > 1 ? "s" : ""} (${promoNow.title}) 🎉`);
         else showToast(kind === "visit" ? "Tampon ajouté" : "Récompense utilisée 🎁 — la carte repart à zéro");
+        return kind === "visit" ? { bonus: promoNow.bonus, promo: promoNow.title } : undefined;
       },
       addPurchase: (memberId, amount) => {
         const m = data.members.find((x) => x.id === memberId);
@@ -660,21 +675,25 @@ export function DashboardStoreProvider({ children }: { children: ReactNode }) {
         const credit = earn(amount);
         const unit = (n: number) => formatCredit(program.type, n);
         // A referred friend's first purchase also gives the referral credit to both, once.
+        // Événement en cours : points / cashback doublés, ou bonus offert (une fois par client).
+        const promoFor = (d: Data) => promoBonus({ promo: activePromo(d.promos, program.id, at), type: program.type, memberId, events: d.events, at, credit, newId: () => uid("e") });
         const withPurchase = (d: Data) => {
           const base = withReferralBonus(d, memberId, () => uid("e"), at)?.doc ?? d;
-          return { ...base, events: [...base.events, { id: uid("e"), memberId, kind: "visit" as const, at, amount, credit }] };
+          return { ...base, events: [...base.events, { id: uid("e"), memberId, kind: "visit" as const, at, amount, credit }, ...promoFor(d).events] };
         };
+        const promoNow = promoFor(data);
         const referral = withReferralBonus(data, memberId, () => uid("e"), at);
         setData(withPurchase);
         const points = program.type === "Points";
         const why = boosted ? ` (parrainage : ${label})` : vipDouble ? ` (${points ? "points doublés" : "cashback doublé"} VIP ⭐)` : "";
-        let msg = `Achat de ${euros(amount)} : +${unit(credit)}${points ? "" : " dans la cagnotte"}${why}`;
+        let msg = `Achat de ${euros(amount)} : +${unit(credit + promoNow.bonus)}${points ? "" : " dans la cagnotte"}${why}${promoNow.bonus ? ` (${promoNow.title} 🎉)` : ""}`;
         if (referral && (referral.referee || referral.referrer)) {
           const friend = m.name.split(" ")[0];
           const sponsor = referral.referrerName?.split(" ")[0];
           msg += ` · parrainage : ${friend} +${unit(referral.referee)}${sponsor && referral.referrer ? `, ${sponsor} +${unit(referral.referrer)}` : ""} 🎉`;
         }
         showToast(msg);
+        return { credit: credit + promoNow.bonus, promo: promoNow.title };
       },
       addDiscountPurchase: (memberId, amount, useVoucher) => {
         const m = data.members.find((x) => x.id === memberId);

@@ -323,13 +323,28 @@ function EventForm({ program }: { program: Program }) {
     start.setHours(9, 0, 0, 0);
     const end = new Date(start);
     end.setHours(19);
-    return { kind: "double" as PromoKind, title: program.type === "Cashback" ? "Cashback doublé" : program.type === "Points" ? "Points doublés" : program.type === "Réduction" ? "Réduction doublée" : "Double tampons", start: toLocalInput(start), end: toLocalInput(end), notify: true };
+    return { kind: "double" as PromoKind, title: program.type === "Cashback" ? "Cashback doublé" : program.type === "Points" ? "Points doublés" : program.type === "Réduction" ? "Réduction doublée" : "Double tampons", start: toLocalInput(start), end: toLocalInput(end), notify: true, gift: "" };
   });
   const endBeforeStart = new Date(f.end) <= new Date(f.start);
+  // « Offert » : combien de tampons, points ou euros (une fois par client pendant l'événement).
+  const giftField =
+    f.kind !== "gift" || program.type === "Réduction"
+      ? null
+      : program.type === "Points"
+        ? { label: "Points offerts", unit: "pts", placeholder: "50" }
+        : program.type === "Cashback"
+          ? { label: "Bonus offert", unit: "€", placeholder: "2" }
+          : { label: "Tampons offerts", unit: "tampon(s)", placeholder: "1" };
+  const giftValue = (() => {
+    if (!giftField || !f.gift.trim()) return undefined;
+    const n = Number(f.gift.replace(",", "."));
+    if (!Number.isFinite(n) || n <= 0) return undefined;
+    return program.type === "Cashback" ? Math.round(n * 100) : Math.round(n);
+  })();
   const submit = (e: FormEvent) => {
     e.preventDefault();
     addPromo(
-      { programId: program.id, kind: f.kind, title: f.title.trim(), start: new Date(f.start).toISOString(), end: new Date(f.end).toISOString() },
+      { programId: program.id, kind: f.kind, title: f.title.trim(), start: new Date(f.start).toISOString(), end: new Date(f.end).toISOString(), ...(giftValue ? { amount: giftValue } : {}) },
       f.notify,
     );
     closeModal();
@@ -361,6 +376,19 @@ function EventForm({ program }: { program: Program }) {
         </FormField>
       </div>
       {endBeforeStart && <p className="text-[12.5px] font-semibold text-bordeaux">La fin doit être après le début.</p>}
+      {giftField && (
+        <FormField label={`${giftField.label} (une fois par client)`}>
+          <div className="flex items-center gap-[8px]">
+            <input inputMode="decimal" className={inputCls} value={f.gift} onChange={(e) => setF({ ...f, gift: e.target.value.replace(/[^\d,.]/g, "") })} placeholder={giftField.placeholder} />
+            <span className="shrink-0 text-[13px] font-semibold text-ink/60">{giftField.unit}</span>
+          </div>
+        </FormField>
+      )}
+      {f.kind !== "other" && program.type !== "Réduction" && (
+        <p className="text-[12.5px] text-ink/60">
+          {f.kind === "gift" ? "Offert automatiquement au premier passage du client pendant l’événement." : "Appliqué automatiquement à chaque scan pendant l’événement."}
+        </p>
+      )}
       <label className="flex cursor-pointer items-center gap-[8px] rounded-[12px] bg-card2 px-[11px] py-[10px] text-[13.5px] font-semibold">
         <input type="checkbox" checked={f.notify} onChange={(e) => setF({ ...f, notify: e.target.checked })} className="size-[16px] accent-[#7b1f1f]" />
         Prévenir les membres par notification au début

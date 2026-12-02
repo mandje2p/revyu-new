@@ -52,11 +52,13 @@ export function PurchaseScreen({ member, program, onDone, onClose }: { member: M
 
   const add = () => {
     if (paused || !cents) return;
-    const won = earn(cents);
+    // Un événement en cours (points / cashback doublés, bonus offert) est compris dans ce qui est rapporté.
+    const done = addPurchase(member.id, cents);
+    const won = done ? done.credit : earn(cents);
     const total = held + won;
-    addPurchase(member.id, cents);
     const giftNow = rewards.some((r) => total >= r.cost);
-    onDone({ title: `+${unit(won)}`, detail: giftNow ? "Un cadeau est disponible 🎁" : `${points ? "Points" : "Cagnotte"} : ${unit(total)}`, full: giftNow });
+    const why = done?.promo ? ` · ${done.promo} 🎉` : "";
+    onDone({ title: `+${unit(won)}`, detail: giftNow ? `Un cadeau est disponible 🎁${why}` : `${points ? "Points" : "Cagnotte"} : ${unit(total)}${why}`, full: giftNow });
   };
 
   const useCagnotte = () => {
