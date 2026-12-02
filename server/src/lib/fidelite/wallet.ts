@@ -5,7 +5,9 @@ import sharp from "sharp";
 import { query, queryOne } from "../db.js";
 import { PRIMARY_APP_ORIGIN } from "../mailer.js";
 import { balanceOf, cardOf, euros, isVip, pointRewardsOf, points, vouchersOf, vipPerkText, vipRule, DEFAULT_DESIGN, inkOn, memberCode, type ActivityEvent, type Business, type FideliteData, type Member, type PassDesign, type Program } from "./members.js";
+import { FIGTREE_600_TTF_BASE64, FIGTREE_700_TTF_BASE64 } from "./figtreeFont.js";
 import { NINA_HEAD_PNG_BASE64 } from "./ninaHead.js";
+import { fontFrom, textPath } from "./textPath.js";
 import { NINA_FIDELITE_LOGO_PNG_BASE64 } from "./ninaLogo.js";
 import { STAMP_ICON_SVG } from "./stampIcons.js";
 import { STAMP_SHAPE_SVG } from "./stampShapes.js";
@@ -106,6 +108,11 @@ export function stampLook(d: PassDesign) {
 
 /** Bandeau sous l'en-tête : la grille de tampons pour une carte à tampons, un gros solde sinon. */
 // Client VIP : « ⭐ VIP » en haut de la carte suffit (plus d'étoile dans le coin du bandeau, en doublon).
+// Les serveurs de production n'ont aucune police : un <text> SVG y sortait vide (bandeau des cartes
+// à points ou cashback). Le texte du bandeau est donc dessiné en tracés, lettre par lettre, avec Figtree.
+const figtreeBold = () => fontFrom("figtree-700", FIGTREE_700_TTF_BASE64);
+const figtreeSemiBold = () => fontFrom("figtree-600", FIGTREE_600_TTF_BASE64);
+
 /** `balance` : centimes dans la cagnotte d'un client Cashback, ou ses points. */
 // Taille du bandeau d'une carte de fidélité (storeCard) chez Apple : 375 × 144 points. Un bandeau
 // plus plat est agrandi pour remplir la hauteur et ses côtés sont coupés (le texte à gauche disparaissait).
@@ -119,7 +126,7 @@ async function stripImage(program: Program, design: PassDesign, stamps: number, 
   const band = (fill: string) => `<rect x="${BX}" y="${BY}" width="${W - 2 * BX}" height="${H - 2 * BY}" rx="${RADIUS}" fill="${fill}"/>`;
   const bandColor = design.banner.kind === "color" ? design.banner.color : "#00000000";
   const bandInk = design.banner.kind === "color" ? inkOn(design.banner.color) : "#fbf4eb";
-  let content: string;
+  let content = "";
   if (program.type === "Tampons") {
     const goal = Math.min(program.stampsGoal, 20);
     const perRow = goal <= 10 ? 5 : goal <= 12 ? 6 : 7;
@@ -159,8 +166,10 @@ async function stripImage(program: Program, design: PassDesign, stamps: number, 
           ? `Prochain cadeau : ${nextGift.name} à ${points(nextGift.cost)}`
           : "Tous les cadeaux sont disponibles"
         : program.type === "Cashback" ? `${program.stampsGoal} % de chaque achat` : "sur chaque achat";
-    content = `<text x="62" y="158" font-family="Helvetica Neue, Helvetica, Arial" font-weight="700" font-size="86" fill="${bandInk}">${esc(big)}</text>
-      <text x="64" y="212" font-family="Helvetica Neue, Helvetica, Arial" font-weight="600" font-size="30" fill="${bandInk}" fill-opacity="0.8">${esc(small)}</text>`;
+    const room = W - BX - 24;
+    content =
+      textPath(figtreeBold(), big, { x: 62, baseline: 158, size: 86, fill: bandInk, maxWidth: room - 62 }).svg +
+      textPath(figtreeSemiBold(), small, { x: 64, baseline: 212, size: 30, fill: bandInk, opacity: 0.8, maxWidth: room - 64 }).svg;
   }
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}">${design.banner.kind === "color" ? band(bandColor) : ""}${content}</svg>`;
   // Dessin vectoriel rendu à chaque taille (@3x net sur les grands iPhone), photo de fond recadrée dessous.
