@@ -612,7 +612,9 @@ export function DashboardStoreProvider({ children }: { children: ReactNode }) {
         setData((d) => ({ ...d, owner }));
         showToast("Informations enregistrées");
       },
-      unreadNotifications: data.readNotifications ? data.notifications.filter((n) => !data.readNotifications!.includes(n.id)).map((n) => n.id) : [],
+      // Compte créé avant la liste des notifications lues : rien n'est encore marqué lu, tout compte comme non lu
+      // (avant, rien ne l'était jamais et la cloche ne s'allumait pas, même après la création d'un événement).
+      unreadNotifications: data.notifications.filter((n) => !(data.readNotifications ?? []).includes(n.id)).map((n) => n.id),
       markNotificationsRead: () => setData((d) => ({ ...d, readNotifications: d.notifications.map((n) => n.id) })),
       addEvent: (memberId, kind) => {
         if (kind === "reward") {
