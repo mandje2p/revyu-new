@@ -1,5 +1,6 @@
 "use client";
 
+import { leaveToNina } from "./space-switch";
 import { AnimatePresence, motion } from "motion/react";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
@@ -288,9 +289,7 @@ export function HeaderActions() {
                     <Section title="Compte">
                       <Row
                         icon={<LogOut />}
-                        onClick={() =>
-                          go(() => window.location.assign("/dashboard"))
-                        }
+                        onClick={() => go(() => leaveToNina())}
                       >
                         Retour à Nina
                       </Row>
