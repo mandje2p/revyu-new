@@ -52,6 +52,19 @@ function App() {
   );
 }
 
+// Styles toujours à jour après une mise en ligne : /fidelite/app.css garde la même adresse à chaque
+// version, et un navigateur (surtout l'app sur l'écran d'accueil de l'iPhone) pouvait garder l'ancien
+// fichier — un nouvel écran s'affichait alors sans ses styles. On recharge le fichier avec l'empreinte
+// de cette version de l'app (le nom du fichier JS construit, ex. fidelite-AbC123.js) ; rien en dev.
+const version = new URL(import.meta.url).pathname.match(/-([\w-]{6,})\.js$/)?.[1];
+const styles = document.querySelector<HTMLLinkElement>('link[rel="stylesheet"][href^="/fidelite/app.css"]');
+if (version && styles && !styles.href.includes(`v=${version}`)) {
+  const fresh = styles.cloneNode() as HTMLLinkElement;
+  fresh.href = `/fidelite/app.css?v=${version}`;
+  fresh.onload = () => styles.remove();
+  styles.after(fresh);
+}
+
 createRoot(document.getElementById("app") as HTMLElement).render(
   <StrictMode>
     <App />
