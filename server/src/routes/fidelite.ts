@@ -267,8 +267,9 @@ router.post("/fidelite/serveur/action", async (req, res) => {
       return result.data;
     });
     const member = saved.data?.members?.find((m) => m.id === memberId);
-    res.json({ message, card: saved.data && member ? cardView(saved.data, member) : null });
+    // Apple d'abord : en production le serveur est mis en pause dès la réponse partie.
     await notifyChanges(staff.orgId, saved.data).catch((error) => console.error("❌ fidelite wallet push:", error));
+    res.json({ message, card: saved.data && member ? cardView(saved.data, member) : null });
   } catch (error) {
     if (error instanceof ScanRefused) return res.status(409).json({ error: error.message });
     fail(res, "serveur action", error);
