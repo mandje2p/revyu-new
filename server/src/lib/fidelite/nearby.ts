@@ -8,7 +8,8 @@ import type { Business, Program } from "./members.js";
 
 const DEFAULT_MESSAGE = "Vous êtes tout près ! Votre carte de fidélité est prête, vos avantages vous attendent.";
 type Point = { latitude: number; longitude: number };
-type NearbyAutomation = { enabled?: boolean; message?: string };
+type NearbySlot = { from?: string; to?: string; message?: string };
+type NearbyAutomation = { enabled?: boolean; message?: string; slots?: NearbySlot[] };
 
 const cache = new Map<string, Point | null>();
 
@@ -37,15 +38,40 @@ export async function geocode(business: Pick<Business, "address" | "city" | "cou
   }
 }
 
-/** Réglage « À proximité » du programme (activé par défaut, comme sur le tableau de bord). */
-export function nearbySettings(program: Program) {
-  const a = (program as { automations?: { nearby?: NearbyAutomation } }).automations?.nearby;
-  return { enabled: a?.enabled !== false, message: a?.message?.trim() || DEFAULT_MESSAGE };
+const minutes = (hhmm: string) => {
+  const [h, m] = hhmm.split(":").map(Number);
+  return h * 60 + (m || 0);
+};
+/** Heure de Paris (« 14:05 » → minutes), là où sont les commerces ; le serveur, lui, tourne en UTC. */
+function parisMinutes(now: Date) {
+  const [h, m] = new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(now).split(":").map(Number);
+  return h * 60 + m;
 }
 
+/**
+ * Réglage « À proximité » du programme (activé par défaut, comme sur le tableau de bord), avec le message
+ * du moment : celui du créneau horaire en cours, sinon le message par défaut (même règle que nearbyMessageAt
+ * côté tableau de bord). Apple ne garde qu'un message par carte : on renvoie la carte à chaque changement.
+ */
+export function nearbySettings(program: Program, now = new Date()) {
+  const a = (program as { automations?: { nearby?: NearbyAutomation } }).automations?.nearby;
+  const at = parisMinutes(now);
+  const slot = (Array.isArray(a?.slots) ? a.slots : []).find(
+    (x) => typeof x?.from === "string" && typeof x?.to === "string" && x.from && x.to && minutes(x.from) <= at && at < minutes(x.to) && x.message?.trim(),
+  );
+  return { enabled: a?.enabled !== false, message: slot?.message?.trim() || a?.message?.trim() || DEFAULT_MESSAGE };
+}
+
+/** Un programme a des messages selon l'heure : ses cartes changent toutes seules au fil de la journée. */
+export const hasNearbySlots = (programs: Program[] | undefined) =>
+  (programs ?? []).some((p) => {
+    const a = (p as { automations?: { nearby?: NearbyAutomation } }).automations?.nearby;
+    return a?.enabled !== false && Array.isArray(a?.slots) && a.slots.some((x) => x?.message?.trim());
+  });
+
 /** Champs `locations` du pass.json, ou rien si désactivé ou adresse introuvable. */
-export async function passLocations(program: Program, business: Business | undefined) {
-  const { enabled, message } = nearbySettings(program);
+export async function passLocations(program: Program, business: Business | undefined, now = new Date()) {
+  const { enabled, message } = nearbySettings(program, now);
   if (!enabled || !business) return {};
   const point = await geocode(business);
   if (!point) return {};

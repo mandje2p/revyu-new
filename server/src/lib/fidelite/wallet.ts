@@ -4,7 +4,8 @@ import { PKPass } from "passkit-generator";
 import sharp from "sharp";
 import { query, queryOne } from "../db.js";
 import { PRIMARY_APP_ORIGIN } from "../mailer.js";
-import { nearbySettings, passLocations } from "./nearby.js";
+import { hasNearbySlots, nearbySettings, passLocations } from "./nearby.js";
+import { readDoc } from "./store.js";
 import { balanceOf, cardOf, euros, isVip, pointRewardsOf, points, vouchersOf, vipPerkText, vipRule, DEFAULT_DESIGN, inkOn, memberCode, type ActivityEvent, type Business, type FideliteData, type Member, type PassDesign, type Program } from "./members.js";
 import { FIGTREE_600_TTF_BASE64, FIGTREE_700_TTF_BASE64 } from "./figtreeFont.js";
 import { NINA_HEAD_PNG_BASE64 } from "./ninaHead.js";
@@ -58,7 +59,8 @@ const isOut = (n: StoredNotification, now = Date.now()) => n.status === "sent" |
 /** Une notification programmée dont l'heure est venue : les iPhone doivent recharger leur carte. */
 export function hasDueNotification(data: FideliteData | null) {
   const list = Array.isArray(data?.notifications) ? (data.notifications as StoredNotification[]) : [];
-  return list.some((n) => n.status === "scheduled" && isOut(n));
+  // Messages « À proximité » selon l'heure : la carte change au début de chaque créneau.
+  return list.some((n) => n.status === "scheduled" && isOut(n)) || hasNearbySlots(data?.programs);
 }
 
 export function latestNotification(data: FideliteData | null, member: Member, program: Program): PassNotification | null {
@@ -447,6 +449,23 @@ export async function rememberFingerprint(orgId: string, data: FideliteData | nu
     "INSERT INTO fidelite_wallet_passes (serial, org_id, fingerprint, updated_ms) VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE fingerprint = VALUES(fingerprint)",
     [serial, orgId, fingerprint(found), Date.now()],
   );
+}
+
+/**
+ * Tâche programmée (cron) : renvoie les cartes qui ont changé toutes seules avec l'heure, pour chaque compte
+ * qui a des cartes dans un iPhone — message « À proximité » du nouveau créneau, notification programmée arrivée.
+ */
+export async function refreshAllCards() {
+  if (!walletReady()) return { comptes: 0 };
+  const orgs = (await query("SELECT DISTINCT org_id FROM fidelite_wallet_devices")) as { org_id: string }[];
+  let count = 0;
+  for (const { org_id } of orgs) {
+    const doc = await readDoc(org_id);
+    if (!hasDueNotification(doc.data)) continue;
+    await notifyChanges(org_id, doc.data).catch((error) => console.error(`❌ fidelite cron (${org_id}):`, error));
+    count++;
+  }
+  return { comptes: count };
 }
 
 /** Après un enregistrement : note les cartes enregistrées qui ont changé et demande aux iPhone de les recharger. */
