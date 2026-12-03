@@ -176,7 +176,7 @@ function Banner({ c, tall }: { c: PassContent; tall?: boolean }) {
           const last = i === goal - 1;
           const on = i < (c.filled ?? FILLED);
           // A removed reward icon: the last stamp looks like the others.
-          const reward = last && (look.image || look.reward !== null);
+          const reward = last && (Boolean(look.rewardImage) || look.reward !== null);
           const Icon = reward ? RewardIcon : StampIcon;
           const color = reward ? look.reward : look.stamp;
           const img = reward ? look.rewardImage : look.stampImage;

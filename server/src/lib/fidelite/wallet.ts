@@ -107,13 +107,15 @@ const safeImage = (v: unknown) => (typeof v === "string" && /^data:image\/(png|j
 
 /** Aspect des tampons : mêmes règles que l'aperçu (src/fidelite/lib/pass-design.ts, stampLook). */
 export function stampLook(d: PassDesign) {
-  const stampImage = d.stampMode === "image" ? safeImage(d.stampImage) : undefined;
+  // Mode image : chaque case (tampon, récompense) prend son image, ou une icône de base si choisie.
+  const image = d.stampMode === "image";
+  const stampImage = image && d.stampUse !== "icon" ? safeImage(d.stampImage) : undefined;
   return {
     shape: safeHex(d.shapeColor, "#fbf4eb"),
     stamp: safeHex(d.stampColor, "#201e1d"),
     reward: safeHex(d.rewardColor, "#201e1d"),
     stampImage,
-    rewardImage: stampImage ? (safeImage(d.rewardImage) ?? stampImage) : undefined,
+    rewardImage: image && d.rewardUse !== "icon" ? (safeImage(d.rewardImage) ?? stampImage) : undefined,
   };
 }
 
@@ -154,7 +156,7 @@ async function stripImage(program: Program, design: PassDesign, stamps: number, 
       const y = top + row * (size + gap);
       const on = i < stamps;
       // Icône de récompense retirée : la dernière case ressemble aux autres.
-      const reward = i === goal - 1 && (Boolean(look.stampImage) || look.reward !== null);
+      const reward = i === goal - 1 && (Boolean(look.rewardImage) || look.reward !== null);
       // Forme dessinée d'un seul bloc (opacité de groupe), pour que ses parties qui se chevauchent ne foncent pas.
       const shape = look.shape
         ? `<g opacity="${on ? 1 : 0.45}"><svg x="${x}" y="${y}" width="${size}" height="${size}" viewBox="0 0 100 100" fill="${look.shape}">${STAMP_SHAPE_SVG[design.stampShape] ?? STAMP_SHAPE_SVG.circle}</svg></g>`

@@ -67,6 +67,9 @@ export type PassDesign = {
   /** Own stamp and reward images (PNG data URLs), for the "image" mode. */
   stampImage?: string;
   rewardImage?: string;
+  /** In "image" mode, each slot can still use a base icon instead ("icon"); default: its image. */
+  stampUse?: "image" | "icon";
+  rewardUse?: "image" | "icon";
   /** Originals and crops of those images, to adjust them again later (the images above are the result). */
   stampImageSrc?: string;
   stampCrop?: LogoCrop;

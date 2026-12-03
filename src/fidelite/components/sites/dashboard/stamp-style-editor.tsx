@@ -115,7 +115,24 @@ type ImagePatch = { image?: string; src?: string; crop?: LogoCrop };
  * Image de tampon ou de récompense : importée, puis ajustable (« Modifier » : glisser, zoomer, rogner
  * dans un cadre carré). L'original et le recadrage sont gardés pour la réajuster plus tard.
  */
-function ImageDrop({ label, value, src: original, crop: savedCrop, onChange }: { label: string; value?: string; src?: string; crop?: LogoCrop; onChange: (p: ImagePatch) => void }) {
+function ImageDrop({
+  label,
+  value,
+  src: original,
+  crop: savedCrop,
+  active = true,
+  onUse,
+  onChange,
+}: {
+  label: string;
+  value?: string;
+  src?: string;
+  crop?: LogoCrop;
+  /** false : une icône de base est choisie pour cette case ; l'image reste gardée et peut être reprise. */
+  active?: boolean;
+  onUse?: () => void;
+  onChange: (p: ImagePatch) => void;
+}) {
   const input = useRef<HTMLInputElement>(null);
   const [error, setError] = useState("");
   const [editing, setEditing] = useState(false);
@@ -127,10 +144,21 @@ function ImageDrop({ label, value, src: original, crop: savedCrop, onChange }: {
     <div>
       {value || src ? (
         <div className="flex items-center gap-[8px]">
-          <span className="flex h-[56px] min-w-0 flex-1 items-center gap-[12px] rounded-[16px] bg-card2 px-[14px]">
-            <img src={value ?? src} alt="" className="size-[32px] object-contain" />
-            <span className="flex-1 truncate text-[15px] font-semibold">Image importée</span>
-          </span>
+          {active ? (
+            <span className="flex h-[56px] min-w-0 flex-1 items-center gap-[12px] rounded-[16px] bg-card2 px-[14px] ring-2 ring-bordeaux">
+              <img src={value ?? src} alt="" className="size-[32px] object-contain" />
+              <span className="flex-1 truncate text-[15px] font-semibold">Image importée</span>
+            </span>
+          ) : (
+            <button
+              type="button"
+              onClick={onUse}
+              className="flex h-[56px] min-w-0 flex-1 items-center gap-[12px] rounded-[16px] bg-card2 px-[14px] text-left hover:bg-cream"
+            >
+              <img src={value ?? src} alt="" className="size-[32px] object-contain opacity-50" />
+              <span className="flex-1 truncate text-[15px] font-semibold text-ink/60">Utiliser l’image</span>
+            </button>
+          )}
           <button
             type="button"
             aria-expanded={editing}
@@ -218,9 +246,9 @@ export function StampStyleEditor({
   };
   // Hovered icon → preview patch; a removed colour comes back so the icon shows.
   const hoverStamp = (key: StampIconKey | null | undefined) =>
-    onPreview?.(key === undefined ? null : key ? { stampIcon: key, stampColor: look.stamp ?? STAMP_COLORS.stamp } : { stampColor: null });
+    onPreview?.(key === undefined ? null : key ? { stampIcon: key, stampColor: look.stamp ?? STAMP_COLORS.stamp, ...(mode === "image" ? { stampUse: "icon" as const } : {}) } : { stampColor: null });
   const hoverReward = (key: StampIconKey | null | undefined) =>
-    onPreview?.(key === undefined ? null : key ? { rewardIcon: key, rewardColor: look.reward ?? STAMP_COLORS.reward } : { rewardColor: null });
+    onPreview?.(key === undefined ? null : key ? { rewardIcon: key, rewardColor: look.reward ?? STAMP_COLORS.reward, ...(mode === "image" ? { rewardUse: "icon" as const } : {}) } : { rewardColor: null });
 
   return (
     <div className="flex w-full max-w-[360px] flex-col">
@@ -292,7 +320,9 @@ export function StampStyleEditor({
             value={design.stampImage}
             src={design.stampImageSrc}
             crop={design.stampCrop}
-            onChange={(p) => onChange({ ...("image" in p ? { stampImage: p.image } : {}), ...("src" in p ? { stampImageSrc: p.src } : {}), ...("crop" in p ? { stampCrop: p.crop } : {}) })}
+            active={design.stampUse !== "icon"}
+            onUse={() => onChange({ stampUse: "image" })}
+            onChange={(p) => onChange({ ...("image" in p ? { stampImage: p.image } : {}), ...("src" in p ? { stampImageSrc: p.src } : {}), ...("crop" in p ? { stampCrop: p.crop } : {}), ...(p.src || p.crop ? { stampUse: "image" as const } : {}) })}
           />
           <p className="mt-[14px] mb-[8px] text-[12.5px] font-semibold text-ink/55">Ou une icône de base</p>
         </>
@@ -314,7 +344,7 @@ export function StampStyleEditor({
               label="Icône du tampon"
               value={design.stampIcon}
               removed={!look.stamp}
-              onPick={(key) => onChange(key ? { ...(mode === "image" ? { stampMode: "icon" as const } : {}), stampIcon: key, ...(look.stamp ? {} : { stampColor: STAMP_COLORS.stamp }) } : { stampColor: null })}
+              onPick={(key) => onChange(key ? { ...(mode === "image" ? { stampUse: "icon" as const } : {}), stampIcon: key, ...(look.stamp ? {} : { stampColor: STAMP_COLORS.stamp }) } : { stampColor: null })}
               onHover={hoverStamp}
             />
           )}
@@ -328,7 +358,9 @@ export function StampStyleEditor({
             value={design.rewardImage}
             src={design.rewardImageSrc}
             crop={design.rewardCrop}
-            onChange={(p) => onChange({ ...("image" in p ? { rewardImage: p.image } : {}), ...("src" in p ? { rewardImageSrc: p.src } : {}), ...("crop" in p ? { rewardCrop: p.crop } : {}) })}
+            active={design.rewardUse !== "icon"}
+            onUse={() => onChange({ rewardUse: "image" })}
+            onChange={(p) => onChange({ ...("image" in p ? { rewardImage: p.image } : {}), ...("src" in p ? { rewardImageSrc: p.src } : {}), ...("crop" in p ? { rewardCrop: p.crop } : {}), ...(p.src || p.crop ? { rewardUse: "image" as const } : {}) })}
           />
           <p className="mt-[14px] mb-[8px] text-[12.5px] font-semibold text-ink/55">Ou une icône de base</p>
         </>
@@ -350,7 +382,7 @@ export function StampStyleEditor({
               label="Icône de la récompense"
               value={design.rewardIcon}
               removed={!look.reward}
-              onPick={(key) => onChange(key ? { ...(mode === "image" ? { stampMode: "icon" as const } : {}), rewardIcon: key, ...(look.reward ? {} : { rewardColor: STAMP_COLORS.reward }) } : { rewardColor: null })}
+              onPick={(key) => onChange(key ? { ...(mode === "image" ? { rewardUse: "icon" as const } : {}), rewardIcon: key, ...(look.reward ? {} : { rewardColor: STAMP_COLORS.reward }) } : { rewardColor: null })}
               onHover={hoverReward}
             />
           )}
@@ -359,8 +391,8 @@ export function StampStyleEditor({
       {mode === "image" && (
         <p className="mt-[18px] text-center text-[12.5px] leading-[17px] text-ink/55">
           Image carrée recommandée, idéalement sur fond transparent (PNG ou SVG).
-          {!design.stampImage && " Tant qu’aucune image de tampon n’est importée, la carte garde les icônes."}
-          {design.stampImage && !design.rewardImage && " Sans image de récompense, la dernière case reprend celle du tampon."}
+          {!design.stampImage && " Tant qu’aucune image de tampon n’est importée, les tampons gardent l’icône."}
+          {design.stampImage && design.stampUse !== "icon" && !design.rewardImage && design.rewardUse !== "icon" && " Sans image de récompense, la dernière case reprend celle du tampon."}
         </p>
       )}
     </div>

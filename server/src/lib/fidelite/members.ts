@@ -64,6 +64,9 @@ export type PassDesign = {
   rewardColor?: string | null;
   stampImage?: string;
   rewardImage?: string;
+  /** Mode image : chaque case peut garder une icône de base (« icon ») ; par défaut son image. */
+  stampUse?: "image" | "icon";
+  rewardUse?: "image" | "icon";
   vip?: VipSettings;
   referral?: boolean;
   referrerReward?: number;
