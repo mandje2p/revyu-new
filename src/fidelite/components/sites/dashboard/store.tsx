@@ -67,6 +67,11 @@ export type PassDesign = {
   /** Own stamp and reward images (PNG data URLs), for the "image" mode. */
   stampImage?: string;
   rewardImage?: string;
+  /** Originals and crops of those images, to adjust them again later (the images above are the result). */
+  stampImageSrc?: string;
+  stampCrop?: LogoCrop;
+  rewardImageSrc?: string;
+  rewardCrop?: LogoCrop;
   vip?: VipSettings;
   /** Fields under the header field ("Commerce"), in display order. */
   fields: string[];

@@ -9,7 +9,7 @@ import type { LogoCrop, PassDesign } from "./store";
 // Apple Wallet header frame and the round Google Wallet badge. The original image and the
 // crop are kept (to adjust again later); the cropped images are what the passes use.
 
-const DEFAULT_CROP: LogoCrop = { x: 0, y: 0, zoom: 1 };
+export const DEFAULT_CROP: LogoCrop = { x: 0, y: 0, zoom: 1 };
 const ZOOM = { min: 0.5, max: 3, step: 0.05 };
 /** Apple Wallet logo area is 160 × 50 pt: rendered at 3× for sharp iPhone screens. */
 const APPLE = { w: 480, h: 150, frameW: 300, frameH: 93.75 };
@@ -68,7 +68,7 @@ async function renderCrop(src: string, crop: LogoCrop, w: number, h: number) {
 }
 
 /** Keeps a cropped image in sync with its source and crop (re-rendered shortly after each change). */
-function useRendered(src: string | undefined, crop: LogoCrop, w: number, h: number, onRendered: (png: string) => void) {
+export function useRendered(src: string | undefined, crop: LogoCrop, w: number, h: number, onRendered: (png: string) => void) {
   const latest = useRef(onRendered);
   useEffect(() => {
     latest.current = onRendered;
@@ -88,7 +88,7 @@ function useRendered(src: string | undefined, crop: LogoCrop, w: number, h: numb
   }, [src, crop.x, crop.y, crop.zoom, w, h]); // eslint-disable-line react-hooks/exhaustive-deps -- crop compared by value
 }
 
-function CropFrame({ src, crop, onChange, width, height, round }: { src: string; crop: LogoCrop; onChange: (c: LogoCrop) => void; width: number; height: number; round?: boolean }) {
+export function CropFrame({ src, crop, onChange, width, height, round }: { src: string; crop: LogoCrop; onChange: (c: LogoCrop) => void; width: number; height: number; round?: boolean }) {
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
   const [moved, setMoved] = useState(false);
   const drag = useRef<{ x: number; y: number; crop: LogoCrop } | null>(null);
@@ -124,7 +124,7 @@ function CropFrame({ src, crop, onChange, width, height, round }: { src: string;
     <div>
       <div
         role="img"
-        aria-label="Aperçu du recadrage : glissez pour déplacer le logo"
+        aria-label="Aperçu du recadrage : glissez pour déplacer l’image"
         onPointerDown={down}
         onPointerMove={move}
         onPointerUp={up}
