@@ -1,7 +1,7 @@
 # Pastille « ★ Avis | 🎁 Fidélité » — à ajouter côté Nina
 
 Côté Fidélité, c'est déjà en place : une pastille en haut du tableau de bord, « ★ Avis » (Nina) en **bordeaux** (#7b1f1f) et
-« 🎁 Fidélité » en **or** (#d99a2b). Cliquer sur « Avis » fait grandir un cercle bordeaux, puis ouvre
+« 🎁 Fidélité » en **prune** (#5b2a4e). Cliquer sur « Avis » fait grandir un cercle bordeaux, puis ouvre
 `/dashboard?depuis=fidelite`. En arrivant depuis Nina, Fidélité joue l'animation inverse.
 
 Pour que ça marche dans les deux sens, le propriétaire de Nina copie `NinaSpaceSwitch.tsx` dans l'app Nina, puis :
