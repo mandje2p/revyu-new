@@ -61,9 +61,11 @@ router.put("/fidelite/data", async (req, res) => {
     }
     const saved = await writeDoc(access.orgId, body.data as FideliteData, body.baseRev);
     if (!saved.ok) return res.status(409).json({ rev: saved.rev, data: saved.data });
-    res.json({ rev: saved.rev });
-    // Cartes Apple Wallet concernées : les iPhone vont chercher la nouvelle version.
+    // Cartes Apple Wallet concernées : les iPhone vont chercher la nouvelle version. AVANT de répondre :
+    // en production (Vercel) le serveur est mis en pause dès la réponse partie, et l'envoi à Apple
+    // attendait la requête suivante (il fallait rescanner la carte pour recevoir une notification).
     await notifyChanges(access.orgId, saved.data).catch((error) => console.error("❌ fidelite wallet push:", error));
+    res.json({ rev: saved.rev });
   } catch (error) {
     fail(res, "PUT data", error);
   }
