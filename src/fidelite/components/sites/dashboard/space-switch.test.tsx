@@ -8,7 +8,7 @@ describe("Nina Fidélité : pastille Nina | Fidélité", () => {
     vi.unstubAllGlobals();
   });
 
-  it("Fidélité est l'onglet actif ; « Nina » lance la transition puis ouvre Nina", () => {
+  it("Fidélité est l'onglet actif ; « Avis » lance la transition puis ouvre Nina", () => {
     vi.useFakeTimers();
     const assign = vi.fn();
     vi.stubGlobal("location", { ...window.location, assign, href: "http://localhost/fidelite/dashboard", search: "" });
@@ -19,8 +19,8 @@ describe("Nina Fidélité : pastille Nina | Fidélité", () => {
       </>,
     );
     expect(screen.getByRole("tab", { name: "Fidélité" }).getAttribute("aria-selected")).toBe("true");
-    fireEvent.click(screen.getByRole("tab", { name: "Nina" }), { clientX: 40, clientY: 30 });
-    expect(screen.getByRole("tab", { name: "Nina" }).getAttribute("aria-selected")).toBe("true");
+    fireEvent.click(screen.getByRole("tab", { name: "Avis" }), { clientX: 40, clientY: 30 });
+    expect(screen.getByRole("tab", { name: "Avis" }).getAttribute("aria-selected")).toBe("true");
     // Le cercle bordeaux couvre l'écran pendant le chargement de Nina.
     expect(document.body.textContent).toContain("Nina");
     act(() => {

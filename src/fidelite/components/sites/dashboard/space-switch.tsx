@@ -3,11 +3,12 @@
 import { useEffect, useId, useState } from "react";
 import { createPortal } from "react-dom";
 import { motion, useReducedMotion } from "motion/react";
+import { Gift, Star } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { SPRING } from "./ui";
 
 /**
- * Passer de Nina Fidélité à Nina (avis) : une pastille « Nina | Fidélité » en haut de l'écran.
+ * Passer de Nina Fidélité à Nina (avis) : une pastille « ★ Avis | 🎁 Fidélité » en haut de l'écran.
  * Chaque espace a sa couleur — Nina en bordeaux, Fidélité en or — et le changement se joue comme un
  * changement d'onglet : la pastille glisse, puis la couleur de l'espace d'arrivée envahit l'écran
  * depuis le point cliqué pendant que la page se charge.
@@ -38,8 +39,9 @@ export function SpaceSwitch({ className }: { className?: string }) {
   }, []);
   const active = leaving ? "nina" : "fidelite";
   const tabs = [
-    { key: "nina", label: "Nina" },
-    { key: "fidelite", label: "Fidélité" },
+    // Nina = les avis (étoile), Fidélité = les cartes et cadeaux.
+    { key: "nina", label: "Avis", icon: Star },
+    { key: "fidelite", label: "Fidélité", icon: Gift },
   ] as const;
   return (
     <div role="tablist" aria-label="Espace" className={cn("relative flex h-[46px] shrink-0 items-center rounded-full bg-tile/70 p-[4px]", className)}>
@@ -57,12 +59,12 @@ export function SpaceSwitch({ className }: { className?: string }) {
               leaveToNina(e);
             }}
             className={cn(
-              "relative flex h-[38px] items-center gap-[7px] rounded-full px-[16px] text-[14.5px] font-semibold transition-colors duration-300",
+              "relative flex h-[38px] items-center gap-[7px] rounded-full px-[15px] text-[14.5px] font-semibold transition-colors duration-300",
               on ? (t.key === "nina" ? "text-cream" : "text-ink") : "text-ink/55 hover:text-ink",
             )}
           >
             {on && <motion.span layoutId={`space-thumb-${id}`} className="absolute inset-0 rounded-full shadow-[0_6px_16px_-8px_rgba(32,30,29,0.55)]" style={{ background: SPACE_COLORS[t.key] }} transition={SPRING} />}
-            {!on && <span aria-hidden className="relative size-[8px] rounded-full" style={{ background: SPACE_COLORS[t.key] }} />}
+            <t.icon aria-hidden className="relative size-[16px]" strokeWidth={2.2} />
             <span className="relative">{t.label}</span>
           </button>
         );
