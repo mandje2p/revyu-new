@@ -4,6 +4,7 @@ import { PKPass } from "passkit-generator";
 import sharp from "sharp";
 import { query, queryOne } from "../db.js";
 import { PRIMARY_APP_ORIGIN } from "../mailer.js";
+import { nearbySettings, passLocations } from "./nearby.js";
 import { balanceOf, cardOf, euros, isVip, pointRewardsOf, points, vouchersOf, vipPerkText, vipRule, DEFAULT_DESIGN, inkOn, memberCode, type ActivityEvent, type Business, type FideliteData, type Member, type PassDesign, type Program } from "./members.js";
 import { FIGTREE_600_TTF_BASE64, FIGTREE_700_TTF_BASE64 } from "./figtreeFont.js";
 import { NINA_HEAD_PNG_BASE64 } from "./ninaHead.js";
@@ -384,6 +385,8 @@ export async function buildPass(found: Found, origin: string) {
       ],
     },
     barcodes: [{ format: "PKBarcodeFormatQR", message: code, messageEncoding: "iso-8859-1", altText: code }],
+    // « À proximité » : la carte apparaît sur l'écran verrouillé près du commerce.
+    ...(await passLocations(program, business)),
   };
 
   const pass = new PKPass(
@@ -431,7 +434,7 @@ export async function lastModified(serial: string): Promise<number> {
 function fingerprint(found: Found) {
   const { member, program, business, events, notification } = found;
   const card = cardOf(member, events, program.stampsGoal);
-  const shown = JSON.stringify([member.name, card.stamps, card.full, isVip(member, events, program), program.name, program.type, program.stampsGoal, program.description, program.hours, program.design, business?.name, business?.address, notification?.id, balanceOf(member.id, events), vouchersOf(member.id, events)]);
+  const shown = JSON.stringify([member.name, card.stamps, card.full, isVip(member, events, program), program.name, program.type, program.stampsGoal, program.description, program.hours, program.design, business?.name, business?.address, business?.city, nearbySettings(program), notification?.id, balanceOf(member.id, events), vouchersOf(member.id, events)]);
   // Empreinte courte : le design contient les images (logo, photo du bandeau), trop longues pour la colonne.
   return createHash("sha256").update(shown).digest("hex");
 }

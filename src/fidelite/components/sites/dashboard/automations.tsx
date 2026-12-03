@@ -8,6 +8,8 @@ import { cn } from "@/lib/utils";
 import { useDashboard, type Automation, type AutomationKey, type NearbySlot, type Program } from "./store";
 import { Eyebrow, Panel, PanelTitle } from "./ui";
 import { withBase } from "@/lib/base-path";
+import { findPlace, type Place } from "@/lib/geocode";
+import Link from "next/link";
 
 // "Automatisé" tab of the notifications page: six automatic pushes per
 // programme, each with an editable title/message and an on/off switch.
@@ -233,6 +235,41 @@ function NearbySlots({ slots, defaultMessage, onChange }: { slots: NearbySlot[];
 
 export const automationOf = (p: Program, spec: Spec): Automation => ({ ...spec.defaults, ...p.automations?.[spec.key] });
 
+/** « À proximité » : dit si l'adresse du commerce est trouvée, sans quoi la carte ne peut pas apparaître près du commerce. */
+function NearbyPlace({ program }: { program: Program }) {
+  const { businesses } = useDashboard();
+  const shop = businesses.find((b) => b.id === program.businessId) ?? businesses[0];
+  const [place, setPlace] = useState<Place | null | undefined | "loading">("loading");
+  useEffect(() => {
+    if (!shop) return setPlace(null);
+    let live = true;
+    setPlace("loading");
+    findPlace(shop).then((p) => live && setPlace(p));
+    return () => {
+      live = false;
+    };
+  }, [shop?.address, shop?.city, shop?.country]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (place === "loading" || place === undefined) return null;
+  return place ? (
+    <p className="mb-[12px] flex items-start gap-[8px] rounded-[12px] bg-sage/60 px-[11px] py-[9px] text-[12px] text-olive-dark">
+      <MapPin className="mt-[1px] size-[14px] shrink-0" />
+      <span>
+        Les cartes s’affichent près de : <b>{place.label}</b>
+      </span>
+    </p>
+  ) : (
+    <p className="mb-[12px] flex items-start gap-[8px] rounded-[12px] bg-bordeaux/10 px-[11px] py-[9px] text-[12px] text-bordeaux">
+      <MapPin className="mt-[1px] size-[14px] shrink-0" />
+      <span>
+        Adresse du commerce introuvable{shop?.address ? ` (« ${shop.address} »)` : ""} : les cartes ne peuvent pas s’afficher à proximité.{" "}
+        <Link href="/dashboard/businesses" className="font-semibold underline">
+          Corriger l’adresse
+        </Link>
+      </span>
+    </p>
+  );
+}
+
 // Remounted (key) per programme + automation, so the draft starts from the saved values.
 function Editor({ program, spec }: { program: Program; spec: Spec }) {
   const { saveAutomation } = useDashboard();
@@ -261,6 +298,7 @@ function Editor({ program, spec }: { program: Program; spec: Spec }) {
       </div>
 
       {spec.note && <p className="mb-[12px] rounded-[12px] bg-card2 px-[11px] py-[9px] text-[12px] text-ink/60">{spec.note}</p>}
+      {spec.key === "nearby" && <NearbyPlace program={program} />}
 
       {!spec.messageOnly && (
         <label className="mb-[10px] block">
