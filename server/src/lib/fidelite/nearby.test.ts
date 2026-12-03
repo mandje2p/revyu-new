@@ -13,7 +13,7 @@ describe("Nina Fidélité : « À proximité » sur la carte Wallet", () => {
   it("met le lieu du commerce et le message sur la carte", async () => {
     vi.stubGlobal("fetch", answer("housenumber", 0.97));
     const p = { ...program, automations: { nearby: { enabled: true, message: "Coucou de {location} ☕" } } } as unknown as Program;
-    expect(await passLocations(p, shop("10 rue de Rivoli, 75004 Paris"))).toEqual({ locations: [{ latitude: 48.85, longitude: 2.36, relevantText: "Coucou de Club Café ☕" }] });
+    expect(await passLocations(p, shop("10 rue de Rivoli, 75004 Paris"))).toEqual({ locations: [{ latitude: 48.85, longitude: 2.36, relevantText: "Coucou de Club Café ☕" }], maxDistance: 100 });
   });
 
   it("rien quand « À proximité » est désactivé", async () => {

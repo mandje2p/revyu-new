@@ -76,5 +76,6 @@ export async function passLocations(program: Program, business: Business | undef
   const point = await geocode(business);
   if (!point) return {};
   const relevantText = message.replaceAll("{location}", business.name).slice(0, 156);
-  return { locations: [{ ...point, relevantText }] };
+  // 100 m : le maximum d'Apple pour une carte de fidélité (seuls billets et cartes d'embarquement vont plus loin).
+  return { locations: [{ ...point, relevantText }], maxDistance: 100 };
 }
