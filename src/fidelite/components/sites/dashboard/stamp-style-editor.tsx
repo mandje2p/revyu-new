@@ -4,11 +4,11 @@ import { useRef, useState, type ReactNode } from "react";
 import { Ban, ChevronDown, ChevronUp, Plus, Trash2, Upload } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { STAMP_COLORS, stampLook } from "@/lib/pass-design";
-import { readImage } from "./logo-cropper";
+import { CropFrame, DEFAULT_CROP, readImage, useRendered } from "./logo-cropper";
 import { STAMP_ICONS, stampIcon, type StampIconKey } from "@/lib/stamp-icons";
 import { STAMP_SHAPES, stampShape, type StampShapeKey } from "@/lib/stamp-shapes";
 import { ShapeSvg } from "./designed-pass";
-import type { PassDesign } from "./store";
+import type { LogoCrop, PassDesign } from "./store";
 
 // "Icônes tampons" step of the programme wizard: icon or own-image stamps, the shape,
 // and a colour for each part (the bin removes it: no fill, or no icon).
@@ -109,21 +109,76 @@ function ColorAndRemove({ label, color, fallback, onChange }: { label: string; c
   );
 }
 
-function ImageDrop({ label, value, onChange }: { label: string; value?: string; onChange: (v?: string) => void }) {
+type ImagePatch = { image?: string; src?: string; crop?: LogoCrop };
+
+/**
+ * Image de tampon ou de récompense : importée, puis ajustable (« Modifier » : glisser, zoomer, rogner
+ * dans un cadre carré). L'original et le recadrage sont gardés pour la réajuster plus tard.
+ */
+function ImageDrop({
+  label,
+  value,
+  src: original,
+  crop: savedCrop,
+  active = true,
+  onUse,
+  onChange,
+}: {
+  label: string;
+  value?: string;
+  src?: string;
+  crop?: LogoCrop;
+  /** false : une icône de base est choisie pour cette case ; l'image reste gardée et peut être reprise. */
+  active?: boolean;
+  onUse?: () => void;
+  onChange: (p: ImagePatch) => void;
+}) {
   const input = useRef<HTMLInputElement>(null);
   const [error, setError] = useState("");
+  const [editing, setEditing] = useState(false);
+  // Images importées avant cette option : l'image finale sert d'original.
+  const src = original ?? value;
+  const crop = savedCrop ?? DEFAULT_CROP;
+  useRendered(src, crop, 200, 200, (png) => png !== value && onChange({ image: png }));
   return (
     <div>
-      {value ? (
+      {value || src ? (
         <div className="flex items-center gap-[8px]">
-          <span className="flex h-[56px] min-w-0 flex-1 items-center gap-[12px] rounded-[16px] bg-card2 px-[14px]">
-            <img src={value} alt="" className="size-[32px] object-contain" />
-            <span className="flex-1 truncate text-[15px] font-semibold">Image importée</span>
-          </span>
+          {active ? (
+            <span className="flex h-[56px] min-w-0 flex-1 items-center gap-[12px] rounded-[16px] bg-card2 px-[14px] ring-2 ring-bordeaux">
+              <img src={value ?? src} alt="" className="size-[32px] object-contain" />
+              <span className="flex-1 truncate text-[15px] font-semibold">Image importée</span>
+            </span>
+          ) : (
+            <button
+              type="button"
+              onClick={onUse}
+              className="flex h-[56px] min-w-0 flex-1 items-center gap-[12px] rounded-[16px] bg-card2 px-[14px] text-left hover:bg-cream"
+            >
+              <img src={value ?? src} alt="" className="size-[32px] object-contain opacity-50" />
+              <span className="flex-1 truncate text-[15px] font-semibold text-ink/60">Utiliser l’image</span>
+            </button>
+          )}
+          <button
+            type="button"
+            aria-expanded={editing}
+            onClick={() => setEditing((e) => !e)}
+            className={cn(tile, "w-auto px-[14px] text-[13px] font-semibold", editing && "bg-bordeaux text-cream")}
+          >
+            {editing ? "Terminé" : "Modifier"}
+          </button>
           <button type="button" onClick={() => input.current?.click()} className={cn(tile, "w-auto px-[14px] text-[13px] font-semibold")}>
             Changer
           </button>
-          <button type="button" aria-label={`Supprimer l’image : ${label}`} onClick={() => onChange(undefined)} className={cn(tile, "text-ink/50 hover:text-bordeaux")}>
+          <button
+            type="button"
+            aria-label={`Supprimer l’image : ${label}`}
+            onClick={() => {
+              setEditing(false);
+              onChange({ image: undefined, src: undefined, crop: undefined });
+            }}
+            className={cn(tile, "text-ink/50 hover:text-bordeaux")}
+          >
             <Trash2 className="size-[20px]" />
           </button>
         </div>
@@ -136,6 +191,14 @@ function ImageDrop({ label, value, onChange }: { label: string; value?: string; 
           <Upload className="size-[20px]" /> Importer une image
         </button>
       )}
+      {editing && src && (
+        <div className="mt-[10px] rounded-[18px] bg-card2 p-[14px]">
+          <CropFrame src={src} crop={crop} onChange={(c) => onChange({ crop: c })} width={180} height={180} />
+          <button type="button" onClick={() => onChange({ crop: DEFAULT_CROP })} className="mx-auto mt-[8px] block text-[12.5px] font-semibold text-ink/55 hover:text-bordeaux">
+            Recentrer
+          </button>
+        </div>
+      )}
       <input
         ref={input}
         type="file"
@@ -147,7 +210,9 @@ function ImageDrop({ label, value, onChange }: { label: string; value?: string; 
           if (!file) return;
           try {
             setError("");
-            onChange(await readImage(file, 200, 200));
+            // Assez grand pour pouvoir zoomer ; la carte n'utilise que le résultat (200 × 200).
+            onChange({ src: await readImage(file, 600, 600), crop: DEFAULT_CROP });
+            setEditing(true);
           } catch {
             setError("Image illisible, essayez un PNG ou un SVG.");
           }
@@ -181,9 +246,9 @@ export function StampStyleEditor({
   };
   // Hovered icon → preview patch; a removed colour comes back so the icon shows.
   const hoverStamp = (key: StampIconKey | null | undefined) =>
-    onPreview?.(key === undefined ? null : key ? { stampIcon: key, stampColor: look.stamp ?? STAMP_COLORS.stamp } : { stampColor: null });
+    onPreview?.(key === undefined ? null : key ? { stampIcon: key, stampColor: look.stamp ?? STAMP_COLORS.stamp, ...(mode === "image" ? { stampUse: "icon" as const } : {}) } : { stampColor: null });
   const hoverReward = (key: StampIconKey | null | undefined) =>
-    onPreview?.(key === undefined ? null : key ? { rewardIcon: key, rewardColor: look.reward ?? STAMP_COLORS.reward } : { rewardColor: null });
+    onPreview?.(key === undefined ? null : key ? { rewardIcon: key, rewardColor: look.reward ?? STAMP_COLORS.reward, ...(mode === "image" ? { rewardUse: "icon" as const } : {}) } : { rewardColor: null });
 
   return (
     <div className="flex w-full max-w-[360px] flex-col">
@@ -248,8 +313,21 @@ export function StampStyleEditor({
       )}
 
       <p className={cn(heading, "mt-[22px]")}>Tampon</p>
-      {mode === "icon" ? (
-        <div>
+      {mode === "image" && (
+        <>
+          <ImageDrop
+            label="tampon"
+            value={design.stampImage}
+            src={design.stampImageSrc}
+            crop={design.stampCrop}
+            active={design.stampUse !== "icon"}
+            onUse={() => onChange({ stampUse: "image" })}
+            onChange={(p) => onChange({ ...("image" in p ? { stampImage: p.image } : {}), ...("src" in p ? { stampImageSrc: p.src } : {}), ...("crop" in p ? { stampCrop: p.crop } : {}), ...(p.src || p.crop ? { stampUse: "image" as const } : {}) })}
+          />
+          <p className="mt-[14px] mb-[8px] text-[12.5px] font-semibold text-ink/55">Ou une icône de base</p>
+        </>
+      )}
+      <div>
           <div className="flex gap-[8px]">
             <IconPicker
               label="Icône du tampon"
@@ -266,18 +344,28 @@ export function StampStyleEditor({
               label="Icône du tampon"
               value={design.stampIcon}
               removed={!look.stamp}
-              onPick={(key) => onChange(key ? { stampIcon: key, ...(look.stamp ? {} : { stampColor: STAMP_COLORS.stamp }) } : { stampColor: null })}
+              onPick={(key) => onChange(key ? { ...(mode === "image" ? { stampUse: "icon" as const } : {}), stampIcon: key, ...(look.stamp ? {} : { stampColor: STAMP_COLORS.stamp }) } : { stampColor: null })}
               onHover={hoverStamp}
             />
           )}
-        </div>
-      ) : (
-        <ImageDrop label="tampon" value={design.stampImage} onChange={(v) => onChange({ stampImage: v })} />
-      )}
+      </div>
 
       <p className={cn(heading, "mt-[22px]")}>Récompense</p>
-      {mode === "icon" ? (
-        <div>
+      {mode === "image" && (
+        <>
+          <ImageDrop
+            label="récompense"
+            value={design.rewardImage}
+            src={design.rewardImageSrc}
+            crop={design.rewardCrop}
+            active={design.rewardUse !== "icon"}
+            onUse={() => onChange({ rewardUse: "image" })}
+            onChange={(p) => onChange({ ...("image" in p ? { rewardImage: p.image } : {}), ...("src" in p ? { rewardImageSrc: p.src } : {}), ...("crop" in p ? { rewardCrop: p.crop } : {}), ...(p.src || p.crop ? { rewardUse: "image" as const } : {}) })}
+          />
+          <p className="mt-[14px] mb-[8px] text-[12.5px] font-semibold text-ink/55">Ou une icône de base</p>
+        </>
+      )}
+      <div>
           <div className="flex gap-[8px]">
             <IconPicker
               label="Icône de la récompense"
@@ -294,20 +382,17 @@ export function StampStyleEditor({
               label="Icône de la récompense"
               value={design.rewardIcon}
               removed={!look.reward}
-              onPick={(key) => onChange(key ? { rewardIcon: key, ...(look.reward ? {} : { rewardColor: STAMP_COLORS.reward }) } : { rewardColor: null })}
+              onPick={(key) => onChange(key ? { ...(mode === "image" ? { rewardUse: "icon" as const } : {}), rewardIcon: key, ...(look.reward ? {} : { rewardColor: STAMP_COLORS.reward }) } : { rewardColor: null })}
               onHover={hoverReward}
             />
           )}
-        </div>
-      ) : (
-        <ImageDrop label="récompense" value={design.rewardImage} onChange={(v) => onChange({ rewardImage: v })} />
-      )}
+      </div>
 
       {mode === "image" && (
         <p className="mt-[18px] text-center text-[12.5px] leading-[17px] text-ink/55">
           Image carrée recommandée, idéalement sur fond transparent (PNG ou SVG).
-          {!design.stampImage && " Tant qu’aucune image de tampon n’est importée, la carte garde les icônes."}
-          {design.stampImage && !design.rewardImage && " Sans image de récompense, la dernière case reprend celle du tampon."}
+          {!design.stampImage && " Tant qu’aucune image de tampon n’est importée, les tampons gardent l’icône."}
+          {design.stampImage && design.stampUse !== "icon" && !design.rewardImage && design.rewardUse !== "icon" && " Sans image de récompense, la dernière case reprend celle du tampon."}
         </p>
       )}
     </div>

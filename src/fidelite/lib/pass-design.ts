@@ -36,14 +36,17 @@ export const STAMP_COLORS = { shape: "#fbf4eb", stamp: "#201e1d", reward: "#201e
  */
 export function stampLook(d: PassDesign) {
   const pick = (v: string | null | undefined, fallback: string) => (v === null ? null : v || fallback);
-  const image = d.stampMode === "image" && Boolean(d.stampImage);
+  // Mode image : chaque case (tampon, récompense) prend son image, ou une icône de base si choisie.
+  const image = d.stampMode === "image";
+  const stampImage = image && d.stampUse !== "icon" ? d.stampImage || undefined : undefined;
+  const rewardImage = image && d.rewardUse !== "icon" ? d.rewardImage || stampImage : undefined;
   return {
-    image,
+    image: Boolean(stampImage || rewardImage),
     shape: pick(d.shapeColor, STAMP_COLORS.shape),
     stamp: pick(d.stampColor, STAMP_COLORS.stamp),
     reward: pick(d.rewardColor, STAMP_COLORS.reward),
-    stampImage: image ? d.stampImage : undefined,
-    rewardImage: image ? (d.rewardImage ?? d.stampImage) : undefined,
+    stampImage,
+    rewardImage,
   };
 }
 

@@ -4,6 +4,8 @@ import { PKPass } from "passkit-generator";
 import sharp from "sharp";
 import { query, queryOne } from "../db.js";
 import { PRIMARY_APP_ORIGIN } from "../mailer.js";
+import { hasNearbySlots, nearbySettings, passLocations } from "./nearby.js";
+import { readDoc } from "./store.js";
 import { balanceOf, cardOf, euros, isVip, pointRewardsOf, points, vouchersOf, vipPerkText, vipRule, DEFAULT_DESIGN, inkOn, memberCode, type ActivityEvent, type Business, type FideliteData, type Member, type PassDesign, type Program } from "./members.js";
 import { FIGTREE_600_TTF_BASE64, FIGTREE_700_TTF_BASE64 } from "./figtreeFont.js";
 import { NINA_HEAD_PNG_BASE64 } from "./ninaHead.js";
@@ -57,7 +59,8 @@ const isOut = (n: StoredNotification, now = Date.now()) => n.status === "sent" |
 /** Une notification programmée dont l'heure est venue : les iPhone doivent recharger leur carte. */
 export function hasDueNotification(data: FideliteData | null) {
   const list = Array.isArray(data?.notifications) ? (data.notifications as StoredNotification[]) : [];
-  return list.some((n) => n.status === "scheduled" && isOut(n));
+  // Messages « À proximité » selon l'heure : la carte change au début de chaque créneau.
+  return list.some((n) => n.status === "scheduled" && isOut(n)) || hasNearbySlots(data?.programs);
 }
 
 export function latestNotification(data: FideliteData | null, member: Member, program: Program): PassNotification | null {
@@ -107,13 +110,15 @@ const safeImage = (v: unknown) => (typeof v === "string" && /^data:image\/(png|j
 
 /** Aspect des tampons : mêmes règles que l'aperçu (src/fidelite/lib/pass-design.ts, stampLook). */
 export function stampLook(d: PassDesign) {
-  const stampImage = d.stampMode === "image" ? safeImage(d.stampImage) : undefined;
+  // Mode image : chaque case (tampon, récompense) prend son image, ou une icône de base si choisie.
+  const image = d.stampMode === "image";
+  const stampImage = image && d.stampUse !== "icon" ? safeImage(d.stampImage) : undefined;
   return {
     shape: safeHex(d.shapeColor, "#fbf4eb"),
     stamp: safeHex(d.stampColor, "#201e1d"),
     reward: safeHex(d.rewardColor, "#201e1d"),
     stampImage,
-    rewardImage: stampImage ? (safeImage(d.rewardImage) ?? stampImage) : undefined,
+    rewardImage: image && d.rewardUse !== "icon" ? (safeImage(d.rewardImage) ?? stampImage) : undefined,
   };
 }
 
@@ -154,7 +159,7 @@ async function stripImage(program: Program, design: PassDesign, stamps: number, 
       const y = top + row * (size + gap);
       const on = i < stamps;
       // Icône de récompense retirée : la dernière case ressemble aux autres.
-      const reward = i === goal - 1 && (Boolean(look.stampImage) || look.reward !== null);
+      const reward = i === goal - 1 && (Boolean(look.rewardImage) || look.reward !== null);
       // Forme dessinée d'un seul bloc (opacité de groupe), pour que ses parties qui se chevauchent ne foncent pas.
       const shape = look.shape
         ? `<g opacity="${on ? 1 : 0.45}"><svg x="${x}" y="${y}" width="${size}" height="${size}" viewBox="0 0 100 100" fill="${look.shape}">${STAMP_SHAPE_SVG[design.stampShape] ?? STAMP_SHAPE_SVG.circle}</svg></g>`
@@ -382,6 +387,8 @@ export async function buildPass(found: Found, origin: string) {
       ],
     },
     barcodes: [{ format: "PKBarcodeFormatQR", message: code, messageEncoding: "iso-8859-1", altText: code }],
+    // « À proximité » : la carte apparaît sur l'écran verrouillé près du commerce.
+    ...(await passLocations(program, business)),
   };
 
   const pass = new PKPass(
@@ -429,7 +436,7 @@ export async function lastModified(serial: string): Promise<number> {
 function fingerprint(found: Found) {
   const { member, program, business, events, notification } = found;
   const card = cardOf(member, events, program.stampsGoal);
-  const shown = JSON.stringify([member.name, card.stamps, card.full, isVip(member, events, program), program.name, program.type, program.stampsGoal, program.description, program.hours, program.design, business?.name, business?.address, notification?.id, balanceOf(member.id, events), vouchersOf(member.id, events)]);
+  const shown = JSON.stringify([member.name, card.stamps, card.full, isVip(member, events, program), program.name, program.type, program.stampsGoal, program.description, program.hours, program.design, business?.name, business?.address, business?.city, nearbySettings(program), notification?.id, balanceOf(member.id, events), vouchersOf(member.id, events)]);
   // Empreinte courte : le design contient les images (logo, photo du bandeau), trop longues pour la colonne.
   return createHash("sha256").update(shown).digest("hex");
 }
@@ -442,6 +449,23 @@ export async function rememberFingerprint(orgId: string, data: FideliteData | nu
     "INSERT INTO fidelite_wallet_passes (serial, org_id, fingerprint, updated_ms) VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE fingerprint = VALUES(fingerprint)",
     [serial, orgId, fingerprint(found), Date.now()],
   );
+}
+
+/**
+ * Tâche programmée (cron) : renvoie les cartes qui ont changé toutes seules avec l'heure, pour chaque compte
+ * qui a des cartes dans un iPhone — message « À proximité » du nouveau créneau, notification programmée arrivée.
+ */
+export async function refreshAllCards() {
+  if (!walletReady()) return { comptes: 0 };
+  const orgs = (await query("SELECT DISTINCT org_id FROM fidelite_wallet_devices")) as { org_id: string }[];
+  let count = 0;
+  for (const { org_id } of orgs) {
+    const doc = await readDoc(org_id);
+    if (!hasDueNotification(doc.data)) continue;
+    await notifyChanges(org_id, doc.data).catch((error) => console.error(`❌ fidelite cron (${org_id}):`, error));
+    count++;
+  }
+  return { comptes: count };
 }
 
 /** Après un enregistrement : note les cartes enregistrées qui ont changé et demande aux iPhone de les recharger. */

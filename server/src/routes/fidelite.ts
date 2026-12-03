@@ -2,7 +2,8 @@ import { Router, type Request, type Response } from "express";
 import { accessOf, type FideliteAccess } from "../lib/fidelite/access.js";
 import { balanceOf, buildMember, cardOf, cashbackReferral, discountReferral, memberCode, pointsReferral, type FideliteData, type Member } from "../lib/fidelite/members.js";
 import { orgOfRef, readDoc, readOrCreateDoc, tooMany, updateDoc, writeDoc } from "../lib/fidelite/store.js";
-import { buildPass, findPass, hasDueNotification, lastModified, notifyChanges, publicOrigin, register, rememberFingerprint, unregister, updatedSerials, walletReady } from "../lib/fidelite/wallet.js";
+import { timingSafeEqual } from "node:crypto";
+import { buildPass, findPass, hasDueNotification, lastModified, notifyChanges, publicOrigin, refreshAllCards, register, rememberFingerprint, unregister, updatedSerials, walletReady } from "../lib/fidelite/wallet.js";
 
 // API de Nina Fidélité, sous /api/fidelite. Reprend les routes du projet d'origine :
 // - /data : le document du tableau de bord (session Nina, un document par compte) ;
@@ -32,6 +33,25 @@ function fail(res: Response, where: string, error: unknown) {
   console.error(`❌ fidelite ${where}:`, error);
   if (!res.headersSent) res.status(500).json({ error: "Erreur serveur" });
 }
+
+// ---- Tâche programmée ----
+
+/**
+ * Appelée par une tâche programmée (cron Vercel, toutes les 15 min) : renvoie aux iPhone les cartes qui changent
+ * avec l'heure (message « À proximité » du créneau, notification programmée arrivée). Protégée par la variable
+ * CRON_SECRET, que Vercel envoie dans « Authorization: Bearer … » ; sans elle, la route est fermée.
+ */
+router.get("/fidelite/cron", async (req, res) => {
+  try {
+    const secret = process.env.CRON_SECRET ?? "";
+    const given = Buffer.from(req.headers.authorization ?? "");
+    const expected = Buffer.from(`Bearer ${secret}`);
+    if (secret.length < 16 || given.length !== expected.length || !timingSafeEqual(given, expected)) return res.status(401).json({ error: "Non autorisé" });
+    res.json(await refreshAllCards());
+  } catch (error) {
+    fail(res, "cron", error);
+  }
+});
 
 // ---- Tableau de bord ----
 
