@@ -12,6 +12,7 @@ import { Modals, Toast } from "./overlays";
 import { SPRING } from "./ui";
 import { withBase } from "@/lib/base-path";
 import { NAV, Sidebar } from "./sidebar";
+import { SpaceSwitch, SpaceTransition } from "./space-switch";
 
 export function DashboardShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -71,8 +72,12 @@ export function DashboardShell({ children }: { children: ReactNode }) {
           </nav>
         </div>
 
+        {/* Grand écran : la pastille Nina | Fidélité à gauche, les actions à droite. */}
+        <SpaceSwitch className="mr-auto hidden lg:flex" />
         <HeaderActions />
       </header>
+      {/* Téléphone et tablette : sous la barre du haut, centrée. */}
+      <SpaceSwitch className="mx-auto mt-[14px] lg:hidden" />
 
       <main className="flex flex-1 flex-col">{children}</main>
 
@@ -86,6 +91,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
       </div>
       <Modals />
       <Toast />
+      <SpaceTransition />
     </div>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { leaveToNina } from "./space-switch";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -100,7 +101,7 @@ export function Sidebar({ className }: { className?: string }) {
             </div>
             <button
               type="button"
-              onClick={() => window.location.assign("/dashboard")}
+              onClick={(e) => leaveToNina(e)}
               aria-label="Retour à Nina"
               title={collapsed ? "Retour à Nina" : undefined}
               className="flex h-[48px] items-center gap-[10px] overflow-hidden rounded-full bg-cream/10 pl-[23px] text-[14.5px] font-semibold hover:bg-cream/18"
