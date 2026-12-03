@@ -285,8 +285,19 @@ export function StampStyleEditor({
       )}
 
       <p className={cn(heading, "mt-[22px]")}>Tampon</p>
-      {mode === "icon" ? (
-        <div>
+      {mode === "image" && (
+        <>
+          <ImageDrop
+            label="tampon"
+            value={design.stampImage}
+            src={design.stampImageSrc}
+            crop={design.stampCrop}
+            onChange={(p) => onChange({ ...("image" in p ? { stampImage: p.image } : {}), ...("src" in p ? { stampImageSrc: p.src } : {}), ...("crop" in p ? { stampCrop: p.crop } : {}) })}
+          />
+          <p className="mt-[14px] mb-[8px] text-[12.5px] font-semibold text-ink/55">Ou une icône de base</p>
+        </>
+      )}
+      <div>
           <div className="flex gap-[8px]">
             <IconPicker
               label="Icône du tampon"
@@ -303,24 +314,26 @@ export function StampStyleEditor({
               label="Icône du tampon"
               value={design.stampIcon}
               removed={!look.stamp}
-              onPick={(key) => onChange(key ? { stampIcon: key, ...(look.stamp ? {} : { stampColor: STAMP_COLORS.stamp }) } : { stampColor: null })}
+              onPick={(key) => onChange(key ? { ...(mode === "image" ? { stampMode: "icon" as const } : {}), stampIcon: key, ...(look.stamp ? {} : { stampColor: STAMP_COLORS.stamp }) } : { stampColor: null })}
               onHover={hoverStamp}
             />
           )}
-        </div>
-      ) : (
-        <ImageDrop
-          label="tampon"
-          value={design.stampImage}
-          src={design.stampImageSrc}
-          crop={design.stampCrop}
-          onChange={(p) => onChange({ ...("image" in p ? { stampImage: p.image } : {}), ...("src" in p ? { stampImageSrc: p.src } : {}), ...("crop" in p ? { stampCrop: p.crop } : {}) })}
-        />
-      )}
+      </div>
 
       <p className={cn(heading, "mt-[22px]")}>Récompense</p>
-      {mode === "icon" ? (
-        <div>
+      {mode === "image" && (
+        <>
+          <ImageDrop
+            label="récompense"
+            value={design.rewardImage}
+            src={design.rewardImageSrc}
+            crop={design.rewardCrop}
+            onChange={(p) => onChange({ ...("image" in p ? { rewardImage: p.image } : {}), ...("src" in p ? { rewardImageSrc: p.src } : {}), ...("crop" in p ? { rewardCrop: p.crop } : {}) })}
+          />
+          <p className="mt-[14px] mb-[8px] text-[12.5px] font-semibold text-ink/55">Ou une icône de base</p>
+        </>
+      )}
+      <div>
           <div className="flex gap-[8px]">
             <IconPicker
               label="Icône de la récompense"
@@ -337,20 +350,11 @@ export function StampStyleEditor({
               label="Icône de la récompense"
               value={design.rewardIcon}
               removed={!look.reward}
-              onPick={(key) => onChange(key ? { rewardIcon: key, ...(look.reward ? {} : { rewardColor: STAMP_COLORS.reward }) } : { rewardColor: null })}
+              onPick={(key) => onChange(key ? { ...(mode === "image" ? { stampMode: "icon" as const } : {}), rewardIcon: key, ...(look.reward ? {} : { rewardColor: STAMP_COLORS.reward }) } : { rewardColor: null })}
               onHover={hoverReward}
             />
           )}
-        </div>
-      ) : (
-        <ImageDrop
-          label="récompense"
-          value={design.rewardImage}
-          src={design.rewardImageSrc}
-          crop={design.rewardCrop}
-          onChange={(p) => onChange({ ...("image" in p ? { rewardImage: p.image } : {}), ...("src" in p ? { rewardImageSrc: p.src } : {}), ...("crop" in p ? { rewardCrop: p.crop } : {}) })}
-        />
-      )}
+      </div>
 
       {mode === "image" && (
         <p className="mt-[18px] text-center text-[12.5px] leading-[17px] text-ink/55">

@@ -37,4 +37,15 @@ describe("Nina Fidélité : image de tampon modifiable", () => {
     fireEvent.click(screen.getByRole("button", { name: "Supprimer l’image : tampon" }));
     expect(onChange).toHaveBeenCalledWith({ stampImage: undefined, stampImageSrc: undefined, stampCrop: undefined });
   });
+
+  it("en mode image, les icônes de base restent proposées ; en choisir une repasse la carte en icônes", () => {
+    const onChange = vi.fn();
+    render(<StampStyleEditor design={design} onChange={onChange} />);
+    expect(screen.getAllByText("Ou une icône de base")).toHaveLength(2);
+    fireEvent.click(screen.getAllByRole("button", { name: /Icône du tampon/ })[0]);
+    const grid = screen.getByRole("radiogroup", { name: "Icône du tampon" });
+    const icons = grid.querySelectorAll('[role="radio"]');
+    fireEvent.click(icons[1]);
+    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ stampMode: "icon" }));
+  });
 });
