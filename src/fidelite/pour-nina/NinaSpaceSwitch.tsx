@@ -1,7 +1,7 @@
 /**
  * À COPIER DANS L'APP NINA (par le propriétaire de Nina) — pastille « ★ Avis | 🎁 Fidélité », côté Nina.
  * Même pastille et mêmes couleurs que dans Nina Fidélité (src/fidelite/components/sites/dashboard/space-switch.tsx) :
- * Nina en bordeaux, Fidélité en or. Aucune dépendance (React seul, styles en ligne).
+ * Nina en bordeaux, Fidélité en prune. Aucune dépendance (React seul, styles en ligne).
  *
  * Utilisation : <NinaSpaceSwitch /> dans l'en-tête ou le menu de Nina, et <NinaSpaceArrival /> une fois
  * dans la mise en page de Nina (joue l'animation d'arrivée quand on revient de Fidélité).
@@ -9,7 +9,7 @@
 import { useEffect, useState, type MouseEvent } from "react";
 
 const BORDEAUX = "#7b1f1f";
-const GOLD = "#d99a2b";
+const PLUM = "#5b2a4e";
 const FIDELITE_URL = "/fidelite/dashboard?depuis=nina";
 const EASE = "cubic-bezier(0.65, 0, 0.35, 1)";
 // Icônes Lucide « star » et « gift » (24 × 24), dessinées ici pour n'ajouter aucune dépendance.
@@ -64,7 +64,7 @@ export function NinaSpaceSwitch() {
         background: "transparent",
         font: "600 14.5px/1 inherit",
         cursor: "pointer",
-        color: on === key ? (key === "nina" ? "#fbf4eb" : "#201e1d") : "rgba(32,30,29,0.55)",
+        color: on === key ? "#fbf4eb" : "rgba(32,30,29,0.55)",
         transition: "color 0.3s",
       }}
     >
@@ -85,7 +85,7 @@ export function NinaSpaceSwitch() {
             left: 4,
             width: "calc(50% - 4px)",
             borderRadius: 999,
-            background: on === "nina" ? BORDEAUX : GOLD,
+            background: on === "nina" ? BORDEAUX : PLUM,
             transform: on === "nina" ? "translateX(0)" : "translateX(100%)",
             transition: `transform 0.35s ${EASE}, background 0.35s`,
           }}
@@ -100,11 +100,11 @@ export function NinaSpaceSwitch() {
             position: "fixed",
             inset: 0,
             zIndex: 200,
-            background: GOLD,
+            background: PLUM,
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            color: "#201e1d",
+            color: "#fbf4eb",
             fontSize: 34,
             clipPath: `circle(${grown ? "150vmax" : "0px"} at ${leaving.x}px ${leaving.y}px)`,
             transition: `clip-path 0.5s ${EASE}`,
@@ -117,10 +117,10 @@ export function NinaSpaceSwitch() {
   );
 }
 
-/** Arrivée depuis Fidélité (`?depuis=fidelite`) : l'écran part de l'or, passe au bordeaux, puis s'ouvre. */
+/** Arrivée depuis Fidélité (`?depuis=fidelite`) : l'écran part du prune, passe au bordeaux, puis s'ouvre. */
 export function NinaSpaceArrival() {
-  const [step, setStep] = useState<"off" | "gold" | "bordeaux" | "open">(() =>
-    typeof window !== "undefined" && new URLSearchParams(window.location.search).get("depuis") === "fidelite" && !reduced() ? "gold" : "off",
+  const [step, setStep] = useState<"off" | "plum" | "bordeaux" | "open">(() =>
+    typeof window !== "undefined" && new URLSearchParams(window.location.search).get("depuis") === "fidelite" && !reduced() ? "plum" : "off",
   );
   useEffect(() => {
     const url = new URL(window.location.href);
@@ -128,7 +128,7 @@ export function NinaSpaceArrival() {
       url.searchParams.delete("depuis");
       window.history.replaceState(window.history.state, "", url);
     }
-    if (step !== "gold") return;
+    if (step !== "plum") return;
     const a = window.setTimeout(() => setStep("bordeaux"), 30);
     const b = window.setTimeout(() => setStep("open"), 400);
     const c = window.setTimeout(() => setStep("off"), 1000);
@@ -143,7 +143,7 @@ export function NinaSpaceArrival() {
         inset: 0,
         zIndex: 200,
         pointerEvents: "none",
-        background: step === "gold" ? GOLD : BORDEAUX,
+        background: step === "plum" ? PLUM : BORDEAUX,
         clipPath: `circle(${step === "open" ? "0px" : "150vmax"} at 50% 40px)`,
         transition: `background 0.35s, clip-path 0.55s ${EASE}`,
       }}

@@ -9,12 +9,12 @@ import { SPRING } from "./ui";
 
 /**
  * Passer de Nina Fidélité à Nina (avis) : une pastille « ★ Avis | 🎁 Fidélité » en haut de l'écran.
- * Chaque espace a sa couleur — Nina en bordeaux, Fidélité en or — et le changement se joue comme un
+ * Chaque espace a sa couleur — Nina en bordeaux, Fidélité en prune — et le changement se joue comme un
  * changement d'onglet : la pastille glisse, puis la couleur de l'espace d'arrivée envahit l'écran
  * depuis le point cliqué pendant que la page se charge.
  */
 
-export const SPACE_COLORS = { nina: "#7b1f1f", fidelite: "#d99a2b" } as const;
+export const SPACE_COLORS = { nina: "#7b1f1f", fidelite: "#5b2a4e" } as const;
 /** Adresse de Nina (son tableau de bord) ; `depuis=fidelite` lui permet de jouer son animation d'arrivée. */
 export const NINA_URL = "/dashboard?depuis=fidelite";
 
@@ -60,7 +60,7 @@ export function SpaceSwitch({ className }: { className?: string }) {
             }}
             className={cn(
               "relative flex h-[38px] items-center gap-[7px] rounded-full px-[15px] text-[14.5px] font-semibold transition-colors duration-300",
-              on ? (t.key === "nina" ? "text-cream" : "text-ink") : "text-ink/55 hover:text-ink",
+              on ? "text-cream" : "text-ink/55 hover:text-ink",
             )}
           >
             {on && <motion.span layoutId={`space-thumb-${id}`} className="absolute inset-0 rounded-full shadow-[0_6px_16px_-8px_rgba(32,30,29,0.55)]" style={{ background: SPACE_COLORS[t.key] }} transition={SPRING} />}
@@ -78,7 +78,7 @@ const ease = [0.65, 0, 0.35, 1] as const;
 /**
  * Les animations entre les deux espaces, montées une fois dans le tableau de bord :
  * - départ vers Nina : le bordeaux s'étend en cercle depuis le point cliqué, puis Nina s'ouvre ;
- * - arrivée depuis Nina : l'écran part du bordeaux, passe à l'or de Fidélité, puis s'ouvre en cercle.
+ * - arrivée depuis Nina : l'écran part du bordeaux, passe au prune de Fidélité, puis s'ouvre en cercle.
  */
 export function SpaceTransition() {
   const reduce = useReducedMotion();
@@ -139,7 +139,7 @@ export function SpaceTransition() {
           transition={{ background: { duration: 0.35 }, clipPath: { delay: 0.4, duration: 0.55, ease } }}
           onAnimationComplete={() => setArriving(false)}
         >
-          <motion.span className="font-heading text-[34px] text-ink" initial={{ opacity: 1 }} animate={{ opacity: 0 }} transition={{ delay: 0.45, duration: 0.25 }}>
+          <motion.span className="font-heading text-[34px] text-cream" initial={{ opacity: 1 }} animate={{ opacity: 0 }} transition={{ delay: 0.45, duration: 0.25 }}>
             Fidélité
           </motion.span>
         </motion.div>
