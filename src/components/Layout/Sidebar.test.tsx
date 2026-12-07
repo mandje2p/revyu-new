@@ -47,9 +47,8 @@ describe("Sidebar", () => {
     expect(screen.getByText("Vue d'ensemble")).toBeInTheDocument();
     expect(screen.getByText("Jeu & personnalisation")).toBeInTheDocument();
     expect(screen.getByText("Gains & conditions")).toBeInTheDocument();
-    // Nina Fidélité : application à part, ouverte comme une nouvelle page dans le même onglet.
-    expect(screen.getByText("Fidélité").closest("a")).toHaveAttribute("href", "/fidelite/dashboard");
-    expect(screen.getByText("Fidélité").closest("a")).not.toHaveAttribute("target");
+    // Nina Fidélité s'ouvre depuis la pastille « Avis | Fidélité » du tableau de bord, plus depuis le menu.
+    expect(screen.queryByText("Fidélité")).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Collapse sidebar" }));
 

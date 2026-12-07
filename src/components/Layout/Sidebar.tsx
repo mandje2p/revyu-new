@@ -12,7 +12,6 @@ import {
   SettingsIcon,
   GlobeIcon,
   ChevronDownIcon,
-  GiftIcon,
   UserIcon,
   StarIcon,
   XIcon,
@@ -128,7 +127,6 @@ export const Sidebar = ({ onCollapseChange, isMobileOpen = false, onMobileClose 
   const navigationItems: NavItem[] = isAdminShell
     ? []
     : [
-        { icon: GiftIcon, label: "Fidélité", path: "/fidelite/dashboard", fullPage: true },
         { icon: StarIcon, label: t('nav.manageReviews'), path: "/google-reviews" },
         { icon: PrinterIcon, label: "Flyer", path: "/flyers", proBadge: planBadge?.tier !== "pro" },
         { icon: UserIcon, label: t('nav.users'), path: "/users" },

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { AlertCircleIcon, ChevronRightIcon, ExternalLinkIcon, PlusIcon, QrCodeIcon, StarIcon, XIcon } from "lucide-react";
 import { Button, Card, CardTitle, KpiCard, ListRow, NinaPage, PageHeader, ProgressBar, Stars } from "../components/nina";
+import { NinaSpaceArrival, NinaSpaceSwitch } from "../components/Layout/NinaSpaceSwitch";
 import { useStaggeredReveal } from "../hooks/useStaggeredReveal";
 import { useAuth } from "../hooks/useAuth";
 import { useToast } from "../components/Toast";
@@ -195,6 +196,11 @@ export const Dashboard = (): JSX.Element => {
           </button>
         </div>
       )}
+      {/* Passer à Nina Fidélité (remplace l'onglet « Fidélité » du menu). */}
+      <NinaSpaceArrival />
+      <div className="mb-4 flex justify-center lg:justify-start">
+        <NinaSpaceSwitch />
+      </div>
       <PageHeader
         {...reveal()}
         eyebrow={placeName ?? undefined}
