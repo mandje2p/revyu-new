@@ -78,7 +78,8 @@ const ease = [0.65, 0, 0.35, 1] as const;
 /**
  * Les animations entre les deux espaces, montées une fois dans le tableau de bord :
  * - départ vers Nina : le bordeaux s'étend en cercle depuis le point cliqué, puis Nina s'ouvre ;
- * - arrivée depuis Nina : l'écran part du bordeaux, passe au prune de Fidélité, puis s'ouvre en cercle.
+ * - arrivée depuis Nina : l'écran est déjà prune (cache posé par fidelite.html), puis il s'ouvre en cercle.
+ * Aucun texte ni logo pendant la transition : seulement la couleur.
  */
 export function SpaceTransition() {
   const reduce = useReducedMotion();
@@ -104,6 +105,8 @@ export function SpaceTransition() {
   }, [leave, reduce]);
 
   useEffect(() => {
+    // Le cache prune posé par fidelite.html pendant le chargement laisse la place au cercle.
+    document.getElementById("space-cover")?.remove();
     if (!arriving) return;
     // `depuis=nina` a servi : on le retire de l'adresse pour ne pas rejouer l'animation en rechargeant.
     const url = new URL(window.location.href);
@@ -119,30 +122,23 @@ export function SpaceTransition() {
       {leave && !reduce && (
         <motion.div
           aria-hidden
-          className="fixed inset-0 z-[200] flex items-center justify-center"
+          className="fixed inset-0 z-[200]"
           style={{ background: SPACE_COLORS.nina }}
           initial={{ clipPath: `circle(0px at ${leave.x}px ${leave.y}px)` }}
           animate={{ clipPath: `circle(150vmax at ${leave.x}px ${leave.y}px)` }}
           transition={{ duration: 0.5, ease }}
-        >
-          <motion.span className="font-heading text-[34px] text-cream" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.22, duration: 0.3 }}>
-            Nina
-          </motion.span>
-        </motion.div>
+        />
       )}
       {arriving && !reduce && (
         <motion.div
           aria-hidden
-          className="pointer-events-none fixed inset-0 z-[200] flex items-center justify-center"
-          initial={{ background: SPACE_COLORS.nina, clipPath: "circle(150vmax at 50% 40px)" }}
-          animate={{ background: SPACE_COLORS.fidelite, clipPath: "circle(0px at 50% 40px)" }}
-          transition={{ background: { duration: 0.35 }, clipPath: { delay: 0.4, duration: 0.55, ease } }}
+          className="pointer-events-none fixed inset-0 z-[200]"
+          style={{ background: SPACE_COLORS.fidelite }}
+          initial={{ clipPath: "circle(150vmax at 50% 40px)" }}
+          animate={{ clipPath: "circle(0px at 50% 40px)" }}
+          transition={{ delay: 0.06, duration: 0.55, ease }}
           onAnimationComplete={() => setArriving(false)}
-        >
-          <motion.span className="font-heading text-[34px] text-cream" initial={{ opacity: 1 }} animate={{ opacity: 0 }} transition={{ delay: 0.45, duration: 0.25 }}>
-            Fidélité
-          </motion.span>
-        </motion.div>
+        />
       )}
     </>,
     document.body,

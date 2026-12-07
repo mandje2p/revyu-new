@@ -102,38 +102,37 @@ export function NinaSpaceSwitch() {
             inset: 0,
             zIndex: 200,
             background: PLUM,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            color: "#fbf4eb",
-            fontSize: 34,
             clipPath: `circle(${grown ? "150vmax" : "0px"} at ${leaving.x}px ${leaving.y}px)`,
             transition: `clip-path 0.5s ${EASE}`,
           }}
-        >
-          Fidélité
-        </div>
+        />
       )}
     </>
   );
 }
 
-/** Arrivée depuis Fidélité (`?depuis=fidelite`) : l'écran part du prune, passe au bordeaux, puis s'ouvre. */
+/** Retire le cache de couleur posé par index.html pendant le chargement (voir `space-cover`). */
+const removeCover = () => document.getElementById("space-cover")?.remove();
+
+/**
+ * Arrivée depuis Fidélité (`?depuis=fidelite`) : l'écran est déjà bordeaux (cache posé par index.html dès le
+ * chargement, sans logo ni texte), puis il s'ouvre en cercle sur le tableau de bord.
+ */
 export function NinaSpaceArrival() {
-  const [step, setStep] = useState<"off" | "plum" | "bordeaux" | "open">(() =>
-    typeof window !== "undefined" && new URLSearchParams(window.location.search).get("depuis") === "fidelite" && !reduced() ? "plum" : "off",
+  const [step, setStep] = useState<"off" | "cover" | "open">(() =>
+    typeof window !== "undefined" && new URLSearchParams(window.location.search).get("depuis") === "fidelite" && !reduced() ? "cover" : "off",
   );
   useEffect(() => {
+    removeCover();
     const url = new URL(window.location.href);
     if (url.searchParams.has("depuis")) {
       url.searchParams.delete("depuis");
       window.history.replaceState(window.history.state, "", url);
     }
-    if (step !== "plum") return;
-    const a = window.setTimeout(() => setStep("bordeaux"), 30);
-    const b = window.setTimeout(() => setStep("open"), 400);
-    const c = window.setTimeout(() => setStep("off"), 1000);
-    return () => [a, b, c].forEach(window.clearTimeout);
+    if (step !== "cover") return;
+    const a = window.setTimeout(() => setStep("open"), 60);
+    const b = window.setTimeout(() => setStep("off"), 700);
+    return () => [a, b].forEach(window.clearTimeout);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   if (step === "off") return null;
   return (
@@ -144,9 +143,9 @@ export function NinaSpaceArrival() {
         inset: 0,
         zIndex: 200,
         pointerEvents: "none",
-        background: step === "plum" ? PLUM : BORDEAUX,
+        background: BORDEAUX,
         clipPath: `circle(${step === "open" ? "0px" : "150vmax"} at 50% 40px)`,
-        transition: `background 0.35s, clip-path 0.55s ${EASE}`,
+        transition: `clip-path 0.55s ${EASE}`,
       }}
     />
   );

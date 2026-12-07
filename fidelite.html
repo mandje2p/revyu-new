@@ -13,6 +13,17 @@
     <link rel="stylesheet" href="/fidelite/app.css" />
   </head>
   <body class="min-h-full flex flex-col bg-cream text-ink">
+    <script>
+      /* Changement d'espace (Avis ⇄ Fidélité) : couleur unie pendant le chargement, sans logo ni texte. Retiré par l'animation d'arrivée. */
+      (function () {
+        if (new URLSearchParams(location.search).get("depuis") !== "nina" || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        var d = document.createElement("div");
+        d.id = "space-cover";
+        d.style.cssText = "position:fixed;inset:0;z-index:199;background:#5b2a4e";
+        document.body.appendChild(d);
+        setTimeout(function () { d.remove(); }, 8000);
+      })();
+    </script>
     <div id="app" class="min-h-full flex flex-col"></div>
     <script type="module" src="/src/fidelite/main.tsx"></script>
   </body>
