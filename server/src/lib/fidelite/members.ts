@@ -50,6 +50,8 @@ export type VipSettings = {
 export type ProgramType = "Tampons" | "Cashback" | "Réduction" | "Points";
 export type PassDesign = {
   bg: string;
+  /** Effet de fond du bandeau (clés de PASS_EFFECT_KEYS, passEffects.ts) ; inconnu ou absent = aucun. */
+  effect?: string;
   logo?: string;
   banner: { kind: "color"; color: string } | { kind: "image"; src: string };
   /** Clés de STAMP_SHAPE_SVG (stampShapes.ts) ; une clé inconnue retombe sur le cercle. */

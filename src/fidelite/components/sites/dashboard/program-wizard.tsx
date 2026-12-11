@@ -23,12 +23,43 @@ import { DEFAULT_VIP, vipPerks, vipPerkText, vipRule } from "@/lib/vip";
 import { referralRewards } from "@/lib/referral";
 import { cashbackReferral, discountReferral, isPurchaseProgram, noStamps, pointsPerEuro, pointsReferral } from "@/lib/purchases";
 import { TipNote } from "@/components/sites/dashboard/tip-note";
-import { TYPE_PASS_COLORS } from "@/lib/pass-design";
+import { TYPE_PASS_COLORS, inkOn } from "@/lib/pass-design";
+import { effectBackground, PASS_EFFECTS } from "@/lib/pass-effects";
+import type { PassEffect } from "@/components/sites/dashboard/store";
 
 // Full-page loyalty programme wizard, used to create (/programmes/nouveau) and
 // to edit (/programmes/<id>/modifier, which skips the type step): 13 steps on
 // the left, live wallet pass preview on the right, then a review screen and a
 // "published" screen.
+
+/** « Effet de fond » tiles in the « Fond du bandeau » step: each drawn on the chosen strip colour. */
+function EffectPicker({ value, bandColor, onChange }: { value: PassEffect; bandColor: string; onChange: (e: PassEffect) => void }) {
+  return (
+    <div className="w-full">
+      <p className="mb-[2px] text-left text-[11px] font-bold tracking-[0.12em] text-ink/48 uppercase">Effet de fond</p>
+      <p className="mb-[8px] text-left text-[11.5px] text-ink/55">Un motif derrière les tampons (Apple n’autorise qu’une couleur unie sur le reste de la carte).</p>
+      <div className="grid grid-cols-3 gap-[8px]">
+        {PASS_EFFECTS.map((fx) => {
+          const active = value === fx.value;
+          return (
+            <button
+              key={fx.value}
+              type="button"
+              onClick={() => onChange(fx.value)}
+              className={cn("overflow-hidden rounded-[14px] text-left ring-2 transition", active ? "ring-bordeaux" : "ring-transparent hover:ring-tile")}
+            >
+              <span
+                className="block h-[54px]"
+                style={{ backgroundColor: bandColor, backgroundImage: effectBackground(fx.value, inkOn(bandColor), 120, 60), backgroundSize: "cover" }}
+              />
+              <span className={cn("block px-[8px] py-[5px] text-[12px] font-semibold", active ? "bg-bordeaux text-cream" : "bg-card2")}>{fx.label}</span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
 
 const STEPS = [
   { title: "Type de programme", heading: "Choisissez un type de programme", sub: "Tampons, cashback, réduction ou points" },
@@ -38,7 +69,7 @@ const STEPS = [
   { title: "Parrainage", heading: "Activez le parrainage", sub: "Vos clients invitent leurs proches, et chacun reçoit une récompense" },
   { title: "Logo", heading: "Ajoutez votre logo", sub: "Affiché en haut du pass" },
   { title: "Couleur de fond", heading: "Choisissez la couleur du pass", sub: "Fond de la carte dans le téléphone" },
-  { title: "Fond du bandeau", heading: "Choisissez le fond du bandeau", sub: "Image ou couleur derrière les tampons" },
+  { title: "Fond du bandeau", heading: "Choisissez le fond du bandeau", sub: "Couleur et effet, ou image, derrière les tampons" },
   { title: "Icônes tampons", heading: "Choisissez vos tampons", sub: "Forme, tampon et récompense" },
   { title: "Statut VIP", heading: "Récompensez vos meilleurs clients", sub: "Après combien de visites, et ce qu’ils gagnent" },
   { title: "Champs du pass", heading: "Organisez les champs du pass", sub: "Les informations visibles sur la carte" },
@@ -48,8 +79,9 @@ const STEPS = [
   // Points programmes only; shown right after « Points par euro » (see ORDER).
   { title: "Récompenses", heading: "Choisissez vos récompenses", sub: "Les lots et leur coût en points" },
 ];
-/** Step indexes in the order they are shown: « Récompenses » (14) comes after the goal step. */
-const ORDER = [0, 1, 2, 14, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13];
+/** Step indexes in the order they are shown: « Récompenses » (14) comes after the goal step,
+ * and « Fond du bandeau » (7) before « Couleur de fond » (6). */
+const ORDER = [0, 1, 2, 14, 3, 4, 5, 7, 6, 8, 9, 10, 11, 12, 13];
 const REWARDS_STEP = 14;
 
 const GOAL: Record<ProgramType, { step: string; heading: string; min: number; max: number; initial: number; unit: string; help: (n: number) => string }> = {
@@ -1034,11 +1066,18 @@ function Wizard({ editing }: { editing?: Program }) {
                         maxH={360}
                       />
                     ) : (
-                      <Swatches
-                        value={design.banner.kind === "color" ? design.banner.color : "#f3e2bd"}
-                        options={BANNER_PRESETS}
-                        onChange={(c) => set("banner", { kind: "color", color: c })}
-                      />
+                      <>
+                        <Swatches
+                          value={design.banner.kind === "color" ? design.banner.color : "#f3e2bd"}
+                          options={BANNER_PRESETS}
+                          onChange={(c) => set("banner", { kind: "color", color: c })}
+                        />
+                        <EffectPicker
+                          value={design.effect ?? "none"}
+                          bandColor={design.banner.kind === "color" ? design.banner.color : "#f3e2bd"}
+                          onChange={(effect) => set("effect", effect)}
+                        />
+                      </>
                     )}
                   </div>
                 )}

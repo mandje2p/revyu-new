@@ -13,6 +13,7 @@ import { fontFrom, textPath } from "./textPath.js";
 import { NINA_FIDELITE_LOGO_PNG_BASE64 } from "./ninaLogo.js";
 import { STAMP_ICON_SVG } from "./stampIcons.js";
 import { STAMP_SHAPE_SVG } from "./stampShapes.js";
+import { effectShapes, effectTone } from "./passEffects.js";
 
 // Vraies cartes Apple Wallet (.pkpass) de Nina Fidélité, reprises du projet d'origine
 // (src/lib/server/wallet.ts). Différences pour Nina :
@@ -187,7 +188,12 @@ async function stripImage(program: Program, design: PassDesign, stamps: number, 
       textPath(figtreeBold(), big, { x: 62, baseline: 158, size: 86, fill: bandInk, maxWidth: room - 62 }).svg +
       textPath(figtreeSemiBold(), small, { x: 64, baseline: 212, size: 30, fill: bandInk, opacity: 0.8, maxWidth: room - 64 }).svg;
   }
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}">${design.banner.kind === "color" ? band(bandColor) : ""}${content}</svg>`;
+  // Effet de fond (bandeau en couleur seulement) : découpé aux coins arrondis du bandeau, sous les tampons.
+  const fx = design.banner.kind === "color" ? effectShapes(design.effect, W, H, effectTone(bandInk)) : "";
+  const effect = fx
+    ? `<defs><clipPath id="band-clip">${band("#000")}</clipPath></defs><g clip-path="url(#band-clip)">${fx}</g>`
+    : "";
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}">${design.banner.kind === "color" ? band(bandColor) : ""}${effect}${content}</svg>`;
   // Dessin vectoriel rendu à chaque taille (@3x net sur les grands iPhone), photo de fond recadrée dessous.
   const render = async (scale: number) => {
     const w = Math.round((W * scale) / 2);
