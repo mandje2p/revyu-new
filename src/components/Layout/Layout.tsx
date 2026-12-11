@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { Sidebar } from "./Sidebar";
+import { NinaSpaceArrival, NinaSpaceSwitch } from "./NinaSpaceSwitch";
 import { SUPER_ADMIN_PATH } from "../../lib/routes";
 import { useAuth } from "../../hooks/useAuth";
 import { useBillingAccess } from "../../hooks/useBillingAccess";
@@ -39,6 +40,9 @@ export const Layout = (): JSX.Element => {
     !location.pathname.startsWith("/settings") &&
     !location.pathname.startsWith(SUPER_ADMIN_PATH);
 
+  // Pastille « Avis | Fidélité » en haut de toutes les pages de Nina (pas dans le super admin).
+  const showSpaceSwitch = !location.pathname.startsWith(SUPER_ADMIN_PATH);
+
   // Toutes les pages connectées (y compris le super admin) partagent la sidebar.
   const isDashboardRoute = false;
 
@@ -60,6 +64,8 @@ export const Layout = (): JSX.Element => {
         }`}
         onClick={() => setMobileSidebarOpen(false)}
       />
+
+      <NinaSpaceArrival />
 
       {!isDashboardRoute && (
         <Sidebar
@@ -121,6 +127,11 @@ export const Layout = (): JSX.Element => {
               data-testid="authenticated-shell-scroll-region"
               className="mx-auto h-full max-w-[1500px] overflow-y-auto overscroll-contain lg:pt-8"
             >
+              {showSpaceSwitch && (
+                <div className="mb-4 flex justify-center lg:justify-start lg:pr-6">
+                  <NinaSpaceSwitch />
+                </div>
+              )}
               <div key={location.pathname} className="min-h-full pb-[15px] lg:pr-6">
                 {isBlocked ? <TrialExpiredGate endedAt={billing.snapshot?.currentPeriodEnd ?? null} /> : <Outlet />}
               </div>
