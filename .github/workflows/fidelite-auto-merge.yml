@@ -1,13 +1,13 @@
-name: Fidélité - vérification et fusion automatique
+name: Vérification et fusion automatique (fidelite/ et nina/)
 
-# Travail du développeur de la partie Fidélité : à chaque envoi sur une branche fidelite/…
-# (avec ou sans pull request), si la branche ne touche que la Fidélité et que les vérifications
-# passent (types, tests, build), elle est fusionnée dans main puis déployée.
+# Travail du développeur (accès à tout le projet) : à chaque envoi sur une branche fidelite/… ou nina/…
+# (avec ou sans pull request), si les vérifications passent (types, tests, build),
+# la branche est fusionnée dans main puis déployée.
 # Le commit de fusion est fait au nom du propriétaire du compte Vercel : sinon Vercel refuse
 # de déployer un commit d'un auteur hors de l'équipe (voir aussi deploy.yml).
 on:
   push:
-    branches: ['fidelite/**']
+    branches: ['fidelite/**', 'nina/**']
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
     branches: [main]
@@ -23,8 +23,10 @@ concurrency:
 env:
   OWNER_NAME: mandje2p
   OWNER_EMAIL: mandje@2points.fr
-  # Seuls ces chemins peuvent être fusionnés sans relecture (périmètre de src/fidelite/CLAUDE.md).
-  ALLOWED: '^(src/fidelite/|fidelite-css/|public/fidelite/|server/src/routes/fidelite\.ts$|server/src/lib/fidelite/)'
+  # Chemins fusionnables sans relecture : tout le projet (le développeur a accès à tout).
+  # Pour le restreindre de nouveau à la Fidélité :
+  # '^(src/fidelite/|fidelite-css/|public/fidelite/|server/src/routes/fidelite\.ts$|server/src/lib/fidelite/)'
+  ALLOWED: '.'
 
 jobs:
   verify-and-merge:
@@ -58,13 +60,13 @@ jobs:
             echo "run=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Périmètre Fidélité uniquement
+      - name: Périmètre autorisé
         id: scope
         if: steps.todo.outputs.run == 'true'
         run: |
           OUT=$(git diff --name-only origin/main...HEAD | grep -vE "$ALLOWED" || true)
           if [ -n "$OUT" ]; then
-            echo "::warning::Fichiers hors de la partie Fidélité : fusion manuelle nécessaire."
+            echo "::warning::Fichiers hors du périmètre autorisé : fusion manuelle nécessaire."
             echo "$OUT"
             echo "ok=false" >> "$GITHUB_OUTPUT"
           else

@@ -1,20 +1,20 @@
 # Nina Fidélité — consignes de développement
 
-Module de fidélité de Nina (ninaapp.co), servi sous `/fidelite`. Tu travailles **uniquement** sur ce module.
+Module de fidélité de Nina (ninaapp.co), servi sous `/fidelite`. Tu as accès à **tout le projet** :
+la Fidélité et l'app Nina (avis Google, connexion, abonnement, autres routes, serveur).
 
-## Périmètre : fichiers que tu peux modifier
+## Où sont les choses
 
 | Partie | Fichiers |
 | --- | --- |
-| Écrans (React) | `src/fidelite/**` |
-| Styles (Tailwind CSS v4) | `fidelite-css/globals.css` (compilé dans `public/fidelite/app.css`) |
-| Images | `public/fidelite/**` |
-| API (Express) | `server/src/routes/fidelite.ts`, `server/src/lib/fidelite/**` |
-| Tables | les tables `fidelite_*` dans `server/src/lib/schema.ts` (ajouts seulement) |
+| Fidélité : écrans (React) | `src/fidelite/**` |
+| Fidélité : styles (Tailwind CSS v4) | `fidelite-css/globals.css` (compilé dans `public/fidelite/app.css`) |
+| Fidélité : API (Express) | `server/src/routes/fidelite.ts`, `server/src/lib/fidelite/**` |
+| Nina : app (React, Tailwind v3) | `src/` hors `src/fidelite/` (pages, composants, mise en page) |
+| Nina : serveur (Express + MySQL) | `server/src/` (routes, tâches planifiées, schéma `server/src/lib/schema.ts`) |
 
-**Ne modifie rien d'autre** dans le dépôt (l'app Nina, sa connexion, son abonnement, ses autres routes).
-Si une tâche demande de toucher à un autre fichier, arrête-toi et explique ce qu'il faudrait changer :
-le propriétaire de Nina s'en charge.
+Prudence sur la connexion, l'abonnement Stripe et le schéma de la base : ce sont des parties sensibles,
+une erreur bloque tous les clients. Les tables existantes ne se modifient qu'en ajoutant (pas de suppression).
 
 ## Comment c'est construit
 
@@ -40,8 +40,8 @@ cd server && npm run dev              # API sur :3001 (MySQL : voir server/.env.
 npm run dev                           # http://localhost:5173/fidelite/dashboard (se connecter d'abord sur /login)
 ```
 
-Avant de livrer : `npx tsc -p tsconfig.fidelite.json --noEmit`, `npx tsc -p server/tsconfig.json --noEmit`,
-`cd server && npx vitest run src/lib/fidelite`, `npm run build`.
+Avant de livrer : `npx tsc -p tsconfig.fidelite.json --noEmit`, `npx tsc -p tsconfig.app.json --noEmit`,
+`npx tsc -p server/tsconfig.json --noEmit`, `npx vitest run`, `cd server && npx vitest run`, `npm run build`.
 
 ## Règles
 
@@ -49,4 +49,6 @@ Avant de livrer : `npx tsc -p tsconfig.fidelite.json --noEmit`, `npx tsc -p serv
   (code carte, une récompense consomme une carte pleine) et la limite de 1 commerce (`src/fidelite/lib/features.ts`).
 - Chaque compte ne voit que ses données : toute nouvelle route privée passe par `session()` de `server/src/routes/fidelite.ts`.
 - Aucun secret (clé, mot de passe, certificat) dans le code ni dans la conversation : variables d'environnement Vercel.
-- Travailler sur une branche et ouvrir une pull request vers `main` ; ne jamais pousser directement sur `main`.
+- Travailler sur une branche `fidelite/…` (Fidélité) ou `nina/…` (reste de l'app) : dès qu'elle est envoyée et que les
+  vérifications passent (types, tests, build), elle est fusionnée dans `main` et mise en ligne automatiquement.
+  Ne jamais pousser directement sur `main`.
