@@ -20,6 +20,7 @@ import type { PassDesign, ProgramType } from "./store";
 import { withBase } from "@/lib/base-path";
 import { stampIcon } from "@/lib/stamp-icons";
 import { stampShape } from "@/lib/stamp-shapes";
+import { effectBackground } from "@/lib/pass-effects";
 
 export { DEFAULT_DESIGN, inkOn };
 
@@ -156,11 +157,12 @@ function DemoStamp({ demo, index, children }: { demo?: PassContent["demo"]; inde
 // The middle band: stamp grid for Tampons, a balance for the other types.
 function Banner({ c, tall }: { c: PassContent; tall?: boolean }) {
   const { design } = c;
+  const bandInk = design.banner.kind === "color" ? inkOn(design.banner.color) : "#fbf4eb";
+  // Like the real Apple pass: the effect sits in the strip (Apple allows only a flat colour behind the card).
   const style =
     design.banner.kind === "image"
       ? { backgroundImage: `url(${design.banner.src})`, backgroundSize: "cover", backgroundPosition: "center" }
-      : { background: design.banner.color };
-  const bandInk = design.banner.kind === "color" ? inkOn(design.banner.color) : "#fbf4eb";
+      : { backgroundColor: design.banner.color, backgroundImage: effectBackground(design.effect, bandInk, 375, 144), backgroundSize: "cover" };
   let content: ReactNode;
   if (c.type === "Tampons") {
     const goal = Math.min(c.goal, 20);

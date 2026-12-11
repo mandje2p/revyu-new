@@ -6,6 +6,7 @@ import { findPass, loadCerts, stampLook } from "./wallet.js";
 import { DEFAULT_DESIGN } from "./members.js";
 import { STAMP_ICON_SVG } from "./stampIcons.js";
 import { STAMP_SHAPE_SVG } from "./stampShapes.js";
+import { effectShapes, PASS_EFFECT_KEYS } from "./passEffects.js";
 
 const visit = (memberId: string, n: number): ActivityEvent[] => Array.from({ length: n }, (_, i) => ({ id: `e${i}`, memberId, kind: "visit", at: "" }));
 
@@ -121,5 +122,23 @@ describe("Nina Fidélité : formes des tampons sur la carte Wallet", () => {
     expect(Object.keys(STAMP_SHAPE_SVG)).toEqual(Object.keys(STAMP_SHAPES));
     for (const [key, { svg }] of Object.entries(STAMP_SHAPES)) expect(STAMP_SHAPE_SVG[key]).toBe(svg);
     expect(Object.keys(STAMP_SHAPE_SVG).slice(0, 3)).toEqual(["circle", "rounded", "square"]);
+  });
+});
+
+describe("Nina Fidélité : effets de fond du bandeau sur la carte Wallet", () => {
+  it("dessine exactement les effets proposés dans l'assistant (src/fidelite/lib/pass-effects.ts)", async () => {
+    // Chemin construit à l'exécution : le fichier du navigateur reste hors de la compilation du serveur.
+    const root = process.cwd().endsWith("server") ? resolve(process.cwd(), "..") : process.cwd();
+    const clientFile = resolve(root, "src/fidelite/lib/pass-effects.ts");
+    const client = (await import(clientFile)) as {
+      PASS_EFFECTS: { value: string }[];
+      effectShapes: (effect: string, w: number, h: number, tone: string) => string;
+    };
+    expect(PASS_EFFECT_KEYS).toEqual(client.PASS_EFFECTS.map((e) => e.value));
+    for (const key of PASS_EFFECT_KEYS) {
+      for (const tone of ["#201e1d", "#ffffff"]) expect(effectShapes(key, 750, 288, tone), key).toBe(client.effectShapes(key, 750, 288, tone));
+    }
+    // Un effet inconnu (ancienne donnée, faute de frappe) ne dessine rien plutôt que de casser la carte.
+    expect(effectShapes("inconnu", 750, 288, "#fff")).toBe("");
   });
 });

@@ -41,8 +41,15 @@ export const programRule = (p: { type: ProgramType; stampsGoal: number }) =>
 export type LogoCrop = { x: number; y: number; zoom: number };
 
 /** Pass look and extras chosen in the programme wizard (/programmes/nouveau). */
+/** Motif drawn in the stamp strip (see src/fidelite/lib/pass-effects.ts). */
+export type PassEffect =
+  | "none" | "stripes" | "dots" | "waves" | "glow" | "confetti" | "halftone"
+  | "rays" | "paper" | "bubbles" | "beans" | "gingham" | "cups" | "sparkles" | "hearts" | "snow";
+
 export type PassDesign = {
   bg: string;
+  /** Background effect of the stamp strip (colour strips only). */
+  effect?: PassEffect;
   /** Cropped Apple Wallet header logo (PNG data URL); the pass uses this one. */
   logo?: string;
   /** Logo as uploaded, and its crop, to adjust it again later. */
