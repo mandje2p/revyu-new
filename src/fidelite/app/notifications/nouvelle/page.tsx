@@ -9,6 +9,7 @@ import { NoProgram } from "@/components/sites/dashboard/no-program";
 import { programMembers, useDashboard, formatDate, type Program } from "@/components/sites/dashboard/store";
 import { Avatar } from "@/components/sites/dashboard/ui";
 import { cn } from "@/lib/utils";
+import { SEGMENTS, segmentMembers, type SegmentKey } from "@/lib/segments";
 import { withBase } from "@/lib/base-path";
 
 // Full-page "send a push notification" wizard: recipients → message → timing
@@ -39,11 +40,11 @@ function Option({ active, title, text, onClick }: { active: boolean; title: stri
     <button
       onClick={onClick}
       className={cn(
-        "w-[154px] rounded-[16px] p-[14px] text-left ring-2 transition",
+        "w-full rounded-[16px] p-[12px] text-left ring-2 transition",
         active ? "bg-bordeaux text-cream ring-bordeaux" : "bg-card2 ring-transparent hover:bg-tile",
       )}
     >
-      <span className="block text-[14.5px] font-semibold">{title}</span>
+      <span className="block text-[14px] leading-[18px] font-semibold">{title}</span>
       <span className={cn("mt-[2px] block text-[12px]", active ? "text-cream/75" : "text-ink/55")}>{text}</span>
     </button>
   );
@@ -234,12 +235,13 @@ function Wizard({ selected }: { selected: Program }) {
   const router = useRouter();
   const params = useSearchParams();
   const store = useDashboard();
-  const { programs, members, addNotification, recipientCount } = store;
+  const { programs, members, events, addNotification, recipientCount } = store;
 
   const [step, setStep] = useState<Step>("target");
   const [dir, setDir] = useState(1);
   const [programId, setProgramId] = useState(params.get("programme") ?? selected.id);
-  const [target, setTarget] = useState<"all" | "one" | null>(null);
+  const [target, setTarget] = useState<"all" | "one" | "segment" | null>(null);
+  const [segment, setSegment] = useState<SegmentKey | null>(null);
   const [memberId, setMemberId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [title, setTitle] = useState("");
@@ -255,14 +257,17 @@ function Wizard({ selected }: { selected: Program }) {
 
   const program = programs.find((p) => p.id === programId) ?? selected;
   const pMembers = programMembers(store, program.id);
-  const recipients = target === "all" ? "all" : (memberId ?? "");
-  const reach = target ? recipientCount(program.id, recipients) : 0;
+  // Catégorie : ses membres au moment de l'envoi (ou de la programmation), figés dans la notification.
+  const segmentList = (key: SegmentKey) => segmentMembers(key, program, members, events);
+  const segmentIds = segment ? segmentList(segment).map((m) => m.id) : [];
+  const recipients = target === "all" ? "all" : target === "segment" ? "segment" : (memberId ?? "");
+  const reach = target === "segment" ? segmentIds.length : target ? recipientCount(program.id, recipients) : 0;
   const order: Step[] = when === "later" ? ["target", "compose", "when", "date", "review"] : ["target", "compose", "when", "review"];
   const index = order.indexOf(step);
   const dirty = Boolean(target || title || message || when);
 
   const headings: Record<Step, [string, string]> = {
-    target: ["Choisissez les destinataires", "Tous les membres ou un client en particulier"],
+    target: ["Choisissez les destinataires", "Tous les membres, une catégorie ou un client"],
     compose: ["Rédigez votre notification", "Titre et message visibles sur l’écran verrouillé"],
     when: ["Quand l’envoyer ?", "Immédiatement ou à une date précise"],
     date: ["Choisissez la date d’envoi", "La notification partira automatiquement"],
@@ -273,6 +278,8 @@ function Wizard({ selected }: { selected: Program }) {
     if (step === "target") {
       if (!target) return "Choisissez à qui envoyer la notification.";
       if (target === "one" && !memberId) return "Choisissez le client à qui l’envoyer.";
+      if (target === "segment" && !segment) return "Choisissez une catégorie de clients.";
+      if (target === "segment" && segmentIds.length === 0) return "Cette catégorie n’a aucun client pour l’instant.";
     }
     if (step === "compose") {
       if (!title.trim()) return "Ajoutez un titre à votre notification.";
@@ -297,7 +304,14 @@ function Wizard({ selected }: { selected: Program }) {
   };
 
   const submit = () => {
-    addNotification({ title: title.trim(), message: message.trim(), programId: program.id, target: recipients, scheduledAt: when === "later" ? at : undefined });
+    addNotification({
+      title: title.trim(),
+      message: message.trim(),
+      programId: program.id,
+      target: recipients,
+      ...(target === "segment" && segment ? { segment, recipients: segmentIds } : {}),
+      scheduledAt: when === "later" ? at : undefined,
+    });
     router.push("/dashboard/push-notifications");
   };
 
@@ -310,7 +324,13 @@ function Wizard({ selected }: { selected: Program }) {
   });
 
   const found = pMembers.filter((m) => !search.trim() || fold(`${m.name} ${m.email}`).includes(fold(search.trim())));
-  const targetLabel = target === "all" ? `Tous les membres (${pMembers.length})` : (members.find((m) => m.id === memberId)?.name ?? "—");
+  const segmentInfo = SEGMENTS.find((x) => x.key === segment);
+  const targetLabel =
+    target === "all"
+      ? `Tous les membres (${pMembers.length})`
+      : target === "segment"
+        ? `${segmentInfo ? `${segmentInfo.emoji} ${segmentInfo.label}` : "—"} : ${segmentIds.length} client${segmentIds.length > 1 ? "s" : ""}`
+        : (members.find((m) => m.id === memberId)?.name ?? "—");
   const reviewRows = [
     ["Programme", program.name],
     ["Destinataires", targetLabel],
@@ -347,7 +367,7 @@ function Wizard({ selected }: { selected: Program }) {
 
               <div className="my-auto flex w-full flex-col items-center py-[24px]">
                 {step === "target" && (
-                  <div className="flex w-full max-w-[320px] flex-col items-center gap-[14px]">
+                  <div className="flex w-full max-w-[380px] flex-col items-center gap-[14px]">
                     {programs.length > 1 && (
                       <label className="w-full">
                         <span className="mb-[4px] block text-[11px] font-bold tracking-[0.12em] text-ink/48 uppercase">Programme</span>
@@ -357,6 +377,7 @@ function Wizard({ selected }: { selected: Program }) {
                             onChange={(e) => {
                               setProgramId(e.target.value);
                               setMemberId(null);
+                              setSegment(null);
                             }}
                             className="h-[40px] w-full appearance-none rounded-[12px] bg-card2 px-[11px] text-[14px] font-semibold outline-none"
                           >
@@ -370,10 +391,41 @@ function Wizard({ selected }: { selected: Program }) {
                         </span>
                       </label>
                     )}
-                    <div className="flex gap-[10px]">
-                      <Option active={target === "all"} title="Tous les membres" text="Envoyer à tout le programme" onClick={() => setTarget("all")} />
-                      <Option active={target === "one"} title="Un client" text="Cibler un seul membre" onClick={() => setTarget("one")} />
+                    <div className="grid w-full grid-cols-3 gap-[8px]">
+                      <Option active={target === "all"} title="Tous les membres" text="Tout le programme" onClick={() => setTarget("all")} />
+                      <Option active={target === "segment"} title="Une catégorie" text="VIP, à relancer…" onClick={() => setTarget("segment")} />
+                      <Option active={target === "one"} title="Un client" text="Un seul membre" onClick={() => setTarget("one")} />
                     </div>
+                    {target === "segment" && (
+                      <div role="radiogroup" aria-label="Catégorie de clients" className="flex w-full flex-col gap-[6px]">
+                        {SEGMENTS.map((x) => {
+                          const count = segmentList(x.key).length;
+                          const on = segment === x.key;
+                          return (
+                            <button
+                              key={x.key}
+                              type="button"
+                              role="radio"
+                              aria-checked={on}
+                              disabled={count === 0}
+                              onClick={() => setSegment(x.key)}
+                              className={cn(
+                                "flex items-center gap-[10px] rounded-[14px] p-[10px] text-left ring-2 transition",
+                                on ? "bg-tile ring-bordeaux" : "bg-card2 ring-transparent hover:bg-tile",
+                                count === 0 && "cursor-not-allowed opacity-45 hover:bg-card2",
+                              )}
+                            >
+                              <span aria-hidden className="text-[18px]">{x.emoji}</span>
+                              <span className="min-w-0 flex-1">
+                                <span className="block text-[13.5px] font-semibold">{x.label}</span>
+                                <span className="block text-[11.5px] text-ink/55">{x.about}</span>
+                              </span>
+                              <span className={cn("rounded-full px-[8px] py-[2px] text-[12px] font-semibold", on ? "bg-bordeaux text-cream" : "bg-tile text-ink/70")}>{count}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
                     {target === "one" && (
                       <div className="flex w-full flex-col gap-[6px]">
                         {pMembers.length === 0 && <p className="text-center text-[13px] text-ink/55">Ce programme n’a pas encore de membres.</p>}

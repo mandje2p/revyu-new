@@ -17,6 +17,7 @@ import { withVipPerk } from "@/lib/vip";
 import type { StampIconKey } from "@/lib/stamp-icons";
 import type { StampShapeKey } from "@/lib/stamp-shapes";
 import { withReferralBonus } from "@/lib/referral";
+import type { SegmentKey } from "@/lib/segments";
 import { balanceOf, discountOn, earning, euros, formatCredit, vouchersOf } from "@/lib/purchases";
 
 export { memberCode, type NewMember };
@@ -192,13 +193,16 @@ export type VipSettings = {
 
 export type StoredNotification = Notification & {
   programId: string;
-  /** "all" or a member id. */
+  /** "all", a member id, or "segment" (then `recipients` holds the members, fixed when it was created). */
   target: string;
+  /** Category picked for a "segment" notification, and its members at that moment. */
+  segment?: SegmentKey;
+  recipients?: string[];
   status: "sent" | "scheduled";
   scheduledAt?: string;
 };
 
-export type NewNotification = Pick<StoredNotification, "title" | "message" | "programId" | "target"> & {
+export type NewNotification = Pick<StoredNotification, "title" | "message" | "programId" | "target" | "segment" | "recipients"> & {
   scheduledAt?: Date;
 };
 
@@ -297,7 +301,8 @@ type Store = Data & {
   unreadNotifications: string[];
   markNotificationsRead: () => void;
   addNotification: (n: NewNotification) => void;
-  recipientCount: (programId: string, target: string) => number;
+  /** `recipients`: the members of a "segment" notification. */
+  recipientCount: (programId: string, target: string, recipients?: string[]) => number;
   countFor: (memberId: string, kind: ActivityEvent["kind"]) => number;
   /** Stamps currently on the member's card: each used reward consumes a full card. */
   card: (memberId: string) => { stamps: number; goal: number; full: boolean };
@@ -766,11 +771,12 @@ export function DashboardStoreProvider({ children }: { children: ReactNode }) {
           scheduledAt: scheduledAt?.toISOString(),
         };
         setData((d) => ({ ...d, notifications: [notif, ...d.notifications] }));
-        const reach = n.target === "all" ? memberCountFor(n.programId, data.members) : 1;
+        const reach = n.target === "all" ? memberCountFor(n.programId, data.members) : n.target === "segment" ? (n.recipients?.length ?? 0) : 1;
         if (scheduledAt) showToast(`Notification programmée pour le ${formatDate(scheduledAt)}`);
         else showToast(reach ? `Notification envoyée à ${reach} membre${reach > 1 ? "s" : ""}` : "Notification enregistrée (aucun membre pour l’instant)");
       },
-      recipientCount: (programId, target) => (target === "all" ? memberCountFor(programId, data.members) : 1),
+      recipientCount: (programId, target, recipients) =>
+        target === "all" ? memberCountFor(programId, data.members) : target === "segment" ? (recipients?.length ?? 0) : 1,
       countFor: (memberId, kind) =>
         data.events.filter((e) => e.memberId === memberId && e.kind === kind).length +
         (kind === "visit" ? (data.members.find((m) => m.id === memberId)?.visits ?? 0) : 0),

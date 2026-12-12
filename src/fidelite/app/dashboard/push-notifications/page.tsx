@@ -1,5 +1,6 @@
 "use client";
 
+import { SEGMENTS } from "@/lib/segments";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { Plus } from "lucide-react";
@@ -134,7 +135,12 @@ export default function NotificationsPage() {
                   value={
                     n.target === "all"
                       ? "Tous les membres"
-                      : (members.find((m) => m.id === n.target)?.name ??
+                      : n.target === "segment"
+                        ? (() => {
+                            const x = SEGMENTS.find((s) => s.key === n.segment);
+                            return x ? `${x.emoji} ${x.label}` : "Une catégorie";
+                          })()
+                        : (members.find((m) => m.id === n.target)?.name ??
                         "Un client")
                   }
                 />
@@ -144,14 +150,14 @@ export default function NotificationsPage() {
                 />
                 <StatTile
                   label="Destinataires"
-                  value={recipientCount(n.programId, n.target)}
+                  value={recipientCount(n.programId, n.target, n.recipients)}
                 />
                 <StatTile
                   label="Livrées"
                   value={
                     n.status === "scheduled"
                       ? "—"
-                      : recipientCount(n.programId, n.target)
+                      : recipientCount(n.programId, n.target, n.recipients)
                   }
                 />
                 <StatTile label="Injoignables" value="0" />

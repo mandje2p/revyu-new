@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hasDueNotification, latestNotification } from "./wallet.js";
+import { hasDueNotification, isFor, latestNotification } from "./wallet.js";
 
 const program = { id: "p1" } as never;
 const member = { id: "m1" } as never;
@@ -29,5 +29,15 @@ describe("Nina Fidélité : notification d'un événement programmé", () => {
     const two = latestNotification({ notifications: [n("b"), n("a")] } as never, member, program);
     expect(one?.message).toBe(two?.message);
     expect((one?.rank ?? 0) % 2).not.toBe((two?.rank ?? 0) % 2);
+  });
+});
+
+describe("Nina Fidélité : notification envoyée à une catégorie", () => {
+  it("seuls les clients de la catégorie (au moment de l'envoi) la reçoivent", () => {
+    const n = { id: "n1", title: "Vous nous manquez", message: "Un café offert", target: "segment", recipients: ["m1", "m3"], status: "sent" };
+    expect(isFor(n, "m1")).toBe(true);
+    expect(isFor(n, "m2")).toBe(false);
+    expect(isFor({ ...n, target: "all" }, "m2")).toBe(true);
+    expect(isFor({ ...n, target: "segment", recipients: undefined }, "m1")).toBe(false);
   });
 });

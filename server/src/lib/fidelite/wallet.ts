@@ -51,7 +51,11 @@ export const walletReady = () => loadCerts() !== null;
 export const publicOrigin = () => (process.env.NINA_PUBLIC_URL || PRIMARY_APP_ORIGIN).replace(/\/+$/, "");
 
 export type PassNotification = { id: string; title: string; message: string; rank?: number };
-type StoredNotification = PassNotification & { programId?: string; target?: string; status?: string; scheduledAt?: string };
+type StoredNotification = PassNotification & { programId?: string; target?: string; recipients?: unknown; status?: string; scheduledAt?: string };
+
+/** Le client reçoit-il cette notification : à tous, à lui seul, ou à une catégorie dont il faisait partie à l'envoi. */
+export const isFor = (n: StoredNotification, memberId: string) =>
+  n.target === "all" || n.target === memberId || (n.target === "segment" && Array.isArray(n.recipients) && n.recipients.includes(memberId));
 
 /** Dernière notification envoyée à ce client : à tous les membres de son programme ou à lui seul (les programmées attendent). */
 /** Envoyée, ou programmée et son heure est passée (un événement qui commence). */
@@ -66,7 +70,7 @@ export function hasDueNotification(data: FideliteData | null) {
 
 export function latestNotification(data: FideliteData | null, member: Member, program: Program): PassNotification | null {
   const list = Array.isArray(data?.notifications) ? (data.notifications as StoredNotification[]) : [];
-  const mine = list.filter((n) => isOut(n) && n.programId === program.id && (n.target === "all" || n.target === member.id) && (n.message || n.title));
+  const mine = list.filter((n) => isOut(n) && n.programId === program.id && isFor(n, member.id) && (n.message || n.title));
   const found = mine[0];
   // Rang de la notification parmi celles reçues : sert à rendre le texte différent pour Wallet (voir buildPass).
   return found ? { id: found.id, title: found.title ?? "", message: found.message ?? "", rank: mine.length } : null;
