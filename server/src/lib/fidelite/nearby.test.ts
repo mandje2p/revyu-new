@@ -66,3 +66,41 @@ describe("Nina Fidélité : message « À proximité » selon l'heure", () => {
     expect(hasNearbySlots([program])).toBe(false);
   });
 });
+
+describe("Nina Fidélité : « À proximité » garde la dernière position connue", () => {
+  const on = { ...program, automations: { nearby: { enabled: true, message: "Coucou" } } } as unknown as Program;
+  const withGeo = (address: string, forAddress = `${address}`): Business => ({ ...shop(address), geo: { latitude: 50.4, longitude: 2.99, forAddress } });
+
+  it("reprend la position enregistrée quand le service d'adresses est en panne", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("", { status: 503 })));
+    expect(await passLocations(on, withGeo("1 rue de la Panne, 75001 Paris"))).toEqual({ locations: [{ latitude: 50.4, longitude: 2.99, relevantText: "Coucou" }], maxDistance: 100 });
+  });
+
+  it("reprend la position enregistrée quand le service ne répond pas (délai dépassé)", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => Promise.reject(new DOMException("timeout", "TimeoutError"))));
+    const r = await passLocations(on, withGeo("2 rue de la Lenteur, 75001 Paris"));
+    expect(r).toMatchObject({ locations: [{ latitude: 50.4, longitude: 2.99 }] });
+  });
+
+  it("ignore une position enregistrée pour une ancienne adresse", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("", { status: 503 })));
+    expect(await passLocations(on, withGeo("3 rue Nouvelle, 75001 Paris", "8 rue Ancienne, 75001 Paris"))).toEqual({});
+  });
+
+  it("enregistre une position nouvelle, mais pas celle déjà connue", async () => {
+    vi.stubGlobal("fetch", answer("housenumber", 0.97));
+    const remember = vi.fn(async () => undefined);
+    await passLocations(on, shop("4 rue Neuve, 75001 Paris"), new Date(), remember);
+    expect(remember).toHaveBeenCalledWith({ latitude: 48.85, longitude: 2.36, forAddress: "4 rue Neuve, 75001 Paris" });
+    remember.mockClear();
+    const known: Business = { ...shop("4 rue Neuve, 75001 Paris"), geo: { latitude: 48.85, longitude: 2.36, forAddress: "4 rue Neuve, 75001 Paris" } };
+    await passLocations(on, known, new Date(), remember);
+    expect(remember).not.toHaveBeenCalled();
+  });
+
+  it("un échec d'enregistrement n'empêche pas la carte", async () => {
+    vi.stubGlobal("fetch", answer("housenumber", 0.97));
+    const r = await passLocations(on, shop("5 rue Fragile, 75001 Paris"), new Date(), async () => Promise.reject(new Error("MySQL")));
+    expect(r).toMatchObject({ locations: [{ latitude: 48.85, longitude: 2.36 }] });
+  });
+});

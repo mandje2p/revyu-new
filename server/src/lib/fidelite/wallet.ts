@@ -5,8 +5,8 @@ import sharp from "sharp";
 import { query, queryOne } from "../db.js";
 import { PRIMARY_APP_ORIGIN } from "../mailer.js";
 import { hasNearbySlots, nearbySettings, passLocations } from "./nearby.js";
-import { readDoc } from "./store.js";
-import { balanceOf, cardOf, euros, isVip, pointRewardsOf, points, vouchersOf, vipPerkText, vipRule, DEFAULT_DESIGN, inkOn, memberCode, type ActivityEvent, type Business, type FideliteData, type Member, type PassDesign, type Program } from "./members.js";
+import { readDoc, updateDoc } from "./store.js";
+import { balanceOf, cardOf, euros, isVip, pointRewardsOf, points, vouchersOf, vipPerkText, vipRule, DEFAULT_DESIGN, inkOn, memberCode, type ActivityEvent, type Business, type BusinessGeo, type FideliteData, type Member, type PassDesign, type Program } from "./members.js";
 import { FIGTREE_600_TTF_BASE64, FIGTREE_700_TTF_BASE64 } from "./figtreeFont.js";
 import { NINA_HEAD_PNG_BASE64 } from "./ninaHead.js";
 import { fontFrom, textPath } from "./textPath.js";
@@ -88,6 +88,10 @@ export function findPass(data: FideliteData | null, memberId: string) {
   };
 }
 type Found = NonNullable<ReturnType<typeof findPass>>;
+
+/** Enregistre la position trouvée pour l'adresse du commerce dans ses données. */
+const rememberGeo = (orgId: string, businessId: string, geo: BusinessGeo) =>
+  updateDoc(orgId, (d) => ({ ...d, businesses: d.businesses?.map((b) => (b.id === businessId ? { ...b, geo } : b)) }));
 
 const hexToRgb = (hex: string) => {
   const n = parseInt(hex.replace("#", "").padEnd(6, "0").slice(0, 6), 16);
@@ -240,7 +244,8 @@ function referralField(origin: string, passId: string, memberId: string) {
   return { key: "referral", label: "Parrainez un ami", value: url, attributedValue: `<a href="${esc(url)}">Partager le lien</a>` };
 }
 
-export async function buildPass(found: Found, origin: string) {
+/** `orgId` : compte du commerce, pour garder la position trouvée de son adresse (voir businessPoint). */
+export async function buildPass(found: Found, origin: string, orgId?: string) {
   const certs = loadCerts();
   if (!certs) throw new Error("Certificat Apple non configuré");
   const { member, program, business, events, notification } = found;
@@ -394,7 +399,7 @@ export async function buildPass(found: Found, origin: string) {
     },
     barcodes: [{ format: "PKBarcodeFormatQR", message: code, messageEncoding: "iso-8859-1", altText: code }],
     // « À proximité » : la carte apparaît sur l'écran verrouillé près du commerce.
-    ...(await passLocations(program, business)),
+    ...(await passLocations(program, business, new Date(), orgId && business ? (geo) => rememberGeo(orgId, business.id, geo) : undefined)),
   };
 
   const pass = new PKPass(

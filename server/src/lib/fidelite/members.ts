@@ -103,7 +103,9 @@ export type Program = {
   businessId: string;
   design?: PassDesign;
 };
-export type Business = { id: string; name: string; category: string; address: string; city: string; country: string };
+/** Dernière position trouvée pour l'adresse `forAddress` (gardée si le service d'adresses ne répond pas). */
+export type BusinessGeo = { latitude: number; longitude: number; forAddress: string };
+export type Business = { id: string; name: string; category: string; address: string; city: string; country: string; geo?: BusinessGeo };
 export type FideliteData = {
   businesses?: Business[];
   programs?: Program[];
