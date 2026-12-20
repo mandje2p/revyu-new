@@ -204,7 +204,7 @@ router.get("/fidelite/public/wallet/:memberId", async (req, res) => {
     const found = orgId ? findPass((await readDoc(orgId)).data, memberId) : null;
     if (!found || !found.member.walletToken || found.member.walletToken !== req.query.t) return res.status(404).json({ error: "Carte introuvable" });
     if (!walletReady()) return res.status(503).json({ error: "Apple Wallet n'est pas encore configuré" });
-    const pass = await buildPass(found, publicOrigin());
+    const pass = await buildPass(found, publicOrigin(), orgId!);
     res.setHeader("Content-Type", "application/vnd.apple.pkpass");
     res.setHeader("Content-Disposition", `attachment; filename="carte-${found.member.id}.pkpass"`);
     res.setHeader("Cache-Control", "no-store");
@@ -268,7 +268,7 @@ router.get("/fidelite/wallet/v1/passes/:passType/:serial", async (req, res) => {
     const modified = (await lastModified(req.params.serial)) || Date.now();
     const since = req.headers["if-modified-since"] ? Date.parse(String(req.headers["if-modified-since"])) : NaN;
     if (Number.isFinite(since) && Math.floor(modified / 1000) <= Math.floor(since / 1000)) return res.status(304).end();
-    const buffer = await buildPass(pass.found, publicOrigin());
+    const buffer = await buildPass(pass.found, publicOrigin(), pass.orgId);
     res.setHeader("Content-Type", "application/vnd.apple.pkpass");
     res.setHeader("Last-Modified", new Date(modified).toUTCString());
     res.send(buffer);

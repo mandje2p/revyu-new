@@ -136,6 +136,8 @@ export type Business = {
   address: string;
   city: string;
   country: string;
+  /** Dernière position trouvée par le serveur pour l'adresse `forAddress` (cartes Wallet « À proximité »). */
+  geo?: { latitude: number; longitude: number; forAddress: string };
 };
 
 export type Program = {
